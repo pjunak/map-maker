@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-10-29 through T25 hillslope caps and calibration in threshold terrain.
+Updated 2026-11-08 through T26 calibration models and resumed runs in threshold terrain.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -790,6 +790,54 @@ from one iteration to the next under every update rule tried.
 The receiver cap, the capped model and the update rules are not adopted. Revisit
 calibration in threshold terrain with a response measured per tile rather than
 modelled, or a joint solve with neighbouring tiles.
+
+## T26 - Calibrate threshold tiles with a slope-limited model, wider fits or runs resumed from the first
+
+**Hypothesis.** The summit tile of T25 swings because its calibration model ignores
+the threshold slope, because its correction is fitted too locally, or because each
+run rebuilds its drainage network from the starting surface. Then a slope-limited
+model, a wider fit, or runs that resume the first run's surface would settle it.
+
+**Control and inputs.** Aethelara `planet-3200k-v31`, `planet-blended-tiles-v22`.
+The level-3 summit tile (405399) of the steepest range at 129.966° W 1.862° S and
+the level-3 tile nearest 132.564° W 4.253° S (422445), rebuilt alone with five
+updates; the 20 km local and province windows at both sites; the synthetic test
+planet's 20 km level-1 region of `test_regional_relief_matches_its_parent_at_parent_scale`.
+
+**Outcome.**
+- Raising the first correction uniformly by 0.1 % and 1 % moved the summit tile's
+  smoothed relief by 18 and 42 m RMS. The swings are not divide noise: under the
+  calibration's own updates, which vary by ±20 % within a few kilometres, the
+  smoothed relief moved 1.5-2.3 times as far as predicted, and each full rerun drew
+  a different drainage network.
+- Lowering the model's steady state to the threshold slope (`limit_slopes`) made it
+  unbiased (the run's mean height within 10 m, where the uncapped model stands
+  250-380 m above it) but predicted changes no better (correlation 0.45-0.71
+  against 0.59-0.77). Calibrated with it, the summit ring ended 1,259 m too high
+  after the third update.
+- Fitting the correction over twice or four times the width (the smoother stops
+  near 4 km) left 292 m RMS after five updates (394 m) with the summit ring still
+  changing sign by 120-216 m.
+- Resuming every later run from the first run's surface where its pulse begins
+  kept the summit network and converged steadily (730, 417, 329, 272, 233, 195 m).
+  At 132.564° W the first run stood 1.7 km too high, more than 6 Myr of erosion
+  removes: corrections reached their floor of 0.02, the tile stalled 419 m too high
+  and the local map stood 811 m above its province (17 m with full reruns).
+  Resuming 10 or 15 Myr before the end brought back gains of 1.3-2.8 and the swings.
+- Resuming each run from the run before, without moving its surface by the
+  predicted change, ended the synthetic region 15.3 m off its parent (full reruns
+  7.4 m): its drainage takes longer than the resumed 2 Myr to settle, so later runs
+  carried the old correction.
+
+**Diagnosed cause.** In threshold terrain the relief at one to five kilometres
+follows where valleys lie, since ridges stand at the threshold slope above them.
+A full rerun after a spatially varying correction rebuilds the network and moves
+the valleys, which the drainage model cannot predict. A resumed run keeps the
+network but must also erode away whatever the run it resumes got wrong.
+
+**Disposition.** Not adopted. ADR-0115 erodes the whole history three times, then
+resumes the run before from its predicted surface
+([report](2026-11-08-threshold-tile-calibration.md)).
 
 ## What the failures change
 

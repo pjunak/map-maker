@@ -6,6 +6,9 @@
   [ADR-0108](0108-calibrate-regional-relief-against-the-parent-smoothed-alike.md)
   (ratio, then a per-node secant); refines
   [ADR-0086](0086-regional-planet-detail-from-blended-tiles.md) (tile calibration).
+- Calibration loop refined by
+  [ADR-0115](0115-resume-regional-calibration-on-the-last-drainage.md): runs after
+  the third resume the run before on its drainage network.
 
 ## Context
 

@@ -109,7 +109,7 @@ class PlanetSettings:
         return max(1, round(self.duration_myr * 1e3 / self.step_kyr))
 
 
-REGIONAL_ALGORITHM = "planet-blended-tiles-v22"
+REGIONAL_ALGORITHM = "planet-blended-tiles-v23"
 TILE_STAGE_PREFIX = "planet.tile."
 
 
@@ -129,7 +129,7 @@ class RegionalSettings:
 
     spacing_km: float = 5.0
     process_area_km2: float = 600.0
-    calibration_iterations: int = 3
+    calibration_iterations: int = 5
     tile_km: float = 600.0
     halo_km: float = 150.0
     support_factor: float = 0.8

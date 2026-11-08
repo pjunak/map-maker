@@ -5,6 +5,8 @@
 - Refines: [ADR-0086](0086-regional-planet-detail-from-blended-tiles.md) (tile
   erosion). Keeps the calibration of
   [ADR-0109](0109-fit-regional-uplift-corrections-along-the-drainage.md).
+- Calibration in threshold terrain followed up by
+  [ADR-0115](0115-resume-regional-calibration-on-the-last-drainage.md).
 
 ## Context
 

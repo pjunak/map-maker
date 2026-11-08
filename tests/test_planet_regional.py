@@ -69,8 +69,8 @@ def test_regional_relief_matches_its_parent_at_parent_scale(parent: PlanetResult
     region = world_patch(lon, lat, 600, 20, parent.mesh.radius_m, 1)
     assert region.boundary.sum() > 50 and np.all(np.hypot(*region.plane_m.T) <= 600e3 + 1)
     # Multi-scale parent forcing starts the coarse (20k-node) fixture further from
-    # its parent; it converges 75 -> 34 -> 17 -> 11 -> 8 m (a per-node secant
-    # took 156 -> 120 -> 24 -> 16 -> 11 m).
+    # its parent; it converges 73 -> 35 -> 17 -> 10 -> 9 m (rerunning the whole
+    # history every time, 73 -> 35 -> 17 -> 10 -> 7 m).
     source = RegionalParent.from_result(parent)
     result = enrich(source, region, process_area_km2=2_000, iterations=4, seed=1)
     first, last = result.history[0], result.history[-1]
@@ -160,6 +160,41 @@ def test_hillslopes_stand_no_steeper_than_their_threshold() -> None:
 
     assert steepest(np.inf) > 2 * THRESHOLD_SLOPE
     assert steepest(THRESHOLD_SLOPE) <= THRESHOLD_SLOPE * (1 + 1e-9)
+
+
+def test_a_resumed_evolution_continues_the_history_it_was_kept_from() -> None:
+    from map_maker.terrain.pipeline.planet_evolution import evolve, pulse_start
+    from map_maker.terrain.pipeline.planet_forcing import Forcing
+    from map_maker.terrain.pipeline.planet_regional import THRESHOLD_SLOPE
+
+    region = world_patch(20.0, 10.0, 20, 0.5, 6.0e6, 3)
+    mesh = region.mesh
+    water = region.boundary
+    rng = np.random.default_rng(5)
+    forcing = Forcing(
+        rng.uniform(1e-3, 3e-3, mesh.size), np.full(mesh.size, 2e-3),
+        np.full(mesh.size, 1e-5), water,
+    )
+    initial = 1.0 + rng.uniform(0.0, 5.0, mesh.size)
+
+    def evolve_from(
+        start: np.ndarray, steps: int = 20, first_step: int = 0, snapshot_step: int | None = None
+    ) -> EvolutionRun:
+        return evolve(
+            mesh, water, forcing, start, steps=steps, step_yr=1e4, area_exponent=0.5,
+            process_area_m2=1e6, max_slope=THRESHOLD_SLOPE, first_step=first_step,
+            snapshot_step=snapshot_step,
+        )
+
+    resume = pulse_start(20)
+    whole = evolve_from(initial, snapshot_step=resume)
+    assert whole.snapshot is not None
+    assert np.array_equal(evolve_from(whole.snapshot, first_step=resume).elevation, whole.elevation)
+    # A short history of its own would time the pulse for only its last fifth.
+    alone = evolve_from(whole.snapshot, steps=20 - resume)
+    assert not np.allclose(alone.elevation, whole.elevation)
+    with pytest.raises(ValueError, match="snapshot"):
+        evolve_from(initial, first_step=resume, snapshot_step=resume - 1)
 
 
 def test_slope_limit_is_the_highest_surface_no_steeper_than_it() -> None:

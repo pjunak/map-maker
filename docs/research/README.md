@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Regional calibration in threshold terrain — 2026-11-08](2026-11-08-threshold-tile-calibration.md)
+  finds that tiles on threshold slopes swung between calibration runs because each
+  run rebuilt its drainage network; resuming later runs on the network of the run
+  before lets them keep their parent's height.
 - [Fine-level drainage against reference terrain — 2026-10-29](2026-10-29-fine-level-drainage-against-reference-terrain.md)
   measures province and local maps against Copernicus DEM ranges: networks are
   shaped like Earth's, but the steepest local map stood at a median 48.7° where the

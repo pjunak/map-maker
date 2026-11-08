@@ -45,13 +45,10 @@ from map_maker.terrain.pipeline.planet_evolution import (
     EvolutionRun,
     FlowState,
     evolve,
+    pulse_start,
     route,
 )
-from map_maker.terrain.pipeline.planet_forcing import (
-    PLATEAU_PULSE_FRACTION,
-    Forcing,
-    land_smoother,
-)
+from map_maker.terrain.pipeline.planet_forcing import Forcing, land_smoother
 from map_maker.terrain.pipeline.planet_grid import cell_marks
 from map_maker.terrain.pipeline.planet_ice import (
     IceSheets,
@@ -121,6 +118,16 @@ CORRECTION_RANGE = (0.02, 10.0)
 TRUSTED_MISS = 0.2
 DISTRUSTED_MISS = 0.7
 COUPLING_PASSES = 2
+# The first FULL_CALIBRATION_RUNS runs erode the whole history: the first
+# correction is fitted to the starting surface's drainage and can stand
+# kilometres off, and a network kept after one update kept what overlapping
+# tiles' first corrections disagreed on. Each later run reruns the last
+# RESUMED_SHARE of the history from the surface the run before had where its
+# plateau pulse began, moved by what the new correction builds along that run's
+# drainage, so it keeps the drainage network and settles only what the model
+# missed (ADR-0115).
+FULL_CALIBRATION_RUNS = 3
+RESUMED_SHARE = 1 / 3
 
 
 @dataclass(frozen=True)
@@ -632,7 +639,7 @@ def uplift_steps(
     response = np.divide(flow.distance_m, rate, out=np.zeros(rate.size), where=drains)
     lag = np.maximum(response, 1e-9)
     # As ``evolve`` times it, the pulse adds to the last steps.
-    pulse_yr = (steps - round(steps * (1 - PLATEAU_PULSE_FRACTION))) * step_yr
+    pulse_yr = (steps - pulse_start(steps)) * step_yr
     height = response * (
         steady * -np.expm1(-steps * step_yr / lag) + pulse * -np.expm1(-pulse_yr / lag)
     )
@@ -844,15 +851,29 @@ def enrich(
     predicted = smooth(calibration.settled(start, first * correction)) - reference
     history: list[dict[str, float]] = []
     run: EvolutionRun | None = None
+    # Later runs keep the drainage network of the run before (ADR-0115). Rerun
+    # from the start, a network rebuilt after a changed correction moved valleys,
+    # and with them the ridges standing at the threshold slope above them: a
+    # summit tile's error swung by 250-600 m from run to run.
+    pulse_step = min(pulse_start(settings.steps), settings.steps - 1)
+    resume_step = min(
+        settings.steps - max(1, round(settings.steps * RESUMED_SHARE)), pulse_step
+    )
+    resumed: F64 | None = None
     for iteration in range(iterations + 1):
         check_cancelled(cancellation)
         forcing = Forcing(steady * correction, pulse * correction, erodibility, water)
+        ground = initial if iteration < FULL_CALIBRATION_RUNS or resumed is None else resumed
+        whole = ground is initial
         run = evolve(
-            mesh, fixed, forcing, initial, steps=settings.steps, step_yr=settings.step_kyr * 1e3,
+            mesh, fixed, forcing, ground,
+            steps=settings.steps, step_yr=settings.step_kyr * 1e3,
             area_exponent=settings.area_exponent, process_area_m2=process_area_m2,
             runoff=runoff, fixed_level=level, inflow_m2=inflow, floor_m=floor,
-            max_slope=THRESHOLD_SLOPE, cancellation=cancellation,
+            max_slope=THRESHOLD_SLOPE, first_step=0 if whole else resume_step,
+            snapshot_step=pulse_step, cancellation=cancellation,
         )
+        resumed = run.snapshot
         relief = smooth(np.where(land, run.elevation, 0.0))
         error = (relief - calibration.wanted)[interior] if interior.any() else np.zeros(1)
         history.append({
@@ -868,6 +889,14 @@ def enrich(
         factor = calibration.factor(calibration.wanted - relief, run.flow, steps, trust)
         updated = np.clip(correction * factor, *CORRECTION_RANGE)
         predicted = calibration.rise(run.flow, steps, updated / correction - 1)
+        if resumed is not None and iteration + 1 >= FULL_CALIBRATION_RUNS:
+            # Resumed from the run's surface alone, later runs carried the old
+            # correction wherever the drainage takes longer than the resumed
+            # span to settle (T26).
+            held = steps_of(run.flow, steady * correction, np.zeros_like(pulse))
+            grown = held * (updated / correction)
+            moved = calibration.settled(run.flow, grown) - calibration.settled(run.flow, held)
+            resumed = np.where(interior, np.maximum(resumed + moved, LAND_FLOOR_M), resumed)
         reference, correction = relief, updated
     assert run is not None
     return RegionalResult(region, land, run.elevation, run, target, correction, tuple(history))

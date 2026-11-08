@@ -40,9 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Calibrate level-3 tiles in threshold terrain: on Aethelara's steepest range a
-    summit tile's error alternates by hundreds of metres between iterations, and the
-    local map stands 225 m above its province in 5 km means ([reference terrain](docs/research/2026-10-29-fine-level-drainage-against-reference-terrain.md#what-remains), T25).
+  - [ ] Local maps on threshold slopes read brighter than their province though
+    their heights agree: 13 luminance levels on Aethelara's steepest range, 4 on a
+    gentler part of the belt ([threshold calibration](docs/research/2026-11-08-threshold-tile-calibration.md#what-remains)).
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°
     against 30.0° drawn on ground with more than 1.6 km of relief.
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes

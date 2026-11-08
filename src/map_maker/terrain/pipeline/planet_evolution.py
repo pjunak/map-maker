@@ -61,6 +61,12 @@ class EvolutionRun:
     elevation: F64
     flow: FlowState
     mean_change_m_per_yr: float
+    snapshot: F64 | None = None  # the surface where ``snapshot_step`` began
+
+
+def pulse_start(steps: int) -> int:
+    """The step of a history of ``steps`` steps where the plateau pulse begins."""
+    return round(steps * (1 - PLATEAU_PULSE_FRACTION))
 
 
 def route(
@@ -105,6 +111,8 @@ def evolve(
     snowline_m: F64 | None = None,
     floor_m: F64 | None = None,
     max_slope: float = np.inf,
+    first_step: int = 0,
+    snapshot_step: int | None = None,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> EvolutionRun:
@@ -116,16 +124,28 @@ def evolve(
     ``floor_m`` (-inf where it may), a plain that sediment keeps at its level.
     No land stands more than ``max_slope`` per metre above a neighbour (inf: no
     limit); steeper ground slides down after each step.
+
+    ``initial`` stands at ``first_step`` of a history of ``steps`` steps: a run
+    resumed there takes the remaining steps, with the pulse timed as in the whole
+    history. ``snapshot_step`` keeps the surface where that step begins
+    (``EvolutionRun.snapshot``), to resume from later.
     """
+    if not 0 <= first_step < steps:
+        raise ValueError("An evolution starts within its history of steps.")
+    if snapshot_step is not None and not first_step <= snapshot_step < steps:
+        raise ValueError("An evolution keeps a snapshot only of a step it runs.")
     base = np.zeros(mesh.size) if fixed_level is None else fixed_level
     deposit = np.zeros(0) if floor_m is None else np.ascontiguousarray(floor_m)
     h = np.where(water, base, np.maximum(initial, LAND_FLOOR_M))
-    pulse_from = round(steps * (1 - PLATEAU_PULSE_FRACTION))
+    pulse_from = pulse_start(steps)
     pulsed = forcing.steady_uplift + forcing.pulse_uplift
     glaciers = np.zeros(0) if snowline_m is None else np.ascontiguousarray(snowline_m)
     change = 0.0
-    for step in range(steps):
+    snapshot = None
+    for step in range(first_step, steps):
         check_cancelled(cancellation)
+        if step == snapshot_step:
+            snapshot = h.copy()
         state = route(mesh, h, water, runoff, inflow_m2)
         before = state.filled
         uplift = forcing.steady_uplift if step < pulse_from else pulsed
@@ -144,7 +164,7 @@ def evolve(
         if on_step is not None:
             on_step(step + 1, steps)
     state = route(mesh, h, water, runoff, inflow_m2)
-    return EvolutionRun(state.filled, state, change)
+    return EvolutionRun(state.filled, state, change, snapshot)
 
 
 @dataclass(frozen=True, slots=True)
