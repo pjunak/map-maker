@@ -266,12 +266,50 @@ from it, from 74 m below to 82 m above over these discs (`planet_offset.py`), mo
 positions near the edge; on the test planet a 60 km window's position averaged 0.09
 higher than the same ground in a 300 km window.
 
+## Drawn provinces: fine relief in the hillshade
+
+**Question.** Drawn, the provinces of the same belt and the volcano read 2.0 and 1.9
+levels darker than their regions over all land, through their hillshade. Can the
+hillshade remove that?
+
+**Findings.** Mean hillshade over each level's land in the 20 km disc
+(`shade_parts.py`, region / province / local):
+
+| Site | Drawn | Broad relief alone | Tiles alone |
+|---|---|---|---|
+| Steepest range | 0.620 / 0.575 / 0.582 | 0.648 / 0.656 / 0.641 | 0.638 / 0.582 / 0.588 |
+| Same belt | 1.146 / 1.084 / 1.091 | 1.176 / 1.174 / 1.181 | 1.176 / 1.175 / 1.170 |
+| Volcano | 0.902 / 0.860 / 0.861 | 0.922 / 0.900 / 0.900 | 0.871 / 0.873 / 0.885 |
+
+- Relief finer than 2.5 km darkens the region by 0.02-0.03 and the province and local
+  maps by 0.04-0.09. The region's pixels hold little of it (its display detail ends
+  at 1.9 km); provinces and local maps agree with each other.
+- Where it comes from differs by site. At the same belt the tiles shade alike, and
+  the finer levels' display relief darkens them by 0.08-0.09 against the region's
+  0.03.
+  At the steepest range the province's tiles themselves shade 0.06 darker than the
+  region's, from relief they resolve, and its display relief adds little.
+
+**Candidates** (`tone_matrix.py`; drawn atlas at a third of the spacing, all land /
+steep ground):
+
+- **Fine relief adds contrast, not tone:** the light less its mean departure over
+  5 or 15 km from the light of the broad relief alone. The same belt's province −
+  region went from −2.0 / −0.8 to 0.0 / +0.9, but the steepest range's from
+  −0.4 / +1.3 to +1.6 / +3.4.
+- **Display relief adds contrast, not tone, against the tiles' own light:** the same
+  belt −0.2 / +0.4 and the volcano −0.5 / +1.2, but the steepest range −2.3 / −0.4,
+  and the relief theme's worst pair rose from 3.3 to 4.2. At half strength the
+  atlas's worst pair fell from 2.0 to 1.4 at a third of the spacing but rose from 1.9
+  to 2.1 at an eighth, and the relief theme's to 3.6.
+
+**Outcome.** No change: each candidate moved the gap from one site to another. The
+remaining differences, up to 2.0 levels over all land and 1.3 on steep ground, come
+from relief the region's pixels cannot show. Nested into its region in the app, the
+same belt's province shows no seam.
+
 ## What remains
 
-- **Drawn provinces darker.** The provinces of the same belt and the volcano read
-  2.0 and 1.9 levels darker than their regions over all land, through their
-  hillshade; finer relief than 2.5 km darkens the province most, through its carved
-  valleys.
 - **Coarser pixels read brighter.** Maps drawn coarser than a third of their
   spacing carve sparser valleys: at two thirds, the steepest range's local map reads
   2.0 levels brighter and its province 2.8.
@@ -280,7 +318,8 @@ higher than the same ground in a 300 km window.
 
 ## Disposition
 
-Adopted as ADR-0116, ADR-0117, ADR-0118, ADR-0119 and ADR-0120. Scripts and images are kept locally in
+Adopted as ADR-0116, ADR-0117, ADR-0118, ADR-0119 and ADR-0120; tone-neutral fine
+hillshade rejected. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
 `nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
