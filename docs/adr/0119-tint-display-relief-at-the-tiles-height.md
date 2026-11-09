@@ -27,8 +27,9 @@ province's steepest 30 % of land:
 | Basin front (56.869° E 30.703° N) | 89 m | 74 m | 32 m |
 
 Each finer level therefore tinted the same ground higher. In the relief theme, without
-hillshade, the province read 9.1 luminance levels brighter than its region on the
-steepest range's steep ground, and the local map 5.5 brighter than its province.
+hillshade, finer maps read up to 5.5 luminance levels brighter than the level above on
+steep ground (the steepest 30 % of the region's tile relief): the volcano's province
+against its region, and 4.9 for the steepest range's local map against its province.
 Each level drew its contours on ground lowered by its own amount.
 
 ## Decision
@@ -54,23 +55,22 @@ Each level drew its contours on ground lowered by its own amount.
 
 Over the same 20 km disc, between levels drawn at a third of their spacing:
 
-| Relief theme, all land / steepest 30 % | Local − province | Province − region |
+| Relief theme, all land / steep ground | Local − province | Province − region |
 |---|---|---|
-| Steepest range, unshaded | +0.1 / +1.1 (+2.6 / +5.5) | +1.1 / +2.0 (+2.4 / +9.1) |
-| Same belt, unshaded | −1.0 / −1.3 (+1.7 / +4.1) | +0.4 / +0.9 (+3.1 / +6.8) |
-| Volcano, unshaded | −0.6 / −0.2 (+0.7 / +4.7) | +1.3 / +3.1 (+0.5 / +5.4) |
-| Steepest range, drawn | +0.3 / +2.4 (+1.9 / +5.2) | −0.3 / +1.4 (+0.1 / +6.1) |
-| Same belt, drawn | −0.8 / −0.8 (+1.7 / +4.2) | −2.8 / −6.8 (+0.0 / −0.4) |
-| Volcano, drawn | −0.5 / −0.4 (+0.6 / +3.7) | −0.4 / +2.4 (−1.4 / +4.0) |
+| Steepest range, unshaded | +0.1 / +0.9 (+2.6 / +4.9) | +1.1 / +0.5 (+2.4 / +3.4) |
+| Same belt, unshaded | −1.0 / −0.7 (+1.7 / +1.6) | +0.4 / +0.5 (+3.1 / +1.8) |
+| Volcano, unshaded | −0.6 / −0.2 (+0.7 / +5.0) | +1.3 / +3.1 (+0.5 / +5.5) |
+| Steepest range, drawn | +0.3 / −0.1 (+1.9 / +2.5) | −0.3 / +2.5 (+0.1 / +3.8) |
+| Same belt, drawn | −0.8 / −1.1 (+1.7 / +0.9) | −2.8 / −1.4 (+0.0 / +0.2) |
+| Volcano, drawn | −0.5 / −0.5 (+0.6 / +3.9) | −0.4 / +3.0 (−1.4 / +4.7) |
 
 Values before the change are in brackets.
 
 - The height colours see stands within 100 m of the tiles at every level, so nested
-  maps tint and contour the same ground alike. At the basin front nothing changes by
-  more than 0.2 levels.
+  maps tint and contour the same ground alike. Over the basin front's land nothing
+  changes by more than 0.2 levels.
 - The atlas changes by at most 0.3 levels.
-- On the same belt's steep ground the province's hillshade reads about 7 levels darker
-  than the region's, in the atlas as well (unshaded +1.5, drawn −5.0). The tint bias
-  had offset that in the relief theme.
+- The same belt's drawn province now reads 2.8 levels darker than its region over its
+  land, through its hillshade (unshaded +0.4); the tint bias had offset that.
 - The topographic theme stretches local tints over each map's own height range, so a
   summit's top tints can change with that range.

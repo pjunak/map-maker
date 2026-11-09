@@ -158,8 +158,8 @@ thin gorges. The app drew its nested maps and globe frames with the change.
 
 ## Relief theme: tints at the tiles' height
 
-**Question.** Unshaded, the relief theme's province read up to 9 levels brighter
-than its region on steep ground. Where from?
+**Question.** Unshaded, the relief theme's finer maps read up to 5.5 levels
+brighter than the level above on steep ground. Where from?
 
 **Findings.** The theme tints display relief by its own height, and valley carving
 only lowers it. On the province's steepest 30 % of land, display relief stood
@@ -174,28 +174,45 @@ over a mesh spacing, which the atlas climate has used since ADR-0107, stood with
 **Change.** Every height a map is coloured or contoured by is that one
 (`display_height`, [ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md)).
 
-| Relief theme, all land / steepest 30 % | Local − province | Province − region |
+| Relief theme, all land / steep ground | Local − province | Province − region |
 |---|---|---|
-| Steepest range, unshaded | +0.1 / +1.1 (+2.6 / +5.5) | +1.1 / +2.0 (+2.4 / +9.1) |
-| Same belt, unshaded | −1.0 / −1.3 (+1.7 / +4.1) | +0.4 / +0.9 (+3.1 / +6.8) |
-| Volcano, unshaded | −0.6 / −0.2 (+0.7 / +4.7) | +1.3 / +3.1 (+0.5 / +5.4) |
-| Steepest range, drawn | +0.3 / +2.4 (+1.9 / +5.2) | −0.3 / +1.4 (+0.1 / +6.1) |
-| Same belt, drawn | −0.8 / −0.8 (+1.7 / +4.2) | −2.8 / −6.8 (+0.0 / −0.4) |
-| Volcano, drawn | −0.5 / −0.4 (+0.6 / +3.7) | −0.4 / +2.4 (−1.4 / +4.0) |
+| Steepest range, unshaded | +0.1 / +0.9 (+2.6 / +4.9) | +1.1 / +0.5 (+2.4 / +3.4) |
+| Same belt, unshaded | −1.0 / −0.7 (+1.7 / +1.6) | +0.4 / +0.5 (+3.1 / +1.8) |
+| Volcano, unshaded | −0.6 / −0.2 (+0.7 / +5.0) | +1.3 / +3.1 (+0.5 / +5.5) |
+| Steepest range, drawn | +0.3 / −0.1 (+1.9 / +2.5) | −0.3 / +2.5 (+0.1 / +3.8) |
+| Same belt, drawn | −0.8 / −1.1 (+1.7 / +0.9) | −2.8 / −1.4 (+0.0 / +0.2) |
+| Volcano, drawn | −0.5 / −0.5 (+0.6 / +3.9) | −0.4 / +3.0 (−1.4 / +4.7) |
 
-Before the change in brackets; levels at pixels a third of their spacing. The basin
-front changes by at most 0.2 levels and the atlas by at most 0.3. At the same belt
-the drawn province now reads 6.8 levels darker than its region on steep ground: its
-hillshade is darker there, which the tint bias had offset. The app drew nested maps
-in the relief, topographic and atlas themes with the change.
+Before the change in brackets; levels at pixels a third of their spacing; steep
+ground is the steepest 30 % of the region's tile relief. The basin front's land
+changes by at most 0.2 levels and the atlas by at most 0.3. The same belt's drawn
+province now reads 2.8 levels darker than its region over its land, through its
+hillshade, which the tint bias had offset. The app drew nested maps in the relief,
+topographic and atlas themes with the change.
+
+## Steep ground in the matrix
+
+With the tint bias gone, the matrix showed the same belt's province 6.8 levels darker
+than its region on steep ground, in hillshade. That steep ground had been the
+steepest 30 % of the province's own display slopes (at pixels an eighth of its
+spacing, over 1 km), which picks out its valley walls. Taken over each window's own
+land instead, the hillshade means at the same belt are 1.14, 1.09 and 1.09 for the
+region, province and local maps (0.62, 0.57 and 0.58 at the steepest range), and on
+the steepest 30 % of the region's tile relief the province's hillshade reads 1.2
+levels darker than its region's in the atlas and 1.9 in the relief theme. Steep
+ground now comes from the region's tiles (`tone_matrix.py`); figures for the steepest
+30 % in the earlier sections of this report used the province's slopes.
+
+On that ground, between levels at a third of their spacing, atlas tone differences
+come mostly from colour: unshaded, the steepest range's province reads 4.2 levels
+darker than its region and the same belt's local map 3.7 darker than its province.
+
 
 ## What remains
 
-- **The same belt's steep ground.** Its province's hillshade reads about 7 levels
-  darker than its region's in the atlas and the relief theme (atlas unshaded +1.5,
-  drawn −5.0 on the steepest 30 %).
-- **The same belt's colour.** Its local map is about 3 levels darker in the atlas
-  than its province, in colour rather than shading.
+- **Atlas colour between levels.** On steep ground, unshaded, the steepest range's
+  province reads 4.2 levels darker than its region and the same belt's local map 3.7
+  darker than its province (3.0 over all its land).
 - **Coarser pixels read brighter.** Maps drawn coarser than a third of their
   spacing carve sparser valleys: at two thirds, the steepest range's local map reads
   2.0 levels brighter and its province 2.8.
@@ -208,4 +225,5 @@ Adopted as ADR-0116, ADR-0117, ADR-0118 and ADR-0119. Scripts and images are kep
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
 `nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
-`pixel_sites.sh`, `app_pixels.py`, `height_bias.py`, `app_themes.py`), not tracked in the repository.
+`pixel_sites.sh`, `app_pixels.py`, `height_bias.py`, `app_themes.py`, `shade_parts.py`,
+`valley_stats.py`), not tracked in the repository.
