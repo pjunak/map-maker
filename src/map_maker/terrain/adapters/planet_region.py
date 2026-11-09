@@ -1393,18 +1393,28 @@ def display_lift(z: F64, surface_m: F64, land: B, spacing_px: float) -> F64:
     return np.where(land, offset - masked_mean(offset, land, spacing_px), 0.0)
 
 
-def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> PixelClimate:
-    """The window's ``climate`` lapse-corrected to its display relief ``z``.
+def display_height(window: RegionWindow, z: F64) -> F64:
+    """The height colour, tints and contours see for the window's display relief ``z``.
 
-    The climate holds at the tile relief. An ice sheet's surface is real height
-    above it, so its whole thickness cools; display detail cools only about its
-    own mean.
+    It is the ground, or an ice sheet's surface, which is real height, plus the
+    display relief's departure from its own mean (``display_lift``). Coloured by
+    its own height, display relief stood up to 1.4 km below the tiles at level 1
+    on steep Aethelara ground, 0.7 km at level 2 and 0.3 km at level 3, so each
+    level tinted, contoured and capped with rock the same ground at another height.
     """
     ground = np.nan_to_num(window.elevation_m)
     surface = ground if window.ice_surface_m is None else np.fmax(ground, window.ice_surface_m)
-    lift = (surface - ground) + display_lift(
-        z, surface, window.land, window.detail_spacing_m / window.pixel_m
-    )
+    return surface + display_lift(z, surface, window.land, window.detail_spacing_m / window.pixel_m)
+
+
+def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> PixelClimate:
+    """The window's ``climate`` lapse-corrected to its display relief ``z``.
+
+    The climate holds at the tile relief; it cools with the height colour sees
+    above it (``display_height``), so an ice sheet's whole thickness cools and
+    display detail only about its own mean.
+    """
+    lift = display_height(window, z) - np.nan_to_num(window.elevation_m)
     cooling = window.lapse_c_per_km * lift / 1000
     return PixelClimate(
         climate.temperature_c - cooling, climate.warm_season_c - cooling,
@@ -1448,13 +1458,14 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     """Natural-colour (atlas) or shaded hypsometric view of a regional window."""
     z = display_relief(window)
     slope, light = window_shading(window, z)
+    height = display_height(window, z)
     land = window.land
     climate = window.climate
     if atlas and climate is not None:
         shown = display_climate(window, climate, z)
         wet = 0.6 * gaussian_filter(window.rivers, 2.0)
         land_rgb = land_colour(
-            window.points, window.planet_m, shown, z, slope, light, wet,
+            window.points, window.planet_m, shown, height, slope, light, wet,
             window_position(z, window.pixel_m, np.isfinite(window.elevation_m)),
             REGION_MOSAIC_WAVELENGTH_M,
             window.volcanic,
@@ -1468,7 +1479,7 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
             ),
         )
     else:
-        land_rgb = ramp(z, HYPSOMETRIC) * (0.30 + 0.70 * np.clip(light, 0, 1.5))[..., None]
+        land_rgb = ramp(height, HYPSOMETRIC) * (0.30 + 0.70 * np.clip(light, 0, 1.5))[..., None]
     rgb = blend_coast(land_rgb, sea_depth_colour(-z, light), land, window.land_cover)
     if window.lakes.any():
         pan = window.salt
@@ -1500,7 +1511,7 @@ def window_topographic(window: RegionWindow) -> Image.Image:
     """Topographic view of a regional window: tints, contours, hillshade and water."""
     z = display_relief(window)
     _, light = window_shading(window, z)
-    shown = np.where(np.isfinite(window.elevation_m), z, np.nan)
+    shown = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)
     return topographic_image(
         shown, window.land, window.lakes, window.rivers, light, window.pixel_m, window.pixel_m,
         window_ice_cover(window, z) > 0.5, local=True, playa=window.playa,
@@ -1521,8 +1532,9 @@ def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
         window_position(z, window.pixel_m, np.isfinite(window.elevation_m)), wet,
         REGION_MOSAIC_WAVELENGTH_M, REGION_SLOPE_SCALE,
     )
+    height = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)
     inputs = parchment_inputs(
-        shown, cover, np.where(np.isfinite(window.elevation_m), z, np.nan), window.land,
+        shown, cover, height, window.land,
         window.lakes | window.playa, window.rivers, light, window_ice_cover(window, z) > 0.5,
     )
     return parchment_image(inputs, seed, float(np.clip(window.pixels / 45, 12, 30)), framed=False)

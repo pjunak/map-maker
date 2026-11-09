@@ -5,6 +5,8 @@
 - Refines: [ADR-0088](0088-nested-regional-detail-levels.md) (nested levels) and
   [ADR-0105](0105-regional-levels-see-level-1-slopes.md) (tone agreement between
   levels).
+- Decision 2 extended by [ADR-0119](0119-tint-display-relief-at-the-tiles-height.md):
+  tints, contours and high-altitude rock see the same height as the climate.
 
 ## Context
 

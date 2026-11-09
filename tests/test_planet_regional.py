@@ -1430,6 +1430,36 @@ def test_colour_lapse_corrects_display_relief_about_its_own_mean() -> None:
     assert np.all(lift[~land] == 0.0)
 
 
+def test_nested_maps_tint_the_same_ground_at_the_same_height(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from map_maker.terrain.adapters.planet_region import display_height, display_relief
+    from map_maker.terrain.application.planet_region import region_window
+
+    planet = RegionalParent.from_result(parent)
+
+    def above_tiles(level: int, radius_km: float) -> tuple[float, float]:
+        """Mean display relief and tint height above the tiles, over the shared land."""
+        window = region_window(
+            planet, "p" * 64, tmp_path, _land_centre(parent), radius_km, level=level,
+            levels=TINY_LEVELS, pixels=96, workers=1,
+        ).window
+        offset = (np.arange(window.pixels) + 0.5 - window.pixels / 2) * window.pixel_m
+        shared = window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 90e3)
+        tiles = window.elevation_m[shared]
+        z = display_relief(window)
+        return float(np.mean(z[shared] - tiles)), float(
+            np.mean(display_height(window, z)[shared] - tiles)
+        )
+
+    coarse, fine = above_tiles(1, 300.0), above_tiles(2, 100.0)
+    # Each level's display relief stands at its own height about the tiles (valley
+    # carving lowers it by the level's detail height; on steep Aethelara ground by
+    # 1.3 km at level 1), but every level tints and contours the tiles' height.
+    assert abs(coarse[0] - fine[0]) > 20.0
+    assert abs(coarse[1]) < 5.0 and abs(fine[1]) < 5.0
+
+
 def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path: Path) -> None:
     from scipy.ndimage import binary_dilation
     from scipy.spatial import KDTree

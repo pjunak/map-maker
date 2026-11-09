@@ -42,8 +42,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M6 regional and local zoom:**
   - [ ] Maps drawn coarser than a third of their spacing carve sparser display valleys
     and read 2-3 luminance levels brighter ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
-  - [ ] The relief theme colours each level by its display relief's height, so a
-    province reads up to 11 luminance levels brighter than its region on steep ground.
+  - [ ] On the same belt's steep ground the province's hillshade reads about 7
+    luminance levels darker than its region's ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°
     against 30.0° drawn on ground with more than 1.6 km of relief.
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes

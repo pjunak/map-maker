@@ -147,3 +147,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0116: Shade the slopes level 1 resolves in full at every level](0116-shade-level-one-slopes-in-full.md)
 - [ADR-0117: Shrink display detail as finer relief steepens](0117-display-detail-steepens-like-resolved-relief.md)
 - [ADR-0118: Carve display valleys at their level's resolution](0118-carve-display-valleys-at-their-level.md)
+- [ADR-0119: Tint and contour display relief at the tiles' height](0119-tint-display-relief-at-the-tiles-height.md)

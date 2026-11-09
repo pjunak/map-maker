@@ -1,8 +1,9 @@
 # Tone of nested maps on steep ground — 2026-11-09
 
 Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md),
-[ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md) and
-[ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md).
+[ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md),
+[ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md) and
+[ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md).
 Catalog entry: D28 in the [decision catalog](decision-catalog.md).
 
 ## Question
@@ -155,11 +156,44 @@ Drawn at a fifteenth of its spacing, the steepest range's local map keeps the sn
 rock and forest of its drawing at a third; before, it turned dark, hatched with
 thin gorges. The app drew its nested maps and globe frames with the change.
 
+## Relief theme: tints at the tiles' height
+
+**Question.** Unshaded, the relief theme's province read up to 9 levels brighter
+than its region on steep ground. Where from?
+
+**Findings.** The theme tints display relief by its own height, and valley carving
+only lowers it. On the province's steepest 30 % of land, display relief stood
+1,391, 692 and 338 m below the tiles at the steepest range's region, province and
+local maps; 1,093, 560 and 231 m at the same belt; 978, 592 and 227 m at the
+volcano; 89, 74 and 32 m at the basin front (`height_bias.py`). The topographic
+tints and contours, the parchment theme and the atlas's rock above 3,000 m read the
+same height. The tile height plus the display relief's departure about its own mean
+over a mesh spacing, which the atlas climate has used since ADR-0107, stood within
+100 m of the tiles at every level.
+
+**Change.** Every height a map is coloured or contoured by is that one
+(`display_height`, [ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md)).
+
+| Relief theme, all land / steepest 30 % | Local − province | Province − region |
+|---|---|---|
+| Steepest range, unshaded | +0.1 / +1.1 (+2.6 / +5.5) | +1.1 / +2.0 (+2.4 / +9.1) |
+| Same belt, unshaded | −1.0 / −1.3 (+1.7 / +4.1) | +0.4 / +0.9 (+3.1 / +6.8) |
+| Volcano, unshaded | −0.6 / −0.2 (+0.7 / +4.7) | +1.3 / +3.1 (+0.5 / +5.4) |
+| Steepest range, drawn | +0.3 / +2.4 (+1.9 / +5.2) | −0.3 / +1.4 (+0.1 / +6.1) |
+| Same belt, drawn | −0.8 / −0.8 (+1.7 / +4.2) | −2.8 / −6.8 (+0.0 / −0.4) |
+| Volcano, drawn | −0.5 / −0.4 (+0.6 / +3.7) | −0.4 / +2.4 (−1.4 / +4.0) |
+
+Before the change in brackets; levels at pixels a third of their spacing. The basin
+front changes by at most 0.2 levels and the atlas by at most 0.3. At the same belt
+the drawn province now reads 6.8 levels darker than its region on steep ground: its
+hillshade is darker there, which the tint bias had offset. The app drew nested maps
+in the relief, topographic and atlas themes with the change.
+
 ## What remains
 
-- **Relief theme.** It colours each level by its display relief's height. Unshaded,
-  the province reads 4.8 levels brighter than the region at the steepest range,
-  11.3 on its steepest ground: level-1 valley carving lowers display relief there.
+- **The same belt's steep ground.** Its province's hillshade reads about 7 levels
+  darker than its region's in the atlas and the relief theme (atlas unshaded +1.5,
+  drawn −5.0 on the steepest 30 %).
 - **The same belt's colour.** Its local map is about 3 levels darker in the atlas
   than its province, in colour rather than shading.
 - **Coarser pixels read brighter.** Maps drawn coarser than a third of their
@@ -170,8 +204,8 @@ thin gorges. The app drew its nested maps and globe frames with the change.
 
 ## Disposition
 
-Adopted as ADR-0116, ADR-0117 and ADR-0118. Scripts and images are kept locally in
+Adopted as ADR-0116, ADR-0117, ADR-0118 and ADR-0119. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
 `nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
-`pixel_sites.sh`, `app_pixels.py`), not tracked in the repository.
+`pixel_sites.sh`, `app_pixels.py`, `height_bias.py`, `app_themes.py`), not tracked in the repository.
