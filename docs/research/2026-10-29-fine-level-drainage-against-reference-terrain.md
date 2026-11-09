@@ -142,7 +142,8 @@ between predicted and actual change of the smoothed relief was 0.68, 0.29 and
   at 284 m. At range C the local map is 17 m above its province (HEAD 20 m) and
   at the volcano 38 m (36 m).
 - **Highest province slopes.** Province maps of the steepest range are gentler
-  than the Annapurna's (above).
+  than the Annapurna's (above): as gentle as region maps against Earth drawn alike
+  ([province slopes](2026-11-09-province-slopes-against-earth.md)).
 - **Cost.** A local map's new tiles take 5–26 % longer (range A 80 → 101 s, range
   C 101 → 124 s, the volcano 81 → 85 s): the limiter takes 14.5 ms per step on
   a 64,000-node tile, routing 1.9 ms. Heapifying its seeds did not help.
