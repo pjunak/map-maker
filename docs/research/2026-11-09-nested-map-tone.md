@@ -3,8 +3,9 @@
 Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md),
 [ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md),
 [ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md),
-[ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md) and
-[ADR-0120](../adr/0120-colour-nested-maps-by-the-same-terrain.md).
+[ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md),
+[ADR-0120](../adr/0120-colour-nested-maps-by-the-same-terrain.md) and
+[ADR-0121](../adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md).
 Catalog entry: D28 in the [decision catalog](decision-catalog.md).
 
 ## Question
@@ -308,21 +309,39 @@ remaining differences, up to 2.0 levels over all land and 1.3 on steep ground, c
 from relief the region's pixels cannot show. Nested into its region in the app, the
 same belt's province shows no seam.
 
+## Coarser pixels: valleys on the level's cells
+
+**Question.** Provinces and local maps drawn coarser than a third of their spacing,
+as the app draws them at its widest radii, read brighter. Why?
+
+**Findings** (`coarse_sites.sh`, `pixel_parts.py`; atlas luminance over the window's
+land at two thirds of the spacing less at a third). The steepest range's local map
+and province read 1.4 and 2.2 levels brighter, the same belt's 1.0 and 1.3, the
+volcano's 1.2 and 1.1. Without valleys the change was 0.0 to 0.6 and without display
+detail at most 0.4: coarser pixels carved valleys on coarser cells, a sparser
+network that shaded less. A region drawn coarser reads darker instead, through its
+colours: 0.2-0.6 levels at two thirds of its spacing and 1.3-2.2 at 1.33.
+
+**Change.** Valleys are carved on the level's cells at any pixels, widened over 1.3
+cells in metres, and a pixel holding two or more cells takes their mean incision
+([ADR-0121](../adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md)).
+At two thirds the local maps and provinces now read 0.4-0.7 and 0.5-0.9 levels
+brighter, at half 0.0-0.4 and 0.3-0.5. Sampled at pixel centres instead, the tone
+agreed within 0.3 levels. In the app the coarsest province and local map of the same
+belt draw the denser network without speckle.
+
 ## What remains
 
-- **Coarser pixels read brighter.** Maps drawn coarser than a third of their
-  spacing carve sparser valleys: at two thirds, the steepest range's local map reads
-  2.0 levels brighter and its province 2.8.
 - **Magnified local maps.** Below a third of its spacing a local map shows no finer
   forms, so its texture per pixel falls.
 
 ## Disposition
 
-Adopted as ADR-0116, ADR-0117, ADR-0118, ADR-0119 and ADR-0120; tone-neutral fine
+Adopted as ADR-0116, ADR-0117, ADR-0118, ADR-0119, ADR-0120 and ADR-0121; tone-neutral fine
 hillshade rejected. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
 `nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
 `pixel_sites.sh`, `app_pixels.py`, `height_bias.py`, `app_themes.py`, `shade_parts.py`,
 `valley_stats.py`, `colour_parts.py`, `input_stats.py`, `planet_offset.py`,
-`window_time.py`, `local_variants.py`), not tracked in the repository.
+`window_time.py`, `local_variants.py`, `coarse_sites.sh`), not tracked in the repository.

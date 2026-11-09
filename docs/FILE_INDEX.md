@@ -224,6 +224,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0118-carve-display-valleys-at-their-level.md](adr/0118-carve-display-valleys-at-their-level.md) | Display valleys are carved on cells a third of the mesh spacing and widened over 1.3 of them, so a regional map keeps its tone at any pixel size instead of darkening as finer pixels drew denser, narrower gorges. |
 | [docs/adr/0119-tint-display-relief-at-the-tiles-height.md](adr/0119-tint-display-relief-at-the-tiles-height.md) | Regional tints, contours, parchment and high-altitude rock see the tiles' height plus display detail about its own mean, not display relief that valley carving lowers by up to 1.4 km, so nested maps tint the same ground alike. |
 | [docs/adr/0120-colour-nested-maps-by-the-same-terrain.md](adr/0120-colour-nested-maps-by-the-same-terrain.md) | Regional terrain position takes its 3 and 15 km means over the window's disc, moved as the planet's surface beyond it moves them, and colours see the whole slope scaled to level 1, so nested maps colour the same ground alike. |
+| [docs/adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md](adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md) | Maps drawn coarser than a third of their spacing carve display valleys on the level's cells too, each pixel taking the mean of the cells in it, so zoomed-out provinces and local maps keep their tone within 0.9 luminance levels. |
 
 ## Dated research reports (110)
 

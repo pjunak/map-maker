@@ -6,6 +6,9 @@
   (display valleys on the routing cells); follows
   [ADR-0116](0116-shade-level-one-slopes-in-full.md) and
   [ADR-0117](0117-display-detail-steepens-like-resolved-relief.md).
+- Decisions 1 and 3 amended by
+  [ADR-0121](0121-carve-display-valleys-on-level-cells-at-any-pixels.md): maps drawn
+  coarser than a third of the spacing carve on the level's cells too.
 
 ## Context
 

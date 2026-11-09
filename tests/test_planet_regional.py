@@ -1407,6 +1407,36 @@ def test_finer_pixels_draw_the_same_display_valleys(parent: PlanetResult, tmp_pa
     assert np.corrcoef(a, b)[0, 1] > 0.9
 
 
+def test_coarser_pixels_draw_the_same_display_valleys(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from map_maker.terrain.application.planet_region import region_window
+
+    planet = RegionalParent.from_result(parent)
+
+    def drawn(pixels: int) -> tuple[np.ndarray, np.ndarray]:
+        """Display valley depth and the land within 540 km of the centre."""
+        # The level's 10 km valley cells against pixels of 18.75 km (coarser, each
+        # holding several cells) and 4.7 km.
+        window = region_window(
+            planet, "p" * 64, tmp_path, _land_centre(parent), 600.0, level=1,
+            levels=TINY_LEVELS, pixels=pixels, workers=1,
+        ).window
+        offset = (np.arange(pixels) + 0.5 - pixels / 2) * window.pixel_m
+        return window.valleys_m, window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 540e3)
+
+    def quartered(values: np.ndarray) -> np.ndarray:
+        return values.reshape(64, 4, 64, 4).mean(axis=(1, 3))
+
+    (coarse, land), (fine, fine_land) = drawn(64), drawn(256)
+    shared = land & (quartered(fine_land.astype(np.float64)) == 1)
+    a, b = coarse[shared], quartered(fine)[shared]
+    # A coarse pixel holds the mean of the level's valleys within it, as the finer
+    # pixels average to (here 9 % shallower: the rough relief they cut is sampled at
+    # the pixels). Carved on cells of the coarse pixels, they were 18 % deeper.
+    assert a.mean() == pytest.approx(b.mean(), rel=0.12)
+
+
 def test_terrain_position_does_not_depend_on_the_window_reach() -> None:
     from dataclasses import replace
     from typing import cast

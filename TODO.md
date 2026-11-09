@@ -40,8 +40,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Maps drawn coarser than a third of their spacing carve sparser display valleys
-    and read 2-3 luminance levels brighter ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°
     against 30.0° drawn on ground with more than 1.6 km of relief.
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes

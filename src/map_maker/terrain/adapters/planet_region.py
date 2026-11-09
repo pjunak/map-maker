@@ -155,11 +155,11 @@ REGION_CARVE_ERODIBILITY = 0.4  # K * dt for valley carving (m^0)
 REGION_CARVE_STEPS = 4
 # Display valleys stand in for drainage a level's mesh cannot resolve, so their
 # network and width belong to the level, not to the pixels it is drawn at: they
-# are carved on routing cells a third of the mesh spacing (the pixels' own when
-# coarser) and widened over 1.3 of those cells (ADR-0118). Carved on cells of
-# the pixel size, finer pixels drew a denser network of narrower gorges: a local
-# map drawn at an eighth of its spacing read 5.5 luminance levels darker than at
-# a third.
+# are carved on routing cells a third of the mesh spacing and widened over 1.3 of
+# those cells (ADR-0118, ADR-0121). Carved on cells of the pixel size, finer
+# pixels drew a denser network of narrower gorges and coarser ones a sparser one:
+# a local map drawn at an eighth of its spacing read 5.5 luminance levels darker
+# than at a third, and its province at two thirds 2.2 brighter.
 REGION_VALLEY_CELLS = 3.0  # valley cells per mesh spacing
 REGION_VALLEY_WIDTH = 1.3  # Gaussian width of a valley, in valley cells
 
@@ -331,7 +331,7 @@ def compose_window(
             elevation, land, points, pixel_m, spacing_m, parent.settings.seed, planet_m
         ).rough
         cells = valley_cells(
-            hydrology.cells, centre, radius_m, valley_cell_m(spacing_m, pixel_m),
+            hydrology.cells, centre, radius_m, valley_cell_m(spacing_m),
             parent.settings.seed,
         )
         valleys = display_valleys(rough, land, cells, centre, radius_m, pixel_m)
@@ -1194,9 +1194,9 @@ def display_rough(
     return DisplayRough(rough[nearest[0], nearest[1]], amplitude, tile_slope)
 
 
-def valley_cell_m(spacing_m: float, pixel_m: float) -> float:
-    """The cell size display valleys are carved at: the level's, or the pixels' when coarser."""
-    return max(pixel_m, spacing_m / REGION_VALLEY_CELLS)
+def valley_cell_m(spacing_m: float) -> float:
+    """The cell size display valleys are carved at, a level's whatever its pixels."""
+    return spacing_m / REGION_VALLEY_CELLS
 
 
 def valley_cells(
@@ -1206,7 +1206,7 @@ def valley_cells(
 
     They are the window's ``routing`` cells when those have that size, and
     otherwise cells of the same world grid, so a window carves the same valleys at
-    any pixels finer than its level's valley cells.
+    any pixels.
     """
     planet_m = routing.planet_m
     world = WorldGrid.for_pixels(cell_m, planet_m, stage_seed(seed, ROUTE_GRID_STAGE))
@@ -1227,8 +1227,10 @@ def display_valleys(
     steepest descent stepped in eight directions and cut straight grooves at 0,
     45 and 90 degrees down smooth slopes; on the world's routing ``cells`` it
     has no preferred directions. The relief is sampled at the cells, sea and the
-    ground beyond the disc hold their height, and the incision comes back to the
-    pixels from the four nearest cells.
+    ground beyond the disc hold their height. The incision comes back to the
+    pixels from the four nearest cells, or, where each pixel holds two or more
+    cells, as the mean of the cells in it: sampled at its centre, it missed valleys
+    between centres.
     """
     x, y = forward_aeqd(cells.xyz, *centre, cells.planet_m).T
     row = (radius_m - y) / pixel_m - 0.5
@@ -1242,15 +1244,25 @@ def display_valleys(
     )
     incision = np.maximum(z - carved, 0.0)
     pixels = rough.shape[0]
-    centres = (np.arange(pixels) + 0.5) * pixel_m - radius_m
-    gx, gy = np.meshgrid(centres, -centres)
-    distance, nearest = KDTree(np.stack((x, y), axis=1)).query(
-        np.stack((gx.ravel(), gy.ravel()), axis=1), k=4, workers=-1
-    )
-    weight = 1.0 / np.maximum(distance, 1e-3 * pixel_m) ** 2
-    return (np.sum(weight * incision[nearest], axis=1) / np.sum(weight, axis=1)).reshape(
-        rough.shape
-    )
+    count = np.zeros(pixels * pixels, dtype=np.intp)
+    total = np.zeros(pixels * pixels)
+    if cells.cell_m * np.sqrt(2) <= pixel_m:  # two or more cells in each pixel
+        r, c = np.floor(row + 0.5).astype(np.intp), np.floor(column + 0.5).astype(np.intp)
+        held_in = (r >= 0) & (r < pixels) & (c >= 0) & (c < pixels)
+        index = (r * pixels + c)[held_in]
+        count = np.bincount(index, minlength=pixels * pixels)
+        total = np.bincount(index, incision[held_in], minlength=pixels * pixels)
+    empty = np.flatnonzero(count == 0)
+    if empty.size:
+        centres = (np.arange(pixels) + 0.5) * pixel_m - radius_m
+        gx, gy = centres[empty % pixels], -centres[empty // pixels]
+        distance, nearest = KDTree(np.stack((x, y), axis=1)).query(
+            np.stack((gx, gy), axis=1), k=4, workers=-1
+        )
+        weight = 1.0 / np.maximum(distance, 1e-3 * pixel_m) ** 2
+        total[empty] = np.sum(weight * incision[nearest], axis=1) / np.sum(weight, axis=1)
+        count[empty] = 1
+    return (total / count).reshape(rough.shape)
 
 
 def display_relief(window: RegionWindow) -> F64:
@@ -1274,7 +1286,7 @@ def display_relief(window: RegionWindow) -> F64:
     steep = np.clip((tile_slope - 0.006) / 0.024, 0, 1)
     # Blurring the incision widens one-cell channels into valleys as wide as the
     # cells they were carved on, whatever the pixels.
-    width = REGION_VALLEY_WIDTH * valley_cell_m(window.detail_spacing_m, window.pixel_m)
+    width = REGION_VALLEY_WIDTH * valley_cell_m(window.detail_spacing_m)
     depth = gaussian_filter(
         np.clip(window.valleys_m, 0, found.amplitude) * steep, width / window.pixel_m
     )
