@@ -219,8 +219,9 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0113-regional-tiles-on-world-fixed-nodes.md](adr/0113-regional-tiles-on-world-fixed-nodes.md) | Regional tiles and level parents are built on the cubed sphere's world-fixed nodes at each level's spacing, with texture and roughness seeded per level, so overlapping tiles erode the same nodes from the same ground (`planet-blended-tiles-v20`). |
 | [docs/adr/0114-regional-hillslopes-at-a-threshold-slope.md](adr/0114-regional-hillslopes-at-a-threshold-slope.md) | Regional land is lowered after every erosion step to no more than 35° between nodes, as landslides hold Earth's fast-rising ranges, so local maps of the steepest ranges stand at Earth's threshold slopes (`planet-blended-tiles-v22`). |
 | [docs/adr/0115-resume-regional-calibration-on-the-last-drainage.md](adr/0115-resume-regional-calibration-on-the-last-drainage.md) | Regional calibration erodes the whole history three times, then reruns its last third from the run before on that run's drainage network, so tiles in threshold terrain settle on their parent; five updates for the cost of three (`planet-blended-tiles-v23`). |
+| [docs/adr/0116-shade-level-one-slopes-in-full.md](adr/0116-shade-level-one-slopes-in-full.md) | Colours and hillshade count the slope of relief smoothed over 2.5 km in full at every level and scale only finer slopes to level 1, so nested maps on mountain flanks agree in tone. |
 
-## Dated research reports (109)
+## Dated research reports (110)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -228,6 +229,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 |---|---|
 | [docs/research/2026-10-08-continentality-and-koppen.md](research/2026-10-08-continentality-and-koppen.md) | Wind-driven continentality, seasonal rainfall, Köppen–Geiger classes, outputs and limits. |
 | [docs/research/2026-10-26-sphere-routing-grid.md](research/2026-10-26-sphere-routing-grid.md) | A routing grid on the sphere for regional waters: candidate grids, cell geometry, cost, direction bias against pixels, window independence, and Aethelara checks. |
+| [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter than their province (flattened broad flanks in the hillshade), levels and pixel sizes measured, and the split shading's tone at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |
 | [docs/research/2026-10-29-fine-level-drainage-against-reference-terrain.md](research/2026-10-29-fine-level-drainage-against-reference-terrain.md) | Province and local slopes and drainage networks measured against Copernicus DEM ranges (Zagros, Apennines, Nevada, Annapurna), and the threshold hillslopes that bring the steepest local maps to Earth's slopes. |
 | [docs/research/2026-10-27-fronts-and-shores-between-levels.md](research/2026-10-27-fronts-and-shores-between-levels.md) | Plain edges and lake shores between nested levels: basins, lakes and forcing sampled where the relief warps carry each level's points, with Aethelara measurements. |

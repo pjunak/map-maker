@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Local maps on threshold slopes read brighter than their province though
-    their heights agree: 13 luminance levels on Aethelara's steepest range, 4 on a
-    gentler part of the belt ([threshold calibration](docs/research/2026-11-08-threshold-tile-calibration.md#what-remains)).
+  - [ ] Local maps shade their fine relief faintly where a finer level steepens only
+    1.1-1.2 times, and look smooth beside their province ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
+  - [ ] The relief theme colours each level by its display relief's height, so a
+    province reads up to 11 luminance levels brighter than its region on steep ground.
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°
     against 30.0° drawn on ground with more than 1.6 km of relief.
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes

@@ -1294,6 +1294,44 @@ def test_nested_windows_colour_and_shade_the_same_slopes(
     assert 0.75 < fine[1] / coarse[1] < 1.33
 
 
+def test_every_level_shades_the_flanks_level_one_resolves_in_full(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from dataclasses import replace
+
+    from map_maker.terrain.adapters.planet_region import slope_factor, window_shading
+    from map_maker.terrain.application.planet_region import region_window
+
+    window = region_window(
+        RegionalParent.from_result(parent), "p" * 64, tmp_path, _land_centre(parent), 300.0,
+        level=1, levels=TINY_LEVELS, pixels=96, workers=1,
+    ).window
+    pixels, pixel_m = 240, 100.0
+    offset = (np.arange(pixels) + 0.5 - pixels / 2) * pixel_m
+    east, north = np.meshgrid(offset, -offset)
+    inside = np.hypot(east, north) <= 11e3
+    core = np.hypot(east, north) <= 3e3
+    # A mountain flank rising eastward, which every level resolves alike, with
+    # 400 m ripples that only finer meshes resolve.
+    flank = 0.3 * east
+    ripples = 40.0 * np.sin(2 * np.pi * east / 400.0)
+
+    def seen(z: np.ndarray, spacing_m: float) -> np.ndarray:
+        shown = replace(
+            window, pixels=pixels, radius_m=pixels * pixel_m / 2, detail_spacing_m=spacing_m,
+            elevation_m=np.where(inside, z, np.nan),
+        )
+        slope, _ = window_shading(shown, np.where(inside, z, -200.0))
+        return slope[core]
+
+    measured = np.ptp(np.gradient(ripples, pixel_m, axis=1)[core])
+    for spacing_m in (1_000.0, 200.0):
+        assert np.allclose(seen(flank, spacing_m), 0.3, rtol=0.02)
+        # The ripples' slopes alone are scaled to level 1.
+        rippled = seen(flank + ripples, spacing_m)
+        assert np.ptp(rippled) == pytest.approx(slope_factor(spacing_m) * measured, rel=0.1)
+
+
 def test_terrain_position_ignores_ground_outside_the_window() -> None:
     from map_maker.terrain.adapters.planet_region import window_position
 

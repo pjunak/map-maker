@@ -7,6 +7,8 @@
 - Refined by [ADR-0107](0107-regional-temperatures-follow-height-above-the-planet.md):
   the region's remaining darker steep ground came from window climates, the
   mean of display relief and tile heights, not from display lapse alone.
+- Refined by [ADR-0116](0116-shade-level-one-slopes-in-full.md): the slope of relief
+  smoothed over 2.5 km counts in full, and only the rest is scaled.
 
 ## Context
 

@@ -130,6 +130,10 @@ REGION_SLOPE_SCALE = 3.5
 # levels add forms.
 REGION_SLOPE_SPACING_M = 5000.0
 REGION_SLOPE_EXPONENT = 0.5
+# Every level resolves what the level-1 mesh resolves, so the slope of relief
+# smoothed over a Gaussian of half its spacing counts in full at every level;
+# only finer relief steepens with finer meshes and is scaled (ADR-0116).
+REGION_SLOPE_RESOLVED_M = 2500.0
 REGION_DETAIL_SEED = 17
 REGION_DETAIL_WAVELENGTH_M = 30e3  # at level 1 (5 km mesh); scales with spacing
 REGION_DETAIL_SPACING_M = 5000.0
@@ -1370,11 +1374,30 @@ def slope_factor(spacing_m: float) -> float:
 
 
 def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
-    """Slope and hillshade of display relief ``z``, scaled to the level-1 mesh."""
-    scale = slope_factor(window.detail_spacing_m) / window.pixel_m
-    return shading(
-        np.gradient(z, axis=1) * scale, np.gradient(z, axis=0) * scale, REGION_EXAGGERATION
-    )
+    """Slope and hillshade of display relief ``z`` as the level-1 mesh would show them.
+
+    The slope of ``z`` smoothed over REGION_SLOPE_RESOLVED_M counts in full and only
+    the rest is scaled by ``slope_factor``. Scaled whole, the gradient flattened the
+    mountain flanks that every level resolves alike: on Aethelara's steepest range
+    a local map shaded 0.86 of flat ground where its region shaded 0.62, and read
+    brighter by 8-11 luminance levels per level.
+    """
+    north, east = (np.asarray(g, dtype=np.float64) for g in np.gradient(z, window.pixel_m))
+    factor = slope_factor(window.detail_spacing_m)
+    if factor < 1:
+        inside = np.isfinite(window.elevation_m)
+        sigma = REGION_SLOPE_RESOLVED_M / window.pixel_m
+        weight = _wide_blur(inside.astype(np.float64), sigma)
+        resolved = _wide_blur(np.where(inside, z, 0.0), sigma) / np.maximum(weight, 1e-9)
+        broad_north, broad_east = (
+            np.asarray(g, dtype=np.float64) for g in np.gradient(resolved, window.pixel_m)
+        )
+        north = broad_north + factor * (north - broad_north)
+        east = broad_east + factor * (east - broad_east)
+    else:
+        # A mesh coarser than level 1 resolves less than it: all its slopes scale.
+        north, east = factor * north, factor * east
+    return shading(east, north, REGION_EXAGGERATION)
 
 
 def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
