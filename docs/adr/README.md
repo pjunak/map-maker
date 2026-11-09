@@ -148,3 +148,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0117: Shrink display detail as finer relief steepens](0117-display-detail-steepens-like-resolved-relief.md)
 - [ADR-0118: Carve display valleys at their level's resolution](0118-carve-display-valleys-at-their-level.md)
 - [ADR-0119: Tint and contour display relief at the tiles' height](0119-tint-display-relief-at-the-tiles-height.md)
+- [ADR-0120: Colour nested maps by the same terrain position and slopes](0120-colour-nested-maps-by-the-same-terrain.md)

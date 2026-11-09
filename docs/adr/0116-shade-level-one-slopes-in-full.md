@@ -4,6 +4,9 @@
 - Date: 2026-11-09
 - Refines [ADR-0105](0105-regional-levels-see-level-1-slopes.md) (slopes scaled to
   level 1).
+- Decision 1 amended by [ADR-0120](0120-colour-nested-maps-by-the-same-terrain.md):
+  only the hillshade sees the split gradient; colours, vegetation and waterfalls see
+  the whole slope scaled.
 
 ## Context
 

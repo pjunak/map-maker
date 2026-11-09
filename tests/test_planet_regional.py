@@ -1330,7 +1330,12 @@ def test_every_level_shades_the_flanks_level_one_resolves_in_full(
 ) -> None:
     from dataclasses import replace
 
-    from map_maker.terrain.adapters.planet_region import slope_factor, window_shading
+    from map_maker.terrain.adapters.planet_natural import shading
+    from map_maker.terrain.adapters.planet_region import (
+        REGION_EXAGGERATION,
+        slope_factor,
+        window_shading,
+    )
     from map_maker.terrain.application.planet_region import region_window
 
     window = region_window(
@@ -1347,20 +1352,30 @@ def test_every_level_shades_the_flanks_level_one_resolves_in_full(
     flank = 0.3 * east
     ripples = 40.0 * np.sin(2 * np.pi * east / 400.0)
 
-    def seen(z: np.ndarray, spacing_m: float) -> np.ndarray:
+    def seen(z: np.ndarray, spacing_m: float) -> tuple[np.ndarray, np.ndarray]:
         shown = replace(
             window, pixels=pixels, radius_m=pixels * pixel_m / 2, detail_spacing_m=spacing_m,
             elevation_m=np.where(inside, z, np.nan),
         )
-        slope, _ = window_shading(shown, np.where(inside, z, -200.0))
-        return slope[core]
+        slope, light = window_shading(shown, np.where(inside, z, -200.0))
+        return slope[core], light[core]
 
-    measured = np.ptp(np.gradient(ripples, pixel_m, axis=1)[core])
+    def lit(east_slope: np.ndarray) -> np.ndarray:
+        return shading(east_slope, np.zeros_like(east_slope), REGION_EXAGGERATION)[1]
+
+    level_one = lit(np.full(1, 0.3))
+    ripple_slope = np.gradient(ripples, pixel_m, axis=1)[core]
     for spacing_m in (1_000.0, 200.0):
-        assert np.allclose(seen(flank, spacing_m), 0.3, rtol=0.02)
-        # The ripples' slopes alone are scaled to level 1.
-        rippled = seen(flank + ripples, spacing_m)
-        assert np.ptp(rippled) == pytest.approx(slope_factor(spacing_m) * measured, rel=0.1)
+        factor = slope_factor(spacing_m)
+        slope, light = seen(flank, spacing_m)
+        # The hillshade lights the flank as level 1 does...
+        assert np.allclose(light, level_one, rtol=0.02)
+        # ...and of the ripples only their slopes are scaled to level 1.
+        _, rippled = seen(flank + ripples, spacing_m)
+        assert np.allclose(rippled, lit(0.3 + factor * ripple_slope), atol=0.03)
+        # Colours see the whole slope scaled: their thresholds were set on level 1,
+        # whose slopes the finer levels' scaled ones match in distribution.
+        assert np.allclose(slope, factor * 0.3, rtol=0.02)
 
 
 def test_finer_pixels_draw_the_same_display_valleys(parent: PlanetResult, tmp_path: Path) -> None:
@@ -1392,22 +1407,59 @@ def test_finer_pixels_draw_the_same_display_valleys(parent: PlanetResult, tmp_pa
     assert np.corrcoef(a, b)[0, 1] > 0.9
 
 
-def test_terrain_position_ignores_ground_outside_the_window() -> None:
-    from map_maker.terrain.adapters.planet_region import window_position
+def test_terrain_position_does_not_depend_on_the_window_reach() -> None:
+    from dataclasses import replace
+    from typing import cast
 
-    # A 30 km plain at 800 m, with a 300 m hill at its centre; outside the window
-    # disc the relief holds a placeholder depth, as display relief does.
-    pixels, pixel_m = 120, 250.0
-    offset = np.arange(pixels) + 0.5 - pixels / 2
-    distance = np.hypot(*np.meshgrid(offset, offset)) * pixel_m
-    inside = distance <= 15e3
-    plain = np.where(inside, 800.0, -200.0)
-    # The 15 km mean reaches across the whole window, yet a plain is no ridge.
-    assert np.abs(window_position(plain, pixel_m, inside)[inside]).max() < 1e-6
-    hill = plain + np.where(inside, 300.0 * np.exp(-((distance / 2e3) ** 2)), 0.0)
-    position = window_position(hill, pixel_m, inside)
-    assert position[pixels // 2, pixels // 2] > 0.5
-    assert np.abs(position[inside & (distance > 12e3)]).max() < 0.1
+    from map_maker.terrain.adapters.planet_region import (
+        window_points,
+        window_position,
+        window_surroundings,
+    )
+    from map_maker.terrain.pipeline.planet_patch import forward_aeqd
+
+    planet_m, centre = 6.0e6, (10.0, 20.0)
+
+    def ground(xyz: np.ndarray) -> np.ndarray:
+        """Land rising 2 % east and 1 % north, with a 1 km hill 30 km east, 10 km north."""
+        x, y = forward_aeqd(xyz, *centre, planet_m).T
+        hill = np.exp(-(((x - 30e3) / 10e3) ** 2 + ((y - 10e3) / 10e3) ** 2))
+        return 2000.0 + 0.02 * x + 0.01 * y + 1000.0 * hill
+
+    class Planet:
+        """The planet's surface is ``ground`` too: the stub samples nothing else."""
+
+        surface_m = np.zeros(1)
+        ice = None
+        planet_mesh = None
+        mesh = type("Mesh", (), {"radius_m": planet_m})()
+
+        def sample(self, xyz: np.ndarray, values: np.ndarray) -> np.ndarray:
+            return ground(xyz)
+
+    def window(radius_m: float, pixels: int) -> RegionWindow:
+        points, inside = window_points(*centre, radius_m, pixels, planet_m)
+        zeros = np.zeros((pixels, pixels))
+        height = np.where(inside, ground(points).reshape(inside.shape), np.nan)
+        return RegionWindow(
+            centre, radius_m, pixels, height, inside, inside.astype(np.float64), None, zeros,
+            points, (), planet_m, 6.5, zeros,
+            zeros > 0, zeros > 0, zeros, None, zeros > 0, zeros,
+            window_surroundings(cast(RegionalParent, Planet()), centre, radius_m, points, inside),
+        )
+
+    def position(view: RegionWindow) -> np.ndarray:
+        return window_position(view, np.nan_to_num(view.elevation_m))
+
+    # The same ground at the same 500 m pixels: a 20 km window, and the middle of a
+    # 100 km one whose means stay on its own ground.
+    wide, narrow = window(100e3, 400), window(20e3, 80)
+    middle = position(wide)[160:240, 160:240][narrow.land]
+    assert np.abs(position(narrow)[narrow.land] - middle).max() < 0.01
+    # Over the narrow disc alone, the means made its uphill (east) half a ridge, by
+    # 0.53 on average, and its downhill half a valley.
+    alone = position(replace(narrow, surroundings_m=np.zeros_like(narrow.surroundings_m)))
+    assert np.abs(alone[narrow.land] - middle).max() > 0.3
 
 
 def test_colour_lapse_corrects_display_relief_about_its_own_mean() -> None:

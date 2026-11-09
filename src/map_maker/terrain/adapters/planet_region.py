@@ -130,10 +130,15 @@ REGION_SLOPE_SCALE = 3.5
 # levels add forms.
 REGION_SLOPE_SPACING_M = 5000.0
 REGION_SLOPE_EXPONENT = 0.5
-# Every level resolves what the level-1 mesh resolves, so the slope of relief
-# smoothed over a Gaussian of half its spacing counts in full at every level;
-# only finer relief steepens with finer meshes and is scaled (ADR-0116).
+# Every level resolves what the level-1 mesh resolves, so in the hillshade the
+# slope of relief smoothed over a Gaussian of half its spacing counts in full at
+# every level; only finer relief steepens with finer meshes and is scaled
+# (ADR-0116). Colours scale the whole slope (ADR-0120).
 REGION_SLOPE_RESOLVED_M = 2500.0
+# Terrain position, valley floor to ridge crest, compares height with the ground's
+# Gaussian means: (sigma in m, weight, height in m that reads as fully above them);
+# display relief within 3 km, the height colours see over 15 km (``window_position``).
+REGION_POSITION_SCALES = ((3e3, 0.5, 80.0), (15e3, 0.5, 300.0))
 REGION_DETAIL_SEED = 17
 REGION_DETAIL_WAVELENGTH_M = 30e3  # at level 1 (5 km mesh); scales with spacing
 REGION_DETAIL_SPACING_M = 5000.0
@@ -228,6 +233,9 @@ class RegionWindow:
     wind: F64 | None  # (pixels, pixels, 2) annual mean wind (east, north) in m/s
     playa: B  # dry closed basins of the regional relief (ephemeral lakes)
     valleys_m: F64  # how deep display valleys cut the rough relief (``display_valleys``)
+    # (REGION_POSITION_SCALES, pixels, pixels): how the planet's ground beyond the
+    # window disc moves each terrain-position mean (``window_surroundings``)
+    surroundings_m: F64
     detail_spacing_m: float = 5000.0  # node spacing of the detail level shown
     seed: int = 0  # planet master seed: display detail belongs to the world
     cover: WonderCover | None = None  # lava, ash and glow of the wonders
@@ -259,6 +267,7 @@ def compose_window(
     relief: ReliefWarp,
     spacing_m: float = 5000.0,
     pad: float = ROUTE_PAD,
+    planet: RegionalParent | None = None,
 ) -> RegionWindow:
     """A regional window: relief and colour on its pixels, waters from the world's cells.
 
@@ -268,7 +277,8 @@ def compose_window(
     where they overlap. Drainage has to start somewhere, so it is routed over
     ``pad`` times the radius, which keeps that start outside the visible map.
     The tiles' blend is sampled where ``relief`` moves each point
-    (``ReliefWarp.for_window``).
+    (``ReliefWarp.for_window``). ``planet`` (``parent`` if None, as at level 1)
+    holds the ground around the window (``window_surroundings``).
     """
     radius_m = radius_km * 1e3
     planet_m = parent.mesh.radius_m
@@ -356,6 +366,7 @@ def compose_window(
         ),
         playa,
         valleys,
+        window_surroundings(planet or parent, centre, radius_m, points, inside),
         spacing_m,
         parent.settings.seed,
         cover,
@@ -1277,7 +1288,7 @@ def display_relief(window: RegionWindow) -> F64:
             erg_cover(
                 window.points, window.planet_m, climate,
                 tile_slope * slope_factor(window.detail_spacing_m),
-                window_position(relief, window.pixel_m, np.isfinite(window.elevation_m)),
+                window_position(window, relief),
                 REGION_SLOPE_SCALE,
             ),
             0.0,
@@ -1367,16 +1378,108 @@ def masked_mean(values: F64, mask: B, sigma: float) -> F64:
     return held / np.maximum(gaussian_filter(mask.astype(np.float64), sigma), 1e-9)
 
 
-def window_position(z: F64, pixel_m: float, inside: B) -> F64:
-    """Valley (-1) to ridge (+1) position from height above the local mean at 3-15 km.
+def _position_grid(pixels: int, pixel_m: float, sigma_m: float) -> tuple[int, int, int]:
+    """Pixels per cell, margin in cells and inner cells of the grid a position mean uses.
 
-    Means are taken over the window's disc (``inside``) only: a 15 km mean reaches
-    across most of a 30 km window, and the ground outside it has no relief.
+    Cells are an eighth of ``sigma_m`` or one pixel, and the grid reaches three
+    sigmas beyond the window's square.
     """
-    total = np.zeros_like(z)
-    for radius_m, weight, scale_m in ((3e3, 0.5, 80.0), (15e3, 0.5, 300.0)):
-        mean = masked_mean(z, inside, radius_m / pixel_m)
-        total += weight * np.tanh((z - mean) / scale_m)
+    block = max(1, int(sigma_m / 8 / pixel_m))
+    margin = int(np.ceil(3 * sigma_m / (block * pixel_m)))
+    return block, margin, -(-pixels // block)
+
+
+def _position_cells(values: F64, block: int, margin: int, inner: int) -> F64:
+    """``values`` on a window's square averaged into the inner cells of a position grid."""
+    pad = inner * block - values.shape[0]
+    padded = np.pad(values, ((0, pad), (0, pad)))
+    cells = np.zeros((inner + 2 * margin,) * 2)
+    cells[margin : margin + inner, margin : margin + inner] = padded.reshape(
+        inner, block, inner, block
+    ).mean(axis=(1, 3))
+    return cells
+
+
+def _position_mean(cells: F64, pixels: int, block: int, margin: int, sigma_cells: float) -> F64:
+    """The Gaussian mean of a position grid's ``cells`` at each pixel of the window."""
+    mean = gaussian_filter(cells, sigma_cells, mode="nearest")
+    at = margin + (np.arange(pixels) + 0.5) / block - 0.5
+    return map_coordinates(mean, np.meshgrid(at, at, indexing="ij"), order=1, mode="nearest")
+
+
+def _disc_mean(values: F64, inside: B, pixel_m: float, sigma_m: float) -> F64:
+    """Gaussian mean of ``values`` over the disc ``inside`` only."""
+    pixels = values.shape[0]
+    block, margin, inner = _position_grid(pixels, pixel_m, sigma_m)
+    sigma_cells = sigma_m / (block * pixel_m)
+    held = _position_mean(
+        _position_cells(np.where(inside, values, 0.0), block, margin, inner),
+        pixels, block, margin, sigma_cells,
+    )
+    share = _position_mean(
+        _position_cells(inside.astype(np.float64), block, margin, inner),
+        pixels, block, margin, sigma_cells,
+    )
+    return held / np.maximum(share, 1e-9)
+
+
+def window_surroundings(
+    planet: RegionalParent, centre: tuple[float, float], radius_m: float, points: F64, inside: B
+) -> F64:
+    """How the ground beyond a window's disc moves each terrain-position mean.
+
+    One layer per REGION_POSITION_SCALES sigma: at each pixel, the planet's land
+    surface (with its ice; sea level at sea) has this Gaussian mean less its mean
+    over the disc ``inside`` alone. The window's ground differs from the planet's
+    by its relief, but much less in how it changes over tens of kilometres.
+    """
+    ground = planet.surface_m
+    if planet.ice is not None and planet.planet_mesh is None:
+        ground = ground + np.where(planet.land, planet.ice.thickness_m, 0.0)
+    pixels = inside.shape[0]
+    pixel_m = 2 * radius_m / pixels
+    own = planet.sample(points, ground).reshape(inside.shape)
+    layers = []
+    for sigma_m, _, _ in REGION_POSITION_SCALES:
+        block, margin, inner = _position_grid(pixels, pixel_m, sigma_m)
+        cells = _position_cells(np.where(inside, own, 0.0), block, margin, inner)
+        outside = 1.0 - _position_cells(inside.astype(np.float64), block, margin, inner)
+        rows, columns = np.nonzero(outside > 0)
+        cell_m = block * pixel_m
+        xyz = inverse_aeqd(
+            ((columns - margin + 0.5) * cell_m - radius_m).astype(np.float64),
+            (radius_m - (rows - margin + 0.5) * cell_m).astype(np.float64),
+            *centre,
+            planet.mesh.radius_m,
+        )
+        cells[rows, columns] += outside[rows, columns] * planet.sample(xyz, ground)
+        full = _position_mean(cells, pixels, block, margin, sigma_m / cell_m)
+        layers.append(full - _disc_mean(own, inside, pixel_m, sigma_m))
+    return np.stack(layers)
+
+
+def window_position(window: RegionWindow, z: F64) -> F64:
+    """Valley (-1) to ridge (+1) position of display relief ``z``.
+
+    Within 3 km it compares the valleys and ridges the map draws, ``z`` itself, with
+    their Gaussian mean; over 15 km the height colour sees (``display_height``), on
+    which valley carving's uneven lowering of level-1 display relief leaves no
+    broad valleys (REGION_POSITION_SCALES; sea level at sea). Each mean is taken over
+    the window's disc and moved as the planet's surface beyond it moves it
+    (``window.surroundings_m``), so it does not depend on how far the window reaches.
+    Over the disc alone a local map's 15 km means were mostly its own mean: on
+    Aethelara a belt that read as ridge on its province read as neither on its local
+    map, which drew it greener and 3.7 luminance levels darker.
+    """
+    drawn = np.where(window.land, z, 0.0)
+    height = np.where(window.land, display_height(window, z), 0.0)
+    inside = np.isfinite(window.elevation_m)
+    total = np.zeros_like(height)
+    for (sigma_m, weight, scale_m), field, beyond in zip(
+        REGION_POSITION_SCALES, (drawn, height), window.surroundings_m, strict=True
+    ):
+        mean = _disc_mean(field, inside, window.pixel_m, sigma_m) + beyond
+        total += weight * np.tanh((field - mean) / scale_m)
     return total
 
 
@@ -1430,14 +1533,19 @@ def slope_factor(spacing_m: float) -> float:
 def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
     """Slope and hillshade of display relief ``z`` as the level-1 mesh would show them.
 
-    The slope of ``z`` smoothed over REGION_SLOPE_RESOLVED_M counts in full and only
-    the rest is scaled by ``slope_factor``. Scaled whole, the gradient flattened the
-    mountain flanks that every level resolves alike: on Aethelara's steepest range
-    a local map shaded 0.86 of flat ground where its region shaded 0.62, and read
-    brighter by 8-11 luminance levels per level.
+    The slope, which colours, vegetation and waterfalls see, is the gradient scaled
+    by ``slope_factor``: their thresholds hold for level 1. In the hillshade the
+    slope of ``z`` smoothed over REGION_SLOPE_RESOLVED_M counts in full and only the
+    rest is scaled. Scaled whole, the gradient flattened the mountain flanks that
+    every level resolves alike: on Aethelara's steepest range a local map shaded
+    0.86 of flat ground where its region shaded 0.62, and read brighter by 8-11
+    luminance levels per level. Colours seeing that split gradient found finer
+    levels' slopes 1.2-1.5 times level 1's, so provinces drew more rock and bare
+    ground than their region.
     """
     north, east = (np.asarray(g, dtype=np.float64) for g in np.gradient(z, window.pixel_m))
     factor = slope_factor(window.detail_spacing_m)
+    slope = factor * np.hypot(north, east)
     if factor < 1:
         inside = np.isfinite(window.elevation_m)
         sigma = REGION_SLOPE_RESOLVED_M / window.pixel_m
@@ -1451,7 +1559,8 @@ def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
     else:
         # A mesh coarser than level 1 resolves less than it: all its slopes scale.
         north, east = factor * north, factor * east
-    return shading(east, north, REGION_EXAGGERATION)
+    _, light = shading(east, north, REGION_EXAGGERATION)
+    return slope, light
 
 
 def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
@@ -1466,7 +1575,7 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
         wet = 0.6 * gaussian_filter(window.rivers, 2.0)
         land_rgb = land_colour(
             window.points, window.planet_m, shown, height, slope, light, wet,
-            window_position(z, window.pixel_m, np.isfinite(window.elevation_m)),
+            window_position(window, z),
             REGION_MOSAIC_WAVELENGTH_M,
             window.volcanic,
             REGION_SLOPE_SCALE,
@@ -1529,7 +1638,7 @@ def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
     wet = 0.6 * gaussian_filter(window.rivers, 2.0)
     cover = vegetation(
         window.points, window.planet_m, shown, slope,
-        window_position(z, window.pixel_m, np.isfinite(window.elevation_m)), wet,
+        window_position(window, z), wet,
         REGION_MOSAIC_WAVELENGTH_M, REGION_SLOPE_SCALE,
     )
     height = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)

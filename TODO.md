@@ -42,9 +42,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M6 regional and local zoom:**
   - [ ] Maps drawn coarser than a third of their spacing carve sparser display valleys
     and read 2-3 luminance levels brighter ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
-  - [ ] Atlas colour differs between levels on steep ground: the steepest range's
-    province reads 4.2 luminance levels darker than its region, the same belt's local
-    map 3.7 darker than its province ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
+  - [ ] Drawn, the provinces of the same belt and the volcano read about 2 luminance
+    levels darker than their regions through their hillshade ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°
     against 30.0° drawn on ground with more than 1.6 km of relief.
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes

@@ -2,8 +2,9 @@
 
 Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md),
 [ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md),
-[ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md) and
-[ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md).
+[ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md),
+[ADR-0119](../adr/0119-tint-display-relief-at-the-tiles-height.md) and
+[ADR-0120](../adr/0120-colour-nested-maps-by-the-same-terrain.md).
 Catalog entry: D28 in the [decision catalog](decision-catalog.md).
 
 ## Question
@@ -207,12 +208,70 @@ On that ground, between levels at a third of their spacing, atlas tone differenc
 come mostly from colour: unshaded, the steepest range's province reads 4.2 levels
 darker than its region and the same belt's local map 3.7 darker than its province.
 
+## Atlas colour: terrain position and slopes
+
+**Question.** Where do those colour differences come from?
+
+**Method.** Each input of the atlas colour was removed from every level in turn
+(`colour_parts.py`), and the inputs and land-cover parts were averaged per level
+over the 20 km disc (`input_stats.py`).
+
+**Findings.**
+
+- With terrain position, slopes and the climate's lapse correction removed together,
+  every pair agreed within 1.1 levels unshaded. Rivers made no difference.
+- **Position** alone took the same belt's local − province from −3.0 / −3.7 to
+  −1.3 / −0.9 (all land / steep ground). Its 15 km means covered the window's disc
+  only, and a 20 km local window's are mostly its own mean: the 15 km term averaged
+  +0.15, +0.19 and −0.02 at the region, province and local maps over the shared
+  land, but about −0.04 at the region and province with every level's means taken
+  over the 20 km disc. The local map's steep ground read as lower and held 0.49 forest against the
+  province's 0.29. Position also read display relief: at the steepest range the
+  region's 15 km term was −0.09 and the province's +0.02 while their tiles agreed
+  (+0.11 and +0.10), since valley carving lowers level-1 display relief unevenly.
+- **Slopes** alone took the steepest range's province − region from −2.5 / −4.2 to
+  −0.7 / −2.2. Colours saw ADR-0116's split gradient, whose broad part counts in full
+  at every level: the colour slope averaged 0.19, 0.28 and 0.26 there (0.15, 0.20 and
+  0.18 at the same belt). Level 1's own slopes finer than 2.5 km average 0.07 at its
+  pixels; the scaled finer slopes of provinces and local maps 0.19 and 0.21.
+
+**Change.** Position takes each mean over the window's disc, moved as much as the
+planet's surface beyond the disc moves the same mean of the planet's surface; a
+constant offset between tiles and planet cancels. Its 3 km term reads display relief,
+its 15 km term the height colours see. Colours, vegetation and waterfalls see the
+whole slope scaled to level 1; the hillshade keeps the split
+([ADR-0120](../adr/0120-colour-nested-maps-by-the-same-terrain.md)).
+
+| Atlas, all land / steep ground | Local − province | Province − region |
+|---|---|---|
+| Steepest range, unshaded | −0.6 / −0.3 (+0.3 / +0.4) | +0.1 / −0.5 (−2.5 / −4.2) |
+| Same belt, unshaded | −0.5 / −0.3 (−3.0 / −3.7) | +0.7 / +0.6 (+1.0 / +1.2) |
+| Volcano, unshaded | −1.0 / −0.3 (−2.2 / −0.4) | −0.2 / +0.2 (−1.8 / −1.1) |
+| Steepest range, drawn | −0.3 / −1.2 (+0.5 / −0.5) | −0.4 / +1.3 (−2.2 / −1.1) |
+| Same belt, drawn | −0.3 / −0.6 (−3.0 / −4.4) | −2.0 / −0.8 (−1.6 / 0.0) |
+| Volcano, drawn | −1.0 / −0.8 (−2.1 / −0.8) | −1.9 / +0.3 (−3.2 / −0.8) |
+
+Before the change in brackets; levels at pixels a third of their spacing. At an
+eighth, unshaded pairs agree within 1.3 levels (up to 5.0 before). At the basin front
+unshaded pairs move by at most 2.0 levels. The relief theme does not change. With
+both position terms on the height colours see, which holds display relief only about
+its mean over a mesh spacing, the same belt's local map drew its forest in soft
+patches instead of along its valleys (`local_variants.py`); the 3 km term therefore
+reads display relief. The app drew the same belt's region, province and local maps
+with the change, on its own 200,000-node planet: the local map's forest follows its
+valleys, with contrast about the 10-pixel mean down from 4.1 to 3.7. A 1,024-pixel local atlas draws in 1.9 s instead of 7.4 s, as the
+position means are taken on cells an eighth of their sigma (`window_time.py`). With
+the planet's surface itself standing for the ground beyond the disc, the tiles' offset
+from it, from 74 m below to 82 m above over these discs (`planet_offset.py`), moved
+positions near the edge; on the test planet a 60 km window's position averaged 0.09
+higher than the same ground in a 300 km window.
 
 ## What remains
 
-- **Atlas colour between levels.** On steep ground, unshaded, the steepest range's
-  province reads 4.2 levels darker than its region and the same belt's local map 3.7
-  darker than its province (3.0 over all its land).
+- **Drawn provinces darker.** The provinces of the same belt and the volcano read
+  2.0 and 1.9 levels darker than their regions over all land, through their
+  hillshade; finer relief than 2.5 km darkens the province most, through its carved
+  valleys.
 - **Coarser pixels read brighter.** Maps drawn coarser than a third of their
   spacing carve sparser valleys: at two thirds, the steepest range's local map reads
   2.0 levels brighter and its province 2.8.
@@ -221,9 +280,10 @@ darker than its region and the same belt's local map 3.7 darker than its provinc
 
 ## Disposition
 
-Adopted as ADR-0116, ADR-0117, ADR-0118 and ADR-0119. Scripts and images are kept locally in
+Adopted as ADR-0116, ADR-0117, ADR-0118, ADR-0119 and ADR-0120. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
 `nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
 `pixel_sites.sh`, `app_pixels.py`, `height_bias.py`, `app_themes.py`, `shade_parts.py`,
-`valley_stats.py`), not tracked in the repository.
+`valley_stats.py`, `colour_parts.py`, `input_stats.py`, `planet_offset.py`,
+`window_time.py`, `local_variants.py`), not tracked in the repository.

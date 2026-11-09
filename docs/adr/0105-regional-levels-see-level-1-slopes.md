@@ -9,6 +9,9 @@
   mean of display relief and tile heights, not from display lapse alone.
 - Refined by [ADR-0116](0116-shade-level-one-slopes-in-full.md): the slope of relief
   smoothed over 2.5 km counts in full, and only the rest is scaled.
+- Decision 3 superseded by [ADR-0120](0120-colour-nested-maps-by-the-same-terrain.md):
+  terrain position's means reach past the window, moved as the planet's surface
+  beyond it moves them.
 
 ## Context
 
