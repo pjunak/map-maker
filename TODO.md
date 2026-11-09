@@ -40,8 +40,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Local maps drawn with pixels an eighth of their spacing read 4-6.5 luminance
-    levels darker than their province ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
+  - [ ] Maps drawn coarser than a third of their spacing carve sparser display valleys
+    and read 2-3 luminance levels brighter ([nested map tone](docs/research/2026-11-09-nested-map-tone.md#what-remains)).
   - [ ] The relief theme colours each level by its display relief's height, so a
     province reads up to 11 luminance levels brighter than its region on steep ground.
   - [ ] Province maps of the steepest ranges are gentler than the Annapurna's: 24.6°

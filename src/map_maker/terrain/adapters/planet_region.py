@@ -148,6 +148,15 @@ REGION_DETAIL_FLOOR_M = 70.0
 REGION_DETAIL_SHARE = 0.6  # detail amplitude per metre of tile height
 REGION_CARVE_ERODIBILITY = 0.4  # K * dt for valley carving (m^0)
 REGION_CARVE_STEPS = 4
+# Display valleys stand in for drainage a level's mesh cannot resolve, so their
+# network and width belong to the level, not to the pixels it is drawn at: they
+# are carved on routing cells a third of the mesh spacing (the pixels' own when
+# coarser) and widened over 1.3 of those cells (ADR-0118). Carved on cells of
+# the pixel size, finer pixels drew a denser network of narrower gorges: a local
+# map drawn at an eighth of its spacing read 5.5 luminance levels darker than at
+# a third.
+REGION_VALLEY_CELLS = 3.0  # valley cells per mesh spacing
+REGION_VALLEY_WIDTH = 1.3  # Gaussian width of a valley, in valley cells
 
 
 class TileStore:
@@ -311,7 +320,11 @@ def compose_window(
         rough = display_rough(
             elevation, land, points, pixel_m, spacing_m, parent.settings.seed, planet_m
         ).rough
-        valleys = display_valleys(rough, land, hydrology.cells, centre, radius_m, pixel_m)
+        cells = valley_cells(
+            hydrology.cells, centre, radius_m, valley_cell_m(spacing_m, pixel_m),
+            parent.settings.seed,
+        )
+        valleys = display_valleys(rough, land, cells, centre, radius_m, pixel_m)
     return RegionWindow(
         centre,
         radius_m,
@@ -1170,6 +1183,28 @@ def display_rough(
     return DisplayRough(rough[nearest[0], nearest[1]], amplitude, tile_slope)
 
 
+def valley_cell_m(spacing_m: float, pixel_m: float) -> float:
+    """The cell size display valleys are carved at: the level's, or the pixels' when coarser."""
+    return max(pixel_m, spacing_m / REGION_VALLEY_CELLS)
+
+
+def valley_cells(
+    routing: GridCells, centre: tuple[float, float], radius_m: float, cell_m: float, seed: int
+) -> GridCells:
+    """The world's cells of the ladder size nearest ``cell_m`` over a window's disc.
+
+    They are the window's ``routing`` cells when those have that size, and
+    otherwise cells of the same world grid, so a window carves the same valleys at
+    any pixels finer than its level's valley cells.
+    """
+    planet_m = routing.planet_m
+    world = WorldGrid.for_pixels(cell_m, planet_m, stage_seed(seed, ROUTE_GRID_STAGE))
+    if world.cell_m == routing.cell_m:
+        return routing
+    middle = inverse_aeqd(np.zeros(1), np.zeros(1), *centre, planet_m)[0]
+    return world.disc(middle, radius_m + WALL_CELLS * world.cell_m)
+
+
 def display_valleys(
     rough: F64, land: B, cells: GridCells, centre: tuple[float, float], radius_m: float,
     pixel_m: float,
@@ -1226,8 +1261,12 @@ def display_relief(window: RegionWindow) -> F64:
     # Flats and plateaus stay smooth at this scale, so incision follows the tile
     # relief's slope.
     steep = np.clip((tile_slope - 0.006) / 0.024, 0, 1)
-    # Blurring the incision widens one-cell channels into valleys.
-    depth = gaussian_filter(np.clip(window.valleys_m, 0, found.amplitude) * steep, 1.3)
+    # Blurring the incision widens one-cell channels into valleys as wide as the
+    # cells they were carved on, whatever the pixels.
+    width = REGION_VALLEY_WIDTH * valley_cell_m(window.detail_spacing_m, window.pixel_m)
+    depth = gaussian_filter(
+        np.clip(window.valleys_m, 0, found.amplitude) * steep, width / window.pixel_m
+    )
     relief = gaussian_filter(rough - depth, 0.5)
     # Linear (seif) dunes run along the resultant wind in sand seas, ~2 km apart
     # and tens of metres high; they break up and wander along their length.

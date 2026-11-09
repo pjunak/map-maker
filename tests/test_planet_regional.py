@@ -1257,7 +1257,10 @@ def test_display_detail_is_world_anchored_and_shrinks_with_finer_levels(
     land = window.land & np.isfinite(window.elevation_m)
 
     def added(spacing_m: float) -> float:
-        relief = display_relief(replace(window, detail_spacing_m=spacing_m))
+        # The window's valleys were carved for its own level: compare the detail alone.
+        relief = display_relief(
+            replace(window, detail_spacing_m=spacing_m, valleys_m=np.zeros_like(window.valleys_m))
+        )
         return float(np.std((relief - window.elevation_m)[land]))
 
     assert added(1_000.0) < 0.5 * added(5_000.0)
@@ -1358,6 +1361,35 @@ def test_every_level_shades_the_flanks_level_one_resolves_in_full(
         # The ripples' slopes alone are scaled to level 1.
         rippled = seen(flank + ripples, spacing_m)
         assert np.ptp(rippled) == pytest.approx(slope_factor(spacing_m) * measured, rel=0.1)
+
+
+def test_finer_pixels_draw_the_same_display_valleys(parent: PlanetResult, tmp_path: Path) -> None:
+    from map_maker.terrain.application.planet_region import region_window
+
+    planet = RegionalParent.from_result(parent)
+
+    def drawn(pixels: int) -> tuple[np.ndarray, np.ndarray]:
+        """Display valley depth and the land within 270 km of the centre."""
+        # The test's level 1 has a 30 km mesh, so its valley cells are 10 km: both
+        # windows' pixels (6.25 and 3.125 km) are finer.
+        window = region_window(
+            planet, "p" * 64, tmp_path, _land_centre(parent), 300.0, level=1,
+            levels=TINY_LEVELS, pixels=pixels, workers=1,
+        ).window
+        offset = (np.arange(pixels) + 0.5 - pixels / 2) * window.pixel_m
+        return window.valleys_m, window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 270e3)
+
+    def halved(values: np.ndarray) -> np.ndarray:
+        return values.reshape(96, 2, 96, 2).mean(axis=(1, 3))
+
+    (coarse, land), (fine, fine_land) = drawn(96), drawn(192)
+    shared = land & (halved(fine_land.astype(np.float64)) == 1)
+    a, b = coarse[shared], halved(fine)[shared]
+    # Carved on the level's cells, valleys keep their depth and course at finer
+    # pixels. Carved on cells of the pixel size, twice as many pixels carved them
+    # 31 % shallower, and the two depth patterns correlated by 0.79 (here 0.96).
+    assert b.mean() == pytest.approx(a.mean(), rel=0.1)
+    assert np.corrcoef(a, b)[0, 1] > 0.9
 
 
 def test_terrain_position_ignores_ground_outside_the_window() -> None:

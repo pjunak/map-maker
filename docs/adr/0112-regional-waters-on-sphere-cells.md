@@ -9,6 +9,9 @@
   ([ADR-0113](0113-regional-tiles-on-world-fixed-nodes.md)).
 - Revised 2026-10-27: display valleys are carved on the cells too
   ([revision](#revision-2026-10-27-display-valleys-on-the-cells)).
+- Display valleys' cells and width amended by
+  [ADR-0118](0118-carve-display-valleys-at-their-level.md): they belong to the
+  level, not to the pixels.
 
 ## Context
 

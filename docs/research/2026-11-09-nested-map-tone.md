@@ -1,7 +1,8 @@
 # Tone of nested maps on steep ground — 2026-11-09
 
-Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md) and
-[ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md).
+Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md),
+[ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md) and
+[ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md).
 Catalog entry: D28 in the [decision catalog](decision-catalog.md).
 
 ## Question
@@ -106,6 +107,54 @@ a local map resolves more detail octaves and reads 4.3-6.5 levels darker than it
 province (0.8-4.3 before). The app drew its nested maps and globe drapes with the
 change.
 
+## Finer pixels: display valleys at their level
+
+**Question.** Drawn with pixels an eighth of its spacing, a local map read 4.3-6.5
+levels darker than its province. Was it the detail octaves finer pixels resolve?
+
+**Method.** Each level drawn alone over its land (local 10 km, province 30 km and
+region 120 km in radius) at pixels from two thirds to a fifteenth of its spacing,
+the range the app's 900-pixel maps cover, measuring mean atlas luminance, the same
+unshaded, hillshade, scaled slopes and texture. On the steepest range's local map,
+one part of the display relief at a time was removed or changed
+(`pixel_tone.py`, `pixel_parts.py`).
+
+**Findings.**
+
+- **Every level darkened.** From a third to a fifteenth of the spacing, mean
+  luminance fell by 9.5, 8.7 and 4.2 levels at the steepest range's local, province
+  and region maps, by 3.9, 4.7 and 2.0 at the same belt's and by 4.6, 4.9 and 0.8
+  at the volcano's. At the steepest range it came mostly through colour, as steeper
+  slopes added rock and shed snow; at the same belt through hillshade alone.
+- **Valleys, not octaves.** From a third to an eighth of the spacing the local map
+  darkened by 5.5 levels; without display valleys by 0.3. With only three detail
+  octaves, or without the final half-pixel smoothing, it darkened as much as before.
+- **Network and width.** Valleys were carved on routing cells of the pixel size and
+  widened over 1.3 pixels, so finer pixels drew a denser network of narrower
+  gorges. Width in metres alone left −1.5 levels, the level's cells alone −2.6, both
+  −0.5.
+
+**Change.** Display valleys are carved on cells a third of the mesh spacing (the
+pixels' own when coarser) and widened over 1.3 of those cells
+([ADR-0118](../adr/0118-carve-display-valleys-at-their-level.md)).
+
+| Mean luminance at 1/3, 1/8, 1/15 of the spacing | Local | Province | Region |
+|---|---|---|---|
+| Steepest range | 47.2, 46.7, 46.5 | 44.6, 43.8, 43.5 | 44.0, 43.7, 43.5 |
+| Same belt | 52.8, 52.2, 51.9 | 54.2, 53.6, 53.3 | 50.5, 50.6, 50.6 |
+| Volcano | 40.6, 39.9, 39.7 | 55.2, 54.7, 54.6 | 65.0, 65.0, 65.0 |
+
+Every map keeps its tone within 1.1 levels from a third to a fifteenth of its
+spacing. Drawn at an eighth of its spacing, a local map reads 0.0, −3.9 and −2.6
+levels against its province at a third (−4.3, −6.5 and −5.0 before). Below a third
+of the spacing maps magnify: the steepest range's local texture about its 3-pixel
+mean falls from 12.1 at a third to 5.9 at a fifteenth. On the test planet, the same
+level-1 window at twice as many pixels carved valleys 4 % shallower on average,
+correlating 0.96 with the coarser drawing (31 % shallower and 0.79 before).
+Drawn at a fifteenth of its spacing, the steepest range's local map keeps the snow,
+rock and forest of its drawing at a third; before, it turned dark, hatched with
+thin gorges. The app drew its nested maps and globe frames with the change.
+
 ## What remains
 
 - **Relief theme.** It colours each level by its display relief's height. Unshaded,
@@ -113,13 +162,16 @@ change.
   11.3 on its steepest ground: level-1 valley carving lowers display relief there.
 - **The same belt's colour.** Its local map is about 3 levels darker in the atlas
   than its province, in colour rather than shading.
-- **Finer pixels read darker.** A local map drawn with pixels an eighth of its
-  spacing reads 4-6.5 levels darker than its province, as its hillshade resolves
-  more detail octaves.
+- **Coarser pixels read brighter.** Maps drawn coarser than a third of their
+  spacing carve sparser valleys: at two thirds, the steepest range's local map reads
+  2.0 levels brighter and its province 2.8.
+- **Magnified local maps.** Below a third of its spacing a local map shows no finer
+  forms, so its texture per pixel falls.
 
 ## Disposition
 
-Adopted as ADR-0116 and ADR-0117. Scripts and images are kept locally in
+Adopted as ADR-0116, ADR-0117 and ADR-0118. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
 `tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
-`nest_image.py`, `local_image.py`, `app_check.py`), not tracked in the repository.
+`nest_image.py`, `local_image.py`, `app_check.py`, `pixel_tone.py`, `pixel_parts.py`,
+`pixel_sites.sh`, `app_pixels.py`), not tracked in the repository.

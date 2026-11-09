@@ -6,6 +6,9 @@
   [ADR-0088](0088-nested-regional-detail-levels.md) (display detail per level);
   follows [ADR-0105](0105-regional-levels-see-level-1-slopes.md) and
   [ADR-0116](0116-shade-level-one-slopes-in-full.md).
+- Its fine-pixel darkening came from display valleys carved at the pixel size, not
+  from detail octaves; [ADR-0118](0118-carve-display-valleys-at-their-level.md)
+  removes it.
 
 ## Context
 
