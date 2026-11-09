@@ -1263,22 +1263,50 @@ def test_display_detail_is_world_anchored_and_shrinks_with_finer_levels(
     assert added(1_000.0) < 0.5 * added(5_000.0)
 
 
+def test_display_detail_shows_the_same_texture_at_every_level() -> None:
+    from map_maker.terrain.adapters.planet_region import display_rough, slope_factor
+
+    planet_m = 6.0e6
+    seen = []
+    for spacing_m in (5_000.0, 1_000.0, 200.0):
+        # Each level drawn at pixels a third of its spacing, over ten detail wavelengths.
+        pixels, pixel_m = 180, spacing_m / 3
+        offset = (np.arange(pixels) + 0.5 - pixels / 2) * pixel_m
+        east, north = np.meshgrid(offset, -offset)
+        points = inverse_aeqd(
+            np.asarray(east.ravel(), dtype=np.float64), np.asarray(north.ravel(), dtype=np.float64),
+            20.0, 10.0, planet_m,
+        )
+        mountain = np.full((pixels, pixels), 3_000.0)
+        found = display_rough(
+            mountain, np.ones_like(mountain, dtype=bool), points, pixel_m, spacing_m, 5, planet_m
+        )
+        rows, columns = np.gradient(found.rough - mountain, pixel_m)
+        seen.append(slope_factor(spacing_m) * float(np.sqrt(np.mean(rows**2 + columns**2))))
+    # Finer levels' unresolved relief is lower but steeper, as their slope factor
+    # assumes, so colour and hillshade see the same texture at every level.
+    assert max(seen) < 1.25 * min(seen)
+
+
 def test_nested_windows_colour_and_shade_the_same_slopes(
     parent: PlanetResult, tmp_path: Path
 ) -> None:
-    from map_maker.terrain.adapters.planet_region import display_relief, window_shading
+    from map_maker.terrain.adapters.planet_region import window_shading
     from map_maker.terrain.application.planet_region import region_window
 
     planet = RegionalParent.from_result(parent)
     centre = _land_centre(parent)
 
     def slopes(level: int, radius_km: float) -> tuple[float, float]:
-        """Median measured slope and median slope that colour and hillshade see."""
+        """Median measured slope and median slope that colour and hillshade see.
+
+        Measured on the relief each level resolves; display detail has its own test.
+        """
         window = region_window(
             planet, "p" * 64, tmp_path, centre, radius_km, level=level, levels=TINY_LEVELS,
             pixels=96, workers=1,
         ).window
-        relief = display_relief(window)
+        relief = np.nan_to_num(window.elevation_m)
         offset = (np.arange(window.pixels) + 0.5 - window.pixels / 2) * window.pixel_m
         # The ground both windows show: the inner 90 km of the 100 km window.
         shared = window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 90e3)

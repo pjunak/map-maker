@@ -21,8 +21,9 @@ in the current status or a new dated report.
 
 - [Tone of nested maps on steep ground — 2026-11-09](2026-11-09-nested-map-tone.md)
   finds that local maps of steep ranges read brighter because the slope scaling
-  flattened the mountain flanks every level resolves; counting those in full
-  matches the tones of nested maps.
+  flattened the mountain flanks every level resolves, and looked smooth because
+  display detail eased with finer levels; both fixed, nested maps match in tone
+  and texture.
 - [Regional calibration in threshold terrain — 2026-11-08](2026-11-08-threshold-tile-calibration.md)
   finds that tiles on threshold slopes swung between calibration runs because each
   run rebuilt its drainage network; resuming later runs on the network of the run

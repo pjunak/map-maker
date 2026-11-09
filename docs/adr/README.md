@@ -145,3 +145,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0114: Hold regional hillslopes at a threshold slope](0114-regional-hillslopes-at-a-threshold-slope.md)
 - [ADR-0115: Resume regional calibration runs on the drainage network of the run before](0115-resume-regional-calibration-on-the-last-drainage.md)
 - [ADR-0116: Shade the slopes level 1 resolves in full at every level](0116-shade-level-one-slopes-in-full.md)
+- [ADR-0117: Shrink display detail as finer relief steepens](0117-display-detail-steepens-like-resolved-relief.md)

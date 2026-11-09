@@ -137,7 +137,12 @@ REGION_SLOPE_RESOLVED_M = 2500.0
 REGION_DETAIL_SEED = 17
 REGION_DETAIL_WAVELENGTH_M = 30e3  # at level 1 (5 km mesh); scales with spacing
 REGION_DETAIL_SPACING_M = 5000.0
-REGION_DETAIL_EXPONENT = 1.2  # how fast unresolved relief shrinks with finer meshes
+# Display detail stands in for relief a level's mesh cannot resolve, which
+# steepens with finer meshes as resolved relief does: its height shrinks as
+# spacing^(1 - REGION_SLOPE_EXPONENT), so after the slope factor every level
+# shows the same texture (ADR-0117). Shrinking as spacing^1.2, its slopes eased
+# with each finer level and were scaled down again: local maps looked smooth.
+REGION_DETAIL_EXPONENT = 1.0 - REGION_SLOPE_EXPONENT
 DETAIL_MEAN_SAMPLES = 20_000
 REGION_DETAIL_FLOOR_M = 70.0
 REGION_DETAIL_SHARE = 0.6  # detail amplitude per metre of tile height

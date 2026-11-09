@@ -1,6 +1,7 @@
 # Tone of nested maps on steep ground — 2026-11-09
 
-Decision: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md).
+Decisions: [ADR-0116](../adr/0116-shade-level-one-slopes-in-full.md) and
+[ADR-0117](../adr/0117-display-detail-steepens-like-resolved-relief.md).
 Catalog entry: D28 in the [decision catalog](decision-catalog.md).
 
 ## Question
@@ -69,21 +70,56 @@ broad slopes in full, matched the tones worse (ADR-0116).
 The app drew the region, province and local maps and their globe drapes at 16x,
 62.5x and 312.5x zoom with the change, on its own 200,000-node planet.
 
+## Faint fine relief: display detail
+
+Local maps still looked smooth beside their province after ADR-0116, most of all on
+the volcano and on gentle mountain ground. Below the mesh spacing a map's texture is
+almost all display detail, whose height shrank as `spacing^1.2` (ADR-0088): its slopes
+eased with each finer level, and the slope factor then scaled them down again. With
+each level drawn at pixels a third of its spacing, the rms of atlas luminance about
+its 3-pixel mean fell about threefold per level.
+
+The candidates were composed afresh from cached tiles, so valley carving saw their
+detail (slope exponent : detail exponent):
+
+| Texture, region / province / local | 0.5 : 1.2 (old) | 0.5 : 0.5 | 0.4 : 0.8 | 0.3 : 0.7 |
+|---|---|---|---|---|
+| Steepest range | 12.7 / 9.5 / 6.9 | 12.7 / 12.7 / 12.0 | 12.7 / 11.7 / 9.5 | 12.7 / 13.3 / 12.2 |
+| Same belt | 9.0 / 4.3 / 2.4 | 9.0 / 7.5 / 6.5 | 9.0 / 6.6 / 4.7 | 9.0 / 8.1 / 7.9 |
+| Volcano | 7.0 / 1.9 / 0.6 | 7.0 / 5.7 / 5.4 | 7.0 / 4.2 / 3.1 | 7.0 / 5.8 / 5.7 |
+| Basin front | 2.6 / 1.2 / 0.9 | 2.6 / 1.4 / 1.2 | | |
+
+| Atlas, local − province / province − region | 0.5 : 1.2 (old) | 0.5 : 0.5 | 0.3 : 0.7 |
+|---|---|---|---|
+| Steepest range | −0.6 / +0.8 | +0.5 / −2.2 | −2.0 / −3.0 |
+| Same belt | −4.2 / +1.4 | −3.2 / −1.8 | −4.7 / −2.5 |
+| Volcano | −2.2 / −1.9 | −2.1 / −3.2 | −2.6 / −3.6 |
+| Basin front | +0.3 / +2.6 | +0.3 / +2.5 | |
+
+Detail that shrinks as `spacing^0.5`, the counterpart of the slope factor's
+`spacing^0.5`, keeps texture nearly constant across levels, with tones between
+levels within 3.2 luminance levels. On their own, local maps changed most: the
+volcano from a smooth cone with a white cap to an eroded cone with gullies and
+patchy snow, the steepest range from smeared forms to sharp ridges and gullies.
+Provinces gain a deeper valley network. Plains stay smooth. Drawn at pixels an eighth of its spacing,
+a local map resolves more detail octaves and reads 4.3-6.5 levels darker than its
+province (0.8-4.3 before). The app drew its nested maps and globe drapes with the
+change.
+
 ## What remains
 
 - **Relief theme.** It colours each level by its display relief's height. Unshaded,
   the province reads 4.8 levels brighter than the region at the steepest range,
   11.3 on its steepest ground: level-1 valley carving lowers display relief there.
-- **The same belt's colour.** Its local map is 3.6-4.2 levels darker in the atlas
+- **The same belt's colour.** Its local map is about 3 levels darker in the atlas
   than its province, in colour rather than shading.
-- **Faint fine relief.** Where a finer level steepens only 1.1-1.2 times (the same
-  belt, the volcano, gentle forest), the factor of 0.2 leaves local maps looking
-  smooth beside their province. A lower exponent would sharpen them but darken
-  their tone.
+- **Finer pixels read darker.** A local map drawn with pixels an eighth of its
+  spacing reads 4-6.5 levels darker than its province, as its hillshade resolves
+  more detail octaves.
 
 ## Disposition
 
-Adopted as ADR-0116. Scripts and images are kept locally in
+Adopted as ADR-0116 and ADR-0117. Scripts and images are kept locally in
 `artifacts/research-notes/threshold-calibration/` (`tone_parts.py`,
-`tone_natural.py`, `tone_matrix.py`, `shade_stats.py`, `nest_image.py`,
-`app_check.py`), not tracked in the repository.
+`tone_natural.py`, `tone_matrix.py`, `texture_matrix.py`, `shade_stats.py`,
+`nest_image.py`, `local_image.py`, `app_check.py`), not tracked in the repository.
