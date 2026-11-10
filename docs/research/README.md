@@ -19,6 +19,15 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Land cover and tree instances: first measurements — 2026-11-10](2026-11-10-land-cover-and-tree-instances.md)
+  finds that the saved climate classes land cover but a 12 km mesh finds a
+  quarter of Earth's wetlands, that forest borders hold across pixel sizes and
+  are redrawn within about a mesh spacing between levels, and that trees on
+  nested world-fixed cells repeat exactly and thin to subsets.
+- [Vegetation and civilization generation: survey — 2026-11-10](2026-11-10-vegetation-and-civilization-survey.md)
+  reviews methods for land cover, stored-nothing tree placement, settlements,
+  routes, borders and land use, states what is realistic, and sets the
+  research programme.
 - [Tone of nested maps on steep ground — 2026-11-09](2026-11-09-nested-map-tone.md)
   finds that local maps of steep ranges read brighter because the slope scaling
   flattened the mountain flanks every level resolves, and looked smooth because

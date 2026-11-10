@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-09. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-10. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -8,6 +8,10 @@ regional zoom ([decision D00a](../research/decision-catalog.md)).
 Keep one active milestone and at most one experiment needed to choose its next
 step. This file owns execution order. [TODO](../../TODO.md) keeps the feature
 backlog, and [status](../research/status.md) records what works now.
+
+At the owner's request (2026-11-10) a research track on land cover and generated
+civilization runs beside M6: scratch prototypes and dated reports only, no product
+code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-survey.md)).
 
 ## Milestones
 
@@ -19,7 +23,7 @@ backlog, and [status](../research/status.md) records what works now.
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); compare and regenerate. | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
 | **M5** | queued | **Accepted parent and native core:** reference-world realism gates, an adoption ADR, and a port of the stable kernels to a native core with differential tests. Decide what replaces the local composed generator. | Metric thresholds; Python/native agreement within tolerance; dependency audit. |
 | **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0122) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); display detail adds Earth's relief about each level's mesh and slopes steepen between levels as Earth's do (ADR-0122); next: threshold ranges' larger relief about a mesh. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
-| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and civilization views will need authored overlays. | Themes are registered once; projections are deterministic and verified against the build. |
+| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and civilization views need overlays above a theme; a generated civilization from authored peoples and pins is under research. | Themes are registered once; projections are deterministic and verified against the build. |
 | **M7** | deferred | Water and materials, plus selected landforms (discharge widths, lake storage, glacial, karst), when integrated results show a need. | A control and a conservation ledger for each mechanism. |
 | **M8** | deferred | Accepted ecology and stronger planetary models. | Traceable classifications and uncertainty. |
 
@@ -203,7 +207,11 @@ backlog, and [status](../research/status.md) records what works now.
      wonders are placed on the planet's maps.
    - The Wonders step suggests plausible sites per kind, scored by stated
      hypotheses, to keep or reject (ADR-0099). Next: more kinds as needed.
-3. **Political and civilization overlays** as registered themes.
+3. **Political and civilization overlays** as registered themes. Research first
+   ([programme](../research/2026-11-10-vegetation-and-civilization-survey.md)): land cover classes from the saved climate
+   and repeatable tree instances are measured ([report](../research/2026-11-10-land-cover-and-tree-instances.md)).
+   Next there: carrying capacity, staged growth, roads and states on the planet
+   mesh, then regional units in overlapping windows.
 
 ## Integration and adoption checks
 

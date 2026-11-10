@@ -53,6 +53,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     floor leave no one-cell ponds ([nested levels](docs/research/2026-10-19-nested-regional-levels.md#open-after-3443ff2)).
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
+- [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
+  - [x] Cover classes on the mesh, cover across levels, tree instances
+    ([report](docs/research/2026-11-10-land-cover-and-tree-instances.md)).
+  - [ ] Carrying capacity, staged growth, roads, states and sample peoples on the
+    planet mesh.
+  - [ ] Regional units in overlapping windows (with rivers across pixel sizes),
+    land-use colour, parcels and town footprints.
+  - [ ] Synthesis: architecture, peoples document fields, proposed ADRs.
 
 ### World-context checkpoint
 

@@ -548,7 +548,10 @@ a suitable validated dataset exists. Each needs a separate scoped comparison.
 
 Ecological classes, wetlands and land use remain separate layers: climate does
 not uniquely assign a forest, settlement or farm. Human land use is authored
-context, not an automatic consequence of soil and precipitation.
+context, or a generated scenario from authored peoples and pins. A scenario is
+marked as a hypothesis, lives in its own derived build and is never part of the
+planet build; it is not an automatic consequence of soil and precipitation
+([survey](../research/2026-11-10-vegetation-and-civilization-survey.md)).
 
 Post-generation modification remains only a possible future separate tool/module.
 This workflow authors inputs, generates candidates, selects an immutable parent
