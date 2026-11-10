@@ -12,6 +12,8 @@ backlog, and [status](../research/status.md) records what works now.
 At the owner's request (2026-11-10) a research track on land cover and generated
 civilization runs beside M6: scratch prototypes and dated reports only, no product
 code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-survey.md)).
+The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) proposes ADRs
+0123-0128 and the order of slices, for the owner to decide.
 
 ## Milestones
 
@@ -215,8 +217,12 @@ code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-
    and repeatable tree instances are measured ([report](../research/2026-11-10-land-cover-and-tree-instances.md)).
    Capacity, staged growth, roads, states and sample peoples run on the planet
    mesh in seconds ([report](../research/2026-11-10-civilization-on-the-planet-mesh.md)): density follows the world, town
-   rank is fragile, rivers are the spines of states. Next there: regional units
-   in overlapping windows, land use, parcels and town footprints.
+   rank is fragile, rivers are the spines of states. Villages and road links
+   built from world-fixed cells are identical in overlapping and nested windows;
+   what reads a window's relief is not ([report](../research/2026-11-10-regional-units-and-local-detail.md)). Next: the
+   owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
+   slices, a land-cover layer and world-fixed symbols and trees, need none about
+   civilization.
 
 ## Integration and adoption checks
 

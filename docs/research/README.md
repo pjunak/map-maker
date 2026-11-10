@@ -19,6 +19,13 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Vegetation and civilization: synthesis and proposed path — 2026-11-10](2026-11-10-vegetation-and-civilization-synthesis.md)
+  gathers the programme's results into rules, a one-way architecture, the
+  fields of a peoples document, six proposed ADRs and the order of slices.
+- [Regional units, rivers and local detail — 2026-11-10](2026-11-10-regional-units-and-local-detail.md)
+  finds villages and road links from world-fixed cells identical in
+  overlapping and nested windows, placement by a window's relief not, and
+  rivers stable at the province level only; draws fields and a town.
 - [Civilization on the planet mesh — 2026-11-10](2026-11-10-civilization-on-the-planet-mesh.md)
   finds that staged growth of a people's population, towns, roads and states
   runs in seconds and repeats exactly; density follows the world, town rank

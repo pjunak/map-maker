@@ -56,9 +56,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([report](docs/research/2026-11-10-land-cover-and-tree-instances.md)).
   - [x] Carrying capacity, staged growth, roads, states and sample peoples on the
     planet mesh ([report](docs/research/2026-11-10-civilization-on-the-planet-mesh.md)).
-  - [ ] Regional units in overlapping windows (with rivers across pixel sizes),
-    land-use colour, parcels and town footprints.
-  - [ ] Synthesis: architecture, peoples document fields, proposed ADRs.
+  - [x] Regional units in overlapping windows, rivers across pixel sizes, land
+    use, parcels and a town footprint ([report](docs/research/2026-11-10-regional-units-and-local-detail.md)).
+  - [x] Synthesis: architecture, peoples document fields, proposed ADRs
+    ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md)).
+  - [ ] Owner decision on proposed ADRs 0123-0128 and the first slices: a
+    land-cover layer, then world-fixed symbols and trees.
 
 ### World-context checkpoint
 

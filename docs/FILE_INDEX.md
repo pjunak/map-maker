@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**285 Markdown files + 1 legal notice = 286 documentation files.**
+**287 Markdown files + 1 legal notice = 288 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 122 |
-| Dated research reports | 114 |
+| Dated research reports | 116 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **286** |
+| **Total** | **288** |
 
 ## Project entry and guidance (4)
 
@@ -227,7 +227,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md](adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md) | Maps drawn coarser than a third of their spacing carve display valleys on the level's cells too, each pixel taking the mean of the cells in it, so zoomed-out provinces and local maps keep their tone within 0.9 luminance levels. |
 | [docs/adr/0122-display-detail-adds-earths-relief-below-each-mesh.md](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md) | Display detail adds the relief Earth has about each level's mesh spacing and every coarser one, where the window's relief lacks it, and the slope factor follows Earth's slope growth between levels, so region maps draw finer ridges and local maps of steep ranges are no longer twice as rough as Earth. |
 
-## Dated research reports (114)
+## Dated research reports (116)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -235,6 +235,8 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 |---|---|
 | [docs/research/2026-10-08-continentality-and-koppen.md](research/2026-10-08-continentality-and-koppen.md) | Wind-driven continentality, seasonal rainfall, Köppen–Geiger classes, outputs and limits. |
 | [docs/research/2026-10-26-sphere-routing-grid.md](research/2026-10-26-sphere-routing-grid.md) | A routing grid on the sphere for regional waters: candidate grids, cell geometry, cost, direction bias against pixels, window independence, and Aethelara checks. |
+| [docs/research/2026-11-10-vegetation-and-civilization-synthesis.md](research/2026-11-10-vegetation-and-civilization-synthesis.md) | Synthesis of the vegetation and civilization programme: results, rules, proposed architecture, peoples document fields, proposed ADRs 0123-0128 and slices. |
+| [docs/research/2026-11-10-regional-units-and-local-detail.md](research/2026-11-10-regional-units-and-local-detail.md) | Third measurements of the programme: villages and roads from world-fixed cells in overlapping and nested windows, placement by window relief, rivers across pixel sizes, windows and levels, bridges, land use and a town footprint. |
 | [docs/research/2026-11-10-civilization-on-the-planet-mesh.md](research/2026-11-10-civilization-on-the-planet-mesh.md) | Second measurements of the vegetation and civilization programme: carrying capacity, staged growth, towns, roads, states, pins, sample peoples and mesh dependence on the planet mesh. |
 | [docs/research/2026-11-10-land-cover-and-tree-instances.md](research/2026-11-10-land-cover-and-tree-instances.md) | First measurements of the vegetation and civilization programme: land-cover fields and classes on the planet mesh, forest borders across pixel sizes, levels and windows, and repeatable tree instances on nested world-fixed cells. |
 | [docs/research/2026-11-10-vegetation-and-civilization-survey.md](research/2026-11-10-vegetation-and-civilization-survey.md) | Survey of methods for land cover, tree placement without storage, settlements, routes, borders, land use and peoples as input; what is realistic; consequences for the design; the research programme. |
