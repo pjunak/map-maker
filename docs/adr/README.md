@@ -152,3 +152,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0121: Carve display valleys on the level's cells at any pixels](0121-carve-display-valleys-on-level-cells-at-any-pixels.md)
 - [ADR-0122: Display detail adds Earth's relief below each level's mesh](0122-display-detail-adds-earths-relief-below-each-mesh.md)
 - [ADR-0123: The relief warp spares octaves a level's mesh resolves](0123-relief-warp-spares-octaves-a-level-resolves.md)
+- [ADR-0124: Close each tile's calibration miss over two valley spacings](0124-close-each-tiles-calibration-miss.md)

@@ -16,7 +16,9 @@ A circular region is regenerated with finer, physically eroded detail:
 * **Consistency.** An uplift correction makes the regional relief, smoothed over
   the parent spacing, match the parent surface smoothed alike (ADR-0108). It is
   fitted to the height each node's uplift builds above where it drains, starting
-  from the steady state of the starting surface (ADR-0109).
+  from the steady state of the starting surface (ADR-0109). What the last run
+  still misses is closed by moving ground over the width a correction is fitted
+  on (ADR-0124).
 """
 
 from collections.abc import Callable
@@ -56,7 +58,11 @@ from map_maker.terrain.pipeline.planet_ice import (
     margin_distance,
     sample_ice,
 )
-from map_maker.terrain.pipeline.planet_kernels import downstream_sum, priority_breach
+from map_maker.terrain.pipeline.planet_kernels import (
+    downstream_sum,
+    limit_slopes,
+    priority_breach,
+)
 from map_maker.terrain.pipeline.planet_lakes import refined_lake_cover
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field
 from map_maker.terrain.pipeline.planet_noise import fbm3
@@ -128,6 +134,12 @@ COUPLING_PASSES = 2
 # missed (ADR-0115).
 FULL_CALIBRATION_RUNS = 3
 RESUMED_SHARE = 1 / 3
+# The last run still misses its parent by what its drainage network made of the
+# last correction, differently in each tile, so overlapping tiles and nested
+# levels disagree by that miss. Ground where uplift built relief moves by it,
+# over the width a correction is fitted on, in CLOSURE_PASSES passes; finer, the
+# move erased the tile's own valleys for its parent's (ADR-0124).
+CLOSURE_PASSES = 4
 
 
 @dataclass(frozen=True)
@@ -705,6 +717,22 @@ class UpliftCalibration:
                 change = self.fit(built * (error - lift)) / scale
         return np.exp(np.clip(change, -log(CALIBRATION_STEP), log(CALIBRATION_STEP)))
 
+    def closure(self, elevation: F64, land: B, share: F64) -> F64:
+        """The change of height that removes ``share`` of what ``elevation`` misses.
+
+        The miss is the relief smoothed over the parent spacing less the wanted
+        surface, taken over the width a correction is fitted on.
+        """
+        delta = np.zeros(elevation.size)
+        for _ in range(CLOSURE_PASSES):
+            miss = self.smooth(np.where(land, elevation + delta, 0.0)) - self.wanted
+            delta = np.where(
+                self.interior,
+                delta - share * self.fit(np.where(self.interior, miss, 0.0)),
+                0.0,
+            )
+        return delta
+
 
 @dataclass(frozen=True)
 class RegionalResult:
@@ -875,13 +903,7 @@ def enrich(
         )
         resumed = run.snapshot
         relief = smooth(np.where(land, run.elevation, 0.0))
-        error = (relief - calibration.wanted)[interior] if interior.any() else np.zeros(1)
-        history.append({
-            "iteration": float(iteration),
-            "rms_vs_parent_m": float(np.sqrt(np.mean(error**2))),
-            "mean_bias_m": float(np.mean(error)),
-            "mean_m": float(np.mean(run.elevation[interior])) if interior.any() else 0.0,
-        })
+        history.append(_calibration_record(iteration, run.elevation, relief, calibration))
         if iteration == iterations:
             break
         trust = calibration.trust(relief - reference, predicted)
@@ -899,4 +921,35 @@ def enrich(
             resumed = np.where(interior, np.maximum(resumed + moved, LAND_FLOOR_M), resumed)
         reference, correction = relief, updated
     assert run is not None
+    # Close the last run's miss where uplift built the relief (ADR-0124); rivers
+    # cut through ground it raises across them instead of ponding behind it.
+    built = calibration.built(run.flow, steps_of(run.flow, steady * correction, pulse * correction))
+    share = built**2 / (built**2 + CALIBRATION_RELIEF_M**2)
+    moved = run.elevation + calibration.closure(run.elevation, land, share)
+    moved = np.where(interior, np.maximum(moved, LAND_FLOOR_M), run.elevation)
+    deposit = np.zeros(0) if floor is None else np.ascontiguousarray(floor)
+    if floor is not None:
+        moved = np.maximum(moved, floor)
+    moved = priority_breach(moved, fixed, mesh.ptr, mesh.nbr, FILL_EPS_M)
+    moved = limit_slopes(
+        moved, fixed, mesh.ptr, mesh.nbr, mesh.length_m, THRESHOLD_SLOPE, LAND_FLOOR_M, deposit
+    )
+    state = route(mesh, moved, fixed, runoff, inflow)
+    run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)
+    relief = smooth(np.where(land, run.elevation, 0.0))
+    history.append(_calibration_record(iterations + 1, run.elevation, relief, calibration))
     return RegionalResult(region, land, run.elevation, run, target, correction, tuple(history))
+
+
+def _calibration_record(
+    iteration: int, elevation: F64, relief: F64, calibration: UpliftCalibration
+) -> dict[str, float]:
+    """How far ``relief`` (smoothed over the parent spacing) stands from the wanted."""
+    interior = calibration.interior
+    error = (relief - calibration.wanted)[interior] if interior.any() else np.zeros(1)
+    return {
+        "iteration": float(iteration),
+        "rms_vs_parent_m": float(np.sqrt(np.mean(error**2))),
+        "mean_bias_m": float(np.mean(error)),
+        "mean_m": float(np.mean(elevation[interior])) if interior.any() else 0.0,
+    }

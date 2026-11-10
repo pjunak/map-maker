@@ -134,6 +134,37 @@ def test_regional_relief_keeps_the_parent_height_on_its_peaks(parent: PlanetResu
     assert abs(np.mean((relief - target)[high])) < 0.5 * lowered
 
 
+def test_calibration_closes_what_its_last_run_misses_and_keeps_finer_relief(
+    parent: PlanetResult, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import map_maker.terrain.pipeline.planet_regional as regional
+    from map_maker.terrain.pipeline.planet_forcing import smooth_over_land
+
+    lon, lat = _land_centre(parent)
+    source = RegionalParent.from_result(parent)
+    region = world_patch(lon, lat, 600, 20, parent.mesh.radius_m, 1)
+    # After one update the run still misses its parent by 35 m RMS; closing it
+    # leaves 6 m (ADR-0124).
+    closed = enrich(source, region, process_area_km2=2_000, iterations=1, seed=1)
+    monkeypatch.setattr(regional, "CLOSURE_PASSES", 0)
+    unclosed = enrich(source, region, process_area_km2=2_000, iterations=1, seed=1)
+    missed = unclosed.history[-1]["rms_vs_parent_m"]
+    assert missed > 20.0
+    assert closed.history[-1]["rms_vs_parent_m"] < 0.3 * missed
+    # The closure moves ground over the width a correction is fitted on, so the
+    # tile keeps its own relief below it (0.93 of it).
+    land, inside = closed.land, closed.land & ~region.boundary
+    width = max(source.mesh.spacing_m / 2, regional.CALIBRATION_VALLEYS * np.sqrt(2_000e6))
+
+    def finer(values: np.ndarray) -> float:
+        values = np.where(land, values, 0.0)
+        return float(np.std((values - smooth_over_land(region.mesh, values, land, width))[inside]))
+
+    assert finer(closed.elevation_m) > 0.85 * finer(unclosed.elevation_m)
+    fixed = ~land | region.boundary
+    assert non_descending_receivers(closed.elevation_m, closed.run.flow.receiver, fixed) == 0
+
+
 def test_hillslopes_stand_no_steeper_than_their_threshold() -> None:
     from map_maker.terrain.pipeline.planet_evolution import evolve
     from map_maker.terrain.pipeline.planet_forcing import Forcing
@@ -1066,11 +1097,16 @@ def test_level_parents_are_as_warm_as_the_planet_at_every_height(
     grid, tiles = ensure_level_tiles(
         planet, "p" * 64, tmp_path, 1, needed, TINY_LEVELS, workers=1
     )
+    # The coarser tiles the patch stands on depart from the planet surface: by
+    # their own relief, and here 400 m higher on top of it...
+    tiles = {
+        t: replace(s, elevation_m=np.where(s.elevation_m > 0, s.elevation_m + 400.0, 0.0))
+        for t, s in tiles.items()
+    }
     patch = level_parent(planet, grid, tiles, centre, 300e3, 30.0, relief)
     points = patch.mesh.xyz[patch.land]
-    # The coarser tiles the patch stands on depart from the planet surface...
     coarse = (patch.surface_m - patch.young_m())[patch.land]
-    assert np.sqrt(np.mean((coarse - planet.sample(points, ground)) ** 2)) > 100.0
+    assert np.mean(coarse - planet.sample(points, ground)) > 300.0
     # ...yet at any height a finer level is as warm as the planet there.
     heights = np.linspace(0.0, 3000.0, len(points))
     for source in (planet, patch):

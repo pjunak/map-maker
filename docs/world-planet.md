@@ -422,6 +422,9 @@ Every level keeps the height of the level above at that level's spacing and only
 adds smaller relief, so a province draws the region's mountains about as high and
 as cold as the region does
 ([ADR-0108](adr/0108-calibrate-regional-relief-against-the-parent-smoothed-alike.md)).
+Each tile closes what its calibration still misses over two valley spacings, so
+overlapping tiles agree and a local map's snowline follows its province's
+([ADR-0124](adr/0124-close-each-tiles-calibration-miss.md)).
 
 ## Outputs
 

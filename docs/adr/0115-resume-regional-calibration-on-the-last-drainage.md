@@ -6,6 +6,8 @@
   (the calibration loop) and follows up
   [ADR-0114](0114-regional-hillslopes-at-a-threshold-slope.md) (threshold
   hillslopes).
+- Followed by [ADR-0124](0124-close-each-tiles-calibration-miss.md): after the
+  last run, each tile closes what it still misses.
 
 ## Context
 

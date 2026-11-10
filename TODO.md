@@ -44,10 +44,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
     or relief at coarser scales explains it; rates for more ranges are needed
     ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
-  - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes
-    and targets, but each fits its own uplift correction ([world-fixed tile nodes](docs/research/2026-10-26-world-fixed-tile-nodes.md#what-still-differs)).
-    A one-shot shared correction and a larger halo did not help (T24); only a joint
-    solve or iterated exchange would.
   - [ ] Regional lakes and climate.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.

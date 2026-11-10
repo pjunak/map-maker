@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (122)
+## Architecture decision records (123)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -227,8 +227,9 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md](adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md) | Maps drawn coarser than a third of their spacing carve display valleys on the level's cells too, each pixel taking the mean of the cells in it, so zoomed-out provinces and local maps keep their tone within 0.9 luminance levels. |
 | [docs/adr/0122-display-detail-adds-earths-relief-below-each-mesh.md](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md) | Display detail adds the relief Earth has about each level's mesh spacing and every coarser one, where the window's relief lacks it, and the slope factor follows Earth's slope growth between levels, so region maps draw finer ridges and local maps of steep ranges are no longer twice as rough as Earth. |
 | [docs/adr/0123-relief-warp-spares-octaves-a-level-resolves.md](adr/0123-relief-warp-spares-octaves-a-level-resolves.md) | The relief warp bends octaves fully only up to three spacings of their level and not from six, so province and local maps keep the valleys their tiles resolve instead of folding them into marbled swirls (`planet-blended-tiles-v24`). |
+| [docs/adr/0124-close-each-tiles-calibration-miss.md](adr/0124-close-each-tiles-calibration-miss.md) | After its last calibration run each regional tile moves its ground by what it still misses of its parent, over two valley spacings where uplift built relief, so overlapping tiles and nested maps agree in height without exchanging values (`planet-blended-tiles-v25`). |
 
-## Dated research reports (116)
+## Dated research reports (117)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -241,6 +242,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-10-civilization-on-the-planet-mesh.md](research/2026-11-10-civilization-on-the-planet-mesh.md) | Second measurements of the vegetation and civilization programme: carrying capacity, staged growth, towns, roads, states, pins, sample peoples and mesh dependence on the planet mesh. |
 | [docs/research/2026-11-10-land-cover-and-tree-instances.md](research/2026-11-10-land-cover-and-tree-instances.md) | First measurements of the vegetation and civilization programme: land-cover fields and classes on the planet mesh, forest borders across pixel sizes, levels and windows, and repeatable tree instances on nested world-fixed cells. |
 | [docs/research/2026-11-10-vegetation-and-civilization-survey.md](research/2026-11-10-vegetation-and-civilization-survey.md) | Survey of methods for land cover, tree placement without storage, settlements, routes, borders, land use and peoples as input; what is realistic; consequences for the design; the research programme. |
+| [docs/research/2026-11-10-tile-calibration-miss.md](research/2026-11-10-tile-calibration-miss.md) | Why overlapping province tiles disagree (each tile's own miss of its parent, not a missing exchange), how far blends and nested maps stood from the planet and their province, and the closures tested. |
 | [docs/research/2026-11-10-relief-warp-octaves.md](research/2026-11-10-relief-warp-octaves.md) | Why province and local maps of steep ranges looked marbled (the relief warp folding valleys their tiles resolve), river sinuosity and straight runs against five Copernicus ranges, and the warp tapers tested. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |

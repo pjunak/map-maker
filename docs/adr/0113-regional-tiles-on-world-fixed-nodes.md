@@ -6,6 +6,9 @@
   tile's mesh and seed) and [ADR-0088](0088-nested-regional-detail-levels.md) (tile
   seeds per level, level parents' meshes).
 - Uses the cells of [ADR-0112](0112-regional-waters-on-sphere-cells.md).
+- The next step it records, exchanging values between tiles, is replaced by
+  [ADR-0124](0124-close-each-tiles-calibration-miss.md): each tile closes its own
+  miss of the parent.
 
 ## Context
 

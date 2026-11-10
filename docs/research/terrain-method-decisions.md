@@ -754,6 +754,11 @@ calibration, which no shared input removes.
 ([report](2026-10-27-display-valleys-on-cells.md#shared-uplift-corrections)).
 Revisit only with a joint solve or iterated exchange between neighbouring tiles.
 
+**Follow-up (2026-11-10).** No exchange was needed: overlapping tiles disagreed by
+each tile's own miss of its parent, which every tile now closes alone after its
+last run ([ADR-0124](../adr/0124-close-each-tiles-calibration-miss.md),
+[report](2026-11-10-tile-calibration-miss.md)).
+
 ## T25 - Cap hillslopes per receiver, and settle threshold tiles by their calibration model
 
 **Hypothesis.** Regional tiles stand steeper than Earth's threshold hillslopes
