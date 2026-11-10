@@ -57,8 +57,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     use, parcels and a town footprint ([report](docs/research/2026-11-10-regional-units-and-local-detail.md)).
   - [x] Synthesis: architecture, peoples document fields, proposed ADRs
     ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md)).
-  - [ ] Owner decision on proposed ADRs 0123-0128 and the first slices: a
-    land-cover layer, then world-fixed symbols and trees.
+  - [x] The four open decisions tried in their variants: tree edges between
+    levels, world fullness, seafaring and state levels
+    ([report](docs/research/2026-11-10-living-world-open-decisions.md)).
+  - [ ] Owner decision on the six proposed ADRs, the recommended answers and
+    the first slices: a land-cover layer, then world-fixed symbols and trees.
+  - [ ] Before the civilization slice: town threshold and spacing relative to
+    density, a water hinterland for ports, and a sea reach for states.
 
 ### World-context checkpoint
 

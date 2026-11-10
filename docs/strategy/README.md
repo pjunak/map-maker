@@ -12,8 +12,9 @@ backlog, and [status](../research/status.md) records what works now.
 At the owner's request (2026-11-10) a research track on land cover and generated
 civilization runs beside M6: scratch prototypes and dated reports only, no product
 code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-survey.md)).
-The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) proposes ADRs
-0123-0128 and the order of slices, for the owner to decide.
+The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) proposes six
+ADRs and the order of slices, and its four open decisions are
+[tested](../research/2026-11-10-living-world-open-decisions.md) with recommended answers, for the owner to decide.
 
 ## Milestones
 
@@ -241,7 +242,10 @@ The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and
    mesh in seconds ([report](../research/2026-11-10-civilization-on-the-planet-mesh.md)): density follows the world, town
    rank is fragile, rivers are the spines of states. Villages and road links
    built from world-fixed cells are identical in overlapping and nested windows;
-   what reads a window's relief is not ([report](../research/2026-11-10-regional-units-and-local-detail.md)). Next: the
+   what reads a window's relief is not ([report](../research/2026-11-10-regional-units-and-local-detail.md)). The open
+   decisions are tried in their variants ([report](../research/2026-11-10-living-world-open-decisions.md)): symbols follow
+   their own level, fullness needs a target and an age, seafaring is cheap, and
+   three state levels nest bottom-up. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

@@ -36,7 +36,9 @@ change or drop; none is written.
 3. **Thin and order with separate hashes,** and correct density for the cube
    cell's size, or density drifts by up to 30 %.
 4. **Keep what is larger than a mesh cell on the planet:** density, cities,
-   states. Define towns in kilometres, not mesh rings.
+   states. Define towns in kilometres, not mesh rings, so small changes do not
+   move them. They still differ between meshes: a scenario belongs to one
+   planet build.
 5. **Treat generated rank as a suggestion.** Which town leads changes with any
    detail. Homelands, capitals and towns that matter are pins.
 6. **Calibrations are declared,** as the planet's 800 mm of rain is: farm
@@ -71,18 +73,19 @@ ranges; yields for farming, herding and forest living; travel pace and costs
 for forest, marsh and desert; growth; town share; homelands. Add seafaring
 range. Drop steep-ground tolerance, fishing, irrigation and river cost until a
 regional use needs them. Pins: homelands, towns, capitals and territories as
-areas, not lines. Relations between peoples are one authored matrix.
+areas (lists of provinces), not lines. Relations between peoples are one
+authored matrix.
 
 ## Proposed ADRs
 
-| ADR | Decision to take |
+| Proposal | Decision to take |
 |---|---|
-| 0123 | Generated civilization is a scenario from authored peoples and pins: a separate derived build, marked as a hypothesis, with rank offered as suggestions |
-| 0124 | Land cover is a derived layer of continuous fields with classes on top; the display vegetation reads it |
-| 0125 | Instances stand on nested world-fixed cells; a level's instances follow that level's cover |
-| 0126 | The civilization build: capacity, staged growth, cities, states; declared calibrations |
-| 0127 | Regional units have world-fixed identity and one deciding level; relief and rivers are sampled as world functions |
-| 0128 | Overlays, labels and a political theme above the registered themes |
+| A | Generated civilization is a scenario from authored peoples and pins: a separate derived build, marked as a hypothesis, with rank offered as suggestions |
+| B | Land cover is a derived layer of continuous fields with classes on top; the display vegetation reads it |
+| C | Instances stand on nested world-fixed cells; a level's instances follow that level's cover |
+| D | The civilization build: capacity, staged growth, cities, states; declared calibrations |
+| E | Regional units have world-fixed identity and one deciding level; relief and rivers are sampled as world functions |
+| F | Overlays, labels and a political theme above the registered themes |
 
 ## Shippable slices, in order
 
@@ -93,7 +96,8 @@ areas, not lines. Relations between peoples are one authored matrix.
    single trees in local windows. Gate: overlap identity and density tests.
 3. **Overlays and labels.** Needed by everything after it.
 4. **Peoples document, planet growth, political theme.** Gate: pins honoured,
-   runs repeat, towns defined in kilometres agree across meshes.
+   runs repeat, seats hold under small changes, accepted seats are saved as
+   pins.
 5. **Land-use colour.** Clearance tints on the atlas. Gate: nested tone.
 6. **Villages and road links.** Gate: the E9 identity tests in the test suite.
 7. **Rivers with identity, then bridges, least-cost road geometry, parcels and
@@ -103,13 +107,21 @@ Slices 1 and 2 need no decision about civilization and improve today's maps.
 
 ## Open questions for the owner
 
+Each was tried in its variants afterwards; the
+[measurements](2026-11-10-living-world-open-decisions.md) give the pros, cons and limits.
+
 - **How full is the world?** Earth in 1300 corresponds to about 1,800 years of
-  settlement here; 3,000 years gives 780 million people.
+  settlement here; 3,000 years gives 780 million people. Recommended: a target
+  population and an age, with fast spread and slow growth, since years alone
+  only move a frontier.
 - **How many levels of state?** Empires from metropolises, kingdoms from
-  cities, provinces below; the prototype has only the first.
+  cities, provinces below; the prototype has only the first. Recommended:
+  three, nested bottom-up, sized by two distances.
 - **Should a level's trees follow that level's cover,** as measured, or should
-  every level use the local level's border where it exists?
+  every level use the local level's border where it exists? Recommended: its
+  own; single trees are always local.
 - **Seafaring:** without it, islands stay empty and peoples never cross seas.
+  Recommended: a crossing range per people, for settlers, lanes and ports.
 
 ## Other improvements recorded
 

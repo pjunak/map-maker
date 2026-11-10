@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**293 Markdown files + 1 legal notice = 294 documentation files.**
+**294 Markdown files + 1 legal notice = 295 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 125 |
-| Dated research reports | 119 |
+| Dated research reports | 120 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **294** |
+| **Total** | **295** |
 
 ## Project entry and guidance (4)
 
@@ -239,6 +239,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-10-08-continentality-and-koppen.md](research/2026-10-08-continentality-and-koppen.md) | Wind-driven continentality, seasonal rainfall, Köppen–Geiger classes, outputs and limits. |
 | [docs/research/2026-10-26-sphere-routing-grid.md](research/2026-10-26-sphere-routing-grid.md) | A routing grid on the sphere for regional waters: candidate grids, cell geometry, cost, direction bias against pixels, window independence, and Aethelara checks. |
 | [docs/research/2026-11-10-orographic-rain-below-the-moisture-mesh.md](research/2026-11-10-orographic-rain-below-the-moisture-mesh.md) | Whether precipitation below the planet's moisture mesh follows relief (CHELSA and Copernicus at twelve Earth ranges against Aethelara), the linear theory of orographic precipitation fitted on Earth, its patches on the sphere, and Aethelara before and after. |
+| [docs/research/2026-11-10-living-world-open-decisions.md](research/2026-11-10-living-world-open-decisions.md) | The four open decisions of the vegetation and civilization synthesis tried in their variants: tree edges between levels, world fullness, seafaring and state levels, with pros, cons, limits and recommended answers. |
 | [docs/research/2026-11-10-vegetation-and-civilization-synthesis.md](research/2026-11-10-vegetation-and-civilization-synthesis.md) | Synthesis of the vegetation and civilization programme: results, rules, proposed architecture, peoples document fields, proposed ADRs 0123-0128 and slices. |
 | [docs/research/2026-11-10-regional-units-and-local-detail.md](research/2026-11-10-regional-units-and-local-detail.md) | Third measurements of the programme: villages and roads from world-fixed cells in overlapping and nested windows, placement by window relief, rivers across pixel sizes, windows and levels, bridges, land use and a town footprint. |
 | [docs/research/2026-11-10-civilization-on-the-planet-mesh.md](research/2026-11-10-civilization-on-the-planet-mesh.md) | Second measurements of the vegetation and civilization programme: carrying capacity, staged growth, towns, roads, states, pins, sample peoples and mesh dependence on the planet mesh. |

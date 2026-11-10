@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Land cover and civilization: the four open decisions, tested — 2026-11-10](2026-11-10-living-world-open-decisions.md)
+  tries tree edges between levels, world fullness, seafaring and state levels
+  in their variants and gives pros, cons, limits and a recommended answer.
 - [Orographic rain below the moisture mesh — 2026-11-10](2026-11-10-orographic-rain-below-the-moisture-mesh.md)
   finds Aethelara's rain below the 48 km moisture mesh unrelated to its ranges,
   where Earth's follows them, and adopts the linear theory of orographic
