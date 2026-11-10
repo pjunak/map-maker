@@ -58,7 +58,8 @@ inputs and its own stage seed.
    and later rocks or houses are streams of the same generator.
 3. **Civilization build**: a separate derived build keyed on the planet build
    hash, a peoples document with pins, settings and algorithm id. Holds density
-   per people, cities, trunk roads and states. Marked as a hypothesis.
+   per people, routes, realms and a gazetteer of towns with size, age and kind
+   ([prototype](2026-11-10-settlement-gazetteer.md)). Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
 5. **Regional units**: villages (quadtree), road links, parcels, footprints,
@@ -71,7 +72,8 @@ inputs and its own stage seed.
 Keep, per people: name and colour; comfortable summer temperature and moisture
 ranges; yields for farming, herding and forest living; travel pace and costs
 for forest, marsh and desert; growth; town share; homelands. Add seafaring
-range. Drop steep-ground tolerance, fishing, irrigation and river cost until a
+range, the smallest market and its reach, and the ranges of trade and rule.
+Drop steep-ground tolerance, fishing, irrigation and river cost until a
 regional use needs them. Pins: homelands, towns, capitals and territories as
 areas (lists of provinces), not lines. Relations between peoples are one
 authored matrix.
@@ -83,7 +85,7 @@ authored matrix.
 | A | Generated civilization is a scenario from authored peoples and pins: a separate derived build, marked as a hypothesis, with rank offered as suggestions |
 | B | Land cover is a derived layer of continuous fields with classes on top; the display vegetation reads it |
 | C | Instances stand on nested world-fixed cells; a level's instances follow that level's cover |
-| D | The civilization build: capacity, staged growth, cities, states; declared calibrations |
+| D | The civilization build: capacity, growth in time, a stored gazetteer of towns with size, age, kind and realm, routes; declared calibrations |
 | E | Regional units have world-fixed identity and one deciding level; relief and rivers are sampled as world functions |
 | F | Overlays, labels and a political theme above the registered themes |
 
@@ -95,9 +97,10 @@ authored matrix.
 2. **World-fixed symbols and trees.** Parchment symbols on instance points;
    single trees in local windows. Gate: overlap identity and density tests.
 3. **Overlays and labels.** Needed by everything after it.
-4. **Peoples document, planet growth, political theme.** Gate: pins honoured,
-   runs repeat, seats hold under small changes, accepted seats are saved as
-   pins.
+4. **Peoples document, planet growth, political theme.** Gate: pins honoured
+   and local, runs repeat, and the gazetteer is stored with the build: a small
+   change of settings moves most seats ([measured](2026-11-10-settlement-gazetteer.md)), so
+   accepted towns and seats are saved as pins.
 5. **Land-use colour.** Clearance tints on the atlas. Gate: nested tone.
 6. **Villages and road links.** Gate: the E9 identity tests in the test suite.
 7. **Rivers with identity, then bridges, least-cost road geometry, parcels and
@@ -116,7 +119,8 @@ Each was tried in its variants afterwards; the
   only move a frontier.
 - **How many levels of state?** Empires from metropolises, kingdoms from
   cities, provinces below; the prototype has only the first. Recommended:
-  three, nested bottom-up, sized by two distances.
+  three, nested bottom-up, sized by two distances, with seats from a
+  competition for rule ([town information](2026-11-10-settlement-gazetteer.md)).
 - **Should a level's trees follow that level's cover,** as measured, or should
   every level use the local level's border where it exists? Recommended: its
   own; single trees are always local.

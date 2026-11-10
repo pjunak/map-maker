@@ -15,6 +15,8 @@ code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-
 The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) proposes six
 ADRs and the order of slices, and its four open decisions are
 [tested](../research/2026-11-10-living-world-open-decisions.md) with recommended answers, for the owner to decide.
+What is known about each town (position, people, age, kind, realm) is
+[prototyped](../research/2026-11-10-settlement-gazetteer.md) as a gazetteer, ahead of town shapes.
 
 ## Milestones
 
@@ -261,7 +263,10 @@ ADRs and the order of slices, and its four open decisions are
    what reads a window's relief is not ([report](../research/2026-11-10-regional-units-and-local-detail.md)). The open
    decisions are tried in their variants ([report](../research/2026-11-10-living-world-open-decisions.md)): symbols follow
    their own level, fullness needs a target and an age, seafaring is cheap, and
-   three state levels nest bottom-up. Next: the
+   three state levels nest bottom-up. Town information is prototyped
+   ([report](../research/2026-11-10-settlement-gazetteer.md)): 146,301 towns with people, founding year,
+   function and realm in about 80 seconds; a change of settings re-rolls the
+   history, a pin stays local, so the gazetteer is a stored build. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

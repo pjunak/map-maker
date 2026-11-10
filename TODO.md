@@ -63,10 +63,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] The four open decisions tried in their variants: tree edges between
     levels, world fullness, seafaring and state levels
     ([report](docs/research/2026-11-10-living-world-open-decisions.md)).
+  - [x] Town information before town shape: sites, sizes, ages, kinds, seats
+    and realms as a gazetteer ([report](docs/research/2026-11-10-settlement-gazetteer.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
-  - [ ] Before the civilization slice: town threshold and spacing relative to
-    density, a water hinterland for ports, and a sea reach for states.
+  - [ ] Before the civilization slice: floors relative to the world's people,
+    a sea reach for states, each town's site decided at the regional level,
+    and the gazetteer as a stored build edited with pins.
 
 ### World-context checkpoint
 

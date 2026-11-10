@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Towns as information: where, how large, how old, of what kind — 2026-11-10](2026-11-10-settlement-gazetteer.md)
+  builds a gazetteer of towns with people, founding year, function, seat and
+  realm from trade and rule competitions, and measures what holds.
 - [Oxbow lakes beside meandering rivers — 2026-11-10](2026-11-10-oxbow-lakes-beside-meandering-rivers.md)
   measures oxbows along ten of Earth's meandering rivers (ESA WorldCover) and
   draws them beside regional maps' meanders from each bend's identity (ADR-0127).
