@@ -40,17 +40,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Threshold ranges' larger relief about a mesh: where the slope over five
-    spacings is steep, Earth has 20–70 % more relief about a 1 km mesh at the same
-    resolved slope; the steepest province stands at 25.6° against the Annapurna's
-    30.0° ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+  - [ ] **Research:** relief about a mesh by erosion rate. The fastest-eroding
+    reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
+    or relief at coarser scales explains it; rates for more ranges are needed
+    ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes
     and targets, but each fits its own uplift correction ([world-fixed tile nodes](docs/research/2026-10-26-world-fixed-tile-nodes.md#what-still-differs)).
     A one-shot shared correction and a larger halo did not help (T24); only a joint
     solve or iterated exchange would.
   - [ ] Regional lakes and climate.
-  - [ ] A minimum pond size, so cells that sample winding valley floors off their
-    floor leave no one-cell ponds ([nested levels](docs/research/2026-10-19-nested-regional-levels.md#open-after-3443ff2)).
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

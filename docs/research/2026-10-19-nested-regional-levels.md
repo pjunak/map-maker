@@ -263,8 +263,10 @@ it stays a candidate.
   facets of smooth plains: a 45-pixel run lies on the local basin plain under the
   drawn meanders.
 - **One-pixel ponds.** Pixel centres miss winding V-crease floors and leave pits
-  deeper than 10 m; v12 raised them from 12 to 45 in the region window. A minimum
-  pond size would remove them.
+  deeper than 10 m; v12 raised them from 12 to 45 in the region window. Resolved:
+  windows fill hollows the tile blend closes as plains (ADR-0086), and only hollows
+  drawn on the tiles hold ponds; on 2026-11-10 no Aethelara window at the steepest
+  range, the same belt, the volcano or the basin front held a pond outside a lake.
 - **Test bar.** The single-pair agreement bar fell from 94 % (v10) to 93 % (v11),
   90 % (v12) and 87 % (v16). Six-pair agreement later rose (95.6 % at v13, 94.0 %
   near edges and 92.8 % inside at v18), so the bar can be raised again.

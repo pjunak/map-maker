@@ -169,11 +169,16 @@ grow at the region, keep at the province and halve at the local level.
 
 ## What remains
 
-- **Threshold ranges have more relief about a mesh.** At the same resolved slope,
-  Earth's relief about a 1 km mesh is 20–70 % larger where the slope over five
-  spacings is steep, as on the Annapurna and Taiwan. Earth's law above ignores it,
-  so the steepest province stays at 25.6° on ground with more than 1.6 km of relief
-  against the Annapurna's 30.0°, and at 0.79–0.83 of Earth's colour slopes there.
+- **Fast-eroding ranges have more relief about a mesh.** Under the law above the
+  Annapurna and Taiwan carry 1.11–1.14 times the relief it gives at their resolved
+  slopes, the Zagros, Apennines and Nevada 0.79–0.83. Binned at a fixed resolved
+  slope, relief about a 1 km mesh grows 20–70 % with the slope over five spacings,
+  but neither that slope nor the relief about five or ten spacings removes the
+  difference between the ranges when fitted with it (2026-11-10). The two ranges
+  that erode fastest carry more; a law by erosion or uplift rate would need rates
+  for more ranges than these five. Aethelara's steepest range rises at 1.9–3.1 mm a
+  year, its 0.1 % fastest land. Its province stays at 25.6° on ground with more
+  than 1.6 km of relief against the Annapurna's 30.0°.
 
 ## Disposition
 
