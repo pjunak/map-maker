@@ -59,7 +59,9 @@ inputs and its own stage seed.
 3. **Civilization build**: a separate derived build keyed on the planet build
    hash, a peoples document with pins, settings and algorithm id. Holds density
    per people, routes, realms and a gazetteer of towns with size, age and kind
-   ([prototype](2026-11-10-settlement-gazetteer.md)). Marked as a hypothesis.
+   ([prototype](2026-11-10-settlement-gazetteer.md)). Realms and the relations
+   between them are settled before the towns ([realms first](2026-11-10-realms-first.md)).
+   Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
 5. **Regional units**: villages (quadtree), road links, parcels, footprints,
@@ -72,7 +74,9 @@ inputs and its own stage seed.
 Keep, per people: name and colour; comfortable summer temperature and moisture
 ranges; yields for farming, herding and forest living; travel pace and costs
 for forest, marsh and desert; growth; town share; homelands. Add seafaring
-range, the smallest market and its reach, and the ranges of trade and rule.
+range, the smallest market and its reach, the ranges of trade, the reach of a
+kingdom, the weight that makes an overlord and the discount on trade across a
+border.
 Drop steep-ground tolerance, fishing, irrigation and river cost until a
 regional use needs them. Pins: homelands, towns, capitals and territories as
 areas (lists of provinces), not lines. Relations between peoples are one
@@ -100,7 +104,9 @@ authored matrix.
 4. **Peoples document, planet growth, political theme.** Gate: pins honoured
    and local, runs repeat, and the gazetteer is stored with the build: a small
    change of settings moves most seats ([measured](2026-11-10-settlement-gazetteer.md)), so
-   accepted towns and seats are saved as pins.
+   accepted towns and seats are saved as pins. Kingdoms hold under a local
+   change of people and through the history, and a relation pin changes only
+   its surroundings ([realms first](2026-11-10-realms-first.md)).
 5. **Land-use colour.** Clearance tints on the atlas. Gate: nested tone.
 6. **Villages and road links.** Gate: the E9 identity tests in the test suite.
 7. **Rivers with identity, then bridges, least-cost road geometry, parcels and
@@ -121,6 +127,10 @@ Each was tried in its variants afterwards; the
   cities, provinces below; the prototype has only the first. Recommended:
   three, nested bottom-up, sized by two distances, with seats from a
   competition for rule ([town information](2026-11-10-settlement-gazetteer.md)).
+  Tried since: kingdoms placed before the towns, seats a reach apart on the
+  best sites, empires as an overlord with its clients, and the capital as the
+  largest town well inside ([realms first](2026-11-10-realms-first.md)); recommended over
+  the competition.
 - **Should a level's trees follow that level's cover,** as measured, or should
   every level use the local level's border where it exists? Recommended: its
   own; single trees are always local.

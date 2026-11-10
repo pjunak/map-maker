@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**301 Markdown files + 1 legal notice = 302 documentation files.**
+**302 Markdown files + 1 legal notice = 303 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 128 |
-| Dated research reports | 124 |
+| Dated research reports | 125 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **302** |
+| **Total** | **303** |
 
 ## Project entry and guidance (4)
 
@@ -233,7 +233,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0127-oxbow-lakes-beside-meandering-rivers.md](adr/0127-oxbow-lakes-beside-meandering-rivers.md) | Regional maps draw oxbow lakes beside meandering rivers: each bend, fixed to the place, holds one with Earth's chance per wavelength of channel, a loop of the sine-generated curve placed in the meander belt; dry climates leave them as scars (`planet-blended-tiles-v27`). |
 | [docs/adr/0128-meanders-that-agree-between-overlapping-windows.md](adr/0128-meanders-that-agree-between-overlapping-windows.md) | Overlapping regional maps draw a river's meanders and oxbows alike: windows take a level parent's drainage counted once per node, bends are fixed every half wavelength with their rate eased through those landmarks, and bend lengths vary as Earth's do (`planet-blended-tiles-v28`). |
 
-## Dated research reports (124)
+## Dated research reports (125)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -245,6 +245,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md](research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md) | Oxbow lakes along ten of Earth's meandering rivers (ESA WorldCover water): density per wavelength of channel, place, size, shape and climate; drawing them from regional meanders' bends, calibration and Aethelara windows. |
 | [docs/research/2026-11-10-lakes-below-the-planet-mesh.md](research/2026-11-10-lakes-below-the-planet-mesh.md) | Earth's small-lake density (HydroLAKES, WorldClim) by summer warmth, relief and wetness, its fit, Aethelara's predicted lake districts, and drawing world-fixed lake basins on nested regional maps. |
 | [docs/research/2026-11-10-orographic-rain-below-the-moisture-mesh.md](research/2026-11-10-orographic-rain-below-the-moisture-mesh.md) | Whether precipitation below the planet's moisture mesh follows relief (CHELSA and Copernicus at twelve Earth ranges against Aethelara), the linear theory of orographic precipitation fitted on Earth, its patches on the sphere, and Aethelara before and after. |
+| [docs/research/2026-11-10-realms-first.md](research/2026-11-10-realms-first.md) | Whether generated towns fit the land and the realms; kingdoms placed before the towns from the population landscape, relations between them (clients, empires, rivals, allies), and what towns take from borders: trade, capitals, fortresses; stability, pins and limits. |
 | [docs/research/2026-11-10-settlement-gazetteer.md](research/2026-11-10-settlement-gazetteer.md) | What is known about each generated town before its shape: sites, people, founding year, function, seat and realm as a gazetteer, from closed-form time, a market rule, trade and rule competitions and history; sensitivity, pins and limits. |
 | [docs/research/2026-11-10-living-world-open-decisions.md](research/2026-11-10-living-world-open-decisions.md) | The four open decisions of the vegetation and civilization synthesis tried in their variants: tree edges between levels, world fullness, seafaring and state levels, with pros, cons, limits and recommended answers. |
 | [docs/research/2026-11-10-vegetation-and-civilization-synthesis.md](research/2026-11-10-vegetation-and-civilization-synthesis.md) | Synthesis of the vegetation and civilization programme: results, rules, proposed architecture, peoples document fields, proposed ADRs 0123-0128 and slices. |

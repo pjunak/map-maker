@@ -23,6 +23,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Realms first: borders, relations and the towns under them — 2026-11-10](2026-11-10-realms-first.md)
+  audits the generated towns against land and politics, places kingdoms and
+  their relations before the towns, and measures what towns take from them.
 - [Towns as information: where, how large, how old, of what kind — 2026-11-10](2026-11-10-settlement-gazetteer.md)
   builds a gazetteer of towns with people, founding year, function, seat and
   realm from trade and rule competitions, and measures what holds.

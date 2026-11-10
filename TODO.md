@@ -73,11 +73,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([report](docs/research/2026-11-10-living-world-open-decisions.md)).
   - [x] Town information before town shape: sites, sizes, ages, kinds, seats
     and realms as a gazetteer ([report](docs/research/2026-11-10-settlement-gazetteer.md)).
+  - [x] Realms first: kingdoms and their relations before the towns, and what
+    towns take from them ([report](docs/research/2026-11-10-realms-first.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
-  - [ ] Before the civilization slice: floors relative to the world's people,
-    a sea reach for states, each town's site decided at the regional level,
-    and the gazetteer as a stored build edited with pins.
+  - [ ] Before the civilization slice: an empire floor relative to the world's
+    people, each town's site decided at the regional level (a fortress at the
+    ford or hill, not at the market), kingdoms that end for a reason, great
+    towns that rule nothing, and the gazetteer as a stored build edited with
+    pins.
 
 ### World-context checkpoint
 

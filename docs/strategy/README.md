@@ -17,6 +17,8 @@ ADRs and the order of slices, and its four open decisions are
 [tested](../research/2026-11-10-living-world-open-decisions.md) with recommended answers, for the owner to decide.
 What is known about each town (position, people, age, kind, realm) is
 [prototyped](../research/2026-11-10-settlement-gazetteer.md) as a gazetteer, ahead of town shapes.
+Kingdoms and the relations between them are [placed before the towns](../research/2026-11-10-realms-first.md),
+so trade, capitals and fortresses answer to borders.
 
 ## Milestones
 
@@ -277,7 +279,13 @@ What is known about each town (position, people, age, kind, realm) is
    three state levels nest bottom-up. Town information is prototyped
    ([report](../research/2026-11-10-settlement-gazetteer.md)): 146,301 towns with people, founding year,
    function and realm in about 80 seconds; a change of settings re-rolls the
-   history, a pin stays local, so the gazetteer is a stored build. Next: the
+   history, a pin stays local, so the gazetteer is a stored build. Realms
+   first ([report](../research/2026-11-10-realms-first.md)): kingdoms settled from each
+   year's people, a reach apart on the best sites, follow drainage divides for
+   half their borders and hold under a change of settings (97 % of people keep
+   their kingdom through the history, 76 % before); relations follow from open
+   borders and unequal weight; trade, capitals and fortresses answer to them.
+   Town sites, cities and capitals are unchanged in kind. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.
