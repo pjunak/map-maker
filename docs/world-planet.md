@@ -509,14 +509,20 @@ SVG's size and it lies under your coastline drawing.
      overflows.
    - **Closed (endorheic) lakes:** otherwise the lake shrinks until evaporation
      balances inflow, and rivers end there. The previews show them in grey.
+   - **Smaller lakes** appear on regional maps (ADR-0126): as many as Earth has
+     in the same summer warmth, relief and wetness (most in cool, flat, wet
+     lowlands), gathered in lake districts. Regions draw lakes from 1 km²,
+     provinces from 0.1 km² and local maps from 0.01 km², at the same places on
+     every map; in dry climates their basins are playas.
 
 ## Limits
 
 - **Ice.** There are no ice shelves or sea ice: sheets end at the coast. On a
   broad plain a dry sheet's margin follows the regional climate and stays smooth
   at world scale. Mountain ice is drawn as snow and glaciers.
-- **Lakes.** Levels are a steady annual balance. Small lake districts are mostly
-  below world resolution, and basins below sea level are not modelled yet.
+- **Lakes.** Levels are a steady annual balance. Lakes smaller than the planet
+  mesh appear only on regional maps, without oxbows, and basins below sea level
+  are not modelled yet.
 - **Climate.** It is an explainable annual-mean model, not a weather or ocean
   simulation. Its constants are tuned to look Earth-like; change the planet
   assumptions in code until UI controls exist. Orographic rain below the
@@ -527,7 +533,8 @@ SVG's size and it lies under your coastline drawing.
   bathymetry product.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river
   lines may jog slightly. Regional maps draw the planet's lakes on their own
-  relief, and ponds only in craters, chasms, calderas and behind volcanic dams.
+  relief, smaller lakes where Earth has them, and ponds in craters, chasms,
+  calderas and behind volcanic dams.
   They take the planet's climate, with temperature lapse-corrected to their
   relief; rain does not vary below the planet mesh.
 - **Local terrain.** The Terrain workspace does not yet start from this planet.

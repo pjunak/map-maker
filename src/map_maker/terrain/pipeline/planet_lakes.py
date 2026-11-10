@@ -95,6 +95,16 @@ def _smoothstep(x: F64, a: float, b: float) -> F64:
     return t * t * (3 - 2 * t)
 
 
+def lake_districts(xyz: F64, seed: int) -> F64:
+    """Where lakes gather (0..1): patches about 500 km across, fixed to the planet.
+
+    Glacial scour makes its lake districts here, and regional maps scale their
+    small lakes by it (``planet_small_lakes``), so lakes of every size gather
+    alike.
+    """
+    return _smoothstep(fbm3(xyz, seed + 708, 2, 8.0), -0.2, 0.3)
+
+
 def young_depressions(
     mesh: SphereMesh,
     land: B,
@@ -133,8 +143,7 @@ def young_depressions(
         # small, irregular basins (Finland, Canadian Shield): ~40-70 km spacing
         # at mesh scale, patchy at ~500 km where tills and eskers blanket rock.
         knobs = fbm3(p, seed + 707, 3, mesh.radius_m / GLACIAL_LAKE_SPACING_M)
-        district = _smoothstep(fbm3(p, seed + 708, 2, 8.0), -0.2, 0.3)
-        scour = _smoothstep(knobs, -0.05, 0.3) * district
+        scour = _smoothstep(knobs, -0.05, 0.3) * lake_districts(p, seed)
         depth += GLACIAL_SCOUR_DEPTH_M * glaciated * scour
     if ice_m is not None:
         # Land under an ice sheet has no open water: its depressions hold ice, not lakes.

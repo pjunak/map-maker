@@ -78,6 +78,11 @@ def _uniform(key: NDArray[np.uint64], salt: int) -> F64:
     return (mixed >> np.uint64(11)).astype(np.float64) / float(2**53)
 
 
+def hashed_uniform(key: NDArray[np.uint64], salt: int) -> F64:
+    """A uniform number in [0, 1) per integer key and salt, fixed to both."""
+    return _uniform(key, salt)
+
+
 def delaunay(plane: F64, cell: float) -> I64:
     """Delaunay triangles of points in a plane, about one per ``cell`` square.
 

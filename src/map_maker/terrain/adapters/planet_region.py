@@ -21,6 +21,7 @@ from scipy.ndimage import (
     gaussian_filter,
     map_coordinates,
     maximum,
+    mean,
     sum_labels,
 )
 from scipy.spatial import KDTree
@@ -56,7 +57,10 @@ from map_maker.terrain.adapters.planet_natural import (
 from map_maker.terrain.adapters.planet_render import edge_coverage
 from map_maker.terrain.domain.planet import REGIONAL_ALGORITHM, RegionalSettings
 from map_maker.terrain.domain.seeds import stage_seed
-from map_maker.terrain.pipeline.planet_climate import potential_evapotranspiration
+from map_maker.terrain.pipeline.planet_climate import (
+    budyko_runoff,
+    potential_evapotranspiration,
+)
 from map_maker.terrain.pipeline.planet_coast import (
     Coastline,
     coastline,
@@ -71,6 +75,12 @@ from map_maker.terrain.pipeline.planet_regional import (
     LAKE_CORE_COVER,
     RegionalParent,
     RegionalResult,
+)
+from map_maker.terrain.pipeline.planet_small_lakes import (
+    SMALL_LAKE_STAGE,
+    LakeSites,
+    basin_depth,
+    lake_sites,
 )
 from map_maker.terrain.pipeline.planet_tiles import ReliefWarp, TileGrid, TileSurface, blend
 from map_maker.terrain.pipeline.planet_volcanism import edifice_height, sea_floor_with_volcanoes
@@ -92,7 +102,7 @@ REGION_VERSION = 1
 # 1's exaggeration; in effect provinces get 1.3 and local windows 0.58.
 REGION_EXAGGERATION = 2.9
 REGION_MOSAIC_WAVELENGTH_M = 8e3
-MEAN_RUNOFF_M_YR = 0.3  # assumed runoff: discharge per m^2 of drainage area
+MEAN_RUNOFF_M_YR = 0.3  # runoff assumed without a climate: discharge per m^2 of drainage area
 CHANNEL_WIDTH_PER_ROOT_Q = 4.8  # bankfull width (m) per sqrt(discharge in m^3/s)
 RIVER_DISPLAY_Q_M3_S = 10_000.0  # discharge drawn at full display width
 DUNE_SPACING_M = 2500.0
@@ -108,6 +118,9 @@ WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds i
 RIVER_MARK_SEED = 47  # route cells' marks, which fix river bends to the place
 ENTRY_WALL_M = 1e4  # beyond the rim where parent rivers enter: above any spill
 POND_DEPTH_M = 10.0  # filled depressions deeper than this hold water or a playa
+# Basins of lakes below the planet mesh (ADR-0126) fill to their spill level:
+# water stands where ground lies this far below it.
+LAKE_EDGE_M = 0.5
 # A river fills a hollow on its course with sediment unless the hollow holds more
 # than its catchment delivers while a lake lasts. The global mean yield, about
 # 170 t/km2 a year (Milliman and Farnsworth 2011), is 0.1 mm a year of deposit
@@ -299,7 +312,8 @@ def compose_window(
     pixel_m = 2 * radius_m / pixels
     finest = window_finest_m(spacing_m, pixel_m)
     coast = coastline(parent.world)
-    ground = window_relief(parent, grid, tiles, relief, coast, points, inside, finest)
+    sites = window_lake_sites(parent, centre, pad * radius_m, spacing_m)
+    ground = window_relief(parent, grid, tiles, relief, coast, points, inside, finest, sites)
     elevation, land, islands = ground.elevation, ground.land, ground.islands
     climate = regional_climate(parent, points, elevation, land)
 
@@ -313,7 +327,7 @@ def compose_window(
     ice_surface, ice_balance = window_ice(parent, points, elevation, land, pixel_m, spacing_m)
     hydrology = window_hydrology(
         parent, grid, tiles, relief, coast, centre, radius_m, pad * radius_m, pixel_m,
-        river_km2, spacing_m,
+        river_km2, spacing_m, sites,
     )
     network = hydrology.network
     coverage = draw_river_lines(
@@ -400,6 +414,19 @@ class WindowRelief:
     drawn: B  # the authored land
     islands: B  # volcanic islands beyond the authored coast
     volcanic: F64  # 0..1 cover of young volcanic edifices near summits
+    basins: F64  # depth dug for lakes below the planet mesh (ADR-0126)
+
+
+def window_lake_sites(
+    parent: RegionalParent, centre: tuple[float, float], reach_m: float, spacing_m: float
+) -> LakeSites:
+    """The sites of lakes below the planet mesh that a level draws within ``reach_m``."""
+    planet_m = parent.mesh.radius_m
+    middle = inverse_aeqd(np.zeros(1), np.zeros(1), *centre, planet_m)[0]
+    return lake_sites(
+        parent.small_lakes_at, middle, reach_m, spacing_m, planet_m,
+        stage_seed(parent.settings.seed, SMALL_LAKE_STAGE),
+    )
 
 
 def window_relief(
@@ -411,9 +438,11 @@ def window_relief(
     points: F64,
     inside: B,
     finest_m: float,
+    lakes: LakeSites | None = None,
 ) -> WindowRelief:
     """The tiles' blend at ``points`` (cells shaped like ``inside``), with volcanoes,
-    crater floors and wonders drawn on it and the sea floor around it."""
+    crater floors, wonders and the basins of ``lakes`` drawn on it and the sea floor
+    around it."""
     shape = inside.shape
     planet_m = parent.mesh.radius_m
     drawn = coast.contains(points, finest_m, parent.settings.seed).reshape(shape)
@@ -459,10 +488,18 @@ def window_relief(
             elevation + wonder_relief(points, planet_m, wonders, finest_m).reshape(shape),
             elevation,
         )
+    basins = np.zeros(shape)
+    if lakes is not None and len(lakes.xyz):
+        dug = land & ~islands & inside
+        basins[dug] = basin_depth(
+            points[dug.ravel()], lakes, planet_m,
+            stage_seed(parent.settings.seed, SMALL_LAKE_STAGE), elevation[dug],
+        )
+        elevation = elevation - basins
     elevation = np.where(land, np.maximum(elevation, 1.0), np.minimum(sea, -5.0))
     elevation = np.where(islands, sea, elevation)
     elevation = np.where(inside, elevation, np.nan)
-    return WindowRelief(elevation, blended, land, drawn, islands, volcanic)
+    return WindowRelief(elevation, blended, land, drawn, islands, volcanic, basins)
 
 
 @dataclass(frozen=True)
@@ -476,6 +513,7 @@ class WindowWaters:
     spills: B  # ponds that overflow
     depth: F64  # how far ground lies below its hollow's spill level
     level: F64  # the parent's lake level at each cell
+    edge: F64  # how far below its spill level a pond's water starts
 
 
 def window_waters(
@@ -510,8 +548,11 @@ def window_waters(
     flow, depth = lake_flow(flow, lakes, salt, level, tiles_z)
     # Deep hollows (crater troughs, chasm floors, calderas) hold water or a
     # playa, and rivers end there; rivers cross the others on a filled flat.
-    ponds, spills = window_ponds(flow, depth, land & inside & ~lakes, climate)
-    return WindowWaters(flow, lakes, salt, ponds, spills, depth, level)
+    # Basins dug for lakes below the planet mesh fill to their spill level.
+    ponds, spills, edge = window_ponds(
+        flow, depth, land & inside & ~lakes, climate, ground.basins > 0
+    )
+    return WindowWaters(flow, lakes, salt, ponds, spills, depth, level, edge)
 
 
 @dataclass(frozen=True)
@@ -569,6 +610,7 @@ def window_hydrology(
     pixel_m: float,
     river_km2: float,
     spacing_m: float,
+    lakes: LakeSites | None = None,
 ) -> WindowHydrology:
     """Rivers, lakes and ponds within ``reach_m`` of ``centre``, on cells fixed to the sphere.
 
@@ -591,7 +633,7 @@ def window_hydrology(
     inside = cells.xyz @ middle >= np.cos(reach_m / planet_m)
     ground = window_relief(
         parent, grid, tiles, relief, coast, cells.xyz, inside,
-        window_finest_m(spacing_m, world.cell_m),
+        window_finest_m(spacing_m, world.cell_m), lakes,
     )
     climate = None
     if ground.land.any():
@@ -624,8 +666,8 @@ def window_hydrology(
     top = np.full(cells.size, -np.inf)
     top[waters.lakes] = waters.level[waters.lakes] + LAKE_SHORE_M
     held = waters.ponds & lake
-    top[held] = spill[held] - POND_DEPTH_M
-    top[playa] = spill[playa] - np.maximum(floor[playa], POND_DEPTH_M)
+    top[held] = spill[held] - waters.edge[held]
+    top[playa] = spill[playa] - np.maximum(floor[playa], waters.edge[playa])
     x, y = forward_aeqd(cells.xyz, *centre, planet_m).T
     marks = cell_marks(cells.rank, parent.settings.seed + RIVER_MARK_SEED)
     network = river_network(
@@ -677,13 +719,16 @@ def _wide_blur(values: F64, sigma: float) -> F64:
 
 
 def window_ponds(
-    flow: WindowFlow, depth: F64, ground: B, climate: PixelClimate | None
-) -> tuple[B, B]:
-    """Cells of closed hollows that hold water or a playa, and those that overflow.
+    flow: WindowFlow, depth: F64, ground: B, climate: PixelClimate | None, dug: B | None = None
+) -> tuple[B, B, F64]:
+    """Cells of closed hollows that hold water or a playa, those that overflow, and
+    how far below the spill level each one's water starts.
 
     ``depth`` is how far ``ground`` lies below its hollow's spill level. Each
     hollow gathers the runoff and sediment of its catchment, the drainage area
-    where it spills. It overflows when that water exceeds what its area at the
+    where it spills, at the Budyko runoff of the climate over the hollow
+    (MEAN_RUNOFF_M_YR without a climate). It overflows when that water exceeds
+    what its area at the
     spill level evaporates (open-water PET less precipitation), so its river
     runs on. An overflowing hollow that the river's sediment fills within
     HOLLOW_AGE_YR is a plain the river crosses, not a lake, such as a shallow
@@ -691,25 +736,41 @@ def window_ponds(
     remaining hollows hold water or a playa: crater troughs, chasm floors and
     calderas, deep for their catchments. ``depth`` measures only hollows drawn
     on the tiles (``drawn_hollows``).
+
+    Hollows that hold a basin of a lake below the planet mesh (``dug``) fill to
+    within LAKE_EDGE_M of their spill level and keep their water, as glacial and
+    thermokarst lakes outlast the Holocene's sediment.
     """
     labels, count = flow.cells.label(ground & (depth > 0))
-    ponds = ground & (depth > POND_DEPTH_M)
+    edge = np.full(flow.cells.size, POND_DEPTH_M)
     if not count:
-        return ponds, np.zeros_like(ponds)
+        ponds = ground & (depth > edge)
+        return ponds, np.zeros_like(ponds), edge
     ids = np.arange(1, count + 1)
+    young = np.zeros(count + 1, dtype=bool)
+    if dug is not None:
+        young[1:] = np.asarray(maximum(dug & (labels > 0), labels, ids), dtype=bool)
+    edge = np.where(young[labels], LAKE_EDGE_M, POND_DEPTH_M)
+    ponds = ground & (depth > edge)
     cell_m2 = flow.cells.area_m2
     volume = np.asarray(sum_labels(depth * cell_m2, labels, ids), dtype=np.float64)
     catchment = np.asarray(maximum(flow.area_m2, labels, ids), dtype=np.float64)
     evaporation = np.zeros(count)
+    runoff_m = np.full(count, MEAN_RUNOFF_M_YR)
     if climate is not None:
         net_m = np.maximum(climate.pet_mm - climate.precipitation_mm, 0.0) / 1000
         evaporation = np.asarray(sum_labels(net_m * cell_m2, labels, ids), dtype=np.float64)
+        # Each hollow's catchment yields the runoff of the climate around it.
+        local_m = budyko_runoff(climate.precipitation_mm, climate.pet_mm).ravel() / 1000
+        runoff_m = np.asarray(mean(local_m, labels, ids), dtype=np.float64)
     spills = np.zeros(count + 1, dtype=bool)
-    spills[1:] = catchment * MEAN_RUNOFF_M_YR > evaporation
+    spills[1:] = catchment * runoff_m > evaporation
     alluvial = np.zeros(count + 1, dtype=bool)
-    alluvial[1:] = spills[1:] & (volume < catchment * SEDIMENT_YIELD_M_YR * HOLLOW_AGE_YR)
+    alluvial[1:] = (
+        spills[1:] & ~young[1:] & (volume < catchment * SEDIMENT_YIELD_M_YR * HOLLOW_AGE_YR)
+    )
     ponds = ponds & ~alluvial[labels]
-    return ponds, ponds & spills[labels]
+    return ponds, ponds & spills[labels], edge
 
 
 def playa_floor(cells: GridCells, ponds: B, depth: F64) -> F64:

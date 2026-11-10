@@ -31,7 +31,7 @@ from numpy.typing import NDArray
 from scipy.interpolate import CloughTocher2DInterpolator
 from scipy.spatial import Delaunay, KDTree
 
-from map_maker.terrain.domain.planet import PlanetSettings
+from map_maker.terrain.domain.planet import PLANET_FORCING_STAGE_ID, PlanetSettings
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.planet import PlanetResult
@@ -72,6 +72,7 @@ from map_maker.terrain.pipeline.planet_patch import (
     forward_aeqd,
     inverse_aeqd,
 )
+from map_maker.terrain.pipeline.planet_small_lakes import small_lake_density
 from map_maker.terrain.pipeline.planet_volcanism import Volcanoes
 from map_maker.terrain.pipeline.planet_wonders import Wonders
 from map_maker.terrain.pipeline.world import WorldMap
@@ -187,6 +188,9 @@ class RegionalParent:
     river_receiver: I64 | None = None
     river_area_m2: F64 | None = None
     planet_points: Callable[[F64], F64] | None = None
+    # Lakes of 0.1-1 km² per km² below the planet mesh, on the planet mesh
+    # (``planet_small_lakes``); every level samples it in place.
+    small_lake_density: F64 | None = None
 
     def on_planet(self, xyz: F64) -> F64:
         """Where unit vectors ``xyz`` of this parent's relief lie in the planet's relief.
@@ -195,6 +199,13 @@ class RegionalParent:
         relief warps (``planet_points``); the planet's own relief is in place.
         """
         return xyz if self.planet_points is None else self.planet_points(xyz)
+
+    def small_lakes_at(self, xyz: F64) -> F64:
+        """Lakes of 0.1-1 km² per km² at unit vectors (0 without a climate)."""
+        if self.small_lake_density is None:
+            return np.zeros(len(xyz))
+        mesh = self.mesh if self.planet_mesh is None else self.planet_mesh
+        return np.maximum(sample_field(mesh, xyz, self.small_lake_density), 0.0)
 
     def young_m(self) -> F64:
         """Height that volcanoes and wonders added on land after erosion and climate."""
@@ -250,6 +261,15 @@ class RegionalParent:
             result.wonders,
             result.crater_floor_m,
             ice=result.ice if climate is not None else None,
+            small_lake_density=(
+                None
+                if climate is None
+                else small_lake_density(
+                    result.mesh, result.land, result.elevation_m, climate.warm_c,
+                    climate.precipitation_mm, climate.pet_mm, result.ice.thickness_m,
+                    stage_seed(result.settings.seed, PLANET_FORCING_STAGE_ID),
+                )
+            ),
         )
 
     @classmethod

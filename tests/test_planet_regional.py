@@ -1644,6 +1644,86 @@ def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path
     assert np.all(gap <= 1.5 * a.pixel_m)
 
 
+def test_overlapping_windows_draw_the_same_small_lakes(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from dataclasses import replace
+
+    from map_maker.terrain.adapters.planet_region import window_hydrology, window_lake_sites
+    from map_maker.terrain.application.planet_region import ensure_level_tiles
+    from map_maker.terrain.pipeline.planet_coast import coastline
+
+    # Small lakes everywhere on land: 50 of 0.1-1 km2 per 1,000 km2.
+    planet = replace(
+        RegionalParent.from_result(parent),
+        small_lake_density=np.where(parent.land, 0.05, 0.0),
+    )
+    radius_m = parent.mesh.radius_m
+    lon, lat = _land_centre(parent)
+    shifted = (lon + np.degrees(15e3 / (radius_m * np.cos(np.radians(lat)))), lat)
+    relief = ReliefWarp.for_window(TINY_LEVELS, 1, planet.settings.seed)
+    reach_m, pixel_m, spacing_m = 30e3, 250.0, 1000.0
+
+    def lakes(centre: tuple[float, float]) -> tuple[np.ndarray, np.ndarray, int]:
+        grid = TileGrid.for_planet(radius_m, TINY_LEVELS[0])
+        grid, tiles = ensure_level_tiles(
+            planet, "p" * 64, tmp_path, 1, grid.tiles_near(centre, reach_m + relief.reach_m),
+            TINY_LEVELS, workers=1,
+        )
+        sites = window_lake_sites(planet, centre, reach_m, spacing_m)
+        hydrology = window_hydrology(
+            planet, grid, tiles, relief, coastline(planet.world), centre, reach_m, reach_m,
+            pixel_m, 500.0, spacing_m, sites,
+        )
+        assert len(sites.xyz) > 50
+        middle = _unit(*centre)
+        inner = hydrology.cells.xyz @ middle > np.cos(0.8 * reach_m / radius_m)
+        return hydrology.cells.rank[inner], hydrology.drawn.lake[inner], len(sites.xyz)
+
+    ranks_a, lake_a, _ = lakes((lon, lat))
+    ranks_b, lake_b, _ = lakes(shifted)
+    shared, ia, ib = np.intersect1d(ranks_a, ranks_b, return_indices=True)
+    assert len(shared) > 1000
+    # The lakes are dug at sites fixed to the world, so both windows hold them.
+    assert lake_a[ia].sum() > 50
+    assert np.mean(lake_a[ia] == lake_b[ib]) > 0.98
+
+
+def test_dug_lake_basins_fill_to_their_spill_and_outlast_sediment() -> None:
+    from map_maker.terrain.adapters.planet_region import (
+        LAKE_EDGE_M,
+        POND_DEPTH_M,
+        lake_flow,
+        window_ponds,
+    )
+
+    n, pixel_m = 120, 100.0
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5
+    # A plain falling 1 m/km to the west edge, a river entering at the east edge,
+    # and a basin 6 m deep on its course: shallower than a crater's pond.
+    plain = 100.0 + 0.1 * columns
+    basin = 6.0 * np.clip(1 - ((rows - 60) ** 2 + (columns - 60) ** 2) / 12.0**2, 0, None)
+    z = plain - basin
+    outlet = np.zeros((n, n), dtype=bool)
+    outlet[:, 0] = True
+    inflow = np.zeros((n, n))
+    inflow[60, -1] = 1.6e10
+    flow = _route(z, outlet, pixel_m, inflow)
+    none = np.zeros(n * n, dtype=bool)
+    flow, depth = lake_flow(flow, none, outlet.ravel(), np.zeros(n * n), plain.ravel())
+    assert 0 < depth.max() < POND_DEPTH_M
+    # Without knowing the basin was dug, it is a filled plain the river crosses.
+    held, _, _ = window_ponds(flow, depth, ~outlet.ravel(), None)
+    assert not held.any()
+    # Dug for a lake, it holds water up to LAKE_EDGE_M below its spill, though the
+    # river's 16,000 km2 would bring more sediment than it holds in 10 kyr.
+    held, spills, edge = window_ponds(flow, depth, ~outlet.ravel(), None, (basin > 0).ravel())
+    wet = held.reshape(n, n)
+    assert wet[60, 60] and spills[held].all()
+    assert np.all(edge[held] == LAKE_EDGE_M)
+    assert wet.sum() > 0.6 * (basin > LAKE_EDGE_M).sum()
+
+
 def _unit(lon: float, lat: float) -> np.ndarray:
     lo, la = np.radians(lon), np.radians(lat)
     return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
@@ -2076,7 +2156,7 @@ def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:
             np.full(n * n, 15.0), np.full(n * n, 22.0), np.full(n * n, precipitation_mm),
             np.full(n * n, pet_mm),
         )
-        held, spills = window_ponds(flow, depth.ravel(), ~outlet.ravel(), climate)
+        held, spills, _ = window_ponds(flow, depth.ravel(), ~outlet.ravel(), climate)
         return flow, held.reshape(shape), spills.reshape(shape)
 
     # A 160,000 km2 river brings far more water than the hollow evaporates and
@@ -2146,7 +2226,7 @@ def test_blended_tiles_close_no_ponds_where_they_drain_through_different_gorges(
         _, depth = lake_flow(
             flow, dry, dry, np.zeros(n * n), None if tiles_z is None else tiles_z.ravel()
         )
-        held, _ = window_ponds(flow, depth, ~outlet.ravel(), climate)
+        held, _, _ = window_ponds(flow, depth, ~outlet.ravel(), climate)
         return held.reshape(shape), depth.reshape(shape)
 
     # Measured on the relief as a whole, the blend's hollow holds a lake over

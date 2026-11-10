@@ -348,6 +348,13 @@ def surface_gradient(mesh: SphereMesh, h: F64, east: F64, north: F64) -> tuple[F
     return (gyy * bx - gxy * by) / det, (gxx * by - gxy * bx) / det
 
 
+def budyko_runoff(precipitation_mm: F64, pet_mm: F64) -> F64:
+    """Runoff (mm/yr): precipitation less Budyko-Fu actual evapotranspiration."""
+    ratio = pet_mm / np.maximum(precipitation_mm, 1e-6)
+    actual = precipitation_mm * (1 + ratio - (1 + ratio**BUDYKO_W) ** (1 / BUDYKO_W))
+    return np.maximum(precipitation_mm - actual, 0.0)
+
+
 def potential_evapotranspiration(lat: F64, temp: F64, coast_m: F64) -> F64:
     """Hargreaves PET (mm/yr) with annual-mean radiation and continental diurnal range."""
     radiation = 14.8 * (0.42 + 0.58 * np.cos(lat) ** 1.5)  # mm/day equivalent
@@ -456,9 +463,7 @@ def _surface_climate(
     scale = s.mean_land_precip_mm / max(mean, 1e-12)
     precip_mm = precip * scale
     pet = potential_evapotranspiration(mesh.lat, temp, coast_m)
-    ratio = pet / np.maximum(precip_mm, 1e-6)
-    actual = precip_mm * (1 + ratio - (1 + ratio**BUDYKO_W) ** (1 / BUDYKO_W))
-    runoff = np.where(land, np.maximum(precip_mm - actual, 0.0), 0.0)
+    runoff = np.where(land, budyko_runoff(precip_mm, pet), 0.0)
     biome = classify(temp, warm, precip_mm, pet, elevation, land)
     koppen = classify_koppen(temp, warm, cold, warm_rain * scale, cold_rain * scale, land)
     return Climate(
@@ -489,9 +494,7 @@ def with_islands(
     temp, warm, cold = climate.temperature_c - lapse, climate.warm_c - lapse, climate.cold_c - lapse
     pet = np.where(islands, potential_evapotranspiration(mesh.lat, temp, coast_m), climate.pet_mm)
     precip = climate.precipitation_mm
-    ratio = pet / np.maximum(precip, 1e-6)
-    actual = precip * (1 + ratio - (1 + ratio**BUDYKO_W) ** (1 / BUDYKO_W))
-    runoff = np.where(islands, np.maximum(precip - actual, 0.0), climate.runoff_mm)
+    runoff = np.where(islands, budyko_runoff(precip, pet), climate.runoff_mm)
     ground = land | islands
     return Climate(
         temp, warm, cold, climate.wind_east, climate.wind_north, precip, pet, runoff,

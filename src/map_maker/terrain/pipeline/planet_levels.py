@@ -154,6 +154,7 @@ def level_parent(
         river_receiver=np.where(planet.land, planet.receiver, -1),
         river_area_m2=planet.area_m2,
         planet_points=planet_points,
+        small_lake_density=planet.small_lake_density,
     )
     # Coarser tiles leave out volcanoes and wonders, which windows redraw sharply
     # from the planet's lists. The patch carries them as young relief on top of

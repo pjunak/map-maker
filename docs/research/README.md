@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Lakes below the planet mesh — 2026-11-10](2026-11-10-lakes-below-the-planet-mesh.md)
+  fits Earth's small-lake density (HydroLAKES) to summer warmth, relief and
+  wetness and draws such lakes on regional maps at world-fixed sites (ADR-0126).
 - [Land cover and civilization: the four open decisions, tested — 2026-11-10](2026-11-10-living-world-open-decisions.md)
   tries tree edges between levels, world fullness, seafaring and state levels
   in their variants and gives pros, cons, limits and a recommended answer.

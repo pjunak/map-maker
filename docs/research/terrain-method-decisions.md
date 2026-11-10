@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-10 through T27 orographic rain below the moisture mesh.
+Updated 2026-11-10 through T28 small lake basins and districts.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -872,6 +872,33 @@ spacings.
 **Disposition.** Not adopted. ADR-0125 solves the full theory on patches and
 keeps the moisture mesh's mean over one spacing
 ([report](2026-11-10-orographic-rain-below-the-moisture-mesh.md)).
+
+## T28 - Small lake basins of fixed depth, and lake districts normalised over land
+
+**Hypothesis.** Basins of a lake's typical depth (6-13 m), dug at world-fixed
+sites into a regional window's relief, hold lakes of their intended size; and a
+district field normalised to a mean of one over land keeps the planet's number
+of small lakes.
+
+**Control and inputs.** Aethelara `planet-3200k-v33`; region, province and local
+windows at 80.7° E 61.4° N, the densest lake district the Earth fit predicts.
+
+**Outcome.**
+- With fixed depths, the median lake filled 15 % of its intended area on the
+  region map (1-10 km²), 40 % on the province map (0.1-1 km²) and none of 10-100
+  km² held water: the ground across a larger lake fell more than its basin was
+  deep.
+- Normalised over land, the districts happened to lie off Aethelara's cold
+  lowlands, and the planet's small lakes fell from 4.5 to 2.8 per 1,000 km².
+
+**Diagnosed cause.** Regional tiles drain fully, so their lowland relief slopes
+everywhere; a lake needs its basin carved to its footprint's lowest ground. A
+district field multiplies a density that is itself uneven, so it must keep the
+density-weighted total.
+
+**Disposition.** Not adopted. ADR-0126 carves each basin to its footprint's
+lowest ground, by at most three basin depths, and normalises the districts by the
+density they scale ([report](2026-11-10-lakes-below-the-planet-mesh.md)).
 
 ## What the failures change
 

@@ -24,7 +24,12 @@ from map_maker.terrain.adapters.planet_build import (
     PLANET_BUILD_VERSION,
 )
 from map_maker.terrain.adapters.world_project import read_world_project
-from map_maker.terrain.domain.planet import PlanetClimateSettings, PlanetSettings
+from map_maker.terrain.domain.planet import (
+    PLANET_FORCING_STAGE_ID,
+    PlanetClimateSettings,
+    PlanetSettings,
+)
+from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.planet_aging import AgedPatch, Aging
 from map_maker.terrain.pipeline.planet_eruptions import Eruptions
 from map_maker.terrain.pipeline.planet_ice import IceSheets
@@ -32,6 +37,7 @@ from map_maker.terrain.pipeline.planet_mesh import mesh_from_triangles
 from map_maker.terrain.pipeline.planet_poles import planet_world
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.planet_scarps import Cliffs, Tepuis
+from map_maker.terrain.pipeline.planet_small_lakes import small_lake_density
 from map_maker.terrain.pipeline.planet_volcanism import Volcanoes
 from map_maker.terrain.pipeline.planet_waters import Forks, Oases
 from map_maker.terrain.pipeline.planet_wonders import Chasms, Craters, Wonders
@@ -226,6 +232,18 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
             precip_warm_mm=(
                 data["precipitation_warm_half_mm"].astype(np.float64)
                 if "precipitation_warm_half_mm" in data
+                else None
+            ),
+            small_lake_density=(
+                small_lake_density(
+                    mesh, land, data["elevation_m"].astype(np.float64),
+                    data["warm_season_c"].astype(np.float64),
+                    data["precipitation_mm"].astype(np.float64),
+                    data["potential_evapotranspiration_mm"].astype(np.float64),
+                    data["ice_m"].astype(np.float64) if "ice_m" in data else None,
+                    stage_seed(settings.seed, PLANET_FORCING_STAGE_ID),
+                )
+                if "warm_season_c" in data and "potential_evapotranspiration_mm" in data
                 else None
             ),
         )
