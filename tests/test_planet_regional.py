@@ -2266,6 +2266,30 @@ def test_relief_warp_winds_straight_tile_valleys_and_keeps_their_drainage() -> N
     assert np.median(np.abs(gy[river])) < 0.5 * spacing
 
 
+def test_relief_warp_leaves_octaves_a_level_resolves_alone() -> None:
+    """Octaves several spacings long are valleys the level's own mesh carries."""
+    from map_maker.terrain.domain.planet import REGION_LEVELS
+    from map_maker.terrain.pipeline.planet_tiles import RELIEF_WARP_STEEPNESS
+
+    for level in (1, 2, 3):
+        for warp in (
+            ReliefWarp.for_window(REGION_LEVELS, level, 7),
+            *([ReliefWarp.for_parent(REGION_LEVELS, level, 7)] if level > 1 else []),
+        ):
+            for wavelength, amplitude in warp.octaves()[1]:
+                own = wavelength / warp.spacing_m
+                if own <= 3.0:
+                    assert amplitude == pytest.approx(RELIEF_WARP_STEEPNESS * wavelength)
+                elif own >= 6.0:
+                    assert amplitude == 0.0
+        # Region maps bend all their octaves: their mesh resolves none of them.
+        if level == 1:
+            assert all(
+                a == pytest.approx(RELIEF_WARP_STEEPNESS * w)
+                for w, a in ReliefWarp.for_window(REGION_LEVELS, 1, 7).octaves()[1]
+            )
+
+
 def test_relief_warp_octaves_nest_across_levels() -> None:
     """Every level takes the octaves its tiles cannot carry, once, from one sequence."""
     from map_maker.terrain.domain.planet import REGION_LEVELS

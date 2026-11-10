@@ -36,6 +36,12 @@ type I64 = NDArray[np.int64]
 RELIEF_WARP_STAGE = "planet.relief-warp"
 RELIEF_WARP_TOP_SPACINGS = 2.0
 RELIEF_WARP_STEEPNESS = 0.15
+# Octaves a level's mesh resolves carry its own valleys: swirled at full strength
+# they folded them into hooked, marbled forms. An octave bends fully up to
+# RELIEF_WARP_FULL_SPACINGS of its level's spacing and not at all from
+# RELIEF_WARP_NONE_SPACINGS (ADR-0123).
+RELIEF_WARP_FULL_SPACINGS = 3.0
+RELIEF_WARP_NONE_SPACINGS = 6.0
 
 
 @dataclass(frozen=True)
@@ -137,6 +143,13 @@ class TileSurface:
         return sample_field(self.mesh, points, self.elevation_m)
 
 
+def warp_weight(spacings: float) -> float:
+    """How fully an octave of ``spacings`` level spacings bends: 1, easing to 0."""
+    full, none = np.log2(RELIEF_WARP_FULL_SPACINGS), np.log2(RELIEF_WARP_NONE_SPACINGS)
+    t = float(np.clip((np.log2(spacings) - full) / (none - full), 0.0, 1.0))
+    return 1.0 - t * t * (3.0 - 2.0 * t)
+
+
 @dataclass(frozen=True)
 class ReliefWarp:
     """Where a level's blended relief is sampled: valley courses below its mesh spacing.
@@ -153,13 +166,15 @@ class ReliefWarp:
     level-1 spacings down, each RELIEF_WARP_STEEPNESS of its wavelength. A
     level takes the octaves its tiles cannot carry, those shorter than twice
     the coarser level's spacing (what the coarser mesh resolves, which reaches
-    the level through its parent), down to ``finest_m``.
+    the level through its parent), down to ``finest_m``. Of those, octaves its
+    own mesh resolves bend less (``warp_weight``).
     """
 
     top_m: float
     coarsest_m: float  # only octaves shorter than this; inf at level 1
     finest_m: float
     seed: int
+    spacing_m: float  # the mesh spacing of the level these octaves belong to
     # The warp the relief sampled here was itself sampled through, down to
     # level 1, which is enriched from the planet in place (``planet_points``).
     coarser: ReliefWarp | None = None
@@ -174,6 +189,7 @@ class ReliefWarp:
             inf if level == 1 else level_finest_m(levels[level - 2].spacing_km * 1e3),
             finest_m,
             stage_seed(master_seed, RELIEF_WARP_STAGE),
+            levels[level - 1].spacing_km * 1e3,
         )
 
     @classmethod
@@ -203,7 +219,8 @@ class ReliefWarp:
         sequence: list[tuple[float, float]] = []
         wavelength = self.top_m
         while wavelength >= self.finest_m:
-            sequence.append((wavelength, RELIEF_WARP_STEEPNESS * wavelength))
+            weight = warp_weight(wavelength / self.spacing_m)
+            sequence.append((wavelength, weight * RELIEF_WARP_STEEPNESS * wavelength))
             wavelength /= 2
         first = sum(1 for w, _ in sequence if w >= self.coarsest_m)
         return first, sequence[first:]

@@ -6,6 +6,9 @@
   tiles) and [ADR-0088](0088-nested-regional-detail-levels.md) (nested levels);
   refines relief below the mesh as ADR-0090 and ADR-0092 refine coasts and lake
   shores.
+- Decision 2 amended by [ADR-0123](0123-relief-warp-spares-octaves-a-level-resolves.md):
+  octaves bend at full strength only up to three spacings of their level and not
+  at all from six.
 
 ## Context
 
