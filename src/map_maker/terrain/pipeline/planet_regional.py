@@ -191,6 +191,19 @@ class RegionalParent:
     # Lakes of 0.1-1 km² per km² below the planet mesh, on the planet mesh
     # (``planet_small_lakes``); every level samples it in place.
     small_lake_density: F64 | None = None
+    # Drainage area counting each node's own area once, where ``area_m2`` is not
+    # that (``drainage_area_m2``).
+    drainage_m2: F64 | None = None
+
+    def drainage_area_m2(self) -> F64:
+        """Drainage area with every node's own area counted once, not weighted by runoff.
+
+        The planet's ``area_m2`` is that. A level parent's ``area_m2`` weights its
+        own nodes by runoff, as tiles erode, but takes the planet's rivers in
+        unweighted, so its sum changed with where the patch's rim cut them;
+        windows, which count their own cells once, take this instead.
+        """
+        return self.area_m2 if self.drainage_m2 is None else self.drainage_m2
 
     def on_planet(self, xyz: F64) -> F64:
         """Where unit vectors ``xyz`` of this parent's relief lie in the planet's relief.
@@ -859,8 +872,9 @@ def enrich(
         None if parent.runoff_weight is None
         else np.maximum(smoothly(parent.runoff_weight), MIN_RUNOFF_WEIGHT)
     )
-    # Parent drainage area is already weighted by the runoff upstream, where it
-    # fell; the region's runoff where a river enters does not change it.
+    # Parent rivers bring the parent's ``area_m2`` as it is. The planet's counts
+    # each node's own area once, unweighted, while the region weights its own
+    # nodes by runoff, so inherited and local drainage are not weighted alike.
     inflow = parent_inflows(parent, region)
     settings = parent.settings
     initial = np.maximum(drained, 1.0) + 5 * rough * cell_marks(region.cell, seed)

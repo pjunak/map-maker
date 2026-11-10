@@ -26,6 +26,7 @@ from numpy.typing import NDArray
 
 from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
 from map_maker.terrain.pipeline.planet_evolution import route
+from map_maker.terrain.pipeline.planet_kernels import accumulate
 from map_maker.terrain.pipeline.planet_mesh import nearest_nodes
 from map_maker.terrain.pipeline.planet_patch import world_patch
 from map_maker.terrain.pipeline.planet_regional import (
@@ -105,9 +106,13 @@ def level_parent(
     # process areas are). They cross the rim where the coarser relief carries
     # them, which the warps have moved off their planet links.
     walls = entry_walls(planet, region, 24 * region.spacing_m**2, planet_points)
-    flow = route(
-        mesh, relief_m, ~land | (region.boundary & ~walls), runoff,
-        parent_inflows(planet, region, planet_points),
+    outlet = ~land | (region.boundary & ~walls)
+    inflow = parent_inflows(planet, region, planet_points)
+    flow = route(mesh, relief_m, outlet, runoff, inflow)
+    # The planet's drainage area counts each node's own area once; so does
+    # this, for windows (``RegionalParent.drainage_area_m2``).
+    drainage = accumulate(
+        flow.order, flow.receiver, outlet, np.where(outlet, 0.0, mesh.area_m2 + inflow)
     )
     nearest = nearest_nodes(planet.mesh, xyz)
     # A parent's temperatures hold at its own surface, so the planet's are
@@ -126,6 +131,7 @@ def level_parent(
         runoff_weight=runoff,
         receiver=flow.receiver,
         area_m2=flow.area_m2,
+        drainage_m2=drainage,
         temperature_c=None if temperatures is None else temperatures[0],
         precipitation_mm=sample(planet.precipitation_mm),
         biome=None if planet.biome is None else planet.biome[nearest],

@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Meanders that agree between overlapping windows — 2026-11-10](2026-11-10-meanders-that-agree-between-overlapping-windows.md)
+  finds why overlapping maps wound one river differently, measures how much
+  Earth's bends vary in length (ESA WorldCover), and fixes bends every half
+  wavelength (ADR-0128).
 - [Towns as information: where, how large, how old, of what kind — 2026-11-10](2026-11-10-settlement-gazetteer.md)
   builds a gazetteer of towns with people, founding year, function, seat and
   realm from trade and rule competitions, and measures what holds.

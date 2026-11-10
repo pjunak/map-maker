@@ -922,7 +922,9 @@ def river_crossings(
     t = (-b + sign * np.sqrt(np.maximum(root, 0.0))) / np.maximum(a, 1e-9)
     crosses = (root >= 0) & (t >= 0) & (t <= 1)
     crossing = start[crosses] + t[crosses, None] * step[crosses]
-    return crossing, parent.area_m2[nodes[crosses]]
+    # Unweighted, as the window counts its own cells, so a river's area does
+    # not change with where the window cuts it.
+    return crossing, parent.drainage_area_m2()[nodes[crosses]]
 
 
 def entry_walls(

@@ -136,10 +136,12 @@ continue through every level. Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
 river widens as you zoom in. Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
-rivers meander along their valley, with bends about eleven channel widths apart,
-and leave oxbow lakes on their floodplain, about one for every five meander
-wavelengths of channel, fewer where the climate is dry
-([ADR-0127](adr/0127-oxbow-lakes-beside-meandering-rivers.md)).
+rivers meander along their valley, with bends about eleven channel widths apart
+on average and varying in length as Earth's do, and leave oxbow lakes on their
+floodplain, about one for every five meander wavelengths of channel, fewer where
+the climate is dry ([ADR-0127](adr/0127-oxbow-lakes-beside-meandering-rivers.md)).
+Bends and oxbows belong to the place, so overlapping maps draw them alike
+([ADR-0128](adr/0128-meanders-that-agree-between-overlapping-windows.md)).
 Rivers, lakes and ponds are worked out on cells fixed to the planet near the map's
 pixel size, then drawn into the map
 ([ADR-0112](adr/0112-regional-waters-on-sphere-cells.md)), so two overlapping maps at

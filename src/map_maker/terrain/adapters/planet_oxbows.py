@@ -93,8 +93,10 @@ def oxbow_bends(line: RiverLine) -> list[list[Oxbow]]:
     def draw(quantity: int) -> F64:
         return hashed_uniform(ident, OXBOW_SEED + quantity)
 
-    omega = bends.omega[index]
-    wave = bends.wavelength[index]
+    # At the apex itself: the bend rate eases along the river, so the sample
+    # after the apex would differ between maps that sample the river apart.
+    omega = np.interp(apex, psi, bends.omega)
+    wave = np.interp(apex, psi, bends.wavelength)
     chance = (
         OXBOWS_PER_WAVELENGTH * 0.5 / jv(0, omega)
         * np.clip(omega / MEANDER_SWING_RAD[0], 0.0, 1.0)

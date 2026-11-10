@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-10 through T29 oxbow loops.
+Updated 2026-11-10 through T30 close meander landmarks.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -923,6 +923,34 @@ narrow belt sent most candidates into the river's clearance.
 **Disposition.** Not adopted. ADR-0127 turns loops 1.0-1.9 radians and tries five
 candidates within the amplitude plus one wavelength
 ([report](2026-11-10-oxbow-lakes-beside-meandering-rivers.md)).
+
+## T30 - Close meander landmarks with a bend rate fitted per stretch
+
+**Hypothesis.** Landmarks half a wavelength apart, instead of two, keep a
+river's bends in place when overlapping windows route it a few per cent more or
+less water, with the river running the whole number of bends nearest its own
+wavelength between two landmarks at one rate per stretch, as before.
+
+**Control and inputs.** Aethelara `planet-3200k-v33` basin-plain province
+windows 12 km apart, with level parents counting drainage once; 40 synthetic
+meandering rivers at 40 and 12 pixels a wavelength.
+
+**Outcome.**
+- Agreement rose from 0.958 to 0.983 of the meanders within a pixel, and a river
+  10 % wetter kept 0.961 of its bends, from 0.822.
+- Loops met in 7 of 40 rivers at 40 pixels a wavelength and 2 of 40 at 12, where
+  none had.
+- Rivers ran 7.6 % more bends than their wavelength gives.
+
+**Diagnosed cause.** The rate changed abruptly at every landmark, which the
+closed-form sine-generated curve assumes it does not, and a long bend's lobe met
+the short bend beside it. The fit never runs fewer than half the bends a
+stretch's own wavelength gives, which adds bends when landmarks lie under a
+wavelength apart.
+
+**Disposition.** Not adopted. ADR-0128 eases the rate through the landmarks
+along a monotone cubic and stretches the river's own wavelength by 1.07
+([report](2026-11-10-meanders-that-agree-between-overlapping-windows.md)).
 
 ## What the failures change
 

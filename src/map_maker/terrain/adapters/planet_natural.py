@@ -27,9 +27,10 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
+from scipy.interpolate import CubicHermiteSpline
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from scipy.spatial import KDTree
-from scipy.special import jv
+from scipy.special import jv, ndtr
 
 from map_maker.terrain.adapters.map_parchment import ParchmentInputs, parchment_image
 from map_maker.terrain.adapters.planet_render import FrameRaster, PlanetRasters, ice_covered
@@ -758,13 +759,20 @@ MIN_MEANDER_PX = 4.0
 MEANDER_STEP_PX = 0.25  # spacing of the points a meandering river is drawn through
 VALLEY_LINE_SMOOTHING = 0.5  # Gaussian sigma of a meandering river's valley line, in wavelengths
 MEANDER_SWING_RAD = (0.7, 1.8)  # range of each bend's swing (omega of the sine-generated curve)
-MEANDER_REACH_SWING = (0.55, 1.05)  # swing factor of reaches about four bends long
+MEANDER_REACH_SWING = (0.55, 1.05)  # swing factor of reaches a few bends long
+MEANDER_REACH_WAVES = 1.5  # how far along the river (wavelengths) reaches' swings smooth
 MEANDER_BEND_ROOM = 0.5  # largest bend amplitude times the valley line's curvature
 # Bends are fixed to the place at landmark nodes along each river, at least this
 # many wavelengths apart, and drawn per bend from the landmarks' marks, so every
-# map that routes a river alike draws its bends alike.
-MEANDER_LANDMARK_WAVES = 2.0
-MEANDER_SEED = 1931  # bends' swings take this seed, reaches' swings the next
+# map that routes a river alike draws its bends alike. Landmarks this close keep
+# the bends in place where maps route the river a few per cent more or less
+# water, and vary the bends' lengths about as much as Earth's rivers do.
+MEANDER_LANDMARK_WAVES = 0.5
+# Fitting whole bends between landmarks under a wavelength apart adds bends; the
+# river's own wavelength is stretched by this, so drawn bends keep one per
+# wavelength on average.
+MEANDER_FIT_STRETCH = 1.07
+MEANDER_SEED = 1931  # bends' swings take this seed
 
 
 def tapered_widths(discharge: F64, major: B, scale_px: float) -> F64:
@@ -827,8 +835,10 @@ def meander_phase(phase: F64, at: F64, marks: F64) -> tuple[F64, F64, F64]:
     wavelengths up or down the river, so landmarks depend only on the river
     near them. Each landmark fixes the phase to a value from its mark. Between
     two landmarks the river runs the whole number of extra bends nearest its
-    own wavelength, its wavelength scaled to fit; beyond the first and last
-    the phase runs on at the river's own wavelength. Also returns the
+    own wavelength; the rate of bends eases from one stretch between landmarks
+    to the next along a monotone cubic through the landmarks' phases, so bends
+    do not change length abruptly at a landmark. Beyond the first and last
+    landmark the phase runs on at the river's own wavelength. Also returns the
     landmarks' phases and marks (the first node stands in for a river without
     landmarks).
     """
@@ -842,23 +852,30 @@ def meander_phase(phase: F64, at: F64, marks: F64) -> tuple[F64, F64, F64]:
         return out, np.array([2 * np.pi * marks[0]]), marks[:1]
     target = 2 * np.pi * ((marks[landmarks] * 1024.0) % 1.0)
     fixed = node[landmarks]
-    # The phase stays continuous; at each landmark it equals that landmark's
-    # value up to whole turns, which leave the bends unchanged.
+    # At each landmark the phase equals that landmark's value up to whole
+    # turns, which leave the bends unchanged.
     out = phase + target[0] - fixed[0]
-    level = float(target[0])
-    for k in range(len(landmarks) - 1):
-        a, b = fixed[k], fixed[k + 1]
-        span = (b - a) / (2 * np.pi)
-        turn = (target[k + 1] - target[k]) / (2 * np.pi)
-        bends = round(span - turn)
-        if bends + turn <= 0.5 * span:
-            bends += 1
-        between = (phase > a) & (phase <= b)
-        out[between] = level + 2 * np.pi * (bends + turn) * (phase[between] - a) / (b - a)
-        level += 2 * np.pi * (bends + turn)
+    if len(landmarks) == 1:
+        return out, target, marks[landmarks]
+    span = np.diff(fixed) / (2 * np.pi)
+    turn = np.diff(target) / (2 * np.pi)
+    bends = np.round(span - turn)
+    bends += bends + turn <= 0.5 * span
+    level = target[0] + 2 * np.pi * np.concatenate(([0.0], np.cumsum(bends + turn)))
+    # Rates at the landmarks: the harmonic mean of the stretches on either side,
+    # and the river's own rate at the ends where that keeps the phase rising
+    # (Fritsch and Carlson 1980).
+    secant = (bends + turn) / span
+    rate = np.concatenate((
+        [min(1.0, 3 * float(secant[0]))],
+        2 / (1 / secant[:-1] + 1 / secant[1:]),
+        [min(1.0, 3 * float(secant[-1]))],
+    ))
+    between = (phase > fixed[0]) & (phase <= fixed[-1])
+    out[between] = CubicHermiteSpline(fixed, level, rate)(phase[between])
     after = phase > fixed[-1]
-    out[after] = level + phase[after] - fixed[-1]
-    return out, np.interp(fixed, phase, out), marks[landmarks]
+    out[after] = level[-1] + phase[after] - fixed[-1]
+    return out, level, marks[landmarks]
 
 
 def bend_keys(apex: F64, fixed: F64, marks: F64) -> tuple[F64, F64]:
@@ -872,32 +889,42 @@ def bend_keys(apex: F64, fixed: F64, marks: F64) -> tuple[F64, F64]:
     return np.floor(marks[k] * 2.0**20), np.floor((apex - fixed[k]) / np.pi)
 
 
-def bend_swings(psi: F64, fixed: F64, marks: F64) -> F64:
-    """Each bend's swing along a river, fixed to the place.
+def reach_shares(s: F64, node_s: F64, marks: F64, wave: F64) -> F64:
+    """How much each point at ``s`` along a river winds for its reach (0..1).
+
+    The marks of the river's nodes (at ``node_s``), rehashed to fresh uniform
+    numbers, are smoothed down the river over MEANDER_REACH_WAVES of its
+    wavelengths ``wave`` (per point) and mapped back to 0..1 by their normal
+    score, so reaches some bends long wind more or less than others. The shares
+    belong to the place and change little with the wavelength.
+    """
+    ds = s[1] - s[0]
+    sigma = MEANDER_REACH_WAVES * wave / ds
+    values = smooth_along(np.interp(s, node_s, (marks * 65536.0) % 1.0), sigma)
+    # Uniform numbers (variance 1/12) a node spacing h apart, smoothed over
+    # sigma, keep h / (2 sqrt(pi) sigma) of their variance.
+    gap = np.diff(node_s)
+    spacing = np.maximum(np.interp(s, (node_s[1:] + node_s[:-1]) / 2, gap), ds) / ds
+    return ndtr((values - 0.5) / np.sqrt(spacing / (24 * np.sqrt(np.pi) * sigma)))
+
+
+def bend_swings(psi: F64, fixed: F64, marks: F64, reach: F64) -> F64:
+    """Each point's swing along a river, fixed to the place.
 
     A bend's swing (MEANDER_SWING_RAD) is drawn from its identity
-    (``bend_keys``) and scaled by a reach factor (MEANDER_REACH_SWING) drawn per
-    eight bends; swings blend smoothly from apex to apex.
+    (``bend_keys``) and blends smoothly from apex to apex; each point's
+    ``reach`` share (``reach_shares``) scales it within MEANDER_REACH_SWING.
     """
     first = int(np.floor(psi[0] / np.pi)) - 1
     apex = np.arange(first, int(np.ceil(psi[-1] / np.pi)) + 2, dtype=np.float64) * np.pi
     key, count = bend_keys(apex, fixed, marks)
-
-    def draw(index: F64, seed: int) -> F64:
-        return 0.5 + 0.5 * value_noise3(np.stack((key, index, np.zeros(len(key))), axis=1), seed)
-
-    block = np.floor(count / 8)
-    share = (count - 8 * block) / 8
-    share = share * share * (3 - 2 * share)
-    reach = (1 - share) * draw(block, MEANDER_SEED + 1) + share * draw(
-        block + 1, MEANDER_SEED + 1
-    )
+    identity = np.stack((key, count, np.zeros(len(key))), axis=1)
+    draw = 0.5 + 0.5 * value_noise3(identity, MEANDER_SEED)
     low, high = MEANDER_SWING_RAD
     reach_low, reach_high = MEANDER_REACH_SWING
-    values = (low + (high - low) * draw(count, MEANDER_SEED)) * (
+    return _blend(psi / np.pi - first, low + (high - low) * draw) * (
         reach_low + (reach_high - reach_low) * reach
     )
-    return _blend(psi / np.pi - first, values)
 
 
 @dataclass(frozen=True)
@@ -957,9 +984,10 @@ def meander_bends(
     averaged over ``scale_px`` (per node; ``wavelength_px`` when None), such as
     the wavelength the river would have on gentle ground everywhere. Bends belong to
     the place, not to where the drawn river starts: the phase is fixed at
-    landmark nodes by their ``marks`` (``meander_phase``), and each bend's
-    swing comes from its landmark's mark (``bend_swings``). Everything else
-    depends only on the river within about a wavelength.
+    landmark nodes by their ``marks`` (``meander_phase``), each bend's swing
+    comes from its landmark's mark (``bend_swings``) and its reach's from the
+    marks within a few wavelengths (``reach_shares``). Everything else depends
+    only on the river within about a wavelength.
     """
     step = np.hypot(*np.diff(path, axis=0).T)
     along = np.concatenate(([0.0], np.cumsum(step)))
@@ -983,13 +1011,13 @@ def meander_bends(
     normal = np.stack((-velocity[:, 1], velocity[:, 0]), 1) / speed[:, None]
     turn = np.gradient(velocity, ds, axis=0)
     curvature = np.abs(velocity[:, 0] * turn[:, 1] - velocity[:, 1] * turn[:, 0]) / speed**3
-    natural = np.concatenate(([0.0], np.cumsum(2 * np.pi * ds / wave[1:])))
+    natural = np.concatenate(([0.0], np.cumsum(2 * np.pi * ds / (MEANDER_FIT_STRETCH * wave[1:]))))
     psi, fixed, fixed_marks = meander_phase(
         natural, np.interp(node_s, s, np.arange(len(s))), marks
     )
     # The wavelength the fixed phase runs at.
     wavelength = 2 * np.pi / np.maximum(np.gradient(psi, ds), 1e-9)
-    swing = bend_swings(psi, fixed, fixed_marks)
+    swing = bend_swings(psi, fixed, fixed_marks, reach_shares(s, node_s, marks, wave))
     pins = np.concatenate(([0.0, total], [] if anchors is None else node_s[anchors]))
     nearest = np.min(np.abs(s[:, None] - pins[None, :]), axis=1)
     omega = swing * strength * np.clip(nearest / wave, 0, 1)

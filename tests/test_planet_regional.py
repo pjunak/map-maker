@@ -1161,6 +1161,46 @@ def test_level_parents_bring_planet_rivers_in_across_the_area_they_serve(
     assert area[served].max() <= 1.001 * (area[entering].sum() + fell)
 
 
+def test_level_parents_count_drainage_for_windows_as_the_planet_does(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from dataclasses import replace
+
+    from map_maker.terrain.application.planet_region import ensure_level_tiles
+    from map_maker.terrain.pipeline.planet_levels import level_parent, level_parent_radius
+
+    xyz = parent.mesh.xyz
+    # Runoff varying tenfold. A patch's tiles erode by drainage weighted by it,
+    # but the planet's rivers come into the patch as the planet counts them,
+    # each node's own area once; windows count their own cells that way too.
+    planet = replace(
+        RegionalParent.from_result(parent),
+        runoff_weight=np.exp(1.2 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
+    )
+    assert planet.drainage_area_m2() is planet.area_m2
+    centre = _land_centre(parent)
+    grid = TileGrid.for_planet(parent.mesh.radius_m, TINY_LEVELS[0])
+    relief = ReliefWarp.for_parent(TINY_LEVELS, 2, parent.settings.seed)
+    needed = grid.tiles_near(centre, level_parent_radius(planet, 300e3, 30.0) + relief.reach_m)
+    grid, tiles = ensure_level_tiles(planet, "p" * 64, tmp_path, 1, needed, TINY_LEVELS, workers=1)
+    patch = level_parent(planet, grid, tiles, centre, 300e3, 30.0, relief)
+    # What each draining node adds to the drainage passed down to it.
+    drains = np.flatnonzero(patch.land & (patch.receiver >= 0))
+    receives = patch.receiver[drains]
+    inner = drains[patch.drainage_area_m2()[receives] > 0]
+    for area in (patch.drainage_area_m2(), patch.area_m2):
+        own = area.copy()
+        np.subtract.at(own, patch.receiver[inner], area[inner])
+        ratio = own[inner] / patch.mesh.area_m2[inner]
+        if area is patch.area_m2:
+            # Weighted: the runoff scales what nodes add.
+            assert np.ptp(np.log(ratio)) > 1.0
+        else:
+            # Each node adds its own area, planet rivers entering add theirs.
+            assert np.median(ratio) == pytest.approx(1.0)
+            assert ratio.min() > 1 - 1e-9
+
+
 def test_finer_tiles_cut_a_planet_river_in_one_channel_where_the_coarser_relief_has_it(
     parent: PlanetResult, tmp_path: Path
 ) -> None:
@@ -1901,6 +1941,46 @@ def test_meanders_belong_to_the_river_not_to_where_it_is_drawn_from() -> None:
     # And they are real meanders.
     length = np.hypot(*np.diff(whole, axis=0).T).sum()
     assert length / np.hypot(*np.diff(path, axis=0).T).sum() > 1.15
+
+
+def test_meanders_stay_put_when_a_map_routes_a_river_a_little_more_water() -> None:
+    from scipy.spatial import KDTree
+
+    from map_maker.terrain.adapters.planet_natural import meander
+
+    t = np.arange(3001.0)
+    for seed in range(4):
+        path = np.stack((t, 300.0 + 40.0 * np.sin(t / 150.0 + seed)), axis=1)
+        marks = np.random.default_rng(seed).random(len(t))
+        drawn = meander(path, np.full(len(t), 10.0), marks)
+        # Overlapping maps cut a river's catchment in different places and route
+        # it a few per cent more or less water: here 10 %, a 5 % longer wavelength.
+        # Landmarks two wavelengths apart left 84-93 % of the river within a pixel.
+        more = meander(path, np.full(len(t), 10.5), marks)
+        assert np.mean(KDTree(drawn).query(more)[0] < 1.0) > 0.95
+
+
+def test_meander_bends_vary_in_length_as_earths_do() -> None:
+    from map_maker.terrain.adapters.planet_natural import meander_bends
+
+    t = np.arange(3001.0)
+    spread, per_wave = [], []
+    for seed in range(4):
+        path = np.stack((t, 300.0 + 40.0 * np.sin(t / 150.0 + seed)), axis=1)
+        marks = np.random.default_rng(seed).random(len(t))
+        _, bends = meander_bends(path, np.full(len(t), 10.0), marks)
+        assert bends is not None
+        along = np.concatenate(([0.0], np.cumsum(np.hypot(*np.diff(bends.valley, axis=0).T))))
+        psi = bends.psi
+        apex = np.arange(np.ceil(psi[0] / np.pi), np.floor(psi[-1] / np.pi) + 1) * np.pi
+        half = np.diff(np.interp(apex, psi, along)) / 5.0
+        spread.append(half.std() / half.mean())
+        per_wave.append((psi[-1] - psi[0]) / (2 * np.pi) / (along[-1] / 10.0))
+    # Half-bends on eight of Earth's meandering rivers vary in length by 0.34-0.61
+    # of their mean (ESA WorldCover); bends between landmarks two wavelengths
+    # apart, by 0.07. They still average one per wavelength.
+    assert min(spread) > 0.2 and max(spread) < 0.45
+    assert 0.97 < np.mean(per_wave) < 1.03
 
 
 def test_inherited_rivers_cross_small_windows(parent: PlanetResult, tmp_path: Path) -> None:

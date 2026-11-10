@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**299 Markdown files + 1 legal notice = 300 documentation files.**
+**301 Markdown files + 1 legal notice = 302 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 127 |
-| Dated research reports | 123 |
+| Architecture decision records | 128 |
+| Dated research reports | 124 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **300** |
+| **Total** | **302** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (127)
+## Architecture decision records (128)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -231,8 +231,9 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0125-orographic-rain-below-the-moisture-mesh.md](adr/0125-orographic-rain-below-the-moisture-mesh.md) | When the planet downscales moisture to its relief mesh, each half-year's precipitation takes the Smith-Barstad linear theory's windward and leeward contrast under that season's wind belts, kept to the moisture mesh's mean over its spacing; every regional level inherits it. |
 | [docs/adr/0126-lakes-below-the-planet-mesh.md](adr/0126-lakes-below-the-planet-mesh.md) | Regional maps draw lakes below the planet mesh: an Earth-fitted density at world-fixed sites, dug as basins carved to their footprint's lowest ground and filled by the window's water balance; hollows gather Budyko runoff. |
 | [docs/adr/0127-oxbow-lakes-beside-meandering-rivers.md](adr/0127-oxbow-lakes-beside-meandering-rivers.md) | Regional maps draw oxbow lakes beside meandering rivers: each bend, fixed to the place, holds one with Earth's chance per wavelength of channel, a loop of the sine-generated curve placed in the meander belt; dry climates leave them as scars (`planet-blended-tiles-v27`). |
+| [docs/adr/0128-meanders-that-agree-between-overlapping-windows.md](adr/0128-meanders-that-agree-between-overlapping-windows.md) | Overlapping regional maps draw a river's meanders and oxbows alike: windows take a level parent's drainage counted once per node, bends are fixed every half wavelength with their rate eased through those landmarks, and bend lengths vary as Earth's do (`planet-blended-tiles-v28`). |
 
-## Dated research reports (123)
+## Dated research reports (124)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -240,6 +241,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 |---|---|
 | [docs/research/2026-10-08-continentality-and-koppen.md](research/2026-10-08-continentality-and-koppen.md) | Wind-driven continentality, seasonal rainfall, Köppen–Geiger classes, outputs and limits. |
 | [docs/research/2026-10-26-sphere-routing-grid.md](research/2026-10-26-sphere-routing-grid.md) | A routing grid on the sphere for regional waters: candidate grids, cell geometry, cost, direction bias against pixels, window independence, and Aethelara checks. |
+| [docs/research/2026-11-10-meanders-that-agree-between-overlapping-windows.md](research/2026-11-10-meanders-that-agree-between-overlapping-windows.md) | Why overlapping regional maps wound one river differently (level parents' runoff-weighted drainage, landmark spacing), Earth's bend-length variation along eight meandering rivers (ESA WorldCover), variants, and agreement on Aethelara pairs. |
 | [docs/research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md](research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md) | Oxbow lakes along ten of Earth's meandering rivers (ESA WorldCover water): density per wavelength of channel, place, size, shape and climate; drawing them from regional meanders' bends, calibration and Aethelara windows. |
 | [docs/research/2026-11-10-lakes-below-the-planet-mesh.md](research/2026-11-10-lakes-below-the-planet-mesh.md) | Earth's small-lake density (HydroLAKES, WorldClim) by summer warmth, relief and wetness, its fit, Aethelara's predicted lake districts, and drawing world-fixed lake basins on nested regional maps. |
 | [docs/research/2026-11-10-orographic-rain-below-the-moisture-mesh.md](research/2026-11-10-orographic-rain-below-the-moisture-mesh.md) | Whether precipitation below the planet's moisture mesh follows relief (CHELSA and Copernicus at twelve Earth ranges against Aethelara), the linear theory of orographic precipitation fitted on Earth, its patches on the sphere, and Aethelara before and after. |
