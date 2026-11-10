@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Orographic rain below the moisture mesh — 2026-11-10](2026-11-10-orographic-rain-below-the-moisture-mesh.md)
+  finds Aethelara's rain below the 48 km moisture mesh unrelated to its ranges,
+  where Earth's follows them, and adopts the linear theory of orographic
+  precipitation fitted at twelve Earth ranges (ADR-0125).
 - [Vegetation and civilization: synthesis and proposed path — 2026-11-10](2026-11-10-vegetation-and-civilization-synthesis.md)
   gathers the programme's results into rules, a one-way architecture, the
   fields of a peoples document, six proposed ADRs and the order of slices.

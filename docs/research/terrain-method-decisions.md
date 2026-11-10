@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-08 through T26 calibration models and resumed runs in threshold terrain.
+Updated 2026-11-10 through T27 orographic rain below the moisture mesh.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -843,6 +843,35 @@ network but must also erode away whatever the run it resumes got wrong.
 **Disposition.** Not adopted. ADR-0115 erodes the whole history three times, then
 resumes the run before from its predicted surface
 ([report](2026-11-08-threshold-tile-calibration.md)).
+
+## T27 - Orographic rain without airflow dynamics, or kept to half the moisture spacing
+
+**Hypothesis.** Rain shadows below the planet's moisture mesh need only upslope
+ascent delayed by condensation and fallout, which advection on the mesh could
+carry without tangent-plane patches; and the moisture mesh resolves its own
+orographic rain down to half its spacing.
+
+**Control and inputs.** CHELSA 1981-2010 annual precipitation and Copernicus
+GLO-90 relief at twelve Earth ranges; Aethelara `planet-3200k-v32` with its
+200,000-node moisture mesh.
+
+**Outcome.**
+- Without the airflow term of the linear theory (moist stability or moisture
+  scale height zero), the correlation with Earth's precipitation below 25 km fell
+  at eight of twelve ranges (mean 0.57 to 0.52), and the best-fitting winds
+  turned away from the known ones at the Western Ghats and the Alborz.
+- Divided by its mean over half the moisture spacing, the full theory's factor
+  stayed within 0.91-1.07 on 98 % of Aethelara's land, where Aethelara's rain did
+  not follow its relief below 100 km either (median correlation 0.25).
+
+**Diagnosed cause.** Rain shadows of mesoscale ranges are shifted upwind and
+damped with height by the moist airflow over them, which an upslope model omits;
+the moisture mesh's own orographic rain follows relief only over several of its
+spacings.
+
+**Disposition.** Not adopted. ADR-0125 solves the full theory on patches and
+keeps the moisture mesh's mean over one spacing
+([report](2026-11-10-orographic-rain-below-the-moisture-mesh.md)).
 
 ## What the failures change
 

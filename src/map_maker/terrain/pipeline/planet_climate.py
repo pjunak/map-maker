@@ -15,6 +15,8 @@ Every quantity follows a stated rule:
   - Storm tracks import moisture into land columns, fading inland.
   - Rain removes a share set by large-scale ascent (ITCZ wet, subtropical highs
     dry) plus orographic lift over the moisture scale height.
+  - Below the moisture mesh, windward slopes gain and lees lose rain by the
+    linear theory of orographic precipitation (``planet_orographic``).
   - Supersaturation from cooling, such as ascent or poleward travel, rains out.
   - Land re-evaporates part of its rain.
   - Descending lee air warms and does not rain, which makes rain shadows.
@@ -38,12 +40,15 @@ from map_maker.terrain.pipeline.control import CancellationToken, check_cancelle
 from map_maker.terrain.pipeline.planet_kernels import neighbour_mix
 from map_maker.terrain.pipeline.planet_koppen import classify_koppen
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field, vertex_triangles
+from map_maker.terrain.pipeline.planet_orographic import (
+    MOISTURE_SCALE_HEIGHT_M,
+    orographic_factors,
+)
 
 type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
 
-MOISTURE_SCALE_HEIGHT_M = 2500.0
 LAND_RECYCLING = 0.38
 OCEAN_EVAPORATION = 0.25
 BUDYKO_W = 2.6
@@ -101,6 +106,7 @@ class Climate:
     precip_warm_mm: F64  # warm-half-year rate (mm/yr)
     precip_cold_mm: F64  # cold-half-year rate (mm/yr)
     koppen: I8  # index into planet_koppen.KOPPEN
+    season_shift_deg: F64  # (2, n): wind belt shifts for southern, then northern summer
 
 
 BIOMES = (
@@ -421,7 +427,7 @@ def simulate_climate(
     cold_rain = np.where(north_summer, by_season[0], by_season[1])
     return _surface_climate(
         mesh, elevation, land, coast_m, s, (temp, warm, cold), u_mean, v_mean,
-        (warm_rain, cold_rain), continental,
+        (warm_rain, cold_rain), continental, np.stack(seasons),
     )
 
 
@@ -436,6 +442,7 @@ def _surface_climate(
     wind_north: F64,
     seasonal_precip: tuple[F64, F64],
     continental: F64,
+    season_shift_deg: F64,
 ) -> Climate:
     """Scale precipitation to the land mean, then local PET, runoff, biomes and Koppen.
 
@@ -456,7 +463,7 @@ def _surface_climate(
     koppen = classify_koppen(temp, warm, cold, warm_rain * scale, cold_rain * scale, land)
     return Climate(
         temp, warm, cold, wind_east, wind_north, precip_mm, pet, runoff, biome,
-        continental, warm_rain * scale, cold_rain * scale, koppen,
+        continental, warm_rain * scale, cold_rain * scale, koppen, season_shift_deg,
     )
 
 
@@ -491,6 +498,7 @@ def with_islands(
         classify(temp, warm, precip, pet, elevation, ground),
         climate.continentality, climate.precip_warm_mm, climate.precip_cold_mm,
         classify_koppen(temp, warm, cold, climate.precip_warm_mm, climate.precip_cold_mm, ground),
+        climate.season_shift_deg,
     )
 
 
@@ -505,8 +513,10 @@ def downscale_climate(
 ) -> Climate:
     """Climate on a fine mesh from moisture transport solved on a coarse one.
 
-    Precipitation and winds vary over hundreds of kilometres, so they are
-    interpolated. Temperature (with its lapse rate), PET, runoff and biomes are
+    Moisture and winds vary over hundreds of kilometres, so they are
+    interpolated. Each half-year's precipitation then takes the windward and
+    leeward contrast of the fine relief under that season's wind belts
+    (ADR-0125). Temperature (with its lapse rate), PET, runoff and biomes are
     local and are recomputed from the fine relief.
     """
     s = settings or PlanetClimateSettings()
@@ -514,12 +524,28 @@ def downscale_climate(
     temperature = temperatures(mesh, elevation, land, coast_m, s, continental)
     warm_rain = np.maximum(sample_field(coarse_mesh, mesh.xyz, coarse.precip_warm_mm), 0.0)
     cold_rain = np.maximum(sample_field(coarse_mesh, mesh.xyz, coarse.precip_cold_mm), 0.0)
+    shifts = np.stack(
+        [sample_field(coarse_mesh, mesh.xyz, shift) for shift in coarse.season_shift_deg]
+    )
+    east, north = tangent_frame(mesh.xyz)
+    winds = []
+    for shift in shifts:
+        u, v = prevailing_wind(mesh.lat, s, shift)
+        winds.append(u[:, None] * east + v[:, None] * north)
+    ground = np.where(land, np.maximum(elevation, 0.0), 0.0)
+    southern, northern = orographic_factors(
+        mesh, ground, land, winds, coarse_mesh.spacing_m, s.wind_speed_m_s
+    )
+    north_summer = mesh.lat >= 0
+    warm_rain = warm_rain * np.where(north_summer, northern, southern)
+    cold_rain = cold_rain * np.where(north_summer, southern, northern)
     return _surface_climate(
         mesh, elevation, land, coast_m, s, temperature,
         sample_field(coarse_mesh, mesh.xyz, coarse.wind_east),
         sample_field(coarse_mesh, mesh.xyz, coarse.wind_north),
         (warm_rain, cold_rain),
         continental,
+        shifts,
     )
 
 

@@ -483,7 +483,11 @@ SVG's size and it lies under your coastline drawing.
    - **Temperature** comes from latitude, height and distance from the sea.
    - **Winds** blow in trade, westerly and polar belts.
    - **Rain:** moisture travels with the wind, rains out on rising ground and over
-     the tropics, and leaves rain shadows behind ranges. Weather systems also mix
+     the tropics, and leaves rain shadows behind ranges. Moisture is carried on a
+     coarser mesh (about 48 km apart on a 3.2 million-node build); below it,
+     windward slopes gain and lees lose rain by the linear theory of orographic
+     precipitation, fitted to Earth's ranges, under each season's wind belts
+     (ADR-0125). Weather systems also mix
      moisture sideways (strongest in the mid-latitude storm tracks), so desert
      edges grade over hundreds of kilometres. Cold ocean currents along
      subtropical west coasts cool them and suppress rain (coastal deserts); warm
@@ -515,9 +519,15 @@ SVG's size and it lies under your coastline drawing.
   below world resolution, and basins below sea level are not modelled yet.
 - **Climate.** It is an explainable annual-mean model, not a weather or ocean
   simulation. Its constants are tuned to look Earth-like; change the planet
-  assumptions in code until UI controls exist.
+  assumptions in code until UI controls exist. Orographic rain below the
+  moisture mesh is linear: round isolated high volcanoes, where air flows round
+  rather than over, it overshoots. Builds of at most 200,000 nodes carry moisture
+  on their own mesh and add none.
 - **Ocean floor.** It is display only and does not yet use the separate
   bathymetry product.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river
-  lines may jog slightly, and regional lakes and climate are not regenerated.
+  lines may jog slightly. Regional maps draw the planet's lakes on their own
+  relief, and ponds only in craters, chasms, calderas and behind volcanic dams.
+  They take the planet's climate, with temperature lapse-corrected to their
+  relief; rain does not vary below the planet mesh.
 - **Local terrain.** The Terrain workspace does not yet start from this planet.

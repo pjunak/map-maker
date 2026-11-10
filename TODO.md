@@ -44,7 +44,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
     or relief at coarser scales explains it; rates for more ranges are needed
     ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
-  - [ ] Regional lakes and climate.
+  - [ ] Regional lakes below the planet mesh: lake districts of glaciated lowlands,
+    tarns and oxbows.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
