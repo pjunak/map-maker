@@ -861,20 +861,27 @@ def meander_phase(phase: F64, at: F64, marks: F64) -> tuple[F64, F64, F64]:
     return out, np.interp(fixed, phase, out), marks[landmarks]
 
 
+def bend_keys(apex: F64, fixed: F64, marks: F64) -> tuple[F64, F64]:
+    """Each bend's identity, fixed to the place: its landmark's key and its count.
+
+    A bend at phase ``apex`` belongs to the landmark before it (``fixed``
+    phases, ``marks``), and counts half-turns from that landmark. Whole turns
+    added to the phase leave every count unchanged.
+    """
+    k = np.clip(np.searchsorted(fixed, apex, side="right") - 1, 0, len(fixed) - 1)
+    return np.floor(marks[k] * 2.0**20), np.floor((apex - fixed[k]) / np.pi)
+
+
 def bend_swings(psi: F64, fixed: F64, marks: F64) -> F64:
     """Each bend's swing along a river, fixed to the place.
 
-    A bend's swing (MEANDER_SWING_RAD) is drawn from the mark of the landmark
-    before it (``fixed`` phases, ``marks``) and its count of half-turns from
-    that landmark, and scaled by a reach factor (MEANDER_REACH_SWING) drawn per
-    eight bends; swings blend smoothly from apex to apex. Whole turns added to
-    the phase leave every count, so every swing, unchanged.
+    A bend's swing (MEANDER_SWING_RAD) is drawn from its identity
+    (``bend_keys``) and scaled by a reach factor (MEANDER_REACH_SWING) drawn per
+    eight bends; swings blend smoothly from apex to apex.
     """
     first = int(np.floor(psi[0] / np.pi)) - 1
-    apex = np.arange(first, int(np.ceil(psi[-1] / np.pi)) + 2) * np.pi
-    k = np.clip(np.searchsorted(fixed, apex, side="right") - 1, 0, len(fixed) - 1)
-    count = np.floor((apex - fixed[k]) / np.pi)
-    key = np.floor(marks[k] * 2.0**20)
+    apex = np.arange(first, int(np.ceil(psi[-1] / np.pi)) + 2, dtype=np.float64) * np.pi
+    key, count = bend_keys(apex, fixed, marks)
 
     def draw(index: F64, seed: int) -> F64:
         return 0.5 + 0.5 * value_noise3(np.stack((key, index, np.zeros(len(key))), axis=1), seed)
@@ -893,6 +900,19 @@ def bend_swings(psi: F64, fixed: F64, marks: F64) -> F64:
     return _blend(psi / np.pi - first, values)
 
 
+@dataclass(frozen=True)
+class MeanderBends:
+    """A meandering river's bends about its valley line, every MEANDER_STEP_PX or so."""
+
+    valley: F64  # (n, 2) the valley line
+    normal: F64  # (n, 2) its unit normal
+    psi: F64  # (n,) bend phase, fixed to the place (``meander_phase``)
+    wavelength: F64  # (n,) the down-valley wavelength the phase runs at
+    omega: F64  # (n,) each point's swing (radians)
+    fixed: F64  # landmarks' phases
+    marks: F64  # landmarks' marks
+
+
 def meander(
     path: F64,
     wavelength_px: F64,
@@ -901,7 +921,21 @@ def meander(
     anchors: NDArray[np.intp] | None = None,
     scale_px: F64 | None = None,
 ) -> F64:
+    """A river path wound into meanders (``meander_bends``)."""
+    return meander_bends(path, wavelength_px, marks, at, anchors, scale_px)[0]
+
+
+def meander_bends(
+    path: F64,
+    wavelength_px: F64,
+    marks: F64,
+    at: F64 | None = None,
+    anchors: NDArray[np.intp] | None = None,
+    scale_px: F64 | None = None,
+) -> tuple[F64, MeanderBends | None]:
     """Wind a river path into meanders of the given (per-node) down-valley wavelength.
+
+    Returns the wound path and its bends (None for a path too short to wind).
 
     The path, a drainage path that steps from pixel to pixel, is first smoothed
     into a valley line over half a wavelength; bends laid along each pixel step
@@ -931,7 +965,7 @@ def meander(
     along = np.concatenate(([0.0], np.cumsum(step)))
     total = float(along[-1])
     if total < 2.0:
-        return path
+        return path, None
     if at is None:
         at = np.linspace(0.0, len(path) - 1.0, len(wavelength_px))
     node_s = np.interp(at, np.arange(len(path)), along)
@@ -978,7 +1012,8 @@ def meander(
     base = np.stack([np.interp(u, s, valley[:, k]) for k in (0, 1)], 1)
     across = np.stack([np.interp(u, s, normal[:, k]) for k in (0, 1)], 1)
     across /= np.maximum(np.linalg.norm(across, axis=1), 1e-9)[:, None]
-    return base + across * (side * np.interp(u, s, wavelength))[:, None]
+    wound = base + across * (side * np.interp(u, s, wavelength))[:, None]
+    return wound, MeanderBends(valley, normal, psi, wavelength, omega, fixed, fixed_marks)
 
 
 @dataclass(frozen=True)
@@ -987,6 +1022,7 @@ class RiverLine:
 
     path: F64  # (k, 2) points it is drawn through, in its network's pixel units
     chain: NDArray[np.int64]  # its nodes, head first; the path spans them evenly
+    bends: MeanderBends | None = None  # its meanders, where it meanders
 
 
 def main_donors(
@@ -1075,6 +1111,7 @@ def river_lines(
             cut[0::2] = 0.75 * a + 0.25 * b
             cut[1::2] = 0.25 * a + 0.75 * b
             path = np.vstack((path[:1], cut, path[-1:]))
+        bends = None
         if meander_px is not None and float(meander_px[chain].max()) > MIN_MEANDER_PX:
             # Two rounds of corner cutting put node k between path points 4k + 1 and 4k + 2.
             at = np.clip(4 * np.arange(len(chain), dtype=np.float64) + 1.5, 0.0, len(path) - 1.0)
@@ -1082,13 +1119,15 @@ def river_lines(
             # Tributaries join at nodes with several major donors: pin the bends there.
             joins = np.flatnonzero(donors[chain] > 1)
             scale = None if meander_scale_px is None else meander_scale_px[chain]
-            path = meander(path, meander_px[chain], node_marks[chain], at, joins, scale)
+            path, bends = meander_bends(
+                path, meander_px[chain], node_marks[chain], at, joins, scale
+            )
             # Its tributaries, drawn later, end at the nearest point drawn.
             own = [chain[k] for k in joins.tolist() if k < len(chain) - 1]
             if own:
                 gap = np.linalg.norm(path[None, :, :] - drawn[own][:, None, :], axis=2)
                 drawn[own] = path[np.argmin(gap, axis=1)]
-        lines.append(RiverLine(path, np.asarray(chain, dtype=np.int64)))
+        lines.append(RiverLine(path, np.asarray(chain, dtype=np.int64), bends))
     joined = [
         (drawn[a].copy(), drawn[b].copy(), b)
         for a, b in links
@@ -1114,18 +1153,7 @@ def draw_river_lines(
     draw = ImageDraw.Draw(mask)
     for line in lines:
         path = line.path if to_pixels is None else to_pixels(line.path)
-        width = supersample * np.interp(
-            np.linspace(0, 1, len(path)), np.linspace(0, 1, len(line.chain)),
-            width_px[line.chain],
-        )
-        for k in range(len(path) - 1):
-            a, b = path[k] * supersample, path[k + 1] * supersample
-            w = max(1, round(float(width[k])))
-            draw.line((tuple(a), tuple(b)), fill=255, width=w)
-            if w >= 3:
-                # Wide channels join their segments with round elbows, not notches.
-                r = w / 2
-                draw.ellipse((b[0] - r, b[1] - r, b[0] + r, b[1] + r), fill=255)
+        _ink_path(draw, path, line_widths(line, width_px, len(path)), supersample)
     for a, b, node in links:
         ends = np.stack((a, b))
         ends = ends if to_pixels is None else to_pixels(ends)
@@ -1133,6 +1161,39 @@ def draw_river_lines(
             (tuple(ends[0] * supersample), tuple(ends[1] * supersample)),
             fill=255, width=max(1, round(float(width_px[node]) * supersample)),
         )
+    return _coverage(mask, shape)
+
+
+def line_widths(line: RiverLine, width_px: F64, count: int) -> F64:
+    """``width_px`` of a line's nodes at ``count`` points spread evenly along it."""
+    return np.interp(
+        np.linspace(0, 1, count), np.linspace(0, 1, len(line.chain)), width_px[line.chain]
+    )
+
+
+def draw_paths(paths: list[tuple[F64, F64]], shape: tuple[int, int], supersample: int = 2) -> F64:
+    """Anti-aliased coverage (0..1) of polylines given as (points, width at each point)."""
+    rows, columns = shape
+    mask = Image.new("L", (columns * supersample, rows * supersample), 0)
+    draw = ImageDraw.Draw(mask)
+    for path, width in paths:
+        _ink_path(draw, path, width, supersample)
+    return _coverage(mask, shape)
+
+
+def _ink_path(draw: ImageDraw.ImageDraw, path: F64, width: F64, supersample: int) -> None:
+    for k in range(len(path) - 1):
+        a, b = path[k] * supersample, path[k + 1] * supersample
+        w = max(1, round(float(width[k]) * supersample))
+        draw.line((tuple(a), tuple(b)), fill=255, width=w)
+        if w >= 3:
+            # Wide channels join their segments with round elbows, not notches.
+            r = w / 2
+            draw.ellipse((b[0] - r, b[1] - r, b[0] + r, b[1] + r), fill=255)
+
+
+def _coverage(mask: Image.Image, shape: tuple[int, int]) -> F64:
+    rows, columns = shape
     mask = mask.resize((columns, rows), Image.Resampling.LANCZOS)
     return np.asarray(mask, dtype=np.float64) / 255.0
 

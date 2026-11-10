@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Oxbow lakes beside meandering rivers — 2026-11-10](2026-11-10-oxbow-lakes-beside-meandering-rivers.md)
+  measures oxbows along ten of Earth's meandering rivers (ESA WorldCover) and
+  draws them beside regional maps' meanders from each bend's identity (ADR-0127).
 - [Lakes below the planet mesh — 2026-11-10](2026-11-10-lakes-below-the-planet-mesh.md)
   fits Earth's small-lake density (HydroLAKES) to summer warmth, relief and
   wetness and draws such lakes on regional maps at world-fixed sites (ADR-0126).

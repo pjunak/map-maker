@@ -155,3 +155,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0124: Close each tile's calibration miss over two valley spacings](0124-close-each-tiles-calibration-miss.md)
 - [ADR-0125: Rain on windward slopes below the moisture mesh](0125-orographic-rain-below-the-moisture-mesh.md)
 - [ADR-0126: Lakes below the planet mesh on regional maps](0126-lakes-below-the-planet-mesh.md)
+- [ADR-0127: Oxbow lakes beside meandering rivers](0127-oxbow-lakes-beside-meandering-rivers.md)

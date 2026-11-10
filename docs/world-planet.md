@@ -136,7 +136,10 @@ continue through every level. Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
 river widens as you zoom in. Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
-rivers meander along their valley, with bends about eleven channel widths apart.
+rivers meander along their valley, with bends about eleven channel widths apart,
+and leave oxbow lakes on their floodplain, about one for every five meander
+wavelengths of channel, fewer where the climate is dry
+([ADR-0127](adr/0127-oxbow-lakes-beside-meandering-rivers.md)).
 Rivers, lakes and ponds are worked out on cells fixed to the planet near the map's
 pixel size, then drawn into the map
 ([ADR-0112](adr/0112-regional-waters-on-sphere-cells.md)), so two overlapping maps at
@@ -521,8 +524,8 @@ SVG's size and it lies under your coastline drawing.
   broad plain a dry sheet's margin follows the regional climate and stays smooth
   at world scale. Mountain ice is drawn as snow and glaciers.
 - **Lakes.** Levels are a steady annual balance. Lakes smaller than the planet
-  mesh appear only on regional maps, without oxbows, and basins below sea level
-  are not modelled yet.
+  mesh appear only on regional maps, and basins below sea level are not modelled
+  yet. Oxbow lakes are drawn beside meanders but hold no water balance.
 - **Climate.** It is an explainable annual-mean model, not a weather or ocean
   simulation. Its constants are tuned to look Earth-like; change the planet
   assumptions in code until UI controls exist. Orographic rain below the

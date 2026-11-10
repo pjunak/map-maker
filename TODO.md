@@ -44,8 +44,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
     or relief at coarser scales explains it; rates for more ranges are needed
     ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
-  - [ ] Oxbow lakes along meandering floodplain rivers; small lakes below the
-    planet mesh are drawn (ADR-0126).
+  - [ ] Meanders that agree between overlapping windows: one river's meander
+    wavelength follows the discharge each window routes to it, so overlapping
+    province maps draw 70 % of a big river's bends, and its oxbows, alike
+    ([oxbows](docs/research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md#what-remains)).
+    Small lakes below the planet mesh (ADR-0126) and oxbow lakes (ADR-0127) are drawn.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

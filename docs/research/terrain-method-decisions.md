@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-10 through T28 small lake basins and districts.
+Updated 2026-11-10 through T29 oxbow loops.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -899,6 +899,30 @@ density-weighted total.
 **Disposition.** Not adopted. ADR-0126 carves each basin to its footprint's
 lowest ground, by at most three basin depths, and normalises the districts by the
 density they scale ([report](2026-11-10-lakes-below-the-planet-mesh.md)).
+
+## T29 - Wide oxbow loops placed close to the channel
+
+**Hypothesis.** Oxbows drawn as loops of the sine-generated curve turning
+1.6-2.4 radians each way from their apex, the bend at cut-off, placed within the
+bends' amplitude plus 0.6 wavelengths of the valley line with three candidates,
+match Earth's oxbows (ESA WorldCover water along ten meandering rivers).
+
+**Control and inputs.** A synthetic meandering river at 11 pixels a wavelength;
+Aethelara `planet-3200k-v33` basin-plain province and local windows.
+
+**Outcome.**
+- The loops' extent was 0.38-0.49 of their length, against Earth's 0.57.
+- 0.13-0.17 oxbows per wavelength of channel were drawn, against Earth's median
+  0.22, and 90 % lay within 0.4 wavelengths of the channel, against 0.6-0.9 on
+  Earth's Amazonian reaches.
+
+**Diagnosed cause.** Earth's oxbows are mostly partly filled crescents, shorter
+and more open than the loop at cut-off, and lie across the whole meander belt; a
+narrow belt sent most candidates into the river's clearance.
+
+**Disposition.** Not adopted. ADR-0127 turns loops 1.0-1.9 radians and tries five
+candidates within the amplitude plus one wavelength
+([report](2026-11-10-oxbow-lakes-beside-meandering-rivers.md)).
 
 ## What the failures change
 

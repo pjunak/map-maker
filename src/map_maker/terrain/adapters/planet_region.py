@@ -54,6 +54,7 @@ from map_maker.terrain.adapters.planet_natural import (
     shading,
     vegetation,
 )
+from map_maker.terrain.adapters.planet_oxbows import draw_oxbows, wet_share
 from map_maker.terrain.adapters.planet_render import edge_coverage
 from map_maker.terrain.domain.planet import REGIONAL_ALGORITHM, RegionalSettings
 from map_maker.terrain.domain.seeds import stage_seed
@@ -330,10 +331,8 @@ def compose_window(
         river_km2, spacing_m, sites,
     )
     network = hydrology.network
-    coverage = draw_river_lines(
-        network.lines, network.links, river_widths(network.discharge, pixel_m, pixels),
-        (pixels, pixels),
-    )
+    widths = river_widths(network.discharge, pixel_m, pixels)
+    coverage = draw_river_lines(network.lines, network.links, widths, (pixels, pixels))
     lakes, salt, playa = hydrology.drawn.at(points, elevation, land)
     cover = (
         None
@@ -345,12 +344,19 @@ def compose_window(
         # An erupting vent holds molten rock, never water.
         molten = cover.glow > 0.2
         lakes, salt, playa = lakes & ~molten, salt & ~molten, playa & ~molten
+    room = land & ~lakes & ~playa
     if ice_surface is not None:
         # Ice sheets hold no open water; their meltwater runs beneath them.
         iced = ice_surface > elevation
         lakes, salt, playa = lakes & ~iced, salt & ~iced, playa & ~iced
         coverage = np.where(iced, 0.0, coverage)
-    coverage = np.where(land & ~lakes, coverage, 0.0)
+        room &= ~iced
+    if cover is not None:
+        room &= cover.glow <= 0.2
+    # Meandering rivers leave oxbow lakes on their floodplains (ADR-0127).
+    wet = None if climate is None else wet_share(climate.precipitation_mm, climate.pet_mm)
+    oxbows = draw_oxbows(network.lines, widths, coverage, room, wet)
+    coverage = np.where(land & ~lakes, np.maximum(coverage, oxbows), 0.0)
     # Display valleys are carved on the routing cells, once per window.
     valleys = np.zeros((pixels, pixels))
     if land.any():
