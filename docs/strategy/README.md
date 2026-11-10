@@ -210,8 +210,10 @@ code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-
 3. **Political and civilization overlays** as registered themes. Research first
    ([programme](../research/2026-11-10-vegetation-and-civilization-survey.md)): land cover classes from the saved climate
    and repeatable tree instances are measured ([report](../research/2026-11-10-land-cover-and-tree-instances.md)).
-   Next there: carrying capacity, staged growth, roads and states on the planet
-   mesh, then regional units in overlapping windows.
+   Capacity, staged growth, roads, states and sample peoples run on the planet
+   mesh in seconds ([report](../research/2026-11-10-civilization-on-the-planet-mesh.md)): density follows the world, town
+   rank is fragile, rivers are the spines of states. Next there: regional units
+   in overlapping windows, land use, parcels and town footprints.
 
 ## Integration and adoption checks
 

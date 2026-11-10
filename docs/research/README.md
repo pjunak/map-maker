@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Civilization on the planet mesh — 2026-11-10](2026-11-10-civilization-on-the-planet-mesh.md)
+  finds that staged growth of a people's population, towns, roads and states
+  runs in seconds and repeats exactly; density follows the world, town rank
+  is fragile, epochs give ages rather than other sites, rivers are the
+  spines of states and only a cost on divides makes natural borders.
 - [Land cover and tree instances: first measurements — 2026-11-10](2026-11-10-land-cover-and-tree-instances.md)
   finds that the saved climate classes land cover but a 12 km mesh finds a
   quarter of Earth's wetlands, that forest borders hold across pixel sizes and

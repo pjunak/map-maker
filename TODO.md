@@ -56,8 +56,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
   - [x] Cover classes on the mesh, cover across levels, tree instances
     ([report](docs/research/2026-11-10-land-cover-and-tree-instances.md)).
-  - [ ] Carrying capacity, staged growth, roads, states and sample peoples on the
-    planet mesh.
+  - [x] Carrying capacity, staged growth, roads, states and sample peoples on the
+    planet mesh ([report](docs/research/2026-11-10-civilization-on-the-planet-mesh.md)).
   - [ ] Regional units in overlapping windows (with rivers across pixel sizes),
     land-use colour, parcels and town footprints.
   - [ ] Synthesis: architecture, peoples document fields, proposed ADRs.
