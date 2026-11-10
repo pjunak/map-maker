@@ -1,6 +1,8 @@
 # ADR-0117: Shrink display detail as finer relief steepens
 
-- Status: accepted (experimental product path)
+- Status: superseded by [ADR-0122](0122-display-detail-adds-earths-relief-below-each-mesh.md):
+  detail adds Earth's relief below each level's mesh, which does not steepen as
+  `spacing^-0.5` below the province.
 - Date: 2026-11-09
 - Supersedes the detail height law of
   [ADR-0088](0088-nested-regional-detail-levels.md) (display detail per level);

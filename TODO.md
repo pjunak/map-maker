@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] Display detail calibrated to Earth at every level: region and province maps
-    have three quarters of Earth's slopes drawn alike, local maps of threshold ranges
-    1.6 times ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+  - [ ] Threshold ranges' larger relief about a mesh: where the slope over five
+    spacings is steep, Earth has 20–70 % more relief about a 1 km mesh at the same
+    resolved slope; the steepest province stands at 25.6° against the Annapurna's
+    30.0° ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
   - [ ] Tile boundary exchange (domain decomposition): overlapping tiles share nodes
     and targets, but each fits its own uplift correction ([world-fixed tile nodes](docs/research/2026-10-26-world-fixed-tile-nodes.md#what-still-differs)).
     A one-shot shared correction and a larger halo did not help (T24); only a joint

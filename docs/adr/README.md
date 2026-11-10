@@ -150,3 +150,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0119: Tint and contour display relief at the tiles' height](0119-tint-display-relief-at-the-tiles-height.md)
 - [ADR-0120: Colour nested maps by the same terrain position and slopes](0120-colour-nested-maps-by-the-same-terrain.md)
 - [ADR-0121: Carve display valleys on the level's cells at any pixels](0121-carve-display-valleys-on-level-cells-at-any-pixels.md)
+- [ADR-0122: Display detail adds Earth's relief below each level's mesh](0122-display-detail-adds-earths-relief-below-each-mesh.md)

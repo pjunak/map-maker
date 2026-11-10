@@ -12,6 +12,8 @@
 - Decision 3 superseded by [ADR-0120](0120-colour-nested-maps-by-the-same-terrain.md):
   terrain position's means reach past the window, moved as the planet's surface
   beyond it moves them.
+- Slope factor amended by [ADR-0122](0122-display-detail-adds-earths-relief-below-each-mesh.md):
+  `((spacing + 300 m) / 5.3 km)^0.5`, as Earth's slopes steepen between levels.
 
 ## Context
 

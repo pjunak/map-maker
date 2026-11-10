@@ -125,22 +125,61 @@ Its tiles alone already stand about as steep as the Annapurna, so it cannot beco
 gentler. Its province, three quarters as steep as Earth's, would have to steepen.
 Neither candidate was adopted.
 
+## Display detail calibrated to Earth (2026-11-10)
+
+Decision: [ADR-0122](../adr/0122-display-detail-adds-earths-relief-below-each-mesh.md).
+
+**Earth's relief about a mesh.** Each DEM was split into its Gaussian mean over half
+a spacing and the rest; the mean's slope is the resolved slope `t`, and the rest's
+rms over a spacing the relief about that spacing. Each range's median, lowest to
+highest, as a share of the spacing:
+
+| Resolved slope (tan) | 0–0.03 | 0.03–0.08 | 0.08–0.15 | 0.15–0.25 | 0.25–0.4 | 0.4–0.6 | 0.6–0.9 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 5 km | 0.002–0.020 | 0.017–0.040 | 0.030–0.067 | 0.088 | 0.116 | – | – |
+| 1 km | 0.002–0.018 | 0.018–0.037 | 0.041–0.071 | 0.054–0.089 | 0.065–0.103 | 0.070–0.117 | 0.144–0.265 |
+| 200 m | 0.003–0.014 | 0.013–0.041 | 0.035–0.053 | 0.049–0.087 | 0.060–0.100 | 0.072–0.103 | 0.095–0.320 |
+
+The share is the same at every spacing: `0.115 × (1 − exp(−t / 0.22))` fits it
+(the steepest bin holds few pixels, cliffs among them). At
+a given resolved slope the Annapurna and Taiwan have up to half more than the
+Zagros, Apennines and Nevada.
+
+**What the detail drew.** Measured alike on range A's region and on A's, C's and the
+volcano's province and local windows, HEAD's drawn relief about the mesh was 0.67,
+0.92–1.15 and 1.91–2.08 times Earth's at the same resolved slope, and its slope
+0.37, 0.64–0.74 and 2.06–2.35 times. Detail standing in for Earth's relief had to
+grow at the region, keep at the province and halve at the local level.
+
+**How the candidates went.**
+
+- Detail filling what the tiles lack about the window's own spacing matched Earth
+  at every level but broke nesting: province tiles lack the relief the region's
+  detail draws at 5–15 km, so provinces read up to 5 levels brighter than their
+  region at fine pixels, and local maps' texture fell to 4.1 against the region's
+  10.7 on the same belt.
+- Detail filling every coarser level's band too, with all their octaves, drew the
+  belt's and the volcano's province and local maps 2.2–3.4 times as rough as Earth:
+  a coarse band's fine octaves doubled the next band. Keeping a coarse band's two
+  largest octaves matched Earth within 0.95–1.13 at those levels.
+- With noise carrying that relief, maps showed speckle instead of HEAD's valley
+  networks. Valleys cutting up to 20 times the detail they fill, with noise at the
+  deficit itself, kept the networks: relief about the mesh is 0.76, 0.90–1.09 and
+  1.18–1.45 times Earth's, the last on range A, whose local tiles already carry it.
+
 ## What remains
 
-- **Display detail calibrated to Earth at every level.** Region and province maps
-  draw about three quarters of Earth's colour slopes, and local maps of threshold
-  ranges more than Earth's. Detail standing in for Earth's relief below each mesh
-  would carry it consistently. Measured here, that relief has an rms of about
-  `(0.045 + 0.13 × resolved slope)` times the spacing, at wavelengths below about
-  two spacings. Detail would lose its six-spacing wavelength and fill what the tiles
-  lack, and the slope factor would follow Earth's growth. Region maps would change
-  most: their detail is a third as steep as Earth's relief below 5 km (residual
-  slopes 4–7° against 14–20°), and the hillshade's 2.9x exaggeration and the colour
-  slope scale were tuned around it.
+- **Threshold ranges have more relief about a mesh.** At the same resolved slope,
+  Earth's relief about a 1 km mesh is 20–70 % larger where the slope over five
+  spacings is steep, as on the Annapurna and Taiwan. Earth's law above ignores it,
+  so the steepest province stays at 25.6° on ground with more than 1.6 km of relief
+  against the Annapurna's 30.0°, and at 0.79–0.83 of Earth's colour slopes there.
 
 ## Disposition
 
-Province maps are not too gentle against region maps. They and region maps draw
-about three quarters of Earth's slopes, while local maps of threshold ranges draw
-more than Earth's. No code was changed. Scripts and images are kept locally in
+Province maps are not too gentle against region maps: on 2026-11-09 both drew
+about three quarters of Earth's slopes, while local maps of threshold ranges drew
+more than Earth's. Display detail now adds Earth's relief about each level's mesh
+and every coarser one, and slopes steepen between levels as Earth's do
+(ADR-0122). Scripts and images are kept locally in
 `artifacts/research-notes/province-slopes/`, not tracked in the repository.

@@ -18,7 +18,7 @@ backlog, and [status](../research/status.md) records what works now.
 | **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds, moisture with orographic lift, runoff, biomes and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); compare and regenerate. | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
 | **M5** | queued | **Accepted parent and native core:** reference-world realism gates, an adoption ADR, and a port of the stable kernels to a native core with differential tests. Decide what replaces the local composed generator. | Metric thresholds; Python/native agreement within tolerance; dependency audit. |
-| **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0117) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); drawn alike, region and province maps have three quarters of Earth's slopes and local maps of threshold ranges more than Earth's; next: display detail calibrated to Earth at every level. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
+| **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0122) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); display detail adds Earth's relief about each level's mesh and slopes steepen between levels as Earth's do (ADR-0122); next: threshold ranges' larger relief about a mesh. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
 | **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and civilization views will need authored overlays. | Themes are registered once; projections are deterministic and verified against the build. |
 | **M7** | deferred | Water and materials, plus selected landforms (discharge widths, lake storage, glacial, karst), when integrated results show a need. | A control and a conservation ledger for each mechanism. |
 | **M8** | deferred | Accepted ecology and stronger planetary models. | Traceable classifications and uncertainty. |
@@ -137,10 +137,13 @@ backlog, and [status](../research/status.md) records what works now.
      finer slopes to level 1; scaled whole, the flanks every level resolves were
      flattened, and each finer map of the steepest range read 3-11 luminance
      levels brighter than the one above (ADR-0116).
-   - Nested maps carry the same texture. Display detail height shrinks as
-     spacing^0.5, the counterpart of the slope factor; shrinking as spacing^1.2,
-     its slopes eased with each finer level and local maps looked smooth, with a
-     twelfth of their region's texture on a volcano (ADR-0117).
+   - Nested maps carry Earth's relief. Display detail adds the relief Earth has
+     about each level's mesh spacing and every coarser level's, where the window's
+     relief lacks it, and valleys carry most of it; slopes are scaled to level 1 as
+     Earth's steepen between levels, ×2 to the province and ×1.6 to the local map.
+     Detail had followed tile height and shrunk as spacing^0.5, so region maps drew
+     two thirds of Earth's relief about their mesh and local maps twice it (ADR-0122,
+     superseding ADR-0117).
    - Maps keep their tone at any pixel size. Display valleys are carved on cells a
      third of the mesh spacing and widened over 1.3 of them; carved at the pixel
      size, finer pixels drew denser, narrower gorges, and the steepest range's local
@@ -169,18 +172,12 @@ backlog, and [status](../research/status.md) records what works now.
      where the Annapurna stands averaged to their 1 km mesh. Drawn through the app's
      own shading beside Earth's ranges, region and province maps shade alike and have
      about three quarters of Earth's colour slopes, an offset the colour thresholds
-     absorb. Local maps of threshold ranges have 1.6 times Earth's. Earth's slopes
-     steepen ×1.2–1.9 from province to local pixels, but the slope factor and display
-     detail assume ×2.24. An Earth-fitted slope factor with detail held at threshold
-     slopes gave the same belt and the volcano Earth's growth. It left the steepest
-     range's local map 3.3 levels darker than its province, whose own slopes would
-     have to steepen, so it was not adopted
-     ([report](../research/2026-11-09-province-slopes-against-earth.md)).
-   - **Next:** display detail calibrated to Earth at every level: it stands in for
-     Earth's relief below each mesh (rms about `(0.045 + 0.13 × resolved slope)`
-     times the spacing, below about two spacings) and fills only what the tiles lack,
-     and the slope factor follows Earth's growth. Region maps change most, since their
-     detail is a third as steep as Earth's relief below 5 km
+     absorb. Local maps of threshold ranges had 1.6 times Earth's, 1.2–1.3 times
+     since ADR-0122 ([report](../research/2026-11-09-province-slopes-against-earth.md)).
+   - **Next:** threshold ranges have more relief about a mesh. At the same resolved
+     slope, Earth's relief about a 1 km mesh is 20–70 % larger where the slope over
+     five spacings is steep, as on the Annapurna; the steepest province stands at
+     25.6° on ground with more than 1.6 km of relief against the Annapurna's 30.0°
      ([report](../research/2026-11-09-province-slopes-against-earth.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike

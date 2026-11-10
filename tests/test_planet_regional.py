@@ -1233,62 +1233,61 @@ def test_level_two_windows_repeat_exactly_and_agree_with_level_one(
     assert np.sqrt(np.mean(error**2)) < 0.35 * np.std(coarse[inside]) + 50.0
 
 
-def test_display_detail_is_world_anchored_and_shrinks_with_finer_levels(
-    parent: PlanetResult, tmp_path: Path
-) -> None:
-    from dataclasses import replace
-
-    from map_maker.terrain.adapters.planet_region import detail_offset, display_relief
-    from map_maker.terrain.application.planet_region import region_window
-    from map_maker.terrain.pipeline.planet_detail import eroded_fbm
+def test_display_detail_is_world_anchored_and_coarse_bands_match_their_level() -> None:
+    from map_maker.terrain.adapters.planet_region import band_detail
     from map_maker.terrain.pipeline.planet_mesh import fibonacci_nodes
 
-    # The detail is zero-mean over the whole sphere, not re-centred per window.
-    points = fibonacci_nodes(5_000, seed=3, jitter=0.5)
+    points = fibonacci_nodes(20_000, seed=3, jitter=0.5)
     for ridged in (0.0, 1.0):
-        values = eroded_fbm(points, np.full(len(points), ridged), 99, 5, 200.0, 0.5, 0.1)
-        offset = detail_offset(99, 200.0, np.full(len(points), ridged))
-        assert abs(float(np.mean(values - offset))) < 0.03
-    run = region_window(
-        RegionalParent.from_result(parent), "p" * 64, tmp_path, _land_centre(parent), 200.0,
-        levels=TINY_LEVELS, pixels=96, workers=1,
-    )
-    window = run.window
-    land = window.land & np.isfinite(window.elevation_m)
-
-    def added(spacing_m: float) -> float:
-        # The window's valleys were carved for its own level: compare the detail alone.
-        relief = display_relief(
-            replace(window, detail_spacing_m=spacing_m, valleys_m=np.zeros_like(window.valleys_m))
-        )
-        return float(np.std((relief - window.elevation_m)[land]))
-
-    assert added(1_000.0) < 0.5 * added(5_000.0)
+        shape = np.full(len(points), ridged)
+        full = band_detail(points, shape, 99, 6.0e6, 1_000.0, 3)
+        # Zero-mean and of unit rms over the whole sphere, not re-centred per window.
+        assert abs(float(full.mean())) < 0.03
+        assert float(full.std()) == pytest.approx(1.0, abs=0.05)
+        # A finer level draws a coarser level's band as that level's largest octaves.
+        largest = band_detail(points, shape, 99, 6.0e6, 1_000.0, 2)
+        assert np.corrcoef(full, largest)[0, 1] > 0.9
 
 
-def test_display_detail_shows_the_same_texture_at_every_level() -> None:
-    from map_maker.terrain.adapters.planet_region import display_rough, slope_factor
+def test_display_detail_adds_earths_relief_the_tiles_lack_at_every_level() -> None:
+    from map_maker.terrain.adapters.planet_region import display_rough, earth_relief
 
-    planet_m = 6.0e6
-    seen = []
+    planet_m, pixels = 6.0e6, 180
+    expected = float(earth_relief(np.array(0.3)))
+    land = np.ones((pixels, pixels), dtype=bool)
+    inner = (slice(30, 150), slice(30, 150))
+
+    def added(z: np.ndarray, points: np.ndarray, spacing_m: float) -> float:
+        """The detail's rms on the window's middle, per mesh spacing."""
+        found = display_rough(z, land, points, spacing_m / 3, spacing_m, 5, planet_m)
+        return float(np.std((found.rough - z)[inner])) / spacing_m
+
     for spacing_m in (5_000.0, 1_000.0, 200.0):
-        # Each level drawn at pixels a third of its spacing, over ten detail wavelengths.
-        pixels, pixel_m = 180, spacing_m / 3
-        offset = (np.arange(pixels) + 0.5 - pixels / 2) * pixel_m
+        # Each level drawn at pixels a third of its spacing, 60 spacings across.
+        offset = (np.arange(pixels) + 0.5 - pixels / 2) * spacing_m / 3
         east, north = np.meshgrid(offset, -offset)
         points = inverse_aeqd(
             np.asarray(east.ravel(), dtype=np.float64), np.asarray(north.ravel(), dtype=np.float64),
             20.0, 10.0, planet_m,
         )
-        mountain = np.full((pixels, pixels), 3_000.0)
-        found = display_rough(
-            mountain, np.ones_like(mountain, dtype=bool), points, pixel_m, spacing_m, 5, planet_m
-        )
-        rows, columns = np.gradient(found.rough - mountain, pixel_m)
-        seen.append(slope_factor(spacing_m) * float(np.sqrt(np.mean(rows**2 + columns**2))))
-    # Finer levels' unresolved relief is lower but steeper, as their slope factor
-    # assumes, so colour and hillshade see the same texture at every level.
-    assert max(seen) < 1.25 * min(seen)
+        # A flank the mesh resolves gains Earth's relief about the spacing, a share
+        # of the spacing that is the same at every level...
+        flank = 3_000.0 + 0.3 * east
+        assert added(flank, points, spacing_m) == pytest.approx(expected, rel=0.15)
+        # ...and a flank that already carries it gains none.
+        bumps = np.sin(2 * np.pi * east / spacing_m) * np.sin(2 * np.pi * north / spacing_m)
+        rippled = flank + 2 * expected * spacing_m * bumps
+        assert added(rippled, points, spacing_m) < 0.1 * expected
+
+
+def test_slope_factor_steepens_as_earths_slopes_do_between_levels() -> None:
+    from map_maker.terrain.adapters.planet_region import slope_factor
+
+    # Slopes at pixels a third of each level's spacing on five Copernicus ranges grew
+    # x1.7-2.4 from a 5 km to a 1 km mesh and x1.2-1.9 from 1 km to 200 m.
+    assert 1.7 < slope_factor(5_000.0) / slope_factor(1_000.0) < 2.4
+    assert 1.2 < slope_factor(1_000.0) / slope_factor(200.0) < 1.9
+    assert slope_factor(5_000.0) == 1.0
 
 
 def test_nested_windows_colour_and_shade_the_same_slopes(
@@ -1521,7 +1520,8 @@ def test_nested_maps_tint_the_same_ground_at_the_same_height(
     planet = RegionalParent.from_result(parent)
 
     def above_tiles(level: int, radius_km: float) -> tuple[float, float]:
-        """Mean display relief and tint height above the tiles, over the shared land."""
+        """Mean tint height above the tiles over the shared land, as drawn and with
+        display relief lowered 300 m."""
         window = region_window(
             planet, "p" * 64, tmp_path, _land_centre(parent), radius_km, level=level,
             levels=TINY_LEVELS, pixels=96, workers=1,
@@ -1530,16 +1530,15 @@ def test_nested_maps_tint_the_same_ground_at_the_same_height(
         shared = window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 90e3)
         tiles = window.elevation_m[shared]
         z = display_relief(window)
-        return float(np.mean(z[shared] - tiles)), float(
-            np.mean(display_height(window, z)[shared] - tiles)
+        return float(np.mean(display_height(window, z)[shared] - tiles)), float(
+            np.mean(display_height(window, z - 300.0)[shared] - tiles)
         )
 
-    coarse, fine = above_tiles(1, 300.0), above_tiles(2, 100.0)
-    # Each level's display relief stands at its own height about the tiles (valley
-    # carving lowers it by the level's detail height; on steep Aethelara ground by
-    # 1.3 km at level 1), but every level tints and contours the tiles' height.
-    assert abs(coarse[0] - fine[0]) > 20.0
-    assert abs(coarse[1]) < 5.0 and abs(fine[1]) < 5.0
+    # Display relief stands at its own height about the tiles, which valley carving
+    # lowers by each level's own depth, but every level tints and contours the
+    # tiles' height.
+    for drawn, lowered in (above_tiles(1, 300.0), above_tiles(2, 100.0)):
+        assert abs(drawn) < 5.0 and abs(lowered) < 5.0
 
 
 def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path: Path) -> None:

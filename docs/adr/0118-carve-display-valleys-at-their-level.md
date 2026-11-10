@@ -9,6 +9,8 @@
 - Decisions 1 and 3 amended by
   [ADR-0121](0121-carve-display-valleys-on-level-cells-at-any-pixels.md): maps drawn
   coarser than a third of the spacing carve on the level's cells too.
+- Valley depth amended by [ADR-0122](0122-display-detail-adds-earths-relief-below-each-mesh.md):
+  valleys cut at most 20 times the detail their level's band adds.
 
 ## Context
 

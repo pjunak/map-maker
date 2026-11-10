@@ -331,7 +331,8 @@ def region_window(
         progress(0.92, "Blending tiles")
     window = compose_window(
         window_parent, grid, tiles, centre, radius_km, pixels, river_km2, relief=relief,
-        spacing_m=levels[level - 1].spacing_km * 1e3, planet=parent,
+        spacing_m=levels[level - 1].spacing_km * 1e3,
+        bands_m=tuple(each.spacing_km * 1e3 for each in levels[:level]), planet=parent,
     )
     check_cancelled(cancellation)
     store = TileStore(cache, tiles_sha256, levels[level - 1], level)

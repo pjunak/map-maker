@@ -121,15 +121,16 @@ POND_LAKE_ARIDITY = 0.65  # ponds hold standing water above this P/PET
 LAKE_SHORE_M = 2.0  # lake pixels lie at most this far above the lake level
 # Pixel slopes at ~0.5 km are ~4x those of the same terrain on ~7 km world pixels.
 REGION_SLOPE_SCALE = 3.5
-# Finer levels resolve steeper slopes: over shared Aethelara ground the median
-# slope grew 1.9x from region to province and 2.1x from province to local (mean
-# 2.2x and 2.7x), but only 1.1x when a window of the same level had pixels half
-# as wide. Colour thresholds were set on level-1 windows, so colour and hillshade
-# see every window's slopes scaled to that 5 km mesh, as spacing^0.5. The same
-# ground then keeps its rock, vegetation and shading at every level, and finer
-# levels add forms.
+# Finer levels resolve steeper slopes. Colour thresholds were set on level-1
+# windows, so colour and hillshade see every window's slopes scaled to that 5 km
+# mesh by ``slope_factor``, and the same ground keeps its rock, vegetation and
+# shading at every level. On Copernicus ranges, slopes at pixels a third of each
+# level's spacing steepen as (spacing + REGION_HILLSLOPE_M)^-0.5: x1.7-2.4 from a
+# 5 km to a 1 km mesh, but x1.2-1.9 from 1 km to 200 m, since hillslopes are planar
+# below a few hundred metres (ADR-0122).
 REGION_SLOPE_SPACING_M = 5000.0
 REGION_SLOPE_EXPONENT = 0.5
+REGION_HILLSLOPE_M = 300.0
 # Every level resolves what the level-1 mesh resolves, so in the hillshade the
 # slope of relief smoothed over a Gaussian of half its spacing counts in full at
 # every level; only finer relief steepens with finer meshes and is scaled
@@ -140,17 +141,21 @@ REGION_SLOPE_RESOLVED_M = 2500.0
 # display relief within 3 km, the height colours see over 15 km (``window_position``).
 REGION_POSITION_SCALES = ((3e3, 0.5, 80.0), (15e3, 0.5, 300.0))
 REGION_DETAIL_SEED = 17
-REGION_DETAIL_WAVELENGTH_M = 30e3  # at level 1 (5 km mesh); scales with spacing
-REGION_DETAIL_SPACING_M = 5000.0
-# Display detail stands in for relief a level's mesh cannot resolve, which
-# steepens with finer meshes as resolved relief does: its height shrinks as
-# spacing^(1 - REGION_SLOPE_EXPONENT), so after the slope factor every level
-# shows the same texture (ADR-0117). Shrinking as spacing^1.2, its slopes eased
-# with each finer level and were scaled down again: local maps looked smooth.
-REGION_DETAIL_EXPONENT = 1.0 - REGION_SLOPE_EXPONENT
+# Display detail stands in for Earth's relief about each level's mesh spacing s:
+# on Copernicus ranges its rms about the Gaussian mean over half a spacing is
+# s * REGION_RELIEF_RMS * (1 - exp(-t / REGION_RELIEF_SLOPE)), t the resolved
+# slope, at every spacing from 200 m to 5 km (``earth_relief``). Detail adds what a
+# window's relief lacks of it, about its own spacing and every coarser level's,
+# so a finer map keeps the relief its region draws (ADR-0122). Its height had
+# followed tile height and shrunk as spacing^0.5: region maps drew two thirds of Earth's
+# relief about their mesh and local maps twice it.
+REGION_RELIEF_RMS = 0.115
+REGION_RELIEF_SLOPE = 0.22
+REGION_DETAIL_WAVELENGTH = 2.0  # mesh spacings
+REGION_DETAIL_OCTAVES = 3
+REGION_COARSE_OCTAVES = 2  # of a coarser level's band; the next band draws the rest
+REGION_DETAIL_GAIN = 0.95  # per-octave gain far above REGION_HILLSLOPE_M
 DETAIL_MEAN_SAMPLES = 20_000
-REGION_DETAIL_FLOOR_M = 70.0
-REGION_DETAIL_SHARE = 0.6  # detail amplitude per metre of tile height
 REGION_CARVE_ERODIBILITY = 0.4  # K * dt for valley carving (m^0)
 REGION_CARVE_STEPS = 4
 # Display valleys stand in for drainage a level's mesh cannot resolve, so their
@@ -162,6 +167,9 @@ REGION_CARVE_STEPS = 4
 # than at a third, and its province at two thirds 2.2 brighter.
 REGION_VALLEY_CELLS = 3.0  # valley cells per mesh spacing
 REGION_VALLEY_WIDTH = 1.3  # Gaussian width of a valley, in valley cells
+# Valleys carry most of Earth's relief below a mesh: they cut at most this many
+# times the rms detail their band adds, so ground that lacks none gains none.
+REGION_VALLEY_DEPTH = 20.0
 
 
 class TileStore:
@@ -241,6 +249,9 @@ class RegionWindow:
     cover: WonderCover | None = None  # lava, ash and glow of the wonders
     ice_surface_m: F64 | None = None  # ice-sheet surface (ADR-0093); NaN off the ice
     ice_balance_m: F64 | None = None  # its surface mass balance (m of ice a year)
+    # The level spacings whose relief display detail adds, coarsest first, ending
+    # with ``detail_spacing_m`` (only that spacing if empty).
+    detail_bands_m: tuple[float, ...] = ()
 
     @property
     def pixel_m(self) -> float:
@@ -266,6 +277,7 @@ def compose_window(
     *,
     relief: ReliefWarp,
     spacing_m: float = 5000.0,
+    bands_m: tuple[float, ...] = (),
     pad: float = ROUTE_PAD,
     planet: RegionalParent | None = None,
 ) -> RegionWindow:
@@ -278,7 +290,8 @@ def compose_window(
     ``pad`` times the radius, which keeps that start outside the visible map.
     The tiles' blend is sampled where ``relief`` moves each point
     (``ReliefWarp.for_window``). ``planet`` (``parent`` if None, as at level 1)
-    holds the ground around the window (``window_surroundings``).
+    holds the ground around the window (``window_surroundings``). ``bands_m`` are
+    the level spacings display detail draws (``display_rough``).
     """
     radius_m = radius_km * 1e3
     planet_m = parent.mesh.radius_m
@@ -328,7 +341,8 @@ def compose_window(
     valleys = np.zeros((pixels, pixels))
     if land.any():
         rough = display_rough(
-            elevation, land, points, pixel_m, spacing_m, parent.settings.seed, planet_m
+            elevation, land, points, pixel_m, spacing_m, parent.settings.seed, planet_m,
+            bands_m,
         ).rough
         cells = valley_cells(
             hydrology.cells, centre, radius_m, valley_cell_m(spacing_m),
@@ -372,6 +386,7 @@ def compose_window(
         cover,
         ice_surface,
         ice_balance,
+        bands_m,
     )
 
 
@@ -1128,18 +1143,64 @@ def regional_climate(
 
 
 @cache
-def _detail_means(seed: int, frequency: float) -> tuple[float, float]:
-    """Mean display detail over the whole sphere, without and with ridging."""
+def detail_moments(
+    seed: int, frequency: float, gain: float, octaves: int
+) -> tuple[float, float, float, float]:
+    """Mean and spread of display detail noise over the whole sphere, plain and ridged."""
     points = fibonacci_nodes(DETAIL_MEAN_SAMPLES, seed=0, jitter=0.0)
-    plain = eroded_fbm(points, np.zeros(len(points)), seed, 5, frequency, 0.5, 0.1)
-    ridged = eroded_fbm(points, np.ones(len(points)), seed, 5, frequency, 0.5, 0.1)
-    return float(plain.mean()), float(ridged.mean())
+    plain = eroded_fbm(points, np.zeros(len(points)), seed, octaves, frequency, gain, 0.1)
+    ridged = eroded_fbm(points, np.ones(len(points)), seed, octaves, frequency, gain, 0.1)
+    return float(plain.mean()), float(plain.std()), float(ridged.mean()), float(ridged.std())
 
 
-def detail_offset(seed: int, frequency: float, ridged: F64) -> F64:
-    """The world-wide mean of display detail, so it is zero-mean everywhere."""
-    plain, full = _detail_means(seed, frequency)
-    return plain + (full - plain) * ridged
+def earth_relief(resolved: F64) -> F64:
+    """Earth's relief about a mesh spacing, in rms per spacing, at a resolved slope."""
+    return REGION_RELIEF_RMS * (1.0 - np.exp(-resolved / REGION_RELIEF_SLOPE))
+
+
+def detail_gain(band_m: float) -> float:
+    """Per-octave gain of a band's detail: finer than hillslopes, relief is smooth."""
+    return REGION_DETAIL_GAIN * band_m / (band_m + REGION_HILLSLOPE_M)
+
+
+def band_detail(
+    points: F64, ridged: F64, seed: int, planet_m: float, band_m: float, octaves: int
+) -> F64:
+    """World-anchored detail of one band (``ridged``'s shape), of unit rms in full.
+
+    Its wavelength is REGION_DETAIL_WAVELENGTH spacings of the band. With fewer
+    than REGION_DETAIL_OCTAVES ``octaves`` it is exactly the full detail's largest
+    octaves, so a finer map draws the coarse relief its region draws.
+    """
+    frequency = planet_m / (REGION_DETAIL_WAVELENGTH * band_m)
+    gain = detail_gain(band_m)
+    band_seed = seed + REGION_DETAIL_SEED + round(band_m)
+    noise = eroded_fbm(points, ridged.ravel(), band_seed, octaves, frequency, gain, 0.1)
+    _, spread, _, ridged_spread = detail_moments(
+        band_seed, frequency, gain, REGION_DETAIL_OCTAVES
+    )
+    mean, _, ridged_mean, _ = detail_moments(band_seed, frequency, gain, octaves)
+    share = sum(gain**k for k in range(octaves)) / sum(
+        gain**k for k in range(REGION_DETAIL_OCTAVES)
+    )
+    r = ridged.ravel()
+    centred = noise - (mean + (ridged_mean - mean) * r)
+    return (share * centred / (spread + (ridged_spread - spread) * r)).reshape(ridged.shape)
+
+
+def relief_deficit(ground: F64, pixel_m: float, band_m: float) -> F64:
+    """The rms height Earth has about a band's spacing that ``ground`` lacks there.
+
+    ``ground`` is split into its Gaussian mean over half the spacing and the rest;
+    the mean's slope is the resolved slope, and the rest's rms over a spacing the
+    relief the ground already has (``earth_relief``).
+    """
+    sigma = band_m / 2 / pixel_m
+    mean = _wide_blur(ground, sigma)
+    north, east = (np.asarray(g, dtype=np.float64) for g in np.gradient(mean, pixel_m))
+    resolved = _wide_blur(np.hypot(north, east), sigma)
+    own = np.sqrt(np.maximum(_wide_blur((ground - mean) ** 2, 2 * sigma), 0.0)) / band_m
+    return band_m * np.sqrt(np.maximum(earth_relief(resolved) ** 2 - own**2, 0.0))
 
 
 @dataclass(frozen=True)
@@ -1147,51 +1208,46 @@ class DisplayRough:
     """A window's relief roughened below its mesh, before valleys are carved into it."""
 
     rough: F64  # beyond the window's disc, held at the nearest height inside it
-    amplitude: F64  # the detail's height, which caps valley incision
+    amplitude: F64  # how deep display valleys may cut
     tile_slope: F64  # slope of the relief without detail, smoothed over a few pixels
 
 
 def display_rough(
     elevation_m: F64, land: B, points: F64, pixel_m: float, spacing_m: float, seed: int,
-    planet_m: float,
+    planet_m: float, bands_m: tuple[float, ...] = (),
 ) -> DisplayRough:
-    """Window relief (NaN beyond its disc) plus ridged sub-tile detail, for display only.
+    """Window relief (NaN beyond its disc) plus ridged detail below the mesh, for display.
 
-    The 5 km tile mesh cannot resolve hillslopes, so mountains would shade as
-    smooth domes. Ridged, slope-damped noise scaled with height adds roughness.
+    Detail stands in for Earth's relief about the level's mesh spacing and about
+    every coarser level's (``bands_m``, the level spacings from the coarsest down to
+    ``spacing_m``): each band adds what the window's relief lacks of Earth's
+    (``relief_deficit``). A coarser level's band keeps only its largest octaves, the
+    next band draws the rest. Detail is anchored to the world (planet seed, world
+    positions, a zero over the sphere), so overlapping windows draw the same hills
+    and a finer map the relief its coarser maps draw.
     """
     z = np.nan_to_num(elevation_m, nan=-200.0)
     base = np.where(land, z, 0.0)
     inside = np.isfinite(elevation_m)
     tile_slope = gaussian_filter(np.hypot(*np.gradient(np.where(inside, z, 0.0), pixel_m)), 3.0)
-    # Flat plains and plateau tops stay smooth; slopes get ridges and gullies.
-    # Ridged noise creases into sharp lines, so it too needs relief, not height.
+    # Ridged noise creases into sharp lines on high, steep ground.
     ruggedness = 0.15 + 0.85 * np.clip((tile_slope - 0.002) / 0.018, 0, 1)
-    ridged = (np.clip((base - 300) / 1500, 0, 1) * ruggedness).ravel()
-    # Detail stands in for the relief the level's mesh cannot resolve: its
-    # wavelength follows the mesh spacing and its height shrinks with it. It is
-    # anchored to the world (planet seed, world positions, a fixed zero), so
-    # overlapping windows draw the same hills.
-    level = spacing_m / REGION_DETAIL_SPACING_M
-    wavelength = REGION_DETAIL_WAVELENGTH_M * level
-    noise_seed = seed + REGION_DETAIL_SEED
-    detail = eroded_fbm(points, ridged, noise_seed, 5, planet_m / wavelength, 0.5, 0.1).reshape(
-        z.shape
-    )
-    detail -= detail_offset(noise_seed, planet_m / wavelength, ridged).reshape(z.shape)
-    amplitude = (
-        (REGION_DETAIL_FLOOR_M + REGION_DETAIL_SHARE * base)
-        * ruggedness
-        * level**REGION_DETAIL_EXPONENT
-    )
-    rough = np.where(land, z + amplitude * detail, z)
+    ridged = np.clip((base - 300) / 1500, 0, 1) * ruggedness
     # Outside the window circle, hold each pixel at the nearest inside height so
     # the rim is not a base level that every border valley would cut down to.
     nearest = cast(
         NDArray[np.intp],
         distance_transform_edt(~inside, return_distances=False, return_indices=True),
     )
-    return DisplayRough(rough[nearest[0], nearest[1]], amplitude, tile_slope)
+    ground = base[nearest[0], nearest[1]]
+    detail = np.zeros_like(z)
+    own = np.zeros_like(z)
+    for band_m in bands_m or (spacing_m,):
+        octaves = REGION_DETAIL_OCTAVES if band_m <= spacing_m else REGION_COARSE_OCTAVES
+        own = relief_deficit(ground, pixel_m, band_m)
+        detail += own * band_detail(points, ridged, seed, planet_m, band_m, octaves)
+    rough = np.where(land, z + detail, z)
+    return DisplayRough(rough[nearest[0], nearest[1]], REGION_VALLEY_DEPTH * own, tile_slope)
 
 
 def valley_cell_m(spacing_m: float) -> float:
@@ -1269,8 +1325,9 @@ def display_relief(window: RegionWindow) -> F64:
     """Elevation plus sub-tile ridges and valleys for shading only (never exported).
 
     The roughened relief (``display_rough``) is cut by the valleys the window
-    carved on its routing cells (``display_valleys``), at most as deep as the
-    local detail amplitude, so the tile relief keeps its shape.
+    carved on its routing cells (``display_valleys``), at most REGION_VALLEY_DEPTH
+    times the detail its own level's band adds, so relief the tiles already carry
+    gains no valleys.
     """
     z = np.nan_to_num(window.elevation_m, nan=-200.0)
     land = window.land
@@ -1278,7 +1335,7 @@ def display_relief(window: RegionWindow) -> F64:
         return z
     found = display_rough(
         window.elevation_m, land, window.points, window.pixel_m, window.detail_spacing_m,
-        window.seed, window.planet_m,
+        window.seed, window.planet_m, window.detail_bands_m,
     )
     rough, tile_slope = found.rough, found.tile_slope
     # Flats and plateaus stay smooth at this scale, so incision follows the tile
@@ -1539,7 +1596,9 @@ def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> Pixe
 
 def slope_factor(spacing_m: float) -> float:
     """Slopes of a level with mesh ``spacing_m`` times this are as level 1 would make them."""
-    return (spacing_m / REGION_SLOPE_SPACING_M) ** REGION_SLOPE_EXPONENT
+    return (
+        (spacing_m + REGION_HILLSLOPE_M) / (REGION_SLOPE_SPACING_M + REGION_HILLSLOPE_M)
+    ) ** REGION_SLOPE_EXPONENT
 
 
 def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
