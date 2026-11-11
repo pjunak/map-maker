@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**314 Markdown files + 1 legal notice = 315 documentation files.**
+**315 Markdown files + 1 legal notice = 316 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 132 |
-| Dated research reports | 133 |
+| Dated research reports | 134 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **315** |
+| **Total** | **316** |
 
 ## Project entry and guidance (4)
 
@@ -237,12 +237,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0131-meanders-as-sinuous-as-earths.md](adr/0131-meanders-as-sinuous-as-earths.md) | Regional bends swing 0.85-2.0 radians times a reach factor of 0.7-1.05, at most 1.95, so drawn meandering rivers run 1.5 times their valley as Earth's do (`planet-blended-tiles-v31`). |
 | [docs/adr/0132-display-detail-grows-with-erosion-rate.md](adr/0132-display-detail-grows-with-erosion-rate.md) | Display detail adds Earth's relief about each band at the ground's erosion rate (the parent's uplift): more on fast ground, most about coarse bands; below a 1 km mesh slopes are taken to steepen less on fast ground. |
 
-## Dated research reports (133)
+## Dated research reports (134)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-11-region-relief-about-its-mesh.md](research/2026-11-11-region-relief-about-its-mesh.md) | Why region maps of fast ranges carry less relief about their 5 km mesh than their provinces (noise registers half; region valleys have no coarser band to cut), noise and valley candidates, and region and province drawn alike beside Earth. |
 | [docs/research/2026-11-11-relief-by-erosion-rate.md](research/2026-11-11-relief-by-erosion-rate.md) | Relief about 200 m, 1 km and 5 km meshes and slope growth in 2,215 basins dated by cosmogenic 10Be (OCTOPUS, Copernicus DEM), a law by erosion rate and spacing, and its display detail on Aethelara. |
 | [docs/research/2026-11-11-meander-sinuosity.md](research/2026-11-11-meander-sinuosity.md) | Channel and bend sinuosity of eight of Earth's meandering reaches (ESA WorldCover) against drawn meanders, the swings tried and Aethelara's rivers before and after. |
 | [docs/research/2026-11-11-runoff-weighted-inherited-drainage.md](research/2026-11-11-runoff-weighted-inherited-drainage.md) | Aethelara's runoff-weighted against unweighted river drainage, and regional maps' relief and rivers before and after weighting inherited drainage at every level. |

@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Region relief about its mesh — 2026-11-11](2026-11-11-region-relief-about-its-mesh.md)
+  finds why region maps of fast ranges carry less relief about their mesh than
+  their provinces, tries noise and valley candidates and draws Earth alike: no
+  change adopted.
 - [Relief about a mesh by erosion rate — 2026-11-11](2026-11-11-relief-by-erosion-rate.md)
   measures relief about regional meshes and slope growth in 2,215 basins dated by
   cosmogenic ¹⁰Be and lets display detail grow with the ground's erosion rate

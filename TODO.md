@@ -40,10 +40,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** region maps of fast ranges reach Earth's relief about their
-    mesh. Their display relief about the 5 km mesh is 0.62 of what Earth's
-    fast-eroding basins carry, though detail adds the whole deficit
-    ([erosion rate](docs/research/2026-11-11-relief-by-erosion-rate.md#what-remains)).
+  - [ ] **Defect:** a faint rectangular pattern on local maps. In the app, a local
+    map of the steepest range on a 200,000-node planet shows axis-aligned blocks
+    of slightly different tone, before ADR-0132 too
+    ([erosion rate](docs/research/2026-11-11-relief-by-erosion-rate.md#aethelara)).
+  - [ ] **Research:** Earth's slopes at every regional level, with colour
+    thresholds set on Earth drawn alike instead of by eye; region and province
+    maps carry three quarters of Earth's colour slopes
+    ([region relief](docs/research/2026-11-11-region-relief-about-its-mesh.md#what-remains)).
   - [ ] **Decision:** draw rivers by the runoff they gather? Maps pick rivers by
     drainage area, so dry basins show as many rivers as wet ones, only narrower;
     Earth's drainage density rises with runoff

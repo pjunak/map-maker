@@ -271,10 +271,17 @@ Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11
      relief (Annapurna 30.0°), and local maps of fast ranges draw 1.2–1.25 times
      Earth's relief at their rate instead of 1.3–1.4 (ADR-0132,
      [report](../research/2026-11-11-relief-by-erosion-rate.md)).
-   - **Next:** region maps of fast ranges reach Earth's relief about their mesh.
-     Their display relief about the 5 km mesh is 0.62 of what Earth's
-     fast-eroding basins carry, though detail adds the whole deficit
-     ([erosion rate](../research/2026-11-11-relief-by-erosion-rate.md#what-remains)).
+   - Region maps of fast ranges carry 0.5–0.6 of Earth's relief about their
+     5 km mesh: a band's noise puts about half its rms there, and only province
+     and local valleys, cutting into coarser bands' relief, make up the rest.
+     Raising regions alone darkened them against their provinces by up to 8.6
+     luminance levels; drawn alike beside Earth, region and province maps both
+     carry three quarters of its colour slopes, so nothing was changed
+     ([report](../research/2026-11-11-region-relief-about-its-mesh.md)).
+   - **Next:** the faint rectangular pattern on local maps. In the app, a local
+     map of the steepest range on a 200,000-node planet shows axis-aligned blocks
+     of slightly different tone, before ADR-0132 too
+     ([erosion rate](../research/2026-11-11-relief-by-erosion-rate.md#aethelara)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
