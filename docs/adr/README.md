@@ -162,3 +162,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0131: Meanders as sinuous as Earth's](0131-meanders-as-sinuous-as-earths.md)
 - [ADR-0132: Display detail grows with erosion rate](0132-display-detail-grows-with-erosion-rate.md)
 - [ADR-0133: Rock follows slope above the treeline](0133-rock-follows-slope-above-the-treeline.md)
+- [ADR-0134: Maps draw rivers by the water they gather](0134-maps-draw-rivers-by-the-water-they-gather.md)

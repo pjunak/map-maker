@@ -513,7 +513,7 @@ def land_colour(
     """
     shape = slope.shape
     zeros = np.zeros(len(points))
-    temperature, warm = climate.temperature_c, climate.warm_season_c
+    temperature = climate.temperature_c
     cover = vegetation(
         points, radius_m, climate, slope, position, wet, fine_wavelength_m, slope_scale
     )
@@ -558,20 +558,7 @@ def land_colour(
         colour = _mix(colour, BASALT_SOIL, basalt * (0.45 - 0.3 * forest))
     hills = _smooth(slope, 0.015 * slope_scale, 0.09 * slope_scale)
     colour = _mix(colour, BARE_DRYLAND, (1 - veg) * hills * 0.6)
-    # Perennial snow and glaciers need snowfall as well as cold: the summer
-    # temperature at the equilibrium line rises with precipitation (Ohmura et al.
-    # 1992), so wet coastal ranges carry ice low and dry plateaus stay bare. The
-    # snowline also wanders with local climate, lies lower on shaded slopes and
-    # in hollows, and steep faces shed snow.
-    wander = eroded_fbm(points, zeros, 47, 4, radius_m / 40e3, 0.55, 0.0).reshape(shape)
-    shade = np.clip(1 - light, -0.5, 0.8)
-    hollow = 0.0 if position is None else -0.8 * position
-    cold = equilibrium_line_c(climate.precipitation_mm) - warm + 1.4 * wander + 2.5 * shade + hollow
-    # Steep faces and wind-scoured crests show rock between snowfields.
-    exposed = 0.0 if position is None else 0.5 * _smooth(position, 0.3, 0.8)
-    shed = np.clip(0.85 * _smooth(slope, 0.3, 0.7) + exposed, 0.0, 0.9)
-    snow = _smooth(cold, -0.8, 1.0) * (1 - shed)
-    colour = _mix(colour, SNOW, snow)
+    colour = _mix(colour, SNOW, perennial_snow(points, radius_m, climate, slope, light, position))
     sheet = np.zeros(shape) if ice is None else ice.cover
     if ice is not None:
         # Firn above an ice sheet's equilibrium line, bare bluish ice below it.
@@ -595,6 +582,37 @@ def land_colour(
         shaded = _mix(shaded, LAVA_GLOW, overlay.glow)
         shaded = _mix(shaded, LAKE, overlay.pond)
     return shaded
+
+
+def perennial_snow(
+    points: F64,
+    radius_m: float,
+    climate: PixelClimate,
+    slope: F64,
+    light: F64,
+    position: F64 | None = None,
+) -> F64:
+    """0..1 cover of perennial snow and glaciers (ice sheets are drawn apart).
+
+    They need snowfall as well as cold: the summer temperature at the
+    equilibrium line rises with precipitation (Ohmura et al. 1992), so wet
+    coastal ranges carry ice low and dry plateaus stay bare. The snowline also
+    wanders with local climate, lies lower on shaded slopes and in hollows, and
+    steep faces and wind-scoured crests shed snow and show rock between
+    snowfields.
+    """
+    shape = slope.shape
+    zeros = np.zeros(len(points))
+    wander = eroded_fbm(points, zeros, 47, 4, radius_m / 40e3, 0.55, 0.0).reshape(shape)
+    shade = np.clip(1 - light, -0.5, 0.8)
+    hollow = 0.0 if position is None else -0.8 * position
+    cold = (
+        equilibrium_line_c(climate.precipitation_mm) - climate.warm_season_c
+        + 1.4 * wander + 2.5 * shade + hollow
+    )
+    exposed = 0.0 if position is None else 0.5 * _smooth(position, 0.3, 0.8)
+    shed = np.clip(0.85 * _smooth(slope, 0.3, 0.7) + exposed, 0.0, 0.9)
+    return _smooth(cold, -0.8, 1.0) * (1 - shed)
 
 
 def erg_cover(

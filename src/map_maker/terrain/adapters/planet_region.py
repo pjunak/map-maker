@@ -48,6 +48,7 @@ from map_maker.terrain.adapters.planet_natural import (
     land_colour,
     paint_falls,
     parchment_inputs,
+    perennial_snow,
     ramp,
     river_lines,
     sea_depth_colour,
@@ -903,10 +904,10 @@ def window_flow(
     a rim cell drains along the relief: water leaves only where a valley
     reaches the rim, and a river entering on the rim flows in. Ground at the
     sea floor or at zero beyond the rim drained every rim cell straight out,
-    inherited rivers included. Where a river of ``river_km2`` or more flows in,
-    no water leaves (``entry_walls``), nor where its water would leave across
-    the rim nearer to where rivers enter than to where they leave
-    (``sealed_entries``).
+    inherited rivers included. Where a river the map draws flows in, one that
+    gathers as much water as ``river_km2`` of land at the mean runoff, no water
+    leaves (``entry_walls``), nor where its water would leave across the rim
+    nearer to where rivers enter than to where they leave (``sealed_entries``).
     """
     planet_m = parent.mesh.radius_m
     ground = np.where(inside, np.nan_to_num(elevation, nan=0.0), -np.inf)
@@ -920,10 +921,10 @@ def window_flow(
     if len(area):
         spread_m = max(parent.mesh.spacing_m, 2 * cells.cell_m)
         entry_xyz = inverse_aeqd(entries[:, 0], entries[:, 1], *centre, planet_m)
-        exits, out_area, _ = river_crossings(parent, centre, reach_m, outward=True)
+        exits, _, out_runoff_area = river_crossings(parent, centre, reach_m, outward=True)
         exit_xyz = inverse_aeqd(exits[:, 0], exits[:, 1], *centre, planet_m)
-        big = area >= river_km2 * 1e6
-        leave = out_area >= river_km2 * 1e6
+        big = runoff_area >= river_km2 * 1e6
+        leave = out_runoff_area >= river_km2 * 1e6
         walls = entry_walls(cells, entry_xyz[big], exit_xyz[leave], inside, spread_m)
         z = np.where(walls, float(ground.max()) + ENTRY_WALL_M, z)
         dry = WindowFlow.route(cells, z, outlet, np.zeros(cells.size))
@@ -1253,18 +1254,22 @@ def river_network(
 ) -> RiverNetwork:
     """The rivers of ``flow`` drawn as lines; rivers end in ``water``.
 
-    ``xy_px`` places each cell in the drawing, whose pixels are ``pixel_m``
-    across. ``marks`` (0..1 per cell) fix their bends to the place
+    A river is drawn where it gathers as much water as ``river_km2`` of land at
+    the mean runoff, as the planet's maps choose theirs: dry basins draw few,
+    wet ones many. ``xy_px`` places each cell in the drawing, whose pixels are
+    ``pixel_m`` across. ``marks`` (0..1 per cell) fix their bends to the place
     (``meander``); without them bends follow the cells' indices.
     """
-    z, receiver, area = flow.z, flow.receiver, flow.area_m2
+    z, receiver = flow.z, flow.receiver
+    # Runoff-weighted drainage: drainage area times runoff over the land's mean.
+    gathered = flow.runoff_area_m2()
     stop = flow.outlet | water
-    major = ~stop & (receiver >= 0) & (area >= river_km2 * 1e6)
+    major = ~stop & (receiver >= 0) & (gathered >= river_km2 * 1e6)
     # Hydraulic geometry: channel width ~4.8 sqrt(Q) m (Leopold and Maddock
     # 1953), meander wavelength ~11 widths; rivers meander on gentle ground. A
-    # river's discharge is the runoff its basin gathers; which rivers are drawn
-    # and how they join depends on their drainage area alone.
-    discharge = flow.runoff_area_m2() * MEAN_RUNOFF_M_YR / 3.156e7
+    # river's discharge is the runoff its basin gathers, and the river carrying
+    # more of it continues at a confluence.
+    discharge = gathered * MEAN_RUNOFF_M_YR / 3.156e7
     wavelength = 11 * CHANNEL_WIDTH_PER_ROOT_Q * np.sqrt(discharge) / pixel_m
     xyz = flow.cells.xyz
     target = np.maximum(receiver, 0)
@@ -1273,7 +1278,7 @@ def river_network(
     run = 2 * flow.cells.planet_m * np.arcsin(np.minimum(chord / 2, 1.0))
     gentle = 1 - np.clip((drop / np.maximum(run, 1.0) - 0.0005) / 0.0025, 0, 1)
     lines, links = river_lines(
-        xy_px[:, 0], xy_px[:, 1], receiver, area, major, stop,
+        xy_px[:, 0], xy_px[:, 1], receiver, gathered, major, stop,
         meander_px=np.where(gentle > 0.3, wavelength * gentle, 0.0), meander_scale_px=wavelength,
         marks=marks, links=flow.links, rank=flow.cells.rank,
     )
@@ -1863,12 +1868,17 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     height = display_height(window, z)
     land = window.land
     climate = window.climate
+    rivers = window.rivers
     if atlas and climate is not None:
         shown = display_climate(window, climate, z)
         wet = 0.6 * gaussian_filter(window.rivers, 2.0)
+        position = window_position(window, z)
+        # Streams run beneath perennial snow and glaciers, as beneath ice sheets.
+        rivers = rivers * (1 - perennial_snow(
+            window.points, window.planet_m, shown, slope, light, position
+        ))
         land_rgb = land_colour(
-            window.points, window.planet_m, shown, slope, light, wet,
-            window_position(window, z),
+            window.points, window.planet_m, shown, slope, light, wet, position,
             REGION_MOSAIC_WAVELENGTH_M,
             window.volcanic,
             REGION_SLOPE_SCALE,
@@ -1894,9 +1904,9 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
         rgb = _paint_soft(rgb, window.lakes & ~pan, LAKE)
         rgb = _paint_soft(rgb, pan, SALT_FLAT)
     rgb = _paint_soft(rgb, window.playa, SALT_FLAT)
-    alpha = (0.9 * window.rivers)[..., None]
+    alpha = (0.9 * rivers)[..., None]
     rgb = rgb * (1 - alpha) + np.asarray(RIVER, dtype=np.float64) * alpha
-    rgb = paint_falls(rgb, window.rivers * land, slope, REGION_FALLS_SLOPE)
+    rgb = paint_falls(rgb, rivers * land, slope, REGION_FALLS_SLOPE)
     rgb[~np.isfinite(window.elevation_m)] = (36, 54, 82)
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 

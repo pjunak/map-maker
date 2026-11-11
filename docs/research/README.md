@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Rivers by the runoff they gather — 2026-11-11](2026-11-11-rivers-by-runoff.md)
+  measures Earth's rivers by area and by discharge across climates (HydroRIVERS)
+  and draws Aethelara's by the water they gather, a tenth as large per level
+  (ADR-0134).
 - [Earth's slopes and rock at every regional level — 2026-11-11](2026-11-11-earth-slopes-and-rock-at-every-level.md)
   draws seven of Earth's ranges alike at the app's pixel sizes: Aethelara's slopes
   and light match theirs, and rock follows slope above the treeline (ADR-0133).

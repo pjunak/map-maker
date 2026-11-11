@@ -136,7 +136,11 @@ continue through every level. Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
 river widens as you zoom in. A river's discharge is the runoff its basin gathers,
 so rivers from wet basins are drawn wider than rivers of the same area in dry ones
-([ADR-0130](adr/0130-weight-inherited-drainage-by-runoff.md)). Rivers narrower than a pixel keep a thin line that
+([ADR-0130](adr/0130-weight-inherited-drainage-by-runoff.md)). A map draws the rivers
+that gather as much water as 2,000 km² of land at the mean runoff on a region, 200 km²
+on a province and 20 km² on a local map, so dry ground shows few rivers, wet ground
+many, and finer maps smaller streams; the atlas hides streams under perennial snow
+and glaciers ([ADR-0134](adr/0134-maps-draw-rivers-by-the-water-they-gather.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
 on average and varying in length as Earth's do, running about 1.5 times the

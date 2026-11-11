@@ -8,6 +8,8 @@
   rivers (decision catalog D28); replaces the unweighted level-parent drainage
   windows took under [ADR-0128](0128-meanders-that-agree-between-overlapping-windows.md).
 - Evidence: [runoff-weighted inherited drainage](../research/2026-11-11-runoff-weighted-inherited-drainage.md).
+- Refined by [ADR-0134](0134-maps-draw-rivers-by-the-water-they-gather.md): maps also
+  choose which rivers to draw by that weighted drainage, a tenth as large per level.
 
 ## Context
 

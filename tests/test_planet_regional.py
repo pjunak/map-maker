@@ -838,13 +838,19 @@ def test_windows_draw_rivers_with_the_runoff_their_basins_gather() -> None:
     expected = 3.0 * 4e10 + 0.2 * (flow.area_m2[mouth] - 4e10)
     assert flow.runoff_area_m2()[mouth] == pytest.approx(expected, rel=1e-9)
     assert discharge[mouth] == pytest.approx(expected * MEAN_RUNOFF_M_YR / 3.156e7, rel=1e-9)
-    # Which rivers are drawn still depends on drainage area alone.
-    lines = river_network(flow, np.zeros(n * n, dtype=bool), 1_000.0, xy, pixel_m).lines
-    plain = river_network(
-        WindowFlow.route(cells, z.ravel(), outlet.ravel(), inflow.ravel()),
-        np.zeros(n * n, dtype=bool), 1_000.0, xy, pixel_m,
-    ).lines
-    assert [line.chain.tolist() for line in lines] == [line.chain.tolist() for line in plain]
+    # Rivers are drawn by the water they gather: each row's own channel drains up
+    # to 10 km², over the 5 km² threshold by area but a fifth of it by runoff, so
+    # the dry window draws only the river from the wet basin.
+    def drawn(flow: WindowFlow) -> list[list[int]]:
+        lines = river_network(flow, np.zeros(n * n, dtype=bool), 5.0, xy, pixel_m).lines
+        return [line.chain.tolist() for line in lines]
+
+    dry = drawn(flow)
+    by_area = drawn(WindowFlow.route(cells, z.ravel(), outlet.ravel(), inflow.ravel()))
+    wet = drawn(network(3.0, 3.0)[0])
+    assert len(dry) == 1 and mouth in dry[0]
+    assert len(by_area) > 10
+    assert sum(map(len, wet)) > sum(map(len, by_area))
 
 
 def test_wide_regional_rivers_draw_one_channel_as_wide_as_itself() -> None:

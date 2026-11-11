@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**323 Markdown files + 1 legal notice = 324 documentation files.**
+**325 Markdown files + 1 legal notice = 326 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 133 |
-| Dated research reports | 141 |
+| Architecture decision records | 134 |
+| Dated research reports | 142 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **324** |
+| **Total** | **326** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (133)
+## Architecture decision records (134)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -237,13 +237,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0131-meanders-as-sinuous-as-earths.md](adr/0131-meanders-as-sinuous-as-earths.md) | Regional bends swing 0.85-2.0 radians times a reach factor of 0.7-1.05, at most 1.95, so drawn meandering rivers run 1.5 times their valley as Earth's do (`planet-blended-tiles-v31`). |
 | [docs/adr/0132-display-detail-grows-with-erosion-rate.md](adr/0132-display-detail-grows-with-erosion-rate.md) | Display detail adds Earth's relief about each band at the ground's erosion rate (the parent's uplift): more on fast ground, most about coarse bands; below a 1 km mesh slopes are taken to steepen less on fast ground. |
 | [docs/adr/0133-rock-follows-slope-above-the-treeline.md](adr/0133-rock-follows-slope-above-the-treeline.md) | Above the treeline the atlas shows rock from gentle slopes on, as Earth's wet alpine ground does; below it only the steepest ground is bare, and height alone no longer draws rock. |
+| [docs/adr/0134-maps-draw-rivers-by-the-water-they-gather.md](adr/0134-maps-draw-rivers-by-the-water-they-gather.md) | Regional maps draw rivers by the water they gather, as the planet's maps do: 2,000, 200 and 20 km² of land at the mean runoff on regions, provinces and local maps; the atlas hides streams under perennial snow. |
 
-## Dated research reports (141)
+## Dated research reports (142)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-11-rivers-by-runoff.md](research/2026-11-11-rivers-by-runoff.md) | Earth's rivers chosen by drainage area against by discharge across climates (HydroRIVERS), Aethelara's rivers by both rules at eight sites and three levels, per-level thresholds, overlap agreement and nesting (ADR-0134). |
 | [docs/research/2026-11-11-earth-slopes-and-rock-at-every-level.md](research/2026-11-11-earth-slopes-and-rock-at-every-level.md) | Seven of Earth's ranges drawn alike at the app's region, province and local pixel sizes (Copernicus DEM, ESA WorldCover, CHELSA warm season): slopes and light against Aethelara's, bare ground by drawn slope in forest belts and on alpine ground, and rock above the treeline (ADR-0133). |
 | [docs/research/2026-11-11-lattice-blocks-in-display-detail.md](research/2026-11-11-lattice-blocks-in-display-detail.md) | Why local maps showed faint square blocks along north-south and east-west lines (display detail's value noise on one lattice), the noise candidates measured and the rotated gradient noise adopted, with its effect on regional relief and tone. |
 | [docs/research/2026-11-11-region-relief-about-its-mesh.md](research/2026-11-11-region-relief-about-its-mesh.md) | Why region maps of fast ranges carry less relief about their 5 km mesh than their provinces (noise registers half; region valleys have no coarser band to cut), noise and valley candidates, and region and province drawn alike beside Earth. |

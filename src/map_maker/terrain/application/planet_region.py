@@ -39,7 +39,11 @@ from map_maker.terrain.pipeline.planet_tiles import (
 )
 
 DEFAULT_REGION_PIXELS = 1024
-DEFAULT_REGION_RIVER_KM2 = 2_000.0
+# Rivers a level draws: those gathering as much water as this area of land at the
+# mean runoff. Each finer level draws rivers a tenth as large, so river length per
+# area about triples per level, as on Earth (HydroRIVERS) between those sizes, and its
+# rivers keep about the ink per pixel of the level above.
+LEVEL_RIVER_KM2 = (2_000.0, 200.0, 20.0)
 MIN_REGION_RADIUS_KM = 2.0
 
 
@@ -267,7 +271,7 @@ def region_window(
     level: int = 1,
     levels: tuple[RegionalSettings, ...] | None = None,
     pixels: int = DEFAULT_REGION_PIXELS,
-    river_km2: float = DEFAULT_REGION_RIVER_KM2,
+    river_km2: float | None = None,
     workers: int | None = None,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
@@ -276,7 +280,8 @@ def region_window(
 
     ``tiles_parent`` is the planet without wonders that tiles are enriched from,
     cached under ``tiles_sha256`` (ADR-0097); both default to ``parent``, for a
-    planet without wonders.
+    planet without wonders. ``river_km2`` defaults to the level's
+    (``LEVEL_RIVER_KM2``).
     """
     tiles_parent = tiles_parent or parent
     tiles_sha256 = tiles_sha256 or parent_sha256
@@ -284,6 +289,8 @@ def region_window(
     if type(level) is not int or not 1 <= level <= len(levels):
         raise ValueError(f"Detail level must be from 1 to {len(levels)}.")
     limit = REGION_LEVEL_MAX_RADIUS_KM[min(level, len(REGION_LEVEL_MAX_RADIUS_KM)) - 1]
+    if river_km2 is None:
+        river_km2 = LEVEL_RIVER_KM2[min(level, len(LEVEL_RIVER_KM2)) - 1]
     if not MIN_REGION_RADIUS_KM <= radius_km <= limit:
         raise ValueError(
             f"Level {level} windows need a radius from {MIN_REGION_RADIUS_KM:g} to {limit:,.0f} km."
@@ -349,7 +356,7 @@ def build_region(
     level: int = 1,
     cache: Path | None = None,
     pixels: int = DEFAULT_REGION_PIXELS,
-    river_km2: float = DEFAULT_REGION_RIVER_KM2,
+    river_km2: float | None = None,
     workers: int | None = None,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,

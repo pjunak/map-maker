@@ -298,9 +298,17 @@ Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the r
      treeline rock now shows from gentle slopes on, below it the steep-slope curve
      stays, and height draws none (ADR-0133,
      [report](../research/2026-11-11-earth-slopes-and-rock-at-every-level.md)).
-   - **Next:** the owner's decision whether maps draw rivers by the runoff they
-     gather
-     ([runoff report](../research/2026-11-11-runoff-weighted-inherited-drainage.md#what-remains)).
+   - Maps draw rivers by the water they gather, as the planet's maps do: those
+     gathering as much as 2,000 km² of land at the mean runoff on regions, 200 km² on
+     provinces and 20 km² on local maps. On Earth (HydroRIVERS) rivers chosen by
+     area are as dense in every climate and three quarters dry in deserts; chosen by
+     discharge they grow denser with runoff, and Aethelara's now follow. Finer maps
+     draw streams at about a region's ink per pixel, overlapping maps agree better
+     and levels nest more closely; streams are hidden under perennial snow (ADR-0134,
+     [report](../research/2026-11-11-rivers-by-runoff.md)).
+   - **Next:** display valleys carved by the runoff their basins gather, and dry
+     ground's channels drawn as intermittent streams
+     ([rivers by runoff](../research/2026-11-11-rivers-by-runoff.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
