@@ -45,7 +45,9 @@ Nothing here is adopted. The recommendations are for the owner to accept or chan
   the kingdom of every place; borders, empires, relations and lawless land
   are drawn from it.
 - **Not solved:** towns that fall do not come back (3 % within a century;
-  Europe 34 %), and no town booms.
+  Europe 34 %), and no town booms. Both are taken up in
+  [towns that recover](2026-11-11-towns-that-recover.md), which finds the 34 % to be mostly
+  Europe's general growth.
 
 ## Method
 
@@ -332,7 +334,9 @@ Recommendations, for the owner to accept or change:
   the end against 32 %. Three causes: people regrow slowly near capacity,
   a town only follows its market, and a lost court or rank is lost for good.
   Real towns refilled from the countryside about a century before the
-  countryside itself recovered.
+  countryside itself recovered. Read again in
+  [towns that recover](2026-11-11-towns-that-recover.md): against the growth of the time only
+  8 % of Europe's fallen towns regained their place within a century.
 - **No town booms.** The highest tenth grows 1.3 times a century against 2.0.
 - **Chaos is short or sticky.** One century under the first rule; a growing
   stock of lawless land under the second.

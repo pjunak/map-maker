@@ -22,6 +22,7 @@ so trade, capitals and fortresses answer to borders. Strongholds are
 [placed for defence](../research/2026-11-11-sites-for-defence.md), on the ways an enemy would take.
 A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
 People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
+Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
 
 ## Milestones
 
@@ -327,7 +328,13 @@ People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under whic
    century, and towns feel a sack, a lost or won court and lawless land, so
    that a tenth lose a third in a century as Europe's did; kingdoms still
    repeat under a change of settings and towns do not; towns that fall do not
-   come back; every result was drawn as its own layer. Next: the
+   come back; every result was drawn as its own layer. Towns that recover
+   ([report](../research/2026-11-11-towns-that-recover.md)): measured against the growth of
+   the time Europe's fallen towns seldom regained their place either; people
+   regrow fast to their old numbers, each town has a partly lasting fortune
+   drawn from its place and century, and deserted sites are resettled first,
+   so town changes spread and recover as Europe's did and repeat under a
+   change of settings; former capitals still keep too little. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.
