@@ -5,6 +5,8 @@
 - Extends decision 2 of [ADR-0107](0107-regional-temperatures-follow-height-above-the-planet.md)
   (colour lapse-corrects display relief about its own mean) from temperature to
   every height a regional map is coloured or contoured by.
+- Refined by [ADR-0133](0133-rock-follows-slope-above-the-treeline.md): the atlas
+  draws no rock by height; cold high ground carries it through the treeline.
 
 ## Context
 

@@ -161,3 +161,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0130: Weight inherited drainage by runoff at every level](0130-weight-inherited-drainage-by-runoff.md)
 - [ADR-0131: Meanders as sinuous as Earth's](0131-meanders-as-sinuous-as-earths.md)
 - [ADR-0132: Display detail grows with erosion rate](0132-display-detail-grows-with-erosion-rate.md)
+- [ADR-0133: Rock follows slope above the treeline](0133-rock-follows-slope-above-the-treeline.md)

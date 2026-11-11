@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Earth's slopes and rock at every regional level — 2026-11-11](2026-11-11-earth-slopes-and-rock-at-every-level.md)
+  draws seven of Earth's ranges alike at the app's pixel sizes: Aethelara's slopes
+  and light match theirs, and rock follows slope above the treeline (ADR-0133).
 - [Lattice blocks in display detail — 2026-11-11](2026-11-11-lattice-blocks-in-display-detail.md)
   traces faint square blocks on local maps to display detail's value noise on one
   lattice and replaces it with gradient noise, each octave on its own turned

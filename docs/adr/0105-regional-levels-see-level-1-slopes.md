@@ -14,6 +14,8 @@
   beyond it moves them.
 - Slope factor amended by [ADR-0122](0122-display-detail-adds-earths-relief-below-each-mesh.md):
   `((spacing + 300 m) / 5.3 km)^0.5`, as Earth's slopes steepen between levels.
+- Rock thresholds refined by [ADR-0133](0133-rock-follows-slope-above-the-treeline.md):
+  above the treeline rock shows from gentle slopes on, and height alone draws none.
 
 ## Context
 

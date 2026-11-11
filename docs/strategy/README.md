@@ -187,10 +187,12 @@ Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that
      its spacing read up to 2.2 luminance levels brighter (ADR-0121).
    - Province maps are as gentle as region maps against Earth. Province tiles stand
      where the Annapurna stands averaged to their 1 km mesh. Drawn through the app's
-     own shading beside Earth's ranges, region and province maps shade alike and have
-     about three quarters of Earth's colour slopes, an offset the colour thresholds
-     absorb. Local maps of threshold ranges had 1.6 times Earth's, 1.2–1.3 times
-     since ADR-0122 ([report](../research/2026-11-09-province-slopes-against-earth.md)).
+     own shading beside Earth's ranges at the app's pixel sizes, the steepest range
+     has 0.88–0.92 of fast ranges' colour slopes on regions, 0.80–0.93 on provinces
+     and 0.93–1.14 on local maps; at an eighth of the spacing, where Earth steepens
+     and the maps barely do, regions and provinces had three quarters
+     ([report](../research/2026-11-09-province-slopes-against-earth.md),
+     [Earth's slopes and rock](../research/2026-11-11-earth-slopes-and-rock-at-every-level.md)).
    - Fast-eroding ranges have more relief about a mesh: the Annapurna and Taiwan
      1.11–1.14 times Earth's five-range law, the Zagros, Apennines and Nevada
      0.79–0.83 ([report](../research/2026-11-09-province-slopes-against-earth.md#what-remains)).
@@ -277,8 +279,8 @@ Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that
      5 km mesh: a band's noise puts about half its rms there, and only province
      and local valleys, cutting into coarser bands' relief, make up the rest.
      Raising regions alone darkened them against their provinces by up to 8.6
-     luminance levels; drawn alike beside Earth, region and province maps both
-     carry three quarters of its colour slopes, so nothing was changed
+     luminance levels; drawn alike beside Earth, region and province maps carry
+     alike shares of its colour slopes, so nothing was changed
      ([report](../research/2026-11-11-region-relief-about-its-mesh.md)).
    - Display detail is gradient noise, each octave on its own turned lattice. As
      value noise on one lattice it drew square blocks and straight creases, which
@@ -287,9 +289,16 @@ Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that
      equator. Detail draws 0.8 of each band's deficit, so as much of it lies about
      the mesh as before; region maps keep their relief and provinces and local
      maps gain 2-11 % ([report](../research/2026-11-11-lattice-blocks-in-display-detail.md)).
-   - **Next:** Earth's slopes at every regional level, with colour thresholds set
-     on Earth drawn alike instead of by eye
-     ([region relief](../research/2026-11-11-region-relief-about-its-mesh.md#what-remains)).
+   - Rock follows slope above the treeline. On seven of Earth's ranges drawn alike,
+     ESA WorldCover shows forest belts 1-13 % bare at any drawn slope and wet alpine
+     ground a fifth bare at colour slope 0.1 and three quarters from 0.35; the atlas
+     drew rock by slope alone from 0.28, and by height from 3,000 m. Above the
+     treeline rock now shows from gentle slopes on, below it the steep-slope curve
+     stays, and height draws none (ADR-0133,
+     [report](../research/2026-11-11-earth-slopes-and-rock-at-every-level.md)).
+   - **Next:** the owner's decision whether maps draw rivers by the runoff they
+     gather
+     ([runoff report](../research/2026-11-11-runoff-weighted-inherited-drainage.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

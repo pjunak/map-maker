@@ -40,10 +40,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** Earth's slopes at every regional level, with colour
-    thresholds set on Earth drawn alike instead of by eye; region and province
-    maps carry three quarters of Earth's colour slopes
-    ([region relief](docs/research/2026-11-11-region-relief-about-its-mesh.md#what-remains)).
   - [ ] **Decision:** draw rivers by the runoff they gather? Maps pick rivers by
     drainage area, so dry basins show as many rivers as wet ones, only narrower;
     Earth's drainage density rises with runoff
@@ -52,9 +48,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
     inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131),
-    display detail by erosion rate (ADR-0132) and display detail without lattice
+    display detail by erosion rate (ADR-0132), display detail without lattice
     blocks ([report](docs/research/2026-11-11-lattice-blocks-in-display-detail.md))
-    are done.
+    and Earth's slopes and rock at every level (ADR-0133) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

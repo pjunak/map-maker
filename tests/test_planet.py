@@ -1259,11 +1259,37 @@ def test_wonder_overlays_paint_lava_black_and_vents_glowing() -> None:
         np.array([[0.0, 1.0, 0.0]]), np.zeros(shape), np.array([[0.0, 0.0, 1.0]]),
         np.zeros(shape), np.zeros(shape),
     )
-    rgb = land_colour(points, RADIUS, climate, fill(200.0), fill(0.0), fill(1.0),
-                      overlay=overlay)[0]
+    rgb = land_colour(points, RADIUS, climate, fill(0.0), fill(1.0), overlay=overlay)[0]
     plain, lava, vent = rgb
     assert lava.sum() < 0.5 * plain.sum()  # fresh lava is black
     assert vent[0] > 200 and vent[0] > 2 * vent[2]  # the vent glows orange
+
+
+def test_rock_shows_on_gentle_slopes_above_the_treeline_but_not_under_forest() -> None:
+    """On Earth's alpine ground drawn alike, slopes of 0.25 are mostly bare rock and
+    scree; forest belts at that slope are under a tenth bare.
+    """
+    from map_maker.terrain.adapters.planet_natural import ROCK, PixelClimate, land_colour
+
+    shape = (1, 2)
+    points = np.tile([1.0, 0.0, 0.0], (2, 1))
+
+    def fill(value: float) -> np.ndarray:
+        return np.full(shape, value)
+
+    slopes = np.array([[0.0, 0.25]])  # flat and gentle, on regional pixels
+    alpine = PixelClimate(fill(-4.0), fill(4.0), fill(600.0), fill(350.0), None)
+    forest = PixelClimate(fill(14.0), fill(22.0), fill(1500.0), fill(800.0), None)
+    rock = np.asarray(ROCK, dtype=np.float64)
+
+    def towards_rock(climate: PixelClimate) -> float:
+        """How much nearer the gentle slope's colour is to rock than flat ground's."""
+        rgb = land_colour(points, RADIUS, climate, slopes, fill(1.0), slope_scale=3.5)[0]
+        flat, gentle = np.linalg.norm(rgb - rock, axis=1)
+        return float(flat - gentle)
+
+    assert towards_rock(alpine) > 15.0
+    assert abs(towards_rock(forest)) < 1.0
 
 
 def test_an_oasis_greens_the_desert_around_a_spring_pond() -> None:

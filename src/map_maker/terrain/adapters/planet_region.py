@@ -1867,7 +1867,7 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
         shown = display_climate(window, climate, z)
         wet = 0.6 * gaussian_filter(window.rivers, 2.0)
         land_rgb = land_colour(
-            window.points, window.planet_m, shown, height, slope, light, wet,
+            window.points, window.planet_m, shown, slope, light, wet,
             window_position(window, z),
             REGION_MOSAIC_WAVELENGTH_M,
             window.volcanic,

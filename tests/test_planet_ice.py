@@ -158,9 +158,7 @@ def test_ice_sheets_show_firn_above_their_equilibrium_line_and_bare_ice_below() 
     # Tundra summers: bare ground is brown, not snow.
     climate = PixelClimate(fill(-12.0), fill(6.0), fill(300.0), fill(300.0), None)
     ice = IcePixels(np.array([[0.0, 1.0, 1.0]]), np.array([[0.0, 0.3, -1.0]]))
-    rgb = land_colour(
-        points, RADIUS, climate, fill(300.0), fill(0.0), fill(1.0), ice=ice
-    )[0]
+    rgb = land_colour(points, RADIUS, climate, fill(0.0), fill(1.0), ice=ice)[0]
     tundra, firn, bare = rgb
     assert firn.min() > 230 and tundra.mean() < firn.mean() - 40
     # Bare glacier ice is bluish grey, darker than firn.

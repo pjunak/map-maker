@@ -491,7 +491,6 @@ def land_colour(
     points: F64,
     radius_m: float,
     climate: PixelClimate,
-    z: F64,
     slope: F64,
     light: F64,
     wet: F64 | None = None,
@@ -512,7 +511,7 @@ def land_colour(
     ``slope_scale`` raises the slope thresholds for bare rock: slopes measured on
     fine pixels are steeper than the same terrain averaged over coarse ones.
     """
-    shape = z.shape
+    shape = slope.shape
     zeros = np.zeros(len(points))
     temperature, warm = climate.temperature_c, climate.warm_season_c
     cover = vegetation(
@@ -541,9 +540,15 @@ def land_colour(
     # Treeline near the 10 C warmest-month isotherm (Koppen ET).
     colour = _mix(colour, TUNDRA, 1 - _smooth(summer, 7.5, 10.5))
     colour = _mix(colour, WETLAND, 0.7 * cover.wetland)
+    # Below the treeline vegetation holds soil on all but the steepest ground; above
+    # it, rock and scree show from gentle slopes on. On Earth's ranges drawn alike
+    # (ESA WorldCover on Copernicus DEM), forest belts are 1-13 % bare at any drawn
+    # slope, while the wet alpine ground of the Alps and the Southern Alps is about a
+    # fifth bare at slope 0.1 and three quarters from 0.35 (with slope_scale 3.5).
+    alpine = 1 - _smooth(summer, 7.5, 10.5)
     steep = _smooth(slope, 0.08 * slope_scale, 0.3 * slope_scale)
-    rocky = np.clip(steep * 0.75 + _smooth(z, 3000, 4500) * 0.25, 0, 0.8)
-    colour = _mix(colour, ROCK, rocky)
+    scree = _smooth(slope, 0.0, 0.1 * slope_scale)
+    colour = _mix(colour, ROCK, 0.75 * (steep + alpine * (scree - steep)))
     if volcanic is not None:
         # Young lava and ash are dark; vegetation soon covers them in wet climates.
         colour = _mix(colour, VOLCANIC_ROCK, volcanic * (0.45 - 0.35 * forest))
@@ -668,7 +673,6 @@ def natural_colour(
         raster.queries,
         mesh.radius_m,
         pixel,
-        fields.elevation_m,
         fields.slope,
         fields.light,
         0.6 * rivers,
