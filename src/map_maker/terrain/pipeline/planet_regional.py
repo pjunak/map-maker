@@ -59,6 +59,8 @@ from map_maker.terrain.pipeline.planet_ice import (
     sample_ice,
 )
 from map_maker.terrain.pipeline.planet_kernels import (
+    accumulate,
+    downstream_order,
     downstream_sum,
     limit_slopes,
     priority_breach,
@@ -183,27 +185,44 @@ class RegionalParent:
     plain_m: F64 | None = None  # planet surface without young landforms, on the planet mesh
     # Every level cuts its channels along the planet's river links, at points of
     # its own relief carried into the planet's by ``planet_points``. A level
-    # parent keeps the planet's links (receivers, -1 off land, and drainage areas
-    # on the planet mesh); all three are None for the planet itself.
+    # parent keeps the planet's links (receivers, -1 off land, and runoff-weighted
+    # drainage on the planet mesh); all three are None for the planet itself.
     river_receiver: I64 | None = None
     river_area_m2: F64 | None = None
     planet_points: Callable[[F64], F64] | None = None
     # Lakes of 0.1-1 km² per km² below the planet mesh, on the planet mesh
     # (``planet_small_lakes``); every level samples it in place.
     small_lake_density: F64 | None = None
-    # Drainage area counting each node's own area once, where ``area_m2`` is not
-    # that (``drainage_area_m2``).
-    drainage_m2: F64 | None = None
+    # ``area_m2`` counts each node's own area once. This weights it by the
+    # runoff where it fell (``runoff_area_m2``); None: worked out when needed.
+    runoff_m2: F64 | None = None
 
-    def drainage_area_m2(self) -> F64:
-        """Drainage area with every node's own area counted once, not weighted by runoff.
+    def runoff_area_m2(self) -> F64:
+        """Drainage area weighted by the runoff where it fell (``runoff_weight``).
 
-        The planet's ``area_m2`` is that. A level parent's ``area_m2`` weights its
-        own nodes by runoff, as tiles erode, but takes the planet's rivers in
-        unweighted, so its sum changed with where the patch's rim cut them;
-        windows, which count their own cells once, take this instead.
+        Tiles erode by drainage that weights their own nodes by runoff, so the
+        rivers they inherit come in weighted alike; windows draw rivers as wide
+        as this discharge. The planet's is accumulated along its receivers from
+        what each node adds to ``area_m2`` times its weight; unweighted without
+        a climate.
         """
-        return self.area_m2 if self.drainage_m2 is None else self.drainage_m2
+        if self.runoff_m2 is not None:
+            return self.runoff_m2
+        return self._accumulated_runoff_m2
+
+    @cached_property
+    def _accumulated_runoff_m2(self) -> F64:
+        if self.runoff_weight is None:
+            return self.area_m2
+        land = self.land
+        receiver = np.where(land, self.receiver, -1)
+        drains = np.flatnonzero(land & (receiver >= 0))
+        drains = drains[land[receiver[drains]]]
+        own = self.area_m2.copy()
+        np.subtract.at(own, receiver[drains], self.area_m2[drains])
+        water = ~land
+        source = np.where(water, 0.0, own * self.runoff_weight)
+        return accumulate(downstream_order(receiver, water), receiver, water, source)
 
     def on_planet(self, xyz: F64) -> F64:
         """Where unit vectors ``xyz`` of this parent's relief lie in the planet's relief.
@@ -386,10 +405,10 @@ class RegionalParent:
         return np.maximum(smooth_sampler(self.planet_mesh, self.on_planet(xyz))(self.plain_m), 0.0)
 
     def river_links(self) -> tuple[SphereMesh, I64, F64, F64]:
-        """The planet's mesh, river receivers (-1 off land), drainage areas and plain."""
+        """The planet's mesh, river receivers (-1 off land), runoff-weighted drainage and plain."""
         if self.river_receiver is None or self.river_area_m2 is None:
             return (
-                self.mesh, np.where(self.land, self.receiver, -1), self.area_m2,
+                self.mesh, np.where(self.land, self.receiver, -1), self.runoff_area_m2(),
                 self.surface_m - self.young_m(),
             )
         assert self.planet_mesh is not None and self.plain_m is not None
@@ -465,11 +484,15 @@ def on_parent(
 
 
 def parent_inflows(
-    parent: RegionalParent, region: Region, points: Callable[[F64], F64] | None = None
+    parent: RegionalParent,
+    region: Region,
+    points: Callable[[F64], F64] | None = None,
+    area_m2: F64 | None = None,
 ) -> F64:
     """Parent rivers crossing into the region become drainage-area sources.
 
-    ``points`` is as in ``on_parent``.
+    Each brings ``area_m2`` (per parent node; the parent's runoff-weighted
+    drainage when None). ``points`` is as in ``on_parent``.
     """
     pm = parent.mesh
     at, centre = on_parent(region, points, pm.radius_m)
@@ -483,7 +506,8 @@ def parent_inflows(
     candidates = np.flatnonzero(~region.boundary)
     tree = KDTree(at[candidates])
     target = candidates[np.asarray(tree.query(pm.xyz[parent.receiver[sources]])[1])]
-    np.add.at(inflow, target, parent.area_m2[sources])
+    area = parent.runoff_area_m2() if area_m2 is None else area_m2
+    np.add.at(inflow, target, area[sources])
     return inflow
 
 
@@ -632,7 +656,7 @@ def entry_walls(
     distance = pm.radius_m * np.arccos(np.clip(pm.xyz @ centre, -1, 1))
     step_m = float(pm.length_m.max())
     rivers = np.flatnonzero(
-        parent.land & (parent.receiver >= 0) & (parent.area_m2 >= process_area_m2)
+        parent.land & (parent.receiver >= 0) & (parent.runoff_area_m2() >= process_area_m2)
         & (distance < region.radius_m + step_m)
     )
     inside = distance <= region.radius_m
@@ -872,9 +896,9 @@ def enrich(
         None if parent.runoff_weight is None
         else np.maximum(smoothly(parent.runoff_weight), MIN_RUNOFF_WEIGHT)
     )
-    # Parent rivers bring the parent's ``area_m2`` as it is. The planet's counts
-    # each node's own area once, unweighted, while the region weights its own
-    # nodes by runoff, so inherited and local drainage are not weighted alike.
+    # Parent drainage is weighted by the runoff upstream, where it fell, as the
+    # region weights its own nodes; the region's runoff where a river enters
+    # does not change it.
     inflow = parent_inflows(parent, region)
     settings = parent.settings
     initial = np.maximum(drained, 1.0) + 5 * rough * cell_marks(region.cell, seed)

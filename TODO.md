@@ -44,16 +44,16 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
     or relief at coarser scales explains it; rates for more ranges are needed
     ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
-  - [ ] Weight inherited drainage by runoff at every level: tiles and level
-    parents weight their own nodes by runoff but take the planet's rivers in
-    unweighted, so tiles erode wet and dry basins' rivers unlike their own
-    streams, and windows draw rivers that do not carry their basins' runoff
-    ([meanders](docs/research/2026-11-10-meanders-that-agree-between-overlapping-windows.md#what-remains)).
+  - [ ] **Decision:** draw rivers by the runoff they gather? Maps pick rivers by
+    drainage area, so dry basins show as many rivers as wet ones, only narrower;
+    Earth's drainage density rises with runoff
+    ([runoff report](docs/research/2026-11-11-runoff-weighted-inherited-drainage.md#what-remains)).
   - [ ] Meanders as sinuous as Earth's: eight of Earth's meandering reaches run
     1.3-2.7 times their valley, drawn ones 1.3.
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
-    meanders that agree between overlapping windows (ADR-0128) and inherited
-    rivers kept from leaving beside their entry (ADR-0129) are drawn.
+    meanders that agree between overlapping windows (ADR-0128), inherited
+    rivers kept from leaving beside their entry (ADR-0129) and runoff-weighted
+    inherited drainage (ADR-0130) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

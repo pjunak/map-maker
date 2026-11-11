@@ -134,7 +134,9 @@ of the steepest mountains are about as steep as the Himalaya
 from beyond its edge brings the drainage of the level above, so big rivers
 continue through every level. Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
-river widens as you zoom in. Rivers narrower than a pixel keep a thin line that
+river widens as you zoom in. A river's discharge is the runoff its basin gathers,
+so rivers from wet basins are drawn wider than rivers of the same area in dry ones
+([ADR-0130](adr/0130-weight-inherited-drainage-by-runoff.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
 on average and varying in length as Earth's do, and leave oxbow lakes on their

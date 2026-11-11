@@ -70,10 +70,12 @@ from map_maker.terrain.pipeline.planet_coast import (
 )
 from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, graph_flow
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
+from map_maker.terrain.pipeline.planet_kernels import accumulate, downstream_order
 from map_maker.terrain.pipeline.planet_mesh import fibonacci_nodes, mesh_from_triangles
 from map_maker.terrain.pipeline.planet_patch import forward_aeqd, inverse_aeqd
 from map_maker.terrain.pipeline.planet_regional import (
     LAKE_CORE_COVER,
+    MIN_RUNOFF_WEIGHT,
     RegionalParent,
     RegionalResult,
 )
@@ -103,7 +105,9 @@ REGION_VERSION = 1
 # 1's exaggeration; in effect provinces get 1.3 and local windows 0.58.
 REGION_EXAGGERATION = 2.9
 REGION_MOSAIC_WAVELENGTH_M = 8e3
-MEAN_RUNOFF_M_YR = 0.3  # runoff assumed without a climate: discharge per m^2 of drainage area
+# Mean runoff (m/yr) that runoff weights scale (Aethelara's land mean is 0.28): a
+# river's discharge is its runoff-weighted drainage times this.
+MEAN_RUNOFF_M_YR = 0.3
 CHANNEL_WIDTH_PER_ROOT_Q = 4.8  # bankfull width (m) per sqrt(discharge in m^3/s)
 RIVER_DISPLAY_Q_M3_S = 10_000.0  # discharge drawn at full display width
 DUNE_SPACING_M = 2500.0
@@ -798,6 +802,14 @@ def playa_floor(cells: GridCells, ponds: B, depth: F64) -> F64:
 
 
 @dataclass(frozen=True)
+class WindowRunoff:
+    """Runoff of a window's cells relative to the planet's mean, and its inflows' share."""
+
+    weight: F64  # per cell: runoff over the planet's land mean
+    inflow_m2: F64  # runoff-weighted drainage entering at each cell from beyond the reach
+
+
+@dataclass(frozen=True)
 class WindowFlow:
     """Drainage routed on a window's cells."""
 
@@ -809,6 +821,7 @@ class WindowFlow:
     filled: F64  # relief with closed depressions filled to their spill level
     links: tuple[tuple[int, int], ...]  # splitting rivers: (split cell, branch cell)
     inflow_m2: F64  # drainage area entering at each cell from beyond the reach
+    runoff: WindowRunoff | None = None  # how much each cell and inflow runs off
 
     @classmethod
     def route(
@@ -818,15 +831,24 @@ class WindowFlow:
         outlet: B,
         inflow_m2: F64,
         links: tuple[tuple[int, int], ...] = (),
+        runoff: WindowRunoff | None = None,
     ) -> WindowFlow:
         receiver, area, filled = graph_flow(
             cells.ptr, cells.nbr, cells.step_m, cells.rank, cells.area_m2, z, outlet, inflow_m2
         )
-        return cls(cells, z, outlet, receiver, area, filled, links, inflow_m2)
+        return cls(cells, z, outlet, receiver, area, filled, links, inflow_m2, runoff)
 
     def rerouted(self, z: F64, outlet: B) -> WindowFlow:
         """The same water routed over other relief and outlets."""
-        return WindowFlow.route(self.cells, z, outlet, self.inflow_m2, self.links)
+        return WindowFlow.route(self.cells, z, outlet, self.inflow_m2, self.links, self.runoff)
+
+    def runoff_area_m2(self) -> F64:
+        """Drainage area weighted by the runoff where it fell (``area_m2`` without a climate)."""
+        if self.runoff is None:
+            return self.area_m2
+        source = self.cells.area_m2 * self.runoff.weight + self.runoff.inflow_m2
+        order = downstream_order(self.receiver, self.outlet)
+        return accumulate(order, self.receiver, self.outlet, source)
 
 
 def window_flow(
@@ -858,12 +880,13 @@ def window_flow(
     z = np.where(inside, ground, np.where(np.isfinite(wall), wall, 0.0))
     outlet = ~inside | ~land
     inflow = np.zeros(cells.size)
-    entries, area = river_crossings(parent, centre, reach_m)
+    runoff_inflow = np.zeros(cells.size)
+    entries, area, runoff_area = river_crossings(parent, centre, reach_m)
     seal: tuple[NDArray[np.intp], F64, F64, float] | None = None
     if len(area):
         spread_m = max(parent.mesh.spacing_m, 2 * cells.cell_m)
         entry_xyz = inverse_aeqd(entries[:, 0], entries[:, 1], *centre, planet_m)
-        exits, out_area = river_crossings(parent, centre, reach_m, outward=True)
+        exits, out_area, _ = river_crossings(parent, centre, reach_m, outward=True)
         exit_xyz = inverse_aeqd(exits[:, 0], exits[:, 1], *centre, planet_m)
         big = area >= river_km2 * 1e6
         leave = out_area >= river_km2 * 1e6
@@ -875,18 +898,29 @@ def window_flow(
         )
         entered = target >= 0
         np.add.at(inflow, target[entered], area[entered])
+        np.add.at(runoff_inflow, target[entered], runoff_area[entered])
         seal = (target[entered & big], entry_xyz[big], exit_xyz[leave], spread_m)
     # A splitting river's branch starts with its share of the river's water.
     links: list[tuple[int, int]] = []
     forks = None if parent.wonders is None else parent.wonders.forks
     if forks is not None and len(forks):
         tree = KDTree(cells.xyz)
-        for a, b, carried in zip(forks.split_xyz, forks.branch_xyz, forks.area_m2, strict=True):
+        # A branch runs off as the river does at the parent node nearest its split.
+        split = np.atleast_1d(KDTree(parent.mesh.xyz).query(forks.split_xyz)[1])
+        wetness = parent.runoff_area_m2() / np.maximum(parent.area_m2, 1.0)
+        for a, b, carried, node in zip(
+            forks.split_xyz, forks.branch_xyz, forks.area_m2, split, strict=True
+        ):
             (gap_a, at_a), (gap_b, at_b) = tree.query(a), tree.query(b)
             if max(float(gap_a), float(gap_b)) * planet_m <= cells.cell_m:
                 inflow[int(at_b)] += carried
+                runoff_inflow[int(at_b)] += carried * float(wetness[int(node)])
                 links.append((int(at_a), int(at_b)))
-    flow = WindowFlow.route(cells, z, outlet, inflow, tuple(links))
+    runoff = None
+    if parent.runoff_weight is not None:
+        weight = np.maximum(parent.sample(cells.xyz, parent.runoff_weight), MIN_RUNOFF_WEIGHT)
+        runoff = WindowRunoff(weight, runoff_inflow)
+    flow = WindowFlow.route(cells, z, outlet, inflow, tuple(links), runoff)
     if seal is not None and len(seal[0]):
         sources, entering, leaving, spread_m = seal
         flow = sealed_entries(
@@ -937,14 +971,15 @@ def river_crossings(
     radius_m: float,
     *,
     outward: bool = False,
-) -> tuple[F64, F64]:
-    """Where parent rivers cross into a window's routing circle, and their area.
+) -> tuple[F64, F64, F64]:
+    """Where parent rivers cross into a window's routing circle, their area and runoff.
 
     Every parent river step that crosses into the circle of ``radius_m`` about
     ``centre`` gives its crossing (in metres in the centre's azimuthal
-    equidistant plane) and its upstream area, so each inherited river enters
-    once and nothing enters where rivers leave. With ``outward``, the steps
-    that cross out of the circle.
+    equidistant plane), its upstream area and that area weighted by its runoff
+    (``RegionalParent.runoff_area_m2``), so each inherited river enters once and
+    nothing enters where rivers leave. With ``outward``, the steps that cross
+    out of the circle.
     """
     mesh = parent.mesh
     planet_m = mesh.radius_m
@@ -969,9 +1004,8 @@ def river_crossings(
     t = (-b + sign * np.sqrt(np.maximum(root, 0.0))) / np.maximum(a, 1e-9)
     crosses = (root >= 0) & (t >= 0) & (t <= 1)
     crossing = start[crosses] + t[crosses, None] * step[crosses]
-    # Unweighted, as the window counts its own cells, so a river's area does
-    # not change with where the window cuts it.
-    return crossing, parent.drainage_area_m2()[nodes[crosses]]
+    upstream = nodes[crosses]
+    return crossing, parent.area_m2[upstream], parent.runoff_area_m2()[upstream]
 
 
 def entry_walls(
@@ -1193,8 +1227,10 @@ def river_network(
     stop = flow.outlet | water
     major = ~stop & (receiver >= 0) & (area >= river_km2 * 1e6)
     # Hydraulic geometry: channel width ~4.8 sqrt(Q) m (Leopold and Maddock
-    # 1953), meander wavelength ~11 widths; rivers meander on gentle ground.
-    discharge = area * MEAN_RUNOFF_M_YR / 3.156e7
+    # 1953), meander wavelength ~11 widths; rivers meander on gentle ground. A
+    # river's discharge is the runoff its basin gathers; which rivers are drawn
+    # and how they join depends on their drainage area alone.
+    discharge = flow.runoff_area_m2() * MEAN_RUNOFF_M_YR / 3.156e7
     wavelength = 11 * CHANNEL_WIDTH_PER_ROOT_Q * np.sqrt(discharge) / pixel_m
     xyz = flow.cells.xyz
     target = np.maximum(receiver, 0)

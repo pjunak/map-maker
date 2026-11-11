@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Runoff-weighted inherited drainage — 2026-11-11](2026-11-11-runoff-weighted-inherited-drainage.md)
+  compares Aethelara's runoff-weighted and unweighted river drainage and weights
+  inherited rivers by runoff at every regional level (ADR-0130).
 - [Inherited rivers that drained back out — 2026-11-11](2026-11-11-inherited-rivers-that-drained-back-out.md)
   finds why a local map lost a 28,000 km² river its neighbour drew and closes a
   window's rim where an inherited river would leave beside its entry (ADR-0129).

@@ -107,10 +107,10 @@ def level_parent(
     # them, which the warps have moved off their planet links.
     walls = entry_walls(planet, region, 24 * region.spacing_m**2, planet_points)
     outlet = ~land | (region.boundary & ~walls)
-    inflow = parent_inflows(planet, region, planet_points)
-    flow = route(mesh, relief_m, outlet, runoff, inflow)
-    # The planet's drainage area counts each node's own area once; so does
-    # this, for windows (``RegionalParent.drainage_area_m2``).
+    # The patch routes drainage weighted by runoff, its own nodes and the planet's
+    # rivers alike, and keeps the unweighted drainage beside it, as the planet.
+    flow = route(mesh, relief_m, outlet, runoff, parent_inflows(planet, region, planet_points))
+    inflow = parent_inflows(planet, region, planet_points, planet.area_m2)
     drainage = accumulate(
         flow.order, flow.receiver, outlet, np.where(outlet, 0.0, mesh.area_m2 + inflow)
     )
@@ -130,8 +130,8 @@ def level_parent(
         erodibility=erodibility,
         runoff_weight=runoff,
         receiver=flow.receiver,
-        area_m2=flow.area_m2,
-        drainage_m2=drainage,
+        area_m2=drainage,
+        runoff_m2=flow.area_m2,
         temperature_c=None if temperatures is None else temperatures[0],
         precipitation_mm=sample(planet.precipitation_mm),
         biome=None if planet.biome is None else planet.biome[nearest],
@@ -158,7 +158,7 @@ def level_parent(
         ice_margin=planet.ice_margin_m,
         plain_m=planet.surface_m - planet.young_m() if planet.plain_m is None else planet.plain_m,
         river_receiver=np.where(planet.land, planet.receiver, -1),
-        river_area_m2=planet.area_m2,
+        river_area_m2=planet.runoff_area_m2(),
         planet_points=planet_points,
         small_lake_density=planet.small_lake_density,
     )

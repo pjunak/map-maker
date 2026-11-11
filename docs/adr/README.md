@@ -158,3 +158,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0127: Oxbow lakes beside meandering rivers](0127-oxbow-lakes-beside-meandering-rivers.md)
 - [ADR-0128: Meanders that agree between overlapping windows](0128-meanders-that-agree-between-overlapping-windows.md)
 - [ADR-0129: Inherited rivers do not leave beside their entry](0129-inherited-rivers-do-not-leave-beside-their-entry.md)
+- [ADR-0130: Weight inherited drainage by runoff at every level](0130-weight-inherited-drainage-by-runoff.md)
