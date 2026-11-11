@@ -74,7 +74,8 @@ inputs and its own stage seed.
    Every kingdom has a ruling house that falls of itself and may move the
    court ([ruling houses](2026-11-11-ruling-houses.md)); an overlord keeps his clients
    while his house stands ([house falls](2026-11-11-house-falls.md)), and armies and
-   raiders plunder towns ([costly wars](2026-11-11-costly-wars.md)).
+   raiders plunder towns ([costly wars](2026-11-11-costly-wars.md)); a raid follows a way
+   and a stronghold may stop it ([raids and strongholds](2026-11-11-raids-and-strongholds.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

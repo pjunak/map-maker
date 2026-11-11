@@ -51,6 +51,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Raids and strongholds: a raid follows a way, and a stronghold may stop it — 2026-11-11](2026-11-11-raids-and-strongholds.md)
+  measures real plunder against roads and ground, gives a raid a route and
+  a prize, and measures what strongholds buy.
 - [Costly wars: armies that plunder the towns on their way — 2026-11-11](2026-11-11-costly-wars.md)
   measures where real plunder fell and what it cost a city, and fits armies
   that march after a conquest and rivals that raid.

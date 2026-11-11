@@ -154,6 +154,8 @@ Recommendations, for the owner to accept or change:
 - **A raid has no army.** Most plunder comes from raids, and a raid is a
   chance near a hostile border: no route is drawn and no stronghold stands in
   its way. A march plunders few towns: one or none in the events read.
+  ([Raids and strongholds](2026-11-11-raids-and-strongholds.md) gives the raid a route and puts
+  strongholds in its way.)
 - **"A town in the way" has no cause.** It should come from the ground:
   crossings, passes and the ways between rival seats, as in
   [sites for defence](2026-11-11-sites-for-defence.md).

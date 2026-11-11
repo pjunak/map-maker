@@ -27,6 +27,7 @@ A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals
 Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that falls of itself and may move the court.
 An overlord [keeps his clients while his house stands](../research/2026-11-11-house-falls.md).
 Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the rich ones and the same ones again.
+A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raids-and-strongholds.md).
 
 ## Milestones
 
@@ -410,7 +411,16 @@ Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the r
    plunder 1 to 2 % of towns; with raids between rival kingdoms, a defended
    capital, towns that stand in the way and a loss of trade that comes half at
    once and half later, two worlds give 5.1 and 5.7 %, 15 and 17 % plundered
-   again, and 0.75, 0.61, 0.55 and 0.79, 0.67, 0.58. Next: the
+   again, and 0.75, 0.61, 0.55 and 0.79, 0.67, 0.58. Raids and strongholds
+   ([report](../research/2026-11-11-raids-and-strongholds.md)): real plunder follows the roads mildly
+   (5.3 % on them against 3.4 % off, at equal size) and rugged ground did not
+   protect a city. A raid now goes by the cheapest way from the raider's capital
+   to its rival neighbour's; the first town of the neighbour on it is a
+   stronghold that holds one time in two and, if it falls, is plundered before
+   the raid takes one prize. That gives 3.9 and 3.8 % of towns plundered, the
+   same towns again in 11 % (others 4 %), and strongholds that turn back six
+   raids in ten and cut the plunder of towns of 5,000 and more by 28 %; plunder
+   repeats in 42 % of towns under a richer harvest against 71 %. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.
