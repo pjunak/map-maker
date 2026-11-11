@@ -24,6 +24,7 @@ A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom b
 People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
 Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
 A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves, and [stays while it lies in its kingdom](../research/2026-11-11-steadier-courts.md).
+Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that falls of itself and may move the court.
 
 ## Milestones
 
@@ -368,7 +369,15 @@ A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals
    last 145 years at the median and a successor keeps the capital in a third
    of cases; a capital that stays while it lies in its kingdom and a kingdom
    that sits in the old seat of its land bring that from 15 % to 22 %. Large
-   kingdoms last six centuries because no ruling house changes. Next: the
+   kingdoms last six centuries because no ruling house changes. Ruling houses
+   ([report](../research/2026-11-11-ruling-houses.md)): a real house lasts about 150 years
+   whatever the size of its state, and 45 % of real successions leave the realm
+   whole; counted by the sovereign over a place, the generated history had
+   Earth's break-ups and take-overs and lacked only that change. A ruling house
+   of 170 years at the median, whose successor may move the court, brings the
+   changes of sovereign from 0.32 to 0.62 a century (Earth 0.62) and the
+   capitals that lose their court from 7 % to 15 % a century (Earth 17 %).
+   The fall of a house does nothing yet but move the court. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

@@ -201,7 +201,9 @@ Recommendations, for the owner to accept or change:
 ## Problems found
 
 - **Large kingdoms never change hands from within.** They last six centuries
-  where real states last a century and a half. A change of house, which moved
+  where real states last a century and a half.
+  ([Ruling houses](2026-11-11-ruling-houses.md) adds the change of house, and finds that a
+  kingdom followed by its land should not be compared with a state at all.) A change of house, which moved
   the court in more than half of real successions, is the missing cause of
   court moves in large towns.
 - **Courts return too often**: 12 to 15 % of capitals were a capital more than
