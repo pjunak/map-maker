@@ -259,6 +259,9 @@ Recommendations, for the owner to accept or change:
 
 - **Too many towns end far below their best**: 35 % under half of it over
   1,100 years against 22 % in Europe. Most are towns raised by a court.
+  (Not so: with the court fitted to Earth in
+  [former capitals](2026-11-11-former-capitals.md) the share is unchanged; the cause is the
+  town's fortune.)
 - **A former capital keeps too little.** It loses 37 % in the century the
   court leaves and 35 % more in the next. The 860 standing at the end have
   800 people at the median against 62,000 for capitals. Real former capitals

@@ -68,7 +68,8 @@ inputs and its own stage seed.
    seeded schedule of troubles, kingdoms can fall into chaos and towns carry
    what happened to them ([troubles and falls](2026-11-11-troubles-and-falls.md)).
    Towns regrow, have a fortune of their own and resettle deserted sites
-   ([towns that recover](2026-11-11-towns-that-recover.md)).
+   ([towns that recover](2026-11-11-towns-that-recover.md)), and a capital keeps what real
+   capitals kept when the court leaves ([former capitals](2026-11-11-former-capitals.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

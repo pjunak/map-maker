@@ -23,6 +23,7 @@ so trade, capitals and fortresses answer to borders. Strongholds are
 A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
 People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
 Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
+A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves.
 
 ## Milestones
 
@@ -348,7 +349,12 @@ Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11
    regrow fast to their old numbers, each town has a partly lasting fortune
    drawn from its place and century, and deserted sites are resettled first,
    so town changes spread and recover as Europe's did and repeat under a
-   change of settings; former capitals still keep too little. Next: the
+   change of settings; former capitals still keep too little. Former capitals
+   ([report](../research/2026-11-11-former-capitals.md)): real capitals that lost their court
+   kept 78 %, 62 % and 53 % of their people over three centuries; a court half
+   the size that comes over three centuries and leaves over one and a half,
+   with a standing in trade that fades, gives 75 %, 61 % and 57 %; courts still
+   move too often because kingdoms are short-lived. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

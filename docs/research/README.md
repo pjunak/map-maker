@@ -40,6 +40,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Former capitals: what a town keeps when the court leaves — 2026-11-11](2026-11-11-former-capitals.md)
+  measures what real capitals kept after losing their court and fits the
+  size and pace of a generated court to it.
 - [Towns that recover: regrowth, fortune and resettled sites — 2026-11-11](2026-11-11-towns-that-recover.md)
   reads Europe's towns against the growth of their time, lets people regrow
   to their old numbers, gives every town a fortune and resettles deserted
