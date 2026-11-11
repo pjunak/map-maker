@@ -64,13 +64,18 @@ inputs and its own stage seed.
    Strongholds stand on the ways an enemy would take, and their sites are
    stored ([sites for defence](2026-11-11-sites-for-defence.md)). A chronicle of
    kingdoms and events is derived from the maps of every century
-   ([wars and unions](2026-11-11-wars-and-unions.md)). Marked as a hypothesis.
+   ([wars and unions](2026-11-11-wars-and-unions.md)). People are set back by a
+   seeded schedule of troubles, kingdoms can fall into chaos and towns carry
+   what happened to them ([troubles and falls](2026-11-11-troubles-and-falls.md)).
+   Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
 5. **Regional units**: villages (quadtree), road links, parcels, footprints,
    decided at their level and drawn at any finer one.
 6. **Overlays**: lines, points and labels above any theme; a political theme;
-   layer toggles.
+   layer toggles. Every result is its own layer; politics is stored as the
+   kingdom of every place and drawn as fill, borders, empires and relations
+   ([layers tested](2026-11-11-troubles-and-falls.md#6-layers)).
 
 ## The peoples document
 

@@ -21,6 +21,7 @@ Kingdoms and the relations between them are [placed before the towns](../researc
 so trade, capitals and fortresses answer to borders. Strongholds are
 [placed for defence](../research/2026-11-11-sites-for-defence.md), on the ways an enemy would take.
 A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
+People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
 
 ## Milestones
 
@@ -320,7 +321,13 @@ A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom b
    in which a tenth of kingdoms end per century and empires live 200 years, as
    on Earth, and 87 % of the ends happen again under a change of settings;
    memory for seats or overlords buys calm with stability, and rivalry names
-   an event without deciding it. Next: the
+   an event without deciding it. Troubles and falls ([report](../research/2026-11-11-troubles-and-falls.md)):
+   a seeded schedule of pestilences and lean spells sets people back, a
+   kingdom that ends while its land loses people leaves it to nobody for a
+   century, and towns feel a sack, a lost or won court and lawless land, so
+   that a tenth lose a third in a century as Europe's did; kingdoms still
+   repeat under a change of settings and towns do not; towns that fall do not
+   come back; every result was drawn as its own layer. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.
