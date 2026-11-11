@@ -25,6 +25,7 @@ People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under whic
 Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
 A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves, and [stays while it lies in its kingdom](../research/2026-11-11-steadier-courts.md).
 Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that falls of itself and may move the court.
+An overlord [keeps his clients while his house stands](../research/2026-11-11-house-falls.md).
 
 ## Milestones
 
@@ -386,7 +387,13 @@ Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that
    of 170 years at the median, whose successor may move the court, brings the
    changes of sovereign from 0.32 to 0.62 a century (Earth 0.62) and the
    capitals that lose their court from 7 % to 15 % a century (Earth 17 %).
-   The fall of a house does nothing yet but move the court. Next: the
+   House falls ([report](../research/2026-11-11-house-falls.md)): a real capital that kept
+   its court was plundered no more often than any other city, so the fall of a
+   house brings no sack; an overlord who keeps his clients while his own house
+   stands moves three in four break-ups of empires to the fall of the house
+   (60 % before) and keeps the fit to Earth, at the price of empires that
+   repeat in 85 % of people under a richer harvest against 89 %; a kingdom
+   made weak by the fall only comes under a neighbour for a century. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

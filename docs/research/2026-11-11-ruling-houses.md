@@ -200,6 +200,8 @@ Recommendations, for the owner to accept or change:
 - **The fall of a house does nothing but move the court.** There is no war of
   succession, no sack, and an empire does not lose its clients when its house
   falls: break-ups happen as often as on Earth, but not when a house falls.
+  ([House falls](2026-11-11-house-falls.md) ties the break-up of an empire to the fall of
+  its house, and finds that the fall brings no sack.)
 - **A realm that passes whole keeps its capital too often** (65 % against
   53 %), and one that shrinks or grows too seldom (11 to 12 % against 36 to
   44 %): here a smaller sovereign is mostly a kingdom that left an empire.
