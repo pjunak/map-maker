@@ -7,6 +7,8 @@ drawn at a few km per pixel needs texture below that scale, or slopes between
 rivers look like smooth ramps. This noise is a *display* field:
 
 * coordinate-hashed on unit vectors, so it is resolution- and window-independent;
+* gradient noise, each octave on its own turned lattice, so it draws no straight
+  lines or square blocks along a lattice;
 * damped by its accumulated slope (as in derivative fBm), which leaves
   sharp ridges and smooth valley floors, the look of eroded terrain;
 * blended from soft rolling noise in lowlands to ridged noise in mountains.
@@ -21,6 +23,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.terrain.pipeline.planet_noise import random_rotation
+
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 type B = NDArray[np.bool_]
@@ -34,20 +38,45 @@ else:
     from numba import njit, prange
 
 
+# Gradient noise times this has value noise's spread in fBm (0.22 over three octaves).
+NOISE_SCALE = 2.15
+# Its slopes are 1.4 times value noise's at that spread; damping sees them at value
+# noise's steepness, which the callers' damping values assume.
+DAMPING_SLOPE = 0.71
+# Lattice gradients: 256 directions spread evenly over the sphere (a Fibonacci spiral).
+_SPIRAL = np.arange(256) + 0.5
+_RISE = 1.0 - 2.0 * _SPIRAL / 256
+GRADIENTS = np.stack(
+    (
+        np.sqrt(1.0 - _RISE**2) * np.cos(np.pi * (3.0 - np.sqrt(5.0)) * _SPIRAL),
+        np.sqrt(1.0 - _RISE**2) * np.sin(np.pi * (3.0 - np.sqrt(5.0)) * _SPIRAL),
+        _RISE,
+    ),
+    axis=1,
+)
+
+
 @njit(cache=True, inline="always")
-def _hash(seed: int, x: int, y: int, z: int) -> float:
+def _gradient(seed: int, x: int, y: int, z: int) -> tuple[float, float, float]:
+    """A lattice point's unit gradient, hashed from its coordinates."""
     h = np.uint64(seed) * np.uint64(0x9E3779B97F4A7C15)
     for c in (x, y, z):
         h ^= np.uint64(c & 0xFFFFFFFF) * np.uint64(0xBF58476D1CE4E5B9)
         h = (h ^ (h >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
         h = (h ^ (h >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
         h ^= h >> np.uint64(31)
-    return float(h >> np.uint64(11)) / 9007199254740992.0 * 2.0 - 1.0
+    g = GRADIENTS[h >> np.uint64(56)]
+    return g[0], g[1], g[2]
 
 
 @njit(cache=True, inline="always")
 def _noise(seed: int, x: float, y: float, z: float) -> tuple[float, float, float, float]:
-    """Value noise in [-1, 1] and its gradient (quintic interpolation)."""
+    """Gradient noise and its gradient (quintic interpolation).
+
+    Value noise would keep each lattice point's value over a flat neighbourhood and
+    change sign along the planes between them: ridged, it draws straight creases and
+    square blocks along the lattice.
+    """
     ix, iy, iz = int(np.floor(x)), int(np.floor(y)), int(np.floor(z))
     fx, fy, fz = x - ix, y - iy, z - iz
     ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10)
@@ -56,31 +85,27 @@ def _noise(seed: int, x: float, y: float, z: float) -> tuple[float, float, float
     dux = 30 * fx * fx * (fx * (fx - 2) + 1)
     duy = 30 * fy * fy * (fy * (fy - 2) + 1)
     duz = 30 * fz * fz * (fz * (fz - 2) + 1)
-    a = _hash(seed, ix, iy, iz)
-    b = _hash(seed, ix + 1, iy, iz)
-    c = _hash(seed, ix, iy + 1, iz)
-    d = _hash(seed, ix + 1, iy + 1, iz)
-    e = _hash(seed, ix, iy, iz + 1)
-    f = _hash(seed, ix + 1, iy, iz + 1)
-    g = _hash(seed, ix, iy + 1, iz + 1)
-    h = _hash(seed, ix + 1, iy + 1, iz + 1)
-    k1, k2, k3 = b - a, c - a, e - a
-    k4, k5, k6 = a - b - c + d, a - c - e + g, a - b - e + f
-    k7 = -a + b + c - d + e - f - g + h
-    value = (
-        a
-        + k1 * ux
-        + k2 * uy
-        + k3 * uz
-        + k4 * ux * uy
-        + k5 * uy * uz
-        + k6 * uz * ux
-        + k7 * ux * uy * uz
-    )
-    gx = dux * (k1 + k4 * uy + k6 * uz + k7 * uy * uz)
-    gy = duy * (k2 + k5 * uz + k4 * ux + k7 * uz * ux)
-    gz = duz * (k3 + k6 * ux + k5 * uy + k7 * ux * uy)
-    return value, gx, gy, gz
+    value, gx, gy, gz = 0.0, 0.0, 0.0, 0.0
+    for cx in range(2):
+        wx, dwx = (ux, dux) if cx else (1.0 - ux, -dux)
+        for cy in range(2):
+            wy, dwy = (uy, duy) if cy else (1.0 - uy, -duy)
+            for cz in range(2):
+                wz, dwz = (uz, duz) if cz else (1.0 - uz, -duz)
+                ax, ay, az = _gradient(seed, ix + cx, iy + cy, iz + cz)
+                d = ax * (fx - cx) + ay * (fy - cy) + az * (fz - cz)
+                w = wx * wy * wz
+                value += w * d
+                gx += dwx * wy * wz * d + w * ax
+                gy += wx * dwy * wz * d + w * ay
+                gz += wx * wy * dwz * d + w * az
+    return NOISE_SCALE * value, NOISE_SCALE * gx, NOISE_SCALE * gy, NOISE_SCALE * gz
+
+
+# Each octave's lattice is turned its own way. Aligned, every octave would draw what
+# lattice structure it has along the same three planes, which cross a north-up map
+# as north-south and east-west lines near the equator and the poles.
+OCTAVE_ROTATIONS = np.stack([random_rotation(octave) for octave in range(16)])
 
 
 @njit(cache=True, parallel=True)
@@ -96,7 +121,7 @@ def eroded_fbm(
     """Derivative-damped fBm on unit vectors; ``ridged`` (0..1) blends in ridged noise.
 
     ``base_frequency`` is in cycles per planet radius. Output is roughly zero-mean,
-    within [-1, 1] and continuous.
+    mostly within [-1, 1] and continuous.
     """
     n = xyz.shape[0]
     out = np.empty(n)
@@ -112,15 +137,21 @@ def eroded_fbm(
         # lattice (straight north-south and east-west lines).
         steepness = np.sqrt(1.0 - 2.0 * r + 5.0 * r * r)
         for octave in range(octaves):
+            m = OCTAVE_ROTATIONS[octave % OCTAVE_ROTATIONS.shape[0]]
+            # The point in the octave's turned lattice (row vector times m).
+            qx = px * m[0, 0] + py * m[1, 0] + pz * m[2, 0]
+            qy = px * m[0, 1] + py * m[1, 1] + pz * m[2, 1]
+            qz = px * m[0, 2] + py * m[1, 2] + pz * m[2, 2]
             v, gx, gy, gz = _noise(
-                seed + 1013 * octave, px * frequency, py * frequency, pz * frequency
+                seed + 1013 * octave, qx * frequency, qy * frequency, qz * frequency
             )
             # Ridged variant: sharp crests where the noise crosses zero.
             value = (1.0 - r) * v + r * (1.0 - 2.0 * abs(v))
-            slope = steepness * amplitude
-            sx += slope * gx
-            sy += slope * gy
-            sz += slope * gz
+            # Slopes add up in the world's frame (m times the lattice gradient).
+            slope = DAMPING_SLOPE * steepness * amplitude
+            sx += slope * (m[0, 0] * gx + m[0, 1] * gy + m[0, 2] * gz)
+            sy += slope * (m[1, 0] * gx + m[1, 1] * gy + m[1, 2] * gz)
+            sz += slope * (m[2, 0] * gx + m[2, 1] * gy + m[2, 2] * gz)
             total += amplitude * value / (1.0 + damping * (sx * sx + sy * sy + sz * sz))
             norm += amplitude
             amplitude *= gain

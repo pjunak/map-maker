@@ -279,10 +279,16 @@ A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals
      luminance levels; drawn alike beside Earth, region and province maps both
      carry three quarters of its colour slopes, so nothing was changed
      ([report](../research/2026-11-11-region-relief-about-its-mesh.md)).
-   - **Next:** the faint rectangular pattern on local maps. In the app, a local
-     map of the steepest range on a 200,000-node planet shows axis-aligned blocks
-     of slightly different tone, before ADR-0132 too
-     ([erosion rate](../research/2026-11-11-relief-by-erosion-rate.md#aethelara)).
+   - Display detail is gradient noise, each octave on its own turned lattice. As
+     value noise on one lattice it drew square blocks and straight creases, which
+     cross north-up maps as north-south and east-west lines near the equator and
+     the poles: about 10 km blocks on local maps of a range 2 degrees from the
+     equator. Detail draws 0.8 of each band's deficit, so as much of it lies about
+     the mesh as before; region maps keep their relief and provinces and local
+     maps gain 2-11 % ([report](../research/2026-11-11-lattice-blocks-in-display-detail.md)).
+   - **Next:** Earth's slopes at every regional level, with colour thresholds set
+     on Earth drawn alike instead of by eye
+     ([region relief](../research/2026-11-11-region-relief-about-its-mesh.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

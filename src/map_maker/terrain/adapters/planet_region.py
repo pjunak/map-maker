@@ -197,6 +197,12 @@ REGION_DETAIL_WAVELENGTH = 2.0  # mesh spacings
 REGION_DETAIL_OCTAVES = 3
 REGION_COARSE_OCTAVES = 2  # of a coarser level's band; the next band draws the rest
 REGION_DETAIL_GAIN = 0.95  # per-octave gain far above REGION_HILLSLOPE_M
+# Detail draws this share of each band's deficit. Its noise puts about two thirds of
+# its rms about the band's mesh (0.45-0.67 from 200 m to 5 km) and the rest at
+# wavelengths the mesh resolves; drawn at 0.8, about half the deficit lands about the
+# mesh and valleys carved into it make up the rest, so provinces and local maps carry
+# Earth's relief at their erosion rate (ADR-0132).
+REGION_DETAIL_SCALE = 0.8
 DETAIL_MEAN_SAMPLES = 20_000
 REGION_CARVE_ERODIBILITY = 0.4  # K * dt for valley carving (m^0)
 REGION_CARVE_STEPS = 4
@@ -1420,8 +1426,9 @@ def display_rough(
 
     Detail stands in for Earth's relief about the level's mesh spacing and about
     every coarser level's (``bands_m``, the level spacings from the coarsest down to
-    ``spacing_m``): each band adds what the window's relief lacks of Earth's
-    (``relief_deficit``), more where ``uplift_m_yr`` is faster. A coarser level's
+    ``spacing_m``): each band draws REGION_DETAIL_SCALE of what the window's relief
+    lacks of Earth's (``relief_deficit``), more where ``uplift_m_yr`` is faster, and
+    the valleys carved into it make up the rest. A coarser level's
     band keeps only its largest octaves, the next band draws the rest. Detail is
     anchored to the world (planet seed, world positions, a zero over the sphere),
     so overlapping windows draw the same hills and a finer map the relief its
@@ -1447,7 +1454,8 @@ def display_rough(
     for band_m in bands_m or (spacing_m,):
         octaves = REGION_DETAIL_OCTAVES if band_m <= spacing_m else REGION_COARSE_OCTAVES
         own = relief_deficit(ground, uplift, pixel_m, band_m)
-        detail += own * band_detail(points, ridged, seed, planet_m, band_m, octaves)
+        noise = band_detail(points, ridged, seed, planet_m, band_m, octaves)
+        detail += REGION_DETAIL_SCALE * own * noise
     rough = np.where(land, z + detail, z)
     return DisplayRough(rough[nearest[0], nearest[1]], REGION_VALLEY_DEPTH * own, tile_slope)
 

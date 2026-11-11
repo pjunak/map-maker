@@ -40,10 +40,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Defect:** a faint rectangular pattern on local maps. In the app, a local
-    map of the steepest range on a 200,000-node planet shows axis-aligned blocks
-    of slightly different tone, before ADR-0132 too
-    ([erosion rate](docs/research/2026-11-11-relief-by-erosion-rate.md#aethelara)).
   - [ ] **Research:** Earth's slopes at every regional level, with colour
     thresholds set on Earth drawn alike instead of by eye; region and province
     maps carry three quarters of Earth's colour slopes
@@ -55,8 +51,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
-    inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131) and
-    display detail by erosion rate (ADR-0132) are done.
+    inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131),
+    display detail by erosion rate (ADR-0132) and display detail without lattice
+    blocks ([report](docs/research/2026-11-11-lattice-blocks-in-display-detail.md))
+    are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

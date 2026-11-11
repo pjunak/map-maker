@@ -36,7 +36,7 @@ from shapely.ops import unary_union
 
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.planet_forcing import source_xy
-from map_maker.terrain.pipeline.planet_noise import noise_flow, value_noise3
+from map_maker.terrain.pipeline.planet_noise import noise_flow, random_rotation, value_noise3
 from map_maker.terrain.pipeline.world import WorldMap
 
 type F64 = NDArray[np.float64]
@@ -78,15 +78,6 @@ def _smooth_ring(ring: tuple[tuple[float, float], ...], sigma: float) -> F64:
     return gaussian_filter1d(even, sigma * count / perimeter, axis=0, mode="wrap")
 
 
-def _rotation(seed: int) -> F64:
-    a, b, c, d = (q := np.random.default_rng(seed).normal(size=4)) / np.linalg.norm(q)
-    return np.array([
-        [a * a + b * b - c * c - d * d, 2 * (b * c - a * d), 2 * (b * d + a * c)],
-        [2 * (b * c + a * d), a * a - b * b + c * c - d * d, 2 * (c * d - a * b)],
-        [2 * (b * d - a * c), 2 * (c * d + a * b), a * a - b * b - c * c + d * d],
-    ])
-
-
 def noise_octaves(top_m: float, amplitude_m: float, finest_m: float) -> list[tuple[float, float]]:
     """(wavelength, amplitude) in metres, coarsest first, from ``top_m`` down to ``finest_m``.
 
@@ -114,7 +105,7 @@ def displace(
     """
     offset = np.zeros_like(xyz)
     for k, (wavelength, amplitude) in enumerate(octaves, start=first):
-        p = np.ascontiguousarray((xyz @ _rotation(seed + k)) * (radius_m / wavelength))
+        p = np.ascontiguousarray((xyz @ random_rotation(seed + k)) * (radius_m / wavelength))
         for axis in range(3):
             offset[:, axis] += amplitude * value_noise3(p, seed + 97 * k + axis)
     offset -= np.sum(offset * xyz, axis=1, keepdims=True) * xyz
@@ -144,7 +135,7 @@ def swirl(
     ks = range(first, first + len(octaves))
     return noise_flow(
         xyz,
-        np.stack([_rotation(seed + k) for k in ks]),
+        np.stack([random_rotation(seed + k) for k in ks]),
         np.array([radius_m / wavelength for wavelength, _ in octaves]),
         np.array([amplitude / radius_m for _, amplitude in octaves]),
         [seed + 97 * k for k in ks],

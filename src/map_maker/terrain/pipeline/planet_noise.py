@@ -154,6 +154,16 @@ def _noise_flow(
     return out
 
 
+def random_rotation(seed: int) -> F64:
+    """A rotation matrix drawn uniformly from all rotations by ``seed``."""
+    a, b, c, d = (q := np.random.default_rng(seed).normal(size=4)) / np.linalg.norm(q)
+    return np.array([
+        [a * a + b * b - c * c - d * d, 2 * (b * c - a * d), 2 * (b * d + a * c)],
+        [2 * (b * c + a * d), a * a - b * b + c * c - d * d, 2 * (c * d - a * b)],
+        [2 * (b * d - a * c), 2 * (c * d + a * b), a * a - b * b - c * c + d * d],
+    ])
+
+
 def value_noise3(p: F64, seed: int) -> F64:
     """Quintic-interpolated value noise in [-1, 1]; ``p`` has shape (n, 3)."""
     return _fbm3(

@@ -989,6 +989,34 @@ def test_ridged_display_detail_is_continuous() -> None:
         assert largest_step(200_001, ridged) < 0.3 * largest_step(20_001, ridged)
 
 
+def test_ridged_display_detail_draws_no_lattice_lines_where_the_lattice_meets_the_map() -> None:
+    """Near the equator and the poles the noise lattice's planes cross a north-up map
+    as north-south and east-west lines. Ridged value noise, every octave on that
+    lattice, drew straight creases and square blocks there: on a local map of a range
+    2 degrees from the equator, the slope had 5-10 times as much power on the image
+    axes as beside them.
+    """
+    from map_maker.terrain.adapters.planet_region import window_points
+    from map_maker.terrain.pipeline.planet_detail import eroded_fbm
+
+    pixels = 128
+    taper = np.outer(np.hanning(pixels), np.hanning(pixels))
+    c = pixels // 2
+    band = slice(c + 4, c + c // 2)
+    offsets = (-5, -4, -3, 3, 4, 5)  # rows and columns just beside the axes
+    for lon, lat in ((0.0, 0.0), (37.0, 0.5), (90.0, 89.0)):
+        points, _ = window_points(lon, lat, 30e3, pixels, 6.0e6)
+        detail = eroded_fbm(points, np.ones(len(points)), 17, 3, 6.0e6 / 10e3, 0.89, 0.1)
+        for slope in np.gradient(detail.reshape(pixels, pixels)):
+            power = np.abs(np.fft.fftshift(np.fft.fft2((slope - slope.mean()) * taper))) ** 2
+            on_axes = power[c, band].mean() + power[band, c].mean()
+            beside = np.mean(
+                [power[c + d, band].mean() + power[band, c + d].mean() for d in offsets]
+            )
+            # Value noise: 2.3-6.4 here.
+            assert on_axes < 1.5 * beside, (lon, lat, on_axes / beside)
+
+
 def test_sand_seas_need_dry_flat_low_ground() -> None:
     from map_maker.terrain.adapters.planet_natural import PixelClimate, erg_cover
 
@@ -1389,6 +1417,7 @@ def test_display_detail_is_world_anchored_and_coarse_bands_match_their_level() -
 
 def test_display_detail_adds_earths_relief_the_tiles_lack_at_every_level() -> None:
     from map_maker.terrain.adapters.planet_region import (
+        REGION_DETAIL_SCALE,
         display_rough,
         earth_relief,
         erosion_relief,
@@ -1412,11 +1441,12 @@ def test_display_detail_adds_earths_relief_the_tiles_lack_at_every_level() -> No
             np.asarray(east.ravel(), dtype=np.float64), np.asarray(north.ravel(), dtype=np.float64),
             20.0, 10.0, planet_m,
         )
-        # A flank the mesh resolves gains Earth's relief about the spacing at its
-        # resolved slope and uplift...
+        # A flank the mesh resolves gains detail of Earth's relief about the spacing
+        # at its resolved slope and uplift, of which valleys carve the rest...
         flank = 3_000.0 + 0.3 * east
         for uplift in (fast, slow):
-            expected = float(earth_relief(np.array(0.3)) * erosion_relief(uplift[0, 0], spacing_m))
+            earth = float(earth_relief(np.array(0.3)) * erosion_relief(uplift[0, 0], spacing_m))
+            expected = REGION_DETAIL_SCALE * earth
             assert added(flank, uplift, points, spacing_m) == pytest.approx(expected, rel=0.15)
         # ...and a flank that already carries it gains none.
         expected = float(earth_relief(np.array(0.3)) * erosion_relief(fast[0, 0], spacing_m))

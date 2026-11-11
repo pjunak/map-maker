@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Lattice blocks in display detail — 2026-11-11](2026-11-11-lattice-blocks-in-display-detail.md)
+  traces faint square blocks on local maps to display detail's value noise on one
+  lattice and replaces it with gradient noise, each octave on its own turned
+  lattice.
 - [Region relief about its mesh — 2026-11-11](2026-11-11-region-relief-about-its-mesh.md)
   finds why region maps of fast ranges carry less relief about their mesh than
   their provinces, tries noise and valley candidates and draws Earth alike: no
