@@ -26,6 +26,7 @@ Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11
 A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves, and [stays while it lies in its kingdom](../research/2026-11-11-steadier-courts.md).
 Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that falls of itself and may move the court.
 An overlord [keeps his clients while his house stands](../research/2026-11-11-house-falls.md).
+Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the rich ones and the same ones again.
 
 ## Milestones
 
@@ -393,7 +394,15 @@ An overlord [keeps his clients while his house stands](../research/2026-11-11-ho
    stands moves three in four break-ups of empires to the fall of the house
    (60 % before) and keeps the fit to Earth, at the price of empires that
    repeat in 85 % of people under a richer harvest against 89 %; a kingdom
-   made weak by the fall only comes under a neighbour for a century. Next: the
+   made weak by the fall only comes under a neighbour for a century. Costly wars
+   ([report](../research/2026-11-11-costly-wars.md)): real plunder struck 4.8 % of cities in a
+   century, the rich ones most (12.6 % of those of 50,000 and more) and the same
+   ones again (19.6 % against 4.1 %), and a plundered city stood at 0.79, 0.64
+   and 0.56 of its place over three centuries. Marches after a conquest alone
+   plunder 1 to 2 % of towns; with raids between rival kingdoms, a defended
+   capital, towns that stand in the way and a loss of trade that comes half at
+   once and half later, two worlds give 5.1 and 5.7 %, 15 and 17 % plundered
+   again, and 0.75, 0.61, 0.55 and 0.79, 0.67, 0.58. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

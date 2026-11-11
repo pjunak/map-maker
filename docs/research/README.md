@@ -47,6 +47,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Costly wars: armies that plunder the towns on their way — 2026-11-11](2026-11-11-costly-wars.md)
+  measures where real plunder fell and what it cost a city, and fits armies
+  that march after a conquest and rivals that raid.
 - [When a house falls: what the fall of a ruling house does — 2026-11-11](2026-11-11-house-falls.md)
   measures plunder against the court, and tests an overlord who keeps his
   clients while his house stands and a kingdom made weak by the fall.

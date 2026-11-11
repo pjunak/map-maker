@@ -163,7 +163,7 @@ Recommendations, for the owner to accept or change:
   against about 220.
 - **A war costs the towns nothing.** A real plunder cost an ordinary city a
   fifth; generated towns have calamities of their own, but none follows an
-  army.
+  army. ([Costly wars](2026-11-11-costly-wars.md) adds armies that plunder.)
 - **Unchanged from the last report:** a court returns to a former capital too
   often (15 and 16 % against 2 %), too few houses end young, and a sovereign
   that is smaller or larger seldom sits in the old capital.
