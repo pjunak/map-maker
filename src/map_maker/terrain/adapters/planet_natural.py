@@ -758,8 +758,12 @@ def river_layer(
 MIN_MEANDER_PX = 4.0
 MEANDER_STEP_PX = 0.25  # spacing of the points a meandering river is drawn through
 VALLEY_LINE_SMOOTHING = 0.5  # Gaussian sigma of a meandering river's valley line, in wavelengths
-MEANDER_SWING_RAD = (0.7, 1.8)  # range of each bend's swing (omega of the sine-generated curve)
-MEANDER_REACH_SWING = (0.55, 1.05)  # swing factor of reaches a few bends long
+# Each bend's swing (omega of the sine-generated curve) and its reach's factor:
+# drawn rivers run 1.5 times their valley (10-90 % of reaches 1.3-1.8), as eight
+# of Earth's meandering reaches do (1.3-1.75, ESA WorldCover).
+MEANDER_SWING_RAD = (0.85, 2.0)
+MEANDER_REACH_SWING = (0.7, 1.05)
+MEANDER_SWING_MAX = 1.95  # separate loops of a bend this tight stay 1.35 widths apart
 MEANDER_REACH_WAVES = 1.5  # how far along the river (wavelengths) reaches' swings smooth
 MEANDER_BEND_ROOM = 0.5  # largest bend amplitude times the valley line's curvature
 # Bends are fixed to the place at landmark nodes along each river, at least this
@@ -922,9 +926,10 @@ def bend_swings(psi: F64, fixed: F64, marks: F64, reach: F64) -> F64:
     draw = 0.5 + 0.5 * value_noise3(identity, MEANDER_SEED)
     low, high = MEANDER_SWING_RAD
     reach_low, reach_high = MEANDER_REACH_SWING
-    return _blend(psi / np.pi - first, low + (high - low) * draw) * (
+    swing = _blend(psi / np.pi - first, low + (high - low) * draw) * (
         reach_low + (reach_high - reach_low) * reach
     )
+    return np.minimum(swing, MEANDER_SWING_MAX)
 
 
 @dataclass(frozen=True)
@@ -971,8 +976,9 @@ def meander_bends(
     channel's direction swings as theta = omega sin(2 pi s / M). The swing
     omega varies from bend to bend (MEANDER_SWING_RAD) and with the reach, so
     open and tight bends alternate unevenly and some reaches wind more than
-    others, as alluvial rivers do; at the largest swing a bend is 3.5 times
-    longer than the valley it spans, and loops still stay three widths apart.
+    others, as alluvial rivers do; at the largest swing (MEANDER_SWING_MAX) a
+    bend is 4 times longer than the valley it spans, and separate loops still
+    stay 1.35 channel widths apart.
     The wavelength varies between landmarks, where the phase is fixed.
     Bends fade where the wavelength falls to MIN_MEANDER_PX, near both ends and
     near ``anchors`` (node indices, such as tributary junctions), so junctions

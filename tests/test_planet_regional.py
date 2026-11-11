@@ -781,8 +781,9 @@ def _winding_valley() -> tuple[WindowFlow, float, float, list[int]]:
 
 def test_meanders_follow_the_valley_without_crossing_themselves() -> None:
     from scipy.spatial import KDTree
+    from scipy.special import jv
 
-    from map_maker.terrain.adapters.planet_natural import meander
+    from map_maker.terrain.adapters.planet_natural import MEANDER_SWING_MAX, meander
 
     _, width, valley, chain = _winding_valley()
     n = 400
@@ -796,10 +797,12 @@ def test_meanders_follow_the_valley_without_crossing_themselves() -> None:
     # come within a width of each other: the channel never crosses or touches itself.
     pairs = KDTree(wound).query_pairs(width, output_type="ndarray")
     assert not np.any(np.abs(along[pairs[:, 0]] - along[pairs[:, 1]]) > 3 * width)
-    # It meanders (longer than its valley) but stays in the valley.
+    # It meanders (longer than its valley) but stays in its meander belt: the
+    # tightest bend reaches J1 / (pi J0) of a wavelength from the valley line.
     assert 1.15 < along[-1] / valley < 2.5
     gap, _ = KDTree(steps).query(wound)
-    assert gap.max() < 0.6 * wavelength
+    belt = jv(1, MEANDER_SWING_MAX) / (np.pi * jv(0, MEANDER_SWING_MAX))
+    assert gap.max() < (belt + 0.05) * wavelength
 
 
 def test_windows_draw_rivers_with_the_runoff_their_basins_gather() -> None:

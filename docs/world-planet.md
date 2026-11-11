@@ -139,7 +139,9 @@ so rivers from wet basins are drawn wider than rivers of the same area in dry on
 ([ADR-0130](adr/0130-weight-inherited-drainage-by-runoff.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
-on average and varying in length as Earth's do, and leave oxbow lakes on their
+on average and varying in length as Earth's do, running about 1.5 times the
+length of their valley as Earth's meandering rivers do
+([ADR-0131](adr/0131-meanders-as-sinuous-as-earths.md)), and leave oxbow lakes on their
 floodplain, about one for every five meander wavelengths of channel, fewer where
 the climate is dry ([ADR-0127](adr/0127-oxbow-lakes-beside-meandering-rivers.md)).
 Bends and oxbows belong to the place, so overlapping maps draw them alike

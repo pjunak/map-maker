@@ -48,12 +48,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     drainage area, so dry basins show as many rivers as wet ones, only narrower;
     Earth's drainage density rises with runoff
     ([runoff report](docs/research/2026-11-11-runoff-weighted-inherited-drainage.md#what-remains)).
-  - [ ] Meanders as sinuous as Earth's: eight of Earth's meandering reaches run
-    1.3-2.7 times their valley, drawn ones 1.3.
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
-    rivers kept from leaving beside their entry (ADR-0129) and runoff-weighted
-    inherited drainage (ADR-0130) are done.
+    rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
+    inherited drainage (ADR-0130) and meanders as sinuous as Earth's (ADR-0131)
+    are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

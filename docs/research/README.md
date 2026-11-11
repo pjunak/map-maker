@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Meander sinuosity — 2026-11-11](2026-11-11-meander-sinuosity.md) measures how
+  sinuous eight of Earth's meandering channels are about their valley (ESA
+  WorldCover) and fits regional bends' swings to them (ADR-0131).
 - [Runoff-weighted inherited drainage — 2026-11-11](2026-11-11-runoff-weighted-inherited-drainage.md)
   compares Aethelara's runoff-weighted and unweighted river drainage and weights
   inherited rivers by runoff at every regional level (ADR-0130).
