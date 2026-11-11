@@ -20,6 +20,7 @@ What is known about each town (position, people, age, kind, realm) is
 Kingdoms and the relations between them are [placed before the towns](../research/2026-11-10-realms-first.md),
 so trade, capitals and fortresses answer to borders. Strongholds are
 [placed for defence](../research/2026-11-11-sites-for-defence.md), on the ways an enemy would take.
+A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
 
 ## Milestones
 
@@ -314,7 +315,12 @@ so trade, capitals and fortresses answer to borders. Strongholds are
    so 569 strongholds at bloc edges, passes and landings replace the fortress
    towns; inside its cell a town stands at the stream crossing and the
    stronghold on the height over it, and the site must be worked out once per
-   cell and stored. Next: the
+   cell and stored. Wars and unions ([report](../research/2026-11-11-wars-and-unions.md)):
+   kingdoms settled every century and followed by their land give a chronicle
+   in which a tenth of kingdoms end per century and empires live 200 years, as
+   on Earth, and 87 % of the ends happen again under a change of settings;
+   memory for seats or overlords buys calm with stability, and rivalry names
+   an event without deciding it. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

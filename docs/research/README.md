@@ -32,6 +32,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Wars and unions: a chronicle for kingdoms — 2026-11-11](2026-11-11-wars-and-unions.md)
+  follows kingdoms by their land through every century, names how each
+  began and ended, and tests memory and wars against stability.
 - [Sites for defence: where strongholds and towns stand — 2026-11-11](2026-11-11-sites-for-defence.md)
   measures real castle and town sites against terrain, places strongholds on
   the ways an enemy would take, and chooses the site inside the mesh cell.

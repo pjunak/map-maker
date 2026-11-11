@@ -73,14 +73,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     towns take from them ([report](docs/research/2026-11-10-realms-first.md)).
   - [x] Sites for defence: real castle and town sites measured, strongholds on
     the enemy's ways, and the site inside the cell ([report](docs/research/2026-11-11-sites-for-defence.md)).
+  - [x] Wars and unions: a chronicle of kingdoms and empires read off the
+    maps of every century ([report](docs/research/2026-11-11-wars-and-unions.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
     people, strongholds and their stored sites in the gazetteer (with water
     and valley castles in Earth's shares), cheaper local terrain so every
-    town can be sited, whether local ground offers too few heights, kingdoms
-    that end for a reason, great towns that rule nothing, and the gazetteer
-    as a stored build edited with pins.
+    town can be sited, whether local ground offers too few heights, wars that
+    decide something (a pinned border or relation held from a century on),
+    towns that feel a kingdom's fall, great towns that rule nothing, and the
+    gazetteer as a stored build edited with pins.
 
 ### World-context checkpoint
 

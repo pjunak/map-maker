@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**309 Markdown files + 1 legal notice = 310 documentation files.**
+**310 Markdown files + 1 legal notice = 311 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 131 |
-| Dated research reports | 129 |
+| Dated research reports | 130 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **310** |
+| **Total** | **311** |
 
 ## Project entry and guidance (4)
 
@@ -236,7 +236,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0130-weight-inherited-drainage-by-runoff.md](adr/0130-weight-inherited-drainage-by-runoff.md) | Tiles, level parents and windows weight inherited drainage by the runoff where it fell, as the planet eroded; windows draw each river with the runoff it gathers (`planet-blended-tiles-v30`). |
 | [docs/adr/0131-meanders-as-sinuous-as-earths.md](adr/0131-meanders-as-sinuous-as-earths.md) | Regional bends swing 0.85-2.0 radians times a reach factor of 0.7-1.05, at most 1.95, so drawn meandering rivers run 1.5 times their valley as Earth's do (`planet-blended-tiles-v31`). |
 
-## Dated research reports (129)
+## Dated research reports (130)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -262,6 +262,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-10-tile-calibration-miss.md](research/2026-11-10-tile-calibration-miss.md) | Why overlapping province tiles disagree (each tile's own miss of its parent, not a missing exchange), how far blends and nested maps stood from the planet and their province, and the closures tested. |
 | [docs/research/2026-11-10-relief-warp-octaves.md](research/2026-11-10-relief-warp-octaves.md) | Why province and local maps of steep ranges looked marbled (the relief warp folding valleys their tiles resolve), river sinuosity and straight runs against five Copernicus ranges, and the warp tapers tested. |
 | [docs/research/2026-11-11-sites-for-defence.md](research/2026-11-11-sites-for-defence.md) | Where real castles and towns stand against terrain (OpenStreetMap on Copernicus GLO-90); the ways an enemy takes to a kingdom's heart and the strongholds on them; the site of town and stronghold inside a mesh cell on local windows; stability, pins, limits. |
+| [docs/research/2026-11-11-wars-and-unions.md](research/2026-11-11-wars-and-unions.md) | A chronicle of kingdoms and empires read off the maps of every century: following a kingdom by its land, the kinds of beginning and end, rates and lifetimes against Earth, repeatability, memory for seats and overlords, and whether wars decide anything. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |

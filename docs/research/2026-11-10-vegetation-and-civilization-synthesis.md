@@ -62,7 +62,9 @@ inputs and its own stage seed.
    ([prototype](2026-11-10-settlement-gazetteer.md)). Realms and the relations
    between them are settled before the towns ([realms first](2026-11-10-realms-first.md)).
    Strongholds stand on the ways an enemy would take, and their sites are
-   stored ([sites for defence](2026-11-11-sites-for-defence.md)). Marked as a hypothesis.
+   stored ([sites for defence](2026-11-11-sites-for-defence.md)). A chronicle of
+   kingdoms and events is derived from the maps of every century
+   ([wars and unions](2026-11-11-wars-and-unions.md)). Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
 5. **Regional units**: villages (quadtree), road links, parcels, footprints,
