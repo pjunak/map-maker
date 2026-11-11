@@ -6,6 +6,9 @@
   (display detail height as spacing^0.5). Amends the slope factor of
   [ADR-0105](0105-regional-levels-see-level-1-slopes.md) and the valley depth of
   [ADR-0118](0118-carve-display-valleys-at-their-level.md).
+- Refined by [ADR-0132](0132-display-detail-grows-with-erosion-rate.md): Earth's
+  relief about each band, and the slope factor below a 1 km mesh, follow the
+  ground's erosion rate.
 - Evidence: [province slopes against Earth](../research/2026-11-09-province-slopes-against-earth.md).
 
 ## Context

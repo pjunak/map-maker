@@ -1388,16 +1388,20 @@ def test_display_detail_is_world_anchored_and_coarse_bands_match_their_level() -
 
 
 def test_display_detail_adds_earths_relief_the_tiles_lack_at_every_level() -> None:
-    from map_maker.terrain.adapters.planet_region import display_rough, earth_relief
+    from map_maker.terrain.adapters.planet_region import (
+        display_rough,
+        earth_relief,
+        erosion_relief,
+    )
 
     planet_m, pixels = 6.0e6, 180
-    expected = float(earth_relief(np.array(0.3)))
     land = np.ones((pixels, pixels), dtype=bool)
     inner = (slice(30, 150), slice(30, 150))
+    fast, slow = np.full((pixels, pixels), 2e-3), np.full((pixels, pixels), 2e-5)
 
-    def added(z: np.ndarray, points: np.ndarray, spacing_m: float) -> float:
+    def added(z: np.ndarray, uplift: np.ndarray, points: np.ndarray, spacing_m: float) -> float:
         """The detail's rms on the window's middle, per mesh spacing."""
-        found = display_rough(z, land, points, spacing_m / 3, spacing_m, 5, planet_m)
+        found = display_rough(z, land, uplift, points, spacing_m / 3, spacing_m, 5, planet_m)
         return float(np.std((found.rough - z)[inner])) / spacing_m
 
     for spacing_m in (5_000.0, 1_000.0, 200.0):
@@ -1408,24 +1412,55 @@ def test_display_detail_adds_earths_relief_the_tiles_lack_at_every_level() -> No
             np.asarray(east.ravel(), dtype=np.float64), np.asarray(north.ravel(), dtype=np.float64),
             20.0, 10.0, planet_m,
         )
-        # A flank the mesh resolves gains Earth's relief about the spacing, a share
-        # of the spacing that is the same at every level...
+        # A flank the mesh resolves gains Earth's relief about the spacing at its
+        # resolved slope and uplift...
         flank = 3_000.0 + 0.3 * east
-        assert added(flank, points, spacing_m) == pytest.approx(expected, rel=0.15)
+        for uplift in (fast, slow):
+            expected = float(earth_relief(np.array(0.3)) * erosion_relief(uplift[0, 0], spacing_m))
+            assert added(flank, uplift, points, spacing_m) == pytest.approx(expected, rel=0.15)
         # ...and a flank that already carries it gains none.
+        expected = float(earth_relief(np.array(0.3)) * erosion_relief(fast[0, 0], spacing_m))
         bumps = np.sin(2 * np.pi * east / spacing_m) * np.sin(2 * np.pi * north / spacing_m)
         rippled = flank + 2 * expected * spacing_m * bumps
-        assert added(rippled, points, spacing_m) < 0.1 * expected
+        assert added(rippled, fast, points, spacing_m) < 0.1 * expected
+
+
+def test_faster_eroding_ground_has_more_relief_about_coarser_meshes() -> None:
+    from map_maker.terrain.adapters.planet_region import erosion_relief
+
+    rates = np.geomspace(1e-7, 1e-2, 60)  # m/yr
+    for spacing_m in (200.0, 1_000.0, 5_000.0):
+        share = erosion_relief(rates, spacing_m)
+        # More relief about the mesh the faster the ground erodes, until it stands
+        # at threshold slopes; ground slower than any basin dated is held at the
+        # slowest.
+        assert np.all(np.diff(share) >= 0)
+        assert share[-1] == share[-2]
+        assert share[0] == share[1] > 0.6
+    # Threshold relief reaches coarser spacings only on faster ground: a rate that
+    # saturates the local mesh still roughens the region's.
+    moderate = np.array([2e-4])
+    assert erosion_relief(moderate, 200.0)[0] == erosion_relief(np.array([1e-2]), 200.0)[0]
+    assert erosion_relief(moderate, 5_000.0)[0] < erosion_relief(np.array([1e-2]), 5_000.0)[0]
+    # Slow ground has less relief about a coarse mesh than fast ground by far more.
+    span = {s: erosion_relief(np.array([1e-2]), s)[0] / erosion_relief(np.array([1e-5]), s)[0]
+            for s in (200.0, 5_000.0)}
+    assert span[5_000.0] > 1.5 * span[200.0]
 
 
 def test_slope_factor_steepens_as_earths_slopes_do_between_levels() -> None:
     from map_maker.terrain.adapters.planet_region import slope_factor
 
+    slow, fast = np.array(1e-5), np.array(3e-3)  # uplift, m/yr
     # Slopes at pixels a third of each level's spacing on five Copernicus ranges grew
-    # x1.7-2.4 from a 5 km to a 1 km mesh and x1.2-1.9 from 1 km to 200 m.
-    assert 1.7 < slope_factor(5_000.0) / slope_factor(1_000.0) < 2.4
-    assert 1.2 < slope_factor(1_000.0) / slope_factor(200.0) < 1.9
-    assert slope_factor(5_000.0) == 1.0
+    # x1.7-2.4 from a 5 km to a 1 km mesh, in dated basins x2.1-2.2 at any rate...
+    for uplift in (slow, fast):
+        assert slope_factor(5_000.0, uplift) == 1.0
+        assert 1.7 < slope_factor(5_000.0, uplift) / slope_factor(1_000.0, uplift) < 2.4
+    # ...and from 1 km to 200 m x1.6 where the ground erodes slowly, but only x1.33
+    # where it erodes fast enough to stand near threshold slopes.
+    assert 1.5 < slope_factor(1_000.0, slow) / slope_factor(200.0, slow) < 1.7
+    assert 1.25 < slope_factor(1_000.0, fast) / slope_factor(200.0, fast) < 1.45
 
 
 def test_nested_windows_colour_and_shade_the_same_slopes(
@@ -1489,10 +1524,12 @@ def test_every_level_shades_the_flanks_level_one_resolves_in_full(
     flank = 0.3 * east
     ripples = 40.0 * np.sin(2 * np.pi * east / 400.0)
 
+    uplift = np.full((pixels, pixels), 1e-3)
+
     def seen(z: np.ndarray, spacing_m: float) -> tuple[np.ndarray, np.ndarray]:
         shown = replace(
             window, pixels=pixels, radius_m=pixels * pixel_m / 2, detail_spacing_m=spacing_m,
-            elevation_m=np.where(inside, z, np.nan),
+            elevation_m=np.where(inside, z, np.nan), uplift_m_yr=uplift,
         )
         slope, light = window_shading(shown, np.where(inside, z, -200.0))
         return slope[core], light[core]
@@ -1503,7 +1540,7 @@ def test_every_level_shades_the_flanks_level_one_resolves_in_full(
     level_one = lit(np.full(1, 0.3))
     ripple_slope = np.gradient(ripples, pixel_m, axis=1)[core]
     for spacing_m in (1_000.0, 200.0):
-        factor = slope_factor(spacing_m)
+        factor = slope_factor(spacing_m, uplift)[core]
         slope, light = seen(flank, spacing_m)
         # The hillshade lights the flank as level 1 does...
         assert np.allclose(light, level_one, rtol=0.02)
@@ -1613,6 +1650,7 @@ def test_terrain_position_does_not_depend_on_the_window_reach() -> None:
             points, (), planet_m, 6.5, zeros,
             zeros > 0, zeros > 0, zeros, None, zeros > 0, zeros,
             window_surroundings(cast(RegionalParent, Planet()), centre, radius_m, points, inside),
+            zeros,
         )
 
     def position(view: RegionWindow) -> np.ndarray:

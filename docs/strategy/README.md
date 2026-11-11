@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-10. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-11. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -189,12 +189,10 @@ Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11
      about three quarters of Earth's colour slopes, an offset the colour thresholds
      absorb. Local maps of threshold ranges had 1.6 times Earth's, 1.2–1.3 times
      since ADR-0122 ([report](../research/2026-11-09-province-slopes-against-earth.md)).
-   - Fast-eroding ranges have more relief about a mesh than Earth's law gives: the
-     Annapurna and Taiwan 1.11–1.14 times, the Zagros, Apennines and Nevada
-     0.79–0.83, and no slope or relief at coarser scales explains it. A law by
-     erosion rate needs rates for more ranges, so the steepest province stays at
-     25.6° against the Annapurna's 30.0°
-     ([report](../research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+   - Fast-eroding ranges have more relief about a mesh: the Annapurna and Taiwan
+     1.11–1.14 times Earth's five-range law, the Zagros, Apennines and Nevada
+     0.79–0.83 ([report](../research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+     Display detail now follows the ground's erosion rate (ADR-0132, below).
    - Province and local maps keep the valleys their tiles resolve. The relief warp
      bends an octave fully up to three spacings of its level and not from six;
      bending every octave, it folded province and local valleys into marbled
@@ -264,10 +262,19 @@ Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11
      0.7-1.05, at most 1.95, so drawn rivers run 1.52 times their valley and
      loops never meet (ADR-0131, `planet-blended-tiles-v31`,
      [report](../research/2026-11-11-meander-sinuosity.md)).
-   - **Next:** relief about a mesh by erosion rate. The fastest-eroding reference
-     ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope or
-     relief at coarser scales explains it; rates for more ranges are needed
-     ([province slopes](../research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+   - Display detail grows with erosion rate. In 1,826 basins dated by cosmogenic
+     ¹⁰Be (OCTOPUS) relief about a mesh grows with the rate until the ground
+     stands at threshold slopes, about 200 m from 0.1 mm/yr, 1 km from 0.6 and
+     5 km from 1.4; display detail follows it at the parent's uplift, and below
+     a 1 km mesh slopes are taken to steepen ×1.33 on fast ground instead of
+     ×1.61. The steepest province stands at 27.9° on ground with over 1.6 km of
+     relief (Annapurna 30.0°), and local maps of fast ranges draw 1.2–1.25 times
+     Earth's relief at their rate instead of 1.3–1.4 (ADR-0132,
+     [report](../research/2026-11-11-relief-by-erosion-rate.md)).
+   - **Next:** region maps of fast ranges reach Earth's relief about their mesh.
+     Their display relief about the 5 km mesh is 0.62 of what Earth's
+     fast-eroding basins carry, though detail adds the whole deficit
+     ([erosion rate](../research/2026-11-11-relief-by-erosion-rate.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

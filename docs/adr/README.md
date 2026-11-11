@@ -160,3 +160,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0129: Inherited rivers do not leave beside their entry](0129-inherited-rivers-do-not-leave-beside-their-entry.md)
 - [ADR-0130: Weight inherited drainage by runoff at every level](0130-weight-inherited-drainage-by-runoff.md)
 - [ADR-0131: Meanders as sinuous as Earth's](0131-meanders-as-sinuous-as-earths.md)
+- [ADR-0132: Display detail grows with erosion rate](0132-display-detail-grows-with-erosion-rate.md)

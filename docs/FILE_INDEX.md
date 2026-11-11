@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-10. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-11. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**312 Markdown files + 1 legal notice = 313 documentation files.**
+**314 Markdown files + 1 legal notice = 315 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 131 |
-| Dated research reports | 132 |
+| Architecture decision records | 132 |
+| Dated research reports | 133 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **313** |
+| **Total** | **315** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (131)
+## Architecture decision records (132)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -235,13 +235,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md](adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md) | Where a window's inherited river would leave across its routing rim nearer to where parent rivers enter than to where they leave, the rim there is closed and the water routed again (`planet-blended-tiles-v29`). |
 | [docs/adr/0130-weight-inherited-drainage-by-runoff.md](adr/0130-weight-inherited-drainage-by-runoff.md) | Tiles, level parents and windows weight inherited drainage by the runoff where it fell, as the planet eroded; windows draw each river with the runoff it gathers (`planet-blended-tiles-v30`). |
 | [docs/adr/0131-meanders-as-sinuous-as-earths.md](adr/0131-meanders-as-sinuous-as-earths.md) | Regional bends swing 0.85-2.0 radians times a reach factor of 0.7-1.05, at most 1.95, so drawn meandering rivers run 1.5 times their valley as Earth's do (`planet-blended-tiles-v31`). |
+| [docs/adr/0132-display-detail-grows-with-erosion-rate.md](adr/0132-display-detail-grows-with-erosion-rate.md) | Display detail adds Earth's relief about each band at the ground's erosion rate (the parent's uplift): more on fast ground, most about coarse bands; below a 1 km mesh slopes are taken to steepen less on fast ground. |
 
-## Dated research reports (132)
+## Dated research reports (133)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-11-relief-by-erosion-rate.md](research/2026-11-11-relief-by-erosion-rate.md) | Relief about 200 m, 1 km and 5 km meshes and slope growth in 2,215 basins dated by cosmogenic 10Be (OCTOPUS, Copernicus DEM), a law by erosion rate and spacing, and its display detail on Aethelara. |
 | [docs/research/2026-11-11-meander-sinuosity.md](research/2026-11-11-meander-sinuosity.md) | Channel and bend sinuosity of eight of Earth's meandering reaches (ESA WorldCover) against drawn meanders, the swings tried and Aethelara's rivers before and after. |
 | [docs/research/2026-11-11-runoff-weighted-inherited-drainage.md](research/2026-11-11-runoff-weighted-inherited-drainage.md) | Aethelara's runoff-weighted against unweighted river drainage, and regional maps' relief and rivers before and after weighting inherited drainage at every level. |
 | [docs/research/2026-11-11-inherited-rivers-that-drained-back-out.md](research/2026-11-11-inherited-rivers-that-drained-back-out.md) | Why a local map lost a 28,000 km² river its neighbour drew (a planet channel leaving across the rim beside the entry on a level plain), sealing the rim where inherited rivers leak, and how often windows leaked. |

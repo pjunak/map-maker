@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Relief about a mesh by erosion rate — 2026-11-11](2026-11-11-relief-by-erosion-rate.md)
+  measures relief about regional meshes and slope growth in 2,215 basins dated by
+  cosmogenic ¹⁰Be and lets display detail grow with the ground's erosion rate
+  (ADR-0132).
 - [Meander sinuosity — 2026-11-11](2026-11-11-meander-sinuosity.md) measures how
   sinuous eight of Earth's meandering channels are about their valley (ESA
   WorldCover) and fits regional bends' swings to them (ADR-0131).

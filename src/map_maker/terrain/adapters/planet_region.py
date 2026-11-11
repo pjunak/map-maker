@@ -150,6 +150,15 @@ REGION_SLOPE_SCALE = 3.5
 REGION_SLOPE_SPACING_M = 5000.0
 REGION_SLOPE_EXPONENT = 0.5
 REGION_HILLSLOPE_M = 300.0
+# Below a 1 km mesh, ground that erodes fast stands near threshold slopes and
+# steepens less: in basins dated by cosmogenic 10Be, slopes steepen x1.6 from pixels
+# of 333 m to 67 m where the ground erodes slower than 0.15 mm/yr and x1.33 where it
+# erodes faster than 0.84 mm/yr (ADR-0132). Below REGION_FINE_SPACING_M the exponent
+# falls from REGION_SLOPE_EXPONENT to REGION_FAST_EXPONENT between those rates
+# (REGION_FAST_RATES, m/yr), log-linearly; the parent's uplift stands in for the rate.
+REGION_FINE_SPACING_M = 1000.0
+REGION_FAST_EXPONENT = 0.3
+REGION_FAST_RATES = (1.5e-4, 8.4e-4)
 # Every level resolves what the level-1 mesh resolves, so in the hillshade the
 # slope of relief smoothed over a Gaussian of half its spacing counts in full at
 # every level; only finer relief steepens with finer meshes and is scaled
@@ -170,6 +179,20 @@ REGION_DETAIL_SEED = 17
 # relief about their mesh and local maps twice it.
 REGION_RELIEF_RMS = 0.115
 REGION_RELIEF_SLOPE = 0.22
+# Ground that erodes faster has more relief about a mesh at the same resolved slope,
+# up to a rate where it stands at threshold slopes about that spacing; that rate
+# grows with the spacing (ADR-0132). In 1,826 basins dated by cosmogenic 10Be
+# (OCTOPUS), relief about a spacing is ``earth_relief`` times the share at
+# saturation from the saturation rate up, and that share divided by the factor for
+# each tenfold slower rate; the parent's rock uplift stands in for the rate, as at
+# steady state. Rows: (spacing m, share at saturation, saturation rate m/yr, factor
+# per tenfold slower), interpolated in log spacing.
+REGION_RELIEF_BY_RATE = (
+    (200.0, 0.89, 1.0e-4, 1.19),
+    (1000.0, 1.19, 5.7e-4, 1.16),
+    (5000.0, 1.55, 1.4e-3, 1.39),
+)
+REGION_SLOWEST_RATE = 5e-6  # m/yr: the slowest basins dated; slower ground counts as it
 REGION_DETAIL_WAVELENGTH = 2.0  # mesh spacings
 REGION_DETAIL_OCTAVES = 3
 REGION_COARSE_OCTAVES = 2  # of a coarser level's band; the next band draws the rest
@@ -263,6 +286,7 @@ class RegionWindow:
     # (REGION_POSITION_SCALES, pixels, pixels): how the planet's ground beyond the
     # window disc moves each terrain-position mean (``window_surroundings``)
     surroundings_m: F64
+    uplift_m_yr: F64  # the parent's rock uplift, which display detail grows with
     detail_spacing_m: float = 5000.0  # node spacing of the detail level shown
     seed: int = 0  # planet master seed: display detail belongs to the world
     cover: WonderCover | None = None  # lava, ash and glow of the wonders
@@ -363,10 +387,13 @@ def compose_window(
     oxbows = draw_oxbows(network.lines, widths, coverage, room, wet)
     coverage = np.where(land & ~lakes, np.maximum(coverage, oxbows), 0.0)
     # Display valleys are carved on the routing cells, once per window.
+    uplift = parent.sample(points, parent.steady_uplift + parent.pulse_uplift).reshape(
+        pixels, pixels
+    )
     valleys = np.zeros((pixels, pixels))
     if land.any():
         rough = display_rough(
-            elevation, land, points, pixel_m, spacing_m, parent.settings.seed, planet_m,
+            elevation, land, uplift, points, pixel_m, spacing_m, parent.settings.seed, planet_m,
             bands_m,
         ).rough
         cells = valley_cells(
@@ -406,6 +433,7 @@ def compose_window(
         playa,
         valleys,
         window_surroundings(planet or parent, centre, radius_m, points, inside),
+        uplift,
         spacing_m,
         parent.settings.seed,
         cover,
@@ -1318,6 +1346,16 @@ def earth_relief(resolved: F64) -> F64:
     return REGION_RELIEF_RMS * (1.0 - np.exp(-resolved / REGION_RELIEF_SLOPE))
 
 
+def erosion_relief(uplift_m_yr: F64, band_m: float) -> F64:
+    """How much of ``earth_relief`` ground eroding at ``uplift_m_yr`` has about ``band_m``."""
+    rows = np.log(np.array(REGION_RELIEF_BY_RATE))
+    saturated, rate, factor = (
+        float(np.exp(np.interp(np.log(band_m), rows[:, 0], rows[:, k]))) for k in (1, 2, 3)
+    )
+    decades = np.maximum(np.log10(rate / np.maximum(uplift_m_yr, REGION_SLOWEST_RATE)), 0.0)
+    return saturated / factor**decades
+
+
 def detail_gain(band_m: float) -> float:
     """Per-octave gain of a band's detail: finer than hillslopes, relief is smooth."""
     return REGION_DETAIL_GAIN * band_m / (band_m + REGION_HILLSLOPE_M)
@@ -1348,19 +1386,21 @@ def band_detail(
     return (share * centred / (spread + (ridged_spread - spread) * r)).reshape(ridged.shape)
 
 
-def relief_deficit(ground: F64, pixel_m: float, band_m: float) -> F64:
+def relief_deficit(ground: F64, uplift_m_yr: F64, pixel_m: float, band_m: float) -> F64:
     """The rms height Earth has about a band's spacing that ``ground`` lacks there.
 
     ``ground`` is split into its Gaussian mean over half the spacing and the rest;
     the mean's slope is the resolved slope, and the rest's rms over a spacing the
-    relief the ground already has (``earth_relief``).
+    relief the ground already has. Earth's is ``earth_relief`` at that slope and
+    ``erosion_relief`` at the ground's uplift.
     """
     sigma = band_m / 2 / pixel_m
     mean = _wide_blur(ground, sigma)
     north, east = (np.asarray(g, dtype=np.float64) for g in np.gradient(mean, pixel_m))
     resolved = _wide_blur(np.hypot(north, east), sigma)
     own = np.sqrt(np.maximum(_wide_blur((ground - mean) ** 2, 2 * sigma), 0.0)) / band_m
-    return band_m * np.sqrt(np.maximum(earth_relief(resolved) ** 2 - own**2, 0.0))
+    earth = earth_relief(resolved) * erosion_relief(uplift_m_yr, band_m)
+    return band_m * np.sqrt(np.maximum(earth**2 - own**2, 0.0))
 
 
 @dataclass(frozen=True)
@@ -1373,18 +1413,19 @@ class DisplayRough:
 
 
 def display_rough(
-    elevation_m: F64, land: B, points: F64, pixel_m: float, spacing_m: float, seed: int,
-    planet_m: float, bands_m: tuple[float, ...] = (),
+    elevation_m: F64, land: B, uplift_m_yr: F64, points: F64, pixel_m: float, spacing_m: float,
+    seed: int, planet_m: float, bands_m: tuple[float, ...] = (),
 ) -> DisplayRough:
     """Window relief (NaN beyond its disc) plus ridged detail below the mesh, for display.
 
     Detail stands in for Earth's relief about the level's mesh spacing and about
     every coarser level's (``bands_m``, the level spacings from the coarsest down to
     ``spacing_m``): each band adds what the window's relief lacks of Earth's
-    (``relief_deficit``). A coarser level's band keeps only its largest octaves, the
-    next band draws the rest. Detail is anchored to the world (planet seed, world
-    positions, a zero over the sphere), so overlapping windows draw the same hills
-    and a finer map the relief its coarser maps draw.
+    (``relief_deficit``), more where ``uplift_m_yr`` is faster. A coarser level's
+    band keeps only its largest octaves, the next band draws the rest. Detail is
+    anchored to the world (planet seed, world positions, a zero over the sphere),
+    so overlapping windows draw the same hills and a finer map the relief its
+    coarser maps draw.
     """
     z = np.nan_to_num(elevation_m, nan=-200.0)
     base = np.where(land, z, 0.0)
@@ -1400,11 +1441,12 @@ def display_rough(
         distance_transform_edt(~inside, return_distances=False, return_indices=True),
     )
     ground = base[nearest[0], nearest[1]]
+    uplift = uplift_m_yr[nearest[0], nearest[1]]
     detail = np.zeros_like(z)
     own = np.zeros_like(z)
     for band_m in bands_m or (spacing_m,):
         octaves = REGION_DETAIL_OCTAVES if band_m <= spacing_m else REGION_COARSE_OCTAVES
-        own = relief_deficit(ground, pixel_m, band_m)
+        own = relief_deficit(ground, uplift, pixel_m, band_m)
         detail += own * band_detail(points, ridged, seed, planet_m, band_m, octaves)
     rough = np.where(land, z + detail, z)
     return DisplayRough(rough[nearest[0], nearest[1]], REGION_VALLEY_DEPTH * own, tile_slope)
@@ -1494,8 +1536,8 @@ def display_relief(window: RegionWindow) -> F64:
     if not land.any():
         return z
     found = display_rough(
-        window.elevation_m, land, window.points, window.pixel_m, window.detail_spacing_m,
-        window.seed, window.planet_m, window.detail_bands_m,
+        window.elevation_m, land, window.uplift_m_yr, window.points, window.pixel_m,
+        window.detail_spacing_m, window.seed, window.planet_m, window.detail_bands_m,
     )
     rough, tile_slope = found.rough, found.tile_slope
     # Flats and plateaus stay smooth at this scale, so incision follows the tile
@@ -1516,7 +1558,7 @@ def display_relief(window: RegionWindow) -> F64:
             land,
             erg_cover(
                 window.points, window.planet_m, climate,
-                tile_slope * slope_factor(window.detail_spacing_m),
+                tile_slope * slope_factor(window.detail_spacing_m, window.uplift_m_yr),
                 window_position(window, relief),
                 REGION_SLOPE_SCALE,
             ),
@@ -1754,11 +1796,23 @@ def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> Pixe
     )
 
 
-def slope_factor(spacing_m: float) -> float:
-    """Slopes of a level with mesh ``spacing_m`` times this are as level 1 would make them."""
-    return (
-        (spacing_m + REGION_HILLSLOPE_M) / (REGION_SLOPE_SPACING_M + REGION_HILLSLOPE_M)
+def slope_factor(spacing_m: float, uplift_m_yr: F64) -> F64:
+    """Slopes of a level with mesh ``spacing_m`` times this are as level 1 would make them.
+
+    Below REGION_FINE_SPACING_M, ground rising at ``uplift_m_yr`` steepens less the
+    faster it erodes.
+    """
+    coarse = max(spacing_m, REGION_FINE_SPACING_M)
+    factor = (
+        (coarse + REGION_HILLSLOPE_M) / (REGION_SLOPE_SPACING_M + REGION_HILLSLOPE_M)
     ) ** REGION_SLOPE_EXPONENT
+    if spacing_m >= REGION_FINE_SPACING_M:
+        return np.full(np.shape(uplift_m_yr), factor)
+    slow, fast = np.log10(REGION_FAST_RATES)
+    rate = np.log10(np.maximum(uplift_m_yr, REGION_SLOWEST_RATE))
+    share = np.clip((rate - slow) / (fast - slow), 0.0, 1.0)
+    exponent = REGION_SLOPE_EXPONENT + share * (REGION_FAST_EXPONENT - REGION_SLOPE_EXPONENT)
+    return factor * ((spacing_m + REGION_HILLSLOPE_M) / (coarse + REGION_HILLSLOPE_M)) ** exponent
 
 
 def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
@@ -1775,9 +1829,9 @@ def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
     ground than their region.
     """
     north, east = (np.asarray(g, dtype=np.float64) for g in np.gradient(z, window.pixel_m))
-    factor = slope_factor(window.detail_spacing_m)
+    factor = slope_factor(window.detail_spacing_m, window.uplift_m_yr)
     slope = factor * np.hypot(north, east)
-    if factor < 1:
+    if window.detail_spacing_m < REGION_SLOPE_SPACING_M:
         inside = np.isfinite(window.elevation_m)
         sigma = REGION_SLOPE_RESOLVED_M / window.pixel_m
         weight = _wide_blur(inside.astype(np.float64), sigma)

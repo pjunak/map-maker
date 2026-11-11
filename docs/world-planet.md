@@ -402,9 +402,11 @@ the hand-drawn `parchment.png`.
 **What the images add.** Atlas and relief images draw small ridges, valleys and
 texture below the mesh resolution, so slopes do not shade as smooth ramps. The
 detail adds the relief Earth's terrain has about the mesh spacing of the level
-shown and of every coarser level, more on steeper ground, wherever the detail
+shown and of every coarser level, more on steeper ground and on ground that
+erodes faster (the planet's uplift rate stands in for it), wherever the detail
 tiles lack it; valleys carry most of it
-([ADR-0122](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md)). This
+([ADR-0122](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md),
+[ADR-0132](adr/0132-display-detail-grows-with-erosion-rate.md)). This
 detail, including small valleys carved into it, is for display only. It is not in `elevation.tif` and does not change
 rivers, lakes or climate. See the [rendering report](research/2026-10-07-natural-map-rendering.md).
 Atlas and relief images also anti-alias coasts: each coast pixel mixes land and sea
@@ -416,7 +418,8 @@ they are lit with half their height and do not shade as glossy domes.
 
 **Levels agree in tone.** Finer levels resolve steeper slopes, as on Earth about
 twice as steep from region to province and about one and a half times from
-province to local, so region, province and local images all colour and shade the
+province to local (a third more on fast-eroding ground, which already stands near
+threshold slopes), so region, province and local images all colour and shade the
 slopes as a region would measure them: the same ground shows the same share of
 rock, bare hills and vegetation, and the same overall shading, at every level,
 while finer levels draw smaller ridges and gullies. Regions shade with the most

@@ -40,10 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** relief about a mesh by erosion rate. The fastest-eroding
-    reference ranges carry 1.1 times Earth's law, the slower ones 0.8, and no slope
-    or relief at coarser scales explains it; rates for more ranges are needed
-    ([province slopes](docs/research/2026-11-09-province-slopes-against-earth.md#what-remains)).
+  - [ ] **Research:** region maps of fast ranges reach Earth's relief about their
+    mesh. Their display relief about the 5 km mesh is 0.62 of what Earth's
+    fast-eroding basins carry, though detail adds the whole deficit
+    ([erosion rate](docs/research/2026-11-11-relief-by-erosion-rate.md#what-remains)).
   - [ ] **Decision:** draw rivers by the runoff they gather? Maps pick rivers by
     drainage area, so dry basins show as many rivers as wet ones, only narrower;
     Earth's drainage density rises with runoff
@@ -51,8 +51,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
-    inherited drainage (ADR-0130) and meanders as sinuous as Earth's (ADR-0131)
-    are done.
+    inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131) and
+    display detail by erosion rate (ADR-0132) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
