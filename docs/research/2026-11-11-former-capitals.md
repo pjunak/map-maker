@@ -126,6 +126,11 @@ Towns of 5,000 and more, the last 1,000 years, against the growth of the time:
 - **A sacked capital recovers where Earth's kept sinking.** Earth's figure
   rests on seven cities.
 
+**Correction:** the generated columns count every town, while the Earth table
+holds only cities that reached 10,000. Measured alike in
+[steadier courts](2026-11-11-steadier-courts.md), the course after a lost court still fits, a
+court stays two centuries and 34 % of new capitals begin under 5,000.
+
 The variants show what does the work. A court of the old size that comes and
 goes over three and a half centuries left former capitals too high (0.83,
 0.78, 0.75). A quick court of half the size fitted the first century but then
@@ -206,6 +211,8 @@ Recommendations, for the owner to accept or change:
 - **Courts move too often** because kingdoms are short-lived and borders
   shift. A capital should stay while it lies in its kingdom, whatever the
   border does; that rule was not tried.
+  (Withdrawn in [steadier courts](2026-11-11-steadier-courts.md): measured as the Earth table
+  is, a court stays two centuries, as on Earth.)
 - **A new court adds too much in its first century.**
 - **New capitals begin in small places** more often than on Earth (58 %
   against 34 %): many kingdoms have no city to take.

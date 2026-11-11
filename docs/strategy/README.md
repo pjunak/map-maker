@@ -23,7 +23,7 @@ so trade, capitals and fortresses answer to borders. Strongholds are
 A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
 People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
 Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
-A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves.
+A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves, and [stays while it lies in its kingdom](../research/2026-11-11-steadier-courts.md).
 
 ## Milestones
 
@@ -354,7 +354,15 @@ A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals
    kept 78 %, 62 % and 53 % of their people over three centuries; a court half
    the size that comes over three centuries and leaves over one and a half,
    with a standing in trade that fades, gives 75 %, 61 % and 57 %; courts still
-   move too often because kingdoms are short-lived. Next: the
+   move too often because kingdoms are short-lived. Steadier courts
+   ([report](../research/2026-11-11-steadier-courts.md)): that was a fault of the measure; among
+   towns that reached 10,000, as the Earth table is built, a court already
+   stayed two centuries, and generated courts in sizeable towns are steadier
+   than real ones (10 % lose the court in a century against 17 %). Real states
+   last 145 years at the median and a successor keeps the capital in a third
+   of cases; a capital that stays while it lies in its kingdom and a kingdom
+   that sits in the old seat of its land bring that from 15 % to 22 %. Large
+   kingdoms last six centuries because no ruling house changes. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

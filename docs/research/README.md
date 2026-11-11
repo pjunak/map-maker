@@ -40,6 +40,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Steadier courts: why courts move, and how long real states last — 2026-11-11](2026-11-11-steadier-courts.md)
+  corrects the measure of the last report, measures the lives of real states
+  and how often a successor keeps the capital, and tests a capital that stays.
 - [Former capitals: what a town keeps when the court leaves — 2026-11-11](2026-11-11-former-capitals.md)
   measures what real capitals kept after losing their court and fits the
   size and pace of a generated court to it.

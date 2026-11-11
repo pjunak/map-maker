@@ -69,7 +69,8 @@ inputs and its own stage seed.
    what happened to them ([troubles and falls](2026-11-11-troubles-and-falls.md)).
    Towns regrow, have a fortune of their own and resettle deserted sites
    ([towns that recover](2026-11-11-towns-that-recover.md)), and a capital keeps what real
-   capitals kept when the court leaves ([former capitals](2026-11-11-former-capitals.md)).
+   capitals kept when the court leaves ([former capitals](2026-11-11-former-capitals.md))
+   and stays while it lies in its kingdom ([steadier courts](2026-11-11-steadier-courts.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
