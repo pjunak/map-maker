@@ -26,6 +26,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Sites for defence: where strongholds and towns stand — 2026-11-11](2026-11-11-sites-for-defence.md)
+  measures real castle and town sites against terrain, places strongholds on
+  the ways an enemy would take, and chooses the site inside the mesh cell.
 - [Realms first: borders, relations and the towns under them — 2026-11-10](2026-11-10-realms-first.md)
   audits the generated towns against land and politics, places kingdoms and
   their relations before the towns, and measures what towns take from them.
