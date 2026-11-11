@@ -2201,6 +2201,57 @@ def test_a_river_fills_the_hollow_it_enters_instead_of_leaving_past_its_entry() 
     assert wide[:, n // 2 + 1 :].any() and not wide[:, : n // 2 - 1].any()
 
 
+def test_an_inherited_river_does_not_leave_down_its_valley_beside_its_entry() -> None:
+    from scipy.ndimage import maximum_filter
+
+    from map_maker.terrain.adapters.planet_region import (
+        ENTRY_WALL_M,
+        entry_walls,
+        sealed_entries,
+    )
+
+    n, pixel_m = 120, 100.0
+    cells = GridCells.raster((n, n), pixel_m)
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5
+    inside = np.hypot(rows - n / 2, columns - n / 2) <= n / 2 - 1
+    # The valley of the previous test: its reach by the east rim lies 4 m low
+    # behind a sill and drains back out across the rim.
+    ground = 110.0 + 0.05 * columns + 0.1 * np.abs(rows - 60.5)
+    valley = np.abs(rows - 60.5) < 2
+    ground[valley] = 100.0 + 0.05 * columns[valley] - 4.0 * (columns[valley] > 73)
+    ground[valley & (columns > 70) & (columns < 73)] = 104.0
+    ground = np.where(inside, ground, -np.inf)
+    wall = maximum_filter(ground, size=3)
+    z = np.where(inside, ground, np.where(np.isfinite(wall), wall, 0.0))
+    high = float(ground.max()) + ENTRY_WALL_M
+    source = np.array([60 * n + 118])
+
+    def exit_column(flow: WindowFlow) -> int:
+        node = int(source[0])
+        while flow.receiver[node] >= 0:
+            node = int(flow.receiver[node])
+        return node % n
+
+    # The parent's river crosses the rim ten cells south of where the window's
+    # valley reaches it, further than the entry walls reach (a parent spacing
+    # of three cells), and leaves at the west rim.
+    entry, leaving = cells.xyz[[70 * n + 119]], cells.xyz[[60 * n]]
+    walls = entry_walls(cells, entry, leaving, inside.ravel(), 3 * pixel_m).reshape(n, n)
+    inflow = np.zeros((n, n))
+    inflow.ravel()[source] = 1.6e11
+    flow = _route(np.where(walls, high, z), ~inside, pixel_m, inflow)
+    assert exit_column(flow) > n / 2
+    # Its water left across the rim nearer its entry than its exit, so the rim
+    # is closed there and the river fills its reach and crosses the window.
+    sealed = sealed_entries(flow, source, inside.ravel(), entry, leaving, 3 * pixel_m, high)
+    assert exit_column(sealed) < 10
+    assert np.all(sealed.z[inside.ravel()] == flow.z[inside.ravel()])
+    # Where the parent's river leaves beside the valley, the water may too.
+    near_exit = cells.xyz[[60 * n + 119]]
+    kept = sealed_entries(flow, source, inside.ravel(), entry, near_exit, 3 * pixel_m, high)
+    assert exit_column(kept) > n / 2
+
+
 def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:
     from map_maker.terrain.adapters.planet_natural import PixelClimate
     from map_maker.terrain.adapters.planet_region import (

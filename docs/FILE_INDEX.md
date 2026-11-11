@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**302 Markdown files + 1 legal notice = 303 documentation files.**
+**304 Markdown files + 1 legal notice = 305 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 128 |
-| Dated research reports | 125 |
+| Architecture decision records | 129 |
+| Dated research reports | 126 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **303** |
+| **Total** | **305** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (128)
+## Architecture decision records (129)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -232,13 +232,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0126-lakes-below-the-planet-mesh.md](adr/0126-lakes-below-the-planet-mesh.md) | Regional maps draw lakes below the planet mesh: an Earth-fitted density at world-fixed sites, dug as basins carved to their footprint's lowest ground and filled by the window's water balance; hollows gather Budyko runoff. |
 | [docs/adr/0127-oxbow-lakes-beside-meandering-rivers.md](adr/0127-oxbow-lakes-beside-meandering-rivers.md) | Regional maps draw oxbow lakes beside meandering rivers: each bend, fixed to the place, holds one with Earth's chance per wavelength of channel, a loop of the sine-generated curve placed in the meander belt; dry climates leave them as scars (`planet-blended-tiles-v27`). |
 | [docs/adr/0128-meanders-that-agree-between-overlapping-windows.md](adr/0128-meanders-that-agree-between-overlapping-windows.md) | Overlapping regional maps draw a river's meanders and oxbows alike: windows take a level parent's drainage counted once per node, bends are fixed every half wavelength with their rate eased through those landmarks, and bend lengths vary as Earth's do (`planet-blended-tiles-v28`). |
+| [docs/adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md](adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md) | Where a window's inherited river would leave across its routing rim nearer to where parent rivers enter than to where they leave, the rim there is closed and the water routed again (`planet-blended-tiles-v29`). |
 
-## Dated research reports (125)
+## Dated research reports (126)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-11-inherited-rivers-that-drained-back-out.md](research/2026-11-11-inherited-rivers-that-drained-back-out.md) | Why a local map lost a 28,000 km² river its neighbour drew (a planet channel leaving across the rim beside the entry on a level plain), sealing the rim where inherited rivers leak, and how often windows leaked. |
 | [docs/research/2026-10-08-continentality-and-koppen.md](research/2026-10-08-continentality-and-koppen.md) | Wind-driven continentality, seasonal rainfall, Köppen–Geiger classes, outputs and limits. |
 | [docs/research/2026-10-26-sphere-routing-grid.md](research/2026-10-26-sphere-routing-grid.md) | A routing grid on the sphere for regional waters: candidate grids, cell geometry, cost, direction bias against pixels, window independence, and Aethelara checks. |
 | [docs/research/2026-11-10-meanders-that-agree-between-overlapping-windows.md](research/2026-11-10-meanders-that-agree-between-overlapping-windows.md) | Why overlapping regional maps wound one river differently (level parents' runoff-weighted drainage, landmark spacing), Earth's bend-length variation along eight meandering rivers (ESA WorldCover), variants, and agreement on Aethelara pairs. |

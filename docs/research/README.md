@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Inherited rivers that drained back out — 2026-11-11](2026-11-11-inherited-rivers-that-drained-back-out.md)
+  finds why a local map lost a 28,000 km² river its neighbour drew and closes a
+  window's rim where an inherited river would leave beside its entry (ADR-0129).
 - [Meanders that agree between overlapping windows — 2026-11-10](2026-11-10-meanders-that-agree-between-overlapping-windows.md)
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half

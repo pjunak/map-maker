@@ -118,6 +118,7 @@ ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cell
 WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds its walls
 RIVER_MARK_SEED = 47  # route cells' marks, which fix river bends to the place
 ENTRY_WALL_M = 1e4  # beyond the rim where parent rivers enter: above any spill
+ENTRY_SEAL_PASSES = 4  # times the rim is closed where an inherited river leaks back out
 POND_DEPTH_M = 10.0  # filled depressions deeper than this hold water or a playa
 # Basins of lakes below the planet mesh (ADR-0126) fill to their spill level:
 # water stands where ground lies this far below it.
@@ -847,7 +848,9 @@ def window_flow(
     reaches the rim, and a river entering on the rim flows in. Ground at the
     sea floor or at zero beyond the rim drained every rim cell straight out,
     inherited rivers included. Where a river of ``river_km2`` or more flows in,
-    no water leaves (``entry_walls``).
+    no water leaves (``entry_walls``), nor where its water would leave across
+    the rim nearer to where rivers enter than to where they leave
+    (``sealed_entries``).
     """
     planet_m = parent.mesh.radius_m
     ground = np.where(inside, np.nan_to_num(elevation, nan=0.0), -np.inf)
@@ -856,6 +859,7 @@ def window_flow(
     outlet = ~inside | ~land
     inflow = np.zeros(cells.size)
     entries, area = river_crossings(parent, centre, reach_m)
+    seal: tuple[NDArray[np.intp], F64, F64, float] | None = None
     if len(area):
         spread_m = max(parent.mesh.spacing_m, 2 * cells.cell_m)
         entry_xyz = inverse_aeqd(entries[:, 0], entries[:, 1], *centre, planet_m)
@@ -871,6 +875,7 @@ def window_flow(
         )
         entered = target >= 0
         np.add.at(inflow, target[entered], area[entered])
+        seal = (target[entered & big], entry_xyz[big], exit_xyz[leave], spread_m)
     # A splitting river's branch starts with its share of the river's water.
     links: list[tuple[int, int]] = []
     forks = None if parent.wonders is None else parent.wonders.forks
@@ -881,7 +886,49 @@ def window_flow(
             if max(float(gap_a), float(gap_b)) * planet_m <= cells.cell_m:
                 inflow[int(at_b)] += carried
                 links.append((int(at_a), int(at_b)))
-    return WindowFlow.route(cells, z, outlet, inflow, tuple(links))
+    flow = WindowFlow.route(cells, z, outlet, inflow, tuple(links))
+    if seal is not None and len(seal[0]):
+        sources, entering, leaving, spread_m = seal
+        flow = sealed_entries(
+            flow, sources, inside, entering, leaving, spread_m,
+            float(ground.max()) + ENTRY_WALL_M,
+        )
+    return flow
+
+
+def sealed_entries(
+    flow: WindowFlow,
+    sources: NDArray[np.intp],
+    inside: B,
+    entries: F64,
+    exits: F64,
+    spread_m: float,
+    height_m: float,
+) -> WindowFlow:
+    """``flow`` with the rim closed where inherited rivers would leave beside their entry.
+
+    Entry walls reach ``spread_m`` from where a river crosses in, but the
+    window's relief can carry the river's own valley out across the rim further
+    on: on a flat basin plain a 28,000 km² river entered, filled its channel
+    up to a sill 2 m high and left again a kilometre along the rim, so the map
+    drew a tributary where its neighbour drew the river. Where water entering at
+    ``sources`` leaves across the rim (at a cell ``inside`` is false for) nearer
+    one of the ``entries`` than any of the ``exits`` (unit vectors), the rim
+    within ``spread_m`` of that cell is raised to ``height_m`` and the water
+    routed again, up to ENTRY_SEAL_PASSES times. Water reaching the sea inside
+    the rim is left alone.
+    """
+    cells = flow.cells
+    leaving = nearest_distance(cells, exits) if len(exits) else np.full(cells.size, np.inf)
+    closable = ~inside & (nearest_distance(cells, entries) < leaving)
+    for _ in range(ENTRY_SEAL_PASSES):
+        ends = downstream_ends(flow.receiver)[sources]
+        leaks = np.unique(ends[closable[ends]])
+        if not len(leaks):
+            break
+        near = closable & (nearest_distance(cells, cells.xyz[leaks]) <= spread_m)
+        flow = flow.rerouted(np.where(near, height_m, flow.z), flow.outlet)
+    return flow
 
 
 def river_crossings(
@@ -953,6 +1000,14 @@ def nearest_distance(cells: GridCells, points: F64) -> F64:
     """Distance (metres) from each cell's node to the nearest of ``points``."""
     chord = np.asarray(KDTree(points).query(cells.xyz, workers=-1)[0], dtype=np.float64)
     return 2 * cells.planet_m * np.arcsin(np.minimum(chord / 2, 1.0))
+
+
+def downstream_ends(receiver: NDArray[np.int64]) -> NDArray[np.int64]:
+    """The outlet each cell's water reaches (itself at outlets)."""
+    jump = np.where(receiver >= 0, receiver, np.arange(len(receiver)))
+    while not np.array_equal(jump[jump], jump):
+        jump = jump[jump]
+    return jump
 
 
 def downstream_steps(receiver: NDArray[np.int64]) -> NDArray[np.int64]:
