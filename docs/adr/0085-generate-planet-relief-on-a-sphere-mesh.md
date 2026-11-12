@@ -7,6 +7,9 @@
   in the [living plan](../strategy/README.md).
 - Refined by [ADR-0138](0138-erosion-weights-runoff-weakly.md): erosion weights
   runoff as its fourth root and the default erodibility is 3.3e-6.
+- Refined by [ADR-0139](0139-moist-air-flows-round-high-ground.md): moist low-level
+  air rises over high ground only about U/N high and flows round the rest, and
+  boundary currents follow their stretch of coast.
 
 ## Context
 

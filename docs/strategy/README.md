@@ -343,10 +343,20 @@ Behind a divide it [stands in the valley below the pass, not on it](../research/
      passes move the relief about 115 m, and deserts stand lower, warmer and
      dissected (ADR-0138, `sphere-mesh-stream-power-v34`,
      [report](../research/2026-11-12-climate-passes-that-settle.md)).
-   - **Next:** orographic hotspots. The planet's wettest spots run off more than
-     Earth's wettest places receive as rain (13.8 m a year over range A's local
-     map), and maps draw their streams
-     ([climate passes](../research/2026-11-12-climate-passes-that-settle.md#what-remains)).
+   - Moist air flows round high ground. Aethelara's wettest 30 km got 21 m of rain
+     a year on summits 2–6 km high, where Earth's wettest (WorldClim, CHELSA) get
+     about 7 m on low windward ground: carried up to a high node, air rained out
+     all it held beyond what air there holds. Low-level air now rises over high
+     ground only U/N, about 700 m, and flows round the rest, and boundary currents
+     follow their stretch of coast instead of flipping at bays and islands. The
+     wettest 30 km get 9.2 m on windward slopes 0.4–1.5 km high, range A's local
+     map runs off 2.9 m instead of 13.8, and land runoff is 295 mm (ADR-0139,
+     `planet-climate-v9`, `sphere-mesh-stream-power-v35`,
+     [report](../research/2026-11-12-orographic-hotspots.md)).
+   - **Next:** hypsometry. Full builds put 38.7 % of land above 1 km against
+     Earth's 29 %, and the app-sized planet stands lower than full builds (9.2
+     against 12.7 % of land above 2 km)
+     ([orographic hotspots](../research/2026-11-12-orographic-hotspots.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

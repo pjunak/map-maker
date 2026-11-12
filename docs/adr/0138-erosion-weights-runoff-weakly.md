@@ -29,7 +29,7 @@ R^−0.45.
    raised to the power 0.25 (`RUNOFF_EROSION_EXPONENT`) and the weights are normalised
    to a land mean of 1. Channel steepness then follows runoff as R^−0.11, within both
    estimates' ranges.
-2. **Erodibility 3e-6.** The default base erodibility falls from 5e-6, so the planet
+2. **Erodibility 3.3e-6.** The default base erodibility falls from 5e-6, so the planet
    keeps Earth's share of land above 2 km.
 3. The relief algorithm becomes `sphere-mesh-stream-power-v34`; tiles erode by the
    new weights through their parents.

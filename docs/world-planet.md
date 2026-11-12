@@ -511,11 +511,15 @@ SVG's size and it lies under your coastline drawing.
      coarser mesh (about 48 km apart on a 3.2 million-node build); below it,
      windward slopes gain and lees lose rain by the linear theory of orographic
      precipitation, fitted to Earth's ranges, under each season's wind belts
-     (ADR-0125). Weather systems also mix
+     (ADR-0125). Moist low-level air rises over high ground only about 700 m (the
+     wind speed over the air's stability) and flows round the rest, so rain
+     falls most on lower windward slopes and high summits stay drier, as on
+     Earth, whose wettest ground is low (ADR-0139). Weather systems also mix
      moisture sideways (strongest in the mid-latitude storm tracks), so desert
      edges grade over hundreds of kilometres. Cold ocean currents along
      subtropical west coasts cool them and suppress rain (coastal deserts); warm
-     currents keep east coasts mild.
+     currents keep east coasts mild. A current follows its stretch of coast, so
+     islands and bays share it.
    - **Runoff** is rain minus evaporation. It makes wet regions erode a little more
      in the next pass: as its fourth root, since Earth's channels at a given erosion
      rate are about as steep in dry and wet basins, so passes nearly settle

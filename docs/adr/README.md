@@ -167,3 +167,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0136: World maps draw intermittent rivers](0136-world-maps-draw-intermittent-rivers.md)
 - [ADR-0137: Maps draw rivers by the present climate](0137-maps-draw-rivers-by-the-present-climate.md)
 - [ADR-0138: Erosion weights runoff weakly](0138-erosion-weights-runoff-weakly.md)
+- [ADR-0139: Moist air flows round high ground](0139-moist-air-flows-round-high-ground.md)

@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Orographic hotspots — 2026-11-12](2026-11-12-orographic-hotspots.md) measures
+  Earth's wettest ground at the planet's scales (WorldClim, CHELSA), finds
+  Aethelara's three times as wet and kilometres higher, and lets moist low-level air
+  flow round high ground and boundary currents follow their stretch of coast
+  (ADR-0139).
 - [Climate passes that settle — 2026-11-12](2026-11-12-climate-passes-that-settle.md)
   measures Earth's channel steepness against runoff at a given erosion rate (2,180
   dated basins, GLO-90, CHELSA), weakens the planet's runoff-weighted erosion to

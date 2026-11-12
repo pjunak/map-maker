@@ -15,6 +15,9 @@ Every quantity follows a stated rule:
   - Storm tracks import moisture into land columns, fading inland.
   - Rain removes a share set by large-scale ascent (ITCZ wet, subtropical highs
     dry) plus orographic lift over the moisture scale height.
+  - Moist low-level air is lifted over high ground only to a depth of about
+    U / N; over higher ground the rest flows round, so its lift and cooling do
+    not rain there (Froude-number blocking).
   - Below the moisture mesh, windward slopes gain and lees lose rain by the
     linear theory of orographic precipitation (``planet_orographic``).
   - Supersaturation from cooling, such as ascent or poleward travel, rains out.
@@ -77,8 +80,14 @@ COLD_CURRENT_C = 5.0
 WARM_CURRENT_C = 2.5
 CURRENT_REACH_M = 700e3
 COAST_INFLUENCE_M = 250e3
+# Which side of an ocean basin a coast lies on is decided over this distance, so
+# bays, headlands and islands share the current of their stretch of coast.
+CURRENT_SIDE_M = 300e3
 # Share of large-scale rain suppressed under the subsiding air of a full cold anomaly.
 COLD_CURRENT_SUBSIDENCE = 0.85
+# Buoyancy frequency of the low-level air approaching a range (s^-1): air rises over
+# ground up to wind speed / N high; above that a share of it flows round instead.
+BLOCKING_STABILITY_HZ = 0.01
 # Mass elevation effect: summer warming per km of massif mean elevation above 1 km.
 MASS_ELEVATION_C_PER_KM = 1.5
 MASS_ELEVATION_REACH_M = 200e3
@@ -137,12 +146,18 @@ def boundary_currents(mesh: SphereMesh, land: B, coast_m: F64) -> F64:
     water along the western side (Gulf Stream, Kuroshio, Agulhas, Brazil, East
     Australian). The direction to the nearest coast, -grad(coast distance),
     tells which side a node is on: open water whose nearest land lies to the
-    east, and land whose nearest sea lies to the west, are on a cold coast.
+    east, and land whose nearest sea lies to the west, are on a cold coast. The
+    side is averaged over CURRENT_SIDE_M, because a current follows its stretch
+    of coast past bays, headlands and islands.
     """
     east, north = tangent_frame(mesh.xyz)
     gradient_east, gradient_north = surface_gradient(mesh, coast_m, east, north)
     toward_east = -gradient_east / np.maximum(np.hypot(gradient_east, gradient_north), 1e-12)
-    west_coast = np.where(land, -toward_east, toward_east)
+    passes = max(1, round((CURRENT_SIDE_M / mesh.spacing_m) ** 2))
+    west_coast = neighbour_mix(
+        np.where(land, -toward_east, toward_east), mesh.ptr, mesh.nbr,
+        np.full(mesh.size, 0.5), passes,
+    )
     latitude = np.abs(np.rad2deg(mesh.lat))
     cold_band = _smooth(latitude, 8, 15) * (1 - _smooth(latitude, 32, 42))
     warm_band = _smooth(latitude, 12, 20) * (1 - _smooth(latitude, 40, 50))
@@ -398,6 +413,8 @@ def simulate_climate(
     cap = capacity(temp)
     ground = np.where(land, np.maximum(elevation, 0), 0.0)
     grad_e, grad_n = surface_gradient(mesh, ground, east, north)
+    # The share of the low-level air lifted over each node rather than round it.
+    lifted = np.clip(s.wind_speed_m_s / (BLOCKING_STABILITY_HZ * np.maximum(ground, 1.0)), 0, 1)
     background = 0.6 * capacity(sea_temperature(lat, s))
     inland = np.exp(-coast_m / STORM_INLAND_DECAY_M)
     supply = np.where(land, _table(abs_lat, STORM_SUPPLY) * inland, 0.0)
@@ -413,7 +430,7 @@ def simulate_climate(
         lift = np.maximum(0.0, u * grad_e + v * grad_n) * dt  # forced ascent per step, m
         large = _table(np.abs(np.rad2deg(lat) - season), ASCENT_PER_1000_KM) * step_m / 1e6
         large = large * (1 - COLD_CURRENT_SUBSIDENCE * stable)
-        orographic = np.where(land, 0.5 * lift / MOISTURE_SCALE_HEIGHT_M, 0.0)
+        orographic = np.where(land, 0.5 * lifted * lift / MOISTURE_SCALE_HEIGHT_M, 0.0)
         rain_fraction = np.clip(large + orographic, 0, 0.9)
         q = cap.copy()
         seasonal = np.zeros(mesh.size)
@@ -424,9 +441,11 @@ def simulate_climate(
             q = neighbour_mix(q, mesh.ptr, mesh.nbr, mixing, substeps)
             q = q + evaporation * np.maximum(cap - q, 0.0)
             q = q + supply * np.maximum(background - q, 0.0)
+            # Supersaturation rains where the air was lifted; air that flowed
+            # round high ground leaves the column without raining on it.
             excess = np.maximum(q - cap, 0.0)
-            rain = rain_fraction * (q - excess) + excess
-            q = q - rain + recycling * rain
+            rain = rain_fraction * (q - excess) + lifted * excess
+            q = q - rain - (1 - lifted) * excess + recycling * rain
             seasonal = 0.9 * seasonal + 0.1 * rain
         by_season.append(seasonal)
     north_summer = lat >= 0

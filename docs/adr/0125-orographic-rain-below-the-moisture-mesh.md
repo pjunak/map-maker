@@ -8,6 +8,9 @@
   level ([ADR-0086](0086-regional-planet-detail-from-blended-tiles.md),
   [ADR-0088](0088-nested-regional-detail-levels.md)) takes the planet's precipitation, so
   it inherits the change.
+- Refined by [ADR-0139](0139-moist-air-flows-round-high-ground.md): on the moisture
+  mesh, low-level air rises over high ground only about U/N high, so summits no
+  longer rain out the whole column.
 - Evidence: [orographic rain below the moisture mesh](../research/2026-11-10-orographic-rain-below-the-moisture-mesh.md).
 
 ## Context

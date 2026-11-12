@@ -24,7 +24,7 @@ from map_maker.terrain.domain.planet import PlanetClimateSettings, PlanetSetting
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet import generate_planet
-from map_maker.terrain.pipeline.planet_climate import simulate_climate
+from map_maker.terrain.pipeline.planet_climate import boundary_currents, simulate_climate
 from map_maker.terrain.pipeline.planet_evolution import calibrated_relief, route
 from map_maker.terrain.pipeline.planet_forcing import (
     coast_distance,
@@ -172,6 +172,41 @@ def test_climate_controls_windward_rain_shadow_and_water_budget() -> None:
         PlanetClimateSettings(prograde_rotation=False),
     )
     assert mirrored.precipitation_mm[east].mean() > mirrored.precipitation_mm[west].mean()
+
+
+def test_a_tall_range_rains_on_its_windward_slope_more_than_on_its_crest() -> None:
+    mesh = build_mesh(40_000, RADIUS, 9)
+    lon, lat = np.rad2deg(mesh.lon), np.rad2deg(mesh.lat)
+    land = (np.abs(lat - 47) < 15) & (np.abs(lon) < 35)
+    coast = coast_distance(mesh, land)
+    band = land & (np.abs(lat - 47) < 7)
+    ridge = 5000 * np.exp(-((lon / 4) ** 2))
+    rain = simulate_climate(mesh, np.where(land, 200 + ridge, 0.0), land, coast).precipitation_mm
+    # Low-level air rises only about 700 m over a range at 7 m/s and flows round the
+    # rest of it, so the 5 km crest gets about half the rain of the windward slope at
+    # 1.5 km (it got nine tenths when all the air was lifted over).
+    crest = band & (np.abs(lon) < 1.5)
+    slope = band & (lon > -7) & (lon < -3)
+    assert rain[crest].mean() < 0.65 * rain[slope].mean()
+
+
+def test_islands_off_a_cold_coast_share_its_cold_current() -> None:
+    mesh = build_mesh(40_000, RADIUS, 9)
+    lon, lat = np.rad2deg(mesh.lon), np.rad2deg(mesh.lat)
+    land = (np.abs(lat - 22) < 18) & (lon > -20) & (lon < 40)
+    for island_lat in np.arange(12, 34, 3.0):
+        land |= np.hypot(lon + 24, lat - island_lat) < 0.9
+    coast = coast_distance(mesh, land)
+    anomaly = boundary_currents(mesh, land, coast)
+    # Off the west coast in the subtropics the current is cold everywhere: the
+    # islands' lee and the strait behind them took the nearest coast's direction
+    # and were warmed (15 % of nodes, up to 2.4 C).
+    near = (coast < 300e3) & (lon < -15) & (lon > -35) & (lat > 15) & (lat < 30)
+    assert near.sum() > 100
+    assert np.all(anomaly[near] <= 0.0)
+    assert anomaly[near].mean() < -2.0
+    east = ~land & (coast < 300e3) & (lon > 40) & (lat > 20) & (lat < 35)
+    assert np.all(anomaly[east] >= 0.0) and anomaly[east].mean() > 0.5
 
 
 def test_settings_reject_unsupported_requests() -> None:
