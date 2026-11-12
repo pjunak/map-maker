@@ -5,6 +5,9 @@
 - Refines which rivers regional maps draw since
   [ADR-0130](0130-weight-inherited-drainage-by-runoff.md) (decision catalog D28).
 - Evidence: [rivers by the runoff they gather](../research/2026-11-11-rivers-by-runoff.md).
+- Refined by [ADR-0135](0135-intermittent-rivers-are-drawn-dashed.md): rivers that
+  run dry part of the year are drawn dashed once they drain the level's threshold
+  area.
 
 ## Context
 

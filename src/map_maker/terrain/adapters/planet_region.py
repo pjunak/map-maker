@@ -41,6 +41,7 @@ from map_maker.terrain.adapters.planet_natural import (
     PixelClimate,
     RiverLine,
     blend_coast,
+    draw_intermittent,
     draw_river_lines,
     erg_cover,
     ice_surface,
@@ -110,6 +111,16 @@ REGION_MOSAIC_WAVELENGTH_M = 8e3
 # river's discharge is its runoff-weighted drainage times this.
 MEAN_RUNOFF_M_YR = 0.3
 CHANNEL_WIDTH_PER_ROOT_Q = 4.8  # bankfull width (m) per sqrt(discharge in m^3/s)
+# Rivers that stop flowing a month or more a year: over Earth's rivers (GIRES,
+# Messager et al. 2021) half the length of a size is that dry where its basin runs off
+# less than this; big rivers fed by wetter headwaters flow at far lower basin runoff.
+# Rows: (upstream area km^2, runoff mm/yr), half-decade classes, log-interpolated.
+INTERMITTENT_RUNOFF = (
+    (18.0, 249.0), (56.0, 230.0), (178.0, 214.0), (562.0, 192.0), (1_778.0, 156.0),
+    (5_623.0, 106.0), (17_783.0, 68.0), (56_234.0, 51.0), (177_828.0, 21.0), (562_341.0, 8.5),
+)
+INTERMITTENT_SHOWN = 0.6  # intermittent rivers are inked at this share of a river's
+INTERMITTENT_DASH_PX = (6.0, 4.0)  # their dashes, drawn and left out, in pixels
 RIVER_DISPLAY_Q_M3_S = 10_000.0  # discharge drawn at full display width
 DUNE_SPACING_M = 2500.0
 DUNE_HEIGHT_M = 45.0
@@ -302,10 +313,17 @@ class RegionWindow:
     # The level spacings whose relief display detail adds, coarsest first, ending
     # with ``detail_spacing_m`` (only that spacing if empty).
     detail_bands_m: tuple[float, ...] = ()
+    intermittent: F64 | None = None  # dashed coverage of rivers that run dry part of the year
 
     @property
     def pixel_m(self) -> float:
         return 2 * self.radius_m / self.pixels
+
+    def drawn_rivers(self) -> F64:
+        """River ink: rivers in full, intermittent rivers dashed and fainter."""
+        if self.intermittent is None:
+            return self.rivers
+        return np.maximum(self.rivers, INTERMITTENT_SHOWN * self.intermittent)
 
 
 def window_points(
@@ -368,7 +386,12 @@ def compose_window(
     )
     network = hydrology.network
     widths = river_widths(network.discharge, pixel_m, pixels)
-    coverage = draw_river_lines(network.lines, network.links, widths, (pixels, pixels))
+    coverage = draw_river_lines(
+        network.lines, network.links, widths, (pixels, pixels), dry=network.intermittent
+    )
+    dashed = draw_intermittent(
+        network.lines, widths, network.intermittent, (pixels, pixels), INTERMITTENT_DASH_PX
+    )
     lakes, salt, playa = hydrology.drawn.at(points, elevation, land)
     cover = (
         None
@@ -386,6 +409,7 @@ def compose_window(
         iced = ice_surface > elevation
         lakes, salt, playa = lakes & ~iced, salt & ~iced, playa & ~iced
         coverage = np.where(iced, 0.0, coverage)
+        dashed = np.where(iced, 0.0, dashed)
         room &= ~iced
     if cover is not None:
         room &= cover.glow <= 0.2
@@ -393,6 +417,7 @@ def compose_window(
     wet = None if climate is None else wet_share(climate.precipitation_mm, climate.pet_mm)
     oxbows = draw_oxbows(network.lines, widths, coverage, room, wet)
     coverage = np.where(land & ~lakes, np.maximum(coverage, oxbows), 0.0)
+    dashed = np.where(land & ~lakes, dashed, 0.0)
     # Display valleys are carved on the routing cells, once per window.
     uplift = parent.sample(points, parent.steady_uplift + parent.pulse_uplift).reshape(
         pixels, pixels
@@ -447,6 +472,7 @@ def compose_window(
         ice_surface,
         ice_balance,
         bands_m,
+        dashed,
     )
 
 
@@ -1242,6 +1268,7 @@ class RiverNetwork:
     lines: list[RiverLine]
     links: list[tuple[F64, F64, int]]  # splitting rivers' branches (start, end, end cell)
     discharge: F64  # m^3/s at each cell
+    intermittent: B  # cells where the river runs dry part of the year (drawn dashed)
 
 
 def river_network(
@@ -1256,15 +1283,20 @@ def river_network(
 
     A river is drawn where it gathers as much water as ``river_km2`` of land at
     the mean runoff, as the planet's maps choose theirs: dry basins draw few,
-    wet ones many. ``xy_px`` places each cell in the drawing, whose pixels are
-    ``pixel_m`` across. ``marks`` (0..1 per cell) fix their bends to the place
-    (``meander``); without them bends follow the cells' indices.
+    wet ones many. Where its basin runs off so little that a river of its size
+    runs dry part of the year (``intermittent``), it is drawn as an intermittent
+    river once it drains ``river_km2`` or gathers that much water. ``xy_px``
+    places each cell in the drawing, whose pixels are ``pixel_m`` across.
+    ``marks`` (0..1 per cell) fix their bends to the place (``meander``); without
+    them bends follow the cells' indices.
     """
     z, receiver = flow.z, flow.receiver
     # Runoff-weighted drainage: drainage area times runoff over the land's mean.
     gathered = flow.runoff_area_m2()
     stop = flow.outlet | water
-    major = ~stop & (receiver >= 0) & (gathered >= river_km2 * 1e6)
+    dry = intermittent(flow.area_m2, gathered)
+    big = (gathered >= river_km2 * 1e6) | (dry & (flow.area_m2 >= river_km2 * 1e6))
+    major = ~stop & (receiver >= 0) & big
     # Hydraulic geometry: channel width ~4.8 sqrt(Q) m (Leopold and Maddock
     # 1953), meander wavelength ~11 widths; rivers meander on gentle ground. A
     # river's discharge is the runoff its basin gathers, and the river carrying
@@ -1282,7 +1314,19 @@ def river_network(
         meander_px=np.where(gentle > 0.3, wavelength * gentle, 0.0), meander_scale_px=wavelength,
         marks=marks, links=flow.links, rank=flow.cells.rank,
     )
-    return RiverNetwork(lines, links, discharge)
+    return RiverNetwork(lines, links, discharge, dry)
+
+
+def intermittent(area_m2: F64, gathered_m2: F64) -> B:
+    """Where a river of ``area_m2`` that gathers ``gathered_m2`` of runoff-weighted
+    drainage is more likely than not to run dry a month or more a year
+    (INTERMITTENT_RUNOFF): its basin's runoff is the mean runoff times the share.
+    """
+    area_km2 = np.maximum(area_m2, 1.0) / 1e6
+    rows = np.log(np.array(INTERMITTENT_RUNOFF))
+    limit_mm = np.exp(np.interp(np.log(area_km2), rows[:, 0], rows[:, 1]))
+    runoff_mm = 1000 * MEAN_RUNOFF_M_YR * gathered_m2 / np.maximum(area_m2, 1.0)
+    return runoff_mm < limit_mm
 
 
 def river_widths(discharge: F64, pixel_m: float, pixels: int) -> F64:
@@ -1868,15 +1912,17 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     height = display_height(window, z)
     land = window.land
     climate = window.climate
-    rivers = window.rivers
+    rivers = window.drawn_rivers()
+    perennial = window.rivers
     if atlas and climate is not None:
         shown = display_climate(window, climate, z)
-        wet = 0.6 * gaussian_filter(window.rivers, 2.0)
+        wet = 0.6 * gaussian_filter(rivers, 2.0)
         position = window_position(window, z)
         # Streams run beneath perennial snow and glaciers, as beneath ice sheets.
-        rivers = rivers * (1 - perennial_snow(
+        open_ground = 1 - perennial_snow(
             window.points, window.planet_m, shown, slope, light, position
-        ))
+        )
+        rivers, perennial = rivers * open_ground, perennial * open_ground
         land_rgb = land_colour(
             window.points, window.planet_m, shown, slope, light, wet, position,
             REGION_MOSAIC_WAVELENGTH_M,
@@ -1906,7 +1952,7 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     rgb = _paint_soft(rgb, window.playa, SALT_FLAT)
     alpha = (0.9 * rivers)[..., None]
     rgb = rgb * (1 - alpha) + np.asarray(RIVER, dtype=np.float64) * alpha
-    rgb = paint_falls(rgb, rivers * land, slope, REGION_FALLS_SLOPE)
+    rgb = paint_falls(rgb, perennial * land, slope, REGION_FALLS_SLOPE)
     rgb[~np.isfinite(window.elevation_m)] = (36, 54, 82)
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 
@@ -1925,7 +1971,8 @@ def window_topographic(window: RegionWindow) -> Image.Image:
     _, light = window_shading(window, z)
     shown = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)
     return topographic_image(
-        shown, window.land, window.lakes, window.rivers, light, window.pixel_m, window.pixel_m,
+        shown, window.land, window.lakes, window.drawn_rivers(), light, window.pixel_m,
+        window.pixel_m,
         window_ice_cover(window, z) > 0.5, local=True, playa=window.playa,
     )
 
@@ -1938,7 +1985,8 @@ def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
     z = display_relief(window)
     slope, light = window_shading(window, z)
     shown = display_climate(window, climate, z)
-    wet = 0.6 * gaussian_filter(window.rivers, 2.0)
+    rivers = window.drawn_rivers()
+    wet = 0.6 * gaussian_filter(rivers, 2.0)
     cover = vegetation(
         window.points, window.planet_m, shown, slope,
         window_position(window, z), wet,
@@ -1947,7 +1995,7 @@ def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
     height = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)
     inputs = parchment_inputs(
         shown, cover, height, window.land,
-        window.lakes | window.playa, window.rivers, light, window_ice_cover(window, z) > 0.5,
+        window.lakes | window.playa, rivers, light, window_ice_cover(window, z) > 0.5,
     )
     return parchment_image(inputs, seed, float(np.clip(window.pixels / 45, 12, 30)), framed=False)
 

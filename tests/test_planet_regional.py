@@ -839,18 +839,44 @@ def test_windows_draw_rivers_with_the_runoff_their_basins_gather() -> None:
     assert flow.runoff_area_m2()[mouth] == pytest.approx(expected, rel=1e-9)
     assert discharge[mouth] == pytest.approx(expected * MEAN_RUNOFF_M_YR / 3.156e7, rel=1e-9)
     # Rivers are drawn by the water they gather: each row's own channel drains up
-    # to 10 km², over the 5 km² threshold by area but a fifth of it by runoff, so
-    # the dry window draws only the river from the wet basin.
-    def drawn(flow: WindowFlow) -> list[list[int]]:
-        lines = river_network(flow, np.zeros(n * n, dtype=bool), 5.0, xy, pixel_m).lines
-        return [line.chain.tolist() for line in lines]
+    # to 10 km², over the 5 km² threshold by area but a fifth of it by runoff. At
+    # 60 mm a year such channels run dry part of the year, so the dry window draws
+    # them as intermittent rivers, and the river from the wet basin in full.
+    def drawn(flow: WindowFlow) -> tuple[list[list[int]], np.ndarray]:
+        found = river_network(flow, np.zeros(n * n, dtype=bool), 5.0, xy, pixel_m)
+        return [line.chain.tolist() for line in found.lines], found.intermittent
 
-    dry = drawn(flow)
-    by_area = drawn(WindowFlow.route(cells, z.ravel(), outlet.ravel(), inflow.ravel()))
-    wet = drawn(network(3.0, 3.0)[0])
-    assert len(dry) == 1 and mouth in dry[0]
-    assert len(by_area) > 10
+    dry, dry_flags = drawn(flow)
+    by_area, area_flags = drawn(WindowFlow.route(cells, z.ravel(), outlet.ravel(), inflow.ravel()))
+    wet, wet_flags = drawn(network(3.0, 3.0)[0])
+    assert sorted(dry) == sorted(by_area) and len(dry) > 10
+    channel = (n // 2 + 5) * n + 1  # the mouth of a row's own channel
+    assert dry_flags[channel] and not dry_flags[mouth]
+    # At the mean runoff, and three times it, every river runs all year.
+    assert not area_flags.any() and not wet_flags.any()
     assert sum(map(len, wet)) > sum(map(len, by_area))
+
+
+def test_intermittent_rivers_are_drawn_dashed_where_they_run_dry() -> None:
+    from map_maker.terrain.adapters.planet_natural import (
+        RiverLine,
+        draw_intermittent,
+        draw_river_lines,
+    )
+
+    # One line of four nodes across a 100-pixel image; it runs dry past its middle.
+    x = np.linspace(5.0, 95.0, 91)  # paths step about a pixel
+    line = RiverLine(np.stack((x, np.full_like(x, 50.0)), axis=1), np.arange(4))
+    widths = np.full(4, 2.0)
+    dry = np.array([False, False, True, True])
+    solid = draw_river_lines([line], [], widths, (100, 100), dry=dry)[50]
+    dashed = draw_intermittent([line], widths, dry, (100, 100), (6.0, 4.0))[50]
+    # The flowing half is drawn whole; the dry half in dashes of 6 pixels, 4 apart.
+    assert solid[10:45].min() > 0.5 and solid[60:].max() < 0.05
+    assert dashed[:45].max() < 0.05
+    inked = dashed[55:95] > 0.5
+    assert 0.45 < inked.mean() < 0.75
+    assert np.count_nonzero(np.diff(inked.astype(int)) == 1) >= 3
 
 
 def test_wide_regional_rivers_draw_one_channel_as_wide_as_itself() -> None:

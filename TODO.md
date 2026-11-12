@@ -40,17 +40,18 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** display valleys carved by the runoff their basins gather,
-    and dry ground's channels drawn as intermittent streams
-    ([rivers by runoff](docs/research/2026-11-11-rivers-by-runoff.md#what-remains)).
+  - [ ] **Research:** intermittent rivers on the planet's maps, which draw only
+    rivers that run all year
+    ([intermittent rivers](docs/research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
     inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131),
     display detail by erosion rate (ADR-0132), display detail without lattice
     blocks ([report](docs/research/2026-11-11-lattice-blocks-in-display-detail.md)),
-    Earth's slopes and rock at every level (ADR-0133) and rivers drawn by the
-    water they gather (ADR-0134) are done.
+    Earth's slopes and rock at every level (ADR-0133), rivers drawn by the
+    water they gather (ADR-0134) and intermittent rivers drawn dashed (ADR-0135)
+    are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

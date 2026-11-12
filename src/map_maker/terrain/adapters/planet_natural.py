@@ -1199,17 +1199,25 @@ def draw_river_lines(
     shape: tuple[int, int],
     supersample: int = 2,
     to_pixels: Callable[[F64], F64] | None = None,
+    dry: B | None = None,
 ) -> F64:
     """Anti-aliased coverage (0..1) of river lines, ``width_px`` wide at each node.
 
     ``to_pixels`` maps the lines' units to this image's pixels (identity when None).
+    Stretches of a line through ``dry`` nodes are left out (``draw_intermittent``).
     """
     rows, columns = shape
     mask = Image.new("L", (columns * supersample, rows * supersample), 0)
     draw = ImageDraw.Draw(mask)
     for line in lines:
         path = line.path if to_pixels is None else to_pixels(line.path)
-        _ink_path(draw, path, line_widths(line, width_px, len(path)), supersample)
+        widths = line_widths(line, width_px, len(path))
+        if dry is None:
+            _ink_path(draw, path, widths, supersample)
+            continue
+        for points, width, flagged in line_pieces(line, path, widths, dry):
+            if not flagged:
+                _ink_path(draw, points, width, supersample)
     for a, b, node in links:
         ends = np.stack((a, b))
         ends = ends if to_pixels is None else to_pixels(ends)
@@ -1225,6 +1233,68 @@ def line_widths(line: RiverLine, width_px: F64, count: int) -> F64:
     return np.interp(
         np.linspace(0, 1, count), np.linspace(0, 1, len(line.chain)), width_px[line.chain]
     )
+
+
+def line_pieces(
+    line: RiverLine, path: F64, widths: F64, flag: B
+) -> list[tuple[F64, F64, bool]]:
+    """A line's ``path`` (and point ``widths``) cut where its nodes' ``flag`` changes.
+
+    The path spans the line's nodes evenly; each piece shares its end point with the
+    next, so the pieces join.
+    """
+    count = len(path)
+    node = np.rint(np.linspace(0, len(line.chain) - 1, count)).astype(np.intp)
+    flags = flag[line.chain[node]]
+    cuts = np.flatnonzero(flags[1:] != flags[:-1]) + 1
+    starts = np.concatenate([[0], cuts])
+    ends = np.concatenate([cuts, [count - 1]])
+    return [
+        (path[a : b + 1], widths[a : b + 1], bool(flags[a]))
+        for a, b in zip(starts, ends, strict=True)
+        if b > a
+    ]
+
+
+def dashes(points: F64, widths: F64, on_px: float, off_px: float) -> list[tuple[F64, F64]]:
+    """The inked dashes of a polyline: ``on_px`` drawn, then ``off_px`` left out, repeating."""
+    along = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(points, axis=0).T))])
+    # Points half a pixel apart, so dashes start and end where they should.
+    at = np.linspace(0.0, along[-1], max(2, int(np.ceil(along[-1] / 0.5)) + 1))
+    points = np.stack([np.interp(at, along, points[:, k]) for k in range(2)], axis=1)
+    widths = np.interp(at, along, widths)
+    # A dash's round ends add about its width to its length.
+    inked = (at[:-1] % (on_px + off_px)) < np.maximum(on_px - widths[:-1], 1.0)
+    step = np.diff(at)
+    out: list[tuple[F64, F64]] = []
+    for run in np.split(np.arange(len(step)), np.flatnonzero(np.diff(inked.astype(np.int8))) + 1):
+        if len(run) and inked[run[0]]:
+            out.append((points[run[0] : run[-1] + 2], widths[run[0] : run[-1] + 2]))
+    return out
+
+
+def draw_intermittent(
+    lines: list[RiverLine],
+    width_px: F64,
+    dry: B,
+    shape: tuple[int, int],
+    dash_px: tuple[float, float],
+    supersample: int = 2,
+) -> F64:
+    """Anti-aliased coverage of the stretches of river lines through ``dry`` nodes, dashed.
+
+    Maps draw rivers that stop flowing part of the year as dashed lines.
+    """
+    rows, columns = shape
+    mask = Image.new("L", (columns * supersample, rows * supersample), 0)
+    draw = ImageDraw.Draw(mask)
+    for line in lines:
+        widths = line_widths(line, width_px, len(line.path))
+        for points, width, flagged in line_pieces(line, line.path, widths, dry):
+            if flagged:
+                for dash, dash_width in dashes(points, width, *dash_px):
+                    _ink_path(draw, dash, dash_width, supersample)
+    return _coverage(mask, shape)
 
 
 def draw_paths(paths: list[tuple[F64, F64]], shape: tuple[int, int], supersample: int = 2) -> F64:

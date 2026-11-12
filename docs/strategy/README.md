@@ -308,9 +308,17 @@ A stronghold [stands where the ground helps, and stays](../research/2026-11-12-s
      draw streams at about a region's ink per pixel, overlapping maps agree better
      and levels nest more closely; streams are hidden under perennial snow (ADR-0134,
      [report](../research/2026-11-11-rivers-by-runoff.md)).
-   - **Next:** display valleys carved by the runoff their basins gather, and dry
-     ground's channels drawn as intermittent streams
-     ([rivers by runoff](../research/2026-11-11-rivers-by-runoff.md#what-remains)).
+   - Rivers that run dry part of the year are drawn dashed and fainter. Over Earth's
+     rivers (GIRES) half the length of a size runs dry for a month a year below a
+     basin runoff that falls with size, from 249 mm at 18 km² to 8.5 mm at
+     560,000 km²; maps draw such rivers once they drain the level's threshold area,
+     so dry ground shows its washes again beside the rivers that run all year.
+     Display valleys stay carved by drainage area: at a given erosion rate Earth's
+     relief about a mesh does not follow climate (ADR-0135,
+     [report](../research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md)).
+   - **Next:** intermittent rivers on the planet's maps, which draw only rivers that
+     run all year
+     ([intermittent rivers](../research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

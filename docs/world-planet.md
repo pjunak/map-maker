@@ -140,7 +140,11 @@ so rivers from wet basins are drawn wider than rivers of the same area in dry on
 that gather as much water as 2,000 km² of land at the mean runoff on a region, 200 km²
 on a province and 20 km² on a local map, so dry ground shows few rivers, wet ground
 many, and finer maps smaller streams; the atlas hides streams under perennial snow
-and glaciers ([ADR-0134](adr/0134-maps-draw-rivers-by-the-water-they-gather.md)). Rivers narrower than a pixel keep a thin line that
+and glaciers ([ADR-0134](adr/0134-maps-draw-rivers-by-the-water-they-gather.md)).
+Rivers whose basin runs off too little to flow all year, as Earth's rivers of their
+size do, are drawn dashed and fainter once they drain the level's threshold area, so
+dry ground shows its washes
+([ADR-0135](adr/0135-intermittent-rivers-are-drawn-dashed.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
 on average and varying in length as Earth's do, running about 1.5 times the

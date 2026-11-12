@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Intermittent rivers, and valleys by climate — 2026-11-12](2026-11-12-intermittent-rivers-and-valleys-by-climate.md)
+  finds at which runoff Earth's rivers of each size run dry part of the year (GIRES)
+  and draws such rivers dashed (ADR-0135); relief at a given erosion rate does not
+  follow climate, so display valleys stay carved by drainage area.
 - [Rivers by the runoff they gather — 2026-11-11](2026-11-11-rivers-by-runoff.md)
   measures Earth's rivers by area and by discharge across climates (HydroRIVERS)
   and draws Aethelara's by the water they gather, a tenth as large per level
