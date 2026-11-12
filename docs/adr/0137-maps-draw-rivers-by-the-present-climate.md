@@ -7,6 +7,8 @@
   [ADR-0134](0134-maps-draw-rivers-by-the-water-they-gather.md),
   [ADR-0136](0136-world-maps-draw-intermittent-rivers.md); decision catalog D28).
 - Evidence: [rivers and the climate the maps show](../research/2026-11-12-rivers-and-the-climate-the-maps-show.md).
+- Refined by [ADR-0138](0138-erosion-weights-runoff-weakly.md): erosion weights runoff
+  weakly, so climate passes nearly settle and the two climates differ less.
 
 ## Context
 

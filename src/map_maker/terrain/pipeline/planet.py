@@ -105,6 +105,12 @@ type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 
 RUNOFF_WEIGHT_FLOOR = 0.05
+# Erosion weights drainage by runoff relative to the land mean, raised to this
+# power and normalised to a land mean of 1. At a given erosion rate Earth's channel
+# steepness hardly follows runoff (2,180 basins dated by cosmogenic 10Be, GLO-90,
+# CHELSA); weighted in full, ground dry in the first climate stood 930 m higher and
+# climate passes did not settle.
+RUNOFF_EROSION_EXPONENT = 0.25
 CALIBRATION_NODES = 100_000
 # Moisture transport varies over hundreds of kilometres and its explicit eddy
 # diffusion costs grow faster than the node count, so it runs on at most this
@@ -386,10 +392,11 @@ def generate_base(
         if final:
             break
         mean_runoff = land_mean(climate.runoff_mm, inputs.mesh.area_m2, inputs.land)
-        # Relative runoff weights drainage area; a floor keeps rare floods in deserts.
+        # Relative runoff weights drainage area, weakly; a floor keeps rare floods in deserts.
+        relative = np.maximum(climate.runoff_mm / max(mean_runoff, 1e-9), RUNOFF_WEIGHT_FLOOR)
+        weight = relative**RUNOFF_EROSION_EXPONENT
         runoff_field = (
-            inputs.mesh,
-            np.maximum(climate.runoff_mm / max(mean_runoff, 1e-9), RUNOFF_WEIGHT_FLOOR),
+            inputs.mesh, weight / land_mean(weight, inputs.mesh.area_m2, inputs.land)
         )
     assert result is not None
     say(0.94, "Filling lakes")

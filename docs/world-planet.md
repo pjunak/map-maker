@@ -334,7 +334,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
 | `--volcanic-islands` | off | Let young volcanoes at sea rise as islands: hotspot chains of shield islands and island arcs behind ocean trenches. **Adds land beyond your coastline.** Also a checkbox in the Generate step. |
-| `--erodibility` | 5e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
+| `--erodibility` | 3.3e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
 | `--process-km2` | 600 | Smallest drainage area treated as a river at world scale. Smaller values give more, finer valleys; keep it at least a few mesh cells. |
 | `--duration-myr` | 30 | Simulated history length. |
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
@@ -516,8 +516,10 @@ SVG's size and it lies under your coastline drawing.
      edges grade over hundreds of kilometres. Cold ocean currents along
      subtropical west coasts cool them and suppress rain (coastal deserts); warm
      currents keep east coasts mild.
-   - **Runoff** is rain minus evaporation. It makes wet regions erode more in the
-     next pass.
+   - **Runoff** is rain minus evaporation. It makes wet regions erode a little more
+     in the next pass: as its fourth root, since Earth's channels at a given erosion
+     rate are about as steep in dry and wet basins, so passes nearly settle
+     ([ADR-0138](adr/0138-erosion-weights-runoff-weakly.md)).
    - **Biomes** come from temperature and dryness.
    - **Ice sheets** grow where snowfall outweighs summer melt at the ice's own
      surface, which their height and brightness cool, and flow outward under

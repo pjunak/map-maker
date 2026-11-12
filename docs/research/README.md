@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Climate passes that settle — 2026-11-12](2026-11-12-climate-passes-that-settle.md)
+  measures Earth's channel steepness against runoff at a given erosion rate (2,180
+  dated basins, GLO-90, CHELSA), weakens the planet's runoff-weighted erosion to
+  match, so climate passes nearly settle, and retunes erodibility to Earth's
+  hypsometry (ADR-0138).
 - [Rivers and the climate the maps show — 2026-11-12](2026-11-12-rivers-and-the-climate-the-maps-show.md)
   finds that climate passes do not converge, so the climate the planet erodes under
   differs from the one its maps show, and draws regional rivers by the present

@@ -5,6 +5,8 @@
 - Adds a world-level product beside local terrain builds. It does not change
   ADR-0024/0028 local Float32 DEM authority. It realises the world-first order
   in the [living plan](../strategy/README.md).
+- Refined by [ADR-0138](0138-erosion-weights-runoff-weakly.md): erosion weights
+  runoff as its fourth root and the default erodibility is 3.3e-6.
 
 ## Context
 

@@ -40,10 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** climate passes that settle: each pass moves the relief
-    about 500 m rms, and ground dry in the first climate rises by 930 m when eroded
-    by runoff
-    ([rivers and climate](docs/research/2026-11-12-rivers-and-the-climate-the-maps-show.md#what-remains)).
+  - [ ] **Research:** orographic hotspots wetter than Earth's wettest places
+    (13.8 m a year of runoff over range A's local map)
+    ([climate passes](docs/research/2026-11-12-climate-passes-that-settle.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
@@ -52,8 +51,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     blocks ([report](docs/research/2026-11-11-lattice-blocks-in-display-detail.md)),
     Earth's slopes and rock at every level (ADR-0133), rivers drawn by the
     water they gather (ADR-0134), intermittent rivers drawn dashed (ADR-0135)
-    and on the world maps (ADR-0136), and rivers drawn by the climate the maps
-    show (ADR-0137) are done.
+    and on the world maps (ADR-0136), rivers drawn by the climate the maps
+    show (ADR-0137) and climate passes that nearly settle (ADR-0138) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

@@ -159,7 +159,7 @@ def evolve(
             h = limit_slopes(
                 h, water, mesh.ptr, mesh.nbr, mesh.length_m, max_slope, LAND_FLOOR_M, deposit
             )
-        if step == steps - 1:
+        if step == steps - 1 and not water.all():
             change = float(np.mean(np.abs(h[~water] - before[~water]))) / step_yr
         if on_step is not None:
             on_step(step + 1, steps)

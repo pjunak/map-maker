@@ -7,6 +7,9 @@
   found while measuring
   [ADR-0128](0128-meanders-that-agree-between-overlapping-windows.md).
 - Evidence: [inherited rivers that drained back out](../research/2026-11-11-inherited-rivers-that-drained-back-out.md).
+- Refined by [ADR-0138](0138-erosion-weights-runoff-weakly.md): the stretch of rim
+  closed doubles with each pass, as a river whose valley ran along the rim still
+  leaked out after four.
 
 ## Context
 

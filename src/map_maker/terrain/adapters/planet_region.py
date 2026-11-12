@@ -126,7 +126,7 @@ ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cell
 WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds its walls
 RIVER_MARK_SEED = 47  # route cells' marks, which fix river bends to the place
 ENTRY_WALL_M = 1e4  # beyond the rim where parent rivers enter: above any spill
-ENTRY_SEAL_PASSES = 4  # times the rim is closed where an inherited river leaks back out
+ENTRY_SEAL_PASSES = 6  # times the rim is closed where an inherited river leaks back out
 POND_DEPTH_M = 10.0  # filled depressions deeper than this hold water or a playa
 # Basins of lakes below the planet mesh (ADR-0126) fill to their spill level:
 # water stands where ground lies this far below it.
@@ -1011,18 +1011,20 @@ def sealed_entries(
     ``sources`` leaves across the rim (at a cell ``inside`` is false for) nearer
     one of the ``entries`` than any of the ``exits`` (unit vectors), the rim
     within ``spread_m`` of that cell is raised to ``height_m`` and the water
-    routed again, up to ENTRY_SEAL_PASSES times. Water reaching the sea inside
-    the rim is left alone.
+    routed again, up to ENTRY_SEAL_PASSES times, the stretch closed doubling
+    each time: where a river's valley runs along the rim, closing one spacing
+    at a time let a local map's 80,000 km² river leak out 2 km from its entry
+    after four passes. Water reaching the sea inside the rim is left alone.
     """
     cells = flow.cells
     leaving = nearest_distance(cells, exits) if len(exits) else np.full(cells.size, np.inf)
     closable = ~inside & (nearest_distance(cells, entries) < leaving)
-    for _ in range(ENTRY_SEAL_PASSES):
+    for k in range(ENTRY_SEAL_PASSES):
         ends = downstream_ends(flow.receiver)[sources]
         leaks = np.unique(ends[closable[ends]])
         if not len(leaks):
             break
-        near = closable & (nearest_distance(cells, cells.xyz[leaks]) <= spread_m)
+        near = closable & (nearest_distance(cells, cells.xyz[leaks]) <= spread_m * 2**k)
         flow = flow.rerouted(np.where(near, height_m, flow.z), flow.outlet)
     return flow
 

@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**336 Markdown files + 1 legal notice = 337 documentation files.**
+**338 Markdown files + 1 legal notice = 339 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,8 +17,8 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 137 |
-| Dated research reports | 150 |
+| Architecture decision records | 138 |
+| Dated research reports | 151 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
 | **Total** | **337** |
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (137)
+## Architecture decision records (138)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -241,13 +241,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0135-intermittent-rivers-are-drawn-dashed.md](adr/0135-intermittent-rivers-are-drawn-dashed.md) | Rivers that run dry part of the year, where their basin runs off less than Earth's rivers of their size flow at all year (GIRES), are drawn dashed once they drain a level's threshold area; display valleys stay carved by drainage area. |
 | [docs/adr/0136-world-maps-draw-intermittent-rivers.md](adr/0136-world-maps-draw-intermittent-rivers.md) | World maps draw rivers that run dry part of the year dashed once they drain the river threshold, as regional maps do; every level counts a river's water by the planet's mean runoff. |
 | [docs/adr/0137-maps-draw-rivers-by-the-present-climate.md](adr/0137-maps-draw-rivers-by-the-present-climate.md) | Regional maps choose, size and call rivers dry by the present climate's runoff, which the maps colour, while tiles keep eroding by the runoff weights the planet eroded with. |
+| [docs/adr/0138-erosion-weights-runoff-weakly.md](adr/0138-erosion-weights-runoff-weakly.md) | Erosion weights drainage by runoff raised to 0.25 and normalised, as Earth's channel steepness hardly follows runoff, so climate passes nearly settle; default erodibility 3.3e-6 keeps Earth's share of land above 2 km. |
 
-## Dated research reports (150)
+## Dated research reports (151)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-12-climate-passes-that-settle.md](research/2026-11-12-climate-passes-that-settle.md) | Channel steepness against runoff at a given erosion rate in 2,180 dated basins (GLO-90, CHELSA), the planet's climate passes by coupling strength, and erodibility retuned to Earth's hypsometry (ADR-0138). |
 | [docs/research/2026-11-12-rivers-and-the-climate-the-maps-show.md](research/2026-11-12-rivers-and-the-climate-the-maps-show.md) | How far climate passes move the relief and runoff (they do not converge), and river density against the runoff the maps show for rivers chosen by either climate and on Earth (HydroRIVERS) (ADR-0137). |
 | [docs/research/2026-11-12-intermittent-rivers-on-the-world-maps.md](research/2026-11-12-intermittent-rivers-on-the-world-maps.md) | Aethelara's world-map rivers by discharge, area and dryness against Earth's (GIRES), drawn with intermittent rivers dashed, and regional rivers counted by the planet's mean runoff (ADR-0136). |
 | [docs/research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md](research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md) | Relief at a given erosion rate against climate (2,215 dated basins, CHELSA), which rivers run dry part of the year by runoff and size (GIRES), and Aethelara's maps with intermittent rivers drawn dashed (ADR-0135). |

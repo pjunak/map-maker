@@ -30,7 +30,10 @@ from map_maker.terrain.pipeline.planet_tiles import (
 def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     folder = tmp_path_factory.mktemp("w")
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
-    settings = PlanetSettings(nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0)
+    # The erodibility the scenarios below were measured on, apart from the default.
+    settings = PlanetSettings(
+        nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6
+    )
     return generate_planet(world, settings)
 
 
@@ -2429,6 +2432,46 @@ def test_an_inherited_river_does_not_leave_down_its_valley_beside_its_entry() ->
     near_exit = cells.xyz[[60 * n + 119]]
     kept = sealed_entries(flow, source, inside.ravel(), entry, near_exit, 3 * pixel_m, high)
     assert exit_column(kept) > n / 2
+
+
+def test_an_inherited_river_whose_valley_runs_along_the_rim_still_crosses() -> None:
+    from map_maker.terrain.adapters.planet_region import ENTRY_WALL_M, sealed_entries
+
+    # A strip window: its east and west columns lie beyond the rim. The river
+    # enters at the south-east and its valley runs north along the east rim for
+    # 80 cells, which lies lower all along it, before turning west to the exit.
+    n, pixel_m = 100, 100.0
+    cells = GridCells.raster((n, n), pixel_m)
+    rows, columns = np.mgrid[0:n, 0:n]
+    inside = (columns > 0) & (columns < n - 1)
+    z = np.full((n, n), 200.0)
+    along = (columns == n - 2) & (rows >= 10) & (rows <= 90)
+    z[along] = 100.0 + 0.5 * (rows[along] - 10)
+    across = (rows == 10) & inside
+    z[across] = 100.0 - 0.05 * (n - 2 - columns[across])
+    rim = (columns == n - 1) & (rows >= 10) & (rows <= 90)
+    z[rim] = z[:, n - 2][rows[rim]] - 1.0
+    z[(columns == n - 1) & ~rim] = 300.0
+    z[:, 0] = 300.0
+    z[10, 0] = 0.0
+    source = np.array([90 * n + n - 2])
+    inflow = np.zeros((n, n))
+    inflow.ravel()[source] = 1e11
+    flow = _route(z, ~inside, pixel_m, inflow)
+
+    def end_column(flow: WindowFlow) -> int:
+        node = int(source[0])
+        while flow.receiver[node] >= 0:
+            node = int(flow.receiver[node])
+        return node % n
+
+    assert end_column(flow) == n - 1
+    # Closing a spacing of rim at a time, the water leaked out a little further
+    # along it after every pass; the stretch closed doubles, so it crosses.
+    entry, leaving = cells.xyz[[90 * n + n - 1]], cells.xyz[[10 * n]]
+    high = 300.0 + ENTRY_WALL_M
+    sealed = sealed_entries(flow, source, inside.ravel(), entry, leaving, 2 * pixel_m, high)
+    assert end_column(sealed) == 0
 
 
 def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:

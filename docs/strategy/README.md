@@ -334,10 +334,18 @@ The shore of a local map [is warped by design, and read by a test](../research/2
      Earth's does, and world and regional maps call the same rivers dry; tiles keep
      eroding by the weights (ADR-0137,
      [report](../research/2026-11-12-rivers-and-the-climate-the-maps-show.md)).
-   - **Next:** climate passes that settle. Eroded by runoff, ground dry in the
-     first climate rises by 930 m on average and wet ground falls by 560 m, and
-     each further pass moves the relief about 500 m rms again
-     ([rivers and climate](../research/2026-11-12-rivers-and-the-climate-the-maps-show.md#what-remains)).
+   - Climate passes nearly settle. In 2,180 basins dated by cosmogenic 10Be, Earth's
+     channel steepness at a given erosion rate hardly follows runoff, where the
+     planet's full runoff weights made dry ground 930 m higher and moved the relief
+     about 480 m rms with every pass. Erosion now weights runoff as its fourth root,
+     normalised, and erodibility 3.3e-6 keeps Earth's share of land above 2 km;
+     passes move the relief about 115 m, and deserts stand lower, warmer and
+     dissected (ADR-0138, `sphere-mesh-stream-power-v34`,
+     [report](../research/2026-11-12-climate-passes-that-settle.md)).
+   - **Next:** orographic hotspots. The planet's wettest spots run off more than
+     Earth's wettest places receive as rain (13.8 m a year over range A's local
+     map), and maps draw their streams
+     ([climate passes](../research/2026-11-12-climate-passes-that-settle.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
