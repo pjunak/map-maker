@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**342 Markdown files + 1 legal notice = 343 documentation files.**
+**343 Markdown files + 1 legal notice = 344 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 139 |
-| Dated research reports | 154 |
+| Dated research reports | 155 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **343** |
+| **Total** | **344** |
 
 ## Project entry and guidance (4)
 
@@ -244,7 +244,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0138-erosion-weights-runoff-weakly.md](adr/0138-erosion-weights-runoff-weakly.md) | Erosion weights drainage by runoff raised to 0.25 and normalised, as Earth's channel steepness hardly follows runoff, so climate passes nearly settle; default erodibility 3.3e-6 keeps Earth's share of land above 2 km. |
 | [docs/adr/0139-moist-air-flows-round-high-ground.md](adr/0139-moist-air-flows-round-high-ground.md) | Moist low-level air rises over high ground only about U/N (700 m) and flows round the rest, and boundary currents follow their stretch of coast, so the wettest ground lies on lower windward slopes as on Earth. |
 
-## Dated research reports (154)
+## Dated research reports (155)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -295,6 +295,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-12-the-shore-of-local-maps.md](research/2026-11-12-the-shore-of-local-maps.md) | Why local maps and the planet mesh draw the shore apart (the coast warp of ADR-0090); how far, and the places, ports and crossings it touches; the shore read by the coast test without a map; other warps compared. |
 | [docs/research/2026-11-12-strongholds-below-the-pass.md](research/2026-11-12-strongholds-below-the-pass.md) | Where real castles stand against a pass (411 road passes of eight regions); a divide of the mesh on local ground: watershed, pass or gentle crossing; the valley point below the pass and the stronghold's site there; shifted maps, the other world and cost. |
 | [docs/research/2026-11-12-divides-that-are-passes.md](research/2026-11-12-divides-that-are-passes.md) | The mesh's test of a pass (hours a divide's link adds); the history of both worlds with a divide a barrier only from 70 hours; the strongholds that stay behind a divide read on province maps; stricter thresholds; the stronghold's town against the valley point. |
+| [docs/research/2026-11-13-capitals-and-plunder.md](research/2026-11-13-capitals-and-plunder.md) | How often real capitals were plundered (nine plunders of 210; Christian and Muslim lands; by size); why generated capitals are plundered (a raid's prize, the sack, a fallen stronghold); seven variants of the prize and of neighbours' raids; the chosen rule in both worlds. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |

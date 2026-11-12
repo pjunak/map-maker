@@ -184,6 +184,7 @@ Recommendations, for the owner to accept or change:
 
 - **A capital is raided too often** (7 and 8 % against 4.3 %), and a town
   that is no capital too seldom (3 % against 4.6 %).
+  ([Capitals and plunder](2026-11-13-capitals-and-plunder.md) takes this up.)
 - **A river is almost never the barrier.** The owner asked for crossings;
   with these barriers the ground offers divides and landings.
 - **A quarter of the strongholds stand at a landing**: ways of march between

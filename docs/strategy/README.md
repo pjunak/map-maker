@@ -34,6 +34,7 @@ At a landing it [stands at the shore, with its port](../research/2026-11-12-stro
 The shore of a local map [is warped by design, and read by a test](../research/2026-11-12-the-shore-of-local-maps.md).
 Behind a divide it [stands in the valley below the pass, not on it](../research/2026-11-12-strongholds-below-the-pass.md).
 A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-that-are-passes.md).
+A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md).
 
 ## Milestones
 
@@ -512,7 +513,14 @@ A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-t
    17 % of all and two in three of them stand at a pass on local ground
    (two in five before); a way that loses its divide is defended in its
    first town, and the rest of the history does not move; the stronghold's
-   town and the raids stay at the mesh's place. Next: the
+   town and the raids stay at the mesh's place. Capitals and plunder
+   ([report](../research/2026-11-13-capitals-and-plunder.md)): a real capital that kept its
+   court was plundered in 9 of 210 centuries (4.3 %, anything from 2.3 to
+   7.9 % fits) and no more often when large; a generated one in 7 and 8 %,
+   mostly as a raid's prize, because the way of a raid leads to it; counted
+   for a hundredth of a town as a prize, with neighbours raiding in 45 % of
+   centuries, capitals stand at 4 %, other towns at 3.6 % and all at 4.3 and
+   4.1 % (Earth 4.8 %), and the rest of the history does not move. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

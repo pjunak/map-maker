@@ -73,6 +73,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Capitals and plunder: a raid seldom takes the capital — 2026-11-13](2026-11-13-capitals-and-plunder.md)
+  re-reads how often real capitals were plundered, finds why generated ones
+  are plundered twice as often, and tries rules that bring them to Earth's rate.
 - [Divides that are passes: a watershed is a barrier only where it is a pass — 2026-11-12](2026-11-12-divides-that-are-passes.md)
   finds the mesh's test of a pass, re-runs the history with only such
   divides as barriers, and checks the strongholds that stay on local ground.

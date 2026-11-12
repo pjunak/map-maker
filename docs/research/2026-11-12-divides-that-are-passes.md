@@ -278,6 +278,7 @@ Recommendations, for the owner to accept or change:
   there a century before).
 - **A capital that kept its court is raided a little more often still**: 7.4
   and 8.4 %, against 7.2 and 7.8 % before and 4.3 % on Earth.
+  ([Capitals and plunder](2026-11-13-capitals-and-plunder.md) takes this up.)
 - **A pass of 70 hours holds as well as one of 400.** The chance that a
   stronghold holds does not grow with the barrier.
 - **The hours of rule still charge every divide its relief**, so kingdoms'

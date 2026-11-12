@@ -118,6 +118,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     with a divide a barrier only from 70 hours, and its passes checked on
     local ground
     ([report](docs/research/2026-11-12-divides-that-are-passes.md)).
+  - [x] Capitals and plunder: how often real capitals were plundered and how
+    firm that figure is, why generated ones are, and a rule that brings them
+    to Earth's rate
+    ([report](docs/research/2026-11-13-capitals-and-plunder.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -131,7 +135,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     without people), ports that stand at the very waterline, a local road
     led past the stronghold, a divide that counts as a barrier only where its
     link adds 70 hours (a pass; the stronghold's town and the raids stay at
-    the mesh's place), capitals that are raided too often,
+    the mesh's place), a capital that counts for a hundredth of a town as a
+    raid's prize (with neighbours raiding in 45 % of centuries), a capital
+    that lost its court plundered too often,
     a conqueror who does not move into
     the city he took, courts that return to a town
     too often, houses that end young, a town's
