@@ -51,6 +51,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Sited strongholds: a stronghold stands where the ground helps — 2026-11-12](2026-11-12-sited-strongholds.md)
+  lets a raid march over the land, puts the stronghold behind a divide or at
+  a landing, and finds what makes it stay in its place.
 - [Raids and strongholds: a raid follows a way, and a stronghold may stop it — 2026-11-11](2026-11-11-raids-and-strongholds.md)
   measures real plunder against roads and ground, gives a raid a route and
   a prize, and measures what strongholds buy.

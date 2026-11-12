@@ -192,6 +192,8 @@ Recommendations, for the owner to accept or change:
 - **A stronghold is a town on a way, not a site.** The heights and crossings
   of [sites for defence](2026-11-11-sites-for-defence.md) are not used, and a
   river does not shield a town as it did on Earth.
+  ([Sited strongholds](2026-11-12-sited-strongholds.md) puts the stronghold behind a divide or
+  at a landing on a way of march.)
 - **Only neighbours of rival blocs raid each other.** Wars between other
   neighbours, and raids from the sea, do not exist.
 - **Unchanged from the last report:** a conqueror does not move into the city

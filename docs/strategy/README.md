@@ -28,6 +28,7 @@ Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that
 An overlord [keeps his clients while his house stands](../research/2026-11-11-house-falls.md).
 Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the rich ones and the same ones again.
 A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raids-and-strongholds.md).
+A stronghold [stands where the ground helps, and stays](../research/2026-11-12-sited-strongholds.md).
 
 ## Milestones
 
@@ -420,7 +421,15 @@ A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raid
    the raid takes one prize. That gives 3.9 and 3.8 % of towns plundered, the
    same towns again in 11 % (others 4 %), and strongholds that turn back six
    raids in ten and cut the plunder of towns of 5,000 and more by 28 %; plunder
-   repeats in 42 % of towns under a richer harvest against 71 %. Next: the
+   repeats in 42 % of towns under a richer harvest against 71 %. Sited
+   strongholds ([report](../research/2026-11-12-sited-strongholds.md)): a raid marches over the land,
+   and a kingdom stands behind the strongest barrier within 30 hours' march of
+   its border, a divide (38 %) or a landing (26 %), or in its first town; a river
+   is almost never the barrier. Sited afresh against rivals a stronghold does not
+   stay (28 % stood there a century before); fortifying the way from every
+   neighbour and keeping what stands gives 54 %, and 45 % repeat under a richer
+   harvest against 36 %. Plunder stays near Earth (4.2 and 4.3 %), and
+   strongholds turn back half the raids. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

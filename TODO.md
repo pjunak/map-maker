@@ -96,6 +96,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] Raids and strongholds: a raid with a route, strongholds in its way
     and what they buy
     ([report](docs/research/2026-11-11-raids-and-strongholds.md)).
+  - [x] Sited strongholds: a stronghold behind a barrier of the ground on a
+    way of march, kept while in use
+    ([report](docs/research/2026-11-12-sited-strongholds.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -103,8 +106,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     and valley castles in Earth's shares), cheaper local terrain so every
     town can be sited, whether local ground offers too few heights, wars that
     decide something (a pinned border or relation held from a century on),
-    take-overs that are not tied to the fall of a house, strongholds that are
-    towns on a way and not sites on the ground, a conqueror who does not move into
+    take-overs that are not tied to the fall of a house, a stronghold's place
+    on local ground and what stands in it, capitals that are raided too often,
+    a conqueror who does not move into
     the city he took, courts that return to a town
     too often, houses that end young, a town's
     fortune that leaves too high a mark and has no cause, detailed settings for events, kingdoms,

@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**326 Markdown files + 1 legal notice = 327 documentation files.**
+**327 Markdown files + 1 legal notice = 328 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 134 |
-| Dated research reports | 143 |
+| Dated research reports | 144 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **327** |
+| **Total** | **328** |
 
 ## Project entry and guidance (4)
 
@@ -239,7 +239,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0133-rock-follows-slope-above-the-treeline.md](adr/0133-rock-follows-slope-above-the-treeline.md) | Above the treeline the atlas shows rock from gentle slopes on, as Earth's wet alpine ground does; below it only the steepest ground is bare, and height alone no longer draws rock. |
 | [docs/adr/0134-maps-draw-rivers-by-the-water-they-gather.md](adr/0134-maps-draw-rivers-by-the-water-they-gather.md) | Regional maps draw rivers by the water they gather, as the planet's maps do: 2,000, 200 and 20 km² of land at the mean runoff on regions, provinces and local maps; the atlas hides streams under perennial snow. |
 
-## Dated research reports (143)
+## Dated research reports (144)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -279,6 +279,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-11-house-falls.md](research/2026-11-11-house-falls.md) | What the fall of a ruling house does: plunder against the court in real cities, an overlord who keeps his clients while his house stands, a kingdom made weak by the fall, and what each costs in repeatability. |
 | [docs/research/2026-11-11-costly-wars.md](research/2026-11-11-costly-wars.md) | Where real plunder fell (by size of city, on the same cities again) and what it cost over three centuries; armies that march after a conquest, rivals that raid, and a lasting loss of trade for the plundered town. |
 | [docs/research/2026-11-11-raids-and-strongholds.md](research/2026-11-11-raids-and-strongholds.md) | Real plunder against roads and ground; a raid with a route from capital to capital, strongholds that hold or fall, one prize a raid; and what strongholds buy against a twin history without them. |
+| [docs/research/2026-11-12-sited-strongholds.md](research/2026-11-12-sited-strongholds.md) | Raids that march over the land; a stronghold behind the strongest barrier of the ground near the border (a divide, a landing) or in the first town; why a stronghold sited afresh does not stay and what makes it stay; plunder and the shield measured again. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |
