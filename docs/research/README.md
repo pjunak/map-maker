@@ -68,6 +68,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Strongholds below the pass: a castle guards a crossing from the valley — 2026-11-12](2026-11-12-strongholds-below-the-pass.md)
+  measures real castles against 411 road passes, finds the pass of a mesh
+  divide on local ground, and takes the stronghold to the first gentle, open
+  ground with a river below it.
 - [The shore of local maps: warped by design, and read by a test — 2026-11-12](2026-11-12-the-shore-of-local-maps.md)
   traces the gap between the planet mesh's shore and a local map's to the
   coast warp of ADR-0090, counts the places and ports it touches, and reads

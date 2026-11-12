@@ -32,6 +32,7 @@ A stronghold [stands where the ground helps, and stays](../research/2026-11-12-s
 On local ground it [goes to the water and takes the height over it](../research/2026-11-12-strongholds-on-local-ground.md).
 At a landing it [stands at the shore, with its port](../research/2026-11-12-strongholds-at-the-shore.md).
 The shore of a local map [is warped by design, and read by a test](../research/2026-11-12-the-shore-of-local-maps.md).
+Behind a divide it [stands in the valley below the pass, not on it](../research/2026-11-12-strongholds-below-the-pass.md).
 
 ## Milestones
 
@@ -486,7 +487,14 @@ The shore of a local map [is warped by design, and read by a test](../research/2
    and 930 towns, 916 of them ports, have their place in the sea; the
    product's coast test gives a local map's land exactly and the nearest
    shore in milliseconds, so the civilization reads land and shore from it
-   and the coast rule can stay. Next: the
+   and the coast rule can stay. Strongholds below the pass
+   ([report](../research/2026-11-12-strongholds-below-the-pass.md)): real castles do not
+   stand on a pass (5 at 411 road passes) but about 11 km down the valley, on
+   gentle, open ground with a river; a divide of the mesh is one link, and at
+   two crossings in five the local watershed has a pass; the stronghold goes
+   to the first gentle, open ground with a stream of 50 km² on the defenders'
+   side, found on a province map, and stands there by the rule of local
+   ground; a gentle watershed keeps its place. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

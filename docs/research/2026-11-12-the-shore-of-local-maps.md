@@ -243,6 +243,7 @@ Recommendations, for the owner to accept or change:
 - **Unchanged from the last report:** a castle's pull to stream mouths, the
   port at the very waterline, strongholds behind a divide not taken to the
   pass.
+  ([Strongholds below the pass](2026-11-12-strongholds-below-the-pass.md) takes up the last.)
 
 ## Limits
 

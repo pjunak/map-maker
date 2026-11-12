@@ -82,7 +82,9 @@ inputs and its own stage seed.
    at a landing it stands at the shore with its port
    ([strongholds at the shore](2026-11-12-strongholds-at-the-shore.md)),
    and land and shore are read from the regional coast test
-   ([the shore of local maps](2026-11-12-the-shore-of-local-maps.md)).
+   ([the shore of local maps](2026-11-12-the-shore-of-local-maps.md));
+   behind a pass it stands in the valley below
+   ([strongholds below the pass](2026-11-12-strongholds-below-the-pass.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

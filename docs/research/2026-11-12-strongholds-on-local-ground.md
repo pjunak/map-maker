@@ -293,6 +293,8 @@ Recommendations, for the owner to accept or change:
   port.)
 - **A stronghold "behind a divide" seldom has a height.** The barrier is the
   climb of the way; at the place the ground is often gentle.
+  ([Strongholds below the pass](2026-11-12-strongholds-below-the-pass.md) finds the pass and takes the
+  stronghold to the valley below it.)
 - **The town stands at the very bank**, nearer the water than real towns.
 - **The road is not led past the stronghold.** With the way out of the rule,
   the stronghold need not stand on it; a local road would have to pass it.

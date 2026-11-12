@@ -110,6 +110,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] The shore of local maps: why it differs from the planet mesh's, what
     it touches, and a coast test that finds it without a map
     ([report](docs/research/2026-11-12-the-shore-of-local-maps.md)).
+  - [x] Strongholds below the pass: where real castles stand against a pass,
+    the pass of a divide on local ground, and the valley point below it
+    ([report](docs/research/2026-11-12-strongholds-below-the-pass.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -121,7 +124,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     stronghold, land and shore read from the regional coast test (towns whose
     place is sea on a local map; coastal land the mesh has as sea and so
     without people), ports that stand at the very waterline, a local road
-    led past the stronghold, capitals that are raided too often,
+    led past the stronghold, a divide that counts as a barrier only where it
+    is a pass (with the town and the raids of its stronghold moved to the
+    valley below), capitals that are raided too often,
     a conqueror who does not move into
     the city he took, courts that return to a town
     too often, houses that end young, a town's
