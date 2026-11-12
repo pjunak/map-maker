@@ -324,11 +324,18 @@ On local ground it [goes to the water and takes the height over it](../research/
      turn dashed into the sea, and regional maps count water by the planet's mean
      runoff instead of a fixed 300 mm a year (ADR-0136,
      [report](../research/2026-11-12-intermittent-rivers-on-the-world-maps.md)).
-   - **Next:** rivers and the climate the maps show. Regional rivers, and the
-     valleys their tiles carve, follow the runoff of the climate the planet eroded
-     under, which differs from the final climate the maps colour by half to twice
-     at a node
-     ([world maps](../research/2026-11-12-intermittent-rivers-on-the-world-maps.md#what-remains)).
+   - Regional maps draw rivers by the climate the maps show. Climate passes do
+     not converge: each moves the relief about 500 m rms and a fifth of the land's
+     runoff over twofold, so the runoff weights the planet eroded with differed from
+     the present climate by a factor 0.45-2.4 at a node. Chosen by the present
+     climate, river density follows the runoff the maps show about as closely as
+     Earth's does, and world and regional maps call the same rivers dry; tiles keep
+     eroding by the weights (ADR-0137,
+     [report](../research/2026-11-12-rivers-and-the-climate-the-maps-show.md)).
+   - **Next:** climate passes that settle. Eroded by runoff, ground dry in the
+     first climate rises by 930 m on average and wet ground falls by 560 m, and
+     each further pass moves the relief about 500 m rms again
+     ([rivers and climate](../research/2026-11-12-rivers-and-the-climate-the-maps-show.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

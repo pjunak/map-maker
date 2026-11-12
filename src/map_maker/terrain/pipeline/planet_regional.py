@@ -196,10 +196,15 @@ class RegionalParent:
     # ``area_m2`` counts each node's own area once. This weights it by the
     # runoff where it fell (``runoff_area_m2``); None: worked out when needed.
     runoff_m2: F64 | None = None
-    # The land's mean runoff in the planet's climate (mm/yr), None without a climate:
-    # runoff-weighted drainage times it is the water a river gathers, as the
-    # planet's maps count it.
+    # The land's mean runoff in the planet's climate (mm/yr), None without a climate.
     mean_runoff_mm: float | None = None
+    # That climate's runoff over its mean: the planet's present climate, which its
+    # maps colour, where ``runoff_weight`` is the one it eroded under. Maps draw
+    # rivers by the water it gathers (``present_area_m2``) times the mean.
+    present_weight: F64 | None = None
+    # Drainage weighted by ``present_weight``, as ``runoff_m2``; None: worked out
+    # when needed.
+    present_m2: F64 | None = None
 
     def runoff_area_m2(self) -> F64:
         """Drainage area weighted by the runoff where it fell (``runoff_weight``).
@@ -214,9 +219,27 @@ class RegionalParent:
             return self.runoff_m2
         return self._accumulated_runoff_m2
 
+    def present_area_m2(self) -> F64:
+        """Drainage area weighted by the present climate's runoff (``present_weight``).
+
+        Maps draw rivers by the water this gathers; tiles erode by
+        ``runoff_area_m2``. Unweighted without a climate.
+        """
+        if self.present_m2 is not None:
+            return self.present_m2
+        return self._accumulated_present_m2
+
     @cached_property
     def _accumulated_runoff_m2(self) -> F64:
-        if self.runoff_weight is None:
+        return self._accumulated(self.runoff_weight)
+
+    @cached_property
+    def _accumulated_present_m2(self) -> F64:
+        return self._accumulated(self.present_weight)
+
+    def _accumulated(self, weight: F64 | None) -> F64:
+        """What each node adds to ``area_m2`` times ``weight``, accumulated along receivers."""
+        if weight is None:
             return self.area_m2
         land = self.land
         receiver = np.where(land, self.receiver, -1)
@@ -225,7 +248,7 @@ class RegionalParent:
         own = self.area_m2.copy()
         np.subtract.at(own, receiver[drains], self.area_m2[drains])
         water = ~land
-        source = np.where(water, 0.0, own * self.runoff_weight)
+        source = np.where(water, 0.0, own * weight)
         return accumulate(downstream_order(receiver, water), receiver, water, source)
 
     def on_planet(self, xyz: F64) -> F64:
@@ -268,6 +291,7 @@ class RegionalParent:
     @classmethod
     def from_result(cls, result: PlanetResult) -> RegionalParent:
         climate = result.climate
+        mean = result.mean_runoff_mm()
         return cls(
             result.world, result.settings, result.mesh, result.land,
             np.where(
@@ -306,7 +330,12 @@ class RegionalParent:
                     stage_seed(result.settings.seed, PLANET_FORCING_STAGE_ID),
                 )
             ),
-            mean_runoff_mm=result.mean_runoff_mm(),
+            mean_runoff_mm=mean,
+            present_weight=(
+                None
+                if climate is None or mean is None
+                else np.maximum(climate.runoff_mm, 0.0) / max(mean, 1e-9)
+            ),
         )
 
     @classmethod

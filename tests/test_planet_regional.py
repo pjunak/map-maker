@@ -1283,11 +1283,13 @@ def test_the_planet_and_level_parents_weight_drainage_by_runoff_alike(
     xyz = parent.mesh.xyz
     # Runoff varying tenfold. Tiles erode by drainage that weights their own
     # nodes by it; the planet's rivers had come into them unweighted.
+    # The present climate, which maps draw rivers by, runs off the other way round.
     planet = replace(
         RegionalParent.from_result(parent),
         runoff_weight=np.exp(1.2 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
+        present_weight=np.exp(-1.2 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
     )
-    assert planet.runoff_weight is not None
+    assert planet.runoff_weight is not None and planet.present_weight is not None
 
     def adds(source: RegionalParent, area: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """What each draining node adds to the drainage passed down to it, and the nodes."""
@@ -1298,21 +1300,26 @@ def test_the_planet_and_level_parents_weight_drainage_by_runoff_alike(
         return own, drains
 
     # The planet's weighted drainage: each land node adds its area times its weight.
-    own, drains = adds(planet, planet.runoff_area_m2())
-    weight = planet.runoff_weight[drains] * planet.mesh.area_m2[drains]
-    assert np.median(own[drains] / weight) == pytest.approx(1.0)
+    for area, scale in (
+        (planet.runoff_area_m2(), planet.runoff_weight),
+        (planet.present_area_m2(), planet.present_weight),
+    ):
+        own, drains = adds(planet, area)
+        assert np.median(own[drains] / (scale * planet.mesh.area_m2)[drains]) == pytest.approx(1.0)
     centre = _land_centre(parent)
     grid = TileGrid.for_planet(parent.mesh.radius_m, TINY_LEVELS[0])
     relief = ReliefWarp.for_parent(TINY_LEVELS, 2, parent.settings.seed)
     needed = grid.tiles_near(centre, level_parent_radius(planet, 300e3, 30.0) + relief.reach_m)
     grid, tiles = ensure_level_tiles(planet, "p" * 64, tmp_path, 1, needed, TINY_LEVELS, workers=1)
     patch = level_parent(planet, grid, tiles, centre, 300e3, 30.0, relief)
-    assert patch.runoff_weight is not None
-    # A level parent counts both alike: each node adds its own area, or that
-    # times its runoff, and the planet's rivers entering add theirs on top.
+    assert patch.runoff_weight is not None and patch.present_weight is not None
+    # A level parent counts all three alike: each node adds its own area, or that
+    # times its runoff in either climate, and the planet's rivers entering add
+    # theirs on top.
     for area, scale in (
         (patch.area_m2, np.ones(patch.mesh.size)),
         (patch.runoff_area_m2(), np.maximum(patch.runoff_weight, MIN_RUNOFF_WEIGHT)),
+        (patch.present_area_m2(), patch.present_weight),
     ):
         own, drains = adds(patch, area)
         inner = drains[area[patch.receiver[drains]] > 0]
@@ -1322,6 +1329,15 @@ def test_the_planet_and_level_parents_weight_drainage_by_runoff_alike(
     # Weighted drainage is not plain drainage scaled: wet and dry basins differ.
     big = patch.land & (patch.area_m2 > 30 * patch.mesh.area_m2)
     assert np.ptp(np.log(patch.runoff_area_m2()[big] / patch.area_m2[big])) > 1.0
+    # Maps take rivers in with the present climate's water, whatever the tiles
+    # eroded by: where one climate is wet the other is dry.
+    from map_maker.terrain.adapters.planet_region import river_crossings
+
+    _, _, entering = river_crossings(planet, centre, 300e3)
+    assert len(entering) and np.isin(entering, planet.present_area_m2()).all()
+    wet = np.log(patch.runoff_area_m2()[big] / patch.area_m2[big])
+    present = np.log(patch.present_area_m2()[big] / patch.area_m2[big])
+    assert np.corrcoef(wet, present)[0, 1] < -0.5
 
 
 def test_finer_tiles_cut_a_planet_river_in_one_channel_where_the_coarser_relief_has_it(

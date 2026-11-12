@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Rivers and the climate the maps show — 2026-11-12](2026-11-12-rivers-and-the-climate-the-maps-show.md)
+  finds that climate passes do not converge, so the climate the planet erodes under
+  differs from the one its maps show, and draws regional rivers by the present
+  climate, as Earth's river density follows its runoff (ADR-0137).
 - [Intermittent rivers on the world maps — 2026-11-12](2026-11-12-intermittent-rivers-on-the-world-maps.md)
   draws the world maps' rivers that run dry part of the year dashed, as regional
   maps do, and counts regional rivers' water by the planet's mean runoff

@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**332 Markdown files + 1 legal notice = 333 documentation files.**
+**334 Markdown files + 1 legal notice = 335 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,8 +17,8 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 136 |
-| Dated research reports | 147 |
+| Architecture decision records | 137 |
+| Dated research reports | 148 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
 | **Total** | **333** |
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (136)
+## Architecture decision records (137)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -240,13 +240,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0134-maps-draw-rivers-by-the-water-they-gather.md](adr/0134-maps-draw-rivers-by-the-water-they-gather.md) | Regional maps draw rivers by the water they gather, as the planet's maps do: 2,000, 200 and 20 km² of land at the mean runoff on regions, provinces and local maps; the atlas hides streams under perennial snow. |
 | [docs/adr/0135-intermittent-rivers-are-drawn-dashed.md](adr/0135-intermittent-rivers-are-drawn-dashed.md) | Rivers that run dry part of the year, where their basin runs off less than Earth's rivers of their size flow at all year (GIRES), are drawn dashed once they drain a level's threshold area; display valleys stay carved by drainage area. |
 | [docs/adr/0136-world-maps-draw-intermittent-rivers.md](adr/0136-world-maps-draw-intermittent-rivers.md) | World maps draw rivers that run dry part of the year dashed once they drain the river threshold, as regional maps do; every level counts a river's water by the planet's mean runoff. |
+| [docs/adr/0137-maps-draw-rivers-by-the-present-climate.md](adr/0137-maps-draw-rivers-by-the-present-climate.md) | Regional maps choose, size and call rivers dry by the present climate's runoff, which the maps colour, while tiles keep eroding by the runoff weights the planet eroded with. |
 
-## Dated research reports (147)
+## Dated research reports (148)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-12-rivers-and-the-climate-the-maps-show.md](research/2026-11-12-rivers-and-the-climate-the-maps-show.md) | How far climate passes move the relief and runoff (they do not converge), and river density against the runoff the maps show for rivers chosen by either climate and on Earth (HydroRIVERS) (ADR-0137). |
 | [docs/research/2026-11-12-intermittent-rivers-on-the-world-maps.md](research/2026-11-12-intermittent-rivers-on-the-world-maps.md) | Aethelara's world-map rivers by discharge, area and dryness against Earth's (GIRES), drawn with intermittent rivers dashed, and regional rivers counted by the planet's mean runoff (ADR-0136). |
 | [docs/research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md](research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md) | Relief at a given erosion rate against climate (2,215 dated basins, CHELSA), which rivers run dry part of the year by runoff and size (GIRES), and Aethelara's maps with intermittent rivers drawn dashed (ADR-0135). |
 | [docs/research/2026-11-11-rivers-by-runoff.md](research/2026-11-11-rivers-by-runoff.md) | Earth's rivers chosen by drainage area against by discharge across climates (HydroRIVERS), Aethelara's rivers by both rules at eight sites and three levels, per-level thresholds, overlap agreement and nesting (ADR-0134). |

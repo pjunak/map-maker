@@ -146,7 +146,9 @@ size do, are drawn dashed and fainter once they drain the level's threshold area
 dry ground shows its washes
 ([ADR-0135](adr/0135-intermittent-rivers-are-drawn-dashed.md)); the world maps draw
 theirs alike, and every level counts a river's water by the planet's mean runoff
-([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). Rivers narrower than a pixel keep a thin line that
+([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). Rivers carry the water
+of the climate the maps show, though the relief was eroded under the climate of an
+earlier pass ([ADR-0137](adr/0137-maps-draw-rivers-by-the-present-climate.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
 on average and varying in length as Earth's do, running about 1.5 times the

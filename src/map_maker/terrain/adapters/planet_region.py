@@ -80,7 +80,6 @@ from map_maker.terrain.pipeline.planet_mesh import fibonacci_nodes, mesh_from_tr
 from map_maker.terrain.pipeline.planet_patch import forward_aeqd, inverse_aeqd
 from map_maker.terrain.pipeline.planet_regional import (
     LAKE_CORE_COVER,
-    MIN_RUNOFF_WEIGHT,
     RegionalParent,
     RegionalResult,
 )
@@ -855,9 +854,11 @@ def playa_floor(cells: GridCells, ponds: B, depth: F64) -> F64:
 
 @dataclass(frozen=True)
 class WindowRunoff:
-    """Runoff of a window's cells relative to the planet's mean, and its inflows' share."""
+    """Runoff of a window's cells in the present climate relative to the planet's mean, and
+    its inflows' share; maps draw rivers by it (tiles erode by ``runoff_weight``).
+    """
 
-    weight: F64  # per cell: runoff over the planet's land mean
+    weight: F64  # per cell: the present climate's runoff over the planet's land mean
     inflow_m2: F64  # runoff-weighted drainage entering at each cell from beyond the reach
     mean_m_yr: float  # the planet's land mean runoff, which the weights scale
 
@@ -966,7 +967,7 @@ def window_flow(
         tree = KDTree(cells.xyz)
         # A branch runs off as the river does at the parent node nearest its split.
         split = np.atleast_1d(KDTree(parent.mesh.xyz).query(forks.split_xyz)[1])
-        wetness = parent.runoff_area_m2() / np.maximum(parent.area_m2, 1.0)
+        wetness = parent.present_area_m2() / np.maximum(parent.area_m2, 1.0)
         for a, b, carried, node in zip(
             forks.split_xyz, forks.branch_xyz, forks.area_m2, split, strict=True
         ):
@@ -976,10 +977,10 @@ def window_flow(
                 runoff_inflow[int(at_b)] += carried * float(wetness[int(node)])
                 links.append((int(at_a), int(at_b)))
     runoff = None
-    if parent.runoff_weight is not None:
+    if parent.present_weight is not None:
         if parent.mean_runoff_mm is None:
-            raise ValueError("A parent with runoff weights needs the land's mean runoff.")
-        weight = np.maximum(parent.sample(cells.xyz, parent.runoff_weight), MIN_RUNOFF_WEIGHT)
+            raise ValueError("A parent with a present climate needs the land's mean runoff.")
+        weight = np.maximum(parent.sample(cells.xyz, parent.present_weight), 0.0)
         runoff = WindowRunoff(weight, runoff_inflow, parent.mean_runoff_mm / 1000)
     flow = WindowFlow.route(cells, z, outlet, inflow, tuple(links), runoff)
     if seal is not None and len(seal[0]):
@@ -1037,10 +1038,10 @@ def river_crossings(
 
     Every parent river step that crosses into the circle of ``radius_m`` about
     ``centre`` gives its crossing (in metres in the centre's azimuthal
-    equidistant plane), its upstream area and that area weighted by its runoff
-    (``RegionalParent.runoff_area_m2``), so each inherited river enters once and
-    nothing enters where rivers leave. With ``outward``, the steps that cross
-    out of the circle.
+    equidistant plane), its upstream area and that area weighted by the present
+    climate's runoff (``RegionalParent.present_area_m2``), so each inherited
+    river enters once and nothing enters where rivers leave. With ``outward``,
+    the steps that cross out of the circle.
     """
     mesh = parent.mesh
     planet_m = mesh.radius_m
@@ -1066,7 +1067,7 @@ def river_crossings(
     crosses = (root >= 0) & (t >= 0) & (t <= 1)
     crossing = start[crosses] + t[crosses, None] * step[crosses]
     upstream = nodes[crosses]
-    return crossing, parent.area_m2[upstream], parent.runoff_area_m2()[upstream]
+    return crossing, parent.area_m2[upstream], parent.present_area_m2()[upstream]
 
 
 def entry_walls(

@@ -5,6 +5,9 @@
 - Refines [ADR-0135](0135-intermittent-rivers-are-drawn-dashed.md) (decision
   catalog D28).
 - Evidence: [intermittent rivers on the world maps](../research/2026-11-12-intermittent-rivers-on-the-world-maps.md).
+- Refined by [ADR-0137](0137-maps-draw-rivers-by-the-present-climate.md): regional
+  maps count water by the present climate, as the world maps do, so both call the
+  same rivers dry.
 
 ## Context
 

@@ -8,6 +8,9 @@
 - Refined by [ADR-0135](0135-intermittent-rivers-are-drawn-dashed.md): rivers that
   run dry part of the year are drawn dashed once they drain the level's threshold
   area.
+- Refined by [ADR-0137](0137-maps-draw-rivers-by-the-present-climate.md): maps count
+  a river's water by the present climate's runoff, which the maps colour, instead of
+  the runoff weights the planet eroded with.
 
 ## Context
 

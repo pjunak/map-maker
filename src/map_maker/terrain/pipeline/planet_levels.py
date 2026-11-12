@@ -114,6 +114,16 @@ def level_parent(
     drainage = accumulate(
         flow.order, flow.receiver, outlet, np.where(outlet, 0.0, mesh.area_m2 + inflow)
     )
+    # Maps draw rivers by the present climate's runoff, routed the same way.
+    present = None
+    present_m2 = None
+    if planet.present_weight is not None:
+        present = np.maximum(smoothly(planet.present_weight), 0.0)
+        entering = parent_inflows(planet, region, planet_points, planet.present_area_m2())
+        present_m2 = accumulate(
+            flow.order, flow.receiver, outlet,
+            np.where(outlet, 0.0, mesh.area_m2 * present + entering),
+        )
     nearest = nearest_nodes(planet.mesh, xyz)
     # A parent's temperatures hold at its own surface, so the planet's are
     # lapse-corrected to the coarser tiles' relief. Sampled unchanged, they made a
@@ -162,6 +172,8 @@ def level_parent(
         planet_points=planet_points,
         small_lake_density=planet.small_lake_density,
         mean_runoff_mm=planet.mean_runoff_mm,
+        present_weight=present,
+        present_m2=present_m2,
     )
     # Coarser tiles leave out volcanoes and wonders, which windows redraw sharply
     # from the planet's lists. The patch carries them as young relief on top of

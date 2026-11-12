@@ -111,6 +111,11 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
             data["xyz"].astype(np.float64), data["triangles"].astype(np.int64), radius_m
         )
         land = data["land"].astype(bool)
+        mean_runoff = (
+            land_mean(data["runoff_mm"].astype(np.float64), mesh.area_m2, land)
+            if "runoff_mm" in data
+            else None
+        )
         chasm_paths, chasm_depths = paths_from_archive(data, "chasm")
         cliff_paths, cliff_troughs = paths_from_archive(data, "cliff")
         parent = RegionalParent(
@@ -247,10 +252,11 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
                 if "warm_season_c" in data and "potential_evapotranspiration_mm" in data
                 else None
             ),
-            mean_runoff_mm=(
-                land_mean(data["runoff_mm"].astype(np.float64), mesh.area_m2, land)
-                if "runoff_mm" in data
-                else None
+            mean_runoff_mm=mean_runoff,
+            present_weight=(
+                None
+                if mean_runoff is None
+                else np.maximum(data["runoff_mm"].astype(np.float64), 0.0) / max(mean_runoff, 1e-9)
             ),
         )
         tiles = replace(parent, ice=None)
