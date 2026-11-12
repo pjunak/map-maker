@@ -192,6 +192,8 @@ Recommendations, for the owner to accept or change:
 - **The place was not taken down to local ground.** Whether the cell of a
   stronghold offers a height above a stream, as real castles have, is still
   the open question of sites for defence.
+  ([Strongholds on local ground](2026-11-12-strongholds-on-local-ground.md) places it from the ground
+  alone.)
 - **A stronghold without a town has nothing in it**: no garrison, no people,
   and the garrisons of the older rule still stand in the towns' sizes.
 - **Plunder repeats no better under a change of settings** (43 %), though the

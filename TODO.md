@@ -101,15 +101,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] Sited strongholds: a stronghold behind a barrier of the ground on a
     way of march, kept while in use
     ([report](docs/research/2026-11-12-sited-strongholds.md)).
+  - [x] Strongholds on local ground: real castles by the relief around
+    them, and a stronghold placed from the ground alone
+    ([report](docs/research/2026-11-12-strongholds-on-local-ground.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
-    people, strongholds and their stored sites in the gazetteer (with water
-    and valley castles in Earth's shares), cheaper local terrain so every
-    town can be sited, whether local ground offers too few heights, wars that
+    people, strongholds and their kept places in the gazetteer (with castles
+    that stand low in Earth's share), cheaper local terrain so every
+    town can be sited, wars that
     decide something (a pinned border or relation held from a century on),
-    take-overs that are not tied to the fall of a house, a stronghold's place
-    on local ground and what stands in it, capitals that are raided too often,
+    take-overs that are not tied to the fall of a house, what stands in a
+    stronghold, strongholds at a landing that stand a cell inland, a local road
+    led past the stronghold, capitals that are raided too often,
     a conqueror who does not move into
     the city he took, courts that return to a town
     too often, houses that end young, a town's

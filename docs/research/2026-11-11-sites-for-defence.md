@@ -38,6 +38,9 @@ Nothing here is adopted. The recommendations are for the owner to accept or chan
   Generated towns then sit 260 m from a stream and 11 m above it, as Earth's
   do. Strongholds gain less height than Earth's castles, because the sampled
   ground offers less.
+  ([Strongholds on local ground](2026-11-12-strongholds-on-local-ground.md) corrects this: on ground
+  as gentle as these cells real castles gain no height, so the rule
+  over-climbed, and it is replaced.)
 - **A site must be worked out once and kept.** Chosen from a locally routed
   road, 4 of 10 strongholds moved kilometres when the map window was shifted.
   Placed against the straight way, 9 of 10 stay within a pixel. Each cell
@@ -265,6 +268,8 @@ Changes to earlier recommendations:
 - **Local ground may be too smooth.** 12 m to gain against Earth's 62 m in
   hill country. The sample is small and gentle, so this is a question for the
   terrain work, not a finding.
+  ([Strongholds on local ground](2026-11-12-strongholds-on-local-ground.md) answers it: rugged cells
+  offer as much height as Earth's.)
 - **Capitals lie open.** A third of kingdoms are within two days of the
   enemy's entry and half the great ways meet no barrier. Nothing here moves a
   capital to safety or adds a second line.

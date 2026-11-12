@@ -29,6 +29,7 @@ An overlord [keeps his clients while his house stands](../research/2026-11-11-ho
 Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the rich ones and the same ones again.
 A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raids-and-strongholds.md).
 A stronghold [stands where the ground helps, and stays](../research/2026-11-12-sited-strongholds.md).
+On local ground it [goes to the water and takes the height over it](../research/2026-11-12-strongholds-on-local-ground.md).
 
 ## Milestones
 
@@ -446,7 +447,15 @@ A stronghold [stands where the ground helps, and stays](../research/2026-11-12-s
    stay (28 % stood there a century before); fortifying the way from every
    neighbour and keeping what stands gives 54 %, and 45 % repeat under a richer
    harvest against 36 %. Plunder stays near Earth (4.2 and 4.3 %), and
-   strongholds turn back half the raids. Next: the
+   strongholds turn back half the raids. Strongholds on local ground
+   ([report](../research/2026-11-12-strongholds-on-local-ground.md)): on gentle ground real castles
+   gain no height, and two strongholds in three stand on such ground, so the
+   rule of sites for defence over-climbed; a place set against the raiders'
+   way moves when the way turns (21 % stay within 150 m); from the ground
+   alone a stronghold goes to the nearest water within 1 km (2 km in rugged
+   ground) and takes the highest ground within 300 m of it, which matches
+   Earth's castles on like ground and is the same in every century and world;
+   the place is worked out once in a window fixed to it and kept. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

@@ -59,6 +59,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Strongholds on local ground: a stronghold goes to the water and takes the height over it — 2026-11-12](2026-11-12-strongholds-on-local-ground.md)
+  sorts real castles by the relief around them, finds that a place set
+  against the raiders' way does not hold, and places the stronghold from
+  the ground alone.
 - [Sited strongholds: a stronghold stands where the ground helps — 2026-11-12](2026-11-12-sited-strongholds.md)
   lets a raid march over the land, puts the stronghold behind a divide or at
   a landing, and finds what makes it stay in its place.
