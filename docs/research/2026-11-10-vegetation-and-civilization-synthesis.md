@@ -80,7 +80,9 @@ inputs and its own stage seed.
    and on local ground goes to the water and takes the height over it
    ([strongholds on local ground](2026-11-12-strongholds-on-local-ground.md));
    at a landing it stands at the shore with its port
-   ([strongholds at the shore](2026-11-12-strongholds-at-the-shore.md)).
+   ([strongholds at the shore](2026-11-12-strongholds-at-the-shore.md)),
+   and land and shore are read from the regional coast test
+   ([the shore of local maps](2026-11-12-the-shore-of-local-maps.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

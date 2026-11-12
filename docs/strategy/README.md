@@ -31,6 +31,7 @@ A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raid
 A stronghold [stands where the ground helps, and stays](../research/2026-11-12-sited-strongholds.md).
 On local ground it [goes to the water and takes the height over it](../research/2026-11-12-strongholds-on-local-ground.md).
 At a landing it [stands at the shore, with its port](../research/2026-11-12-strongholds-at-the-shore.md).
+The shore of a local map [is warped by design, and read by a test](../research/2026-11-12-the-shore-of-local-maps.md).
 
 ## Milestones
 
@@ -470,7 +471,14 @@ At a landing it [stands at the shore, with its port](../research/2026-11-12-stro
    strongholds are ports of 26,000 people; the local map's shore lies 1 to
    17 km from the place where the mesh has it at 6 to 8 km, so it is found on
    a map; the stronghold goes to a point of the shore and takes the highest
-   ground within 300 m, the port to a stream's mouth within 3 km. Next: the
+   ground within 300 m, the port to a stream's mouth within 3 km. The shore of
+   local maps ([report](../research/2026-11-12-the-shore-of-local-maps.md)): regional levels warp
+   the drawn coast by design (ADR-0090), by 5.5 km at the median and 20 km at
+   most, so 16 % of the places of land beside the sea are sea on a local map
+   and 930 towns, 916 of them ports, have their place in the sea; the
+   product's coast test gives a local map's land exactly and the nearest
+   shore in milliseconds, so the civilization reads land and shore from it
+   and the coast rule can stay. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

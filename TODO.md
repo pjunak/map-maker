@@ -108,6 +108,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] Strongholds at the shore: real castles by the sea, and a landing
     stronghold and its port taken to the local map's shore
     ([report](docs/research/2026-11-12-strongholds-at-the-shore.md)).
+  - [x] The shore of local maps: why it differs from the planet mesh's, what
+    it touches, and a coast test that finds it without a map
+    ([report](docs/research/2026-11-12-the-shore-of-local-maps.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -116,8 +119,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     town can be sited, wars that
     decide something (a pinned border or relation held from a century on),
     take-overs that are not tied to the fall of a house, what stands in a
-    stronghold, a shore that local maps and the planet mesh draw apart, ports
-    that stand at the very waterline, a local road
+    stronghold, land and shore read from the regional coast test (towns whose
+    place is sea on a local map; coastal land the mesh has as sea and so
+    without people), ports that stand at the very waterline, a local road
     led past the stronghold, capitals that are raided too often,
     a conqueror who does not move into
     the city he took, courts that return to a town

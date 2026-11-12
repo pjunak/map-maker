@@ -267,6 +267,9 @@ Recommendations, for the owner to accept or change:
 - **Local maps and the mesh disagree about the shore**, by up to 10 km, and
   three places of land lie in the sea locally. Why was not found. Every port
   of the world (one town in nineteen) will meet this.
+  ([The shore of local maps](2026-11-12-the-shore-of-local-maps.md) finds the cause, a warp of
+  the coast decided in ADR-0090, and reads the shore by the product's coast
+  test instead of a province map.)
 - **A castle's pull to a stream's mouth is missing** (33 % as the shore;
   Earth's castles twice the shore's share), and the port's is set by one
   number.
