@@ -33,6 +33,7 @@ from map_maker.terrain.adapters.planet_natural import (
     HYPSOMETRIC,
     ICE_SMOOTHING_SPACINGS,
     ICE_UNDULATION_FINEST_M,
+    INTERMITTENT_DASH_PX,
     LAKE,
     REGION_FALLS_SLOPE,
     RIVER,
@@ -51,7 +52,9 @@ from map_maker.terrain.adapters.planet_natural import (
     parchment_inputs,
     perennial_snow,
     ramp,
+    river_ink,
     river_lines,
+    runs_dry,
     sea_depth_colour,
     shading,
     vegetation,
@@ -107,20 +110,10 @@ REGION_VERSION = 1
 # 1's exaggeration; in effect provinces get 1.3 and local windows 0.58.
 REGION_EXAGGERATION = 2.9
 REGION_MOSAIC_WAVELENGTH_M = 8e3
-# Mean runoff (m/yr) that runoff weights scale (Aethelara's land mean is 0.28): a
-# river's discharge is its runoff-weighted drainage times this.
+# Runoff (m/yr) of land without a climate: a river's discharge is its drainage
+# times this. With a climate it is the planet's land mean (``WindowRunoff``).
 MEAN_RUNOFF_M_YR = 0.3
 CHANNEL_WIDTH_PER_ROOT_Q = 4.8  # bankfull width (m) per sqrt(discharge in m^3/s)
-# Rivers that stop flowing a month or more a year: over Earth's rivers (GIRES,
-# Messager et al. 2021) half the length of a size is that dry where its basin runs off
-# less than this; big rivers fed by wetter headwaters flow at far lower basin runoff.
-# Rows: (upstream area km^2, runoff mm/yr), half-decade classes, log-interpolated.
-INTERMITTENT_RUNOFF = (
-    (18.0, 249.0), (56.0, 230.0), (178.0, 214.0), (562.0, 192.0), (1_778.0, 156.0),
-    (5_623.0, 106.0), (17_783.0, 68.0), (56_234.0, 51.0), (177_828.0, 21.0), (562_341.0, 8.5),
-)
-INTERMITTENT_SHOWN = 0.6  # intermittent rivers are inked at this share of a river's
-INTERMITTENT_DASH_PX = (6.0, 4.0)  # their dashes, drawn and left out, in pixels
 RIVER_DISPLAY_Q_M3_S = 10_000.0  # discharge drawn at full display width
 DUNE_SPACING_M = 2500.0
 DUNE_HEIGHT_M = 45.0
@@ -321,9 +314,7 @@ class RegionWindow:
 
     def drawn_rivers(self) -> F64:
         """River ink: rivers in full, intermittent rivers dashed and fainter."""
-        if self.intermittent is None:
-            return self.rivers
-        return np.maximum(self.rivers, INTERMITTENT_SHOWN * self.intermittent)
+        return river_ink(self.rivers, self.intermittent)
 
 
 def window_points(
@@ -868,6 +859,7 @@ class WindowRunoff:
 
     weight: F64  # per cell: runoff over the planet's land mean
     inflow_m2: F64  # runoff-weighted drainage entering at each cell from beyond the reach
+    mean_m_yr: float  # the planet's land mean runoff, which the weights scale
 
 
 @dataclass(frozen=True)
@@ -902,6 +894,12 @@ class WindowFlow:
     def rerouted(self, z: F64, outlet: B) -> WindowFlow:
         """The same water routed over other relief and outlets."""
         return WindowFlow.route(self.cells, z, outlet, self.inflow_m2, self.links, self.runoff)
+
+    def mean_runoff_m_yr(self) -> float:
+        """The runoff (m/yr) that ``runoff_area_m2`` turns into water; MEAN_RUNOFF_M_YR without
+        a climate.
+        """
+        return MEAN_RUNOFF_M_YR if self.runoff is None else self.runoff.mean_m_yr
 
     def runoff_area_m2(self) -> F64:
         """Drainage area weighted by the runoff where it fell (``area_m2`` without a climate)."""
@@ -979,8 +977,10 @@ def window_flow(
                 links.append((int(at_a), int(at_b)))
     runoff = None
     if parent.runoff_weight is not None:
+        if parent.mean_runoff_mm is None:
+            raise ValueError("A parent with runoff weights needs the land's mean runoff.")
         weight = np.maximum(parent.sample(cells.xyz, parent.runoff_weight), MIN_RUNOFF_WEIGHT)
-        runoff = WindowRunoff(weight, runoff_inflow)
+        runoff = WindowRunoff(weight, runoff_inflow, parent.mean_runoff_mm / 1000)
     flow = WindowFlow.route(cells, z, outlet, inflow, tuple(links), runoff)
     if seal is not None and len(seal[0]):
         sources, entering, leaving, spread_m = seal
@@ -1293,15 +1293,17 @@ def river_network(
     z, receiver = flow.z, flow.receiver
     # Runoff-weighted drainage: drainage area times runoff over the land's mean.
     gathered = flow.runoff_area_m2()
+    mean_m_yr = flow.mean_runoff_m_yr()
     stop = flow.outlet | water
-    dry = intermittent(flow.area_m2, gathered)
+    # The basin's runoff: the mean runoff times its runoff-weighted share.
+    dry = runs_dry(flow.area_m2, 1000 * mean_m_yr * gathered / np.maximum(flow.area_m2, 1.0))
     big = (gathered >= river_km2 * 1e6) | (dry & (flow.area_m2 >= river_km2 * 1e6))
     major = ~stop & (receiver >= 0) & big
     # Hydraulic geometry: channel width ~4.8 sqrt(Q) m (Leopold and Maddock
     # 1953), meander wavelength ~11 widths; rivers meander on gentle ground. A
     # river's discharge is the runoff its basin gathers, and the river carrying
     # more of it continues at a confluence.
-    discharge = gathered * MEAN_RUNOFF_M_YR / 3.156e7
+    discharge = gathered * mean_m_yr / 3.156e7
     wavelength = 11 * CHANNEL_WIDTH_PER_ROOT_Q * np.sqrt(discharge) / pixel_m
     xyz = flow.cells.xyz
     target = np.maximum(receiver, 0)
@@ -1315,18 +1317,6 @@ def river_network(
         marks=marks, links=flow.links, rank=flow.cells.rank,
     )
     return RiverNetwork(lines, links, discharge, dry)
-
-
-def intermittent(area_m2: F64, gathered_m2: F64) -> B:
-    """Where a river of ``area_m2`` that gathers ``gathered_m2`` of runoff-weighted
-    drainage is more likely than not to run dry a month or more a year
-    (INTERMITTENT_RUNOFF): its basin's runoff is the mean runoff times the share.
-    """
-    area_km2 = np.maximum(area_m2, 1.0) / 1e6
-    rows = np.log(np.array(INTERMITTENT_RUNOFF))
-    limit_mm = np.exp(np.interp(np.log(area_km2), rows[:, 0], rows[:, 1]))
-    runoff_mm = 1000 * MEAN_RUNOFF_M_YR * gathered_m2 / np.maximum(area_m2, 1.0)
-    return runoff_mm < limit_mm
 
 
 def river_widths(discharge: F64, pixel_m: float, pixels: int) -> F64:

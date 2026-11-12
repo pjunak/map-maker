@@ -5,6 +5,9 @@
 - Refines [ADR-0134](0134-maps-draw-rivers-by-the-water-they-gather.md) (decision
   catalog D28).
 - Evidence: [intermittent rivers, and valleys by climate](../research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md).
+- Refined by [ADR-0136](0136-world-maps-draw-intermittent-rivers.md): the world maps
+  draw intermittent rivers too, each reach is drawn as the node it flows out of
+  runs, and regional maps count water by the planet's mean runoff.
 
 ## Context
 

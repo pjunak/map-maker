@@ -30,6 +30,7 @@ from map_maker.terrain.domain.planet import (
     PlanetSettings,
 )
 from map_maker.terrain.domain.seeds import stage_seed
+from map_maker.terrain.pipeline.planet import land_mean
 from map_maker.terrain.pipeline.planet_aging import AgedPatch, Aging
 from map_maker.terrain.pipeline.planet_eruptions import Eruptions
 from map_maker.terrain.pipeline.planet_ice import IceSheets
@@ -244,6 +245,11 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
                     stage_seed(settings.seed, PLANET_FORCING_STAGE_ID),
                 )
                 if "warm_season_c" in data and "potential_evapotranspiration_mm" in data
+                else None
+            ),
+            mean_runoff_mm=(
+                land_mean(data["runoff_mm"].astype(np.float64), mesh.area_m2, land)
+                if "runoff_mm" in data
                 else None
             ),
         )

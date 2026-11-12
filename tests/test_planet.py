@@ -1464,6 +1464,29 @@ def test_waterfalls_mark_rivers_only_where_they_drop_over_steep_ground() -> None
     assert np.allclose(painted[2, 12:14], 80.0)  # and so is the cliff away from it
 
 
+def test_world_maps_draw_rivers_that_run_dry_dashed(world_path: Path) -> None:
+    from map_maker.terrain.adapters.planet_natural import SECONDS_PER_YEAR, river_layer
+    from map_maker.terrain.adapters.planet_render import planet_rasters
+
+    result = generate_planet(open_world(world_path), FAST)
+    raster = planet_rasters(result, 512).raster
+    area = result.flow.area_m2
+
+    def drawn(runoff_mm: float) -> tuple[float, float]:
+        """River ink in full and dashed where every basin runs off ``runoff_mm`` a year."""
+        lakes = replace(result.lakes, discharge_m3_s=area * runoff_mm / 1000 / SECONDS_PER_YEAR)
+        full, dashed = river_layer(replace(result, lakes=lakes), raster, 25_000.0)
+        return float(full.sum()), float(dashed.sum())
+
+    # Rivers draining 25,000 km² of a desert running off 5 mm a year run dry part
+    # of the year, as Earth's do: they are drawn, only as dashes. Where every
+    # basin runs off a metre a year, the same rivers run all year.
+    dry_full, dry_dashed = drawn(5.0)
+    wet_full, wet_dashed = drawn(1000.0)
+    assert dry_full == 0.0 and dry_dashed > 20.0
+    assert wet_dashed == 0.0 and wet_full > dry_dashed
+
+
 def test_coast_pixels_get_their_share_of_land() -> None:
     from map_maker.terrain.adapters.planet_render import edge_coverage
 

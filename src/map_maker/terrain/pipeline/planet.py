@@ -156,6 +156,17 @@ class PlanetResult:
     wonder_settings: WonderSettings  # random wonders and the default wonder age
     placed: WorldWonders | None  # the hand-placed wonders, as authored
 
+    def mean_runoff_mm(self) -> float | None:
+        """The land's mean runoff in the climate (mm/yr), None without a climate."""
+        if self.climate is None:
+            return None
+        return land_mean(self.climate.runoff_mm, self.mesh.area_m2, self.land)
+
+
+def land_mean(values: F64, area_m2: F64, land: B) -> float:
+    """The area-weighted mean of ``values`` over ``land``."""
+    return float(np.average(values[land], weights=area_m2[land]))
+
 
 @dataclass(frozen=True, slots=True)
 class PlanetGround:
@@ -374,8 +385,7 @@ def generate_base(
         climate = simulate(inputs, np.where(inputs.land, result.run.elevation, 0.0))
         if final:
             break
-        weights = inputs.mesh.area_m2[inputs.land]
-        mean_runoff = float(np.average(climate.runoff_mm[inputs.land], weights=weights))
+        mean_runoff = land_mean(climate.runoff_mm, inputs.mesh.area_m2, inputs.land)
         # Relative runoff weights drainage area; a floor keeps rare floods in deserts.
         runoff_field = (
             inputs.mesh,

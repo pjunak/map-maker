@@ -144,7 +144,9 @@ and glaciers ([ADR-0134](adr/0134-maps-draw-rivers-by-the-water-they-gather.md))
 Rivers whose basin runs off too little to flow all year, as Earth's rivers of their
 size do, are drawn dashed and fainter once they drain the level's threshold area, so
 dry ground shows its washes
-([ADR-0135](adr/0135-intermittent-rivers-are-drawn-dashed.md)). Rivers narrower than a pixel keep a thin line that
+([ADR-0135](adr/0135-intermittent-rivers-are-drawn-dashed.md)); the world maps draw
+theirs alike, and every level counts a river's water by the planet's mean runoff
+([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). Rivers narrower than a pixel keep a thin line that
 thickens with their discharge, whatever else the map shows. On gentle ground big
 rivers meander along their valley, with bends about eleven channel widths apart
 on average and varying in length as Earth's do, running about 1.5 times the
@@ -335,7 +337,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--duration-myr` | 30 | Simulated history length. |
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
 | `--width` | 4,096 | Width of the GeoTIFF and images. Height follows your SVG frame's aspect. |
-| `--river-km2` | 25,000 | River size threshold, as a catchment area at the planet's mean runoff. Rivers are selected by discharge, so dry regions show fewer. |
+| `--river-km2` | 25,000 | River size threshold, as a catchment area at the planet's mean runoff. Rivers are selected by discharge, so dry regions show fewer; rivers draining that area whose basin runs off too little to flow all year are drawn dashed ([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). |
 
 Typical times with geology, the default single climate pass and 4,096 px maps, on
 an 8-core, 16-thread desktop running other jobs
@@ -460,7 +462,7 @@ overlapping tiles agree and a local map's snowline follows its province's
 | `plates.png`, `seafloor.png` | Tectonic plates with boundary types and motion; ocean-crust age. |
 | `basins.png`, `geology.png` | Drainage basins with divides; geological provinces. |
 | `elevation.tif` | Float32 elevation in metres (land, and an ocean floor with mid-ocean ridges, sea-floor ageing and trenches), on a geographic CRS for your world's sphere radius. |
-| `rivers.geojson` | River polylines in world longitude/latitude, with discharge, contributing area and mouth (sea or lake). |
+| `rivers.geojson` | Polylines of the rivers that run all year, in world longitude/latitude, with discharge, contributing area and mouth (sea or lake). |
 | `lakes.geojson` | Lake polygons with surface level, area and whether the lake is closed (endorheic). Outlines are the map's, refined below the mesh spacing. |
 | `volcanoes.geojson` | Volcano points with kind (stratovolcano, shield, caldera, seamount), setting (arc, hotspot, rift, intraplate), activity, age, summit height and size. |
 | `planet.npz` | The authoritative mesh: nodes, triangles, land, elevation, receivers, drainage area, forcing and climate fields, and ice thickness and mass balance. With wonders, also the surface, routing, lakes and volcanic relief of the planet without them, which regional tiles start from. |

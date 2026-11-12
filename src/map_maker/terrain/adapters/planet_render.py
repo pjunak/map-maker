@@ -246,11 +246,8 @@ def ice_covered(result: PlanetResult) -> B:
 
 def river_threshold_m3_s(result: PlanetResult, area_km2: float) -> float:
     """Discharge equivalent to ``area_km2`` at the planet's mean land runoff."""
-    land = result.land
-    climate = result.climate
-    runoff_mm = 250.0 if climate is None else float(
-        np.average(climate.runoff_mm[land], weights=result.mesh.area_m2[land])
-    )
+    mean = result.mean_runoff_mm()
+    runoff_mm = 250.0 if mean is None else mean
     return area_km2 * 1e6 * runoff_mm / 1000 / SECONDS_PER_YEAR
 
 

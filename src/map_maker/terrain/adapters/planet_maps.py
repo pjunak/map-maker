@@ -33,6 +33,7 @@ from map_maker.terrain.adapters.planet_natural import (
     natural_colour,
     planet_parchment,
     relief_colour,
+    river_ink,
     river_layer,
     sea_colour,
     volcano_markers,
@@ -43,7 +44,6 @@ from map_maker.terrain.adapters.planet_render import (
     PlanetRasters,
     koppen_image,
     planet_rasters,
-    river_threshold_m3_s,
     scalar_image,
 )
 from map_maker.terrain.pipeline.planet import PlanetResult
@@ -59,11 +59,16 @@ class MapInputs:
     result: PlanetResult
     rasters: PlanetRasters  # with no lakes under ice sheets
     fields: DisplayFields
-    rivers: F64  # 0..1 river coverage, none on ice sheets
+    rivers: F64  # 0..1 coverage of rivers in full, none on ice sheets
+    intermittent: F64  # 0..1 coverage of intermittent rivers' dashes, none on ice sheets
     sea: F64  # ocean colour
 
+    def drawn_rivers(self) -> F64:
+        """River ink: rivers in full, intermittent rivers dashed and fainter."""
+        return river_ink(self.rivers, self.intermittent)
 
-def map_inputs(result: PlanetResult, rasters: PlanetRasters, threshold_m3_s: float) -> MapInputs:
+
+def map_inputs(result: PlanetResult, rasters: PlanetRasters, river_km2: float) -> MapInputs:
     land_px = rasters.land_px
     fields = display_fields(
         result, rasters.raster, land_px,
@@ -71,9 +76,12 @@ def map_inputs(result: PlanetResult, rasters: PlanetRasters, threshold_m3_s: flo
         rasters.islands_px,
     )
     # No rivers or lakes show on ice sheets.
-    rivers = river_layer(result, rasters.raster, threshold_m3_s) * (1 - fields.ice.cover)
+    rivers, intermittent = river_layer(result, rasters.raster, river_km2)
+    bare = 1 - fields.ice.cover
     rasters = replace(rasters, lakes_px=np.where(fields.ice.covered, -1, rasters.lakes_px))
-    return MapInputs(result, rasters, fields, rivers, sea_colour(fields))
+    return MapInputs(
+        result, rasters, fields, rivers * bare, intermittent * bare, sea_colour(fields)
+    )
 
 
 def shows(result: PlanetResult, theme: MapTheme) -> bool:
@@ -116,9 +124,7 @@ class PlanetMaps:
     def inputs(self) -> MapInputs:
         with self._lock:
             if self._inputs is None:
-                self._inputs = map_inputs(
-                    self.result, self.rasters, river_threshold_m3_s(self.result, self.river_km2)
-                )
+                self._inputs = map_inputs(self.result, self.rasters, self.river_km2)
             return self._inputs
 
     def image(self, label: str) -> Image.Image | None:
@@ -147,18 +153,19 @@ def _tectonics(result: PlanetResult) -> Tectonics:
 
 def _atlas(maps: PlanetMaps) -> Image.Image:
     m = maps.inputs
+    rivers = m.drawn_rivers()
     return compose(
-        natural_colour(m.result, m.rasters.raster, m.rivers, m.fields), m.sea,
-        m.rasters.land_px, m.rasters.land_cover, m.rivers, m.result, m.rasters.lakes_px,
-        m.fields.slope,
+        natural_colour(m.result, m.rasters.raster, rivers, m.fields), m.sea,
+        m.rasters.land_px, m.rasters.land_cover, rivers, m.result, m.rasters.lakes_px,
+        m.fields.slope, perennial=m.rivers,
     )
 
 
 def _relief(maps: PlanetMaps) -> Image.Image:
     m = maps.inputs
     return compose(
-        relief_colour(m.fields), m.sea, m.rasters.land_px, m.rasters.land_cover, m.rivers,
-        m.result, m.rasters.lakes_px,
+        relief_colour(m.fields), m.sea, m.rasters.land_px, m.rasters.land_cover,
+        m.drawn_rivers(), m.result, m.rasters.lakes_px,
     )
 
 
@@ -188,7 +195,8 @@ def _topographic(maps: PlanetMaps) -> Image.Image:
     rows, columns = m.rasters.land_px.shape
     radius = m.result.mesh.radius_m
     return topographic_image(
-        m.fields.elevation_m, m.rasters.land_px, m.rasters.lakes_px >= 0, m.rivers, m.fields.light,
+        m.fields.elevation_m, m.rasters.land_px, m.rasters.lakes_px >= 0, m.drawn_rivers(),
+        m.fields.light,
         np.pi * radius / rows,
         2 * np.pi * radius / columns * np.maximum(np.cos(m.rasters.raster.latitude), 0.05),
         m.fields.ice.covered,
@@ -197,7 +205,7 @@ def _topographic(maps: PlanetMaps) -> Image.Image:
 
 def _parchment(maps: PlanetMaps) -> Image.Image:
     m = maps.inputs
-    return planet_parchment(m.result, m.rasters, m.fields, m.rivers, m.fields.ice.covered)
+    return planet_parchment(m.result, m.rasters, m.fields, m.drawn_rivers(), m.fields.ice.covered)
 
 
 def _rain(result: PlanetResult) -> F64:
@@ -229,7 +237,7 @@ _PAINTERS: dict[str, Painter] = {
         maps.result, maps.inputs.rasters, maps.inputs.fields.light, _tectonics(maps.result)
     ),
     "basins": lambda maps: basins_image(
-        maps.result, maps.inputs.rasters, maps.inputs.fields.light, maps.inputs.rivers
+        maps.result, maps.inputs.rasters, maps.inputs.fields.light, maps.inputs.drawn_rivers()
     ),
     "geology": lambda maps: geology_image(
         maps.result, maps.inputs.rasters, maps.inputs.fields.light

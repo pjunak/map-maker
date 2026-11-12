@@ -164,3 +164,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0133: Rock follows slope above the treeline](0133-rock-follows-slope-above-the-treeline.md)
 - [ADR-0134: Maps draw rivers by the water they gather](0134-maps-draw-rivers-by-the-water-they-gather.md)
 - [ADR-0135: Intermittent rivers are drawn dashed](0135-intermittent-rivers-are-drawn-dashed.md)
+- [ADR-0136: World maps draw intermittent rivers](0136-world-maps-draw-intermittent-rivers.md)

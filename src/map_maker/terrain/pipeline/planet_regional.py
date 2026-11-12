@@ -196,6 +196,10 @@ class RegionalParent:
     # ``area_m2`` counts each node's own area once. This weights it by the
     # runoff where it fell (``runoff_area_m2``); None: worked out when needed.
     runoff_m2: F64 | None = None
+    # The land's mean runoff in the planet's climate (mm/yr), None without a climate:
+    # runoff-weighted drainage times it is the water a river gathers, as the
+    # planet's maps count it.
+    mean_runoff_mm: float | None = None
 
     def runoff_area_m2(self) -> F64:
         """Drainage area weighted by the runoff where it fell (``runoff_weight``).
@@ -302,6 +306,7 @@ class RegionalParent:
                     stage_seed(result.settings.seed, PLANET_FORCING_STAGE_ID),
                 )
             ),
+            mean_runoff_mm=result.mean_runoff_mm(),
         )
 
     @classmethod

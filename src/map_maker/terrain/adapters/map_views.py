@@ -21,8 +21,9 @@ class MapTheme:
 THEMES: tuple[MapTheme, ...] = (
     MapTheme(
         "atlas", "Planet atlas",
-        "Provisional biomes on shaded relief. Blue lines are rivers sized by discharge; "
-        "blue lakes overflow, grey lakes are closed basins.",
+        "Provisional biomes on shaded relief. Blue lines are rivers sized by discharge, "
+        "dashed where they run dry part of the year; blue lakes overflow, grey lakes are "
+        "closed basins.",
         needs_climate=True,
     ),
     MapTheme(

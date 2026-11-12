@@ -316,9 +316,18 @@ A stronghold [stands where the ground helps, and stays](../research/2026-11-12-s
      Display valleys stay carved by drainage area: at a given erosion rate Earth's
      relief about a mesh does not follow climate (ADR-0135,
      [report](../research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md)).
-   - **Next:** intermittent rivers on the planet's maps, which draw only rivers that
-     run all year
-     ([intermittent rivers](../research/2026-11-12-intermittent-rivers-and-valleys-by-climate.md#what-remains)).
+   - The world maps draw intermittent rivers too, once they drain the river
+     threshold: arid land had shown under half its rivers of that size, and now
+     dashes about as much of its larger rivers' length as Earth's dry basins run
+     dry. Each reach is drawn as the node it flows out of runs, so rivers no longer
+     turn dashed into the sea, and regional maps count water by the planet's mean
+     runoff instead of a fixed 300 mm a year (ADR-0136,
+     [report](../research/2026-11-12-intermittent-rivers-on-the-world-maps.md)).
+   - **Next:** rivers and the climate the maps show. Regional rivers, and the
+     valleys their tiles carve, follow the runoff of the climate the planet eroded
+     under, which differs from the final climate the maps colour by half to twice
+     at a node
+     ([world maps](../research/2026-11-12-intermittent-rivers-on-the-world-maps.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

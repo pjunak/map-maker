@@ -161,6 +161,7 @@ def level_parent(
         river_area_m2=planet.runoff_area_m2(),
         planet_points=planet_points,
         small_lake_density=planet.small_lake_density,
+        mean_runoff_mm=planet.mean_runoff_mm,
     )
     # Coarser tiles leave out volcanoes and wonders, which windows redraw sharply
     # from the planet's lists. The patch carries them as young relief on top of

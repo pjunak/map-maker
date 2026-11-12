@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Intermittent rivers on the world maps — 2026-11-12](2026-11-12-intermittent-rivers-on-the-world-maps.md)
+  draws the world maps' rivers that run dry part of the year dashed, as regional
+  maps do, and counts regional rivers' water by the planet's mean runoff
+  (ADR-0136).
 - [Intermittent rivers, and valleys by climate — 2026-11-12](2026-11-12-intermittent-rivers-and-valleys-by-climate.md)
   finds at which runoff Earth's rivers of each size run dry part of the year (GIRES)
   and draws such rivers dashed (ADR-0135); relief at a given erosion rate does not

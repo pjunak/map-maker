@@ -33,7 +33,12 @@ from scipy.spatial import KDTree
 from scipy.special import jv, ndtr
 
 from map_maker.terrain.adapters.map_parchment import ParchmentInputs, parchment_image
-from map_maker.terrain.adapters.planet_render import FrameRaster, PlanetRasters, ice_covered
+from map_maker.terrain.adapters.planet_render import (
+    FrameRaster,
+    PlanetRasters,
+    ice_covered,
+    river_threshold_m3_s,
+)
 from map_maker.terrain.pipeline.planet import PlanetResult
 from map_maker.terrain.pipeline.planet_detail import carve_valleys, eroded_fbm
 from map_maker.terrain.pipeline.planet_ice import (
@@ -114,6 +119,17 @@ OASIS_GREEN: RGB = (58, 108, 46)
 LAKE: RGB = (62, 106, 146)
 SALT_FLAT: RGB = (214, 210, 196)
 RIVER: RGB = (62, 104, 150)
+# Rivers that stop flowing a month or more a year: over Earth's rivers (GIRES,
+# Messager et al. 2021) half the length of a size is that dry where its basin runs off
+# less than this; big rivers fed by wetter headwaters flow at far lower basin runoff.
+# Rows: (upstream area km^2, runoff mm/yr), half-decade classes, log-interpolated.
+INTERMITTENT_RUNOFF = (
+    (18.0, 249.0), (56.0, 230.0), (178.0, 214.0), (562.0, 192.0), (1_778.0, 156.0),
+    (5_623.0, 106.0), (17_783.0, 68.0), (56_234.0, 51.0), (177_828.0, 21.0), (562_341.0, 8.5),
+)
+INTERMITTENT_SHOWN = 0.6  # intermittent rivers are inked at this share of a river's
+INTERMITTENT_DASH_PX = (6.0, 4.0)  # their dashes, drawn and left out, in pixels
+SECONDS_PER_YEAR = 365.25 * 86400
 SEA_STOPS: tuple[tuple[float, RGB], ...] = (
     (0, (62, 110, 144)),
     (60, (55, 101, 137)),
@@ -751,16 +767,43 @@ def paint_water(rgb: F64, result: PlanetResult, lakes_px: NDArray[np.int64]) -> 
     return out * (1 - playa) + np.asarray(SALT_FLAT, dtype=np.float64) * playa
 
 
+def runs_dry(area_m2: F64, runoff_mm: F64) -> B:
+    """Where a river draining ``area_m2`` whose basin runs off ``runoff_mm`` a year is
+    more likely than not to stop flowing a month or more a year (INTERMITTENT_RUNOFF).
+    """
+    rows = np.log(np.array(INTERMITTENT_RUNOFF))
+    area_km2 = np.maximum(area_m2, 1.0) / 1e6
+    return runoff_mm < np.exp(np.interp(np.log(area_km2), rows[:, 0], rows[:, 1]))
+
+
+def river_ink(rivers: F64, intermittent: F64 | None) -> F64:
+    """River ink: rivers in full, and intermittent rivers' dashes fainter."""
+    if intermittent is None:
+        return rivers
+    return np.maximum(rivers, INTERMITTENT_SHOWN * intermittent)
+
+
 def river_layer(
-    result: PlanetResult, raster: FrameRaster, threshold_m3_s: float, supersample: int = 2
-) -> F64:
-    """Anti-aliased river coverage (0..1) on the world-frame raster."""
+    result: PlanetResult, raster: FrameRaster, river_km2: float, supersample: int = 2
+) -> tuple[F64, F64]:
+    """Anti-aliased coverage (0..1) of rivers in full and of intermittent rivers' dashes
+    on the world-frame raster.
+
+    A river is drawn where it carries the water of ``river_km2`` of land at the
+    land's mean runoff. One whose basin runs off so little that a river of its size
+    runs dry part of the year (``runs_dry``) is drawn dashed once it drains
+    ``river_km2``, as regional maps draw theirs.
+    """
     mesh, flow = result.mesh, result.flow
     rows, columns = raster.shape
     frame = raster.frame
     discharge = result.lakes.discharge_m3_s
+    area = flow.area_m2
+    dry = runs_dry(area, 1000 * discharge * SECONDS_PER_YEAR / np.maximum(area, 1.0))
+    threshold = river_threshold_m3_s(result, river_km2)
+    shown = (discharge >= threshold) | (dry & (area >= river_km2 * 1e6))
     stop = ~result.land | (result.lakes.lake >= 0)
-    major = (~stop) & ~ice_covered(result) & (flow.receiver >= 0) & (discharge >= threshold_m3_s)
+    major = (~stop) & ~ice_covered(result) & (flow.receiver >= 0) & shown
     lon = np.degrees(np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0]))
     lat = np.degrees(np.arcsin(np.clip(mesh.xyz[:, 2], -1, 1)))
     x = ((lon - frame.central_meridian_deg + 180) % 360) / 360 * columns
@@ -771,9 +814,13 @@ def river_layer(
         for a, b in zip(result.wonders.forks.split_xyz, result.wonders.forks.branch_xyz,
                         strict=True)
     )
-    return river_coverage(
-        x, y, flow.receiver, discharge, major, stop, (rows, columns),
-        tapered_widths(discharge, major, columns / 4800), supersample, links=links,
+    lines, joined = river_lines(
+        x, y, flow.receiver, discharge, major, stop, links=links, wrap_columns=columns
+    )
+    widths = tapered_widths(discharge, major, columns / 4800)
+    return (
+        draw_river_lines(lines, joined, widths, (rows, columns), supersample, dry=dry),
+        draw_intermittent(lines, widths, dry, (rows, columns), INTERMITTENT_DASH_PX, supersample),
     )
 
 
@@ -1240,11 +1287,13 @@ def line_pieces(
 ) -> list[tuple[F64, F64, bool]]:
     """A line's ``path`` (and point ``widths``) cut where its nodes' ``flag`` changes.
 
-    The path spans the line's nodes evenly; each piece shares its end point with the
-    next, so the pieces join.
+    The path spans the line's nodes evenly. Each reach takes the flag of the node it
+    flows out of, so a line's last node, the water or river it ends in, flags none
+    of it. Each piece shares its end point with the next, so the pieces join.
     """
     count = len(path)
-    node = np.rint(np.linspace(0, len(line.chain) - 1, count)).astype(np.intp)
+    reaches = len(line.chain) - 1
+    node = np.minimum(np.floor(np.linspace(0, reaches, count)), reaches - 1).astype(np.intp)
     flags = flag[line.chain[node]]
     cuts = np.flatnonzero(flags[1:] != flags[:-1]) + 1
     starts = np.concatenate([[0], cuts])
@@ -1324,28 +1373,6 @@ def _coverage(mask: Image.Image, shape: tuple[int, int]) -> F64:
     return np.asarray(mask, dtype=np.float64) / 255.0
 
 
-def river_coverage(
-    x: F64,
-    y: F64,
-    receiver: NDArray[np.int64],
-    discharge: F64,
-    major: B,
-    stop: B,
-    shape: tuple[int, int],
-    width_px: F64,
-    supersample: int = 2,
-    meander_px: F64 | None = None,
-    links: tuple[tuple[int, int], ...] = (),
-    marks: F64 | None = None,
-) -> F64:
-    """Anti-aliased river lines for nodes at pixel (x, y) (``river_lines``)."""
-    lines, joined = river_lines(
-        x, y, receiver, discharge, major, stop, meander_px=meander_px, marks=marks,
-        links=links, wrap_columns=shape[1],
-    )
-    return draw_river_lines(lines, joined, width_px, shape, supersample)
-
-
 def blend_coast(land_rgb: F64, sea_rgb: F64, land: B, cover: F64, *, wrap: bool = False) -> F64:
     """Land over sea, mixed by each pixel's land share ``cover`` along the coast.
 
@@ -1385,14 +1412,20 @@ def compose(
     result: PlanetResult,
     lakes_px: NDArray[np.int64],
     slope: F64 | None = None,
+    perennial: F64 | None = None,
 ) -> Image.Image:
-    """The world map: land over sea (anti-aliased by ``cover``), lakes, rivers and falls."""
+    """The world map: land over sea (anti-aliased by ``cover``), lakes, rivers and falls.
+
+    ``rivers`` is the river ink; falls are drawn on ``perennial`` rivers (all
+    ``rivers`` when None).
+    """
     rgb = blend_coast(land_rgb, sea_rgb, land_px, cover, wrap=True)
     rgb = paint_water(rgb, result, lakes_px)
     alpha = (0.9 * rivers)[..., None]
     rgb = rgb * (1 - alpha) + np.asarray(RIVER, dtype=np.float64) * alpha
     if slope is not None:
-        rgb = paint_falls(rgb, rivers * land_px, slope, ATLAS_FALLS_SLOPE)
+        falling = rivers if perennial is None else perennial
+        rgb = paint_falls(rgb, falling * land_px, slope, ATLAS_FALLS_SLOPE)
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 
 
