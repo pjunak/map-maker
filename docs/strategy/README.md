@@ -33,6 +33,7 @@ On local ground it [goes to the water and takes the height over it](../research/
 At a landing it [stands at the shore, with its port](../research/2026-11-12-strongholds-at-the-shore.md).
 The shore of a local map [is warped by design, and read by a test](../research/2026-11-12-the-shore-of-local-maps.md).
 Behind a divide it [stands in the valley below the pass, not on it](../research/2026-11-12-strongholds-below-the-pass.md).
+A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-that-are-passes.md).
 
 ## Milestones
 
@@ -504,7 +505,14 @@ Behind a divide it [stands in the valley below the pass, not on it](../research/
    two crossings in five the local watershed has a pass; the stronghold goes
    to the first gentle, open ground with a stream of 50 km² on the defenders'
    side, found on a province map, and stands there by the rule of local
-   ground; a gentle watershed keeps its place. Next: the
+   ground; a gentle watershed keeps its place. Divides that are passes
+   ([report](../research/2026-11-12-divides-that-are-passes.md)): the hours a divide's link
+   adds on the mesh tell a pass best; with a divide a barrier only from
+   70 hours (233 m of relief) strongholds behind a divide fall from 38 to
+   17 % of all and two in three of them stand at a pass on local ground
+   (two in five before); a way that loses its divide is defended in its
+   first town, and the rest of the history does not move; the stronghold's
+   town and the raids stay at the mesh's place. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

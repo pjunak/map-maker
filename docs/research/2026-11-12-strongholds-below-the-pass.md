@@ -371,6 +371,7 @@ Recommendations, for the owner to accept or change:
   75 hours it would keep 16 of the 22 passes and 4 of the 34 gentle
   watersheds, and 37 % of the divide strongholds of the year 3000; what that
   does to the history was not run.
+  ([Divides that are passes](2026-11-12-divides-that-are-passes.md) runs it from 70 hours.)
 - **The site stands lower over the valley than real castles** (41 m against
   63 m), and no stronghold takes a high point away from the stream.
 - **Earth gives no strong rule.** One side of a pass in six has a defensive

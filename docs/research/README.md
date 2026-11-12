@@ -73,6 +73,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Divides that are passes: a watershed is a barrier only where it is a pass — 2026-11-12](2026-11-12-divides-that-are-passes.md)
+  finds the mesh's test of a pass, re-runs the history with only such
+  divides as barriers, and checks the strongholds that stay on local ground.
 - [Strongholds below the pass: a castle guards a crossing from the valley — 2026-11-12](2026-11-12-strongholds-below-the-pass.md)
   measures real castles against 411 road passes, finds the pass of a mesh
   divide on local ground, and takes the stronghold to the first gentle, open
