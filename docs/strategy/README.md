@@ -30,6 +30,7 @@ Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the r
 A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raids-and-strongholds.md).
 A stronghold [stands where the ground helps, and stays](../research/2026-11-12-sited-strongholds.md).
 On local ground it [goes to the water and takes the height over it](../research/2026-11-12-strongholds-on-local-ground.md).
+At a landing it [stands at the shore, with its port](../research/2026-11-12-strongholds-at-the-shore.md).
 
 ## Milestones
 
@@ -462,7 +463,14 @@ On local ground it [goes to the water and takes the height over it](../research/
    alone a stronghold goes to the nearest water within 1 km (2 km in rugged
    ground) and takes the highest ground within 300 m of it, which matches
    Earth's castles on like ground and is the same in every century and world;
-   the place is worked out once in a window fixed to it and kept. Next: the
+   the place is worked out once in a window fixed to it and kept. Strongholds
+   at the shore ([report](../research/2026-11-12-strongholds-at-the-shore.md)): real castles of the
+   coast stand at the very shore (a third within 500 m of the sea, five times
+   as dense in the first 250 m as inland), and the towns at landing
+   strongholds are ports of 26,000 people; the local map's shore lies 1 to
+   17 km from the place where the mesh has it at 6 to 8 km, so it is found on
+   a map; the stronghold goes to a point of the shore and takes the highest
+   ground within 300 m, the port to a stream's mouth within 3 km. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

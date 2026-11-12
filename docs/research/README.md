@@ -63,6 +63,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Strongholds at the shore: a landing is guarded at the water — 2026-11-12](2026-11-12-strongholds-at-the-shore.md)
+  measures real castles by the sea, finds that local maps and the planet
+  mesh draw the shore apart, and takes a landing stronghold and its port to
+  the shore.
 - [Strongholds on local ground: a stronghold goes to the water and takes the height over it — 2026-11-12](2026-11-12-strongholds-on-local-ground.md)
   sorts real castles by the relief around them, finds that a place set
   against the raiders' way does not hold, and places the stronghold from

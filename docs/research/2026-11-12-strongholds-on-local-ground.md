@@ -289,6 +289,8 @@ Recommendations, for the owner to accept or change:
   set on them.
 - **A stronghold at a landing stands a cell inland**, not at the shore. To
   stand at the shore its place on the mesh would have to move to the coast.
+  ([Strongholds at the shore](2026-11-12-strongholds-at-the-shore.md) takes it there, with its
+  port.)
 - **A stronghold "behind a divide" seldom has a height.** The barrier is the
   climb of the way; at the place the ground is often gentle.
 - **The town stands at the very bank**, nearer the water than real towns.

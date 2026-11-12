@@ -78,7 +78,9 @@ inputs and its own stage seed.
    and a stronghold may stop it ([raids and strongholds](2026-11-11-raids-and-strongholds.md));
    the stronghold stands where the ground helps ([sited strongholds](2026-11-12-sited-strongholds.md)),
    and on local ground goes to the water and takes the height over it
-   ([strongholds on local ground](2026-11-12-strongholds-on-local-ground.md)).
+   ([strongholds on local ground](2026-11-12-strongholds-on-local-ground.md));
+   at a landing it stands at the shore with its port
+   ([strongholds at the shore](2026-11-12-strongholds-at-the-shore.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

@@ -105,6 +105,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] Strongholds on local ground: real castles by the relief around
     them, and a stronghold placed from the ground alone
     ([report](docs/research/2026-11-12-strongholds-on-local-ground.md)).
+  - [x] Strongholds at the shore: real castles by the sea, and a landing
+    stronghold and its port taken to the local map's shore
+    ([report](docs/research/2026-11-12-strongholds-at-the-shore.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -113,7 +116,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     town can be sited, wars that
     decide something (a pinned border or relation held from a century on),
     take-overs that are not tied to the fall of a house, what stands in a
-    stronghold, strongholds at a landing that stand a cell inland, a local road
+    stronghold, a shore that local maps and the planet mesh draw apart, ports
+    that stand at the very waterline, a local road
     led past the stronghold, capitals that are raided too often,
     a conqueror who does not move into
     the city he took, courts that return to a town
