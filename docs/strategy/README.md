@@ -378,9 +378,17 @@ A raid [needs strength, and a league keeps peace within](../research/2026-11-13-
      than 1 km above the snowline falls from 0.38 to 0.10 % (Earth 0.04 %), and 4
      cells stand above 6 km instead of 1,585 (ADR-0141, `sphere-mesh-stream-power-v37`,
      [report](../research/2026-11-13-fast-rising-belts.md)).
-   - **Next:** mountain ice. Ice on ranges averages 801 m thick, about three and a half
-     times Earth's glaciers, and lifts the land standing more than 1 km above the
-     snowline from 0.022 % (bedrock) to 0.096 % (Earth 0.038 %)
+   - Ice melts below its snowline as fast as Earth's glaciers. Used as a melt rate,
+     the Ohmura curve lost about 2.2 mm w.e. per metre of descent below the
+     equilibrium line, where Earth's glaciers lose 7.2 (WGMS elevation bands), so
+     mountain ice covered 41-73 % of mid-latitude land within 500 m of the snowline
+     where Earth's glaciers cover 4-6 %. The deficit is now three times steeper:
+     on the 3.2M build mountain ice covers 0.087 % of land instead of 0.165 %,
+     531 m thick instead of 808, and land more than 1 km above the snowline falls
+     from 0.096 to 0.057 % (Earth 0.038 %) (ADR-0142, `planet-climate-v10`,
+     `sphere-mesh-stream-power-v38`, [report](../research/2026-11-13-mountain-ice.md)).
+   - **Next:** basin-front nesting. Since ADR-0141 the local map on the basin front
+     draws 0.55 of its province's rivers within a pixel, where it drew 0.73
      ([fast-rising belts](../research/2026-11-13-fast-rising-belts.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike

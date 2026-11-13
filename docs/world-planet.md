@@ -532,7 +532,9 @@ SVG's size and it lies under your coastline drawing.
    - **Biomes** come from temperature and dryness.
    - **Ice sheets** grow where snowfall outweighs summer melt at the ice's own
      surface, which their height and brightness cool, and flow outward under
-     their weight until melt at the margin balances them (ADR-0093). Dry polar
+     their weight until melt at the margin balances them (ADR-0093). Below the
+     snowline ice loses about 7 mm of water per metre of descent, as Earth's
+     glaciers do (ADR-0142). Dry polar
      plains can stay bare; wet uplands carry ice caps. Large sheets are drawn
      with their own smooth surface, firn above the snowline and bare blue ice
      below it; mountain ice is drawn as snow and glaciers on the relief.

@@ -4,6 +4,8 @@
 - Date: 2026-10-13
 - Extends ADR-0085 (planet relief) and the provisional climate; applies the
   outline refinement of ADR-0090 and ADR-0092 to ice margins.
+- Refined by [ADR-0142](0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md):
+  below the equilibrium line the mass deficit is three times the Ohmura curve's.
 
 ## Context
 

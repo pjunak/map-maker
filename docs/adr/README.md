@@ -170,3 +170,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0139: Moist air flows round high ground](0139-moist-air-flows-round-high-ground.md)
 - [ADR-0140: Heights follow Earth's land without its ice sheets](0140-heights-follow-earths-land-without-ice-sheets.md)
 - [ADR-0141: Steep channels erode faster than in proportion to slope](0141-steep-channels-erode-faster-than-slope.md)
+- [ADR-0142: Ice melts below its snowline as fast as Earth's glaciers](0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md)

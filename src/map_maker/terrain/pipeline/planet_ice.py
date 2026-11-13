@@ -3,7 +3,11 @@
 * **Mass balance.** Snowfall minus melt at the ice surface. Melt follows the
   precipitation that balances a glacier at its equilibrium line, Ohmura et al.
   (1992): P = 645 + 296 T + 9 T^2 (mm/yr, T the warmest-month air temperature),
-  so ice survives where snowfall outweighs that melt.
+  so ice survives where snowfall outweighs that melt. Below the equilibrium
+  line the year's snow is gone and melt works on bare ice, and rain replaces
+  snow: Earth's glaciers lose 7.2 mm w.e. per metre of descent there (median of
+  2,338 WGMS elevation-band glacier-years), where the Ohmura curve alone loses
+  2.0-2.6, so the deficit is scaled by ABLATION_FACTOR.
 * **Feedbacks.** The ice surface is colder by the lapse rate and drier by about
   7 % per degree of cooling (Clausius-Clapeyron), as on the polar plateaus.
   Large ice sheets also cool their summers by reflecting sunlight: up to
@@ -44,6 +48,10 @@ ICE_DENSITY = 917.0
 RATE_FACTOR_PA3_YR = 1e-16  # Glen's A for cold ice (EISMINT)
 GAMMA = 2 * RATE_FACTOR_PA3_YR * (ICE_DENSITY * 9.81) ** 3 / 5  # m^-3 yr^-1
 SNOW_DRYING_PER_C = 0.07
+# Fitted to WGMS medians below the equilibrium line, 7.2 mm w.e. per metre and
+# -3.2 m w.e. a year 400-600 m down, for glaciers with 500-1,000 mm a year; the
+# Ohmura curve alone loses about 2.2 mm w.e. per metre there.
+ABLATION_FACTOR = 3.0
 ALBEDO_COOLING_C = 5.0
 ALBEDO_REACH_M = 300e3
 ICE_YEARS = 100e3
@@ -105,10 +113,15 @@ def equilibrium_line_c(precipitation_mm: F64) -> F64:
 def surface_balance(
     warm_c: F64, precipitation_mm: F64, lift_m: F64, lapse_c_per_km: float, albedo_c: F64
 ) -> F64:
-    """Surface mass balance (m of ice a year) at ``lift_m`` above the climate's surface."""
+    """Surface mass balance (m of ice a year) at ``lift_m`` above the climate's surface.
+
+    Zero where the Ohmura melt balances the snow; a deficit is ABLATION_FACTOR
+    times steeper, as melt below the equilibrium line works on bare ice.
+    """
     cooling = lapse_c_per_km * lift_m / 1000.0
     snow = precipitation_mm * np.exp(-SNOW_DRYING_PER_C * np.maximum(cooling, 0.0))
-    return (snow - melt_mm(warm_c - cooling - albedo_c)) / ICE_DENSITY
+    balance = (snow - melt_mm(warm_c - cooling - albedo_c)) / ICE_DENSITY
+    return np.where(balance < 0.0, ABLATION_FACTOR * balance, balance)
 
 
 @njit(cache=True, parallel=True)

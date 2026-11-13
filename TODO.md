@@ -40,9 +40,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** mountain ice: ice on ranges averages 801 m thick, about
-    three and a half times Earth's glaciers, and lifts the land standing more
-    than 1 km above the snowline from 0.022 % (bedrock) to 0.096 %
+  - [ ] **Research:** basin-front nesting: the local map on the basin front draws
+    0.55 of its province's rivers within a pixel, 0.73 before ADR-0141
     ([fast-rising belts](docs/research/2026-11-13-fast-rising-belts.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
@@ -55,8 +54,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     and on the world maps (ADR-0136), rivers drawn by the climate the maps
     show (ADR-0137), climate passes that nearly settle (ADR-0138), moist air
     that flows round high ground (ADR-0139), heights that follow Earth's land
-    without its ice sheets on any mesh (ADR-0140) and steep channels that erode
-    as the square of slope (ADR-0141) are done.
+    without its ice sheets on any mesh (ADR-0140), steep channels that erode
+    as the square of slope (ADR-0141) and ice that melts below its snowline as
+    fast as Earth's glaciers (ADR-0142) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

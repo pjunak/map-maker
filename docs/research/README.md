@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Mountain ice — 2026-11-13](2026-11-13-mountain-ice.md) puts Earth's glaciers on
+  the planet's meshes, finds they lose 7.2 mm w.e. per metre below the snowline
+  where the planet's ice lost about 2.2, so its ice spread far below the
+  snowline, and makes that loss three times steeper (ADR-0142).
 - [Fast-rising belts — 2026-11-13](2026-11-13-fast-rising-belts.md) fits Earth's
   slope exponent from 10Be-dated basins (about 2), finds Earth's ranges stop about
   1.5 km above the snowline where Aethelara's rose 4 km above it, and lets steep

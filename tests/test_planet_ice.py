@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from map_maker.terrain.pipeline.planet_ice import (
+    ICE_DENSITY,
     MELT_FLOOR_C,
     IceSheets,
     equilibrium_line_c,
@@ -44,9 +45,24 @@ def test_melt_balances_precipitation_at_the_equilibrium_line() -> None:
     assert high[0] < 500.0 * np.exp(-0.07 * 6.5) / 917.0 + 1e-12  # drier aloft, no melt
 
 
-def test_ice_grows_where_snow_outlasts_summer_and_flows_beyond_its_snowline(
-    mesh: SphereMesh,
-) -> None:
+def test_balance_falls_below_the_equilibrium_line_as_steeply_as_earths_glaciers() -> None:
+    precipitation = 1000.0
+    summer = np.full(17, equilibrium_line_c(np.array([precipitation]))[0])
+    height = np.arange(-1000.0, 601.0, 100.0)  # above the equilibrium line
+    mm = ICE_DENSITY * surface_balance(
+        summer, np.full(17, precipitation), height, 6.5, np.zeros(17)
+    )
+    assert abs(mm[10]) < 1e-6
+    # WGMS elevation bands: 7.2 mm w.e. per metre below the equilibrium line,
+    # -3.2 m w.e. a year 400-600 m down, 1.4 mm per metre above it.
+    assert 6.0 < np.polyfit(height[:10], mm[:10], 1)[0] < 8.5
+    assert -4000 < mm[5] < -2500
+    assert 0.5 < np.polyfit(height[10:], mm[10:], 1)[0] < 2.5
+
+
+def test_ice_grows_where_snow_outlasts_summer_and_flows_beyond_its_snowline() -> None:
+    # Ablation zones are narrow, so the margin needs nodes closer than 250 km.
+    mesh = build_mesh(20_000, RADIUS, 5)
     lat, warm = _polar(mesh)
     land = np.ones(mesh.size, dtype=bool)
     bed = np.full(mesh.size, 200.0)

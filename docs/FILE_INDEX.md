@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-12. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-13. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**350 Markdown files + 1 legal notice = 351 documentation files.**
+**352 Markdown files + 1 legal notice = 353 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 141 |
-| Dated research reports | 160 |
+| Architecture decision records | 142 |
+| Dated research reports | 161 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **351** |
+| **Total** | **353** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (141)
+## Architecture decision records (142)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -245,13 +245,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0139-moist-air-flows-round-high-ground.md](adr/0139-moist-air-flows-round-high-ground.md) | Moist low-level air rises over high ground only about U/N (700 m) and flows round the rest, and boundary currents follow their stretch of coast, so the wettest ground lies on lower windward slopes as on Earth. |
 | [docs/adr/0140-heights-follow-earths-land-without-ice-sheets.md](adr/0140-heights-follow-earths-land-without-ice-sheets.md) | Rivers erode each edge at its length on a 12 km mesh, so heights hold across meshes, and shields and swells rise slower, so land stands as high as Earth's without its ice sheets. |
 | [docs/adr/0141-steep-channels-erode-faster-than-slope.md](adr/0141-steep-channels-erode-faster-than-slope.md) | Channels erode as K (A + A0)^m S (1 + S / S_c), linear on gentle ground and quadratic on steep, so fast-rising ranges stand about as steep as Earth's and stop near the snowline. |
+| [docs/adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md](adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md) | Below the equilibrium line the ice's mass deficit is three times the Ohmura curve's, as steep as Earth's glaciers lose mass with descent, so mountain ice no longer spreads far below the snowline. |
 
-## Dated research reports (160)
+## Dated research reports (161)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-13-mountain-ice.md](research/2026-11-13-mountain-ice.md) | Earth's glaciers on the planet's meshes (RGI 6.0, consensus volumes) by height above the snowline, their mass-balance gradients (WGMS), the planet's ice rules on Earth's relief and Aethelara's mountain ice before and after steeper ablation. |
 | [docs/research/2026-11-13-fast-rising-belts.md](research/2026-11-13-fast-rising-belts.md) | Earth's slope exponent from 10Be-dated basins, its peaks against the snowline and its steepness on the planet's meshes, erosion laws tried on Aethelara, and the linear-plus-quadratic law fitted to Earth (ADR-0141). |
 | [docs/research/2026-11-12-hypsometry.md](research/2026-11-12-hypsometry.md) | Earth's heights on the planet's own meshes (ETOPO 2022) with and without its ice sheets, Aethelara's by uplift setting, why coarser meshes stood lower, and stable-land uplift fitted to Earth (ADR-0140). |
 | [docs/research/2026-11-12-orographic-hotspots.md](research/2026-11-12-orographic-hotspots.md) | Earth's wettest ground by scale and height (WorldClim, CHELSA) against Aethelara's, why its summits rained out whole columns, and blocking and coherent currents fitted to Earth (ADR-0139). |
