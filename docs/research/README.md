@@ -90,6 +90,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Kingdoms that merge: a unification that redraws borders and lasts — 2026-11-13](2026-11-13-kingdoms-that-merge.md)
+  measures how long real states stayed large, lets a union make one
+  kingdom that outlasts its pin, and tries annexation in the generated
+  history.
 - [Frontiers of faith and authored situations — 2026-11-13](2026-11-13-frontiers-of-faith-and-authored-situations.md)
   adds schisms and wars of faith, measures how fast real states grew, and
   sets situations directly: a faith that rises, wars of unification, a

@@ -147,6 +147,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     faith, how fast real states grew, and situations set directly (a
     faith that rises, wars of unification, a pinned war)
     ([report](docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md)).
+  - [x] Kingdoms that merge: how long real states stayed large, a union
+    that makes one kingdom and lasts while its house stands, what
+    follows for capitals and towns, and annexation in the generated
+    history
+    ([report](docs/research/2026-11-13-kingdoms-that-merge.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -170,8 +175,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     small kingdoms of one faith whose members are no rivals (the owner's
     notes of 2026-11-13), schisms among the generated faiths, situations
     set directly in that document (a faith with its own numbers, wars of
-    unification, pinned wars and alliances), kingdoms that can merge so
-    that a union outlasts its pin, raids made by strength
+    unification, pinned wars and alliances), unions that merge their
+    kingdoms into one and last while their house stands, an overlord who
+    absorbs a long-held client (with raids made anew for fewer and larger
+    kingdoms), raids made by strength
     and in proportion to people, partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between
     faiths that costs as on Earth, courts that

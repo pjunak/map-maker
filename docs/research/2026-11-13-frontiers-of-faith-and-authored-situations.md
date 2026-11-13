@@ -286,6 +286,7 @@ Recommendations, for the owner to accept or change:
 - **A union is an empire of clients, not one kingdom.** The model cannot
   merge kingdoms, so borders do not move and nothing carries the union on
   when the pin ends.
+  ([Kingdoms that merge](2026-11-13-kingdoms-that-merge.md) takes this up.)
 - **Nothing resists a faith set to rise.** Set as strong as here, it wipes
   out three older faiths of its continent.
 - **Where schisms fall decides how many towns lie near a frontier**: 10 %

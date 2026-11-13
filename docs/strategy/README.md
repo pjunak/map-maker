@@ -40,6 +40,7 @@ Small states [stand in divided regions and hold together by pacts](../research/2
 A raid [needs strength, and a league keeps peace within](../research/2026-11-13-raids-in-a-divided-world.md).
 A faith [divides or unites its land, and every faith and pin can be edited](../research/2026-11-13-faith-and-division.md).
 A situation [can be set directly: a faith that rises, wars of unification, a pinned war](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
+A unification [merges its kingdoms into one, which lasts while its house stands](../research/2026-11-13-kingdoms-that-merge.md).
 
 ## Milestones
 
@@ -606,6 +607,15 @@ A situation [can be set directly: a faith that rises, wars of unification, a pin
    states grew tenfold in a century in one case in twenty; a faith set to
    rise, wars of unification and a pinned war each came about as set, in
    both worlds where tried, and a union lasts as long as its pin.
+   Kingdoms that merge
+   ([report](../research/2026-11-13-kingdoms-that-merge.md)): a real state that
+   had grown fivefold stayed large for three centuries at the median; a
+   pinned union now merges its kingdoms into one (15 into one of 43
+   million people, in both worlds) that lasts while its house stands and
+   breaks up at Earth's pace; the courts of the circle go and the
+   unifier's city grows; an overlord who absorbs long-held clients makes
+   capitals as rare and as far apart as on Earth but undoes the tuning of
+   raids, and stays a setting.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
