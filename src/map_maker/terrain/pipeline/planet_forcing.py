@@ -31,6 +31,7 @@ from map_maker.terrain.pipeline.planet_kernels import (
     graded_flood,
     multi_source_distance,
     multi_source_nearest,
+    priority_breach,
 )
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3, value_noise3
@@ -101,6 +102,17 @@ ALLUVIAL_RELIEF = 0.04
 # about 1e-4. A plain filled level gave finer levels no way to tell where a
 # river crossing it runs.
 PLAIN_SLOPE = 1e-4
+# Below a range, a plain is built of alluvial fans that fall away from the foot of
+# its slopes: on Copernicus GLO-90 below the Zagros at Kerman, the northern
+# Apennines and the Himalaya, lowland 5-10 / 10-20 / 20-40 km out falls a median
+# 4.1 / 2.4 / 1.9 m per km, about FAN_SLOPE at FAN_SCALE_M and as
+# distance^-FAN_EXPONENT, reaching the plain's own grade some FAN_REACH_M out.
+FAN_SLOPE = 0.0104
+FAN_SCALE_M = 2500.0
+FAN_EXPONENT = 0.7
+FAN_REACH_M = 60e3
+# A fan stands at most this share of its range's height above the plain.
+FAN_RELIEF_SHARE = 0.3
 TRENCH_DEPTH_M = 3500.0
 RIFT_DEPTH_M = 900.0
 # Delta shelf radius R = DELTA_SHELF_COEFF * sqrt(Qs [m^3/yr]) in m, capped.
@@ -666,25 +678,89 @@ def build_forcing(
     )
 
 
+def fan_height_m(distance_m: F64) -> F64:
+    """Height (m) of an alluvial fan above its plain at ``distance_m`` from the range's foot.
+
+    The integral of a fall of FAN_SLOPE * (distance / FAN_SCALE_M)^-FAN_EXPONENT
+    from ``distance_m`` out to FAN_REACH_M: about 225 m at the foot, 80 m 15 km out.
+    """
+    d = np.clip(distance_m, 0.0, FAN_REACH_M)
+    k = FAN_SLOPE * FAN_SCALE_M**FAN_EXPONENT / (1 - FAN_EXPONENT)
+    return k * (FAN_REACH_M ** (1 - FAN_EXPONENT) - d ** (1 - FAN_EXPONENT))
+
+
+def alluvial_fans(mesh: SphereMesh, water: B, depth_m: F64, plain: F64, flooded: B) -> F64:
+    """Height (m) of the fans on a filled plain, by distance from the foot of its ranges.
+
+    The foot is where the flooded plain meets ground standing above it that
+    reaches land beside the basin: Earth's piedmonts were measured from the foot
+    of the slopes, and the basin's own margin lies further up, where its sunk
+    hills taper. Hills standing in the plain grow no fans. A fan stands at most
+    FAN_RELIEF_SHARE of the nearest range's height above the plain.
+    """
+    basin = ~water & (depth_m > 0)
+    upland = ~water & (depth_m <= 0)
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    beside = upland[src] & basin[mesh.nbr]
+    dry = ~water & ~flooded
+    linked = dry[src] & dry[mesh.nbr]
+    _, part = connected_components(
+        coo_matrix(
+            (np.ones(int(linked.sum())), (src[linked], mesh.nbr[linked])),
+            shape=(mesh.size, mesh.size),
+        ),
+        directed=False,
+    )
+    ranges = np.zeros(int(part.max()) + 1, dtype=bool)
+    ranges[part[upland]] = True
+    foot = dry[src] & ranges[part[src]] & flooded[mesh.nbr]
+    if not beside.any() or not foot.any():
+        return np.zeros(mesh.size)
+    relief = np.zeros(mesh.size)
+    np.maximum.at(relief, src[beside], plain[src[beside]] - plain[mesh.nbr[beside]])
+    fronts = np.unique(src[beside])
+    _, owner = multi_source_nearest(fronts, fronts, mesh.ptr, mesh.nbr, mesh.length_m)
+    feet = np.unique(src[foot])
+    distance, _ = multi_source_nearest(feet, feet, mesh.ptr, mesh.nbr, mesh.length_m)
+    # The foot lies midway between the last node above the plain and the plain's first.
+    height = np.minimum(
+        fan_height_m(np.maximum(distance - 0.5 * mesh.spacing_m, 0.0)),
+        FAN_RELIEF_SHARE * np.maximum(relief[np.maximum(owner, 0)], 0.0),
+    )
+    return np.where(flooded & (owner >= 0) & np.isfinite(distance), height, 0.0)
+
+
 def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64) -> F64:
     """Sink flexural basins and fill them with sediment from their spill level.
 
     The plain rises away from where it spills at PLAIN_SLOPE, an alluvial
-    gradient, and keeps ALLUVIAL_RELIEF of the original relief above it, so fans
-    slope gently away from the mountain front and rivers gather along the basin
-    axis instead of crossing a level floor. Note this also fills every other
+    gradient, and keeps ALLUVIAL_RELIEF of the original relief above it.
+    Alluvial fans then rise from it towards the ranges beside it
+    (``alluvial_fans``), as Earth's piedmonts do, so rivers leave a range down
+    its fans and gather along the basin axis. Note this also fills every other
     closed depression; lakes come from young depressions instead.
     """
     sunk = np.where(water, h, np.maximum(h - depth_m, 1.0))
     slope = np.where(depth_m > 0, PLAIN_SLOPE, 0.0)
     filled = graded_flood(sunk, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
+    flooded = ~water & (depth_m > 0) & (filled > sunk + 1e-2)
     plain = filled + ALLUVIAL_RELIEF * np.maximum(h - filled, 0.0)
     # Sediment aggrades above old valley floors; outside basins nothing changes.
-    # A second fill keeps the plain well drained (no lakes from the fans alone),
-    # graded too: where fans raised a plain's outlet, a level refill had flattened
-    # the plain behind it again.
+    # A second fill keeps the plain well drained (no lakes from the plain alone),
+    # graded too.
     surface = np.where(water | (depth_m <= 0), h, plain)
-    return graded_flood(surface, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
+    drained = graded_flood(surface, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
+    fans = alluvial_fans(mesh, water, depth_m, drained, flooded)
+    if not fans.any():
+        return drained
+    # Rivers cut through fans that dam a plain's outlet; ranges are not cut, and
+    # what that leaves closed fills. Refilled alone, a plain behind a fan-raised
+    # outlet lay level again; cut anywhere, a few plains breached ridges to new
+    # outlets by up to 90 m.
+    raised = drained + fans
+    cut = priority_breach(raised, water, mesh.ptr, mesh.nbr, 1e-3)
+    cut = np.where(depth_m > 0, cut, np.maximum(cut, drained))
+    return graded_flood(cut, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
 
 
 def measure_regions(h: F64, regions: GeologyRegions) -> tuple[float | None, ...]:

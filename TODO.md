@@ -40,10 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** piedmont fans at the regional levels: Earth's lowland falls
-    3–6 m per km 5–10 km below a range, Aethelara's basin front 0.4, and its local
-    maps keep 0.64 of the province's rivers where Earth's DEMs keep 0.78–0.80
-    ([basin-front nesting](docs/research/2026-11-13-basin-front-nesting.md#what-remains)).
+  - [ ] **Research:** the fastest belts: channels rising 1–3 mm/yr stay a third
+    steeper than Earth's (k_sn 249 against 181)
+    ([fast-rising belts](docs/research/2026-11-13-fast-rising-belts.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
@@ -56,8 +55,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     show (ADR-0137), climate passes that nearly settle (ADR-0138), moist air
     that flows round high ground (ADR-0139), heights that follow Earth's land
     without its ice sheets on any mesh (ADR-0140), steep channels that erode
-    as the square of slope (ADR-0141) and ice that melts below its snowline as
-    fast as Earth's glaciers (ADR-0142) are done.
+    as the square of slope (ADR-0141), ice that melts below its snowline as
+    fast as Earth's glaciers (ADR-0142) and basin plains that rise in fans below
+    their ranges (ADR-0143) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

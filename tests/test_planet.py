@@ -629,6 +629,46 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     assert np.all(filled[outside] >= h[outside] - 1e-9)
 
 
+def test_fans_fall_away_from_their_range_as_earths_piedmonts_do() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import fan_height_m
+
+    # Copernicus GLO-90 below three ranges: median fall 4.1 / 2.4 / 1.9 m per km
+    # at 5-10 / 10-20 / 20-40 km from the foot, the plain's own grade by 60 km.
+    for near, far, earth in ((5e3, 10e3, 4.1), (10e3, 20e3, 2.4), (20e3, 40e3, 1.9)):
+        fall = float((fan_height_m(np.array([near])) - fan_height_m(np.array([far])))[0])
+        assert 0.7 * earth < fall / (far - near) * 1e3 < 1.3 * earth
+    assert fan_height_m(np.array([60e3, 100e3])).max() == 0.0
+
+
+def test_basin_plains_rise_in_fans_towards_the_range_beside_them() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import fan_height_m, fill_basins
+    from map_maker.terrain.pipeline.planet_kernels import steepest_receivers
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+
+    radius = 500e3  # a small planet whose nodes lie about 12 km apart
+    mesh = build_mesh(20_000, radius, 4)
+    x = mesh.xyz[:, 0]
+    water = mesh.xyz[:, 2] < -0.7
+    range_ = ~water & (x > 0.3)
+    h = np.where(water, 0.0, np.where(range_, 2000.0, 300.0))
+    depth = np.where(water | range_, 0.0, 800.0)
+    filled = fill_basins(mesh, water, h, depth)
+    receiver, _ = steepest_receivers(
+        filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
+    )
+    assert np.all(receiver[~water] >= 0)
+    # Distance from the foot of the range (its edge at x = 0.3), along the sphere.
+    foot = radius * (np.arcsin(0.3) - np.arcsin(np.clip(x, -1, 1)))
+    plain = ~water & ~range_ & (np.abs(mesh.xyz[:, 1]) < 0.3) & (mesh.xyz[:, 2] > -0.4)
+    near = plain & (foot > 6e3) & (foot < 14e3)
+    far = plain & (foot > 70e3) & (foot < 90e3)
+    rise = float(np.median(filled[near]) - np.median(filled[far]))
+    expected = float(fan_height_m(np.array([10e3]))[0])
+    assert 0.6 * expected < rise < 1.4 * expected + 20.0
+    # Fans raise no range: its flat top only takes the fill's millimetre grade.
+    assert np.all(filled[range_] <= h[range_] + 1.0)
+
+
 def test_sea_floor_ages_away_from_spreading_ridges() -> None:
     from map_maker.terrain.pipeline.planet_forcing import (
         coast_distance,

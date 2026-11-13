@@ -16,6 +16,8 @@
 - Refined by [ADR-0141](0141-steep-channels-erode-faster-than-slope.md): channels
   erode as K (A + A0)^m S (1 + S / 0.01), so steep ones erode faster than in
   proportion to slope, as Earth's do.
+- Refined by [ADR-0143](0143-basin-plains-rise-in-fans-below-their-ranges.md): basin
+  plains rise in alluvial fans below their ranges.
 
 ## Context
 

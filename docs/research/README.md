@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Piedmont fans — 2026-11-13](2026-11-13-piedmont-fans.md) raises basin plains in
+  alluvial fans below their ranges at Earth's median piedmont profile; the basin
+  front falls 3.9 m per km 5–10 km out instead of 0.4 and its local maps keep 0.71 of
+  the province's rivers instead of 0.64 (ADR-0143).
 - [Basin-front nesting — 2026-11-13](2026-11-13-basin-front-nesting.md) finds the
   basin front's local maps keep 0.64 of their province's rivers within a pixel
   (Earth's own DEMs 0.78–0.80), because its piedmonts are nearly level where Earth's

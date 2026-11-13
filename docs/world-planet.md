@@ -216,8 +216,8 @@ the same scale draw the same rivers and bends.
   plain runs up valleys and spurs of the range reach out into it. Each deeper
   level only adds smaller bends, so the front keeps its course, usually within
   3 km of where the planet puts it and rarely more than 8 km.
-- Sediment plains keep the planet's height at every level, with the gentle fall
-  towards their outlet that the planet gives them. Big rivers cross them in
+- Sediment plains keep the planet's height at every level, with the fans below
+  their ranges and the gentle fall towards their outlet that the planet gives them. Big rivers cross them in
   channels about as deep as their banks are high (about 5 m for a river draining
   160,000 km²), instead of cutting valleys into them. A big river takes the same
   course across a plain at every level, on average within about 2 km of where
@@ -484,6 +484,10 @@ SVG's size and it lies under your coastline drawing.
    on steep ground, so fast-rising ranges stand about as steep as Earth's. The coast
    is sea level.
    Depressions fill up like sediment basins, so every river reaches the sea.
+   Below a range a basin's plain rises in alluvial fans, falling about 4 m per km
+   5–10 km from the foot of its slopes and 2 m per km 20–40 km out, as Earth's
+   piedmonts do; rivers cut through fans that would dam a plain's outlet
+   ([ADR-0143](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md)).
 3. **Geology.** Each region becomes an uplift rate and a rock hardness. For
    example, young belts are high and sharp, 300 Ma belts are low and smooth,
    plateaus are uplifted late, and basins are soft and low. Uplift is re-scaled

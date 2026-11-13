@@ -396,11 +396,16 @@ A unification [merges its kingdoms into one, which lasts while its house stands]
      each level routes afresh cross a nearly level piedmont. Fans on the planet's
      plains, fitted to Earth's, gained 0.04 and were reverted
      ([report](../research/2026-11-13-basin-front-nesting.md)).
-   - **Next:** piedmont fans at the regional levels. Earth's lowland falls 3–6 m per
-     km 5–10 km below a range, the basin front's 0.4; the regional levels refine the
-     basin margin and hold the planet's plain, so a fan profile by distance from the
-     refined margin, alike at every level, can slope the piedmont and keep levels
-     nested ([basin-front nesting](../research/2026-11-13-basin-front-nesting.md#what-remains)).
+   - Basin plains rise in alluvial fans below their ranges, at Earth's median
+     piedmont profile (4.1 / 2.4 / 1.9 m per km 5–10 / 10–20 / 20–40 km from the
+     foot), on the planet's plain, which every level keeps; rivers cut through fans
+     that would dam an outlet, through basin ground only. The basin front's lowland
+     falls 3.9 m per km 5–10 km out instead of 0.4, and its local maps keep 0.71 of the
+     province's rivers instead of 0.64 (ADR-0143, `sphere-mesh-stream-power-v39`,
+     [report](../research/2026-11-13-piedmont-fans.md)).
+   - **Next:** the fastest belts. Channels rising 1–3 mm/yr stay a third steeper than
+     Earth's (k_sn 249 against 181)
+     ([fast-rising belts](../research/2026-11-13-fast-rising-belts.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
