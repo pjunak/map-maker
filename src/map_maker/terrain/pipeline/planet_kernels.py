@@ -558,15 +558,18 @@ def erosion_step(
     base: F64,
     floor: float,
     deposit: F64,
+    steep_slope: float,
 ) -> F64:
-    """One fused implicit stream-power step (Braun and Willett 2013, n = 1).
+    """One fused implicit stream-power step (Braun and Willett 2013).
 
-    Drainage area includes the process area; erodibility rises above the
-    ``snowline`` (empty to disable) as 1 + boost * (z - ELA) / scale, capped.
-    Fixed (water) nodes take ``base``; land stays at least ``floor``. Land never
-    erodes below ``deposit`` (empty to disable), a plain that sediment keeps at
-    its level; it holds inside the sweep, so each node grades to its receiver's
-    held height.
+    Erosion is K (A + A0)^m S (1 + S / ``steep_slope``): linear in slope on gentle
+    ground and quadratic on ground much steeper than ``steep_slope`` (inf: linear
+    everywhere); each node's drop to its receiver solves a quadratic. Drainage
+    area includes the process area; erodibility rises above the ``snowline``
+    (empty to disable) as 1 + boost * (z - ELA) / scale, capped. Fixed (water)
+    nodes take ``base``; land stays at least ``floor``. Land never erodes below
+    ``deposit`` (empty to disable), a plain that sediment keeps at its level; it
+    holds inside the sweep, so each node grades to its receiver's held height.
     """
     boost, scale, cap = glacial
     glaciers = snowline.size > 0
@@ -584,7 +587,13 @@ def erosion_step(
             if above > 0.0:
                 k *= min(1.0 + boost * above, cap)
         f = dt * k * (area[i] + process_area) ** m / distance[i]
-        out[i] = (h[i] + dt * uplift[i] + f * out[r]) / (1 + f)
+        c = h[i] + dt * uplift[i] - out[r]
+        if c > 0.0 and steep_slope < np.inf:
+            # The drop s solves a s^2 + (1 + f) s - c = 0 with a = f / (L S_c).
+            a = f / (distance[i] * steep_slope)
+            out[i] = out[r] + 2.0 * c / ((1.0 + f) + np.sqrt((1.0 + f) ** 2 + 4.0 * a * c))
+        else:
+            out[i] = (h[i] + dt * uplift[i] + f * out[r]) / (1 + f)
         if held and out[i] < deposit[i]:
             out[i] = deposit[i]
     for i in range(h.size):

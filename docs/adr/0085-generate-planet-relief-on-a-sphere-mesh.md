@@ -13,6 +13,9 @@
 - Refined by [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md):
   rivers erode each edge at its length on a 12 km mesh, so heights hold across meshes,
   and shields and swells rise slower, as Earth's land without its ice sheets stands.
+- Refined by [ADR-0141](0141-steep-channels-erode-faster-than-slope.md): channels
+  erode as K (A + A0)^m S (1 + S / 0.01), so steep ones erode faster than in
+  proportion to slope, as Earth's do.
 
 ## Context
 

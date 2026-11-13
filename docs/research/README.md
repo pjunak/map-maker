@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Fast-rising belts — 2026-11-13](2026-11-13-fast-rising-belts.md) fits Earth's
+  slope exponent from 10Be-dated basins (about 2), finds Earth's ranges stop about
+  1.5 km above the snowline where Aethelara's rose 4 km above it, and lets steep
+  channels erode as the square of slope while gentle ones stay linear (ADR-0141).
 - [Hypsometry — 2026-11-12](2026-11-12-hypsometry.md) measures Earth's heights on the
   planet's own meshes (ETOPO 2022), finds the old reference counted Antarctica's ice and
   Aethelara's stable land twice as high as Earth's, lets rivers erode at their length

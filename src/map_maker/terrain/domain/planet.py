@@ -5,7 +5,7 @@ from math import isfinite
 
 from map_maker.terrain.domain.seeds import validate_master_seed
 
-PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v36"
+PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v37"
 PLANET_CLIMATE_ALGORITHM = "planet-climate-v9"
 PLANET_MESH_STAGE_ID = "planet.mesh"
 PLANET_FORCING_STAGE_ID = "planet.forcing"
@@ -67,7 +67,7 @@ class PlanetSettings:
     nodes: int = 200_000
     duration_myr: float = 30.0
     step_kyr: float = 100.0
-    erodibility: float = 3.3e-6
+    erodibility: float = 2.9e-6
     area_exponent: float = 0.45
     process_area_km2: float = 600.0
     calibration_iterations: int = 3

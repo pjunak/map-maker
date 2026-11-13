@@ -368,10 +368,19 @@ Small states [stand in divided regions and hold together by pacts](../research/2
      stands 7 % higher, and without climate meshes agree within 3 % (ADR-0140,
      `sphere-mesh-stream-power-v36`,
      [report](../research/2026-11-12-hypsometry.md)).
-   - **Next:** fast-rising belts. Channels rising at 1–3 mm/yr are twice as steep as
-     Earth's (k_sn 358 against 181 in 10Be-dated basins), and 1,585 of the 3.2M
-     build's 12 km cells stand above 6 km where Earth has 24
-     ([hypsometry](../research/2026-11-12-hypsometry.md#what-remains)).
+   - Steep channels erode faster than in proportion to slope. In 2,215 10Be-dated
+     basins channel steepness grows about as the square root of the erosion rate
+     (slope exponent about 2), where n = 1 made Aethelara's fast belts twice as steep
+     as Earth's and let its land rise 4 km above the snowline, where Earth's ranges
+     stop about 1.5 km above it. Erosion is K (A + A0)^m S (1 + S / S_c), linear on
+     gentle ground, quadratic on steep, with S_c scaled by mesh spacing; land more
+     than 1 km above the snowline falls from 0.38 to 0.10 % (Earth 0.04 %), and 4
+     cells stand above 6 km instead of 1,585 (ADR-0141, `sphere-mesh-stream-power-v37`,
+     [report](../research/2026-11-13-fast-rising-belts.md)).
+   - **Next:** mountain ice. Ice on ranges averages 801 m thick, about three and a half
+     times Earth's glaciers, and lifts the land standing more than 1 km above the
+     snowline from 0.022 % (bedrock) to 0.096 % (Earth 0.038 %)
+     ([fast-rising belts](../research/2026-11-13-fast-rising-belts.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

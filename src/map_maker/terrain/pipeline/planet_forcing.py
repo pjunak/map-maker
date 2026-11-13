@@ -75,8 +75,8 @@ PLATEAU_UPLIFT = 3e-4
 MINOR_UPLIFT = 1e-3
 HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
-CRATON_UPLIFT = 1.4e-5
-SWELL_UPLIFT = 3.6e-5
+CRATON_UPLIFT = 1.7e-5
+SWELL_UPLIFT = 4.3e-5
 # Erodibility outside active belts. Shields and plateaus erode so slowly that
 # uplift outpaces them: they stay smooth and high while rivers cut in from their
 # edges (the African plateau, the Colorado Plateau), instead of dissecting into

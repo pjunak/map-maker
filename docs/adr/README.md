@@ -169,3 +169,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0138: Erosion weights runoff weakly](0138-erosion-weights-runoff-weakly.md)
 - [ADR-0139: Moist air flows round high ground](0139-moist-air-flows-round-high-ground.md)
 - [ADR-0140: Heights follow Earth's land without its ice sheets](0140-heights-follow-earths-land-without-ice-sheets.md)
+- [ADR-0141: Steep channels erode faster than in proportion to slope](0141-steep-channels-erode-faster-than-slope.md)

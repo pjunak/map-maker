@@ -47,6 +47,17 @@ FILL_EPS_M = 1e-3
 RIVER_LENGTH_EXPONENT = 0.11
 RIVER_LENGTH_SPACING_M = 12e3
 RIVER_LENGTH_MAX_SPACING_M = 48e3
+# Steep channels erode faster than in proportion to slope: in Earth's basins dated by
+# cosmogenic 10Be channel steepness grows about as the square root of the erosion
+# rate (slope exponent about 2 by reduced major axis), where n = 1 made fast belts
+# twice as steep as Earth's and their peaks stand far above the snowline. Erosion is
+# K (A + A0)^m S (1 + S / S_c): linear on gentle ground, where the planet's heights
+# were fitted, and quadratic on steep ground. Slopes between nodes fall as the
+# spacing grows (between 12 and 48 km on Earth's high ground as spacing^-0.62, on
+# the planet's as spacing^-0.23), so S_c is STEEP_SLOPE on a 12 km mesh and falls
+# as spacing^-0.4 on coarser ones, which holds heights across meshes.
+STEEP_SLOPE = 0.0174
+STEEP_SLOPE_EXPONENT = 0.4
 # Glacial buzzsaw (Egholm et al. 2009): above the snowline glaciers erode far
 # faster than rivers, so peaks cluster within ~1-2 km of the ELA instead of
 # growing with uplift. Erodibility grows by GLACIAL_BOOST per GLACIAL_SCALE_M
@@ -71,6 +82,12 @@ class EvolutionRun:
     flow: FlowState
     mean_change_m_per_yr: float
     snapshot: F64 | None = None  # the surface where ``snapshot_step`` began
+
+
+def steep_slope(mesh: SphereMesh) -> float:
+    """The slope beyond which channels on ``mesh`` erode as the square of slope."""
+    spacing = min(mesh.spacing_m, RIVER_LENGTH_MAX_SPACING_M)
+    return float(STEEP_SLOPE * (spacing / RIVER_LENGTH_SPACING_M) ** -STEEP_SLOPE_EXPONENT)
 
 
 def river_length_scale(mesh: SphereMesh) -> float:
@@ -128,6 +145,7 @@ def evolve(
     floor_m: F64 | None = None,
     max_slope: float = np.inf,
     length_scale: float = 1.0,
+    steep_slope: float = np.inf,
     first_step: int = 0,
     snapshot_step: int | None = None,
     cancellation: CancellationToken | None = None,
@@ -141,7 +159,8 @@ def evolve(
     ``floor_m`` (-inf where it may), a plain that sediment keeps at its level.
     No land stands more than ``max_slope`` per metre above a neighbour (inf: no
     limit); steeper ground slides down after each step. Rivers erode each edge as if
-    ``length_scale`` times its length (``river_length_scale``).
+    ``length_scale`` times its length (``river_length_scale``), at a rate
+    proportional to slope (1 + slope / ``steep_slope``); inf keeps it linear.
 
     ``initial`` stands at ``first_step`` of a history of ``steps`` steps: a run
     resumed there takes the remaining steps, with the pulse timed as in the whole
@@ -172,7 +191,7 @@ def evolve(
             state.area_m2,
             process_area_m2, forcing.erodibility, area_exponent, uplift, step_yr,
             glaciers, (GLACIAL_BOOST, GLACIAL_SCALE_M, GLACIAL_CAP), base, LAND_FLOOR_M,
-            deposit,
+            deposit, steep_slope,
         )
         if np.isfinite(max_slope):
             h = limit_slopes(
@@ -222,11 +241,13 @@ def calibrated_relief(
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> CalibratedRelief:
-    """Evolve; rescale each authored region's uplift by target/measured; repeat.
+    """Evolve; rescale each authored region's uplift towards its target; repeat.
 
-    For n = 1 stream power the steady elevation is linear in uplift, so a few
-    multiplicative corrections approach soft targets while erosion keeps shaping
-    every valley and divide. Without authored regions one run suffices.
+    Heights grow as a power of uplift: linearly where uplift accumulates or gentle
+    channels keep pace, more slowly on steep ground. Each region's first correction
+    takes target/measured; later ones divide by the power its last correction
+    showed, so a few multiplicative corrections approach soft targets while erosion
+    keeps shaping every valley and divide. Without authored regions one run suffices.
     """
     water = ~land
     count = len(regions.intents) if regions is not None else 0
@@ -248,6 +269,7 @@ def calibrated_relief(
             mesh, water, forcing, initial, steps=steps, step_yr=step_yr,
             area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
             snowline_m=snowline_m, length_scale=river_length_scale(mesh),
+            steep_slope=steep_slope(mesh),
             cancellation=cancellation, on_step=report,
         )
         if regions is None:
@@ -262,6 +284,13 @@ def calibrated_relief(
         if iteration == rounds:
             return CalibratedRelief(run, forcing, tuple(records), scale)
         for k, (intent, value) in enumerate(zip(regions.intents, measured, strict=True)):
-            if intent is not None and value is not None and value > 0:
-                scale[k] *= float(np.clip(intent.target_m / value, 0.33, 3.0))
+            if intent is None or value is None or value <= 0:
+                continue
+            power = 1.0
+            if len(records) > 1:
+                before = records[-2][k]
+                step = np.log(scale[k] / before.scale)
+                if before.measured_m and abs(step) > 0.01:
+                    power = float(np.clip(np.log(value / before.measured_m) / step, 0.3, 1.5))
+            scale[k] *= float(np.clip((intent.target_m / value) ** (1 / power), 0.33, 3.0))
     raise AssertionError("unreachable")

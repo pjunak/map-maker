@@ -334,7 +334,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
 | `--volcanic-islands` | off | Let young volcanoes at sea rise as islands: hotspot chains of shield islands and island arcs behind ocean trenches. **Adds land beyond your coastline.** Also a checkbox in the Generate step. |
-| `--erodibility` | 3.3e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
+| `--erodibility` | 2.9e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
 | `--process-km2` | 600 | Smallest drainage area treated as a river at world scale. Smaller values give more, finer valleys; keep it at least a few mesh cells. |
 | `--duration-myr` | 30 | Simulated history length. |
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
@@ -479,8 +479,10 @@ SVG's size and it lies under your coastline drawing.
 
 1. **Mesh.** Nodes are spread evenly over the sphere and triangulated. There are no
    poles, seams or preferred directions.
-2. **Uplift and erosion.** Land is uplifted, and rivers erode in proportion to
-   drainage area and slope over millions of years. The coast is sea level.
+2. **Uplift and erosion.** Land is uplifted, and rivers erode by drainage area and
+   slope over millions of years: in proportion to slope on gentle ground and faster
+   on steep ground, so fast-rising ranges stand about as steep as Earth's. The coast
+   is sea level.
    Depressions fill up like sediment basins, so every river reaches the sea.
 3. **Geology.** Each region becomes an uplift rate and a rock hardness. For
    example, young belts are high and sharp, 300 Ma belts are low and smooth,

@@ -144,6 +144,26 @@ def test_a_coarse_mesh_stands_as_high_as_a_fine_one() -> None:
     assert means[0] / means[1] == pytest.approx(1.0, abs=0.03)
 
 
+def test_steep_channels_erode_faster_than_in_proportion_to_slope() -> None:
+    """Relief grows as uplift where channels are gentle, as its square root where steep."""
+    mesh = build_mesh(50_000, RADIUS, 2)
+    land = mesh.xyz[:, 2] > np.cos(np.radians(25))
+    means = {}
+    for steep in (np.inf, 1e-4):
+        for uplift in (1e-3, 4e-3):
+            forcing = Forcing(
+                np.where(land, uplift, 0.0), np.zeros(mesh.size), np.full(mesh.size, 3.3e-6), land
+            )
+            run = evolve(
+                mesh, ~land, forcing, np.where(land, 10.0, 0.0), steps=200, step_yr=2e5,
+                area_exponent=0.45, process_area_m2=600e6, steep_slope=steep,
+            )
+            assert run.mean_change_m_per_yr < 1e-9
+            means[steep, uplift] = np.average(run.elevation[land], weights=mesh.area_m2[land])
+    assert means[np.inf, 4e-3] / means[np.inf, 1e-3] == pytest.approx(4.0, rel=0.02)
+    assert means[1e-4, 4e-3] / means[1e-4, 1e-3] == pytest.approx(2.0, rel=0.1)
+
+
 def test_geology_intent_is_calibrated_while_erosion_shapes_the_relief(world_path: Path) -> None:
     world = open_world(world_path)
     recipe = sample_recipe(world_path)
