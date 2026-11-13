@@ -142,6 +142,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     division, seats of a faith, and one editable document of faiths and
     pins
     ([report](docs/research/2026-11-13-faith-and-division.md)).
+  - [x] Frontiers of faith and authored situations: schisms, wars of
+    faith, how fast real states grew, and situations set directly (a
+    faith that rises, wars of unification, a pinned war)
+    ([report](docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -163,7 +167,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     document, seats that stand closer where the people hold a faith of
     self-rule or the region is pinned divided, leagues of neighbouring
     small kingdoms of one faith whose members are no rivals (the owner's
-    notes of 2026-11-13), raids made by strength
+    notes of 2026-11-13), schisms among the generated faiths, situations
+    set directly in that document (a faith with its own numbers, wars of
+    unification, pinned wars and alliances), kingdoms that can merge so
+    that a union outlasts its pin, raids made by strength
     and in proportion to people, partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between
     faiths that costs as on Earth, courts that

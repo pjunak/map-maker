@@ -86,6 +86,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Frontiers of faith and authored situations — 2026-11-13](2026-11-13-frontiers-of-faith-and-authored-situations.md)
+  adds schisms and wars of faith, measures how fast real states grew, and
+  sets situations directly: a faith that rises, wars of unification, a
+  pinned war.
 - [Faith and division: a cause for divided regions, with settings to edit — 2026-11-13](2026-11-13-faith-and-division.md)
   measures the frontier between two faiths on Earth, makes the faith of the
   people the cause of division, and tests hand edits of faiths and pins.

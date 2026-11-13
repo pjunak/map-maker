@@ -341,6 +341,8 @@ Recommendations, for the owner to accept or change:
   history feels little of it and zeal does almost nothing. The faiths fill
   separate lands; later faiths founded inside older ones stay small (6 and
   1 % of the people).
+  ([Frontiers of faith and authored situations](2026-11-13-frontiers-of-faith-and-authored-situations.md)
+  takes this up.)
 - **A change of rule is too gentle**: plunder 9 % against Earth's 20 %,
   and the capital stays in four cases of five against one in two.
 - **A second generated document changes back more often**: 15 % of its

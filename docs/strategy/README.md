@@ -39,6 +39,7 @@ A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-mov
 Small states [stand in divided regions and hold together by pacts](../research/2026-11-13-small-states-and-pacts.md).
 A raid [needs strength, and a league keeps peace within](../research/2026-11-13-raids-in-a-divided-world.md).
 A faith [divides or unites its land, and every faith and pin can be edited](../research/2026-11-13-faith-and-division.md).
+A situation [can be set directly: a faith that rises, wars of unification, a pinned war](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
 
 ## Milestones
 
@@ -589,6 +590,14 @@ A faith [divides or unites its land, and every faith and pin can be edited](../r
    47 and 8 % of towns in a league's kingdom), the frontier behaves as on
    Earth, and one generated document of faiths and pins can be edited:
    six hand edits held and stayed mostly local.
+   Frontiers of faith and authored situations
+   ([report](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md)):
+   with four of ten generated faiths founded as schisms, 10 % of towns lie
+   near a frontier between faiths (4 % before) and rule changes faith for
+   3.3 % of towns a century (Earth 2.7 %); wars of faith add little; real
+   states grew tenfold in a century in one case in twenty; a faith set to
+   rise, wars of unification and a pinned war each came about as set, in
+   both worlds where tried, and a union lasts as long as its pin.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

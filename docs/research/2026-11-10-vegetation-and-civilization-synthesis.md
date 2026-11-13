@@ -96,7 +96,9 @@ inputs and its own stage seed.
    a raid needs strength and a league keeps peace within
    ([raids in a divided world](2026-11-13-raids-in-a-divided-world.md));
    a faith of self-rule divides its land, from one editable document
-   ([faith and division](2026-11-13-faith-and-division.md)).
+   ([faith and division](2026-11-13-faith-and-division.md));
+   situations can be set directly in that document
+   ([frontiers of faith and authored situations](2026-11-13-frontiers-of-faith-and-authored-situations.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
