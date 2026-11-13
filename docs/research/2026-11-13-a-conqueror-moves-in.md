@@ -265,6 +265,7 @@ Recommendations, for the owner to accept or change:
 - **Towns win courts too often** (3.3 % a century against 2.2 %).
 - **No regions of small states and no pacts among them**, as the owner's
   second note expects.
+  ([Small states and pacts](2026-11-13-small-states-and-pacts.md) takes this up.)
 - **Poor land holds the most strongholds per person.** Whether that is right
   was not checked.
 - **Unchanged:** plunder returns to the same town less often than on Earth

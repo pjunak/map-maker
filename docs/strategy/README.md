@@ -36,6 +36,7 @@ Behind a divide it [stands in the valley below the pass, not on it](../research/
 A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-that-are-passes.md).
 A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md).
 A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-moves-in.md).
+Small states [stand in divided regions and hold together by pacts](../research/2026-11-13-small-states-and-pacts.md).
 
 ## Milestones
 
@@ -542,7 +543,16 @@ A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-mov
    The owner's notes of 2026-11-13 are checks from now on: poorer land does
    hold fewer people, towns and roads, and unity does vary by region and
    with the ground, but there are no regions of small states held together
-   by pacts. Next: the
+   by pacts. Small states and pacts
+   ([report](../research/2026-11-13-small-states-and-pacts.md)): real capitals stand
+   closer where cities are many (345 km apart with few around, 148 km with
+   many) and generated ones do not, because seats stand 140 hours apart
+   everywhere; seats closer in full land everywhere end the empires, but
+   only in regions disposed to division they fit Earth; with every cluster
+   of neighbouring small kingdoms a league, 24 leagues hold 22 % of the
+   people and 45 % still live under a large empire; raids rise by two
+   thirds and plunder to 8 %, so the rules wait for raids tuned again.
+   Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.
