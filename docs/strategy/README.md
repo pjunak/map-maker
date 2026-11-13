@@ -35,6 +35,7 @@ The shore of a local map [is warped by design, and read by a test](../research/2
 Behind a divide it [stands in the valley below the pass, not on it](../research/2026-11-12-strongholds-below-the-pass.md).
 A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-that-are-passes.md).
 A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md).
+A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-moves-in.md).
 
 ## Milestones
 
@@ -531,7 +532,17 @@ A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md
    mostly as a raid's prize, because the way of a raid leads to it; counted
    for a hundredth of a town as a prize, with neighbours raiding in 45 % of
    centuries, capitals stand at 4 %, other towns at 3.6 % and all at 4.3 and
-   4.1 % (Earth 4.8 %), and the rest of the history does not move. Next: the
+   4.1 % (Earth 4.8 %), and the rest of the history does not move. A
+   conqueror moves in ([report](../research/2026-11-13-a-conqueror-moves-in.md)): a real
+   city that won a court was plundered in that century in 8 of 48 cases, a
+   generated one in 4 and 3 %, because a conqueror kept his seat; moving
+   into the largest town he took by force, if it has half the trade of his
+   capital and counted as taken by storm, gives 12 and 9 %, and capitals
+   that lost their court fall from 27 and 20 % to 21 and 16 % (Earth 16 %).
+   The owner's notes of 2026-11-13 are checks from now on: poorer land does
+   hold fewer people, towns and roads, and unity does vary by region and
+   with the ground, but there are no regions of small states held together
+   by pacts. Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
    civilization.

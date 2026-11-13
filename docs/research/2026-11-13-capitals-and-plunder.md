@@ -237,6 +237,7 @@ Recommendations, for the owner to accept or change:
   against 16 % (7 of 43). That is the conquest, which this round left alone.
 - **A town that won a court is plundered too seldom**: 4 and 3 % against 17 %
   (8 of 48). A conqueror still does not move into the city he took.
+  ([A conqueror moves in](2026-11-13-a-conqueror-moves-in.md) takes this up.)
 - **The prize a capital no longer is goes to a small town**, of a size
   Earth's table does not hold. Nothing was found to check that against.
 - **Too many large towns are capitals**: seven in ten are capitals that kept

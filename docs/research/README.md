@@ -78,6 +78,9 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [A conqueror moves in: a court won by the sword — 2026-11-13](2026-11-13-a-conqueror-moves-in.md)
+  measures real courts won and lost with plunder, lets a conqueror move into
+  the town he took, and checks the owner's notes on poorer land and on unity.
 - [Capitals and plunder: a raid seldom takes the capital — 2026-11-13](2026-11-13-capitals-and-plunder.md)
   re-reads how often real capitals were plundered, finds why generated ones
   are plundered twice as often, and tries rules that bring them to Earth's rate.

@@ -88,7 +88,9 @@ inputs and its own stage seed.
    and a divide is a barrier only where it is a pass
    ([divides that are passes](2026-11-12-divides-that-are-passes.md)),
    and a raid seldom takes the capital
-   ([capitals and plunder](2026-11-13-capitals-and-plunder.md)).
+   ([capitals and plunder](2026-11-13-capitals-and-plunder.md)),
+   while a conqueror moves into the town he took
+   ([a conqueror moves in](2026-11-13-a-conqueror-moves-in.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
