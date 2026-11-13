@@ -133,6 +133,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     closer in regions disposed to division, leagues of small kingdoms, and
     what they cost the history
     ([report](docs/research/2026-11-13-small-states-and-pacts.md)).
+  - [x] Raids in a divided world: real plunder against division, the
+    fault in the pact rule, raids by strength and people, partitions
+    among allies in peace
+    ([report](docs/research/2026-11-13-raids-in-a-divided-world.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -151,8 +155,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     that lost its court plundered too often,
     a conqueror who moves into the largest town he took by force (taken by
     storm), seats that stand closer in regions disposed to division (an
-    editable setting), leagues of neighbouring small kingdoms, and raids
-    tuned again for both (the owner's note of 2026-11-13), courts that
+    editable setting), leagues of neighbouring small kingdoms whose members
+    are no rivals (the owner's note of 2026-11-13), raids made by strength
+    and in proportion to people, partitions that are wars only for an
+    enemy's share, invasions from outside, courts that
     return to a town
     too often, houses that end young, a town's
     fortune that leaves too high a mark and has no cause, detailed settings for events, kingdoms,

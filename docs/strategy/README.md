@@ -37,6 +37,7 @@ A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-t
 A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md).
 A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-moves-in.md).
 Small states [stand in divided regions and hold together by pacts](../research/2026-11-13-small-states-and-pacts.md).
+A raid [needs strength, and a league keeps peace within](../research/2026-11-13-raids-in-a-divided-world.md).
 
 ## Milestones
 
@@ -561,6 +562,15 @@ Small states [stand in divided regions and hold together by pacts](../research/2
    of neighbouring small kingdoms a league, 24 leagues hold 22 % of the
    people and 45 % still live under a large empire; raids rise by two
    thirds and plunder to 8 %, so the rules wait for raids tuned again.
+   Raids in a divided world
+   ([report](../research/2026-11-13-raids-in-a-divided-world.md)): real divided
+   lands were plundered less (2 % of cities in a century with three and
+   more capitals within 300 km, 6 % with none); the pact rule let members
+   of one league be rivals, raids were counted by borders and every
+   partition was a war; with peace in a league, raids by strength and by
+   people, and partitions that are wars only for an enemy's share, 4.4
+   and 4.3 % of towns are plundered in a century (Earth 4.8 %) and 2.8 and
+   2.4 % of a league's towns, and leagues and empires stay as they were.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

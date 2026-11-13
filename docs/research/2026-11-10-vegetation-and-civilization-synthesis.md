@@ -92,7 +92,9 @@ inputs and its own stage seed.
    while a conqueror moves into the town he took
    ([a conqueror moves in](2026-11-13-a-conqueror-moves-in.md));
    small states stand in regions disposed to division, in leagues
-   ([small states and pacts](2026-11-13-small-states-and-pacts.md)).
+   ([small states and pacts](2026-11-13-small-states-and-pacts.md));
+   a raid needs strength and a league keeps peace within
+   ([raids in a divided world](2026-11-13-raids-in-a-divided-world.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

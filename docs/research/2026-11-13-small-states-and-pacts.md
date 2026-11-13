@@ -222,6 +222,9 @@ Recommendations, for the owner to accept or change:
 4. **Not before raids are tuned again.** With these rules twice as many
    borders lie between kingdoms that are no allies, and plunder stands at 6
    to 8 %.
+   ([Raids in a divided world](2026-11-13-raids-in-a-divided-world.md) tunes them,
+   and finds that part of this cost was a fault of the pact rule: members
+   of one league could be rivals.)
 5. **Not seats closer in full land everywhere**: that ends the empires.
 
 ## Problems found
