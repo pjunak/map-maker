@@ -38,6 +38,7 @@ A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md
 A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-moves-in.md).
 Small states [stand in divided regions and hold together by pacts](../research/2026-11-13-small-states-and-pacts.md).
 A raid [needs strength, and a league keeps peace within](../research/2026-11-13-raids-in-a-divided-world.md).
+A faith [divides or unites its land, and every faith and pin can be edited](../research/2026-11-13-faith-and-division.md).
 
 ## Milestones
 
@@ -579,6 +580,15 @@ A raid [needs strength, and a league keeps peace within](../research/2026-11-13-
    people, and partitions that are wars only for an enemy's share, 4.4
    and 4.3 % of towns are plundered in a century (Earth 4.8 %) and 2.8 and
    2.4 % of a league's towns, and leagues and empires stay as they were.
+   Faith and division
+   ([report](../research/2026-11-13-faith-and-division.md)): on Earth rule
+   changes faith and plunder falls near the frontier between two faiths,
+   and lands of the two faiths were ruled very differently (capitals 298
+   and 426 km apart, 60 % and no cities governing themselves); a faith of
+   self-rule is now the cause of division (capitals 166 and 315 km apart,
+   47 and 8 % of towns in a league's kingdom), the frontier behaves as on
+   Earth, and one generated document of faiths and pins can be edited:
+   six hand edits held and stayed mostly local.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

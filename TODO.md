@@ -137,6 +137,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     fault in the pact rule, raids by strength and people, partitions
     among allies in peace
     ([report](docs/research/2026-11-13-raids-in-a-divided-world.md)).
+  - [x] Faith and division: the frontier between faiths and how lands of
+    each are ruled on Earth, faiths of people and courts as the cause of
+    division, seats of a faith, and one editable document of faiths and
+    pins
+    ([report](docs/research/2026-11-13-faith-and-division.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -154,11 +159,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     raid's prize (with neighbours raiding in 45 % of centuries), a capital
     that lost its court plundered too often,
     a conqueror who moves into the largest town he took by force (taken by
-    storm), seats that stand closer in regions disposed to division (an
-    editable setting), leagues of neighbouring small kingdoms whose members
-    are no rivals (the owner's note of 2026-11-13), raids made by strength
+    storm), faiths of people and courts from one generated and editable
+    document, seats that stand closer where the people hold a faith of
+    self-rule or the region is pinned divided, leagues of neighbouring
+    small kingdoms of one faith whose members are no rivals (the owner's
+    notes of 2026-11-13), raids made by strength
     and in proportion to people, partitions that are wars only for an
-    enemy's share, invasions from outside, courts that
+    enemy's share, invasions from outside, a change of rule between
+    faiths that costs as on Earth, courts that
     return to a town
     too often, houses that end young, a town's
     fortune that leaves too high a mark and has no cause, detailed settings for events, kingdoms,

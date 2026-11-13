@@ -233,6 +233,8 @@ Recommendations, for the owner to accept or change:
   capitals to many cities, not to rugged ground or the sea, and one land
   (Italy) carries much of that. The smooth field stands for what was not
   found.
+  ([Faith and division](2026-11-13-faith-and-division.md) gives it one: the
+  faith of the people.)
 - **Nothing was found to check pacts against.** The pact rule is a
   hypothesis that meets the owner's note.
 - **War doubles**, and with it plunder, the fall of kingdoms into chaos and

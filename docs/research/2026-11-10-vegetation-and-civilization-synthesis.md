@@ -94,7 +94,9 @@ inputs and its own stage seed.
    small states stand in regions disposed to division, in leagues
    ([small states and pacts](2026-11-13-small-states-and-pacts.md));
    a raid needs strength and a league keeps peace within
-   ([raids in a divided world](2026-11-13-raids-in-a-divided-world.md)).
+   ([raids in a divided world](2026-11-13-raids-in-a-divided-world.md));
+   a faith of self-rule divides its land, from one editable document
+   ([faith and division](2026-11-13-faith-and-division.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.
