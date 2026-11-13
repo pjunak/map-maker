@@ -355,10 +355,21 @@ A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md
      map runs off 2.9 m instead of 13.8, and land runoff is 295 mm (ADR-0139,
      `planet-climate-v9`, `sphere-mesh-stream-power-v35`,
      [report](../research/2026-11-12-orographic-hotspots.md)).
-   - **Next:** hypsometry. Full builds put 38.7 % of land above 1 km against
-     Earth's 29 %, and the app-sized planet stands lower than full builds (9.2
-     against 12.7 % of land above 2 km)
-     ([orographic hotspots](../research/2026-11-12-orographic-hotspots.md#what-remains)).
+   - Heights follow Earth's land without its ice sheets. The old reference, 29 %
+     of land above 1 km, counted Antarctica's ice at its surface; ETOPO 2022 on the
+     planet's own meshes puts a fifth of Earth's other land above 1 km and half below
+     380 m, where Aethelara's stood at a median 770 m. Shields now rise at 14 m/Myr
+     instead of 50 and swells at 36 instead of 80, with 400 m of inherited relief.
+     Rivers erode each edge at its length on a 12 km mesh, (spacing / 12 km)^0.11
+     times the edge with spacing at most 48 km, as coarser meshes resolve fewer
+     bends; the 200,000-node planet had stood 13 % lower than the 3.2M build and now
+     stands 7 % higher, and without climate meshes agree within 3 % (ADR-0140,
+     `sphere-mesh-stream-power-v36`,
+     [report](../research/2026-11-12-hypsometry.md)).
+   - **Next:** fast-rising belts. Channels rising at 1–3 mm/yr are twice as steep as
+     Earth's (k_sn 358 against 181 in 10Be-dated basins), and 1,585 of the 3.2M
+     build's 12 km cells stand above 6 km where Earth has 24
+     ([hypsometry](../research/2026-11-12-hypsometry.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

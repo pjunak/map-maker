@@ -25,8 +25,14 @@ from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet import generate_planet
 from map_maker.terrain.pipeline.planet_climate import boundary_currents, simulate_climate
-from map_maker.terrain.pipeline.planet_evolution import calibrated_relief, route
+from map_maker.terrain.pipeline.planet_evolution import (
+    calibrated_relief,
+    evolve,
+    river_length_scale,
+    route,
+)
 from map_maker.terrain.pipeline.planet_forcing import (
+    Forcing,
     coast_distance,
     geology_regions,
     land_on_mesh,
@@ -119,6 +125,23 @@ def test_planet_keeps_the_coast_and_builds_descending_unbiased_rivers(world_path
     assert np.array_equal(result.elevation_m, again.elevation_m)
     other = generate_planet(world, replace(settings, seed=1))
     assert not np.array_equal(result.elevation_m, other.elevation_m)
+
+
+def test_a_coarse_mesh_stands_as_high_as_a_fine_one() -> None:
+    """Rivers erode each edge at the length they would have on a 12 km mesh."""
+    means = []
+    for nodes in (200_000, 800_000):
+        mesh = build_mesh(nodes, RADIUS, 2)
+        land = mesh.xyz[:, 2] > np.cos(np.radians(25))
+        forcing = Forcing(
+            np.where(land, 1e-3, 0.0), np.zeros(mesh.size), np.full(mesh.size, 3.3e-6), land
+        )
+        run = evolve(
+            mesh, ~land, forcing, np.where(land, 10.0, 0.0), steps=100, step_yr=2e5,
+            area_exponent=0.45, process_area_m2=600e6, length_scale=river_length_scale(mesh),
+        )
+        means.append(np.average(run.elevation[land], weights=mesh.area_m2[land]))
+    assert means[0] / means[1] == pytest.approx(1.0, abs=0.03)
 
 
 def test_geology_intent_is_calibrated_while_erosion_shapes_the_relief(world_path: Path) -> None:

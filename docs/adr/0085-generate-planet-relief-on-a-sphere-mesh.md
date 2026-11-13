@@ -10,6 +10,9 @@
 - Refined by [ADR-0139](0139-moist-air-flows-round-high-ground.md): moist low-level
   air rises over high ground only about U/N high and flows round the rest, and
   boundary currents follow their stretch of coast.
+- Refined by [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md):
+  rivers erode each edge at its length on a 12 km mesh, so heights hold across meshes,
+  and shields and swells rise slower, as Earth's land without its ice sheets stands.
 
 ## Context
 

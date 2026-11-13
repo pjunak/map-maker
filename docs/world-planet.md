@@ -326,7 +326,7 @@ leaves no `manifest.json`, so it never looks complete.
 
 | Option | Default | Meaning |
 |---|---:|---|
-| `--nodes` | 200,000 | Sphere mesh size. On an Earth-size world, 200,000 nodes are about 50 km apart, 800,000 about 25 km and 3,200,000 about 12 km. Use 3,200,000 for a final map: coarser meshes cannot resolve Earth-scale ranges and valleys and are previews. |
+| `--nodes` | 200,000 | Sphere mesh size. On an Earth-size world, 200,000 nodes are about 50 km apart, 800,000 about 25 km and 3,200,000 about 12 km. Use 3,200,000 for a final map: coarser meshes cannot resolve Earth-scale ranges and valleys and are previews, though they stand about as high. |
 | `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. |
 | `--calibrate` | 3 | How many times each geology region's uplift is corrected towards its target elevation. |
 | `--climate-passes` | 1 | Climate → erosion couplings. 0 skips climate and biomes. |
@@ -495,8 +495,11 @@ SVG's size and it lies under your coastline drawing.
    from about 100 km to several thousand kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
    and lengths. Some great ranges carry a high plateau behind them, and broad
-   swells lift whole regions. Old shields erode slowly, so plateaus stay smooth
-   and rivers cut into them from their edges. Great ranges have frontal ranges,
+   swells lift whole regions. Old shields rise and erode slowly, so plateaus stay
+   smooth and rivers cut into them from their edges. Without a recipe, land stands
+   about as high as Earth's outside Antarctica and Greenland: a fifth above 1 km and
+   half below about 400 m. Rivers erode as if they wound as much as on a 12 km mesh,
+   so coarser meshes stand as high as finer ones. Great ranges have frontal ranges,
    foothills and a hinterland range, with valleys between them where rivers run
    along the range. Above the snowline glaciers erode fast, so peaks stay within
    a few kilometres of it. In front of great ranges and between their parallel

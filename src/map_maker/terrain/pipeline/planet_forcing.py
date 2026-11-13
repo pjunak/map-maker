@@ -65,15 +65,18 @@ OLD_CRUST_ERODIBILITY = 0.7
 PLATEAU_PULSE_FRACTION = 0.2
 UPLIFT_TEXTURE = 0.6
 # Procedural uplift rates (m/yr) where no geology recipe applies. Active belts
-# reach steady state; plateaus, swells and shields erode so slowly (see
-# SHIELD_ERODIBILITY) that their height is mostly accumulated uplift.
+# reach steady state. Shields rise as slowly as the slowest sixth of Earth's basins
+# erode (under 20 m/Myr by 10Be) and swells as dynamic topography does; they erode
+# so slowly (see SHIELD_ERODIBILITY) that their height is mostly inherited relief
+# and accumulated uplift. Shield and swell rates and the inherited relief are tuned
+# to Earth's hypsometry without its ice sheets, measured on the planet's own mesh.
 BELT_UPLIFT = 2.2e-3
 PLATEAU_UPLIFT = 3e-4
 MINOR_UPLIFT = 1e-3
 HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
-CRATON_UPLIFT = 5e-5
-SWELL_UPLIFT = 8e-5
+CRATON_UPLIFT = 1.4e-5
+SWELL_UPLIFT = 3.6e-5
 # Erodibility outside active belts. Shields and plateaus erode so slowly that
 # uplift outpaces them: they stay smooth and high while rivers cut in from their
 # edges (the African plateau, the Colorado Plateau), instead of dissecting into

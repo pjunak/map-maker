@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Hypsometry — 2026-11-12](2026-11-12-hypsometry.md) measures Earth's heights on the
+  planet's own meshes (ETOPO 2022), finds the old reference counted Antarctica's ice and
+  Aethelara's stable land twice as high as Earth's, lets rivers erode at their length
+  on a 12 km mesh so heights hold across meshes, and slows shield and swell uplift
+  (ADR-0140).
 - [Orographic hotspots — 2026-11-12](2026-11-12-orographic-hotspots.md) measures
   Earth's wettest ground at the planet's scales (WorldClim, CHELSA), finds
   Aethelara's three times as wet and kilometres higher, and lets moist low-level air

@@ -38,6 +38,15 @@ type StepCallback = Callable[[int, int], None]
 
 LAND_FLOOR_M = 1.0
 FILL_EPS_M = 1e-3
+# A river is longer than the mesh edges it follows, and coarser meshes resolve fewer
+# of its bends: the planet's flow paths lengthen as spacing^-0.11 between 48 and
+# 12 km, where they wind as much as Earth's routed on the same mesh. Stream power
+# integrates along the river, so each edge erodes at its length at
+# RIVER_LENGTH_SPACING_M, where erodibility is set, and heights hold across meshes.
+# Coarser meshes than the measured range keep its 48 km scale.
+RIVER_LENGTH_EXPONENT = 0.11
+RIVER_LENGTH_SPACING_M = 12e3
+RIVER_LENGTH_MAX_SPACING_M = 48e3
 # Glacial buzzsaw (Egholm et al. 2009): above the snowline glaciers erode far
 # faster than rivers, so peaks cluster within ~1-2 km of the ELA instead of
 # growing with uplift. Erodibility grows by GLACIAL_BOOST per GLACIAL_SCALE_M
@@ -62,6 +71,13 @@ class EvolutionRun:
     flow: FlowState
     mean_change_m_per_yr: float
     snapshot: F64 | None = None  # the surface where ``snapshot_step`` began
+
+
+def river_length_scale(mesh: SphereMesh) -> float:
+    """How much longer rivers run than the edges of ``mesh`` they follow, relative to
+    a mesh RIVER_LENGTH_SPACING_M apart."""
+    spacing = min(mesh.spacing_m, RIVER_LENGTH_MAX_SPACING_M)
+    return float((spacing / RIVER_LENGTH_SPACING_M) ** RIVER_LENGTH_EXPONENT)
 
 
 def pulse_start(steps: int) -> int:
@@ -111,6 +127,7 @@ def evolve(
     snowline_m: F64 | None = None,
     floor_m: F64 | None = None,
     max_slope: float = np.inf,
+    length_scale: float = 1.0,
     first_step: int = 0,
     snapshot_step: int | None = None,
     cancellation: CancellationToken | None = None,
@@ -123,7 +140,8 @@ def evolve(
     glacial erosion above the equilibrium-line altitude. Land never erodes below
     ``floor_m`` (-inf where it may), a plain that sediment keeps at its level.
     No land stands more than ``max_slope`` per metre above a neighbour (inf: no
-    limit); steeper ground slides down after each step.
+    limit); steeper ground slides down after each step. Rivers erode each edge as if
+    ``length_scale`` times its length (``river_length_scale``).
 
     ``initial`` stands at ``first_step`` of a history of ``steps`` steps: a run
     resumed there takes the remaining steps, with the pulse timed as in the whole
@@ -150,7 +168,8 @@ def evolve(
         before = state.filled
         uplift = forcing.steady_uplift if step < pulse_from else pulsed
         h = erosion_step(
-            before, state.order, state.receiver, state.distance_m, water, state.area_m2,
+            before, state.order, state.receiver, state.distance_m * length_scale, water,
+            state.area_m2,
             process_area_m2, forcing.erodibility, area_exponent, uplift, step_yr,
             glaciers, (GLACIAL_BOOST, GLACIAL_SCALE_M, GLACIAL_CAP), base, LAND_FLOOR_M,
             deposit,
@@ -228,7 +247,8 @@ def calibrated_relief(
         run = evolve(
             mesh, water, forcing, initial, steps=steps, step_yr=step_yr,
             area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
-            snowline_m=snowline_m, cancellation=cancellation, on_step=report,
+            snowline_m=snowline_m, length_scale=river_length_scale(mesh),
+            cancellation=cancellation, on_step=report,
         )
         if regions is None:
             return CalibratedRelief(run, forcing, (), scale)

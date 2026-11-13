@@ -161,7 +161,7 @@ def create_parser() -> argparse.ArgumentParser:
     planet.add_argument("--erodibility", type=float, default=3.3e-6,
                         help="Base erodibility; lower values give higher relief.")
     planet.add_argument("--process-km2", type=float, default=600.0,
-                        help="Smallest resolved drainage area (keeps relief mesh-independent).")
+                        help="Smallest resolved drainage area.")
     planet.add_argument("--calibrate", type=int, default=3,
                         help="Geology target corrections (only with --geology).")
     planet.add_argument("--volcanic-islands", action="store_true",

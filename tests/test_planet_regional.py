@@ -11,6 +11,7 @@ from benchmarks.planet.synthetic_world import WorldSpec, build_world
 from map_maker.terrain.adapters.planet_region import RegionWindow, WindowFlow
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
+from map_maker.terrain.pipeline import planet_evolution
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_evolution import EvolutionRun
 from map_maker.terrain.pipeline.planet_grid import GridCells
@@ -30,11 +31,15 @@ from map_maker.terrain.pipeline.planet_tiles import (
 def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     folder = tmp_path_factory.mktemp("w")
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
-    # The erodibility the scenarios below were measured on, apart from the default.
+    # The erodibility the scenarios below were measured on, apart from the default, and
+    # rivers eroding at the length of the mesh edges they follow, as the parent these
+    # scenarios were measured on did.
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6
     )
-    return generate_planet(world, settings)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(planet_evolution, "RIVER_LENGTH_EXPONENT", 0.0)
+        return generate_planet(world, settings)
 
 
 def _route(z: np.ndarray, outlet: np.ndarray, cell_m: float, inflow: np.ndarray) -> WindowFlow:

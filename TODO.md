@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** hypsometry: full builds put 38.7 % of land above 1 km
-    against Earth's 29 %, and the app-sized planet stands lower than full builds
-    ([orographic hotspots](docs/research/2026-11-12-orographic-hotspots.md#what-remains)).
+  - [ ] **Research:** fast-rising belts: channels rising at 1–3 mm/yr are twice
+    as steep as Earth's (k_sn 358 against 181), and 1,585 of the 3.2M build's
+    12 km cells stand above 6 km where Earth has 24
+    ([hypsometry](docs/research/2026-11-12-hypsometry.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
@@ -52,8 +53,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     Earth's slopes and rock at every level (ADR-0133), rivers drawn by the
     water they gather (ADR-0134), intermittent rivers drawn dashed (ADR-0135)
     and on the world maps (ADR-0136), rivers drawn by the climate the maps
-    show (ADR-0137), climate passes that nearly settle (ADR-0138) and moist air
-    that flows round high ground (ADR-0139) are done.
+    show (ADR-0137), climate passes that nearly settle (ADR-0138), moist air
+    that flows round high ground (ADR-0139) and heights that follow Earth's land
+    without its ice sheets on any mesh (ADR-0140) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

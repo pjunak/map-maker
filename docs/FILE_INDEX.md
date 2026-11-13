@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**343 Markdown files + 1 legal notice = 344 documentation files.**
+**345 Markdown files + 1 legal notice = 346 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 139 |
-| Dated research reports | 155 |
+| Architecture decision records | 140 |
+| Dated research reports | 156 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **344** |
+| **Total** | **346** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (139)
+## Architecture decision records (140)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -243,13 +243,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0137-maps-draw-rivers-by-the-present-climate.md](adr/0137-maps-draw-rivers-by-the-present-climate.md) | Regional maps choose, size and call rivers dry by the present climate's runoff, which the maps colour, while tiles keep eroding by the runoff weights the planet eroded with. |
 | [docs/adr/0138-erosion-weights-runoff-weakly.md](adr/0138-erosion-weights-runoff-weakly.md) | Erosion weights drainage by runoff raised to 0.25 and normalised, as Earth's channel steepness hardly follows runoff, so climate passes nearly settle; default erodibility 3.3e-6 keeps Earth's share of land above 2 km. |
 | [docs/adr/0139-moist-air-flows-round-high-ground.md](adr/0139-moist-air-flows-round-high-ground.md) | Moist low-level air rises over high ground only about U/N (700 m) and flows round the rest, and boundary currents follow their stretch of coast, so the wettest ground lies on lower windward slopes as on Earth. |
+| [docs/adr/0140-heights-follow-earths-land-without-ice-sheets.md](adr/0140-heights-follow-earths-land-without-ice-sheets.md) | Rivers erode each edge at its length on a 12 km mesh, so heights hold across meshes, and shields and swells rise slower, so land stands as high as Earth's without its ice sheets. |
 
-## Dated research reports (155)
+## Dated research reports (156)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-12-hypsometry.md](research/2026-11-12-hypsometry.md) | Earth's heights on the planet's own meshes (ETOPO 2022) with and without its ice sheets, Aethelara's by uplift setting, why coarser meshes stood lower, and stable-land uplift fitted to Earth (ADR-0140). |
 | [docs/research/2026-11-12-orographic-hotspots.md](research/2026-11-12-orographic-hotspots.md) | Earth's wettest ground by scale and height (WorldClim, CHELSA) against Aethelara's, why its summits rained out whole columns, and blocking and coherent currents fitted to Earth (ADR-0139). |
 | [docs/research/2026-11-12-climate-passes-that-settle.md](research/2026-11-12-climate-passes-that-settle.md) | Channel steepness against runoff at a given erosion rate in 2,180 dated basins (GLO-90, CHELSA), the planet's climate passes by coupling strength, and erodibility retuned to Earth's hypsometry (ADR-0138). |
 | [docs/research/2026-11-12-rivers-and-the-climate-the-maps-show.md](research/2026-11-12-rivers-and-the-climate-the-maps-show.md) | How far climate passes move the relief and runoff (they do not converge), and river density against the runoff the maps show for rivers chosen by either climate and on Earth (HydroRIVERS) (ADR-0137). |

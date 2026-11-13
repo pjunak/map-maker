@@ -117,7 +117,8 @@ CALIBRATION_NODES = 100_000
 # many nodes; local climate fields are recomputed on the full mesh.
 CLIMATE_NODES = 200_000
 COUPLING_NODES = 800_000
-INITIAL_RELIEF_M = 300.0
+# Relief the land inherits before uplift and erosion begin, about 0-800 m.
+INITIAL_RELIEF_M = 400.0
 # Gentle rise of the inherited surface away from the coast (0.2 m/km).
 INITIAL_COAST_SLOPE = 2e-4
 # Share of the progress bar for the base planet when a wonder pass follows.

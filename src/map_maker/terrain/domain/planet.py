@@ -5,7 +5,7 @@ from math import isfinite
 
 from map_maker.terrain.domain.seeds import validate_master_seed
 
-PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v35"
+PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v36"
 PLANET_CLIMATE_ALGORITHM = "planet-climate-v9"
 PLANET_MESH_STAGE_ID = "planet.mesh"
 PLANET_FORCING_STAGE_ID = "planet.forcing"
@@ -56,8 +56,9 @@ class PlanetSettings:
 
     Relief is made by uplift and implicit stream-power erosion on an irregular
     sphere mesh. ``process_area_km2`` is the smallest resolved drainage area;
-    it keeps relief statistics independent of ``nodes``. ``climate_passes`` is the
-    number of climate -> runoff-weighted erosion couplings (0 = no climate).
+    with river lengths scaled by mesh spacing it keeps heights independent of
+    ``nodes``. ``climate_passes`` is the number of climate -> runoff-weighted erosion
+    couplings (0 = no climate).
     Wonders are not planet settings: they are added to the finished planet
     (``domain.wonders.WonderSettings``, ADR-0097).
     """
