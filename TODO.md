@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** basin-front nesting: the local map on the basin front draws
-    0.55 of its province's rivers within a pixel, 0.73 before ADR-0141
-    ([fast-rising belts](docs/research/2026-11-13-fast-rising-belts.md#what-remains)).
+  - [ ] **Research:** piedmont fans at the regional levels: Earth's lowland falls
+    3–6 m per km 5–10 km below a range, Aethelara's basin front 0.4, and its local
+    maps keep 0.64 of the province's rivers where Earth's DEMs keep 0.78–0.80
+    ([basin-front nesting](docs/research/2026-11-13-basin-front-nesting.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted

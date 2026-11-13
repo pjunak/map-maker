@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Basin-front nesting — 2026-11-13](2026-11-13-basin-front-nesting.md) finds the
+  basin front's local maps keep 0.64 of their province's rivers within a pixel
+  (Earth's own DEMs 0.78–0.80), because its piedmonts are nearly level where Earth's
+  fall 3–6 m per km; fans on the planet's 12 km plains helped little and were reverted.
 - [Mountain ice — 2026-11-13](2026-11-13-mountain-ice.md) puts Earth's glaciers on
   the planet's meshes, finds they lose 7.2 mm w.e. per metre below the snowline
   where the planet's ice lost about 2.2, so its ice spread far below the

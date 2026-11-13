@@ -389,9 +389,17 @@ A situation [can be set directly: a faith that rises, wars of unification, a pin
      531 m thick instead of 808, and land more than 1 km above the snowline falls
      from 0.096 to 0.057 % (Earth 0.038 %) (ADR-0142, `planet-climate-v10`,
      `sphere-mesh-stream-power-v38`, [report](../research/2026-11-13-mountain-ice.md)).
-   - **Next:** basin-front nesting. Since ADR-0141 the local map on the basin front
-     draws 0.55 of its province's rivers within a pixel, where it drew 0.73
-     ([fast-rising belts](../research/2026-11-13-fast-rising-belts.md#what-remains)).
+   - Basin-front nesting was researched without a change. Pooled over nine local
+     maps, the basin front keeps 0.64 of its province's rivers within a pixel (0.74
+     before ADR-0141), where Earth's DEMs routed alike keep 0.78–0.80; the rivers
+     each level routes afresh cross a nearly level piedmont. Fans on the planet's
+     plains, fitted to Earth's, gained 0.04 and were reverted
+     ([report](../research/2026-11-13-basin-front-nesting.md)).
+   - **Next:** piedmont fans at the regional levels. Earth's lowland falls 3–6 m per
+     km 5–10 km below a range, the basin front's 0.4; the regional levels refine the
+     basin margin and hold the planet's plain, so a fan profile by distance from the
+     refined margin, alike at every level, can slope the piedmont and keep levels
+     nested ([basin-front nesting](../research/2026-11-13-basin-front-nesting.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
