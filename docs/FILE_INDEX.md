@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-13. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-14. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**358 Markdown files + 1 legal notice = 359 documentation files.**
+**359 Markdown files + 1 legal notice = 360 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 143 |
-| Dated research reports | 166 |
+| Dated research reports | 167 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **359** |
+| **Total** | **360** |
 
 ## Project entry and guidance (4)
 
@@ -248,12 +248,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md](adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md) | Below the equilibrium line the ice's mass deficit is three times the Ohmura curve's, as steep as Earth's glaciers lose mass with descent, so mountain ice no longer spreads far below the snowline. |
 | [docs/adr/0143-basin-plains-rise-in-fans-below-their-ranges.md](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md) | Basin plains rise in alluvial fans below their ranges at Earth's median piedmont profile, and rivers cut through fans that would dam an outlet. |
 
-## Dated research reports (166)
+## Dated research reports (167)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-14-fastest-belts.md](research/2026-11-14-fastest-belts.md) | Earth's channel steepness at high erosion rates, pooled and within studies, a law steepening less on fast ground tried on Aethelara, and slopes on the map's 12 km cells against Earth's by height. |
 | [docs/research/2026-11-13-piedmont-fans.md](research/2026-11-13-piedmont-fans.md) | Where piedmont fans belong, fan variants and how each met the plain's drainage, and the basin front's fall and nesting after fans against Earth's (ADR-0143). |
 | [docs/research/2026-11-13-basin-front-nesting.md](research/2026-11-13-basin-front-nesting.md) | How well local maps keep their province's rivers on Aethelara's basin front and on Earth's DEMs routed alike, what does not explain the drop, piedmonts flatter than Earth's, and a reverted trial of fans on the planet's plains. |
 | [docs/research/2026-11-13-mountain-ice.md](research/2026-11-13-mountain-ice.md) | Earth's glaciers on the planet's meshes (RGI 6.0, consensus volumes) by height above the snowline, their mass-balance gradients (WGMS), the planet's ice rules on Earth's relief and Aethelara's mountain ice before and after steeper ablation. |

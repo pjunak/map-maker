@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The fastest belts — 2026-11-14](2026-11-14-fastest-belts.md) finds Earth's channels
+  steepen with an exponent of 2.6–3.8 on fast ground, but Aethelara's fastest
+  channels sit near the law's threshold slope, where no law shape tried helps; on the
+  map its steep ground is gentler than Earth's and its relief too uniform.
 - [Piedmont fans — 2026-11-13](2026-11-13-piedmont-fans.md) raises basin plains in
   alluvial fans below their ranges at Earth's median piedmont profile; the basin
   front falls 3.9 m per km 5–10 km out instead of 0.4 and its local maps keep 0.71 of

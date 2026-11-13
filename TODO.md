@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** the fastest belts: channels rising 1–3 mm/yr stay a third
-    steeper than Earth's (k_sn 249 against 181)
-    ([fast-rising belts](docs/research/2026-11-13-fast-rising-belts.md#what-remains)).
+  - [ ] **Research:** relief too uniform on the map: on 12 km cells Earth's land has
+    more nearly flat ground and steeper steep ground than Aethelara's at every
+    height (slope p25 0.0009 against 0.0021, p90 0.023 against 0.016)
+    ([fastest belts](docs/research/2026-11-14-fastest-belts.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted

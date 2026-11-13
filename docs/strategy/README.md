@@ -403,9 +403,16 @@ A unification [merges its kingdoms into one, which lasts while its house stands]
      falls 3.9 m per km 5–10 km out instead of 0.4, and its local maps keep 0.71 of the
      province's rivers instead of 0.64 (ADR-0143, `sphere-mesh-stream-power-v39`,
      [report](../research/2026-11-13-piedmont-fans.md)).
-   - **Next:** the fastest belts. Channels rising 1–3 mm/yr stay a third steeper than
-     Earth's (k_sn 249 against 181)
-     ([fast-rising belts](../research/2026-11-13-fast-rising-belts.md#what-remains)).
+   - The fastest belts were researched without a change. Their channels' excess
+     steepness sits in reaches near the law's threshold slope, where no law shape
+     tried moves it without lowering every bin, and on the map Aethelara's steep
+     ground is gentler than Earth's, not steeper
+     ([report](../research/2026-11-14-fastest-belts.md)).
+   - **Next:** relief that is too uniform on the map. On 12 km cells Earth's land has
+     more nearly flat ground and steeper steep ground than Aethelara's at every
+     height: slope p25 0.0009 against 0.0021, p90 0.023 against 0.016, above 2 km
+     p90 0.078 against 0.052
+     ([fastest belts](../research/2026-11-14-fastest-belts.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
