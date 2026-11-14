@@ -153,6 +153,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     follows for capitals and towns, and annexation in the generated
     history
     ([report](docs/research/2026-11-13-kingdoms-that-merge.md)).
+  - [x] Annexation with a reach: where real towns were plundered (large
+    states, distance from the court), raids counted by people, unrest
+    far from the court, annexation within reach of the overlord's
+    court, and annexation set by hand
+    ([report](docs/research/2026-11-14-annexation-with-a-reach.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -178,9 +183,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     set directly in that document (a faith with its own numbers, wars of
     unification, pinned wars and alliances), unions that merge their
     kingdoms into one and last while their house stands, an overlord who
-    absorbs a long-held client (with raids made anew for fewer and larger
-    kingdoms), raids made by strength
-    and in proportion to people, partitions that are wars only for an
+    absorbs a long-held client within reach of his court, raids made by
+    strength and in proportion to people, unrest far from the court with
+    a cause and with provinces that break away, conquests that plunder
+    small states less, capitals of larger kingdoms that stand closer,
+    partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between
     faiths that costs as on Earth, courts that
     return to a town

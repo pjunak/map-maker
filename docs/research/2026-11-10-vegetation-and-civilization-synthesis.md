@@ -100,7 +100,9 @@ inputs and its own stage seed.
    situations can be set directly in that document
    ([frontiers of faith and authored situations](2026-11-13-frontiers-of-faith-and-authored-situations.md));
    a unification merges its kingdoms into one
-   ([kingdoms that merge](2026-11-13-kingdoms-that-merge.md)).
+   ([kingdoms that merge](2026-11-13-kingdoms-that-merge.md));
+   an overlord absorbs long-held clients within reach of his court
+   ([annexation with a reach](2026-11-14-annexation-with-a-reach.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

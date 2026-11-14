@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**359 Markdown files + 1 legal notice = 360 documentation files.**
+**360 Markdown files + 1 legal notice = 361 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 143 |
-| Dated research reports | 167 |
+| Dated research reports | 168 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **360** |
+| **Total** | **361** |
 
 ## Project entry and guidance (4)
 
@@ -248,7 +248,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md](adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md) | Below the equilibrium line the ice's mass deficit is three times the Ohmura curve's, as steep as Earth's glaciers lose mass with descent, so mountain ice no longer spreads far below the snowline. |
 | [docs/adr/0143-basin-plains-rise-in-fans-below-their-ranges.md](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md) | Basin plains rise in alluvial fans below their ranges at Earth's median piedmont profile, and rivers cut through fans that would dam an outlet. |
 
-## Dated research reports (167)
+## Dated research reports (168)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -312,6 +312,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-13-faith-and-division.md](research/2026-11-13-faith-and-division.md) | The frontier between two faiths, the lands of each and the seats of a faith in the real table; a prototype of faiths of people and courts; division by a faith of self-rule; the frontier and seats against Earth in both worlds; six hand edits of the document and how far they reach. |
 | [docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md](research/2026-11-13-frontiers-of-faith-and-authored-situations.md) | Growth of real states century by century and two published paces of conversion; schisms and wars of faith in the generated defaults against Earth in both worlds; four situations set by hand (a faith set to rise, wars of unification, a pinned war, a faith that rises by conquest) and what followed. |
 | [docs/research/2026-11-13-kingdoms-that-merge.md](research/2026-11-13-kingdoms-that-merge.md) | How long real states stayed large after a great expansion; unions that merge their kingdoms and last while their house stands, in both worlds; what follows for capitals and towns; six unions left to themselves; annexation in the generated history against Earth. |
+| [docs/research/2026-11-14-annexation-with-a-reach.md](research/2026-11-14-annexation-with-a-reach.md) | Where real towns were plundered: under large states and far from a capital; raids counted by people, unrest far from the court and annexation within reach of the overlord's court, in both worlds, against Earth; annexation set by hand. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |

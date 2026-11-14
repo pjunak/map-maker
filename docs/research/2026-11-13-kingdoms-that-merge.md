@@ -213,6 +213,7 @@ Recommendations, for the owner to accept or change:
 3. **Annexation stays a setting, off by default.** It is the most
    promising next step for capitals and for states that last, but it needs
    the raid rules made anew.
+   ([Annexation with a reach](2026-11-14-annexation-with-a-reach.md) takes this up.)
 
 ## Problems found
 

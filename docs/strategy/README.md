@@ -41,6 +41,7 @@ A raid [needs strength, and a league keeps peace within](../research/2026-11-13-
 A faith [divides or unites its land, and every faith and pin can be edited](../research/2026-11-13-faith-and-division.md).
 A situation [can be set directly: a faith that rises, wars of unification, a pinned war](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
 A unification [merges its kingdoms into one, which lasts while its house stands](../research/2026-11-13-kingdoms-that-merge.md).
+An overlord [absorbs long-held clients within reach of his court; raids go by people, unrest by distance from the court](../research/2026-11-14-annexation-with-a-reach.md).
 
 ## Milestones
 
@@ -628,6 +629,15 @@ A unification [merges its kingdoms into one, which lasts while its house stands]
    unifier's city grows; an overlord who absorbs long-held clients makes
    capitals as rare and as far apart as on Earth but undoes the tuning of
    raids, and stays a setting.
+   Annexation with a reach
+   ([report](../research/2026-11-14-annexation-with-a-reach.md)): real towns
+   under a large state were plundered as often as others, and most far
+   from any capital; raids counted by people, unrest far from the court
+   and annexation within 500 km keep plunder at 4.5, 4.7 and 4.3 % without
+   and with annexation and in the second world (Earth 4.8 %), with
+   states that grow and shrink as on Earth in the first world; without
+   the reach one kingdom takes a fifth of the world; annexation can be
+   set by hand; towns outside large states are still plundered too much.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
