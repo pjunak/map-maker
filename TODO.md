@@ -40,10 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** relief too uniform on the map: on 12 km cells Earth's land has
-    more nearly flat ground and steeper steep ground than Aethelara's at every
-    height (slope p25 0.0009 against 0.0021, p90 0.023 against 0.016)
-    ([fastest belts](docs/research/2026-11-14-fastest-belts.md#what-remains)).
+  - [ ] **Research:** steep ground on the map: on 12 km cells Earth's steepest tenth
+    falls 0.023 to a neighbour, Aethelara's 0.015, and range A stands lower than the
+    Andes at Chimborazo
+    ([uniform relief](docs/research/2026-11-14-uniform-relief.md#what-remains)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
@@ -57,8 +57,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     that flows round high ground (ADR-0139), heights that follow Earth's land
     without its ice sheets on any mesh (ADR-0140), steep channels that erode
     as the square of slope (ADR-0141), ice that melts below its snowline as
-    fast as Earth's glaciers (ADR-0142) and basin plains that rise in fans below
-    their ranges (ADR-0143) are done.
+    fast as Earth's glaciers (ADR-0142), basin plains that rise in fans below
+    their ranges (ADR-0143) and swells and plateaus that rise late (ADR-0144)
+    are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

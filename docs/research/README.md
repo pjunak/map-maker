@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Uniform relief — 2026-11-14](2026-11-14-uniform-relief.md) finds a quarter of Earth's
+  land nearly flat on 12 km cells against a ninth of Aethelara's, which eroded every
+  steadily rising interfluve to the same hills, and lets swells and plateaus rise late
+  and shields slowly; 24 % of the land is now flat (ADR-0144).
 - [The fastest belts — 2026-11-14](2026-11-14-fastest-belts.md) finds Earth's channels
   steepen with an exponent of 2.6–3.8 on fast ground, but Aethelara's fastest
   channels sit near the law's threshold slope, where no law shape tried helps; on the

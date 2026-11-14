@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-14. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-15. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**360 Markdown files + 1 legal notice = 361 documentation files.**
+**362 Markdown files + 1 legal notice = 363 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 143 |
-| Dated research reports | 168 |
+| Architecture decision records | 144 |
+| Dated research reports | 169 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **361** |
+| **Total** | **363** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (143)
+## Architecture decision records (144)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -247,13 +247,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0141-steep-channels-erode-faster-than-slope.md](adr/0141-steep-channels-erode-faster-than-slope.md) | Channels erode as K (A + A0)^m S (1 + S / S_c), linear on gentle ground and quadratic on steep, so fast-rising ranges stand about as steep as Earth's and stop near the snowline. |
 | [docs/adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md](adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md) | Below the equilibrium line the ice's mass deficit is three times the Ohmura curve's, as steep as Earth's glaciers lose mass with descent, so mountain ice no longer spreads far below the snowline. |
 | [docs/adr/0143-basin-plains-rise-in-fans-below-their-ranges.md](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md) | Basin plains rise in alluvial fans below their ranges at Earth's median piedmont profile, and rivers cut through fans that would dam an outlet. |
+| [docs/adr/0144-swells-and-plateaus-rise-late-shields-slowly.md](adr/0144-swells-and-plateaus-rise-late-shields-slowly.md) | Swells and plateaus rise mostly in the run's last fifth and shields slowly, fitted to Earth's share of nearly flat land at each height. |
 
-## Dated research reports (168)
+## Dated research reports (169)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-14-uniform-relief.md](research/2026-11-14-uniform-relief.md) | Earth's nearly flat land on the planet's meshes by height, distance from big rivers and rainfall, why Aethelara's steadily rising land had little, uplift trials and the fit of late swells and slow shields (ADR-0144). |
 | [docs/research/2026-11-14-fastest-belts.md](research/2026-11-14-fastest-belts.md) | Earth's channel steepness at high erosion rates, pooled and within studies, a law steepening less on fast ground tried on Aethelara, and slopes on the map's 12 km cells against Earth's by height. |
 | [docs/research/2026-11-13-piedmont-fans.md](research/2026-11-13-piedmont-fans.md) | Where piedmont fans belong, fan variants and how each met the plain's drainage, and the basin front's fall and nesting after fans against Earth's (ADR-0143). |
 | [docs/research/2026-11-13-basin-front-nesting.md](research/2026-11-13-basin-front-nesting.md) | How well local maps keep their province's rivers on Aethelara's basin front and on Earth's DEMs routed alike, what does not explain the drop, piedmonts flatter than Earth's, and a reverted trial of fans on the planet's plains. |

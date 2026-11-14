@@ -629,6 +629,27 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     assert np.all(filled[outside] >= h[outside] - 1e-9)
 
 
+def test_swells_and_plateaus_rise_late_but_as_far_as_a_steady_rise(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+
+    mesh = build_mesh(20_000, RADIUS, 5)
+    land = mesh.xyz[:, 2] > -0.2
+    coast = coast_distance(mesh, land)
+    late = pf.procedural_forcing(mesh, land, coast, 11)
+    share = pf.SLOW_PULSE_SHARE
+    monkeypatch.setattr(pf, "SLOW_PULSE_SHARE", 0.0)
+    steady = pf.procedural_forcing(mesh, land, coast, 11)
+    assert not steady.pulse_uplift.any()
+    # Over a run each node rises as far as it would steadily, mostly late.
+    total = late.uplift + pf.PLATEAU_PULSE_FRACTION * late.pulse_uplift
+    np.testing.assert_allclose(total, steady.uplift, rtol=1e-9, atol=1e-15)
+    pulsed = pf.PLATEAU_PULSE_FRACTION * late.pulse_uplift / np.maximum(total, 1e-12)
+    assert np.mean(late.pulse_uplift[land] > 0) > 0.3
+    assert share > 0.0 and pulsed[land].max() <= share + 1e-9
+
+
 def test_fans_fall_away_from_their_range_as_earths_piedmonts_do() -> None:
     from map_maker.terrain.pipeline.planet_forcing import fan_height_m
 

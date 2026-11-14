@@ -18,6 +18,8 @@
   proportion to slope, as Earth's do.
 - Refined by [ADR-0143](0143-basin-plains-rise-in-fans-below-their-ranges.md): basin
   plains rise in alluvial fans below their ranges.
+- Refined by [ADR-0144](0144-swells-and-plateaus-rise-late-shields-slowly.md): swells
+  and plateaus rise late and shields slowly.
 
 ## Context
 

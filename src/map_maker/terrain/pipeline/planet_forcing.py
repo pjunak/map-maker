@@ -66,18 +66,24 @@ OLD_CRUST_ERODIBILITY = 0.7
 PLATEAU_PULSE_FRACTION = 0.2
 UPLIFT_TEXTURE = 0.6
 # Procedural uplift rates (m/yr) where no geology recipe applies. Active belts
-# reach steady state. Shields rise as slowly as the slowest sixth of Earth's basins
-# erode (under 20 m/Myr by 10Be) and swells as dynamic topography does; they erode
+# reach steady state. Shields rise as slowly as the slowest tenth of Earth's basins
+# erode (under 10 m/Myr by 10Be) and swells as dynamic topography does; they erode
 # so slowly (see SHIELD_ERODIBILITY) that their height is mostly inherited relief
 # and accumulated uplift. Shield and swell rates and the inherited relief are tuned
-# to Earth's hypsometry without its ice sheets, measured on the planet's own mesh.
+# to Earth's hypsometry without its ice sheets and to its share of nearly flat land
+# at each height, both measured on the planet's own mesh.
 BELT_UPLIFT = 2.2e-3
 PLATEAU_UPLIFT = 3e-4
 MINOR_UPLIFT = 1e-3
 HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
-CRATON_UPLIFT = 1.7e-5
-SWELL_UPLIFT = 4.3e-5
+CRATON_UPLIFT = 8.7e-6
+SWELL_UPLIFT = 2.9e-5
+# Swells and plateaus rise mostly late, in the final PLATEAU_PULSE_FRACTION of the
+# run, so their surfaces are old and little dissected while rivers cut in from their
+# edges: risen steadily, they eroded to the same hills everywhere, and the uplands
+# of Aethelara had a sixth of Earth's nearly flat ground.
+SLOW_PULSE_SHARE = 0.8
 # Erodibility outside active belts. Shields and plateaus erode so slowly that
 # uplift outpaces them: they stay smooth and high while rivers cut in from their
 # edges (the African plateau, the Colorado Plateau), instead of dissecting into
@@ -328,7 +334,8 @@ def strike_lithology(across_m: F64, half_width_m: F64, orogen: F64, phase: F64) 
 
 @dataclass(frozen=True, slots=True)
 class ProceduralForcing:
-    uplift: F64  # m/yr
+    uplift: F64  # m/yr over the whole history
+    pulse_uplift: F64  # m/yr added in the final pulse window (swells and plateaus)
     texture: F64  # dimensionless rock-erodibility variation (median ~1)
     uplift_texture: F64  # dimensionless uplift variation within regions (median ~1)
     basin_depth_m: F64  # flexural subsidence filled with sediment after erosion
@@ -447,10 +454,10 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     inland = coast_m * np.exp(0.4 * fbm3(p, seed + 606, 3, 4.0))
     traps = flood_basalts(mesh, land, coast_m, plates)
     craton = CRATON_UPLIFT * cratonic_profile(inland) * uplift_texture
+    slow = SWELL_UPLIFT * swell * uplift_texture + PLATEAU_UPLIFT * plateau
     uplift = (
         craton
-        + SWELL_UPLIFT * swell * uplift_texture
-        + PLATEAU_UPLIFT * plateau
+        + (1 - SLOW_PULSE_SHARE) * slow
         + BELT_UPLIFT * belts
         + MINOR_UPLIFT * minor
         + HILL_UPLIFT * hills
@@ -489,6 +496,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     )
     return ProceduralForcing(
         np.where(land, uplift, 0.0),
+        np.where(land, SLOW_PULSE_SHARE * slow / PLATEAU_PULSE_FRACTION, 0.0),
         texture,
         uplift_texture,
         np.where(land, basin_depth, 0.0),
@@ -664,6 +672,7 @@ def build_forcing(
         factor[nodes] = intent.erodibility
         transition[nodes] = intent.transition_km * 1e3
     steady = np.where(automatic, procedural.uplift, steady * procedural.uplift_texture)
+    pulse = np.where(automatic, procedural.pulse_uplift, pulse)
     authored = land & ~automatic
     if np.any(authored):
         half = float(np.median(transition[authored])) / 2

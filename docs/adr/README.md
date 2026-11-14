@@ -172,3 +172,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0141: Steep channels erode faster than in proportion to slope](0141-steep-channels-erode-faster-than-slope.md)
 - [ADR-0142: Ice melts below its snowline as fast as Earth's glaciers](0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md)
 - [ADR-0143: Basin plains rise in fans below their ranges](0143-basin-plains-rise-in-fans-below-their-ranges.md)
+- [ADR-0144: Swells and plateaus rise late, shields slowly](0144-swells-and-plateaus-rise-late-shields-slowly.md)

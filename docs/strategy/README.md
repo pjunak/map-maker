@@ -409,11 +409,18 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      tried moves it without lowering every bin, and on the map Aethelara's steep
      ground is gentler than Earth's, not steeper
      ([report](../research/2026-11-14-fastest-belts.md)).
-   - **Next:** relief that is too uniform on the map. On 12 km cells Earth's land has
-     more nearly flat ground and steeper steep ground than Aethelara's at every
-     height: slope p25 0.0009 against 0.0021, p90 0.023 against 0.016, above 2 km
-     p90 0.078 against 0.052
-     ([fastest belts](../research/2026-11-14-fastest-belts.md#what-remains)).
+   - Swells and plateaus rise late and shields slowly. Risen steadily for the whole
+     run, every interfluve eroded to the slope that balances its uplift, so 11 % of
+     Aethelara's land was nearly flat on 12 km cells against Earth's 26 %, and its
+     uplands almost none. Swells and plateaus now rise 80 % in the run's last fifth,
+     shields at 8.7 m/Myr, fitted with erodibility 3.2e-6 to Earth's heights and its
+     flat share by height: 24 % of the land is flat, 41 / 22 / 15 / 9 % below 200 m,
+     at 200–500 m, 500–1,000 m and 1–2 km (Earth 47 / 26 / 12 / 10) (ADR-0144,
+     `sphere-mesh-stream-power-v40`, [report](../research/2026-11-14-uniform-relief.md)).
+   - **Next:** steep ground on the map. On 12 km cells Earth's steepest tenth falls
+     0.023 to a neighbour and above 2 km 0.078, Aethelara's 0.015 and 0.056, and range
+     A stands lower than the Andes at Chimborazo (p95 2,786 m against 3,884)
+     ([uniform relief](../research/2026-11-14-uniform-relief.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
