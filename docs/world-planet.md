@@ -196,11 +196,16 @@ the same scale draw the same rivers and bends.
   only finer detail. `map-maker world refine-coast` makes such a map: see
   [The refined coast as a source map](#the-refined-coast-as-a-source-map).
 - Volcanoes, impact craters and chasms are drawn sharply, chasm outlines down to
-  the map's own scale. Closed hollows deeper than 10 m (crater troughs, chasm
-  floors, calderas) fill with lakes where it is wet. Where it is dry, a playa lies
-  only in the lowest part. A hollow whose catchment brings more water than its
-  area evaporates overflows, so its river runs on. A river whose sediment would
-  fill a hollow within about 10,000 years crosses it on a plain. Hollows left
+  the map's own scale. Shield volcanoes flatten into an apron of lava flows
+  around their base. Flood-basalt plateaus weather into stepped benches where
+  their flows lie flat, but not where a rising belt has folded them or snow and
+  glaciers bury them, and the benches wander rather than trace the contours.
+  Closed hollows deeper than 10 m (crater troughs, chasm floors, calderas) fill
+  with lakes where it is wet. Where it is dry, a playa lies only in the lowest
+  part: white salt crust in its middle, clay pan and damp mud towards its shore.
+  A hollow whose catchment brings more water than its area evaporates overflows,
+  so its river runs on. A river whose sediment would fill a hollow within about
+  10,000 years crosses it on a plain. Hollows left
   where overlapping detail tiles drain a plain through valleys a few kilometres
   apart are plains too, never lakes. No water leaves a map where a river comes
   in, so a river fills the hollow it enters and spills onward.
@@ -552,7 +557,10 @@ SVG's size and it lies under your coastline drawing.
    - **Open lakes:** where inflow beats evaporation, the depression fills and
      overflows.
    - **Closed (endorheic) lakes:** otherwise the lake shrinks until evaporation
-     balances inflow, and rivers end there. The previews show them in grey.
+     balances inflow, and rivers end there. The previews show them in grey;
+     atlas maps draw them as saline water, paler and greener than fresh water, at
+     that area in any climate, as the Caspian and the Aral are, not as dry salt
+     pans.
    - **Smaller lakes** appear on regional maps (ADR-0126): as many as Earth has
      in the same summer warmth, relief and wetness (most in cool, flat, wet
      lowlands), gathered in lake districts. Regions draw lakes from 1 km²,

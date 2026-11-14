@@ -3019,3 +3019,40 @@ def test_channel_beds_fall_along_the_planet_river_through_a_gap_between_hills(
     expected = top + along[on] * (low - top) - channels.depth_m[on]
     assert np.allclose(cut, np.minimum(target[on] - channels.depth_m[on], expected), atol=0.5)
     assert cut.max() <= max(top, low) - deep + 1e-6
+
+
+def test_flood_basalt_benches_lie_flat_and_wander_off_the_contours(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from dataclasses import replace
+
+    from map_maker.terrain.adapters.planet_natural import PixelClimate
+    from map_maker.terrain.adapters.planet_region import TRAP_STEP_M, trap_benches
+    from map_maker.terrain.application.planet_region import region_window
+
+    window = region_window(
+        RegionalParent.from_result(parent), "b" * 64, tmp_path, _land_centre(parent), 200.0,
+        levels=TINY_LEVELS, pixels=96, workers=1, river_km2=500.0,
+    ).window
+    shape = window.elevation_m.shape
+    # A plane rising 5 m a row, so each row is one contour.
+    relief = 1000.0 + 5.0 * np.arange(shape[0], dtype=np.float64)[:, None] * np.ones(shape)
+    flat = replace(window, basalt=np.ones(shape), uplift_m_yr=np.full(shape, 1e-4), climate=None)
+    cut = trap_benches(flat, relief) - relief
+    assert np.abs(cut).max() > 0.2 * TRAP_STEP_M
+    # Flows thicken and thin, so benches wander up and down along a contour.
+    assert np.median(np.std(cut, axis=1)) > 0.05 * TRAP_STEP_M
+    # Flows folded in a fast-rising belt hold no benches.
+    folded = replace(flat, uplift_m_yr=np.full(shape, 2e-3))
+    assert np.array_equal(trap_benches(folded, relief), relief)
+
+    def climate(summer_c: float) -> PixelClimate:
+        return PixelClimate(
+            np.full(shape, summer_c - 10.0), np.full(shape, summer_c),
+            np.full(shape, 1000.0), np.full(shape, 800.0),
+        )
+
+    # Perennial snow and glaciers bury them; warm ground keeps them.
+    assert np.array_equal(trap_benches(replace(flat, climate=climate(-10.0)), relief), relief)
+    warm = trap_benches(replace(flat, climate=climate(20.0)), relief) - relief
+    assert np.allclose(warm, cut)

@@ -44,6 +44,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     falls 0.023 to a neighbour, Aethelara's 0.015, and range A stands lower than the
     Andes at Chimborazo
     ([uniform relief](docs/research/2026-11-14-uniform-relief.md#what-remains)).
+  - [ ] **Research:** flood-basalt provinces stand too high: on seed 1337 all four are
+    its highest massifs (medians 2.4–3.7 km), where Earth's plateaus mostly stand
+    0.5–2.5 km ([benches, shields and closed lakes](docs/research/2026-11-15-benches-shields-and-closed-lakes.md)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted

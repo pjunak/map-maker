@@ -37,7 +37,7 @@ from map_maker.terrain.adapters.planet_natural import (
     LAKE,
     REGION_FALLS_SLOPE,
     RIVER,
-    SALT_FLAT,
+    SALINE_LAKE,
     IcePixels,
     PixelClimate,
     RiverLine,
@@ -49,6 +49,7 @@ from map_maker.terrain.adapters.planet_natural import (
     ice_undulation,
     land_colour,
     paint_falls,
+    paint_playa,
     parchment_inputs,
     perennial_snow,
     ramp,
@@ -75,6 +76,7 @@ from map_maker.terrain.pipeline.planet_coast import (
 )
 from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, graph_flow
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
+from map_maker.terrain.pipeline.planet_ice import equilibrium_line_c
 from map_maker.terrain.pipeline.planet_kernels import accumulate, downstream_order
 from map_maker.terrain.pipeline.planet_mesh import fibonacci_nodes, mesh_from_triangles
 from map_maker.terrain.pipeline.planet_patch import forward_aeqd, inverse_aeqd
@@ -121,6 +123,16 @@ DUNE_SEED = 71
 DUNE_STREAK_STD = 0.12  # spread of dune noise averaged along the wind (measured: 0.11-0.14)
 DUNE_CREST_WIDTH = 0.45  # crest half-width, in streak spreads about a zero contour
 TRAP_STEP_M = 150.0  # thickness of the lava-flow packages that form benches
+# Flows thicken and thin along their length and the pile warps gently, so a bench
+# wanders up and down by up to this share of a package over TRAP_WANDER_M...
+TRAP_WANDER = 0.3
+TRAP_WANDER_M = 12e3
+# ...and weathering and soil mantle wear benches down on some slopes, not on others.
+TRAP_WEAR_M = 20e3
+TRAP_SEED = 79
+# Flows lie flat on ground rising as a plateau does (TRAP_UPLIFT 0.15 mm/yr plus a
+# swell) and are folded and tilted where ground rises as fast as a minor range.
+TRAP_FOLDED_UPLIFT_M_YR = (3e-4, 1e-3)
 ROUTE_PAD = 1.25  # rivers are routed over this multiple of a window's radius
 ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cells
 WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds its walls
@@ -1627,17 +1639,48 @@ def display_relief(window: RegionWindow) -> F64:
                 -0.3, 0.2,
             )
             relief = relief + DUNE_HEIGHT_M * erg * breakup * crest
-    # Flood basalts weather into stepped escarpments: each resistant lava flow
-    # holds a bench (the "trap" stairs of the Deccan and Columbia River plateaus).
-    if window.basalt.any():
-        level = np.floor(relief / TRAP_STEP_M) * TRAP_STEP_M
-        riser = np.clip((relief - level) / TRAP_STEP_M, 0, 1)
-        benches = level + TRAP_STEP_M * np.clip((riser - 0.7) / 0.3, 0, 1) ** 2
-        relief = relief + (benches - relief) * 0.8 * window.basalt
+    relief = trap_benches(window, relief)
     if window.ice_surface_m is not None:
         # Ice fills the relief up to its surface; nunataks rise through it.
         relief = np.fmax(relief, window.ice_surface_m)
     return np.where(land, np.maximum(relief, 1.0), z)
+
+
+def trap_benches(window: RegionWindow, relief: F64) -> F64:
+    """``relief`` with the benches of flat-lying flood-basalt flows.
+
+    Flood basalts weather into stepped escarpments: each resistant package of lava
+    flows holds a bench (the "trap" stairs of the Deccan and Columbia River
+    plateaus). Benches wander up and down as flows thicken and thin, and wear
+    down on some slopes, so they do not trace the contours. Flows folded in a
+    rising belt hold none, and perennial snow and glaciers bury them: ruled
+    terraces across a 7.9 km fold-belt summit read as contour lines on the ice.
+    """
+    if not window.basalt.any():
+        return relief
+    flat_lying = 1 - _smooth_step(window.uplift_m_yr, *TRAP_FOLDED_UPLIFT_M_YR)
+    weight = window.basalt * flat_lying
+    climate = window.climate
+    if climate is not None:
+        # The snowline's summer temperature (as ``perennial_snow`` reckons it), at
+        # the tile relief: display relief must not depend on its own shading.
+        cold = equilibrium_line_c(climate.precipitation_mm) - climate.warm_season_c
+        weight = weight * (1 - _smooth_step(cold, -1.5, 0.5))
+    if not np.any(weight > 0.01):
+        return relief
+    zeros = np.zeros(len(window.points))
+    shape = relief.shape
+
+    def noise(seed: int, wavelength_m: float) -> F64:
+        return eroded_fbm(
+            window.points, zeros, seed, 3, window.planet_m / wavelength_m, 0.5, 0.0
+        ).reshape(shape)
+
+    wear = _smooth_step(noise(TRAP_SEED, TRAP_WEAR_M), -0.25, 0.25)
+    phase = relief / TRAP_STEP_M + TRAP_WANDER * noise(TRAP_SEED + 1, TRAP_WANDER_M)
+    level = np.floor(phase)
+    benches = level + np.clip((phase - level - 0.7) / 0.3, 0, 1) ** 2
+    return relief + TRAP_STEP_M * (benches - phase) * 0.8 * (0.3 + 0.7 * wear) * weight
 
 
 def dune_crests(points: F64, planet_m: float, wind: F64, pixel_m: float, where: B) -> F64:
@@ -1932,17 +1975,11 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     else:
         land_rgb = ramp(height, HYPSOMETRIC) * (0.30 + 0.70 * np.clip(light, 0, 1.5))[..., None]
     rgb = blend_coast(land_rgb, sea_depth_colour(-z, light), land, window.land_cover)
-    if window.lakes.any():
-        pan = window.salt
-        if climate is not None:
-            # Closed lakes in hot, arid basins dry to salt pans; others stay saline lakes.
-            arid = climate.precipitation_mm / np.maximum(climate.pet_mm, 1.0) < 0.35
-            pan = pan & arid & (climate.temperature_c > 12.0)
-        else:
-            pan = np.zeros_like(pan)
-        rgb = _paint_soft(rgb, window.lakes & ~pan, LAKE)
-        rgb = _paint_soft(rgb, pan, SALT_FLAT)
-    rgb = _paint_soft(rgb, window.playa, SALT_FLAT)
+    # Closed lakes hold saline water at the area their water balance gives them;
+    # only dry closed hollows are playas.
+    rgb = _paint_soft(rgb, window.lakes & ~window.salt, LAKE)
+    rgb = _paint_soft(rgb, window.lakes & window.salt, SALINE_LAKE)
+    rgb = paint_playa(rgb, window.points, window.planet_m, window.playa, window.pixel_m)
     alpha = (0.9 * rivers)[..., None]
     rgb = rgb * (1 - alpha) + np.asarray(RIVER, dtype=np.float64) * alpha
     rgb = paint_falls(rgb, perennial * land, slope, REGION_FALLS_SLOPE)

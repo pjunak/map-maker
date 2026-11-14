@@ -24,7 +24,9 @@ and drawn as young constructional landforms.
 - **Flank slopes** (height / basal radius): stratovolcanoes 0.18–0.3,
   shields 0.06–0.1, seamounts 0.12–0.2.
 - **Profiles.** Stratovolcanoes have concave flanks, (1 − s)^1.8; shields are
-  convex, (1 − s²)^0.7.
+  convex, (1 − s²)^0.7. Since 2026-11-15 shields follow (1 − (s/1.25)²)^1.5 and
+  flatten into an apron reaching 1.25 basal radii, because the old profile ended
+  in a cliff ([report](2026-11-15-benches-shields-and-closed-lakes.md)).
 - **Calderas** have a flat floor 300–800 m below the rim, with a radius of
   4–15 km but at most 45 % of the basal radius.
 - **Sea.** Volcanoes at sea stop 150 m below the surface, like guyots, because
@@ -78,7 +80,9 @@ and drawn as young constructional landforms.
 - **Drawn.** The trap cover is stored (forcing, `planet.npz` field
   `flood_basalt`) and rendered: dark basaltic clay soils, like the Deccan's
   black cotton soil, which forest hides. Regional windows add stepped benches of
-  150 m lava-flow packages where the relief crosses them.
+  150 m lava-flow packages where the relief crosses them. Since 2026-11-15 they
+  stand only where the flows lie flat and above no snowline, and wander
+  ([report](2026-11-15-benches-shields-and-closed-lakes.md)).
 - **Provenance.** The relief algorithm identifier is now
   `sphere-mesh-stream-power-v10` (v14 once the trap cover was stored).
 

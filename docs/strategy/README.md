@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-11. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-15. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -417,6 +417,12 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      flat share by height: 24 % of the land is flat, 41 / 22 / 15 / 9 % below 200 m,
      at 200–500 m, 500–1,000 m and 1–2 km (Earth 47 / 26 / 12 / 10) (ADR-0144,
      `sphere-mesh-stream-power-v40`, [report](../research/2026-11-14-uniform-relief.md)).
+   - Fine maps draw flood-basalt benches only where the flows lie flat, under no
+     snow and wandering off the contours: ruled 150 m stairs had drawn contour lines
+     across a 7.9 km fold-belt snowfield. Shields flatten into a lava apron instead of
+     ending in a cliff, and closed lakes are saline water at their balance area, not
+     salt pans up to 91,000 km²; playas are mottled crust and mud
+     (`sphere-mesh-stream-power-v41`, [report](../research/2026-11-15-benches-shields-and-closed-lakes.md)).
    - **Next:** steep ground on the map. On 12 km cells Earth's steepest tenth falls
      0.023 to a neighbour and above 2 km 0.078, Aethelara's 0.015 and 0.056, and range
      A stands lower than the Andes at Chimborazo (p95 2,786 m against 3,884)

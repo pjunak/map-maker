@@ -1950,3 +1950,80 @@ def test_app_maps_are_wide_enough_for_the_mesh() -> None:
     for nodes, width in ((50_000, DEFAULT_PREVIEW_WIDTH), (200_000, DEFAULT_PREVIEW_WIDTH),
                          (800_000, DEFAULT_RASTER_WIDTH), (3_200_000, DEFAULT_RASTER_WIDTH)):
         assert app_map_width(PlanetSettings(nodes=nodes)) == width
+
+
+def test_shield_volcanoes_flatten_into_an_apron_without_a_basal_cliff(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_volcanism
+    from map_maker.terrain.pipeline.planet_volcanism import (
+        HOTSPOT,
+        SHIELD,
+        SHIELD_APRON,
+        Volcanoes,
+        edifice_height,
+    )
+
+    # A round shield, without the lobes that vary its radius around it.
+    monkeypatch.setattr(planet_volcanism, "LOBE_AMPLITUDE", 0.0)
+    height, radius = 2000.0, 20e3
+    shield = Volcanoes(
+        np.array([[1.0, 0.0, 0.0]]), np.array([height]), np.array([radius]),
+        np.array([SHIELD]), np.array([HOTSPOT]), np.array([True]), np.array([0.0]),
+        np.array([0.0]), np.array([0.0]), np.array([np.nan]), np.array([False]),
+    )
+    distance = np.arange(0.0, 1.5 * radius, 100.0)
+    angle = distance / RADIUS
+    points = np.stack([np.cos(angle), np.sin(angle), np.zeros(len(angle))], axis=1)
+    profile = edifice_height(points, RADIUS, shield)
+    slope = -np.diff(profile) / 100.0
+    # Shield flanks all the way down: no slope steeper than about 1.2 times its
+    # height over its basal radius, and over the apron's outer tenth slopes fall
+    # steadily to almost none where it ends.
+    assert profile[0] == pytest.approx(height)
+    assert np.all(slope >= 0) and slope.max() < 1.3 * height / radius
+    toe = (distance[1:] > 0.9 * SHIELD_APRON * radius) & (distance[1:] < SHIELD_APRON * radius)
+    assert np.all(np.diff(slope[toe]) < 0) and slope[toe][-1] < 0.3 * height / radius
+    # The apron carries lava beyond the basal radius, and the edifice ends with it.
+    assert profile[distance == radius][0] > 0.1 * height
+    assert np.all(profile[distance >= SHIELD_APRON * radius] == 0.0)
+
+
+def test_closed_lakes_are_saline_water_and_playas_crusted_in_the_middle() -> None:
+    from types import SimpleNamespace
+    from typing import Any, cast
+
+    from map_maker.terrain.adapters.planet_natural import (
+        LAKE,
+        SALINE_LAKE,
+        paint_playa,
+        paint_water,
+    )
+
+    # Lake 0 drains to the sea; lake 1 is closed.
+    result = cast(Any, SimpleNamespace(
+        lakes=SimpleNamespace(level_m=np.array([5.0, 5.0]), endorheic=np.array([False, True]))
+    ))
+    lakes_px = np.full((40, 80), -1)
+    lakes_px[5:35, 5:35] = 0
+    lakes_px[5:35, 45:75] = 1
+    painted = paint_water(np.zeros((40, 80, 3)), result, lakes_px)
+    assert np.allclose(painted[20, 20], LAKE)
+    assert np.allclose(painted[20, 60], SALINE_LAKE)
+    # A playa disc: white crust in its middle, clay and mud towards its shore,
+    # mottled throughout, and the ground around it untouched.
+    n = 200
+    lat, lon = np.meshgrid(
+        np.radians(np.linspace(20.0, 21.0, n)), np.radians(np.linspace(30.0, 31.0, n)),
+        indexing="ij",
+    )
+    points = np.stack(
+        [np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=-1
+    ).reshape(-1, 3)
+    rows, columns = np.mgrid[:n, :n]
+    reach = np.hypot(rows - 100, columns - 100)
+    playa = reach < 80
+    shown = paint_playa(np.full((n, n, 3), 120.0), points, RADIUS, playa, 500.0).mean(axis=2)
+    assert shown[reach < 10].mean() > shown[(reach > 75) & (reach < 79)].mean() + 15
+    assert shown[playa].std() > 3
+    assert np.allclose(shown[reach > 85], 120.0)

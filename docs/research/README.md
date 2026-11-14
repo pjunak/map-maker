@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Benches, shields and closed lakes — 2026-11-15](2026-11-15-benches-shields-and-closed-lakes.md) finds the ruled flood-basalt
+  stairs, the cliff around every shield's base and salt pans up to 91,000 km² behind a
+  showcase's flaws, and draws benches only on flat-lying, snow-free flows, shields with
+  a lava apron and closed lakes as saline water.
 - [Uniform relief — 2026-11-14](2026-11-14-uniform-relief.md) finds a quarter of Earth's
   land nearly flat on 12 km cells against a ninth of Aethelara's, which eroded every
   steadily rising interfluve to the same hills, and lets swells and plateaus rise late

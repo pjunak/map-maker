@@ -28,7 +28,7 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageDraw
 from scipy.interpolate import CubicHermiteSpline
-from scipy.ndimage import gaussian_filter, gaussian_filter1d
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d
 from scipy.spatial import KDTree
 from scipy.special import jv, ndtr
 
@@ -117,7 +117,17 @@ ATLAS_FALLS_SLOPE = 0.2
 REGION_FALLS_SLOPE = 0.35
 OASIS_GREEN: RGB = (58, 108, 46)
 LAKE: RGB = (62, 106, 146)
-SALT_FLAT: RGB = (214, 210, 196)
+# Closed lakes are saline: shallow, paler and greener than fresh water.
+SALINE_LAKE: RGB = (74, 128, 142)
+# A playa's lowest middle is white salt crust; towards its shores lie clay pan and
+# damp mud, mottled at every scale (Bonneville, Badwater, Etosha).
+PLAYA_CRUST: RGB = (232, 229, 218)
+PLAYA_CLAY: RGB = (198, 188, 166)
+PLAYA_DAMP: RGB = (166, 158, 140)
+PLAYA_CRUST_M = 3e3  # the crust whitens over this distance in from the shore
+PLAYA_MOTTLE_M = 8e3  # coarsest mottle of crust, clay and moisture; finer maps add octaves
+PLAYA_SHORE_M = 60.0  # a playa's shore grades into the ground around it over about this
+PLAYA_SEED = 89
 RIVER: RGB = (62, 104, 150)
 # Rivers that stop flowing a month or more a year: over Earth's rivers (GIRES,
 # Messager et al. 2021) half the length of a size is that dry where its basin runs off
@@ -744,27 +754,55 @@ def relief_colour(fields: DisplayFields) -> F64:
 
 
 def paint_water(rgb: F64, result: PlanetResult, lakes_px: NDArray[np.int64]) -> F64:
-    """Lakes in water colour; only closed lakes in hot, arid basins read as dry salt pans."""
+    """Lakes in water colour, closed ones in saline water's, with soft shores.
+
+    A closed lake's area is where its evaporation balances its inflow, so it holds
+    water at that area, as the Caspian, the Aral and the Great Salt Lake do, in any
+    climate. Drawn as dry salt pans, closed lakes in hot deserts made salt flats
+    nine times the largest on Earth.
+    """
     out = rgb.copy()
     lakes = result.lakes
     if not len(lakes.level_m):
         return out
-    salt = lakes.endorheic.copy()
-    climate = result.climate
-    if climate is not None:
-        for lake in np.flatnonzero(salt):
-            nodes = lakes.lake == lake
-            aridity = np.mean(
-                climate.precipitation_mm[nodes] / np.maximum(climate.pet_mm[nodes], 1)
-            )
-            salt[lake] = bool(np.mean(climate.temperature_c[nodes]) > 12.0 and aridity < 0.35)
     on_lake = lakes_px >= 0
-    pan = salt[np.maximum(lakes_px, 0)] & on_lake
-    # Soft shores; a playa grades from a bright centre into the surrounding ground.
-    water = gaussian_filter((on_lake & ~pan).astype(np.float64), 0.7)[..., None]
-    playa = np.clip(gaussian_filter(pan.astype(np.float64), 2.0) * 1.4 - 0.2, 0, 0.85)[..., None]
-    out = out * (1 - water) + np.asarray(LAKE, dtype=np.float64) * water
-    return out * (1 - playa) + np.asarray(SALT_FLAT, dtype=np.float64) * playa
+    saline = lakes.endorheic[np.maximum(lakes_px, 0)] & on_lake
+    water = gaussian_filter(on_lake.astype(np.float64), 0.7)[..., None]
+    share = gaussian_filter(saline.astype(np.float64), 0.7)[..., None]
+    colour = _mix(_fill(on_lake.shape, LAKE), SALINE_LAKE, share[..., 0])
+    return out * (1 - water) + colour * water
+
+
+def paint_playa(rgb: F64, points: F64, radius_m: float, playa: B, pixel_m: float) -> F64:
+    """``playa`` beds over ``rgb``: white crust in their middle, clay and damp mud at the shores.
+
+    A playa holds water only after rare floods; the brine left behind dries to a
+    salt crust in its lowest part, while clay and silt pan, damp where groundwater
+    reaches the surface, line its shores. Their mottle is fixed to the world.
+    Drawn in one flat colour, playas read as cut-outs at fine scales.
+    """
+    if not playa.any():
+        return rgb
+    shape = playa.shape
+    inland = np.asarray(distance_transform_edt(playa), dtype=np.float64) * pixel_m
+    zeros = np.zeros(len(points))
+
+    octaves = int(np.clip(np.log2(PLAYA_MOTTLE_M / (3 * pixel_m)), 2, 8))
+
+    def mottle(seed: int) -> F64:
+        return eroded_fbm(
+            points, zeros, seed, octaves, radius_m / PLAYA_MOTTLE_M, 0.6, 0.0
+        ).reshape(shape)
+
+    texture = mottle(PLAYA_SEED)
+    crust = _smooth(inland / PLAYA_CRUST_M + 0.8 * texture, 0.35, 1.1)
+    colour = _mix(_fill(shape, PLAYA_CLAY), PLAYA_CRUST, crust)
+    damp = _smooth(mottle(PLAYA_SEED + 1), 0.05, 0.45) * (1 - 0.6 * crust)
+    colour = _mix(colour, PLAYA_DAMP, 0.7 * damp)
+    colour *= (1 + 0.04 * texture)[..., None]
+    shore = max(0.7, PLAYA_SHORE_M / pixel_m)
+    alpha = gaussian_filter(playa.astype(np.float64), shore)[..., None]
+    return rgb * (1 - alpha) + colour * alpha
 
 
 def runs_dry(area_m2: F64, runoff_mm: F64) -> B:

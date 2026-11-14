@@ -87,6 +87,9 @@ ISLAND_ARC_ASPECT = 0.12
 ISLAND_ARC_OFFSET_M = 160e3  # arc front behind the trench, on the overriding plate
 ISLAND_ARC_SPACING_M = 90e3
 LOBE_AMPLITUDE = 0.35  # outline irregularity of shields and islands (share of radius)
+# Shields end in a gentle apron of lava flows reaching this many basal radii. A
+# convex profile ending at the basal radius stands in a cliff around its base.
+SHIELD_APRON = 1.25
 
 
 @dataclass(frozen=True, slots=True)
@@ -638,8 +641,15 @@ def edifice_height(
         if irregular.any()
         else np.zeros(len(points))
     )
-    # A shattered volcano's debris field runs out to 2.6 radii beyond its centre.
-    spread = np.where(volcanoes.kind == SHATTERED, 2.6, 1 + 1.5 * LOBE_AMPLITUDE)
+    # A shattered volcano's debris field runs out to 2.6 radii beyond its centre;
+    # a shield's apron to SHIELD_APRON radii.
+    titans = volcanoes.setting == TITAN
+    apron = (volcanoes.kind == SHIELD) & ~titans
+    spread = np.where(
+        volcanoes.kind == SHATTERED,
+        2.6,
+        np.where(apron, SHIELD_APRON, 1.0) * (1 + 1.5 * LOBE_AMPLITUDE),
+    )
     reach = float((radius * spread).max()) / planet_radius_m
     tree = KDTree(volcanoes.xyz)
     found_distance, found_index = tree.query(
@@ -658,11 +668,15 @@ def edifice_height(
         reached = r / (radius[v] * stretch)
         s = np.clip(reached, 0, 1)
         kind = volcanoes.kind[v]
-        # Concave stratovolcano and seamount flanks; broad convex shields.
-        profile = np.where(kind == SHIELD, (1 - s**2) ** 0.7, (1 - s) ** 1.8)
+        # Concave stratovolcano and seamount flanks; broad convex shields that
+        # flatten into their apron, steepest (about 1.2 times height over basal
+        # radius) at mid-flank.
+        toe = np.clip(reached / SHIELD_APRON, 0, 1)
+        profile = np.where(apron[v], (1 - toe**2) ** 1.5, (1 - s) ** 1.8)
         profile = np.where(kind == CALDERA, (1 - s) ** 1.3, profile)
         # A titan's flanks end in a cliff around its base (Olympus Mons).
-        titan = volcanoes.setting[v] == TITAN
+        titan = titans[v]
+        profile = np.where(titan, (1 - s**2) ** 0.7, profile)
         scarp = 1 - np.clip((s - TITAN_SCARP) / (1 - TITAN_SCARP), 0, 1) ** 2
         profile = np.where(titan, profile * scarp, profile)
         if titan.any():
