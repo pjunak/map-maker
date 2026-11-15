@@ -428,10 +428,21 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      it now stands 7,216 m, and the default seed barely changes (ADR-0144 revision,
      `sphere-mesh-stream-power-v42`,
      [report](../research/2026-11-15-plateaus-on-hard-rock.md)).
-   - **Next:** steep ground on the map. On 12 km cells Earth's steepest tenth falls
-     0.023 to a neighbour and above 2 km 0.078, Aethelara's 0.015 and 0.056, and range
-     A stands lower than the Andes at Chimborazo (p95 2,786 m against 3,884)
-     ([uniform relief](../research/2026-11-14-uniform-relief.md#what-remains)).
+   - Steep channels erode quadratically above a channel steepness, not a slope, with
+     a 40 km² process area. On 12 km cells Earth's mountain headwaters fall 0.027 to
+     a neighbour and its valley floors 0.003, Aethelara's fell 0.018 and 0.008: the
+     600 km² process area was four cells, and a threshold slope halved the channels'
+     concavity on fast ground. Coarse edges stand for the headwaters they do not
+     resolve, at (spacing / 12 km)^0.23 times their length. The steepest tenth falls
+     0.026 (0.015, Earth 0.023), range A stands p95 3,695 m (2,786; Andes 3,884), and
+     ranges draw ridged with valleys in their flanks (ADR-0145,
+     `sphere-mesh-stream-power-v43`, [report](../research/2026-11-15-steep-ground.md)).
+   - **Next:** gentle ground on the map. 18.5 % of Aethelara's land is nearly flat on
+     12 km cells against Earth's 26 % (29 % against 38.6 % on 48 km cells), and its
+     median slope is 0.0049 against 0.0028. Earth's broad flat lowlands are largely
+     sediment plains in slowly sinking basins (Congo, West Siberia, Eyre, the Great
+     Plains); Aethelara's procedural basins lie only beside ranges and in rifts
+     ([steep ground](../research/2026-11-15-steep-ground.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

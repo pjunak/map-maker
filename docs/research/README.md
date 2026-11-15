@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Steep ground — 2026-11-15](2026-11-15-steep-ground.md) finds Earth's mountain
+  headwaters on 12 km cells steeper and its valley floors gentler than Aethelara's,
+  whose fixed process area and threshold slope flattened the contrast, and turns
+  erosion quadratic above a channel steepness with a 40 km² process area; the
+  steepest tenth now falls 0.026 (Earth 0.023), and gentle ground shows rougher than
+  Earth's (ADR-0145).
 - [Plateaus on hard rock — 2026-11-15](2026-11-15-plateaus-on-hard-rock.md) finds that
   raising plateaus late (ADR-0144) stood a 9,216 m massif on flood basalt on seed 1337,
   and lets plateaus rise steadily again; only swells rise late.

@@ -7,6 +7,9 @@
   [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md); relief algorithm
   `sphere-mesh-stream-power-v37`.
 - Evidence: [fast-rising belts](../research/2026-11-13-fast-rising-belts.md).
+- Threshold superseded by [ADR-0145](0145-steep-channels-by-steepness-not-slope.md):
+  erosion turns quadratic above a channel steepness, not a slope, so channels keep
+  their concavity on fast ground.
 
 ## Context
 

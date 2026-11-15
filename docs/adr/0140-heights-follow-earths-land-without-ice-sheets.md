@@ -9,6 +9,9 @@
 - Evidence: [hypsometry](../research/2026-11-12-hypsometry.md).
 - Refined by [ADR-0141](0141-steep-channels-erode-faster-than-slope.md): rates refitted
   with steep channels eroding faster than in proportion to slope.
+- Refined by [ADR-0145](0145-steep-channels-by-steepness-not-slope.md): each edge
+  erodes at (spacing / 12 km)^0.23 times its length, as coarse nodes also stand for
+  headwaters they do not resolve.
 
 ## Context
 

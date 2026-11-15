@@ -38,26 +38,25 @@ type StepCallback = Callable[[int, int], None]
 
 LAND_FLOOR_M = 1.0
 FILL_EPS_M = 1e-3
-# A river is longer than the mesh edges it follows, and coarser meshes resolve fewer
-# of its bends: the planet's flow paths lengthen as spacing^-0.11 between 48 and
-# 12 km, where they wind as much as Earth's routed on the same mesh. Stream power
-# integrates along the river, so each edge erodes at its length at
-# RIVER_LENGTH_SPACING_M, where erodibility is set, and heights hold across meshes.
-# Coarser meshes than the measured range keep its 48 km scale.
-RIVER_LENGTH_EXPONENT = 0.11
+# A coarse node stands for more river than its edges show: rivers wind more than a
+# coarse mesh resolves (the planet's flow paths lengthen as spacing^-0.11 between 48
+# and 12 km), and a finer mesh resolves steeper headwaters near the divides, which
+# a coarse node's height must include. Each edge erodes at its length at
+# RIVER_LENGTH_SPACING_M, where erodibility is set, times (spacing / 12 km)^0.23,
+# which holds Aethelara's heights between 48 and 12 km meshes within 4 % at the
+# median. Coarser meshes than the measured range keep its 48 km scale.
+RIVER_LENGTH_EXPONENT = 0.23
 RIVER_LENGTH_SPACING_M = 12e3
 RIVER_LENGTH_MAX_SPACING_M = 48e3
 # Steep channels erode faster than in proportion to slope: in Earth's basins dated by
 # cosmogenic 10Be channel steepness grows about as the square root of the erosion
-# rate (slope exponent about 2 by reduced major axis), where n = 1 made fast belts
-# twice as steep as Earth's and their peaks stand far above the snowline. Erosion is
-# K (A + A0)^m S (1 + S / S_c): linear on gentle ground, where the planet's heights
-# were fitted, and quadratic on steep ground. Slopes between nodes fall as the
-# spacing grows (between 12 and 48 km on Earth's high ground as spacing^-0.62, on
-# the planet's as spacing^-0.23), so S_c is STEEP_SLOPE on a 12 km mesh and falls
-# as spacing^-0.4 on coarser ones, which holds heights across meshes.
-STEEP_SLOPE = 0.0174
-STEEP_SLOPE_EXPONENT = 0.4
+# rate (slope exponent about 2 by reduced major axis), and above about k_sn 170 it
+# barely grows at all. Erosion is K (A + A0)^m S (1 + (A + A0)^m S / k_c): linear
+# where channel steepness is low and quadratic where it is high. The threshold is on
+# steepness, not slope, so channels keep their concavity m on fast ground as on
+# slow, as Earth's do; a threshold slope held steep headwaters and gentle trunks
+# alike, and mountains on a 12 km mesh had half Earth's contrast between them.
+STEEP_STEEPNESS = 190.0
 # Glacial buzzsaw (Egholm et al. 2009): above the snowline glaciers erode far
 # faster than rivers, so peaks cluster within ~1-2 km of the ELA instead of
 # growing with uplift. Erodibility grows by GLACIAL_BOOST per GLACIAL_SCALE_M
@@ -84,15 +83,9 @@ class EvolutionRun:
     snapshot: F64 | None = None  # the surface where ``snapshot_step`` began
 
 
-def steep_slope(mesh: SphereMesh) -> float:
-    """The slope beyond which channels on ``mesh`` erode as the square of slope."""
-    spacing = min(mesh.spacing_m, RIVER_LENGTH_MAX_SPACING_M)
-    return float(STEEP_SLOPE * (spacing / RIVER_LENGTH_SPACING_M) ** -STEEP_SLOPE_EXPONENT)
-
-
 def river_length_scale(mesh: SphereMesh) -> float:
-    """How much longer rivers run than the edges of ``mesh`` they follow, relative to
-    a mesh RIVER_LENGTH_SPACING_M apart."""
+    """How much more river each edge of ``mesh`` stands for than its length,
+    relative to a mesh RIVER_LENGTH_SPACING_M apart."""
     spacing = min(mesh.spacing_m, RIVER_LENGTH_MAX_SPACING_M)
     return float((spacing / RIVER_LENGTH_SPACING_M) ** RIVER_LENGTH_EXPONENT)
 
@@ -145,7 +138,7 @@ def evolve(
     floor_m: F64 | None = None,
     max_slope: float = np.inf,
     length_scale: float = 1.0,
-    steep_slope: float = np.inf,
+    steep_steepness: float = np.inf,
     first_step: int = 0,
     snapshot_step: int | None = None,
     cancellation: CancellationToken | None = None,
@@ -160,7 +153,8 @@ def evolve(
     No land stands more than ``max_slope`` per metre above a neighbour (inf: no
     limit); steeper ground slides down after each step. Rivers erode each edge as if
     ``length_scale`` times its length (``river_length_scale``), at a rate
-    proportional to slope (1 + slope / ``steep_slope``); inf keeps it linear.
+    proportional to slope (1 + steepness / ``steep_steepness``), where steepness is
+    slope times (drainage area + process area)^``area_exponent``; inf keeps it linear.
 
     ``initial`` stands at ``first_step`` of a history of ``steps`` steps: a run
     resumed there takes the remaining steps, with the pulse timed as in the whole
@@ -191,7 +185,7 @@ def evolve(
             state.area_m2,
             process_area_m2, forcing.erodibility, area_exponent, uplift, step_yr,
             glaciers, (GLACIAL_BOOST, GLACIAL_SCALE_M, GLACIAL_CAP), base, LAND_FLOOR_M,
-            deposit, steep_slope,
+            deposit, steep_steepness,
         )
         if np.isfinite(max_slope):
             h = limit_slopes(
@@ -269,7 +263,7 @@ def calibrated_relief(
             mesh, water, forcing, initial, steps=steps, step_yr=step_yr,
             area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
             snowline_m=snowline_m, length_scale=river_length_scale(mesh),
-            steep_slope=steep_slope(mesh),
+            steep_steepness=STEEP_STEEPNESS,
             cancellation=cancellation, on_step=report,
         )
         if regions is None:

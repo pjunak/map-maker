@@ -31,15 +31,17 @@ from map_maker.terrain.pipeline.planet_tiles import (
 def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     folder = tmp_path_factory.mktemp("w")
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
-    # The erodibility the scenarios below were measured on, apart from the default,
-    # rivers eroding in proportion to slope at the length of the mesh edges they
-    # follow, and shields and swells rising steadily at the rates of that parent.
+    # The erodibility and process area the scenarios below were measured on, apart
+    # from the defaults, rivers eroding in proportion to slope at the length of the
+    # mesh edges they follow, and shields and swells rising steadily at the rates of
+    # that parent.
     settings = PlanetSettings(
-        nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6
+        nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
+        process_area_km2=600.0,
     )
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(planet_evolution, "RIVER_LENGTH_EXPONENT", 0.0)
-        patch.setattr(planet_evolution, "STEEP_SLOPE", np.inf)
+        patch.setattr(planet_evolution, "STEEP_STEEPNESS", np.inf)
         patch.setattr(planet_forcing, "CRATON_UPLIFT", 1.7e-5)
         patch.setattr(planet_forcing, "SWELL_UPLIFT", 4.3e-5)
         patch.setattr(planet_forcing, "SLOW_PULSE_SHARE", 0.0)

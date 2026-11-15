@@ -20,6 +20,8 @@
   plains rise in alluvial fans below their ranges.
 - Refined by [ADR-0144](0144-swells-and-plateaus-rise-late-shields-slowly.md): swells
   and plateaus rise late and shields slowly.
+- Refined by [ADR-0145](0145-steep-channels-by-steepness-not-slope.md): the process
+  area is 40 km², below a 12 km cell, so fine meshes resolve their headwaters.
 
 ## Context
 

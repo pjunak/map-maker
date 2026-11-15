@@ -26,6 +26,7 @@ from map_maker.terrain.pipeline.control import CancellationToken, GenerationCanc
 from map_maker.terrain.pipeline.planet import generate_planet
 from map_maker.terrain.pipeline.planet_climate import boundary_currents, simulate_climate
 from map_maker.terrain.pipeline.planet_evolution import (
+    STEEP_STEEPNESS,
     calibrated_relief,
     evolve,
     river_length_scale,
@@ -128,7 +129,7 @@ def test_planet_keeps_the_coast_and_builds_descending_unbiased_rivers(world_path
 
 
 def test_a_coarse_mesh_stands_as_high_as_a_fine_one() -> None:
-    """Rivers erode each edge at the length they would have on a 12 km mesh."""
+    """Each edge of a coarse mesh stands for the river and headwaters it does not resolve."""
     means = []
     for nodes in (200_000, 800_000):
         mesh = build_mesh(nodes, RADIUS, 2)
@@ -138,10 +139,11 @@ def test_a_coarse_mesh_stands_as_high_as_a_fine_one() -> None:
         )
         run = evolve(
             mesh, ~land, forcing, np.where(land, 10.0, 0.0), steps=100, step_yr=2e5,
-            area_exponent=0.45, process_area_m2=600e6, length_scale=river_length_scale(mesh),
+            area_exponent=0.45, process_area_m2=40e6, length_scale=river_length_scale(mesh),
+            steep_steepness=STEEP_STEEPNESS,
         )
         means.append(np.average(run.elevation[land], weights=mesh.area_m2[land]))
-    assert means[0] / means[1] == pytest.approx(1.0, abs=0.03)
+    assert means[0] / means[1] == pytest.approx(1.0, abs=0.04)
 
 
 def test_steep_channels_erode_faster_than_in_proportion_to_slope() -> None:
@@ -149,19 +151,42 @@ def test_steep_channels_erode_faster_than_in_proportion_to_slope() -> None:
     mesh = build_mesh(50_000, RADIUS, 2)
     land = mesh.xyz[:, 2] > np.cos(np.radians(25))
     means = {}
-    for steep in (np.inf, 1e-4):
+    for steep in (np.inf, 1.0):
         for uplift in (1e-3, 4e-3):
             forcing = Forcing(
                 np.where(land, uplift, 0.0), np.zeros(mesh.size), np.full(mesh.size, 3.3e-6), land
             )
             run = evolve(
                 mesh, ~land, forcing, np.where(land, 10.0, 0.0), steps=200, step_yr=2e5,
-                area_exponent=0.45, process_area_m2=600e6, steep_slope=steep,
+                area_exponent=0.45, process_area_m2=600e6, steep_steepness=steep,
             )
             assert run.mean_change_m_per_yr < 1e-9
             means[steep, uplift] = np.average(run.elevation[land], weights=mesh.area_m2[land])
     assert means[np.inf, 4e-3] / means[np.inf, 1e-3] == pytest.approx(4.0, rel=0.02)
-    assert means[1e-4, 4e-3] / means[1e-4, 1e-3] == pytest.approx(2.0, rel=0.1)
+    assert means[1.0, 4e-3] / means[1.0, 1e-3] == pytest.approx(2.0, rel=0.1)
+
+
+def test_steep_channels_keep_their_concavity() -> None:
+    """Under even uplift, headwaters and trunks settle at one channel steepness,
+    S (A + A0)^m, whether channels erode in proportion to slope or to its square."""
+    mesh = build_mesh(50_000, RADIUS, 2)
+    land = mesh.xyz[:, 2] > np.cos(np.radians(25))
+    m, process = 0.45, 40e6
+    for uplift in (1e-4, 3e-3):
+        forcing = Forcing(
+            np.where(land, uplift, 0.0), np.zeros(mesh.size), np.full(mesh.size, 3.3e-6), land
+        )
+        run = evolve(
+            mesh, ~land, forcing, np.where(land, 10.0, 0.0), steps=300, step_yr=2e5,
+            area_exponent=m, process_area_m2=process, steep_steepness=STEEP_STEEPNESS,
+        )
+        flow = run.flow
+        rivers = np.flatnonzero(land & (flow.receiver >= 0))
+        drop = run.elevation[rivers] - run.elevation[flow.receiver[rivers]]
+        steepness = drop / flow.distance_m[rivers] * (flow.area_m2[rivers] + process) ** m
+        assert np.median(steepness) > (STEEP_STEEPNESS if uplift > 1e-3 else 0.0)
+        low, high = np.percentile(steepness, (5, 95))
+        assert high / low < 1.05
 
 
 def test_geology_intent_is_calibrated_while_erosion_shapes_the_relief(world_path: Path) -> None:

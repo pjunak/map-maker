@@ -158,10 +158,10 @@ def create_parser() -> argparse.ArgumentParser:
                         help="Sphere mesh nodes (200,000 ~ 50 km spacing on an Earth-size world; "
                              "3,200,000 ~ 12 km resolves Earth-scale ranges and valleys).")
     planet.add_argument("--duration-myr", type=float, default=30.0)
-    planet.add_argument("--erodibility", type=float, default=3.2e-6,
+    planet.add_argument("--erodibility", type=float, default=3.3e-6,
                         help="Base erodibility; lower values give higher relief.")
-    planet.add_argument("--process-km2", type=float, default=600.0,
-                        help="Smallest resolved drainage area.")
+    planet.add_argument("--process-km2", type=float, default=40.0,
+                        help="Drainage area added to every node.")
     planet.add_argument("--calibrate", type=int, default=3,
                         help="Geology target corrections (only with --geology).")
     planet.add_argument("--volcanic-islands", action="store_true",
