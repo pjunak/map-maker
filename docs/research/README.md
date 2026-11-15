@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Plateaus on hard rock — 2026-11-15](2026-11-15-plateaus-on-hard-rock.md) finds that
+  raising plateaus late (ADR-0144) stood a 9,216 m massif on flood basalt on seed 1337,
+  and lets plateaus rise steadily again; only swells rise late.
 - [Benches, shields and closed lakes — 2026-11-15](2026-11-15-benches-shields-and-closed-lakes.md) finds the ruled flood-basalt
   stairs, the cliff around every shield's base and salt pans up to 91,000 km² behind a
   showcase's flaws, and draws benches only on flat-lying, snow-free flows, shields with

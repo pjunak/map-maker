@@ -79,10 +79,12 @@ HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
 CRATON_UPLIFT = 8.7e-6
 SWELL_UPLIFT = 2.9e-5
-# Swells and plateaus rise mostly late, in the final PLATEAU_PULSE_FRACTION of the
-# run, so their surfaces are old and little dissected while rivers cut in from their
-# edges: risen steadily, they eroded to the same hills everywhere, and the uplands
-# of Aethelara had a sixth of Earth's nearly flat ground.
+# Swells rise mostly late, in the final PLATEAU_PULSE_FRACTION of the run, so their
+# surfaces are old and little dissected while rivers cut in from their edges: risen
+# steadily, they eroded to the same hills everywhere, and the uplands of Aethelara had
+# a sixth of Earth's nearly flat ground. Plateaus behind great ranges keep rising
+# steadily: raised late at their full rate, a plateau on hard flood basalt gained
+# 7.6 km in 6 Myr that erosion never took back, and stood 9.2 km high.
 SLOW_PULSE_SHARE = 0.8
 # Erodibility outside active belts. Shields and plateaus erode so slowly that
 # uplift outpaces them: they stay smooth and high while rivers cut in from their
@@ -335,7 +337,7 @@ def strike_lithology(across_m: F64, half_width_m: F64, orogen: F64, phase: F64) 
 @dataclass(frozen=True, slots=True)
 class ProceduralForcing:
     uplift: F64  # m/yr over the whole history
-    pulse_uplift: F64  # m/yr added in the final pulse window (swells and plateaus)
+    pulse_uplift: F64  # m/yr added in the final pulse window (swells)
     texture: F64  # dimensionless rock-erodibility variation (median ~1)
     uplift_texture: F64  # dimensionless uplift variation within regions (median ~1)
     basin_depth_m: F64  # flexural subsidence filled with sediment after erosion
@@ -454,10 +456,11 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     inland = coast_m * np.exp(0.4 * fbm3(p, seed + 606, 3, 4.0))
     traps = flood_basalts(mesh, land, coast_m, plates)
     craton = CRATON_UPLIFT * cratonic_profile(inland) * uplift_texture
-    slow = SWELL_UPLIFT * swell * uplift_texture + PLATEAU_UPLIFT * plateau
+    slow = SWELL_UPLIFT * swell * uplift_texture
     uplift = (
         craton
         + (1 - SLOW_PULSE_SHARE) * slow
+        + PLATEAU_UPLIFT * plateau
         + BELT_UPLIFT * belts
         + MINOR_UPLIFT * minor
         + HILL_UPLIFT * hills

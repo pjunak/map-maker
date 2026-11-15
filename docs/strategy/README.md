@@ -423,6 +423,11 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      ending in a cliff, and closed lakes are saline water at their balance area, not
      salt pans up to 91,000 km²; playas are mottled crust and mud
      (`sphere-mesh-stream-power-v41`, [report](../research/2026-11-15-benches-shields-and-closed-lakes.md)).
+   - Plateaus behind great ranges rise steadily again; only swells rise late. Raised
+     late, a plateau on hard flood basalt on seed 1337 stood 9,216 m on 12 km cells;
+     it now stands 7,216 m, and the default seed barely changes (ADR-0144 revision,
+     `sphere-mesh-stream-power-v42`,
+     [report](../research/2026-11-15-plateaus-on-hard-rock.md)).
    - **Next:** steep ground on the map. On 12 km cells Earth's steepest tenth falls
      0.023 to a neighbour and above 2 km 0.078, Aethelara's 0.015 and 0.056, and range
      A stands lower than the Andes at Chimborazo (p95 2,786 m against 3,884)

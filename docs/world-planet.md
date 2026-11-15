@@ -506,8 +506,8 @@ SVG's size and it lies under your coastline drawing.
    from about 100 km to several thousand kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
    and lengths. Some great ranges carry a high plateau behind them, and broad
-   swells lift whole regions. Old shields rise and erode slowly, and swells and
-   plateaus rise mostly in the last fifth of the run, so their surfaces stay smooth
+   swells lift whole regions. Old shields rise and erode slowly, and swells rise
+   mostly in the last fifth of the run, so their surfaces stay smooth
    and rivers cut into them from their edges: about a quarter of the land is nearly
    flat on 12 km cells, as on Earth
    ([ADR-0144](adr/0144-swells-and-plateaus-rise-late-shields-slowly.md)). Without a recipe, land stands

@@ -58,3 +58,15 @@ lowland slope.
   on the world maps and in the app's globe.
 - Regional nesting moves within 0.07 at most sites; pooled on the basin front it is 0.68
   (0.71). The arid site's local rivers are now all seasonal.
+
+## Revision (2026-11-15)
+
+Point 1 also raised procedural plateaus late. Plateaus rise up to ten times faster than
+swells, and on seed 1337 one lay over flood basalt eroding about twelve times slower than
+the default: it gained 7.6 km in the last 6 Myr that erosion never took back, and stood
+9,216 m on 12 km cells (7,702 m under v39). Plateaus behind great ranges now rise steadily
+again; only swells rise late. On seed 1337 the highest cell stands 7,216 m and land above
+4 km is 0.37 % (0.80 % under v41, 0.50 % under v39); on the default seed flat land, 24.5 %,
+and heights barely change (land above 2 km 1.4 % instead of 1.7 %). The relief algorithm
+becomes `sphere-mesh-stream-power-v42`
+([plateaus on hard rock](../research/2026-11-15-plateaus-on-hard-rock.md)).

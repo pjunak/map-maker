@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**363 Markdown files + 1 legal notice = 364 documentation files.**
+**364 Markdown files + 1 legal notice = 365 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 144 |
-| Dated research reports | 170 |
+| Dated research reports | 171 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **364** |
+| **Total** | **365** |
 
 ## Project entry and guidance (4)
 
@@ -249,13 +249,14 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0143-basin-plains-rise-in-fans-below-their-ranges.md](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md) | Basin plains rise in alluvial fans below their ranges at Earth's median piedmont profile, and rivers cut through fans that would dam an outlet. |
 | [docs/adr/0144-swells-and-plateaus-rise-late-shields-slowly.md](adr/0144-swells-and-plateaus-rise-late-shields-slowly.md) | Swells and plateaus rise mostly in the run's last fifth and shields slowly, fitted to Earth's share of nearly flat land at each height. |
 
-## Dated research reports (170)
+## Dated research reports (171)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
 | [docs/research/2026-11-15-benches-shields-and-closed-lakes.md](research/2026-11-15-benches-shields-and-closed-lakes.md) | Flood-basalt benches that drew contour lines on a snowfield, the cliff round shield volcanoes and closed lakes drawn as salt pans; flat-lying benches, lava aprons and saline lakes. |
+| [docs/research/2026-11-15-plateaus-on-hard-rock.md](research/2026-11-15-plateaus-on-hard-rock.md) | How raising plateaus late stood a 9,216 m massif on flood basalt on seed 1337, and both seeds after plateaus rise steadily again (revises ADR-0144). |
 | [docs/research/2026-11-14-uniform-relief.md](research/2026-11-14-uniform-relief.md) | Earth's nearly flat land on the planet's meshes by height, distance from big rivers and rainfall, why Aethelara's steadily rising land had little, uplift trials and the fit of late swells and slow shields (ADR-0144). |
 | [docs/research/2026-11-14-fastest-belts.md](research/2026-11-14-fastest-belts.md) | Earth's channel steepness at high erosion rates, pooled and within studies, a law steepening less on fast ground tried on Aethelara, and slopes on the map's 12 km cells against Earth's by height. |
 | [docs/research/2026-11-13-piedmont-fans.md](research/2026-11-13-piedmont-fans.md) | Where piedmont fans belong, fan variants and how each met the plain's drainage, and the basin front's fall and nesting after fans against Earth's (ADR-0143). |
