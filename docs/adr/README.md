@@ -175,3 +175,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0144: Swells and plateaus rise late, shields slowly](0144-swells-and-plateaus-rise-late-shields-slowly.md)
 - [ADR-0145: Steep channels by steepness, not slope](0145-steep-channels-by-steepness-not-slope.md)
 - [ADR-0146: Platforms sag into broad basins](0146-platforms-sag-into-broad-basins.md)
+- [ADR-0147: Plains rise inland and ranges cluster](0147-plains-rise-inland-and-ranges-cluster.md)

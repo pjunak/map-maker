@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Mid-height land — 2026-11-16](2026-11-16-mid-height-land.md) finds Aethelara's basin
+  plains near sea level far inland and its other land too high and rough, half of it
+  with 500 m of relief within 50 km, and grades plains to rise inland while ranges and
+  hills cover less land; lowland plains stay too flat on 12 km cells (ADR-0147).
 - [Gentle ground — 2026-11-16](2026-11-16-gentle-ground.md) finds half of Earth's
   nearly flat land on more than 1 km of sediment, mostly in broad basins between
   swells, and lets old platforms sag into such basins: a third of Aethelara's land,

@@ -24,6 +24,8 @@
   area is 40 km², below a 12 km cell, so fine meshes resolve their headwaters.
 - Refined by [ADR-0146](0146-platforms-sag-into-broad-basins.md): old platforms sag
   into broad basins between the swells.
+- Refined by [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md): basin plains
+  rise inland and minor ranges, hill country and margins cover less land.
 
 ## Context
 

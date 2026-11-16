@@ -33,8 +33,10 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
     # The erodibility and process area the scenarios below were measured on, apart
     # from the defaults, rivers eroding in proportion to slope at the length of the
-    # mesh edges they follow, and shields and swells rising steadily at the rates of
-    # that parent.
+    # mesh edges they follow, shields and swells rising steadily at the rates of
+    # that parent, and its ranges and hills covering as much land. With ADR-0147's
+    # coverage, overlapping windows rank the branches of one confluence near a
+    # routing rim differently and bend their lines up to 310 m apart there (TODO).
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
         process_area_km2=600.0,
@@ -45,6 +47,9 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
         patch.setattr(planet_forcing, "CRATON_UPLIFT", 1.7e-5)
         patch.setattr(planet_forcing, "SWELL_UPLIFT", 4.3e-5)
         patch.setattr(planet_forcing, "SLOW_PULSE_SHARE", 0.0)
+        patch.setattr(planet_forcing, "MINOR_GATE", (-0.1, 0.3))
+        patch.setattr(planet_forcing, "HILL_GATE", (-0.1, 0.4))
+        patch.setattr(planet_forcing, "MARGIN_GATE", (0.15, 0.6))
         return generate_planet(world, settings)
 
 

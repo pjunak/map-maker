@@ -644,7 +644,14 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     )
     assert np.all(receiver[~water] >= 0)  # every land node drains (no pits)
     basin = depth > 600
-    assert filled[basin].std() < h[basin].std()  # the basin floor is smoother
+
+    def roughness(z: np.ndarray) -> float:
+        # Departure from the neighbours' mean: none on an even grade, much on rough ground.
+        src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+        around = np.bincount(src, z[mesh.nbr], mesh.size) / np.diff(mesh.ptr)
+        return float(np.mean(np.abs(z - around)[basin]))
+
+    assert roughness(filled) < roughness(h)  # the basin floor is smoother
     # The plain falls towards where it spills at an alluvial gradient instead
     # of lying level, so rivers crossing it keep a direction at any scale.
     plain = basin & (filled > np.maximum(h - depth, 1.0) + 1.0)

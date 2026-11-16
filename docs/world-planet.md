@@ -339,7 +339,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
 | `--volcanic-islands` | off | Let young volcanoes at sea rise as islands: hotspot chains of shield islands and island arcs behind ocean trenches. **Adds land beyond your coastline.** Also a checkbox in the Generate step. |
-| `--erodibility` | 3.3e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
+| `--erodibility` | 2.9e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
 | `--process-km2` | 40 | Drainage area added to every node. Below a mesh cell, headwaters stand as steep as Earth's on 12 km cells; larger values make them gentler and lower the ranges. |
 | `--duration-myr` | 30 | Simulated history length. |
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
@@ -520,12 +520,15 @@ SVG's size and it lies under your coastline drawing.
    along the range. Above the snowline glaciers erode fast, so peaks stay within
    a few kilometres of it. In front of great ranges and between their parallel
    ranges the crust sags into basins that fill with sediment: plains that fall
-   gently towards where they drain, about 10 cm per kilometre as the Ganges
-   plain does, with rivers along their axis, and sometimes a long lake. Between the
+   gently towards where they drain, about 30 cm per kilometre, so that, like
+   Earth's sediment plains, they stand a few hundred metres high far inland, with
+   rivers along their axis, and sometimes a long lake. Between the
    broad swells old platforms sag into wide basins that fill the same way, as the
    Congo, Chad and West Siberian basins do: about a third of the land, bounded by
    ranges, plateaus and flood basalts
-   ([ADR-0146](adr/0146-platforms-sag-into-broad-basins.md)).
+   ([ADR-0146](adr/0146-platforms-sag-into-broad-basins.md)). Minor ranges, hill
+   country and coastal ranges cover about as much of the land as Earth's rough
+   ground does ([ADR-0147](adr/0147-plains-rise-inland-and-ranges-cluster.md)).
 4. **Climate.**
    - **Temperature** comes from latitude, height and distance from the sea.
    - **Winds** blow in trade, westerly and polar belts.

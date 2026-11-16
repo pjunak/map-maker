@@ -444,11 +444,19 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      cover a third of it, and 27.3 % of the land is flat on 12 km cells (18.5 %, Earth
      26.0 %) with its median height 374 m (Earth 379) (ADR-0146,
      `sphere-mesh-stream-power-v44`, [report](../research/2026-11-16-gentle-ground.md)).
-   - **Next:** mid-height land. At 200–1,000 m Aethelara's median slope is about twice
-     Earth's (0.0046 against 0.0023 at 200–500 m) while land below 200 m is flatter
-     (55 % flat against 47 %): basins fill to their outlets, mostly low, where on
-     Earth land at 200–500 m is 21–30 % flat on any sediment cover
-     ([gentle ground](../research/2026-11-16-gentle-ground.md#what-remains)).
+   - Plains rise inland and ranges cluster. Basin plains graded at 1e-4 sat near sea
+     level far inland while the rest of the land stood high and rough: half of it had
+     500 m or more of relief within 50 km (Earth 37 %). Plains are graded at 3e-4, as
+     Earth's flat sediment land rises inland; minor ranges, hill country and active
+     margins cover less land; erodibility, shield and swell rates are refitted. Rough
+     land falls to 42.7 %, smooth land at 200–500 m rises from 7.4 to 13.1 % (Earth
+     16.9 %), and land above 1 km is 17.6 % (Earth 17.8 %) (ADR-0147,
+     `sphere-mesh-stream-power-v45`, [report](../research/2026-11-16-mid-height-land.md)).
+   - **Next:** lowland plains on 12 km cells. 59 % of Aethelara's land below 200 m is
+     nearly flat against Earth's 47 %, and 67 % of its basin land against 35 % of
+     Earth's land on thick sediment: a plain graded to its outlet is flat at any cell
+     size, while Earth's plains carry shallow valleys
+     ([mid-height land](../research/2026-11-16-mid-height-land.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

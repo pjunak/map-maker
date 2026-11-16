@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**368 Markdown files + 1 legal notice = 369 documentation files.**
+**370 Markdown files + 1 legal notice = 371 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 146 |
-| Dated research reports | 173 |
+| Architecture decision records | 147 |
+| Dated research reports | 174 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **369** |
+| **Total** | **371** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (146)
+## Architecture decision records (147)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -250,13 +250,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0144-swells-and-plateaus-rise-late-shields-slowly.md](adr/0144-swells-and-plateaus-rise-late-shields-slowly.md) | Swells and plateaus rise mostly in the run's last fifth and shields slowly, fitted to Earth's share of nearly flat land at each height. |
 | [docs/adr/0145-steep-channels-by-steepness-not-slope.md](adr/0145-steep-channels-by-steepness-not-slope.md) | Erosion turns quadratic above a channel steepness instead of a slope, with a 40 km² process area, so mountain headwaters stand as steep as Earth's on 12 km cells. |
 | [docs/adr/0146-platforms-sag-into-broad-basins.md](adr/0146-platforms-sag-into-broad-basins.md) | Old platforms sag into broad sediment basins where the swell field is low, as half of Earth's flat land lies on thick sediment. |
+| [docs/adr/0147-plains-rise-inland-and-ranges-cluster.md](adr/0147-plains-rise-inland-and-ranges-cluster.md) | Basin plains rise inland at Earth's flat-sediment heights and minor ranges, hill country and margins cover less land, fitted to Earth's relief by height. |
 
-## Dated research reports (173)
+## Dated research reports (174)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-16-mid-height-land.md](research/2026-11-16-mid-height-land.md) | Earth's and Aethelara's land by height and local relief, where basin plains and other land stand by coast distance, rate and coverage trials and fits (ADR-0147). |
 | [docs/research/2026-11-16-gentle-ground.md](research/2026-11-16-gentle-ground.md) | Earth's nearly flat land by CRUST1.0 sediment thickness, coast distance and basin size, Aethelara's few basins, platform-basin trials and their effect on flat land and heights (ADR-0146). |
 | [docs/research/2026-11-15-steep-ground.md](research/2026-11-15-steep-ground.md) | Earth's and Aethelara's steep ground on 12 km cells by height, local relief and drainage area, why a fixed process area and threshold slope kept Aethelara's gentle, trials, fits and the cost to flat land (ADR-0145). |
 | [docs/research/2026-11-15-benches-shields-and-closed-lakes.md](research/2026-11-15-benches-shields-and-closed-lakes.md) | Flood-basalt benches that drew contour lines on a snowfield, the cliff round shield volcanoes and closed lakes drawn as salt pans; flat-lying benches, lava aprons and saline lakes. |

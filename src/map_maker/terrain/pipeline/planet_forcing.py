@@ -77,8 +77,8 @@ PLATEAU_UPLIFT = 3e-4
 MINOR_UPLIFT = 1e-3
 HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
-CRATON_UPLIFT = 8.7e-6
-SWELL_UPLIFT = 2.9e-5
+CRATON_UPLIFT = 1.1e-5
+SWELL_UPLIFT = 3.4e-5
 # Swells rise mostly late, in the final PLATEAU_PULSE_FRACTION of the run, so their
 # surfaces are old and little dissected while rivers cut in from their edges: risen
 # steadily, they eroded to the same hills everywhere, and the uplands of Aethelara had
@@ -117,11 +117,21 @@ PLATFORM_FULL = 0.21
 PLATFORM_EDGE = 0.34
 PLATFORM_BOUND_UPLIFT = (2e-5, 1e-4)
 ALLUVIAL_RELIEF = 0.04
-# Sediment plains are graded to carry their rivers' load to where they drain:
-# the Ganges and Indus plains fall about 1-2e-4, the lower Mississippi valley
-# about 1e-4. A plain filled level gave finer levels no way to tell where a
-# river crossing it runs.
-PLAIN_SLOPE = 1e-4
+# Sediment plains are graded to carry their rivers' load to where they drain, and
+# rise inland as Earth's do: its nearly flat land on more than 1 km of sediment
+# stands a median 100 / 205 m at 100-300 / 300-700 km from the coast, rising about
+# 0.26 m per km, where plains graded at 1e-4 (the Ganges plain's fall) stood 52 /
+# 88 m. A plain filled level gave finer levels no way to tell where a river
+# crossing it runs.
+PLAIN_SLOPE = 3e-4
+# How much of the land minor ranges, hill country and active margins cover: the
+# ranges of their noise fields that open each kind, fitted with the uplift rates
+# to Earth's land with 500 m or more of relief within 50 km (22.5 % on 48 km cells)
+# and its smooth land at 200-1,000 m. Spread wider, every continent was crossed
+# by ranges and hills, and a third of the land was rough.
+MINOR_GATE = (0.15, 0.55)
+HILL_GATE = (0.0, 0.5)
+MARGIN_GATE = (0.35, 0.8)
 # Below a range, a plain is built of alluvial fans that fall away from the foot of
 # its slopes: on Copernicus GLO-90 below the Zagros at Kerman, the northern
 # Apennines and the Himalaya, lowland 5-10 / 10-20 / 20-40 km out falls a median
@@ -425,17 +435,17 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     minor = (
         ridge_profile(np.abs(minor_across), 1.6 * minor_half * (1 + folded))
         * (1 - folded + folded * folds)
-        * _smoothstep(fbm3(p, seed + 212, 3, 2.5), -0.1, 0.3)
+        * _smoothstep(fbm3(p, seed + 212, 3, 2.5), *MINOR_GATE)
         * _smoothstep(coast_m, 0.0, 80e3)
     )
     hill_ridged = 1 - np.abs(fbm3(p + 0.05 * fine_warp, seed + 121, 3, 12.0))
     hills = _smoothstep(hill_ridged, 0.65, 0.95) * _smoothstep(
-        fbm3(p, seed + 222, 3, 3.5), -0.1, 0.4
+        fbm3(p, seed + 222, 3, 3.5), *HILL_GATE
     )
     # Active-margin ranges (100-300 km wide: Andes, Coast Mountains) stand on
     # plates' leading edges and vary along strike; a uniform coastal band erodes
     # into a comb of identical valleys.
-    gate = _smoothstep(plates.leading, 0.15, 0.6)
+    gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
     # Divergent boundaries inside continents open rift valleys with raised
     # shoulders (East Africa, Rhine Graben); the graben fills with sediment.
@@ -856,7 +866,7 @@ def ocean_floor(
     hills = fbm3(p, seed + 909, 5, 6.0)
     depth -= blend * (120 + 280 * np.exp(-age_myr / 30)) * hills
     depth += blend * FRACTURE_TROUGH_M * fracture
-    gate = _smoothstep(plates.leading, 0.15, 0.6)
+    gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
     active = _smoothstep(gate * (0.35 + 0.65 * strike), 0.45, 0.85)
     depth += TRENCH_DEPTH_M * active * np.exp(-(((coast_m - width - 110e3) / 45e3) ** 2))
