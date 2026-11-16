@@ -33,10 +33,8 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
     # The erodibility and process area the scenarios below were measured on, apart
     # from the defaults, rivers eroding in proportion to slope at the length of the
-    # mesh edges they follow, shields and swells rising steadily at the rates of
-    # that parent, and its ranges and hills covering as much land. With ADR-0147's
-    # coverage, overlapping windows rank the branches of one confluence near a
-    # routing rim differently and bend their lines up to 310 m apart there (TODO).
+    # mesh edges they follow, and shields and swells rising steadily at the rates
+    # of that parent.
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
         process_area_km2=600.0,
@@ -47,9 +45,6 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
         patch.setattr(planet_forcing, "CRATON_UPLIFT", 1.7e-5)
         patch.setattr(planet_forcing, "SWELL_UPLIFT", 4.3e-5)
         patch.setattr(planet_forcing, "SLOW_PULSE_SHARE", 0.0)
-        patch.setattr(planet_forcing, "MINOR_GATE", (-0.1, 0.3))
-        patch.setattr(planet_forcing, "HILL_GATE", (-0.1, 0.4))
-        patch.setattr(planet_forcing, "MARGIN_GATE", (0.15, 0.6))
         return generate_planet(world, settings)
 
 
@@ -1349,11 +1344,15 @@ def test_the_planet_and_level_parents_weight_drainage_by_runoff_alike(
     big = patch.land & (patch.area_m2 > 30 * patch.mesh.area_m2)
     assert np.ptp(np.log(patch.runoff_area_m2()[big] / patch.area_m2[big])) > 1.0
     # Maps take rivers in with the present climate's water, whatever the tiles
-    # eroded by: where one climate is wet the other is dry.
+    # eroded by: where one climate is wet the other is dry. A river brings what it
+    # gathered beyond its last node outside the window, whose own ground lies about
+    # the window's rim.
     from map_maker.terrain.adapters.planet_region import river_crossings
 
     _, _, entering = river_crossings(planet, centre, 300e3)
-    assert len(entering) and np.isin(entering, planet.present_area_m2()).all()
+    carried = planet.present_area_m2() - planet.present_weight * planet.mesh.area_m2
+    gap = np.abs(entering[:, None] - carried[None, :]).min(axis=1)
+    assert len(entering) and np.all(gap <= 1e-9 * entering)
     wet = np.log(patch.runoff_area_m2()[big] / patch.area_m2[big])
     present = np.log(patch.present_area_m2()[big] / patch.area_m2[big])
     assert np.corrcoef(wet, present)[0, 1] < -0.5

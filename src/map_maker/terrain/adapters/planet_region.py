@@ -1054,8 +1054,16 @@ def river_crossings(
     ``centre`` gives its crossing (in metres in the centre's azimuthal
     equidistant plane), its upstream area and that area weighted by the present
     climate's runoff (``RegionalParent.present_area_m2``), so each inherited
-    river enters once and nothing enters where rivers leave. With ``outward``,
-    the steps that cross out of the circle.
+    river enters once and nothing enters where rivers leave. The area is what
+    the river gathered beyond the node it last passes outside the circle: that
+    node's own ground lies about the rim, where the window routes it as far as
+    it reaches and beyond which it is hillside, like all ground there that no
+    river carries in. A node with no river above it brings nothing. Taken in
+    whole, a parent node 160 km across, just beyond one window's rim, entered
+    as an 18,000 km² river, where an overlapping window holding that ground
+    drained 2,300 km² of it into the same valley, so the two windows continued
+    different branches at the confluence below (ADR-0148). With ``outward``,
+    the steps that cross out of the circle and all the water they carry.
     """
     mesh = parent.mesh
     planet_m = mesh.radius_m
@@ -1081,7 +1089,15 @@ def river_crossings(
     crosses = (root >= 0) & (t >= 0) & (t <= 1)
     crossing = start[crosses] + t[crosses, None] * step[crosses]
     upstream = nodes[crosses]
-    return crossing, parent.area_m2[upstream], parent.present_area_m2()[upstream]
+    area, present = parent.area_m2[upstream], parent.present_area_m2()[upstream]
+    if outward:
+        return crossing, area, present
+    # Each node adds its own area to the drainage, weighted by the present runoff.
+    own = mesh.area_m2[upstream]
+    weight = 1.0 if parent.present_weight is None else parent.present_weight[upstream]
+    area, present = area - own, np.maximum(present - own * weight, 0.0)
+    river = area > 1e-9 * own  # rounding aside
+    return crossing[river], area[river], present[river]
 
 
 def entry_walls(

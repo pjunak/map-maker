@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-15. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-17. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -452,6 +452,14 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      land falls to 42.7 %, smooth land at 200–500 m rises from 7.4 to 13.1 % (Earth
      16.9 %), and land above 1 km is 17.6 % (Earth 17.8 %) (ADR-0147,
      `sphere-mesh-stream-power-v45`, [report](../research/2026-11-16-mid-height-land.md)).
+   - Inherited rivers bring what they gathered beyond the rim. A parent node just
+     beyond a window's routing rim entered with its own ground as an 18,000 km²
+     river, where an overlapping window holding that ground drained 2,300 km² of it
+     into the same valley, so the two continued different branches at a confluence
+     and bent their lines 254 m apart. A river now brings its last outside node's
+     drainage less that node's own area; the windows agree to under 0.1 m, and on
+     Aethelara drawn inflows lose a median 0.45 % of their water (ADR-0148,
+     `planet-blended-tiles-v32`).
    - **Next:** lowland plains on 12 km cells. 59 % of Aethelara's land below 200 m is
      nearly flat against Earth's 47 %, and 67 % of its basin land against 35 % of
      Earth's land on thick sediment: a plain graded to its outlet is flat at any cell

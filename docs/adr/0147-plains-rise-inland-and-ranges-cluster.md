@@ -9,6 +9,9 @@
   [ADR-0145](0145-steep-channels-by-steepness-not-slope.md); relief algorithm
   `sphere-mesh-stream-power-v45`.
 - Evidence: [mid-height land](../research/2026-11-16-mid-height-land.md).
+- The overlapping-window defect below is fixed by
+  [ADR-0148](0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md); the
+  regional tests' parent no longer keeps the old coverage.
 
 ## Context
 

@@ -132,7 +132,10 @@ steeper than about 35°, as landslides keep Earth's fast-rising ranges, so local
 of the steepest mountains are about as steep as the Himalaya
 ([ADR-0114](adr/0114-regional-hillslopes-at-a-threshold-slope.md)). A river entering a map
 from beyond its edge brings the drainage of the level above, so big rivers
-continue through every level. Rivers are drawn at least
+continue through every level; it brings what it gathered beyond the edge, so
+overlapping maps continue the same branch at a confluence
+([ADR-0148](adr/0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)).
+Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
 river widens as you zoom in. A river's discharge is the runoff its basin gathers,
 so rivers from wet basins are drawn wider than rivers of the same area in dry ones

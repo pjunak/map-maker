@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (147)
+## Architecture decision records (148)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -251,6 +251,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0145-steep-channels-by-steepness-not-slope.md](adr/0145-steep-channels-by-steepness-not-slope.md) | Erosion turns quadratic above a channel steepness instead of a slope, with a 40 km² process area, so mountain headwaters stand as steep as Earth's on 12 km cells. |
 | [docs/adr/0146-platforms-sag-into-broad-basins.md](adr/0146-platforms-sag-into-broad-basins.md) | Old platforms sag into broad sediment basins where the swell field is low, as half of Earth's flat land lies on thick sediment. |
 | [docs/adr/0147-plains-rise-inland-and-ranges-cluster.md](adr/0147-plains-rise-inland-and-ranges-cluster.md) | Basin plains rise inland at Earth's flat-sediment heights and minor ranges, hill country and margins cover less land, fitted to Earth's relief by height. |
+| [docs/adr/0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md](adr/0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md) | A parent river entering a regional window brings what it gathered beyond its last node outside, not that node's own ground, so overlapping windows rank a confluence's branches alike (`planet-blended-tiles-v32`). |
 
 ## Dated research reports (174)
 
