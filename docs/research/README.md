@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Gentle ground — 2026-11-16](2026-11-16-gentle-ground.md) finds half of Earth's
+  nearly flat land on more than 1 km of sediment, mostly in broad basins between
+  swells, and lets old platforms sag into such basins: a third of Aethelara's land,
+  27 % of it now flat on 12 km cells (Earth 26 %) (ADR-0146).
 - [Steep ground — 2026-11-15](2026-11-15-steep-ground.md) finds Earth's mountain
   headwaters on 12 km cells steeper and its valley floors gentler than Aethelara's,
   whose fixed process area and threshold slope flattened the contrast, and turns

@@ -174,3 +174,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0143: Basin plains rise in fans below their ranges](0143-basin-plains-rise-in-fans-below-their-ranges.md)
 - [ADR-0144: Swells and plateaus rise late, shields slowly](0144-swells-and-plateaus-rise-late-shields-slowly.md)
 - [ADR-0145: Steep channels by steepness, not slope](0145-steep-channels-by-steepness-not-slope.md)
+- [ADR-0146: Platforms sag into broad basins](0146-platforms-sag-into-broad-basins.md)

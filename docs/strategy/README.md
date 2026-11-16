@@ -437,12 +437,18 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      0.026 (0.015, Earth 0.023), range A stands p95 3,695 m (2,786; Andes 3,884), and
      ranges draw ridged with valleys in their flanks (ADR-0145,
      `sphere-mesh-stream-power-v43`, [report](../research/2026-11-15-steep-ground.md)).
-   - **Next:** gentle ground on the map. 18.5 % of Aethelara's land is nearly flat on
-     12 km cells against Earth's 26 % (29 % against 38.6 % on 48 km cells), and its
-     median slope is 0.0049 against 0.0028. Earth's broad flat lowlands are largely
-     sediment plains in slowly sinking basins (Congo, West Siberia, Eyre, the Great
-     Plains); Aethelara's procedural basins lie only beside ranges and in rifts
-     ([steep ground](../research/2026-11-15-steep-ground.md#what-remains)).
+   - Old platforms sag into broad basins between the swells. On CRUST1.0, 38 % of
+     Earth's land lies on more than 1 km of sediment and holds half of its nearly flat
+     land, mostly in basins over 0.5 million km²; Aethelara's basins lay only beside
+     ranges and in rifts, 9 % of its land. Platform basins in the low swell field now
+     cover a third of it, and 27.3 % of the land is flat on 12 km cells (18.5 %, Earth
+     26.0 %) with its median height 374 m (Earth 379) (ADR-0146,
+     `sphere-mesh-stream-power-v44`, [report](../research/2026-11-16-gentle-ground.md)).
+   - **Next:** mid-height land. At 200–1,000 m Aethelara's median slope is about twice
+     Earth's (0.0046 against 0.0023 at 200–500 m) while land below 200 m is flatter
+     (55 % flat against 47 %): basins fill to their outlets, mostly low, where on
+     Earth land at 200–500 m is 21–30 % flat on any sediment cover
+     ([gentle ground](../research/2026-11-16-gentle-ground.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

@@ -22,6 +22,8 @@
   and plateaus rise late and shields slowly.
 - Refined by [ADR-0145](0145-steep-channels-by-steepness-not-slope.md): the process
   area is 40 km², below a 12 km cell, so fine meshes resolve their headwaters.
+- Refined by [ADR-0146](0146-platforms-sag-into-broad-basins.md): old platforms sag
+  into broad basins between the swells.
 
 ## Context
 

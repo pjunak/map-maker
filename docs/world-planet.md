@@ -521,7 +521,11 @@ SVG's size and it lies under your coastline drawing.
    a few kilometres of it. In front of great ranges and between their parallel
    ranges the crust sags into basins that fill with sediment: plains that fall
    gently towards where they drain, about 10 cm per kilometre as the Ganges
-   plain does, with rivers along their axis, and sometimes a long lake.
+   plain does, with rivers along their axis, and sometimes a long lake. Between the
+   broad swells old platforms sag into wide basins that fill the same way, as the
+   Congo, Chad and West Siberian basins do: about a third of the land, bounded by
+   ranges, plateaus and flood basalts
+   ([ADR-0146](adr/0146-platforms-sag-into-broad-basins.md)).
 4. **Climate.**
    - **Temperature** comes from latitude, height and distance from the sea.
    - **Winds** blow in trade, westerly and polar belts.

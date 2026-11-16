@@ -104,6 +104,18 @@ FOLD_GAIN = 1.49  # 1 / mean plunge envelope (measured): belts keep their uplift
 FOLD_MEAN = 0.375  # mean of a fold train across a belt, as of even cos^2 folds
 FORELAND_DEPTH_M = 1500.0
 INTERMONTANE_DEPTH_M = 800.0
+# Between swells, old platforms sag into broad basins (Congo, Chad, Eyre, West
+# Siberia, the Great Plains): on CRUST1.0 38 % of Earth's land without its ice sheets
+# lies on more than 1 km of sediment, mostly in basins over 0.5 million km², and holds
+# half of its nearly flat land on 12 km cells. Platform basins lie where the swell
+# field is lowest on each world's land (full in its lowest PLATFORM_FULL share, none
+# above its lowest PLATFORM_EDGE share, so every seed gets as many) and fill like
+# flexural basins; ranges rising faster than PLATFORM_BOUND_UPLIFT (m/yr), margins,
+# plateaus and flood basalts bound them, and hill country gives way to them.
+PLATFORM_DEPTH_M = 800.0
+PLATFORM_FULL = 0.21
+PLATFORM_EDGE = 0.34
+PLATFORM_BOUND_UPLIFT = (2e-5, 1e-4)
 ALLUVIAL_RELIEF = 0.04
 # Sediment plains are graded to carry their rivers' load to where they drain:
 # the Ganges and Indus plains fall about 1-2e-4, the lower Mississippi valley
@@ -400,7 +412,8 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     )
     # Broad swells and basins (dynamic topography, old uplifted shields) lift
     # whole regions by hundreds of metres over 1,000-3,000 km.
-    swell = _smoothstep(fbm3(p, seed + 181, 3, 2.0), -0.05, 0.45)
+    swell_field = fbm3(p, seed + 181, 3, 2.0)
+    swell = _smoothstep(swell_field, -0.05, 0.45)
     fine_warp = np.stack([fbm3(p, seed + 310 + k, 3, 4.0) for k in range(3)], axis=1)
     minor_field = fbm3(p + 0.12 * fine_warp, seed + 111, 4, 4.5)
     minor_half = 20e3 + 40e3 * _smoothstep(fbm3(p, seed + 161, 3, 8.0), -0.4, 0.4)
@@ -457,17 +470,23 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     traps = flood_basalts(mesh, land, coast_m, plates)
     craton = CRATON_UPLIFT * cratonic_profile(inland) * uplift_texture
     slow = SWELL_UPLIFT * swell * uplift_texture
-    uplift = (
-        craton
-        + (1 - SLOW_PULSE_SHARE) * slow
-        + PLATEAU_UPLIFT * plateau
+    ranges = (
+        PLATEAU_UPLIFT * plateau
         + BELT_UPLIFT * belts
         + MINOR_UPLIFT * minor
-        + HILL_UPLIFT * hills
         + MARGIN_UPLIFT * margins
         + MINOR_UPLIFT * rift_shoulders
         + TRAP_UPLIFT * traps
     )
+    full, edge = (
+        np.quantile(swell_field[land], (PLATFORM_FULL, PLATFORM_EDGE)) if land.any() else (0, 0)
+    )
+    platform = (
+        _smoothstep(-swell_field, -edge, -full - 1e-9)
+        * (1 - _smoothstep(ranges, *PLATFORM_BOUND_UPLIFT))
+        * (1 - np.clip(4 * traps, 0.0, 1.0))
+    )
+    uplift = craton + (1 - SLOW_PULSE_SHARE) * slow + ranges + HILL_UPLIFT * hills * (1 - platform)
     active = np.clip(np.maximum(np.maximum(belts, minor), margins), 0.0, 1.0)
     # Lithology varies down to ~30 km; without it rivers run straight and parallel
     # down every uniform slope.
@@ -490,12 +509,13 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # ranges (intermontane basins); rivers fill them into flat alluvial plains.
     foreland = ridge_profile(np.abs(across - 3.2 * major_half), 1.6 * major_half)
     intermontane = ridge_profile(np.abs(across + 0.85 * major_half), 0.35 * major_half)
-    basin_depth = (
+    basin_depth = np.maximum(
         (FORELAND_DEPTH_M * foreland + INTERMONTANE_DEPTH_M * intermontane)
         * segments
         * inland_fade
         * (1 - active_belts)
-        + RIFT_DEPTH_M * rift_floor
+        + RIFT_DEPTH_M * rift_floor,
+        PLATFORM_DEPTH_M * platform,
     )
     return ProceduralForcing(
         np.where(land, uplift, 0.0),

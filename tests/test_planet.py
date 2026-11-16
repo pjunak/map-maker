@@ -679,6 +679,33 @@ def test_swells_rise_late_but_as_far_as_a_steady_rise_and_plateaus_steadily(
     assert not pf.procedural_forcing(mesh, land, coast, 11).pulse_uplift.any()
 
 
+def test_platform_basins_sag_between_swells_and_stop_at_ranges(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+
+    mesh = build_mesh(20_000, RADIUS, 5)
+    land = mesh.xyz[:, 2] > -0.2
+    coast = coast_distance(mesh, land)
+    sagged = pf.procedural_forcing(mesh, land, coast, 11)
+    depth, edge = pf.PLATFORM_DEPTH_M, pf.PLATFORM_EDGE
+    monkeypatch.setattr(pf, "PLATFORM_DEPTH_M", 0.0)
+    level = pf.procedural_forcing(mesh, land, coast, 11)
+    platform = land & (sagged.basin_depth_m > level.basin_depth_m + 1.0)
+    # Broad basins on a large share of the land, where its swell field is lowest.
+    assert platform.sum() > 0.15 * land.sum()
+    swell_field = pf.fbm3(mesh.xyz, 11 + 181, 3, 2.0)
+    assert np.all(swell_field[platform] <= np.quantile(swell_field[land], edge))
+    # Hill country gives way inside them; ranges and flood basalts bound them.
+    monkeypatch.setattr(pf, "HILL_UPLIFT", 0.0)
+    bare = pf.procedural_forcing(mesh, land, coast, 11)
+    full = platform & np.isclose(sagged.basin_depth_m, depth) & (level.basin_depth_m < 1.0)
+    assert full.sum() > 0.05 * land.sum()
+    np.testing.assert_allclose(sagged.uplift[full], bare.uplift[full], rtol=1e-12, atol=1e-18)
+    assert not np.any(platform & (bare.uplift > 3e-4))
+    assert not np.any(platform & (sagged.flood_basalt > 0.25))
+
+
 def test_fans_fall_away_from_their_range_as_earths_piedmonts_do() -> None:
     from map_maker.terrain.pipeline.planet_forcing import fan_height_m
 
