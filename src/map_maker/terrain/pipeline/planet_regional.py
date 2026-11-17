@@ -1015,8 +1015,12 @@ def enrich(
     assert run is not None
     # Close the last run's miss where uplift built the relief (ADR-0124); rivers
     # cut through ground it raises across them instead of ponding behind it.
+    # Sediment holds a basin's plain, where uplift builds only (1 - basin) of the
+    # relief: the built height is smoothed across the parent spacing, and closing
+    # a miss by it lifted a held plain beside hills 55 m above the planet's near a
+    # tile's rim, where the tile's relief fell short.
     built = calibration.built(run.flow, steps_of(run.flow, steady * correction, pulse * correction))
-    share = built**2 / (built**2 + CALIBRATION_RELIEF_M**2)
+    share = rough * built**2 / (built**2 + CALIBRATION_RELIEF_M**2)
     moved = run.elevation + calibration.closure(run.elevation, land, share)
     moved = np.where(interior, np.maximum(moved, LAND_FLOOR_M), run.elevation)
     deposit = np.zeros(0) if floor is None else np.ascontiguousarray(floor)

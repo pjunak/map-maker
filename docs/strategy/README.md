@@ -467,6 +467,12 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      drainage less that node's own area; the windows agree to under 0.1 m, and on
      Aethelara drawn inflows lose a median 0.45 % of their water (ADR-0149,
      `planet-blended-tiles-v32`).
+   - Held basin plains stay put. A tile's closing move (ADR-0124) took its share
+     from built height smoothed across the parent spacing, so near a tile's rim it
+     raised a basin's plain beside hills up to 55 m above the planet's; it is now
+     scaled by 1 − basin, as uplift is. On Aethelara's level-1 plain tiles, plain
+     more than 1 m above the planet's falls from up to 7 % to at most 1.2 % (ADR-0124
+     revision, `planet-blended-tiles-v33`).
    - **Next:** lowlands outside basins. Below 200 m they are 20 % flat on 12 km cells,
      where Earth's lowlands on less than 1 km of sediment are 41 %
      ([lowland plains](../research/2026-11-17-lowland-plains.md#what-remains)).

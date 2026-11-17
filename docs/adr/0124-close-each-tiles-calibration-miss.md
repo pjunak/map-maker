@@ -9,6 +9,8 @@
   boundary exchange that [ADR-0113](0113-regional-tiles-on-world-fixed-nodes.md)
   recorded as the next step.
 - Evidence: [tile calibration miss](../research/2026-11-10-tile-calibration-miss.md).
+- Revised 2026-11-17: held basin plains do not move
+  ([revision](#revision-2026-11-17-held-basin-plains-stay-put)).
 
 ## Context
 
@@ -94,3 +96,23 @@ disagreement (T24).
   range, 34 → 34 m at the basin front) as networks formed anew on the changed
   parents.
 - Cached tiles of every level are rebuilt on first use.
+
+## Revision (2026-11-17): held basin plains stay put
+
+Point 2 meant plains and deposits to stay put, but `b` is smoothed across the parent
+spacing, so a sediment basin's plain beside hills took up to 0.94 of the move. Where a
+tile's relief fell short of the wanted surface, near its rim, the move raised the
+plain, and the floor that holds it kept the move from lowering it elsewhere: on the
+regional tests' synthetic parent a 400 km tile held its plain up to 55 m above the
+planet's 350–385 km from its centre, 1.6 m on average. The move is now also scaled by
+1 − basin (basin depth over 200 m), as uplift and starting roughness are, so a full
+basin's plain does not move.
+
+On six plain sites of that parent, held plains now stay within 1 m of the planet's
+(up to 55, 36, 6 and 4 m at four before). On four level-1 tiles of Aethelara
+(`planet-3200k-v45`) on basin plains beside higher ground, plain more than 1 m above
+the planet's falls from 6.6, 7.0, 1.9 and 0.1 % to 1.2, 0.7, 0.1 and 0 %, and the
+tiles' miss of their parent changes by under 0.2 m RMS. What remains, 0.55 and 0.78 %
+of two tiles' plain more than 5 m up and at most 72 m, is ponded and filled during the
+erosion run behind ground rising across the plain. The regional algorithm becomes
+`planet-blended-tiles-v33`; cached tiles of every level are rebuilt on first use.
