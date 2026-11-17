@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**373 Markdown files + 1 legal notice = 374 documentation files.**
+**374 Markdown files + 1 legal notice = 375 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 149 |
-| Dated research reports | 175 |
+| Dated research reports | 176 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **374** |
+| **Total** | **375** |
 
 ## Project entry and guidance (4)
 
@@ -254,12 +254,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0148-plains-carry-shallow-valleys.md](adr/0148-plains-carry-shallow-valleys.md) | Basin plains are graded by the area each node drains, varying from plain to plain, so they carry shallow valleys as Earth's do. |
 | [docs/adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md](adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md) | A parent river entering a regional window brings what it gathered beyond its last node outside, not that node's own ground, so overlapping windows rank a confluence's branches alike (`planet-blended-tiles-v32`). |
 
-## Dated research reports (175)
+## Dated research reports (176)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-17-lowlands-outside-basins.md](research/2026-11-17-lowlands-outside-basins.md) | Earth's and Aethelara's lowlands outside sediment basins by distance from the coast, low coastal land, and uplift and rock trials that left them unchanged. |
 | [docs/research/2026-11-17-lowland-plains.md](research/2026-11-17-lowland-plains.md) | Slopes of Earth's and Aethelara's plains on 12 km cells by drainage area and rainfall, plain-grading trials and the lowlands left outside basins (ADR-0148). |
 | [docs/research/2026-11-16-mid-height-land.md](research/2026-11-16-mid-height-land.md) | Earth's and Aethelara's land by height and local relief, where basin plains and other land stand by coast distance, rate and coverage trials and fits (ADR-0147). |
 | [docs/research/2026-11-16-gentle-ground.md](research/2026-11-16-gentle-ground.md) | Earth's nearly flat land by CRUST1.0 sediment thickness, coast distance and basin size, Aethelara's few basins, platform-basin trials and their effect on flat land and heights (ADR-0146). |

@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** lowlands outside basins: below 200 m they are 20 % flat on 12 km
-    cells against 41 % for Earth's lowlands on less than 1 km of sediment
-    ([lowland plains](docs/research/2026-11-17-lowland-plains.md#what-remains)).
+  - [ ] **Research:** coastal plains: within 100 km of the coast Aethelara's land
+    outside basins is 2 % flat (Earth's on little sediment 13–17 %) and land below 25 m
+    is half Earth's share; Earth's is largely deposited by rivers and the sea
+    ([lowlands outside basins](docs/research/2026-11-17-lowlands-outside-basins.md#what-it-points-to)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).

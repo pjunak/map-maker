@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Lowlands outside basins — 2026-11-17](2026-11-17-lowlands-outside-basins.md) finds
+  Aethelara's lowlands outside basins as flat as Earth's inland but 2 % flat within
+  100 km of the coast, with half Earth's share of land below 25 m there; no uplift or
+  rock change tried moved them.
 - [Lowland plains — 2026-11-17](2026-11-17-lowland-plains.md) finds Earth's plains falling
   about as drainage area^-0.6 between shallow valleys, half their 12 km cells flat in
   every climate, where Aethelara's evenly graded plains were 90 % flat, and grades

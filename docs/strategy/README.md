@@ -473,9 +473,16 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      scaled by 1 − basin, as uplift is. On Aethelara's level-1 plain tiles, plain
      more than 1 m above the planet's falls from up to 7 % to at most 1.2 % (ADR-0124
      revision, `planet-blended-tiles-v33`).
-   - **Next:** lowlands outside basins. Below 200 m they are 20 % flat on 12 km cells,
-     where Earth's lowlands on less than 1 km of sediment are 41 %
-     ([lowland plains](../research/2026-11-17-lowland-plains.md#what-remains)).
+   - Lowlands outside basins were researched without a change. Inland they are as flat
+     as Earth's; within 100 km of the coast they are 2 % flat (Earth's on little
+     sediment 13–17 %), and land below 25 m is half Earth's share of coastal land.
+     Neither the cratonic profile's marginal swell, late swells nor softer shields
+     moved them ([report](../research/2026-11-17-lowlands-outside-basins.md)).
+   - **Next:** coastal plains. Earth's low coastal land is largely deposited (deltas,
+     passive-margin coastal plains, plains emerged since the ice age), where Aethelara
+     builds no land below its rivers' mouths; testing deltas needs a river dataset such
+     as HydroRIVERS
+     ([lowlands outside basins](../research/2026-11-17-lowlands-outside-basins.md#what-it-points-to)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
