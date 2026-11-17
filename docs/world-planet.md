@@ -134,7 +134,7 @@ of the steepest mountains are about as steep as the Himalaya
 from beyond its edge brings the drainage of the level above, so big rivers
 continue through every level; it brings what it gathered beyond the edge, so
 overlapping maps continue the same branch at a confluence
-([ADR-0148](adr/0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)).
+([ADR-0149](adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)).
 Rivers are drawn at least
 as wide as their channel, about 4.8 √Q metres for a discharge of Q m³/s, so a large
 river widens as you zoom in. A river's discharge is the runoff its basin gathers,
@@ -523,9 +523,11 @@ SVG's size and it lies under your coastline drawing.
    along the range. Above the snowline glaciers erode fast, so peaks stay within
    a few kilometres of it. In front of great ranges and between their parallel
    ranges the crust sags into basins that fill with sediment: plains that fall
-   gently towards where they drain, about 30 cm per kilometre, so that, like
-   Earth's sediment plains, they stand a few hundred metres high far inland, with
-   rivers along their axis, and sometimes a long lake. Between the
+   gently towards where they drain, about 30 cm per kilometre along big rivers and
+   more steeply where they drain less, so that, like Earth's sediment plains, they
+   carry shallow valleys and stand a few hundred metres high far inland, with rivers
+   along their axis, and sometimes a long lake
+   ([ADR-0148](adr/0148-plains-carry-shallow-valleys.md)). Between the
    broad swells old platforms sag into wide basins that fill the same way, as the
    Congo, Chad and West Siberian basins do: about a third of the land, bounded by
    ranges, plateaus and flood basalts

@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Lowland plains — 2026-11-17](2026-11-17-lowland-plains.md) finds Earth's plains falling
+  about as drainage area^-0.6 between shallow valleys, half their 12 km cells flat in
+  every climate, where Aethelara's evenly graded plains were 90 % flat, and grades
+  plains by drainage area; lowlands outside basins stay too rough (ADR-0148).
 - [Mid-height land — 2026-11-16](2026-11-16-mid-height-land.md) finds Aethelara's basin
   plains near sea level far inland and its other land too high and rough, half of it
   with 500 m of relief within 50 km, and grades plains to rise inland while ranges and

@@ -1,4 +1,4 @@
-# ADR-0148: Inherited rivers bring what they gathered beyond the rim
+# ADR-0149: Inherited rivers bring what they gathered beyond the rim
 
 - Status: accepted (experimental product path)
 - Date: 2026-11-17

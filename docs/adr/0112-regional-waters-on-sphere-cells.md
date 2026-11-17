@@ -13,7 +13,7 @@
   [ADR-0118](0118-carve-display-valleys-at-their-level.md): they belong to the
   level, not to the pixels.
 - Inflowing parent rivers refined by
-  [ADR-0148](0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md): they
+  [ADR-0149](0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md): they
   bring what they gathered beyond the last parent node outside the routing circle.
 
 ## Context

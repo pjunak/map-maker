@@ -23,6 +23,7 @@ from map_maker.terrain.domain.planet import (
     PLANET_FORCING_STAGE_ID,
     PLANET_INITIAL_STAGE_ID,
     PLANET_MESH_STAGE_ID,
+    PLANET_PLAINS_STAGE_ID,
     PLANET_VOLCANISM_STAGE_ID,
     PlanetSettings,
 )
@@ -253,6 +254,7 @@ def generate_base(
             PLANET_FORCING_STAGE_ID,
             PLANET_INITIAL_STAGE_ID,
             PLANET_VOLCANISM_STAGE_ID,
+            PLANET_PLAINS_STAGE_ID,
         )
     }
     radius_m = world.project.frame.radius_km * 1000
@@ -403,7 +405,9 @@ def generate_base(
     say(0.94, "Filling lakes")
     evolved = result.run.elevation
     if result.forcing.basin_depth_m is not None:
-        evolved = fill_basins(mesh, water, evolved, result.forcing.basin_depth_m)
+        evolved = fill_basins(
+            mesh, water, evolved, result.forcing.basin_depth_m, seeds[PLANET_PLAINS_STAGE_ID]
+        )
     plates = result.forcing.tectonics
     # Ordinary volcanoes are young: they stand on the eroded relief. Wonder
     # volcanoes join them in the wonder pass.

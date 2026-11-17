@@ -1062,7 +1062,7 @@ def river_crossings(
     whole, a parent node 160 km across, just beyond one window's rim, entered
     as an 18,000 km² river, where an overlapping window holding that ground
     drained 2,300 km² of it into the same valley, so the two windows continued
-    different branches at the confluence below (ADR-0148). With ``outward``,
+    different branches at the confluence below (ADR-0149). With ``outward``,
     the steps that cross out of the circle and all the water they carry.
     """
     mesh = parent.mesh

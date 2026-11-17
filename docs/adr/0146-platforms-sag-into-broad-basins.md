@@ -9,6 +9,8 @@
 - Evidence: [gentle ground](../research/2026-11-16-gentle-ground.md).
 - Refined by [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md): plains are
   graded at 3e-4 and rise inland.
+- Refined by [ADR-0148](0148-plains-carry-shallow-valleys.md): plains are graded by
+  the area each node drains.
 
 ## Context
 

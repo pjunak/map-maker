@@ -28,10 +28,12 @@ from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import GeologyProfile, WorldGeologyRecipe
 from map_maker.terrain.pipeline.planet_climate import surface_gradient, tangent_frame
 from map_maker.terrain.pipeline.planet_kernels import (
+    accumulate,
     graded_flood,
     multi_source_distance,
     multi_source_nearest,
     priority_breach,
+    steepest_receivers,
 )
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3, value_noise3
@@ -122,8 +124,23 @@ ALLUVIAL_RELIEF = 0.04
 # stands a median 100 / 205 m at 100-300 / 300-700 km from the coast, rising about
 # 0.26 m per km, where plains graded at 1e-4 (the Ganges plain's fall) stood 52 /
 # 88 m. A plain filled level gave finer levels no way to tell where a river
-# crossing it runs.
-PLAIN_SLOPE = 3e-4
+# crossing it runs. Ground drained by small streams falls more steeply than big
+# rivers do, so a plain carries shallow valleys between low interfluves: on Earth's
+# plains on thick sediment, 12 km cells draining only themselves fall a median
+# 0.0016, those draining 4-10 cells 0.0006 and big rivers 0.0003, and half the
+# cells are nearly flat, in dry plains as in wet. Each plain node is graded at
+# PLAIN_HEAD_SLOPE times (drainage area / PLAIN_HEAD_AREA_M2)^-PLAIN_SLOPE_EXPONENT,
+# no less than PLAIN_SLOPE; graded alike everywhere, 90 % of Aethelara's plain cells
+# were flat. Plains differ in how deeply their streams cut, about fourfold between
+# quartiles at a given drainage area on Earth: the head grade varies smoothly from
+# plain to plain by a log-normal factor of spread PLAIN_SPREAD; graded by area
+# alone, only 5 % of the cells draining no neighbour were flat (Earth 32 %).
+PLAIN_SLOPE = 2.7e-4
+PLAIN_HEAD_SLOPE = 1.1e-3
+PLAIN_HEAD_AREA_M2 = 150e6
+PLAIN_SLOPE_EXPONENT = 0.6
+PLAIN_SPREAD = 0.8
+PLAIN_SPREAD_FREQUENCY = 8.0
 # How much of the land minor ranges, hill country and active margins cover: the
 # ranges of their noise fields that open each kind, fitted with the uplift rates
 # to Earth's land with 500 m or more of relief within 50 km (22.5 % on 48 km cells)
@@ -772,10 +789,29 @@ def alluvial_fans(mesh: SphereMesh, water: B, depth_m: F64, plain: F64, flooded:
     return np.where(flooded & (owner >= 0) & np.isfinite(distance), height, 0.0)
 
 
-def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64) -> F64:
+def plain_grade(mesh: SphereMesh, water: B, h: F64, seed: int) -> F64:
+    """The gradient each node's plain falls at, by the area it drains on ``h``."""
+    receiver, _ = steepest_receivers(
+        h, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
+    )
+    land = np.flatnonzero(~water)
+    order = land[np.argsort(h[land], kind="stable")]
+    area = accumulate(order, receiver, water, mesh.area_m2.astype(np.float64))
+    spread = fbm3(mesh.xyz, seed, 3, PLAIN_SPREAD_FREQUENCY)
+    spread = spread / max(float(np.std(spread[land])), 1e-9) if land.size else spread
+    grade = (
+        PLAIN_HEAD_SLOPE
+        * np.exp(PLAIN_SPREAD * spread)
+        * (area / PLAIN_HEAD_AREA_M2) ** -PLAIN_SLOPE_EXPONENT
+    )
+    return np.maximum(grade, PLAIN_SLOPE)
+
+
+def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64, seed: int) -> F64:
     """Sink flexural basins and fill them with sediment from their spill level.
 
-    The plain rises away from where it spills at PLAIN_SLOPE, an alluvial
+    The plain rises away from where it spills at an alluvial gradient
+    (``plain_grade``), steeper where it drains less, so it carries shallow valleys,
     gradient, and keeps ALLUVIAL_RELIEF of the original relief above it.
     Alluvial fans then rise from it towards the ranges beside it
     (``alluvial_fans``), as Earth's piedmonts do, so rivers leave a range down
@@ -783,7 +819,7 @@ def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64) -> F64:
     closed depression; lakes come from young depressions instead.
     """
     sunk = np.where(water, h, np.maximum(h - depth_m, 1.0))
-    slope = np.where(depth_m > 0, PLAIN_SLOPE, 0.0)
+    slope = np.where(depth_m > 0, plain_grade(mesh, water, h, seed), 0.0)
     filled = graded_flood(sunk, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
     flooded = ~water & (depth_m > 0) & (filled > sunk + 1e-2)
     plain = filled + ALLUVIAL_RELIEF * np.maximum(h - filled, 0.0)

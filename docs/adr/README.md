@@ -176,4 +176,5 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0145: Steep channels by steepness, not slope](0145-steep-channels-by-steepness-not-slope.md)
 - [ADR-0146: Platforms sag into broad basins](0146-platforms-sag-into-broad-basins.md)
 - [ADR-0147: Plains rise inland and ranges cluster](0147-plains-rise-inland-and-ranges-cluster.md)
-- [ADR-0148: Inherited rivers bring what they gathered beyond the rim](0148-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)
+- [ADR-0148: Plains carry shallow valleys](0148-plains-carry-shallow-valleys.md)
+- [ADR-0149: Inherited rivers bring what they gathered beyond the rim](0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)
