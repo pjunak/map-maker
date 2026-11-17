@@ -178,3 +178,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0147: Plains rise inland and ranges cluster](0147-plains-rise-inland-and-ranges-cluster.md)
 - [ADR-0148: Plains carry shallow valleys](0148-plains-carry-shallow-valleys.md)
 - [ADR-0149: Inherited rivers bring what they gathered beyond the rim](0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)
+- [ADR-0150: Rivers build delta plains](0150-rivers-build-delta-plains.md)

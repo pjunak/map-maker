@@ -527,7 +527,9 @@ SVG's size and it lies under your coastline drawing.
    more steeply where they drain less, so that, like Earth's sediment plains, they
    carry shallow valleys and stand a few hundred metres high far inland, with rivers
    along their axis, and sometimes a long lake
-   ([ADR-0148](adr/0148-plains-carry-shallow-valleys.md)). Between the
+   ([ADR-0148](adr/0148-plains-carry-shallow-valleys.md)). Where a river reaches the
+   sea, low ground around its mouth fills to a delta plain, wider for bigger rivers
+   ([ADR-0150](adr/0150-rivers-build-delta-plains.md)). Between the
    broad swells old platforms sag into wide basins that fill the same way, as the
    Congo, Chad and West Siberian basins do: about a third of the land, bounded by
    ranges, plateaus and flood basalts

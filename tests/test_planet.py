@@ -637,7 +637,7 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     h = np.where(water, 0.0, 200 + 1500 * (mesh.xyz[:, 2] + 0.4) + 50 * rng.random(mesh.size))
     centre = np.array([1.0, 0.0, 0.3]) / np.linalg.norm([1.0, 0.0, 0.3])
     depth = np.where(water, 0.0, 1200 * np.clip(1 - np.arccos(mesh.xyz @ centre) / 0.25, 0, 1))
-    filled = fill_basins(mesh, water, h, depth, 1)
+    filled = fill_basins(mesh, water, h, depth, 1, np.zeros(mesh.size))
     outside = ~water & (depth <= 0)
     receiver, distance = steepest_receivers(
         filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
@@ -677,7 +677,7 @@ def test_plains_fall_more_steeply_where_they_drain_less() -> None:
     rng = np.random.default_rng(3)
     h = np.where(water, 0.0, 50 + 400 * (mesh.xyz[:, 2] + 0.4) + 20 * rng.random(mesh.size))
     depth = np.where(water, 0.0, 300.0 * (mesh.xyz[:, 2] < 0.6))
-    filled = fill_basins(mesh, water, h, depth, 1)
+    filled = fill_basins(mesh, water, h, depth, 1, np.zeros(mesh.size))
     receiver, distance = steepest_receivers(
         filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
     )
@@ -693,6 +693,35 @@ def test_plains_fall_more_steeply_where_they_drain_less() -> None:
     # Ground drained by small streams falls several times as steeply as big rivers do.
     assert np.median(fall[head]) > 0.5 * expected
     assert np.median(fall[head]) > 2.0 * np.median(fall[trunk]) >= 1.8 * PLAIN_SLOPE
+
+
+def test_rivers_build_delta_plains_on_low_ground_at_their_mouths() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import (
+        DELTA_MAX_HEIGHT_M,
+        DELTA_MAX_RADIUS_M,
+        delta_plains,
+        fill_basins,
+    )
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+
+    # A small world whose cells are about as large as a 3.2M-node Earth-size mesh's,
+    # its land rising from the sea about 3 m per km, with some hills.
+    mesh = build_mesh(20_000, 600e3, 4)
+    water = mesh.xyz[:, 2] < -0.4
+    rng = np.random.default_rng(5)
+    h = np.where(water, 0.0, 2 + 2000 * (mesh.xyz[:, 2] + 0.4) + 20 * rng.random(mesh.size))
+    coast = coast_distance(mesh, ~water)
+    delta = delta_plains(mesh, water, h)
+    held = delta > 0
+    # Only low ground near the coast, where big rivers reach the sea.
+    assert held.sum() > 50
+    assert np.all(h[held] < DELTA_MAX_HEIGHT_M) and np.all(coast[held] < DELTA_MAX_RADIUS_M)
+    filled = fill_basins(mesh, water, h, np.zeros(mesh.size), 1, delta)
+    full = held & (delta >= h)
+    # The delta plain fills from the sea, nearly flat (under 1 m per km on average).
+    assert full.sum() > 20
+    assert np.median(filled[full]) < 0.5 * np.median(h[full])
+    assert np.median(filled[full] / np.maximum(coast[full], 1.0)) < 1e-3
 
 
 def test_swells_rise_late_but_as_far_as_a_steady_rise_and_plateaus_steadily(
@@ -770,7 +799,7 @@ def test_basin_plains_rise_in_fans_towards_the_range_beside_them() -> None:
     range_ = ~water & (x > 0.3)
     h = np.where(water, 0.0, np.where(range_, 2000.0, 300.0))
     depth = np.where(water | range_, 0.0, 800.0)
-    filled = fill_basins(mesh, water, h, depth, 1)
+    filled = fill_basins(mesh, water, h, depth, 1, np.zeros(mesh.size))
     receiver, _ = steepest_receivers(
         filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
     )

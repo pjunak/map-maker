@@ -484,11 +484,16 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      sediment 13–17 %), and land below 25 m is half Earth's share of coastal land.
      Neither the cratonic profile's marginal swell, late swells nor softer shields
      moved them ([report](../research/2026-11-17-lowlands-outside-basins.md)).
-   - **Next:** coastal plains. Earth's low coastal land is largely deposited (deltas,
-     passive-margin coastal plains, plains emerged since the ice age), where Aethelara
-     builds no land below its rivers' mouths; testing deltas needs a river dataset such
-     as HydroRIVERS
-     ([lowlands outside basins](../research/2026-11-17-lowlands-outside-basins.md#what-it-points-to)).
+   - Rivers build delta plains. On Earth's 12 km cells the land below 25 m nearest a
+     HydroRIVERS mouth grows about as its drainage area^0.46, two to five times
+     Aethelara's. Low ground near each mouth draining 1,000 km² or more fills to a plain
+     graded from the sea, 20 km across at 3,000 km² and growing as area^0.23; land
+     within 25 km of the shore is now as flat as Earth's (22 / 21 % at 0–12 / 12–25 km,
+     Earth 20 / 22 %) (ADR-0150, `sphere-mesh-stream-power-v47`,
+     [report](../research/2026-11-17-coastal-plains.md)).
+   - **Next:** coastal land 25–100 km inland. It is 12–13 % nearly flat on 12 km cells
+     against Earth's 22 %, and low coastal land is 2.92 % of the land against 3.76 %
+     ([coastal plains](../research/2026-11-17-coastal-plains.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

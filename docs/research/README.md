@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Coastal plains — 2026-11-17](2026-11-17-coastal-plains.md) finds the low land at
+  Earth's river mouths (HydroRIVERS) growing about as drainage area^0.46, two to five
+  times Aethelara's, and lets rivers build delta plains; land within 25 km of the shore
+  is now as flat as Earth's (ADR-0150).
 - [Lowlands outside basins — 2026-11-17](2026-11-17-lowlands-outside-basins.md) finds
   Aethelara's lowlands outside basins as flat as Earth's inland but 2 % flat within
   100 km of the coast, with half Earth's share of land below 25 m there; no uplift or

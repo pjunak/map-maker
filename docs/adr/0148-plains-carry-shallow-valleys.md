@@ -7,6 +7,8 @@
   [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md); relief algorithm
   `sphere-mesh-stream-power-v46`.
 - Evidence: [lowland plains](../research/2026-11-17-lowland-plains.md).
+- Refined by [ADR-0150](0150-rivers-build-delta-plains.md): delta plains rise from the
+  sea at the floor gradient, without fans.
 
 ## Context
 

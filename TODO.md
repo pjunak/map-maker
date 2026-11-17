@@ -40,10 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** coastal plains: within 100 km of the coast Aethelara's land
-    outside basins is 2 % flat (Earth's on little sediment 13–17 %) and land below 25 m
-    is half Earth's share; Earth's is largely deposited by rivers and the sea
-    ([lowlands outside basins](docs/research/2026-11-17-lowlands-outside-basins.md#what-it-points-to)).
+  - [ ] **Research:** coastal land 25–100 km inland: 12–13 % nearly flat on 12 km cells
+    against Earth's 22 %
+    ([coastal plains](docs/research/2026-11-17-coastal-plains.md#what-remains)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
@@ -71,8 +70,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     their ranges (ADR-0143), swells and plateaus that rise late (ADR-0144),
     steep channels by steepness, not slope (ADR-0145), platforms that sag into
     broad basins (ADR-0146), plains that rise inland between clustered ranges
-    (ADR-0147), plains that carry shallow valleys (ADR-0148) and inherited
-    rivers that bring what they gathered beyond the rim (ADR-0149) are done.
+    (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
+    that bring what they gathered beyond the rim (ADR-0149) and delta plains
+    (ADR-0150) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

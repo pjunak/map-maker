@@ -20,6 +20,7 @@ import shapely
 from numpy.typing import NDArray
 from scipy.sparse import coo_matrix, csr_array, diags_array
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import KDTree
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
@@ -141,6 +142,20 @@ PLAIN_HEAD_AREA_M2 = 150e6
 PLAIN_SLOPE_EXPONENT = 0.6
 PLAIN_SPREAD = 0.8
 PLAIN_SPREAD_FREQUENCY = 8.0
+# Rivers build delta plains where they reach the sea. On Earth's 12 km cells the land
+# below 25 m nearest a river mouth (HydroRIVERS) grows about as its drainage area^0.46:
+# a median 281 km² for rivers draining 1,000-10,000 km² and 2,400 km² for those
+# draining 100,000-1,000,000 km², two to five times Aethelara's, whose land rose
+# straight from its mouths. Ground below DELTA_MAX_HEIGHT_M within DELTA_RADIUS_M times
+# (A / DELTA_REF_AREA_M2)^DELTA_RADIUS_EXPONENT of a mouth draining at least
+# DELTA_MIN_AREA_M2 sinks and fills to a plain graded from the sea at PLAIN_SLOPE, as
+# flat as Earth's delta plains.
+DELTA_RADIUS_M = 20e3
+DELTA_REF_AREA_M2 = 3e9
+DELTA_RADIUS_EXPONENT = 0.23
+DELTA_MAX_RADIUS_M = 80e3
+DELTA_MAX_HEIGHT_M = 100.0
+DELTA_MIN_AREA_M2 = 1e9
 # How much of the land minor ranges, hill country and active margins cover: the
 # ranges of their noise fields that open each kind, fitted with the uplift rates
 # to Earth's land with 500 m or more of relief within 50 km (22.5 % on 48 km cells)
@@ -789,14 +804,20 @@ def alluvial_fans(mesh: SphereMesh, water: B, depth_m: F64, plain: F64, flooded:
     return np.where(flooded & (owner >= 0) & np.isfinite(distance), height, 0.0)
 
 
-def plain_grade(mesh: SphereMesh, water: B, h: F64, seed: int) -> F64:
-    """The gradient each node's plain falls at, by the area it drains on ``h``."""
+def drainage(mesh: SphereMesh, water: B, h: F64) -> tuple[I64, F64]:
+    """Each land node's steepest receiver on ``h`` and the area it drains (m²)."""
     receiver, _ = steepest_receivers(
         h, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
     )
     land = np.flatnonzero(~water)
     order = land[np.argsort(h[land], kind="stable")]
-    area = accumulate(order, receiver, water, mesh.area_m2.astype(np.float64))
+    return receiver, accumulate(order, receiver, water, mesh.area_m2.astype(np.float64))
+
+
+def plain_grade(mesh: SphereMesh, water: B, h: F64, seed: int) -> F64:
+    """The gradient each node's plain falls at, by the area it drains on ``h``."""
+    _, area = drainage(mesh, water, h)
+    land = np.flatnonzero(~water)
     spread = fbm3(mesh.xyz, seed, 3, PLAIN_SPREAD_FREQUENCY)
     spread = spread / max(float(np.std(spread[land])), 1e-9) if land.size else spread
     grade = (
@@ -807,19 +828,50 @@ def plain_grade(mesh: SphereMesh, water: B, h: F64, seed: int) -> F64:
     return np.maximum(grade, PLAIN_SLOPE)
 
 
-def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64, seed: int) -> F64:
-    """Sink flexural basins and fill them with sediment from their spill level.
+def delta_plains(mesh: SphereMesh, water: B, h: F64) -> F64:
+    """How far low ground near each big river's mouth on ``h`` sinks to hold its delta
+    plain: fully within two thirds of the delta's radius, less towards its edge."""
+    receiver, area = drainage(mesh, water, h)
+    mouth = ~water & (receiver >= 0) & water[np.maximum(receiver, 0)] & (area >= DELTA_MIN_AREA_M2)
+    depth = np.zeros(mesh.size)
+    mouths = np.flatnonzero(mouth)
+    if not mouths.size:
+        return depth
+    radius = np.minimum(
+        DELTA_RADIUS_M * (area[mouths] / DELTA_REF_AREA_M2) ** DELTA_RADIUS_EXPONENT,
+        DELTA_MAX_RADIUS_M,
+    )
+    low = ~water & (h < DELTA_MAX_HEIGHT_M)
+    tree = KDTree(mesh.xyz)
+    for i, r in zip(mouths, radius, strict=True):
+        near = np.asarray(tree.query_ball_point(mesh.xyz[i], r / mesh.radius_m), dtype=np.int64)
+        near = near[low[near]]
+        d = np.arccos(np.clip(mesh.xyz[near] @ mesh.xyz[i], -1.0, 1.0)) * mesh.radius_m
+        sink = (h[near] + 5.0) * np.clip(1.5 * (1 - d / r), 0.0, 1.0)
+        depth[near] = np.maximum(depth[near], sink)
+    return depth
 
-    The plain rises away from where it spills at an alluvial gradient
+
+def fill_basins(
+    mesh: SphereMesh, water: B, h: F64, depth_m: F64, seed: int, delta_m: F64
+) -> F64:
+    """Sink flexural basins and delta plains (``delta_m``) and fill them with sediment
+    from their spill level.
+
+    A basin's plain rises away from where it spills at an alluvial gradient
     (``plain_grade``), steeper where it drains less, so it carries shallow valleys,
-    gradient, and keeps ALLUVIAL_RELIEF of the original relief above it.
-    Alluvial fans then rise from it towards the ranges beside it
-    (``alluvial_fans``), as Earth's piedmonts do, so rivers leave a range down
-    its fans and gather along the basin axis. Note this also fills every other
-    closed depression; lakes come from young depressions instead.
+    and keeps ALLUVIAL_RELIEF of the original relief above it; a delta plain rises
+    from the sea at PLAIN_SLOPE. Alluvial fans then rise from basin plains towards
+    the ranges beside them (``alluvial_fans``), as Earth's piedmonts do, so rivers
+    leave a range down its fans and gather along the basin axis; a delta stays
+    graded to the sea. Note this also fills every other closed depression; lakes
+    come from young depressions instead.
     """
+    basin = depth_m
+    depth_m = np.maximum(basin, delta_m)
     sunk = np.where(water, h, np.maximum(h - depth_m, 1.0))
-    slope = np.where(depth_m > 0, plain_grade(mesh, water, h, seed), 0.0)
+    grade = np.where(delta_m > 0, PLAIN_SLOPE, plain_grade(mesh, water, h, seed))
+    slope = np.where(depth_m > 0, grade, 0.0)
     filled = graded_flood(sunk, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
     flooded = ~water & (depth_m > 0) & (filled > sunk + 1e-2)
     plain = filled + ALLUVIAL_RELIEF * np.maximum(h - filled, 0.0)
@@ -828,7 +880,7 @@ def fill_basins(mesh: SphereMesh, water: B, h: F64, depth_m: F64, seed: int) -> 
     # graded too.
     surface = np.where(water | (depth_m <= 0), h, plain)
     drained = graded_flood(surface, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
-    fans = alluvial_fans(mesh, water, depth_m, drained, flooded)
+    fans = alluvial_fans(mesh, water, depth_m, drained, flooded & (basin > 0))
     if not fans.any():
         return drained
     # Rivers cut through fans that dam a plain's outlet; ranges are not cut, and

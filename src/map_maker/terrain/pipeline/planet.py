@@ -60,6 +60,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     Forcing,
     GeologyRegions,
     coast_distance,
+    delta_plains,
     fill_basins,
     geology_regions,
     land_on_mesh,
@@ -404,10 +405,14 @@ def generate_base(
     assert result is not None
     say(0.94, "Filling lakes")
     evolved = result.run.elevation
-    if result.forcing.basin_depth_m is not None:
+    forcing = result.forcing
+    if forcing.basin_depth_m is not None:
+        # Delta plains are held as sediment basins at every level, like the others.
+        delta = delta_plains(mesh, water, evolved)
         evolved = fill_basins(
-            mesh, water, evolved, result.forcing.basin_depth_m, seeds[PLANET_PLAINS_STAGE_ID]
+            mesh, water, evolved, forcing.basin_depth_m, seeds[PLANET_PLAINS_STAGE_ID], delta
         )
+        forcing = replace(forcing, basin_depth_m=np.maximum(forcing.basin_depth_m, delta))
     plates = result.forcing.tectonics
     # Ordinary volcanoes are young: they stand on the eroded relief. Wonder
     # volcanoes join them in the wonder pass.
@@ -420,7 +425,7 @@ def generate_base(
         )
     )
     ground = PlanetGround(
-        world, settings, geology, mesh, land, coast, result.forcing, regions, calibration,
+        world, settings, geology, mesh, land, coast, forcing, regions, calibration,
         climate, runoff, result.run.elevation, evolved, volcanoes, seeds,
     )
 
