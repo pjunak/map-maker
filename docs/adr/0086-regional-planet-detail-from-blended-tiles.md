@@ -286,6 +286,33 @@ agree on 94.0 % of river pixels near their edges and 92.8 % inside (v17: 90.0 %
 and 92.6 %). Every level cuts the planet's links of at least its process area;
 the regional tile algorithm becomes `planet-blended-tiles-v18`.
 
+## Revision (2026-11-17): open lakes pass their rivers on
+
+Tiles held the parent's lakes at their level as outlets, where every river ended.
+On the regional tests' synthetic parent, a 400 km tile on a basin plain at
+113.60° W 14.33° S takes a 1.5 million km² river in through an open lake by its
+rim: inflows of 720,000 and 619,000 km² entered the lake and stopped, and the
+river below began again with the tile's own 207,000 km². Near the five biggest
+open-lake outflows of Aethelara (`planet-3200k-v45`), level-1 tiles carried a
+median 2 % of the planet's water within 25 km of its big rivers.
+
+Open lakes are now held at their level but crossed (`route`, `crossed`). Each
+lake, its connected nodes at one level, so that lakes the refined cover joins keep
+their own outlets, gathers what drains into it and passes it on by its lowest
+exit, along paths inside it (`single_outlets`), routed afresh every step;
+calibration still ends drainage paths at the lake. Breaches end only where water
+leaves, so every open lake keeps a way out. Closed lakes keep their rivers.
+
+The test tile's river now carries 1.56 million km² across the plain. Two of the
+five Aethelara tiles carry the planet's water along its rivers (median 0.99 and
+1.00 of it within 25 km). In three lake districts the lakes leave where the
+planet's do, within 3–8 km, but on the held plain between lakes the tile's relief
+leads the water to other lakes than the planet's, so their rivers hold 0.15–0.17 of
+the planet's water where it runs and more elsewhere; over the five tiles the
+median rises from 0.02 to 0.26. Those tiles take 15–22 s instead of 6–11 s. The
+regional algorithm becomes `planet-blended-tiles-v34`; cached tiles of every
+level are rebuilt on first use.
+
 ## Consequences
 
 - Detail is reproducible and independent of the requested window. Tiles are

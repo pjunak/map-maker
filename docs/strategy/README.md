@@ -473,6 +473,12 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      scaled by 1 − basin, as uplift is. On Aethelara's level-1 plain tiles, plain
      more than 1 m above the planet's falls from up to 7 % to at most 1.2 % (ADR-0124
      revision, `planet-blended-tiles-v33`).
+   - Open lakes pass their rivers on in tiles. Held as outlets, they kept every
+     river that entered them: a tile took a 1.5 million km² river in through a lake
+     by its rim and drew only its own 0.2 million below. Lakes are now held at
+     their level but crossed, each by its lowest exit; near Aethelara's biggest
+     lake outflows, level-1 tiles carry a median 0.26 of the planet's water along
+     its rivers instead of 0.02 (ADR-0086 revision, `planet-blended-tiles-v34`).
    - Lowlands outside basins were researched without a change. Inland they are as flat
      as Earth's; within 100 km of the coast they are 2 % flat (Earth's on little
      sediment 13–17 %), and land below 25 m is half Earth's share of coastal land.

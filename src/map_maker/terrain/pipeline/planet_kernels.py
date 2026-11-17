@@ -578,6 +578,10 @@ def erosion_step(
     out = h.copy()
     for idx in range(order.size):
         i = order[idx]
+        if water[i]:
+            # A fixed node that drainage crosses (``route``) holds its base.
+            out[i] = base[i]
+            continue
         r = receiver[i]
         if r < 0:
             out[i] = h[i] + dt * uplift[i]

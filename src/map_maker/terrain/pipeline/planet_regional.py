@@ -29,6 +29,8 @@ from math import log, sqrt
 import numpy as np
 from numpy.typing import NDArray
 from scipy.interpolate import CloughTocher2DInterpolator
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import Delaunay, KDTree
 
 from map_maker.terrain.domain.planet import PLANET_FORCING_STAGE_ID, PlanetSettings
@@ -545,6 +547,21 @@ def parent_inflows(
     return inflow
 
 
+def lake_groups(mesh: SphereMesh, lakes: B, level: F64) -> I64:
+    """Each lake's nodes as one group: connected ``lakes`` nodes at one ``level`` (-1 elsewhere).
+
+    Refined lake cover can join the nodes of neighbouring lakes at different
+    levels; each keeps its own outlet.
+    """
+    owner = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    joined = lakes[owner] & lakes[mesh.nbr] & (level[owner] == level[mesh.nbr])
+    graph = coo_matrix(
+        (np.ones(int(joined.sum())), (owner[joined], mesh.nbr[joined])), (mesh.size, mesh.size)
+    )
+    _, group = connected_components(graph, directed=False)
+    return np.where(lakes, group, -1)
+
+
 def channel_depth_m(area_m2: F64) -> F64:
     """Bankfull depth of the channel of a river draining ``area_m2`` (runoff-weighted)."""
     discharge = area_m2 * CHANNEL_RUNOFF_M_YR / 3.156e7
@@ -769,9 +786,13 @@ class UpliftCalibration:
     fit: Callable[[F64], F64]  # over land, across the width a correction is fitted on
 
     def settled(self, flow: FlowState, steps: F64) -> F64:
-        """The steady surface that node ``steps`` above their receivers build."""
+        """The steady surface that node ``steps`` above their receivers build.
+
+        Paths end at fixed nodes, also those that drainage crosses (open lakes).
+        """
         values = np.where(self.interior, steps, self.level)
-        return downstream_sum(flow.order, flow.receiver, values, self.floor)
+        ends = np.where(self.interior, flow.receiver, -1)
+        return downstream_sum(flow.order, ends, values, self.floor)
 
     def built(self, flow: FlowState, steps: F64) -> F64:
         """Smoothed height that ``steps`` build above path ends and deposits."""
@@ -859,13 +880,21 @@ def enrich(
     # leave the parent's triangles as planar facets with straight creases.
     smoothly = parent.smooth_sampler(mesh.xyz)
     target = np.maximum(smoothly(parent.surface_m - young), 0.0)
-    # Parent lakes are fixed water at their level: regional rivers end in them.
+    # Parent lakes are fixed water at their level: regional rivers end in closed
+    # ones and cross open ones, out where they drain, as the planet's do. As
+    # outlets, open lakes kept their rivers: a 1.5 million km² river crossing a
+    # lake by a tile's rim began again below it with the tile's own 0.2 million.
     # The level is held on the same surface without young landforms: windows add
     # a crater back on top, so a crater lake held at its full level would end up
     # a crater's depth below its own surface.
-    lake_cover, lake_level, _ = parent.lakes_at(mesh.xyz, level_finest_m(region.spacing_m))
+    lake_cover, lake_level, closed = parent.lakes_at(
+        mesh.xyz, level_finest_m(region.spacing_m)
+    )
     lake = land & (lake_cover > LAKE_CORE_COVER)
+    crossed = lake_groups(mesh, lake & ~closed, lake_level)
     fixed = water | (region.boundary & land) | lake
+    # Breaches end only where water leaves, so open lakes keep a way out.
+    outlet = fixed & (crossed < 0)
     # Planet rivers keep their bankfull channels below the parent surface, on beds
     # that fall as the planet's river does. On a held basin plain the channel is
     # all that tells a tile, and the level below, where a river runs: on the flat
@@ -881,7 +910,7 @@ def enrich(
     # from it with those sills breached, as the parent drains: behind a sill the
     # ground would first fill like a lake, and on a basin plain, which erodes at
     # 3 % of the rate, the fill would stay.
-    drained = priority_breach(level, fixed, mesh.ptr, mesh.nbr, FILL_EPS_M)
+    drained = priority_breach(level, outlet, mesh.ptr, mesh.nbr, FILL_EPS_M)
     steady = np.maximum(smoothly(parent.steady_uplift), 0.0)
     pulse = np.maximum(smoothly(parent.pulse_uplift), 0.0)
     # Rock texture and starting roughness belong to the level (``seed``) and the
@@ -921,7 +950,7 @@ def enrich(
         # stacked its own few metres on the plain of the level above.
         planet_plain = parent.plain_at(mesh.xyz)
         held = drained if planet_plain is None else priority_breach(
-            np.where(fixed, level, channels.cut(planet_plain)), fixed, mesh.ptr, mesh.nbr,
+            np.where(fixed, level, channels.cut(planet_plain)), outlet, mesh.ptr, mesh.nbr,
             FILL_EPS_M,
         )
         floor = np.where(basin_depth > 0, held - (1 - basin) * BASIN_FULL_M, -np.inf)
@@ -959,7 +988,7 @@ def enrich(
     # drainage settles to, without an erosion run. Level parents carry the
     # planet's uplift, which builds finer levels two to three times too high.
     surface = np.where(fixed, level, np.maximum(initial, LAND_FLOOR_M))
-    start = route(mesh, surface, fixed, runoff, inflow)
+    start = route(mesh, surface, fixed, runoff, inflow, crossed)
     first = steps_of(start, steady, pulse)
     correction = np.clip(
         calibration.factor(
@@ -991,7 +1020,7 @@ def enrich(
             area_exponent=settings.area_exponent, process_area_m2=process_area_m2,
             runoff=runoff, fixed_level=level, inflow_m2=inflow, floor_m=floor,
             max_slope=THRESHOLD_SLOPE, first_step=0 if whole else resume_step,
-            snapshot_step=pulse_step, cancellation=cancellation,
+            snapshot_step=pulse_step, crossed=crossed, cancellation=cancellation,
         )
         resumed = run.snapshot
         relief = smooth(np.where(land, run.elevation, 0.0))
@@ -1026,11 +1055,11 @@ def enrich(
     deposit = np.zeros(0) if floor is None else np.ascontiguousarray(floor)
     if floor is not None:
         moved = np.maximum(moved, floor)
-    moved = priority_breach(moved, fixed, mesh.ptr, mesh.nbr, FILL_EPS_M)
+    moved = np.where(fixed, level, priority_breach(moved, outlet, mesh.ptr, mesh.nbr, FILL_EPS_M))
     moved = limit_slopes(
         moved, fixed, mesh.ptr, mesh.nbr, mesh.length_m, THRESHOLD_SLOPE, LAND_FLOOR_M, deposit
     )
-    state = route(mesh, moved, fixed, runoff, inflow)
+    state = route(mesh, moved, fixed, runoff, inflow, crossed)
     run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)
     relief = smooth(np.where(land, run.elevation, 0.0))
     history.append(_calibration_record(iterations + 1, run.elevation, relief, calibration))

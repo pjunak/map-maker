@@ -2951,8 +2951,58 @@ def test_tiles_hold_a_basin_plain_that_a_big_inherited_river_crosses(
     crossing = held & (result.run.flow.area_m2 > 0.5 * parent_inflows(planet, region).max())
     cut = result.elevation_m - channels.cut(result.target_m)
     assert crossing.sum() >= 5 and cut[crossing].min() > -20.0
-    fixed = ~result.land | region.boundary
+    # Lakes stand level where rivers cross them; all other land descends.
+    fixed = ~result.land | region.boundary | lake
     assert non_descending_receivers(result.elevation_m, result.run.flow.receiver, fixed) == 0
+
+
+def test_drainage_crosses_a_held_lake_by_its_lowest_outlet() -> None:
+    from map_maker.terrain.pipeline.planet_evolution import route
+    from map_maker.terrain.pipeline.planet_patch import forward_aeqd
+
+    region = world_patch(20.0, 10.0, 30, 0.5, 6.0e6, 3)
+    mesh = region.mesh
+    x, y = forward_aeqd(mesh.xyz, 20.0, 10.0, mesh.radius_m).T
+    out = np.maximum(np.hypot(x, y) - 4e3, 0.0)
+    # A lake 8 km across held at 100 m in a bowl, with a valley below its level
+    # leaving to the east and a lower one to the west.
+    h = 100.0 + 0.01 * out
+    valley = (np.abs(y) < 600) & (out > 0)
+    h = np.where(valley & (x > 0), 99.8 - 0.001 * out, h)
+    h = np.where(valley & (x < 0), 99.5 - 0.002 * out, h)
+    lake = out == 0
+    water = lake | region.boundary
+    crossed = np.where(lake, 0, -1)
+    flow = route(mesh, h, water, crossed=crossed)
+    # The lake keeps its level and passes all it gathers on by the west valley.
+    assert np.all(flow.filled[lake] == 100.0)
+    leaving = np.flatnonzero(lake & (flow.receiver >= 0) & ~lake[np.maximum(flow.receiver, 0)])
+    exits = flow.receiver[leaving]
+    assert len(np.unique(exits)) == 1 and x[exits[0]] < 0 and valley[exits[0]]
+    gathered = flow.area_m2[exits[0]]
+    assert gathered > mesh.area_m2[lake].sum()
+    east = valley & (x > 4.5e3)
+    assert flow.area_m2[east].max() < 0.5 * gathered
+    # Held as an outlet, the lake keeps it.
+    assert route(mesh, h, water).area_m2[exits[0]] < 0.1 * gathered
+
+
+def test_tiles_pass_a_big_river_on_through_an_open_lake(parent: PlanetResult) -> None:
+    from map_maker.terrain.pipeline.planet_coast import level_finest_m
+    from map_maker.terrain.pipeline.planet_regional import LAKE_CORE_COVER, parent_inflows
+
+    planet = RegionalParent.from_result(parent)
+    # A basin plain that the parent's 1.5 million km² river crosses: it enters
+    # the tile in an open lake by the rim, leaves the lake and runs on across.
+    region = world_patch(-113.60, -14.33, 400, 20, parent.mesh.radius_m, 1)
+    result = enrich(planet, region, process_area_km2=2_000, iterations=1, seed=1)
+    cover, _, closed = planet.lakes_at(region.mesh.xyz, level_finest_m(region.spacing_m))
+    lake = result.land & (cover > LAKE_CORE_COVER)
+    entering = parent_inflows(planet, region)[lake & ~closed].sum()
+    assert entering > 1e12
+    # The lake passes it on. Held as an outlet, the lake kept it, and the river
+    # below began again with the tile's own 0.2 million km².
+    assert result.run.flow.area_m2[result.land & ~lake].max() > entering
 
 
 def test_parent_rivers_keep_connected_channels_that_leave_where_they_leave(

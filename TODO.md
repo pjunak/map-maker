@@ -47,6 +47,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
+  - [ ] **Fix:** in lake districts on held plains, level-1 tiles lead rivers between
+    lakes to other lakes than the planet's, so their rivers hold 0.15–0.17 of the
+    planet's water where it runs
+    ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)).
   - [ ] **Research:** flood-basalt provinces stand too high: on seed 1337 all four are
     its highest massifs (medians 2.4–3.7 km), where Earth's plateaus mostly stand
     0.5–2.5 km ([benches, shields and closed lakes](docs/research/2026-11-15-benches-shields-and-closed-lakes.md)).

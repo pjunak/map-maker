@@ -1,3 +1,5 @@
+# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
+# pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 """Uplift + implicit stream-power evolution of all land on the sphere mesh.
 
 The coast is the erosion base level: water nodes are held at sea level and land
@@ -11,6 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import breadth_first_order
 
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.planet_forcing import (
@@ -96,29 +100,88 @@ def pulse_start(steps: int) -> int:
 
 
 def route(
-    mesh: SphereMesh, h: F64, water: B, runoff: F64 | None = None, inflow_m2: F64 | None = None
+    mesh: SphereMesh,
+    h: F64,
+    water: B,
+    runoff: F64 | None = None,
+    inflow_m2: F64 | None = None,
+    crossed: I64 | None = None,
 ) -> FlowState:
+    """Drainage of ``h``, ending at ``water`` (fixed) nodes.
+
+    Water crosses the fixed nodes that ``crossed`` puts in a group (0 and up,
+    -1 for none), such as open lakes, on to where they drain, gathering their
+    area too; they keep their height. Each group drains by one outlet
+    (``single_outlets``).
+    """
+    outlet = water if crossed is None else water & (crossed < 0)
     # Implicit stream power leaves almost no pits once drainage is established,
     # so route by steepest descent and fill depressions only when some exist.
     receiver, distance = steepest_receivers(
-        h, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
+        h, outlet, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
     )
     filled = h
-    pits = np.flatnonzero(~water & (receiver < 0))
+    pits = np.flatnonzero(~outlet & (receiver < 0))
     if len(pits):
         # Fill only the catchments that drain into pits, seeded from their
         # well-drained rims: the rest of the land already reaches the sea.
-        trapped = draining_to(receiver, water, pits)
+        trapped = draining_to(receiver, outlet, pits)
         filled, parent = priority_flood(h, ~trapped, mesh.ptr, mesh.nbr, FILL_EPS_M)
         receiver, distance = steepest_receivers(
-            filled, water, mesh.ptr, mesh.nbr, mesh.length_m, parent
+            filled, outlet, mesh.ptr, mesh.nbr, mesh.length_m, parent
         )
-    order = downstream_order(receiver, water)
+    if crossed is not None and np.any(crossed >= 0):
+        receiver, distance = single_outlets(mesh, filled, receiver, distance, crossed)
+    # Fixed nodes keep their height, also where drainage crosses them.
+    filled = np.where(water, h, filled)
+    order = downstream_order(receiver, outlet)
     source = mesh.area_m2 if runoff is None else mesh.area_m2 * runoff
     if inflow_m2 is not None:
         source = source + inflow_m2
-    area = accumulate(order, receiver, water, np.where(water, 0.0, source))
+    area = accumulate(order, receiver, outlet, np.where(outlet, 0.0, source))
     return FlowState(filled, receiver, distance, order, area)
+
+
+def single_outlets(
+    mesh: SphereMesh, filled: F64, receiver: I64, distance: F64, group: I64
+) -> tuple[I64, F64]:
+    """Receivers with each ``group`` (-1: none) of nodes draining by one outlet.
+
+    Held flat, a lake drains to every lower neighbour, each node to the nearest,
+    and its river splits; a lake has one outlet. Each group drains by one node
+    its nodes drain to outside it, the lowest on ``filled`` (ties to the lower
+    index), along shortest paths inside the group. Every route on ``filled``
+    descends and the whole group stands above that outlet, so no path returns.
+    """
+    member = group >= 0
+    leaving = np.flatnonzero(member & (receiver >= 0))
+    leaving = leaving[group[receiver[leaving]] != group[leaving]]
+    if not len(leaving):
+        return receiver, distance
+    exit_ = receiver[leaving]
+    # Each group's lowest exit first, then the lower index.
+    leaving = leaving[np.lexsort((exit_, filled[exit_], group[leaving]))]
+    starts = leaving[np.r_[True, group[leaving][1:] != group[leaving][:-1]]]
+    # One breadth-first search over each group's own edges, from a node joined to
+    # every group's start.
+    n = mesh.size
+    owner = np.repeat(np.arange(n), np.diff(mesh.ptr))
+    inside = member[owner] & (group[owner] == group[mesh.nbr])
+    graph = coo_matrix(
+        (
+            np.ones(int(inside.sum()) + len(starts)),
+            (np.r_[owner[inside], np.full(len(starts), n)], np.r_[mesh.nbr[inside], starts]),
+        ),
+        (n + 1, n + 1),
+    ).tocsr()
+    nodes, previous = breadth_first_order(graph, n, directed=False)
+    inner = nodes[1:][previous[nodes[1:]] != n]
+    receiver, distance = receiver.copy(), distance.copy()
+    receiver[inner] = previous[inner]
+    moved = member & (receiver >= 0)
+    chord = np.linalg.norm(mesh.xyz[moved] - mesh.xyz[receiver[moved]], axis=1)
+    distance[moved] = 2 * mesh.radius_m * np.arcsin(np.minimum(chord / 2, 1.0))
+    return receiver, distance
 
 
 def evolve(
@@ -141,10 +204,12 @@ def evolve(
     steep_steepness: float = np.inf,
     first_step: int = 0,
     snapshot_step: int | None = None,
+    crossed: I64 | None = None,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> EvolutionRun:
     """``water`` marks fixed nodes held at ``fixed_level`` (default: sea level).
+    Drainage crosses those that ``crossed`` groups (``route``).
 
     ``inflow_m2`` adds drainage area entering from outside the domain (regional
     boundaries), at the nodes where those rivers enter. ``snowline_m`` enables
@@ -177,7 +242,7 @@ def evolve(
         check_cancelled(cancellation)
         if step == snapshot_step:
             snapshot = h.copy()
-        state = route(mesh, h, water, runoff, inflow_m2)
+        state = route(mesh, h, water, runoff, inflow_m2, crossed)
         before = state.filled
         uplift = forcing.steady_uplift if step < pulse_from else pulsed
         h = erosion_step(
@@ -195,7 +260,7 @@ def evolve(
             change = float(np.mean(np.abs(h[~water] - before[~water]))) / step_yr
         if on_step is not None:
             on_step(step + 1, steps)
-    state = route(mesh, h, water, runoff, inflow_m2)
+    state = route(mesh, h, water, runoff, inflow_m2, crossed)
     return EvolutionRun(state.filled, state, change, snapshot)
 
 
