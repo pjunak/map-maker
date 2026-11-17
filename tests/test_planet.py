@@ -637,7 +637,7 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     h = np.where(water, 0.0, 200 + 1500 * (mesh.xyz[:, 2] + 0.4) + 50 * rng.random(mesh.size))
     centre = np.array([1.0, 0.0, 0.3]) / np.linalg.norm([1.0, 0.0, 0.3])
     depth = np.where(water, 0.0, 1200 * np.clip(1 - np.arccos(mesh.xyz @ centre) / 0.25, 0, 1))
-    filled = fill_basins(mesh, water, h, depth)
+    filled = fill_basins(mesh, water, h, depth, 1)
     outside = ~water & (depth <= 0)
     receiver, distance = steepest_receivers(
         filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
@@ -659,6 +659,40 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     assert plain.sum() > 20 and np.median(fall[plain]) >= 0.9 * PLAIN_SLOPE
     # Outside basins the surface is only raised where closed pits are filled.
     assert np.all(filled[outside] >= h[outside] - 1e-9)
+
+
+def test_plains_fall_more_steeply_where_they_drain_less() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import (
+        PLAIN_HEAD_AREA_M2,
+        PLAIN_HEAD_SLOPE,
+        PLAIN_SLOPE,
+        fill_basins,
+    )
+    from map_maker.terrain.pipeline.planet_kernels import accumulate, steepest_receivers
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+
+    # A small world whose cells are about as large as a 3.2M-node Earth-size mesh's.
+    mesh = build_mesh(20_000, 600e3, 4)
+    water = mesh.xyz[:, 2] < -0.4
+    rng = np.random.default_rng(3)
+    h = np.where(water, 0.0, 50 + 400 * (mesh.xyz[:, 2] + 0.4) + 20 * rng.random(mesh.size))
+    depth = np.where(water, 0.0, 300.0 * (mesh.xyz[:, 2] < 0.6))
+    filled = fill_basins(mesh, water, h, depth, 1)
+    receiver, distance = steepest_receivers(
+        filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
+    )
+    land = np.flatnonzero(~water)
+    order = land[np.argsort(filled[land], kind="stable")]
+    cells = accumulate(order, receiver, water, np.ones(mesh.size))
+    plain = ~water & (depth > 0) & (receiver >= 0)
+    fall = (filled - filled[np.maximum(receiver, 0)]) / np.maximum(distance, 1.0)
+    head, trunk = plain & (cells < 1.5), plain & (cells >= 30)
+    assert head.sum() > 100 and trunk.sum() > 50
+    cell_m2 = float(np.median(mesh.area_m2))
+    expected = PLAIN_HEAD_SLOPE * (cell_m2 / PLAIN_HEAD_AREA_M2) ** -0.6
+    # Ground drained by small streams falls several times as steeply as big rivers do.
+    assert np.median(fall[head]) > 0.5 * expected
+    assert np.median(fall[head]) > 2.0 * np.median(fall[trunk]) >= 1.8 * PLAIN_SLOPE
 
 
 def test_swells_rise_late_but_as_far_as_a_steady_rise_and_plateaus_steadily(
@@ -736,7 +770,7 @@ def test_basin_plains_rise_in_fans_towards_the_range_beside_them() -> None:
     range_ = ~water & (x > 0.3)
     h = np.where(water, 0.0, np.where(range_, 2000.0, 300.0))
     depth = np.where(water | range_, 0.0, 800.0)
-    filled = fill_basins(mesh, water, h, depth)
+    filled = fill_basins(mesh, water, h, depth, 1)
     receiver, _ = steepest_receivers(
         filled, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1, np.int64)
     )

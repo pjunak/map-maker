@@ -520,9 +520,11 @@ SVG's size and it lies under your coastline drawing.
    along the range. Above the snowline glaciers erode fast, so peaks stay within
    a few kilometres of it. In front of great ranges and between their parallel
    ranges the crust sags into basins that fill with sediment: plains that fall
-   gently towards where they drain, about 30 cm per kilometre, so that, like
-   Earth's sediment plains, they stand a few hundred metres high far inland, with
-   rivers along their axis, and sometimes a long lake. Between the
+   gently towards where they drain, about 30 cm per kilometre along big rivers and
+   more steeply where they drain less, so that, like Earth's sediment plains, they
+   carry shallow valleys and stand a few hundred metres high far inland, with rivers
+   along their axis, and sometimes a long lake
+   ([ADR-0148](adr/0148-plains-carry-shallow-valleys.md)). Between the
    broad swells old platforms sag into wide basins that fill the same way, as the
    Congo, Chad and West Siberian basins do: about a third of the land, bounded by
    ranges, plateaus and flood basalts

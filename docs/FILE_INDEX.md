@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-16. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-17. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**370 Markdown files + 1 legal notice = 371 documentation files.**
+**372 Markdown files + 1 legal notice = 373 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 147 |
-| Dated research reports | 174 |
+| Architecture decision records | 148 |
+| Dated research reports | 175 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **371** |
+| **Total** | **373** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (147)
+## Architecture decision records (148)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -251,13 +251,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0145-steep-channels-by-steepness-not-slope.md](adr/0145-steep-channels-by-steepness-not-slope.md) | Erosion turns quadratic above a channel steepness instead of a slope, with a 40 km² process area, so mountain headwaters stand as steep as Earth's on 12 km cells. |
 | [docs/adr/0146-platforms-sag-into-broad-basins.md](adr/0146-platforms-sag-into-broad-basins.md) | Old platforms sag into broad sediment basins where the swell field is low, as half of Earth's flat land lies on thick sediment. |
 | [docs/adr/0147-plains-rise-inland-and-ranges-cluster.md](adr/0147-plains-rise-inland-and-ranges-cluster.md) | Basin plains rise inland at Earth's flat-sediment heights and minor ranges, hill country and margins cover less land, fitted to Earth's relief by height. |
+| [docs/adr/0148-plains-carry-shallow-valleys.md](adr/0148-plains-carry-shallow-valleys.md) | Basin plains are graded by the area each node drains, varying from plain to plain, so they carry shallow valleys as Earth's do. |
 
-## Dated research reports (174)
+## Dated research reports (175)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-17-lowland-plains.md](research/2026-11-17-lowland-plains.md) | Slopes of Earth's and Aethelara's plains on 12 km cells by drainage area and rainfall, plain-grading trials and the lowlands left outside basins (ADR-0148). |
 | [docs/research/2026-11-16-mid-height-land.md](research/2026-11-16-mid-height-land.md) | Earth's and Aethelara's land by height and local relief, where basin plains and other land stand by coast distance, rate and coverage trials and fits (ADR-0147). |
 | [docs/research/2026-11-16-gentle-ground.md](research/2026-11-16-gentle-ground.md) | Earth's nearly flat land by CRUST1.0 sediment thickness, coast distance and basin size, Aethelara's few basins, platform-basin trials and their effect on flat land and heights (ADR-0146). |
 | [docs/research/2026-11-15-steep-ground.md](research/2026-11-15-steep-ground.md) | Earth's and Aethelara's steep ground on 12 km cells by height, local relief and drainage area, why a fixed process area and threshold slope kept Aethelara's gentle, trials, fits and the cost to flat land (ADR-0145). |

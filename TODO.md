@@ -40,10 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** lowland plains on 12 km cells: 67 % of Aethelara's basin land is
-    nearly flat against 35 % of Earth's land on thick sediment; Earth's plains carry
-    shallow valleys
-    ([mid-height land](docs/research/2026-11-16-mid-height-land.md#what-remains)).
+  - [ ] **Research:** lowlands outside basins: below 200 m they are 20 % flat on 12 km
+    cells against 41 % for Earth's lowlands on less than 1 km of sediment
+    ([lowland plains](docs/research/2026-11-17-lowland-plains.md#what-remains)).
   - [ ] **Fix:** overlapping regional windows can rank the two branches of a confluence
     near a routing rim differently and bend their traced lines up to 310 m apart there;
     the regional tests' parent keeps the pre-ADR-0147 coverage of ranges until then
@@ -67,8 +66,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     fast as Earth's glaciers (ADR-0142), basin plains that rise in fans below
     their ranges (ADR-0143), swells and plateaus that rise late (ADR-0144),
     steep channels by steepness, not slope (ADR-0145), platforms that sag into
-    broad basins (ADR-0146) and plains that rise inland between clustered ranges
-    (ADR-0147) are done.
+    broad basins (ADR-0146), plains that rise inland between clustered ranges
+    (ADR-0147) and plains that carry shallow valleys (ADR-0148) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

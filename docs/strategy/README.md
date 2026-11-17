@@ -452,11 +452,16 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      land falls to 42.7 %, smooth land at 200–500 m rises from 7.4 to 13.1 % (Earth
      16.9 %), and land above 1 km is 17.6 % (Earth 17.8 %) (ADR-0147,
      `sphere-mesh-stream-power-v45`, [report](../research/2026-11-16-mid-height-land.md)).
-   - **Next:** lowland plains on 12 km cells. 59 % of Aethelara's land below 200 m is
-     nearly flat against Earth's 47 %, and 67 % of its basin land against 35 % of
-     Earth's land on thick sediment: a plain graded to its outlet is flat at any cell
-     size, while Earth's plains carry shallow valleys
-     ([mid-height land](../research/2026-11-16-mid-height-land.md#what-remains)).
+   - Plains carry shallow valleys. Graded at one gradient, 90 % of Aethelara's plain
+     cells were nearly flat on 12 km cells; Earth's plains fall about as drainage
+     area^-0.6, from 0.0016 where a cell drains only itself to 0.0003 along big
+     rivers, half their cells flat. Plains are graded by the area each node drains,
+     varying smoothly from plain to plain; 50.7 % of plain cells are flat (Earth
+     50.1 %) (ADR-0148, `sphere-mesh-stream-power-v46`,
+     [report](../research/2026-11-17-lowland-plains.md)).
+   - **Next:** lowlands outside basins. Below 200 m they are 20 % flat on 12 km cells,
+     where Earth's lowlands on less than 1 km of sediment are 41 %
+     ([lowland plains](../research/2026-11-17-lowland-plains.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
