@@ -491,9 +491,14 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      within 25 km of the shore is now as flat as Earth's (22 / 21 % at 0–12 / 12–25 km,
      Earth 20 / 22 %) (ADR-0150, `sphere-mesh-stream-power-v47`,
      [report](../research/2026-11-17-coastal-plains.md)).
-   - **Next:** coastal land 25–100 km inland. It is 12–13 % nearly flat on 12 km cells
-     against Earth's 22 %, and low coastal land is 2.92 % of the land against 3.76 %
-     ([coastal plains](../research/2026-11-17-coastal-plains.md#what-remains)).
+   - The coastal belt was researched without a change. 25–100 km inland Aethelara's
+     shields carry 500–1,000 m of relief within 50 km where Earth's mostly carry under
+     250 m; less coastal uplift, steady swells, softer shields or shields that stop
+     rising late each gained one to three points of flat land, 12 against Earth's 22 %
+     ([report](../research/2026-11-17-coastal-belt.md)).
+   - **Next:** flood-basalt provinces stand too high: on seed 1337 all four are its
+     highest massifs (medians 2.4–3.7 km), where Earth's plateaus mostly stand
+     0.5–2.5 km ([benches, shields and closed lakes](../research/2026-11-15-benches-shields-and-closed-lakes.md)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

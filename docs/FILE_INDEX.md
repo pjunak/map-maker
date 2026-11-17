@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**376 Markdown files + 1 legal notice = 377 documentation files.**
+**377 Markdown files + 1 legal notice = 378 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 150 |
-| Dated research reports | 177 |
+| Dated research reports | 178 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **377** |
+| **Total** | **378** |
 
 ## Project entry and guidance (4)
 
@@ -255,12 +255,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md](adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md) | A parent river entering a regional window brings what it gathered beyond its last node outside, not that node's own ground, so overlapping windows rank a confluence's branches alike (`planet-blended-tiles-v32`). |
 | [docs/adr/0150-rivers-build-delta-plains.md](adr/0150-rivers-build-delta-plains.md) | Low ground around big river mouths fills to delta plains graded from the sea, sized by drainage area as Earth's are. |
 
-## Dated research reports (177)
+## Dated research reports (178)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-17-coastal-belt.md](research/2026-11-17-coastal-belt.md) | Earth's and Aethelara's land 25–100 km from the coast by sediment, uplift kind and local relief, and uplift and rock trials that gained little. |
 | [docs/research/2026-11-17-coastal-plains.md](research/2026-11-17-coastal-plains.md) | Low coastal land at Earth's river mouths (HydroRIVERS) by drainage area and discharge, against Aethelara's, and delta-plain trials (ADR-0150). |
 | [docs/research/2026-11-17-lowlands-outside-basins.md](research/2026-11-17-lowlands-outside-basins.md) | Earth's and Aethelara's lowlands outside sediment basins by distance from the coast, low coastal land, and uplift and rock trials that left them unchanged. |
 | [docs/research/2026-11-17-lowland-plains.md](research/2026-11-17-lowland-plains.md) | Slopes of Earth's and Aethelara's plains on 12 km cells by drainage area and rainfall, plain-grading trials and the lowlands left outside basins (ADR-0148). |

@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Coastal belt — 2026-11-17](2026-11-17-coastal-belt.md) finds Aethelara's land 25–100 km
+  inland 12 % flat against Earth's 22 %, its shields carrying moderate relief where
+  Earth's carry little; no uplift or rock change tried gained more than three points.
 - [Coastal plains — 2026-11-17](2026-11-17-coastal-plains.md) finds the low land at
   Earth's river mouths (HydroRIVERS) growing about as drainage area^0.46, two to five
   times Aethelara's, and lets rivers build delta plains; land within 25 km of the shore

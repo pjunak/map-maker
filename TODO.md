@@ -40,9 +40,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Port the stable kernels to a native core.
   - [ ] Decide what replaces the local composed generator.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** coastal land 25–100 km inland: 12–13 % nearly flat on 12 km cells
-    against Earth's 22 %
-    ([coastal plains](docs/research/2026-11-17-coastal-plains.md#what-remains)).
+  - [ ] **Research:** coastal land 25–100 km inland: 12 % nearly flat on 12 km cells
+    against Earth's 22 %; no uplift or rock change tried moved it more than three
+    points, as steady-state shields cannot be both as high and as smooth as Earth's
+    ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
