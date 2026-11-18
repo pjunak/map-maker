@@ -148,7 +148,7 @@ def create_parser() -> argparse.ArgumentParser:
     refine.set_defaults(_handler=_run_world_refine_coast)
     planet = world_commands.add_parser(
         "planet",
-        help="Experimental: whole-planet relief by uplift and erosion, with climate and biomes.",
+        help="Experimental: whole-planet relief by uplift and erosion, climate and land cover.",
     )
     planet.add_argument("project", type=Path, help="Portable .world.json project.")
     planet.add_argument("--output", type=Path, required=True, help="New build directory.")
@@ -177,7 +177,7 @@ def create_parser() -> argparse.ArgumentParser:
                         help="Age the wonders by eroding each for this many million years "
                              "(0 keeps them fresh; placed wonders may set their own).")
     planet.add_argument("--climate-passes", type=int, default=1,
-                        help="Climate/erosion couplings; 0 disables climate and biomes.")
+                        help="Climate/erosion couplings; 0 disables climate and land cover.")
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
     planet.add_argument("--river-km2", type=float, default=25_000.0,
                         help="Contributing area for drawn and exported rivers.")

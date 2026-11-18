@@ -27,6 +27,7 @@ from scipy.ndimage import (
 from scipy.spatial import KDTree
 
 from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.map_cover import cover_colour
 from map_maker.terrain.adapters.map_parchment import parchment_image
 from map_maker.terrain.adapters.map_topographic import topographic_image
 from map_maker.terrain.adapters.planet_natural import (
@@ -39,9 +40,9 @@ from map_maker.terrain.adapters.planet_natural import (
     RIVER,
     SALINE_LAKE,
     IcePixels,
-    PixelClimate,
     RiverLine,
     blend_coast,
+    draw_belts,
     draw_intermittent,
     draw_river_lines,
     erg_cover,
@@ -58,7 +59,6 @@ from map_maker.terrain.adapters.planet_natural import (
     runs_dry,
     sea_depth_colour,
     shading,
-    vegetation,
 )
 from map_maker.terrain.adapters.planet_oxbows import draw_oxbows, wet_share
 from map_maker.terrain.adapters.planet_render import edge_coverage
@@ -73,6 +73,13 @@ from map_maker.terrain.pipeline.planet_coast import (
     coastline,
     level_finest_m,
     window_finest_m,
+)
+from map_maker.terrain.pipeline.planet_cover import (
+    LandCover,
+    LocalClimate,
+    cover_classes,
+    land_cover,
+    river_belt_m,
 )
 from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, graph_flow
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
@@ -292,7 +299,7 @@ class RegionWindow:
     elevation_m: F64  # (pixels, pixels); NaN outside the window circle
     land: B
     land_cover: F64  # share of each pixel on land, for anti-aliased coasts
-    climate: PixelClimate | None
+    climate: LocalClimate | None
     rivers: F64  # anti-aliased river coverage 0..1
     points: F64  # pixel unit vectors (pixels * pixels, 3)
     tiles: tuple[int, ...]
@@ -318,6 +325,7 @@ class RegionWindow:
     # with ``detail_spacing_m`` (only that spacing if empty).
     detail_bands_m: tuple[float, ...] = ()
     intermittent: F64 | None = None  # dashed coverage of rivers that run dry part of the year
+    river_belts: F64 | None = None  # share of each pixel within river belts (``draw_belts``)
 
     @property
     def pixel_m(self) -> float:
@@ -394,6 +402,10 @@ def compose_window(
     dashed = draw_intermittent(
         network.lines, widths, network.intermittent, (pixels, pixels), INTERMITTENT_DASH_PX
     )
+    belts = draw_belts(
+        network.lines, river_belt_m(network.discharge) / pixel_m, (pixels, pixels),
+        network.intermittent,
+    )
     lakes, salt, playa = hydrology.drawn.at(points, elevation, land)
     cover = (
         None
@@ -412,6 +424,7 @@ def compose_window(
         lakes, salt, playa = lakes & ~iced, salt & ~iced, playa & ~iced
         coverage = np.where(iced, 0.0, coverage)
         dashed = np.where(iced, 0.0, dashed)
+        belts = np.where(iced, 0.0, belts)
         room &= ~iced
     if cover is not None:
         room &= cover.glow <= 0.2
@@ -420,6 +433,7 @@ def compose_window(
     oxbows = draw_oxbows(network.lines, widths, coverage, room, wet)
     coverage = np.where(land & ~lakes, np.maximum(coverage, oxbows), 0.0)
     dashed = np.where(land & ~lakes, dashed, 0.0)
+    belts = np.where(land & ~lakes, belts, 0.0)
     # Display valleys are carved on the routing cells, once per window.
     uplift = parent.sample(points, parent.steady_uplift + parent.pulse_uplift).reshape(
         pixels, pixels
@@ -475,6 +489,7 @@ def compose_window(
         ice_balance,
         bands_m,
         dashed,
+        belts,
     )
 
 
@@ -599,7 +614,7 @@ def window_waters(
     inside: B,
     river_km2: float,
     spacing_m: float,
-    climate: PixelClimate | None,
+    climate: LocalClimate | None,
     relief_points: F64,
 ) -> WindowWaters:
     """Drainage, lakes and ponds on ``cells`` within ``reach_m`` of ``centre`` (``inside``).
@@ -718,7 +733,7 @@ def window_hydrology(
             precipitation, pet = np.zeros(cells.size), np.zeros(cells.size)
             precipitation[at], pet[at] = found.precipitation_mm, found.pet_mm
             unused = np.zeros(cells.size)
-            climate = PixelClimate(unused, unused, precipitation, pet)
+            climate = LocalClimate(unused, unused, precipitation, pet)
     waters = window_waters(
         parent, centre, reach_m, cells, ground, inside, river_km2, spacing_m, climate,
         relief(cells.xyz, planet_m),
@@ -793,7 +808,7 @@ def _wide_blur(values: F64, sigma: float) -> F64:
 
 
 def window_ponds(
-    flow: WindowFlow, depth: F64, ground: B, climate: PixelClimate | None, dug: B | None = None
+    flow: WindowFlow, depth: F64, ground: B, climate: LocalClimate | None, dug: B | None = None
 ) -> tuple[B, B, F64]:
     """Cells of closed hollows that hold water or a playa, those that overflow, and
     how far below the spill level each one's water starts.
@@ -1376,7 +1391,7 @@ def window_rivers(flow: WindowFlow, water: B, river_km2: float, shape: tuple[int
 
 def regional_climate(
     parent: RegionalParent, points: F64, elevation: F64, land: B
-) -> PixelClimate | None:
+) -> LocalClimate | None:
     """Parent climate at each pixel, lapse-corrected to the fine relief."""
     shape = elevation.shape
     z = np.where(land, np.nan_to_num(elevation, nan=0.0), 0.0).ravel()
@@ -1397,7 +1412,7 @@ def regional_climate(
         if parent.precip_warm_mm is None
         else np.maximum(parent.sample(points, parent.precip_warm_mm), 0.0).reshape(shape)
     )
-    return PixelClimate(
+    return LocalClimate(
         temperature.reshape(shape),
         warm.reshape(shape),
         precipitation.reshape(shape),
@@ -1890,7 +1905,7 @@ def display_height(window: RegionWindow, z: F64) -> F64:
     return surface + display_lift(z, surface, window.land, window.detail_spacing_m / window.pixel_m)
 
 
-def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> PixelClimate:
+def display_climate(window: RegionWindow, climate: LocalClimate, z: F64) -> LocalClimate:
     """The window's ``climate`` lapse-corrected to its display relief ``z``.
 
     The climate holds at the tile relief; it cools with the height colour sees
@@ -1899,7 +1914,7 @@ def display_climate(window: RegionWindow, climate: PixelClimate, z: F64) -> Pixe
     """
     lift = display_height(window, z) - np.nan_to_num(window.elevation_m)
     cooling = window.lapse_c_per_km * lift / 1000
-    return PixelClimate(
+    return LocalClimate(
         climate.temperature_c - cooling, climate.warm_season_c - cooling,
         climate.precipitation_mm, climate.pet_mm, climate.growing_mm,
     )
@@ -1957,27 +1972,42 @@ def window_shading(window: RegionWindow, z: F64) -> tuple[F64, F64]:
     return slope, light
 
 
+def window_land_cover(
+    window: RegionWindow, z: F64, slope: F64
+) -> tuple[LocalClimate, LandCover, F64] | None:
+    """The climate shown, the land cover and the terrain position on display relief ``z``.
+
+    ``slope`` is as colours see it (``window_shading``). None without a climate.
+    """
+    if window.climate is None:
+        return None
+    shown = display_climate(window, window.climate, z)
+    position = window_position(window, z)
+    cover = land_cover(
+        window.points, window.planet_m, shown, slope, position, window.river_belts,
+        REGION_MOSAIC_WAVELENGTH_M, REGION_SLOPE_SCALE,
+    )
+    return shown, cover, position
+
+
 def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
     """Natural-colour (atlas) or shaded hypsometric view of a regional window."""
     z = display_relief(window)
     slope, light = window_shading(window, z)
     height = display_height(window, z)
     land = window.land
-    climate = window.climate
     rivers = window.drawn_rivers()
     perennial = window.rivers
-    if atlas and climate is not None:
-        shown = display_climate(window, climate, z)
-        wet = 0.6 * gaussian_filter(rivers, 2.0)
-        position = window_position(window, z)
+    covered = window_land_cover(window, z, slope) if atlas else None
+    if covered is not None:
+        shown, cover, position = covered
         # Streams run beneath perennial snow and glaciers, as beneath ice sheets.
         open_ground = 1 - perennial_snow(
             window.points, window.planet_m, shown, slope, light, position
         )
         rivers, perennial = rivers * open_ground, perennial * open_ground
         land_rgb = land_colour(
-            window.points, window.planet_m, shown, slope, light, wet, position,
-            REGION_MOSAIC_WAVELENGTH_M,
+            window.points, window.planet_m, shown, cover, slope, light, position,
             window.volcanic,
             REGION_SLOPE_SCALE,
             window.basalt,
@@ -2024,26 +2054,48 @@ def window_topographic(window: RegionWindow) -> Image.Image:
 
 
 def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
-    """A regional window as a hand-drawn map (needs climate for vegetation)."""
-    climate = window.climate
-    if climate is None:
+    """A regional window as a hand-drawn map (needs climate for land cover)."""
+    if window.climate is None:
         return None
     z = display_relief(window)
     slope, light = window_shading(window, z)
-    shown = display_climate(window, climate, z)
-    rivers = window.drawn_rivers()
-    wet = 0.6 * gaussian_filter(rivers, 2.0)
-    cover = vegetation(
-        window.points, window.planet_m, shown, slope,
-        window_position(window, z), wet,
-        REGION_MOSAIC_WAVELENGTH_M, REGION_SLOPE_SCALE,
-    )
+    covered = window_land_cover(window, z, slope)
+    assert covered is not None
+    shown, cover, _ = covered
     height = np.where(np.isfinite(window.elevation_m), display_height(window, z), np.nan)
     inputs = parchment_inputs(
         shown, cover, height, window.land,
-        window.lakes | window.playa, rivers, light, window_ice_cover(window, z) > 0.5,
+        window.lakes | window.playa, window.drawn_rivers(), light,
+        window_ice_cover(window, z) > 0.5,
     )
     return parchment_image(inputs, seed, float(np.clip(window.pixels / 45, 12, 30)), framed=False)
+
+
+def window_cover(window: RegionWindow) -> Image.Image | None:
+    """A regional window's land-cover classes (``map_cover``); None without a climate."""
+    if window.climate is None:
+        return None
+    z = display_relief(window)
+    slope, light = window_shading(window, z)
+    covered = window_land_cover(window, z, slope)
+    assert covered is not None
+    shown, cover, _ = covered
+    land = window.land
+    ice = window_ice_cover(window, z) > 0.5
+    classes = cover_classes(
+        cover, shown, land, ice, display_height(window, z), window.lapse_c_per_km
+    )
+    rgb = blend_coast(
+        cover_colour(classes, cover.wetland, light), sea_depth_colour(-z, light), land,
+        window.land_cover,
+    )
+    rgb = _paint_soft(rgb, window.lakes & ~window.salt, LAKE)
+    rgb = _paint_soft(rgb, window.lakes & window.salt, SALINE_LAKE)
+    rgb = paint_playa(rgb, window.points, window.planet_m, window.playa, window.pixel_m)
+    alpha = (0.9 * window.drawn_rivers() * ~ice)[..., None]
+    rgb = rgb * (1 - alpha) + np.asarray(RIVER, dtype=np.float64) * alpha
+    rgb[~np.isfinite(window.elevation_m)] = (36, 54, 82)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 
 
 def aeqd_crs_wkt(lon0: float, lat0: float, radius_m: float) -> str:
@@ -2101,6 +2153,10 @@ def write_region(
     if parchment is not None:
         parchment.save(target / "parchment.png")
         names.append("parchment.png")
+    cover = window_cover(window)
+    if cover is not None:
+        cover.save(target / "cover.png")
+        names.append("cover.png")
     manifest: dict[str, object] = {
         "schema": REGION_SCHEMA,
         "version": REGION_VERSION,

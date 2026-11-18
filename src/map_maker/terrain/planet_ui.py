@@ -89,8 +89,8 @@ class PlanetPanel(ttk.Frame):
             features, text="Climate, rivers, lakes and ice", variable=self.climate
         )
         self.climate_input.pack(anchor="w")
-        hint(features, "Temperature, rainfall, biomes and ice sheets; the atlas, climate and "
-             "parchment maps need them. Off is faster and gives relief only.")
+        hint(features, "Temperature, rainfall, land cover and ice sheets; the atlas, climate, "
+             "land-cover and parchment maps need them. Off is faster and gives relief only.")
         self.islands_input = ttk.Checkbutton(
             features, text="Volcanic islands", variable=self.islands,
         )

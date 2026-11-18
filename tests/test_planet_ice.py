@@ -180,7 +180,8 @@ def test_ice_sheets_of_a_planet_without_climate_are_empty() -> None:
 
 
 def test_ice_sheets_show_firn_above_their_equilibrium_line_and_bare_ice_below() -> None:
-    from map_maker.terrain.adapters.planet_natural import IcePixels, PixelClimate, land_colour
+    from map_maker.terrain.adapters.planet_natural import IcePixels, land_colour
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate, land_cover
 
     shape = (1, 3)
     points = np.tile([0.0, 0.0, 1.0], (3, 1))
@@ -189,9 +190,10 @@ def test_ice_sheets_show_firn_above_their_equilibrium_line_and_bare_ice_below() 
         return np.full(shape, value)
 
     # Tundra summers: bare ground is brown, not snow.
-    climate = PixelClimate(fill(-12.0), fill(6.0), fill(300.0), fill(300.0), None)
+    climate = LocalClimate(fill(-12.0), fill(6.0), fill(300.0), fill(300.0), None)
     ice = IcePixels(np.array([[0.0, 1.0, 1.0]]), np.array([[0.0, 0.3, -1.0]]))
-    rgb = land_colour(points, RADIUS, climate, fill(0.0), fill(1.0), ice=ice)[0]
+    cover = land_cover(points, RADIUS, climate, fill(0.0))
+    rgb = land_colour(points, RADIUS, climate, cover, fill(0.0), fill(1.0), ice=ice)[0]
     tundra, firn, bare = rgb
     assert firn.min() > 230 and tundra.mean() < firn.mean() - 40
     # Bare glacier ice is bluish grey, darker than firn.

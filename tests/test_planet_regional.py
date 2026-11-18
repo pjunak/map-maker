@@ -13,6 +13,7 @@ from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
 from map_maker.terrain.pipeline import planet_evolution, planet_forcing
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
+from map_maker.terrain.pipeline.planet_cover import LandCover
 from map_maker.terrain.pipeline.planet_evolution import EvolutionRun
 from map_maker.terrain.pipeline.planet_grid import GridCells
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
@@ -1074,7 +1075,8 @@ def test_ridged_display_detail_draws_no_lattice_lines_where_the_lattice_meets_th
 
 
 def test_sand_seas_need_dry_flat_low_ground() -> None:
-    from map_maker.terrain.adapters.planet_natural import PixelClimate, erg_cover
+    from map_maker.terrain.adapters.planet_natural import erg_cover
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate
 
     rng = np.random.default_rng(5)
     points = rng.normal(size=(400, 3))
@@ -1083,9 +1085,9 @@ def test_sand_seas_need_dry_flat_low_ground() -> None:
     flat, steep = np.zeros(shape), np.full(shape, 0.2)
     low = np.full(shape, -0.8)
 
-    def climate(precipitation: float) -> PixelClimate:
+    def climate(precipitation: float) -> LocalClimate:
         full = np.full(shape, 1.0)
-        return PixelClimate(25 * full, 32 * full, precipitation * full, 1800 * full)
+        return LocalClimate(25 * full, 32 * full, precipitation * full, 1800 * full)
 
     dry = erg_cover(points, 6.0e6, climate(30.0), flat, low)
     assert dry.max() > 0.5
@@ -1823,6 +1825,116 @@ def test_nested_maps_tint_the_same_ground_at_the_same_height(
         assert abs(drawn) < 5.0 and abs(lowered) < 5.0
 
 
+def _rainy_east(parent: PlanetResult) -> RegionalParent:
+    """The test planet with a climate: as warm as the planet at every height, and rain
+    rising from 300 to 1,800 mm a year eastward across its land centre."""
+    from dataclasses import replace
+
+    from map_maker.terrain.pipeline.planet_patch import forward_aeqd
+
+    planet = RegionalParent.from_result(parent)
+    cooling = planet.settings.climate.lapse_c_per_km * (planet.surface_m - planet.young_m()) / 1000
+    east = forward_aeqd(planet.mesh.xyz, *_land_centre(parent), planet.mesh.radius_m)[:, 0]
+    rain = 300.0 + 1500.0 * (0.5 + 0.5 * np.tanh(east / 150e3))
+    return replace(
+        planet, temperature_c=15.0 - cooling, warm_season_c=25.0 - cooling,
+        precipitation_mm=rain, precip_warm_mm=rain,
+    )
+
+
+def _window_cover(window: RegionWindow) -> LandCover:
+    from map_maker.terrain.adapters.planet_region import (
+        display_relief,
+        window_land_cover,
+        window_shading,
+    )
+
+    z = display_relief(window)
+    slope, _ = window_shading(window, z)
+    found = window_land_cover(window, z, slope)
+    assert found is not None
+    return found[1]
+
+
+def test_overlapping_windows_draw_the_same_land_cover(
+    parent: PlanetResult, tmp_path: Path
+) -> None:
+    from map_maker.terrain.application.planet_region import region_window
+    from map_maker.terrain.application.region_views import render_region_theme
+
+    planet = _rainy_east(parent)
+    radius_m = parent.mesh.radius_m
+    lon, lat = _land_centre(parent)
+    pixels, shift = 128, 26
+    pixel_m = 600e3 / pixels
+    # B lies 26 of A's pixels north, on A's central meridian, so B's map plane is A's
+    # moved by whole pixels (to a few metres) and their pixels cover the same ground.
+    north = inverse_aeqd(np.zeros(1), np.array([shift * pixel_m]), lon, lat, radius_m)[0]
+    shifted = (
+        float(np.degrees(np.arctan2(north[1], north[0]))), float(np.degrees(np.arcsin(north[2])))
+    )
+
+    def window(centre: tuple[float, float]) -> RegionWindow:
+        return region_window(
+            planet, "p" * 64, tmp_path, centre, 300.0, levels=TINY_LEVELS, pixels=pixels,
+            workers=1,
+        ).window
+
+    def moved(values: np.ndarray) -> np.ndarray:
+        """A's ``values`` at B's pixels."""
+        return np.roll(values, shift, axis=0)
+
+    a, b = window((lon, lat)), window(shifted)
+    assert b.river_belts is not None and b.river_belts.max() > 0.5
+    assert render_region_theme(b, "cover").size == (pixels, pixels)
+    offset = (np.arange(pixels) + 0.5 - pixels / 2) * pixel_m
+    dx, dy = np.meshgrid(offset, -offset)
+    # Pixels well inside both discs, on land in both.
+    shared = (np.hypot(dx, dy) < 0.8 * 300e3) & (np.hypot(dx, dy + shift * pixel_m) < 0.8 * 300e3)
+    shared &= b.land & moved(a.land)
+    points_a, points_b = (w.points.reshape(pixels, pixels, 3) for w in (a, b))
+    apart = np.arccos(np.clip(np.sum(points_b * moved(points_a), axis=2), -1, 1)) * radius_m
+    assert shared.sum() > 2000 and apart[shared].max() < 0.05 * pixel_m
+    first, second = _window_cover(a), _window_cover(b)
+    # Cover is a function of the position and of the relief, climate and rivers the
+    # level draws there, which overlapping windows draw alike: the same ground has
+    # the same cover (measured: 0.0004-0.0005 apart on average, at most 0.015 at the
+    # 99th percentile; the rest is terrain position, whose means only approximate the
+    # ground beyond each window, ADR-0120).
+    for name in ("tree", "grass", "bare"):
+        found = np.abs(moved(getattr(first, name)) - getattr(second, name))[shared]
+        assert found.mean() < 0.005 and np.percentile(found, 99) < 0.03
+    forest = second.tree > 0.5
+    assert 0.2 < forest[shared].mean() < 0.8
+    assert np.mean((moved(first.tree) > 0.5)[shared] == forest[shared]) > 0.995
+
+
+def test_nested_windows_draw_the_same_land_cover(parent: PlanetResult, tmp_path: Path) -> None:
+    from map_maker.terrain.application.planet_region import region_window
+
+    fields = ("tree", "grass", "bare", "wetland")
+
+    planet = _rainy_east(parent)
+    centre = _land_centre(parent)
+
+    def cover(level: int, radius_km: float) -> dict[str, float]:
+        window = region_window(
+            planet, "p" * 64, tmp_path, centre, radius_km, level=level, levels=TINY_LEVELS,
+            pixels=96, workers=1,
+        ).window
+        offset = (np.arange(window.pixels) + 0.5 - window.pixels / 2) * window.pixel_m
+        shared = window.land & (np.hypot(*np.meshgrid(offset, offset)) <= 90e3)
+        found = _window_cover(window)
+        return {name: float(np.mean(getattr(found, name)[shared])) for name in fields}
+
+    # Each level draws cover on its own relief (ADR-0168), but nested maps keep their
+    # tone (ADR-0120): on the shared ground, cover agrees within 0.002 here.
+    coarse, fine = cover(1, 300.0), cover(2, 100.0)
+    assert 0.2 < coarse["tree"] < 0.9
+    for name in fields:
+        assert abs(fine[name] - coarse[name]) < 0.02
+
+
 def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path: Path) -> None:
     from scipy.ndimage import binary_dilation
     from scipy.spatial import KDTree
@@ -2499,13 +2611,13 @@ def test_an_inherited_river_whose_valley_runs_along_the_rim_still_crosses() -> N
 
 
 def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:
-    from map_maker.terrain.adapters.planet_natural import PixelClimate
     from map_maker.terrain.adapters.planet_region import (
         POND_DEPTH_M,
         lake_flow,
         window_ponds,
         window_rivers,
     )
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate
 
     n, pixel_m = 160, 100.0
     rows, columns = np.mgrid[0:n, 0:n] + 0.5
@@ -2529,7 +2641,7 @@ def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:
         flow, depth = lake_flow(flow, np.zeros(n * n, dtype=bool), outlet.ravel(), np.zeros(n * n))
         depth = depth.reshape(shape)
         assert depth[hollow].min() > POND_DEPTH_M and depth[caldera].min() > POND_DEPTH_M
-        climate = PixelClimate(
+        climate = LocalClimate(
             np.full(n * n, 15.0), np.full(n * n, 22.0), np.full(n * n, precipitation_mm),
             np.full(n * n, pet_mm),
         )
@@ -2556,12 +2668,12 @@ def test_big_rivers_cross_hollows_that_closed_basins_keep() -> None:
 
 
 def test_blended_tiles_close_no_ponds_where_they_drain_through_different_gorges() -> None:
-    from map_maker.terrain.adapters.planet_natural import PixelClimate
     from map_maker.terrain.adapters.planet_region import (
         POND_DEPTH_M,
         lake_flow,
         window_ponds,
     )
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate
 
     n, pixel_m = 160, 500.0
     shape = (n, n)
@@ -2593,7 +2705,7 @@ def test_blended_tiles_close_no_ponds_where_they_drain_through_different_gorges(
     # A caldera drawn on the tiles, in a cone standing on that plain.
     r = np.hypot(rows - 80, columns - 45)
     z = tiles + np.where(r < 18, 90.0 - 5.0 * r, 0.0) - np.where(r < 6, 50 * (1 - (r / 6) ** 2), 0)
-    climate = PixelClimate(
+    climate = LocalClimate(
         np.full(n * n, 15.0), np.full(n * n, 22.0), np.full(n * n, 600.0), np.full(n * n, 900.0)
     )
     dry = np.zeros(n * n, dtype=bool)
@@ -2649,13 +2761,13 @@ def test_windows_draw_ice_sheets_over_the_relief_without_rivers_or_lakes(
 ) -> None:
     from dataclasses import replace
 
-    from map_maker.terrain.adapters.planet_natural import PixelClimate
     from map_maker.terrain.adapters.planet_region import (
         display_climate,
         display_relief,
         window_ice_cover,
     )
     from map_maker.terrain.application.planet_region import region_window
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate
     from map_maker.terrain.pipeline.planet_ice import IceSheets
 
     lon, lat = _land_centre(parent)
@@ -2690,7 +2802,7 @@ def test_windows_draw_ice_sheets_over_the_relief_without_rivers_or_lakes(
     # That surface is real height, not display detail: colour sees the climate
     # cooled by the ice's whole thickness.
     zero = np.zeros(relief.shape)
-    shown = display_climate(window, PixelClimate(zero, zero, zero, zero), relief)
+    shown = display_climate(window, LocalClimate(zero, zero, zero, zero), relief)
     thickness = (window.ice_surface_m - window.elevation_m)[middle]
     assert thickness.min() > 500.0
     assert np.allclose(
@@ -3093,9 +3205,9 @@ def test_flood_basalt_benches_lie_flat_and_wander_off_the_contours(
 ) -> None:
     from dataclasses import replace
 
-    from map_maker.terrain.adapters.planet_natural import PixelClimate
     from map_maker.terrain.adapters.planet_region import TRAP_STEP_M, trap_benches
     from map_maker.terrain.application.planet_region import region_window
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate
 
     window = region_window(
         RegionalParent.from_result(parent), "b" * 64, tmp_path, _land_centre(parent), 200.0,
@@ -3113,8 +3225,8 @@ def test_flood_basalt_benches_lie_flat_and_wander_off_the_contours(
     folded = replace(flat, uplift_m_yr=np.full(shape, 2e-3))
     assert np.array_equal(trap_benches(folded, relief), relief)
 
-    def climate(summer_c: float) -> PixelClimate:
-        return PixelClimate(
+    def climate(summer_c: float) -> LocalClimate:
+        return LocalClimate(
             np.full(shape, summer_c - 10.0), np.full(shape, summer_c),
             np.full(shape, 1000.0), np.full(shape, 800.0),
         )

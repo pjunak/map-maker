@@ -18,6 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
+from map_maker.terrain.adapters.map_cover import cover_colour
 from map_maker.terrain.adapters.map_thematic import (
     basins_image,
     geology_image,
@@ -31,6 +32,7 @@ from map_maker.terrain.adapters.planet_natural import (
     compose,
     display_fields,
     natural_colour,
+    planet_cover,
     planet_parchment,
     relief_colour,
     river_ink,
@@ -47,6 +49,7 @@ from map_maker.terrain.adapters.planet_render import (
     scalar_image,
 )
 from map_maker.terrain.pipeline.planet import PlanetResult
+from map_maker.terrain.pipeline.planet_cover import cover_classes
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics
 
 type F64 = NDArray[np.float64]
@@ -61,6 +64,7 @@ class MapInputs:
     fields: DisplayFields
     rivers: F64  # 0..1 coverage of rivers in full, none on ice sheets
     intermittent: F64  # 0..1 coverage of intermittent rivers' dashes, none on ice sheets
+    belts: F64  # 0..1 share of each pixel within river belts, none on ice sheets
     sea: F64  # ocean colour
 
     def drawn_rivers(self) -> F64:
@@ -76,11 +80,12 @@ def map_inputs(result: PlanetResult, rasters: PlanetRasters, river_km2: float) -
         rasters.islands_px,
     )
     # No rivers or lakes show on ice sheets.
-    rivers, intermittent = river_layer(result, rasters.raster, river_km2)
+    rivers, intermittent, belts = river_layer(result, rasters.raster, river_km2)
     bare = 1 - fields.ice.cover
     rasters = replace(rasters, lakes_px=np.where(fields.ice.covered, -1, rasters.lakes_px))
     return MapInputs(
-        result, rasters, fields, rivers * bare, intermittent * bare, sea_colour(fields)
+        result, rasters, fields, rivers * bare, intermittent * bare, belts * bare,
+        sea_colour(fields),
     )
 
 
@@ -155,7 +160,7 @@ def _atlas(maps: PlanetMaps) -> Image.Image:
     m = maps.inputs
     rivers = m.drawn_rivers()
     return compose(
-        natural_colour(m.result, m.rasters.raster, rivers, m.fields), m.sea,
+        natural_colour(m.result, m.rasters.raster, m.belts, m.fields), m.sea,
         m.rasters.land_px, m.rasters.land_cover, rivers, m.result, m.rasters.lakes_px,
         m.fields.slope, perennial=m.rivers,
     )
@@ -205,7 +210,22 @@ def _topographic(maps: PlanetMaps) -> Image.Image:
 
 def _parchment(maps: PlanetMaps) -> Image.Image:
     m = maps.inputs
-    return planet_parchment(m.result, m.rasters, m.fields, m.drawn_rivers(), m.fields.ice.covered)
+    return planet_parchment(
+        m.result, m.rasters, m.fields, m.drawn_rivers(), m.belts, m.fields.ice.covered
+    )
+
+
+def _cover(maps: PlanetMaps) -> Image.Image:
+    m = maps.inputs
+    climate, cover = planet_cover(m.result, m.rasters.raster, m.fields, m.belts)
+    classes = cover_classes(
+        cover, climate, m.rasters.land_px, m.fields.ice.covered, m.fields.elevation_m,
+        m.result.settings.climate.lapse_c_per_km,
+    )
+    return compose(
+        cover_colour(classes, cover.wetland, m.fields.light), m.sea, m.rasters.land_px,
+        m.rasters.land_cover, m.drawn_rivers(), m.result, m.rasters.lakes_px,
+    )
 
 
 def _rain(result: PlanetResult) -> F64:
@@ -225,6 +245,7 @@ _PAINTERS: dict[str, Painter] = {
     "atlas": _atlas,
     "relief": _relief,
     "koppen": _climate_zones,
+    "cover": _cover,
     "volcanoes": _volcanoes,
     "precipitation": lambda maps: _climate(maps, _rain, 0.0, 2500.0, RAIN_COLOURS),
     "temperature": lambda maps: _climate(maps, _temperature, -25.0, 30.0, TEMPERATURE_COLOURS),

@@ -3,14 +3,15 @@
 """Natural-colour cartography for planet rasters (derived display, not authority).
 
 The look follows natural-colour shaded-relief atlases rather than discrete
-biome fills:
+class fills:
 
 * **Display relief.** The triangle-interpolated planet surface plus sub-mesh
   eroded detail, scaled by local relief, faded at coasts and suppressed along
   large rivers.
 * **Shading.** Multi-directional hillshade on that display relief.
-* **Land colour.** Continuous colour from per-pixel climate:
-  - aridity P/PET with soil patchiness sets desert, steppe, grass or forest;
+* **Land colour.** Continuous colour from per-pixel land cover (``planet_cover``)
+  and climate:
+  - tree, grass and bare ground set forest, grass, steppe or desert;
   - temperature, lapse-corrected to the pixel's height, picks tropical,
     temperate or boreal forest, tundra and perennial snow;
   - slope exposes rock, and bare dryland hills read dark brown;
@@ -40,6 +41,12 @@ from map_maker.terrain.adapters.planet_render import (
     river_threshold_m3_s,
 )
 from map_maker.terrain.pipeline.planet import PlanetResult
+from map_maker.terrain.pipeline.planet_cover import (
+    LandCover,
+    LocalClimate,
+    land_cover,
+    river_belt_m,
+)
 from map_maker.terrain.pipeline.planet_detail import carve_valleys, eroded_fbm
 from map_maker.terrain.pipeline.planet_ice import (
     equilibrium_line_c,
@@ -67,8 +74,6 @@ CARVE_STEPS = 4
 # (radius m, weight, height scale m) of the multi-scale openness term.
 OPENNESS_SCALES = ((8e3, 0.4, 120.0), (30e3, 0.35, 350.0), (120e3, 0.25, 800.0))
 OPENNESS_GAIN = 0.3
-# Moisture shift (in log aridity) between ridge crests and valley floors.
-TERRAIN_MOISTURE = 0.5
 # The ice surface is smoothed over this share of the mesh spacing, which hides
 # the facets of triangle-linear interpolation.
 ICE_SMOOTHING_SPACINGS = 0.6
@@ -99,8 +104,6 @@ FOREST_TROPICAL: RGB = (46, 82, 42)
 FOREST_TEMPERATE: RGB = (68, 98, 56)
 FOREST_BOREAL: RGB = (58, 78, 60)
 TUNDRA: RGB = (150, 146, 124)
-# Local spread of the effective summer warmth that places treeline and tundra (C).
-ECOTONE_C = 3.0
 WETLAND: RGB = (92, 98, 70)
 ROCK: RGB = (132, 122, 112)
 BARE_DRYLAND: RGB = (124, 102, 80)
@@ -431,97 +434,14 @@ def shading(gx: F64, gy: F64, exaggeration: float) -> tuple[F64, F64]:
     return np.hypot(gx, gy), np.clip(combined, 0, None) / flat
 
 
-@dataclass(frozen=True)
-class PixelClimate:
-    """Climate at each pixel, already lapse-corrected to the displayed height."""
-
-    temperature_c: F64
-    warm_season_c: F64
-    precipitation_mm: F64
-    pet_mm: F64
-    # Warm-half-year rate (mm/yr): vegetation follows growing-season water, so
-    # summer-dry Mediterranean land browns and summer-wet monsoon land greens.
-    growing_mm: F64 | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Vegetation:
-    """Land-cover fields shared by the atlas and symbol maps (per pixel)."""
-
-    patch: F64  # ~300 km mosaic noise
-    fine: F64  # finest mosaic noise
-    aridity: F64  # effective water / PET with mosaic and terrain
-    veg: F64  # 0 bare .. 1 closed vegetation
-    summer: F64  # effective warm-season temperature for treeline and tundra (C)
-    forest: F64  # 0..1 tree cover
-    wetland: F64  # 0..1 bog and fen cover
-
-
-def vegetation(
-    points: F64,
-    radius_m: float,
-    climate: PixelClimate,
-    slope: F64,
-    position: F64 | None = None,
-    wet: F64 | None = None,
-    fine_wavelength_m: float = 35e3,
-    slope_scale: float = 1.0,
-) -> Vegetation:
-    """Vegetation, forest and wetland cover from climate, terrain and rivers."""
-    shape = slope.shape
-    zeros = np.zeros(len(points))
-    warm = climate.warm_season_c
-    # Soil, groundwater and local relief make vegetation boundaries ragged at
-    # every scale; the fine octave also hides the parent mesh's straight edges.
-    patch = eroded_fbm(points, zeros, 41, 5, radius_m / 300e3, 0.55, 0.0).reshape(shape)
-    fine = eroded_fbm(points, zeros, 53, 4, radius_m / fine_wavelength_m, 0.55, 0.0).reshape(
-        shape
-    )
-    terrain = (
-        np.zeros(shape)
-        if position is None
-        else -TERRAIN_MOISTURE * position - 0.8 * _smooth(slope, 0.1, 0.5)
-    )
-    water = (
-        climate.precipitation_mm
-        if climate.growing_mm is None
-        else 0.45 * climate.precipitation_mm + 0.55 * climate.growing_mm
-    )
-    aridity = (
-        water
-        / np.maximum(climate.pet_mm, 1.0)
-        * np.exp(0.45 * patch + 0.3 * fine + terrain)
-    )
-    if wet is not None:
-        # Only drylands show river corridors; humid land is green either way.
-        aridity = aridity * (1 + 15 * wet * (1 - _smooth(aridity, 0.25, 0.9)))
-    veg = _smooth(aridity, 0.04, 0.8)
-    # The polar treeline is no line of latitude: forest-tundra is a mosaic
-    # 100-300 km wide, forest reaches poleward in sheltered valleys and along
-    # rivers (Mackenzie, Lena) and gives way early on exposed uplands.
-    sheltered = 0.0 if position is None else -1.2 * position
-    riparian = 0.0 if wet is None else 4.0 * wet
-    summer = warm + ECOTONE_C * (0.7 * patch + 0.5 * fine) + sheltered + riparian
-    forest = _smooth(aridity, 0.6, 1.25) * _smooth(summer, 9, 14)
-    # Flat, cool, humid lowlands drain badly into bogs and fens (West Siberian
-    # Plain, Hudson Bay Lowlands): dark mottled olive and brown peatland.
-    flat = 1 - _smooth(slope, 0.003 * slope_scale, 0.015 * slope_scale)
-    low_ground = 1.0 if position is None else _smooth(-position, -0.3, 0.4)
-    boggy = _smooth(aridity, 0.9, 1.6) * (1 - _smooth(summer, 14, 20)) * _smooth(summer, 5, 8)
-    mottle = _smooth(0.6 * patch + fine, -0.1, 0.4)
-    wetland = flat * low_ground * boggy * mottle
-    return Vegetation(patch, fine, aridity, veg, summer, forest, wetland)
-
-
 def land_colour(
     points: F64,
     radius_m: float,
-    climate: PixelClimate,
+    climate: LocalClimate,
+    cover: LandCover,
     slope: F64,
     light: F64,
-    wet: F64 | None = None,
     position: F64 | None = None,
-    fine_wavelength_m: float = 35e3,
     volcanic: F64 | None = None,
     slope_scale: float = 1.0,
     basalt: F64 | None = None,
@@ -530,21 +450,16 @@ def land_colour(
 ) -> F64:
     """Continuous natural land colour (desert to forest, tundra, rock, snow, ice), shaded.
 
-    ``wet`` (0..1, blurred river coverage) greens river corridors in drylands.
-    ``position`` (-1 valley floor .. +1 ridge crest) ties the vegetation mosaic
-    to the terrain: valleys gather water and soil, ridges and steep slopes shed
-    them. ``fine_wavelength_m`` sets the finest mosaic scale (smaller when zoomed).
+    ``cover`` (``land_cover``) sets forest, grass and bare ground. ``position``
+    (-1 valley floor .. +1 ridge crest) places sand seas and snow in hollows.
     ``slope_scale`` raises the slope thresholds for bare rock: slopes measured on
     fine pixels are steeper than the same terrain averaged over coarse ones.
     """
     shape = slope.shape
     zeros = np.zeros(len(points))
     temperature = climate.temperature_c
-    cover = vegetation(
-        points, radius_m, climate, slope, position, wet, fine_wavelength_m, slope_scale
-    )
-    patch, fine, veg, summer = cover.patch, cover.fine, cover.veg, cover.summer
-    forest = cover.forest
+    patch, fine, veg, summer = cover.patch, cover.fine, cover.vegetated, cover.summer
+    forest = cover.tree
     desert = _mix(_fill(shape, DESERT_COLD), DESERT_HOT, _smooth(temperature, 5, 18))
     hue = eroded_fbm(points, zeros, 43, 4, radius_m / 450e3, 0.5, 0.0).reshape(shape)
     hue = hue + 0.6 * fine
@@ -583,7 +498,7 @@ def land_colour(
         # cotton soil); forest hides them.
         colour = _mix(colour, BASALT_SOIL, basalt * (0.45 - 0.3 * forest))
     hills = _smooth(slope, 0.015 * slope_scale, 0.09 * slope_scale)
-    colour = _mix(colour, BARE_DRYLAND, (1 - veg) * hills * 0.6)
+    colour = _mix(colour, BARE_DRYLAND, cover.dry * hills * 0.6)
     colour = _mix(colour, SNOW, perennial_snow(points, radius_m, climate, slope, light, position))
     sheet = np.zeros(shape) if ice is None else ice.cover
     if ice is not None:
@@ -613,7 +528,7 @@ def land_colour(
 def perennial_snow(
     points: F64,
     radius_m: float,
-    climate: PixelClimate,
+    climate: LocalClimate,
     slope: F64,
     light: F64,
     position: F64 | None = None,
@@ -644,7 +559,7 @@ def perennial_snow(
 def erg_cover(
     points: F64,
     radius_m: float,
-    climate: PixelClimate,
+    climate: LocalClimate,
     slope: F64,
     position: F64 | None,
     slope_scale: float = 1.0,
@@ -668,14 +583,14 @@ def _fill(shape: tuple[int, ...], colour: RGB) -> F64:
     return np.broadcast_to(np.asarray(colour, dtype=np.float64), (*shape, 3)).copy()
 
 
-def pixel_climate(result: PlanetResult, raster: FrameRaster, fields: DisplayFields) -> PixelClimate:
+def pixel_climate(result: PlanetResult, raster: FrameRaster, fields: DisplayFields) -> LocalClimate:
     """Mesh climate at each pixel, lapse-corrected to the displayed height."""
     climate = result.climate
     assert climate is not None
     mesh = result.mesh
     lapse = result.settings.climate.lapse_c_per_km
     lift = (fields.elevation_m - fields.base_m) / 1000
-    return PixelClimate(
+    return LocalClimate(
         raster.interpolate(mesh, climate.temperature_c) - lapse * lift,
         raster.interpolate(mesh, climate.warm_c) - lapse * lift,
         raster.interpolate(mesh, climate.precipitation_mm),
@@ -685,8 +600,8 @@ def pixel_climate(result: PlanetResult, raster: FrameRaster, fields: DisplayFiel
 
 
 def parchment_inputs(
-    climate: PixelClimate,
-    cover: Vegetation,
+    climate: LocalClimate,
+    cover: LandCover,
     elevation_m: F64,
     land: B,
     lakes: B,
@@ -695,12 +610,12 @@ def parchment_inputs(
     ice: B,
     volcanoes: tuple[tuple[float, float, bool], ...] = (),
 ) -> ParchmentInputs:
-    """Symbol-map fields from the same climate and vegetation as the atlas."""
+    """Symbol-map fields from the same climate and land cover as the atlas."""
     return ParchmentInputs(
         elevation_m, land, lakes, rivers, light,
-        forest=cover.forest,
+        forest=cover.tree,
         cold=(cover.summer < 14.0) | (climate.temperature_c < 2.0),
-        desert=1 - cover.veg,
+        desert=cover.dry,
         wetland=cover.wetland,
         ice=ice,
         snow=climate.warm_season_c < equilibrium_line_c(climate.precipitation_mm),
@@ -708,18 +623,32 @@ def parchment_inputs(
     )
 
 
+def planet_cover(
+    result: PlanetResult, raster: FrameRaster, fields: DisplayFields, belts: F64
+) -> tuple[LocalClimate, LandCover]:
+    """The climate and land cover at each pixel of the world frame.
+
+    ``belts`` is the share of each pixel within river belts (``river_layer``).
+    """
+    climate = pixel_climate(result, raster, fields)
+    cover = land_cover(
+        raster.queries, result.mesh.radius_m, climate, fields.slope, fields.position, belts
+    )
+    return climate, cover
+
+
 def natural_colour(
-    result: PlanetResult, raster: FrameRaster, rivers: F64, fields: DisplayFields
+    result: PlanetResult, raster: FrameRaster, belts: F64, fields: DisplayFields
 ) -> F64:
     mesh = result.mesh
-    pixel = pixel_climate(result, raster, fields)
+    pixel, cover = planet_cover(result, raster, fields, belts)
     return land_colour(
         raster.queries,
         mesh.radius_m,
         pixel,
+        cover,
         fields.slope,
         fields.light,
-        0.6 * rivers,
         fields.position,
         volcanic=fields.volcanic,
         ice=fields.ice,
@@ -823,14 +752,15 @@ def river_ink(rivers: F64, intermittent: F64 | None) -> F64:
 
 def river_layer(
     result: PlanetResult, raster: FrameRaster, river_km2: float, supersample: int = 2
-) -> tuple[F64, F64]:
-    """Anti-aliased coverage (0..1) of rivers in full and of intermittent rivers' dashes
-    on the world-frame raster.
+) -> tuple[F64, F64, F64]:
+    """Anti-aliased coverage (0..1) of rivers in full, of intermittent rivers' dashes
+    and of the drawn rivers' belts (``draw_belts``) on the world-frame raster.
 
     A river is drawn where it carries the water of ``river_km2`` of land at the
     land's mean runoff. One whose basin runs off so little that a river of its size
     runs dry part of the year (``runs_dry``) is drawn dashed once it drains
-    ``river_km2``, as regional maps draw theirs.
+    ``river_km2``, as regional maps draw theirs. Belts are measured across the
+    frame's rows, which keep their height on the ground.
     """
     mesh, flow = result.mesh, result.flow
     rows, columns = raster.shape
@@ -856,9 +786,11 @@ def river_layer(
         x, y, flow.receiver, discharge, major, stop, links=links, wrap_columns=columns
     )
     widths = tapered_widths(discharge, major, columns / 4800)
+    row_m = np.pi * mesh.radius_m / rows
     return (
         draw_river_lines(lines, joined, widths, (rows, columns), supersample, dry=dry),
         draw_intermittent(lines, widths, dry, (rows, columns), INTERMITTENT_DASH_PX, supersample),
+        draw_belts(lines, river_belt_m(discharge) / row_m, (rows, columns), dry),
     )
 
 
@@ -1394,6 +1326,45 @@ def draw_paths(paths: list[tuple[F64, F64]], shape: tuple[int, int], supersample
     return _coverage(mask, shape)
 
 
+BELT_SUPERSAMPLE = 4
+
+
+def draw_belts(
+    lines: list[RiverLine], width_px: F64, shape: tuple[int, int], dry: B | None = None
+) -> F64:
+    """Share (0..1) of each pixel within the belts of ``lines``, ``width_px`` wide at their nodes.
+
+    Only stretches that run all year have belts: stretches through ``dry`` nodes
+    (``runs_dry``) have none. A belt narrower than a pixel is inked a pixel wide at
+    its share of one, and subpixels are averaged, so the pixels hold the belt's area
+    on the ground at any pixel size (within a few per cent).
+    """
+    rows, columns = shape
+    k = BELT_SUPERSAMPLE
+    mask = Image.new("L", (columns * k, rows * k), 0)
+    draw = ImageDraw.Draw(mask)
+    for line in lines:
+        widths = line_widths(line, width_px, len(line.path))
+        pieces = (
+            [(line.path, widths, False)] if dry is None
+            else line_pieces(line, line.path, widths, dry)
+        )
+        for path, width_at, flagged in pieces:
+            if flagged:
+                continue
+            for a, b, width in zip(path[:-1] * k, path[1:] * k, width_at[:-1], strict=True):
+                w = max(1, round(max(float(width), 1.0) * k))
+                fill = round(255 * min(float(width), 1.0))
+                draw.line((tuple(a), tuple(b)), fill=fill, width=w)
+                if w > 2 * k:
+                    # Round elbows as wide as the belt (an ellipse's box includes its
+                    # edges); belts a pixel or two wide need none.
+                    r = (w - 1) / 2
+                    draw.ellipse((b[0] - r, b[1] - r, b[0] + r, b[1] + r), fill=fill)
+    inked = np.asarray(mask).reshape(rows, k, columns, k).sum(axis=(1, 3), dtype=np.uint32)
+    return inked / (255.0 * k * k)
+
+
 def _ink_path(draw: ImageDraw.ImageDraw, path: F64, width: F64, supersample: int) -> None:
     for k in range(len(path) - 1):
         a, b = path[k] * supersample, path[k + 1] * supersample
@@ -1479,15 +1450,16 @@ def paint_falls(rgb: F64, rivers: F64, slope: F64, steep: float) -> F64:
 
 
 def planet_parchment(
-    result: PlanetResult, rasters: PlanetRasters, fields: DisplayFields, rivers: F64, ice: B
+    result: PlanetResult,
+    rasters: PlanetRasters,
+    fields: DisplayFields,
+    rivers: F64,
+    belts: F64,
+    ice: B,
 ) -> Image.Image:
     """The world as a hand-drawn map: symbols for mountains, forests and water."""
     raster = rasters.raster
-    climate = pixel_climate(result, raster, fields)
-    cover = vegetation(
-        raster.queries, result.mesh.radius_m, climate, fields.slope, fields.position,
-        0.6 * rivers,
-    )
+    climate, cover = planet_cover(result, raster, fields, belts)
     rows, columns = raster.shape
     frame = raster.frame
     v = result.volcanoes

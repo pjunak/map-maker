@@ -27,7 +27,6 @@ from numpy.typing import NDArray
 from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
 from map_maker.terrain.pipeline.planet_evolution import route
 from map_maker.terrain.pipeline.planet_kernels import accumulate
-from map_maker.terrain.pipeline.planet_mesh import nearest_nodes
 from map_maker.terrain.pipeline.planet_patch import world_patch
 from map_maker.terrain.pipeline.planet_regional import (
     MIN_RUNOFF_WEIGHT,
@@ -124,7 +123,6 @@ def level_parent(
             flow.order, flow.receiver, outlet,
             np.where(outlet, 0.0, mesh.area_m2 * present + entering),
         )
-    nearest = nearest_nodes(planet.mesh, xyz)
     # A parent's temperatures hold at its own surface, so the planet's are
     # lapse-corrected to the coarser tiles' relief. Sampled unchanged, they made a
     # province 6.5 C too warm on level-1 mountains 1 km above the planet surface.
@@ -144,7 +142,6 @@ def level_parent(
         runoff_m2=flow.area_m2,
         temperature_c=None if temperatures is None else temperatures[0],
         precipitation_mm=sample(planet.precipitation_mm),
-        biome=None if planet.biome is None else planet.biome[nearest],
         warm_season_c=None if temperatures is None else temperatures[1],
         coast_m=sample(planet.coast_m),
         sea_floor_m=sample(planet.sea_floor_m),

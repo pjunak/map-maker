@@ -342,14 +342,14 @@ def test_planet_build_publishes_verified_world_aligned_products(
     recipe = sample_recipe(world_path)
     assert manifest["inputs"] == {**input_identity(recipe.world, recipe), "wonders_sha256": None}
     assert manifest["wonder_settings"] == {"random": [], "age_myr": 0.0}
-    assert {"atlas.png", "relief.png", "precipitation.png", "temperature.png"} <= set(
+    assert {"atlas.png", "relief.png", "precipitation.png", "temperature.png", "cover.png"} <= set(
         manifest["outputs"]
     )
     assert not (target / "manifest.pending").exists()
     with np.load(target / "planet.npz", allow_pickle=False) as archive:
         land = archive["land"]
         assert np.all(archive["elevation_m"][land] >= 1.0)
-        assert set(np.unique(archive["biome"][land]).tolist()) <= set(range(1, 14))
+        assert "biome" not in archive.files
         assert archive["xyz"].shape == (FAST.nodes, 3)
         ice, balance = archive["ice_m"], archive["ice_balance_m"]
         assert np.all(np.isfinite(ice)) and np.all(ice >= 0) and not ice[~land].any()
@@ -1723,7 +1723,8 @@ def test_the_giant_active_volcano_erupts_lava_ash_and_a_glowing_vent() -> None:
 
 
 def test_wonder_overlays_paint_lava_black_and_vents_glowing() -> None:
-    from map_maker.terrain.adapters.planet_natural import PixelClimate, land_colour
+    from map_maker.terrain.adapters.planet_natural import land_colour
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate, land_cover
     from map_maker.terrain.pipeline.planet_wonders import WonderCover
 
     shape = (1, 3)
@@ -1732,12 +1733,13 @@ def test_wonder_overlays_paint_lava_black_and_vents_glowing() -> None:
     def fill(value: float) -> np.ndarray:
         return np.full(shape, value)
 
-    climate = PixelClimate(fill(15.0), fill(22.0), fill(900.0), fill(800.0), None)
+    climate = LocalClimate(fill(15.0), fill(22.0), fill(900.0), fill(800.0), None)
+    cover = land_cover(points, RADIUS, climate, fill(0.0))
     overlay = WonderCover(
         np.array([[0.0, 1.0, 0.0]]), np.zeros(shape), np.array([[0.0, 0.0, 1.0]]),
         np.zeros(shape), np.zeros(shape),
     )
-    rgb = land_colour(points, RADIUS, climate, fill(0.0), fill(1.0), overlay=overlay)[0]
+    rgb = land_colour(points, RADIUS, climate, cover, fill(0.0), fill(1.0), overlay=overlay)[0]
     plain, lava, vent = rgb
     assert lava.sum() < 0.5 * plain.sum()  # fresh lava is black
     assert vent[0] > 200 and vent[0] > 2 * vent[2]  # the vent glows orange
@@ -1747,7 +1749,8 @@ def test_rock_shows_on_gentle_slopes_above_the_treeline_but_not_under_forest() -
     """On Earth's alpine ground drawn alike, slopes of 0.25 are mostly bare rock and
     scree; forest belts at that slope are under a tenth bare.
     """
-    from map_maker.terrain.adapters.planet_natural import ROCK, PixelClimate, land_colour
+    from map_maker.terrain.adapters.planet_natural import ROCK, land_colour
+    from map_maker.terrain.pipeline.planet_cover import LocalClimate, land_cover
 
     shape = (1, 2)
     points = np.tile([1.0, 0.0, 0.0], (2, 1))
@@ -1756,13 +1759,14 @@ def test_rock_shows_on_gentle_slopes_above_the_treeline_but_not_under_forest() -
         return np.full(shape, value)
 
     slopes = np.array([[0.0, 0.25]])  # flat and gentle, on regional pixels
-    alpine = PixelClimate(fill(-4.0), fill(4.0), fill(600.0), fill(350.0), None)
-    forest = PixelClimate(fill(14.0), fill(22.0), fill(1500.0), fill(800.0), None)
+    alpine = LocalClimate(fill(-4.0), fill(4.0), fill(600.0), fill(350.0), None)
+    forest = LocalClimate(fill(14.0), fill(22.0), fill(1500.0), fill(800.0), None)
     rock = np.asarray(ROCK, dtype=np.float64)
 
-    def towards_rock(climate: PixelClimate) -> float:
+    def towards_rock(climate: LocalClimate) -> float:
         """How much nearer the gentle slope's colour is to rock than flat ground's."""
-        rgb = land_colour(points, RADIUS, climate, slopes, fill(1.0), slope_scale=3.5)[0]
+        cover = land_cover(points, RADIUS, climate, slopes, slope_scale=3.5)
+        rgb = land_colour(points, RADIUS, climate, cover, slopes, fill(1.0), slope_scale=3.5)[0]
         flat, gentle = np.linalg.norm(rgb - rock, axis=1)
         return float(flat - gentle)
 
@@ -1955,7 +1959,7 @@ def test_world_maps_draw_rivers_that_run_dry_dashed(world_path: Path) -> None:
     def drawn(runoff_mm: float) -> tuple[float, float]:
         """River ink in full and dashed where every basin runs off ``runoff_mm`` a year."""
         lakes = replace(result.lakes, discharge_m3_s=area * runoff_mm / 1000 / SECONDS_PER_YEAR)
-        full, dashed = river_layer(replace(result, lakes=lakes), raster, 25_000.0)
+        full, dashed, _ = river_layer(replace(result, lakes=lakes), raster, 25_000.0)
         return float(full.sum()), float(dashed.sum())
 
     # Rivers draining 25,000 km² of a desert running off 5 mm a year run dry part

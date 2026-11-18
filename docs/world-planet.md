@@ -1,11 +1,11 @@
-# Whole-planet relief, climate and biomes (experimental)
+# Whole-planet relief, climate and land cover (experimental)
 
 `map-maker world planet` turns a saved world (`.world.json`) into a whole-planet
 map. It produces:
 - relief made by uplift and river erosion;
 - an ocean floor;
 - a provisional climate (temperature, rain, runoff);
-- provisional biome labels;
+- land cover derived from the climate and terrain;
 - lakes, both open and closed basins;
 - river lines.
 
@@ -54,7 +54,7 @@ left (Source map, Planet, Geology, Generate, Wonders, Explore; see the
    - The **Seed** picks one of many planets for the same world; **New seed** draws
      a random one. The same seed and inputs always give the same planet.
    - Keep **Climate, rivers, lakes and ice** on for the atlas, climate zone,
-     rainfall and temperature maps.
+     land-cover, parchment, rainfall and temperature maps.
    - **Volcanic islands** and the [wonders](wonders.md) are optional. Wonders
      are added to the finished planet: placing or changing them later in the
      **Wonders** step, or generating again with only the wonders changed, does not
@@ -68,7 +68,7 @@ left (Source map, Planet, Geology, Generate, Wonders, Explore; see the
 4. **Choose what the map shows** with the bar above it:
    - **Source · Context · Planet** picks the data.
    - The list beside it picks the map: every theme the planet has, such as
-     atlas, relief, climate zones, topographic, parchment, plates, sea-floor age,
+     atlas, relief, climate zones, land cover, topographic, parchment, plates, sea-floor age,
      drainage basins and geology. The map shown when the planet is ready (the
      one you last looked at, else the first in the list) is drawn with it. Any
      other is drawn in the background the first time you choose it, while the
@@ -183,8 +183,8 @@ the same scale draw the same rivers and bends.
   local window. Beside the maps it stops at 16x. A view turned away from a map
   keeps its zoom until you zoom out
   ([ADR-0104](adr/0104-zoom-the-globe-into-regional-maps.md)).
-- Choose **Planet atlas**, **Planet relief**, **Planet topographic** or **Planet
-  parchment**. Each renders in the background and is kept. The topographic view
+- Choose **Planet atlas**, **Planet relief**, **Planet land cover**, **Planet
+  topographic** or **Planet parchment**. Each renders in the background and is kept. The topographic view
   stretches its tints over the window's own height range and draws contours at
   true heights.
 - Coasts gain detail as you zoom. Regional, province and local maps smooth it at the precision you drew it, then
@@ -256,7 +256,7 @@ map-maker world view my-planet --theme koppen --projection north-polar --limit 3
 ```
 
 `--theme` is a build image's name without `.png`: `atlas`, `relief`, `koppen`,
-`volcanoes`, `precipitation`, `temperature`, and the thematic maps `plates`
+`cover` (land-cover classes), `volcanoes`, `precipitation`, `temperature`, and the thematic maps `plates`
 (tectonic plates, boundary types and motion), `seafloor` (ocean-crust age),
 `basins` (drainage basins) and `geology` (geological provinces), and `topographic`
 (hypsometric tints with contours every 500 m on a 4,096-5,760 px world, every
@@ -337,7 +337,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--nodes` | 200,000 | Sphere mesh size. On an Earth-size world, 200,000 nodes are about 50 km apart, 800,000 about 25 km and 3,200,000 about 12 km. Use 3,200,000 for a final map: coarser meshes cannot resolve Earth-scale ranges and valleys and are previews, though they stand about as high. |
 | `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. |
 | `--calibrate` | 3 | How many times each geology region's uplift is corrected towards its target elevation. |
-| `--climate-passes` | 1 | Climate → erosion couplings. 0 skips climate and biomes. |
+| `--climate-passes` | 1 | Climate → erosion couplings. 0 skips climate and land cover. |
 | `--wonders` | none | A `.wonders.json` file of wonders placed by hand for this exact world, from the Wonders step. See the [wonder guide](wonders.md). |
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
@@ -416,8 +416,8 @@ Options:
 
 A region writes `elevation.tif` (the blended tile relief, with its winding
 valleys), `relief.png` and
-`topographic.png`. With climate it also writes the natural-colour `atlas.png` and
-the hand-drawn `parchment.png`.
+`topographic.png`. With climate it also writes the natural-colour `atlas.png`,
+the hand-drawn `parchment.png` and the land-cover classes in `cover.png`.
 
 **What the images add.** Atlas and relief images draw small ridges, valleys and
 texture below the mesh resolution, so slopes do not shade as smooth ramps. The
@@ -462,7 +462,8 @@ overlapping tiles agree and a local map's snowline follows its province's
 
 | File | Contents |
 |---|---|
-| `atlas.png` | Natural-colour shaded relief: vegetation from dryness and temperature, rock, snow, ice sheets, depth-tinted sea, lakes and rivers (needs climate). |
+| `atlas.png` | Natural-colour shaded relief: land cover (see below), rock, snow, ice sheets, depth-tinted sea, lakes and rivers (needs climate). |
+| `cover.png` | Land-cover classes in flat colours on soft relief, wetlands tinted, with lakes and rivers (needs climate). |
 | `relief.png` | Hypsometric shaded relief with rivers. |
 | `precipitation.png`, `temperature.png` | Annual climate previews. |
 | `koppen.png` | Köppen–Geiger climate zones in their standard colours. |
@@ -567,7 +568,6 @@ SVG's size and it lies under your coastline drawing.
      in the next pass: as its fourth root, since Earth's channels at a given erosion
      rate are about as steep in dry and wet basins, so passes nearly settle
      ([ADR-0138](adr/0138-erosion-weights-runoff-weakly.md)).
-   - **Biomes** come from temperature and dryness.
    - **Ice sheets** grow where snowfall outweighs summer melt at the ice's own
      surface, which their height and brightness cool, and flow outward under
      their weight until melt at the margin balances them (ADR-0093). Below the
@@ -595,6 +595,26 @@ SVG's size and it lies under your coastline drawing.
      lowlands), gathered in lake districts. Regions draw lakes from 1 km²,
      provinces from 0.1 km² and local maps from 0.01 km², at the same places on
      every map; in dry climates their basins are playas.
+6. **Land cover** is derived from the climate and the relief each map draws
+   ([ADR-0168](adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md)). At
+   every place it gives the share of tree cover, of grass and other plants and of
+   bare ground, and how much of it is wetland:
+   - Plants need water: growing-season rain over evaporative demand, varied by a
+     mosaic of soils and groundwater fixed to the world, wetter in valleys and
+     drier on ridges and steep slopes.
+   - Trees need warm summers: the treeline is a mosaic near the 10 °C
+     warmest-month isotherm, reaching further in sheltered valleys and along rivers.
+     Plant cover thins towards the polar deserts, as in the Arctic's bioclimate
+     subzones.
+   - A river that runs all year waters dry ground across its belt, about a meander
+     wavelength wide (1.7 km for 1,000 m³/s). Each pixel takes the belt's share of
+     its ground, so the river ground is the same at any pixel size and on any map.
+   - Bogs and fens lie on flat, low, cool and humid ground.
+
+   The atlas, parchment and land-cover maps all read it; the land-cover map shows
+   classes from taiga to savanna and desert, picked by the cover within thermal
+   zones. Overlapping maps of a level draw the same cover at the same place, and
+   nested maps keep its share.
 
 ## Limits
 
@@ -612,6 +632,9 @@ SVG's size and it lies under your coastline drawing.
   moisture mesh is linear: round isolated high volcanoes, where air flows round
   rather than over, it overshoots. Builds of at most 200,000 nodes carry moisture
   on their own mesh and add none.
+- **Land cover.** It follows the annual climate and has no soils, fire or grazing,
+  and no clearance by people. Wetlands need finer relief than the planet mesh: the
+  planet's maps draw few, and floodplain marshes and tidal flats are not drawn yet.
 - **Ocean floor.** It is display only and does not yet use the separate
   bathymetry product. Past the shelf its slope is a wall on some coasts and a
   broad borderland on others, and a rise deepens to the plate's floor, as Earth's

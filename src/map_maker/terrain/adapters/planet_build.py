@@ -34,7 +34,6 @@ from map_maker.terrain.adapters.world_wonders import wonders_document
 from map_maker.terrain.domain.planet import PLANET_CLIMATE_ALGORITHM, PLANET_RELIEF_ALGORITHM
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID
 from map_maker.terrain.pipeline.planet import PlanetResult, has_wonders
-from map_maker.terrain.pipeline.planet_climate import BIOMES
 from map_maker.terrain.pipeline.planet_koppen import KOPPEN, koppen_group_share
 from map_maker.terrain.pipeline.planet_mesh import sample_field
 from map_maker.terrain.pipeline.planet_volcanism import GUYOT_DEPTH_M, SEAMOUNT
@@ -355,7 +354,6 @@ def write_planet_build(
             "precipitation_mm": climate.precipitation_mm.astype("<f4"),
             "potential_evapotranspiration_mm": climate.pet_mm.astype("<f4"),
             "runoff_mm": climate.runoff_mm.astype("<f4"),
-            "biome": climate.biome.astype("i1"),
             "wind_east_m_s": climate.wind_east.astype("<f4"),
             "wind_north_m_s": climate.wind_north.astype("<f4"),
             "continentality": climate.continentality.astype("<f4"),
@@ -519,11 +517,6 @@ def _climate_summary(result: PlanetResult) -> dict[str, object]:
         "land_mean_precipitation_mm": float(np.sum(climate.precipitation_mm * weight) / total),
         "land_mean_runoff_mm": float(np.sum(climate.runoff_mm * weight) / total),
         "ice_sheet_share": round(float(weight[result.ice.thickness_m > 0].sum() / total), 4),
-        "biome_share": {
-            name: float(weight[climate.biome == k].sum() / total)
-            for k, name in enumerate(BIOMES)
-            if k > 0
-        },
         "koppen_share": {
             name: round(float(weight[climate.koppen == k].sum() / total), 4)
             for k, name in enumerate(KOPPEN)

@@ -21,9 +21,9 @@ class MapTheme:
 THEMES: tuple[MapTheme, ...] = (
     MapTheme(
         "atlas", "Planet atlas",
-        "Provisional biomes on shaded relief. Blue lines are rivers sized by discharge, "
-        "dashed where they run dry part of the year; blue lakes overflow, grey lakes are "
-        "closed basins.",
+        "Land cover from the provisional climate on shaded relief. Blue lines are rivers "
+        "sized by discharge, dashed where they run dry part of the year; blue lakes "
+        "overflow, grey lakes are closed basins.",
         needs_climate=True,
     ),
     MapTheme(
@@ -32,6 +32,14 @@ THEMES: tuple[MapTheme, ...] = (
     MapTheme(
         "koppen", "Planet climate zones",
         "Köppen-Geiger climate classes from the provisional seasonal climate.",
+        needs_climate=True,
+    ),
+    MapTheme(
+        "cover", "Planet land cover",
+        "Land-cover classes from climate and terrain: dark greens = closed forest, lighter "
+        "and olive greens = open woodland, savanna and scrub, pale yellow = grassland and "
+        "steppe, tan to cream = desert, greys = tundra, alpine and polar barren ground, "
+        "white = ice; dark teal = wetland.",
         needs_climate=True,
     ),
     MapTheme(

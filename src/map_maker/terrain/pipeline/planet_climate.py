@@ -110,19 +110,11 @@ class Climate:
     precipitation_mm: F64
     pet_mm: F64
     runoff_mm: F64
-    biome: I8
     continentality: F64  # 0 maritime .. 1 continental air (downwind distance from the sea)
     precip_warm_mm: F64  # warm-half-year rate (mm/yr)
     precip_cold_mm: F64  # cold-half-year rate (mm/yr)
     koppen: I8  # index into planet_koppen.KOPPEN
     season_shift_deg: F64  # (2, n): wind belt shifts for southern, then northern summer
-
-
-BIOMES = (
-    "ocean", "ice", "tundra", "boreal forest", "cold desert", "temperate grassland",
-    "temperate forest", "temperate rainforest", "hot desert", "savanna",
-    "tropical seasonal forest", "tropical rainforest", "alpine", "mediterranean shrubland",
-)
 
 
 def _table(abs_lat_deg: F64, table: tuple[tuple[float, ...], tuple[float, ...]]) -> F64:
@@ -452,14 +444,13 @@ def simulate_climate(
     warm_rain = np.where(north_summer, by_season[1], by_season[0])
     cold_rain = np.where(north_summer, by_season[0], by_season[1])
     return _surface_climate(
-        mesh, elevation, land, coast_m, s, (temp, warm, cold), u_mean, v_mean,
+        mesh, land, coast_m, s, (temp, warm, cold), u_mean, v_mean,
         (warm_rain, cold_rain), continental, np.stack(seasons),
     )
 
 
 def _surface_climate(
     mesh: SphereMesh,
-    elevation: F64,
     land: B,
     coast_m: F64,
     s: PlanetClimateSettings,
@@ -470,7 +461,7 @@ def _surface_climate(
     continental: F64,
     season_shift_deg: F64,
 ) -> Climate:
-    """Scale precipitation to the land mean, then local PET, runoff, biomes and Koppen.
+    """Scale precipitation to the land mean, then local PET, runoff and Koppen.
 
     ``seasonal_precip`` holds relative warm- and cold-half-year precipitation.
     """
@@ -483,11 +474,10 @@ def _surface_climate(
     precip_mm = precip * scale
     pet = potential_evapotranspiration(mesh.lat, temp, coast_m)
     runoff = np.where(land, budyko_runoff(precip_mm, pet), 0.0)
-    biome = classify(temp, warm, precip_mm, pet, elevation, land)
     koppen = classify_koppen(temp, warm, cold, warm_rain * scale, cold_rain * scale, land)
     return Climate(
-        temp, warm, cold, wind_east, wind_north, precip_mm, pet, runoff, biome,
-        continental, warm_rain * scale, cold_rain * scale, koppen, season_shift_deg,
+        temp, warm, cold, wind_east, wind_north, precip_mm, pet, runoff, continental,
+        warm_rain * scale, cold_rain * scale, koppen, season_shift_deg,
     )
 
 
@@ -503,7 +493,7 @@ def with_islands(
     """Climate on new volcanic islands: the sea-level fields there, lapse-corrected.
 
     Island nodes keep the simulated moisture of their ocean surroundings; their
-    temperature falls with height, and PET, runoff, biome and Koppen class are
+    temperature falls with height, and PET, runoff and Koppen class are
     recomputed as land.
     """
     if not islands.any():
@@ -517,7 +507,6 @@ def with_islands(
     ground = land | islands
     return Climate(
         temp, warm, cold, climate.wind_east, climate.wind_north, precip, pet, runoff,
-        classify(temp, warm, precip, pet, elevation, ground),
         climate.continentality, climate.precip_warm_mm, climate.precip_cold_mm,
         classify_koppen(temp, warm, cold, climate.precip_warm_mm, climate.precip_cold_mm, ground),
         climate.season_shift_deg,
@@ -538,7 +527,7 @@ def downscale_climate(
     Moisture and winds vary over hundreds of kilometres, so they are
     interpolated. Each half-year's precipitation then takes the windward and
     leeward contrast of the fine relief under that season's wind belts
-    (ADR-0125). Temperature (with its lapse rate), PET, runoff and biomes are
+    (ADR-0125). Temperature (with its lapse rate), PET, runoff and Koppen classes are
     local and are recomputed from the fine relief.
     """
     s = settings or PlanetClimateSettings()
@@ -562,7 +551,7 @@ def downscale_climate(
     warm_rain = warm_rain * np.where(north_summer, northern, southern)
     cold_rain = cold_rain * np.where(north_summer, southern, northern)
     return _surface_climate(
-        mesh, elevation, land, coast_m, s, temperature,
+        mesh, land, coast_m, s, temperature,
         sample_field(coarse_mesh, mesh.xyz, coarse.wind_east),
         sample_field(coarse_mesh, mesh.xyz, coarse.wind_north),
         (warm_rain, cold_rain),
@@ -570,26 +559,3 @@ def downscale_climate(
         shifts,
     )
 
-
-def classify(temp: F64, warm: F64, precip: F64, pet: F64, elevation: F64, land: B) -> I8:
-    """Whittaker-style labels from mean/warm-season temperature and aridity P/PET."""
-    aridity = precip / np.maximum(pet, 1.0)
-    tundra = warm < 10
-    boreal = ~tundra & (temp < 3)
-    temperate = ~tundra & ~boreal & (temp < 18)
-    tropical = ~tundra & (temp >= 18)
-    temperate_class = np.select(
-        [aridity < 0.25, aridity < 0.6, (aridity < 1.0) & (warm > 22), aridity < 2.0],
-        [4, 5, 13, 6],
-        7,
-    )
-    tropical_class = np.select([aridity < 0.25, aridity < 0.75, aridity < 1.4], [8, 9, 10], 11)
-    b = np.zeros(temp.shape, dtype=np.int8)
-    b[tundra] = 2
-    b[boreal] = np.where(aridity[boreal] < 0.35, 4, 3)
-    b[temperate] = temperate_class[temperate]
-    b[tropical] = tropical_class[tropical]
-    b[warm < 0] = 1
-    b[(elevation > 2500) & (warm < 6) & (warm >= 0)] = 12
-    b[~land] = 0
-    return b

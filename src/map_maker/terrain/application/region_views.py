@@ -7,6 +7,7 @@ from PIL import Image
 from map_maker.terrain.adapters.map_views import THEMES, MapTheme
 from map_maker.terrain.adapters.planet_region import (
     RegionWindow,
+    window_cover,
     window_image,
     window_parchment,
     window_topographic,
@@ -17,6 +18,7 @@ _RENDERERS: dict[str, Callable[[RegionWindow], Image.Image]] = {
     "relief": lambda window: window_image(window, atlas=False),
     "topographic": window_topographic,
     "parchment": lambda window: _required(window_parchment(window)),
+    "cover": lambda window: _required(window_cover(window)),
 }
 
 

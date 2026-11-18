@@ -142,7 +142,6 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
             precipitation_mm=(
                 data["precipitation_mm"].astype(np.float64) if "precipitation_mm" in data else None
             ),
-            biome=data["biome"].astype(np.int8) if "biome" in data else None,
             warm_season_c=(
                 data["warm_season_c"].astype(np.float64) if "warm_season_c" in data else None
             ),

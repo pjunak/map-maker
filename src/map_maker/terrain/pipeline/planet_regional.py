@@ -164,7 +164,6 @@ class RegionalParent:
     area_m2: F64
     temperature_c: F64 | None = None  # at surface_m without young landforms
     precipitation_mm: F64 | None = None
-    biome: NDArray[np.int8] | None = None
     warm_season_c: F64 | None = None
     coast_m: F64 | None = None
     sea_floor_m: F64 | None = None  # display bathymetry on water nodes; 0 on land
@@ -305,7 +304,6 @@ class RegionalParent:
             result.runoff_weight, result.flow.receiver, result.flow.area_m2,
             None if climate is None else climate.temperature_c,
             None if climate is None else climate.precipitation_mm,
-            None if climate is None else climate.biome,
             None if climate is None else climate.warm_c,
             result.coast_m,
             np.where(result.land, 0.0, result.elevation_m),
