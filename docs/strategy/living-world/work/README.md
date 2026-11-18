@@ -130,14 +130,19 @@ shared documents. Then these rules replace steps 4 and 5 above.
 - **Test a frozen copy.** Other sessions edit `.py` files while your tests run, and
   the runtime fingerprint then fails a run with "changed during". Make a copy
   (`git archive HEAD | tar -x -C <scratch>/repo`), copy your changed and new files
-  over it, and run `ruff`, `pyright` and `pytest` there with the checkout's `.venv`
-  and `PYTHONPATH=<scratch>/repo/src` as a `C:/...` path (`pyright` needs
-  `--pythonpath <checkout>/.venv/Scripts/python.exe`). That tests what you commit.
+  over it, and run `ruff`, `pyright` and the tests of your package there with the
+  checkout's `.venv` and `PYTHONPATH=<scratch>/repo/src` as a `C:/...` path
+  (`pyright` needs `--pythonpath <checkout>/.venv/Scripts/python.exe`). That tests
+  what you commit.
+- **The full suite is the orchestrator's.** A worker runs the tests its package
+  touches, not the whole suite: several full runs side by side exhaust the machine.
+  The orchestrator runs the full suite once on the tree that holds the packages it is
+  verifying, and marks them done when it passes.
 - **Memory.** The machine has 31 GB for every session. Before a full test suite, a
   planet build or a prototype history, read the available memory
   (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`); under
   6,000 wait and try again. One heavy run per session at a time, bounded by a
-  timeout.
+  timeout. A run that needs more than 2 GB counts as heavy.
 - **Report** at the end: commit hashes, the gate's results with numbers, the lines
   for the shared documents, and anything in the specification that was unclear or
   wrong. A package is `done` when the orchestrator has verified it.
