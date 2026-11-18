@@ -43,6 +43,7 @@ A situation [can be set directly: a faith that rises, wars of unification, a pin
 A unification [merges its kingdoms into one, which lasts while its house stands](../research/2026-11-13-kingdoms-that-merge.md).
 An overlord [absorbs long-held clients within reach of his court; raids go by people, unrest by distance from the court](../research/2026-11-14-annexation-with-a-reach.md).
 A far province [rises against its court and may break away](../research/2026-11-18-provinces-that-break-away.md).
+A client [rises against its overlord, and strength decides](../research/2026-11-18-clients-that-rise.md).
 
 ## Milestones
 
@@ -757,6 +758,15 @@ A far province [rises against its court and may break away](../research/2026-11-
    worlds; most provinces are clients of their old crown again within a
    century; risings do not replace the reach of annexation; a flaw of the
    annexation prototype is corrected without changing its conclusions.
+   Clients that rise
+   ([report](../research/2026-11-18-clients-that-rise.md)): a quarter of real
+   places stood under a client state, and a dependency that rose in arms
+   won one war in four (modern wars); a client far from its overlord's
+   court or of another faith now rises, the overlord marches on it, and
+   strength decides: one rising in four wins, in both worlds; the
+   risings replace the nameless unrest in clients' towns, plunder stays
+   at 4.5 and 4.6 %, and half of it now has an army and a cause; a
+   rising does not change who leaves; risings can be set by hand.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

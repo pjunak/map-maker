@@ -288,6 +288,7 @@ Recommendations, for the owner to accept or change:
   (section 2).
 - **Only merged kingdoms have provinces.** An empire's clients do not rise;
   they leave when the overlord's house falls, as before.
+  ([Clients that rise](2026-11-18-clients-that-rise.md) takes this up.)
 - **A rising has no cause but distance**: no faith, no ruler, no bad
   century. Unrest and risings both follow distance and are not tied to each
   other.

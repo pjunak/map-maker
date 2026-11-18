@@ -154,6 +154,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Clients that rise: risings against an overlord — 2026-11-18](2026-11-18-clients-that-rise.md)
+  measures how real client states stood, lets a client rise against its
+  overlord with strength deciding the outcome, and replaces the nameless
+  unrest in clients' towns.
 - [Provinces that break away: risings far from the court — 2026-11-18](2026-11-18-provinces-that-break-away.md)
   measures how real states lost land, lets a far province rise and
   break away or be put down, and corrects a flaw in the annexation

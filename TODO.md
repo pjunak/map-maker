@@ -184,6 +184,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     what becomes of the province, risings set by hand, and a
     correction to the annexation prototype
     ([report](docs/research/2026-11-18-provinces-that-break-away.md)).
+  - [x] Clients that rise: how real client states stood and how often a
+    dependency that rose in arms won, risings against an overlord
+    decided by strength, the unrest they replace, and risings set by
+    hand
+    ([report](docs/research/2026-11-18-clients-that-rise.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -212,7 +217,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     absorbs a long-held client within reach of his court, raids made by
     strength and in proportion to people, unrest and risings far from
     the court with a cause, provinces that break away and stay free,
-    risings among an empire's clients, conquests that plunder
+    a client's rising that changes who leaves and costs more than
+    towns when it fails, conquests that plunder
     small states less, capitals of larger kingdoms that stand closer,
     partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between
