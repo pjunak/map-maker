@@ -45,6 +45,7 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
 A far province [rises against its court and may break away](../research/2026-11-18-provinces-that-break-away.md).
 A client [rises against its overlord, and strength decides](../research/2026-11-18-clients-that-rise.md).
 A kingdom [yields to a crown with twice its people, without a sack](../research/2026-11-18-kingdoms-that-yield.md).
+Land is [disposed to division where river towns stand thick, not by a faith](../research/2026-11-18-self-rule-by-river-towns.md).
 
 ## Milestones
 
@@ -783,6 +784,16 @@ A kingdom [yields to a crown with twice its people, without a sack](../research/
    that goes is returned as unrest far from the court; towns inside
    large states are then plundered 4.5 and 5.1 %, outside 4.9 and 4.5 %
    (Earth 5.2 and 4.0 %); self-rule tied to a faith stays open.
+   Self-rule untied from faith
+   ([report](../research/2026-11-18-self-rule-by-river-towns.md)): real cities
+   governed themselves by region and time, on navigable rivers, in large
+   states as in small; the land disposed to division now comes from
+   river towns standing thick and no longer from a faith; wars of faith
+   then fall on 8 of 50 and 26 of 70 self-governing courts where they
+   fell on 45 of 58 and 47 of 62; an overlord may absorb such clients,
+   or empires grow unsteady; plunder and its balance hold, and great
+   kingdoms gain and lose land as on Earth; self-rule and division are
+   still one thing, where Earth had two.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

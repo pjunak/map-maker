@@ -161,6 +161,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Self-rule untied from faith: river towns and the land disposed to division — 2026-11-18](2026-11-18-self-rule-by-river-towns.md)
+  measures where real cities governed themselves, takes the land
+  disposed to division from river towns instead of a faith, and shows
+  what that does to the wars of faith and the states.
 - [Kingdoms that yield: why small states were plundered too much — 2026-11-18](2026-11-18-kingdoms-that-yield.md)
   measures where real towns outside large states were plundered, finds
   the prototype's surplus in the capitals of small kingdoms, and lets a

@@ -199,6 +199,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     surplus, yielding to a crown with twice the people, unrest far from
     the court in its place, and yielding set by hand
     ([report](docs/research/2026-11-18-kingdoms-that-yield.md)).
+  - [x] Self-rule untied from faith: where real cities governed
+    themselves, land disposed to division by its river towns, what that
+    does to the wars of faith and the states, and lands set by hand
+    ([report](docs/research/2026-11-18-self-rule-by-river-towns.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -230,7 +234,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     a client's rising that changes who leaves and costs more than
     towns when it fails, towns of small states left alone as on Earth
     (raids between small neighbours, the seats of small kingdoms),
-    self-rule that is not tied to a faith, unrest with a cause,
+    a town's own government apart from the division of its land (with
+    a beginning, a spread and a place in large kingdoms), unrest with
+    a cause,
     capitals of larger kingdoms that stand closer,
     partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between

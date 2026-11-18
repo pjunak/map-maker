@@ -108,7 +108,9 @@ inputs and its own stage seed.
    a client may rise against its overlord, and strength decides
    ([clients that rise](2026-11-18-clients-that-rise.md));
    a kingdom yields to a crown with twice its people without a sack
-   ([kingdoms that yield](2026-11-18-kingdoms-that-yield.md)).
+   ([kingdoms that yield](2026-11-18-kingdoms-that-yield.md));
+   land is disposed to division where river towns stand thick, not by
+   a faith ([self-rule untied from faith](2026-11-18-self-rule-by-river-towns.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

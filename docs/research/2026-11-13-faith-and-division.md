@@ -334,6 +334,8 @@ Recommendations, for the owner to accept or change:
   has two faiths. Christian lands governed themselves and Muslim lands did
   not, but that says nothing about faiths in general, and the table's own
   self-government begins only around 1200.
+  ([Self-rule untied from faith](2026-11-18-self-rule-by-river-towns.md) looks inside
+  Christian lands and proposes river towns in place of a faith.)
 - **The table gives the ruler's faith, not the people's.** How fast people
   convert, how fast a word spreads and when a court turns are settings
   without an Earth figure here.

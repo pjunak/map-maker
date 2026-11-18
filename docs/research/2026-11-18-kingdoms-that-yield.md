@@ -305,6 +305,7 @@ people that yields on terms, wars of faith twice as harsh.
   courts. Their towns that come under a large state are plundered 11.5 and
   10.7 % against 4.5 and 3.3 % for others; Earth's communes 2.8 against
   15 %.
+  ([Self-rule untied from faith](2026-11-18-self-rule-by-river-towns.md) takes this up.)
 - **Too many towns outside large states are capitals** (a third of those
   with 5,000 people; the real table marks 12 %). The prototype has many
   small kingdoms, and each has a seat.

@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**388 Markdown files + 1 legal notice = 389 documentation files.**
+**389 Markdown files + 1 legal notice = 390 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 154 |
-| Dated research reports | 185 |
+| Dated research reports | 186 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **389** |
+| **Total** | **390** |
 
 ## Project entry and guidance (4)
 
@@ -259,7 +259,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) | Past the shelf the sea floor falls to a foot over a length that varies along the coast and rises to the plate-age floor, fitted to Earth's depths. |
 | [docs/adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md) | Old orogens and minor belts follow the sutures of older plates and terranes as open arcs, and nothing one-sided ends at a plate seam. |
 
-## Dated research reports (185)
+## Dated research reports (186)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -341,6 +341,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-18-provinces-that-break-away.md](research/2026-11-18-provinces-that-break-away.md) | How real states lost land, a part at a time or all at once; provinces of merged kingdoms that rise far from the court and break away or are put down, in both worlds, against Earth; risings set by hand; a correction to the annexation prototype. |
 | [docs/research/2026-11-18-clients-that-rise.md](research/2026-11-18-clients-that-rise.md) | How real client states stood and how often a dependency that rose in arms won; clients that rise against their overlord with strength deciding, in both worlds, against Earth; the unrest they replace; risings set by hand. |
 | [docs/research/2026-11-18-kingdoms-that-yield.md](research/2026-11-18-kingdoms-that-yield.md) | Where real towns outside large states were plundered; the capitals of small kingdoms as the prototype's surplus; kingdoms that yield to a far stronger crown without a sack, in both worlds, against Earth; yielding set by hand. |
+| [docs/research/2026-11-18-self-rule-by-river-towns.md](research/2026-11-18-self-rule-by-river-towns.md) | Where real cities governed themselves; land disposed to division by its river towns instead of a faith, in both worlds, against Earth; what that does to the wars of faith and the states; lands set by hand. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |
