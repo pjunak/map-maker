@@ -112,6 +112,36 @@ input and compared with the prototype's output (LW-B0). They are joined in B9.
 - Documents changed in the same commit; nothing under `artifacts/` is committed.
 - A local commit only. Nothing is pushed without the owner's word for that push.
 
+## When several sessions work at once
+
+Packages may be carried out by several sessions in the one checkout, with one
+session that orchestrates: it hands out packages, verifies each result and keeps the
+shared documents. Then these rules replace steps 4 and 5 above.
+
+- **Own files only.** A worker changes the files its package names and files it
+  creates. It does not edit the shared documents: this board, the kinds tables of the
+  data model, `docs/FILE_INDEX.md`, `TODO.md`, `docs/strategy/README.md`,
+  `docs/README.md`, `docs/adr/README.md`, `docs/research/README.md`,
+  `docs/research/status.md`, `docs/research/decision-catalog.md`,
+  `schemas/README.md`, `benchmarks/README.md` and the root `AGENTS.md`. Its report
+  lists the lines those documents need; the orchestrator adds them after verifying.
+- **Stage by explicit path,** check `git status` right before every commit, and
+  never stage a file that holds another session's change.
+- **Test a frozen copy.** Other sessions edit `.py` files while your tests run, and
+  the runtime fingerprint then fails a run with "changed during". Make a copy
+  (`git archive HEAD | tar -x -C <scratch>/repo`), copy your changed and new files
+  over it, and run `ruff`, `pyright` and `pytest` there with the checkout's `.venv`
+  and `PYTHONPATH=<scratch>/repo/src` as a `C:/...` path (`pyright` needs
+  `--pythonpath <checkout>/.venv/Scripts/python.exe`). That tests what you commit.
+- **Memory.** The machine has 31 GB for every session. Before a full test suite, a
+  planet build or a prototype history, read the available memory
+  (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`); under
+  6,000 wait and try again. One heavy run per session at a time, bounded by a
+  timeout.
+- **Report** at the end: commit hashes, the gate's results with numbers, the lines
+  for the shared documents, and anything in the specification that was unclear or
+  wrong. A package is `done` when the orchestrator has verified it.
+
 ## Package sections
 
 Every section has the same parts: **After** (what must be done), **Read**, **Build**,
