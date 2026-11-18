@@ -1,0 +1,160 @@
+"""Identities of history's things and the world-fixed cells they begin in (ADR-0158).
+
+An identity is ``kind-key``. A generated key is twelve characters of base32 (60 bits)
+of a hash of the kind, the year the thing began, the cell where it began and a
+counter, so a thing that arises again in the same year and cell after a regeneration
+keeps its identity. An authored key is a name chosen by the owner; it must hold a
+character outside the base32 alphabet or differ in length, so the two never collide.
+
+Cells are those of the equiangular cubed sphere of ``pipeline/planet_grid.py``: the
+same faces in the same order, with ``2**level`` cells along each face edge. Level 12
+cells are 2.3 km wide at a face's centre on a planet of 6,000 km radius.
+"""
+
+import re
+from dataclasses import dataclass
+from hashlib import sha256
+from math import atan, cos, floor, isfinite, pi, radians, sin
+
+BASE32 = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford's alphabet, lower case
+KEY_LENGTH = 12  # characters of a generated key: 60 bits
+IDENTITY_LEVEL = 12  # cell level of an identity's origin
+MAX_LEVEL = 30
+
+_KEY_DOMAIN = b"map-maker.history-key@1\x00"
+_KIND = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
+_KEY = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", re.ASCII)
+_CELL = re.compile(r"(0|[1-9][0-9]*)/([0-5])/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)", re.ASCII)
+
+# Each cube face: the axis through its centre and the two axes its angles turn about,
+# ordered +X, -X, +Y, -Y, +Z, -Z as ``planet_grid.FACE_AXES``.
+_FACE_AXES: tuple[tuple[tuple[int, int, int], ...], ...] = (
+    ((1, 0, 0), (0, 1, 0), (0, 0, 1)),
+    ((-1, 0, 0), (0, -1, 0), (0, 0, 1)),
+    ((0, 1, 0), (-1, 0, 0), (0, 0, 1)),
+    ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
+    ((0, 0, 1), (0, 1, 0), (-1, 0, 0)),
+    ((0, 0, -1), (0, 1, 0), (1, 0, 0)),
+)
+
+
+def check_kind(kind: str) -> str:
+    """A kind: lower-case ASCII letters, digits and underscores, starting with a letter."""
+    if _KIND.fullmatch(kind) is None:
+        raise ValueError(f"Kind {kind!r} must be lower-case letters, digits and underscores.")
+    return kind
+
+
+@dataclass(frozen=True)
+class Identity:
+    """``kind-key``: what a thing is and the key that tells it from others of its kind."""
+
+    kind: str
+    key: str
+
+    def __post_init__(self) -> None:
+        check_kind(self.kind)
+        if _KEY.fullmatch(self.key) is None:
+            raise ValueError(
+                f"Key {self.key!r} must be lower-case letters and digits, "
+                "optionally joined by single '-' or '_'."
+            )
+
+    def __str__(self) -> str:
+        return f"{self.kind}-{self.key}"
+
+    @classmethod
+    def parse(cls, text: str) -> Identity:
+        kind, dash, key = text.partition("-")
+        if not dash:
+            raise ValueError(f"Identity {text!r} must be 'kind-key'.")
+        return cls(kind, key)
+
+    @property
+    def generated(self) -> bool:
+        return is_generated_key(self.key)
+
+
+def is_generated_key(key: str) -> bool:
+    """Whether ``key`` has the form of a generated key."""
+    return len(key) == KEY_LENGTH and all(c in BASE32 for c in key)
+
+
+def authored(kind: str, key: str) -> Identity:
+    """The identity of a thing set by hand; its key can never equal a generated one."""
+    if is_generated_key(key):
+        raise ValueError(
+            f"Authored key {key!r} could be a generated key: use a letter outside "
+            f"{BASE32!r} (i, l, o or u) or a length other than {KEY_LENGTH}."
+        )
+    return Identity(kind, key)
+
+
+@dataclass(frozen=True)
+class Cell:
+    """A world-fixed cell ``level/face/i/j`` of the equiangular cubed sphere."""
+
+    level: int
+    face: int
+    i: int
+    j: int
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.level <= MAX_LEVEL:
+            raise ValueError(f"Cell level must be 0 to {MAX_LEVEL}, not {self.level}.")
+        if not 0 <= self.face < 6:
+            raise ValueError(f"Cell face must be 0 to 5, not {self.face}.")
+        edge = 2**self.level
+        if not (0 <= self.i < edge and 0 <= self.j < edge):
+            raise ValueError(f"Cell {self} lies outside a face of {edge} cells per edge.")
+
+    def __str__(self) -> str:
+        return f"{self.level}/{self.face}/{self.i}/{self.j}"
+
+    @classmethod
+    def parse(cls, text: str) -> Cell:
+        match = _CELL.fullmatch(text)
+        if match is None:
+            raise ValueError(f"Cell {text!r} must be 'level/face/i/j'.")
+        level, face, i, j = (int(part) for part in match.groups())
+        return cls(level, face, i, j)
+
+
+def cell_of(lon: float, lat: float, level: int = IDENTITY_LEVEL) -> Cell:
+    """The cell at ``level`` holding the point at ``lon``, ``lat`` (degrees)."""
+    if not (isfinite(lon) and isfinite(lat) and -90 <= lat <= 90):
+        raise ValueError(f"Position ({lon}, {lat}) is not a longitude and latitude.")
+    if not 0 <= level <= MAX_LEVEL:
+        raise ValueError(f"Cell level must be 0 to {MAX_LEVEL}, not {level}.")
+    phi, lam = radians(lat), radians(lon)
+    xyz = (cos(phi) * cos(lam), cos(phi) * sin(lam), sin(phi))
+    axis = max(range(3), key=lambda k: abs(xyz[k]))  # the first largest, as numpy's argmax
+    face = 2 * axis + (xyz[axis] < 0)
+    centre, along_a, along_b = _FACE_AXES[face]
+    normal = sum(p * q for p, q in zip(xyz, centre, strict=True))
+    a = atan(sum(p * q for p, q in zip(xyz, along_a, strict=True)) / normal)
+    b = atan(sum(p * q for p, q in zip(xyz, along_b, strict=True)) / normal)
+    edge = 2**level
+    width = pi / 2 / edge
+    i = min(max(floor((a + pi / 4) / width), 0), edge - 1)
+    j = min(max(floor((b + pi / 4) / width), 0), edge - 1)
+    return Cell(level, face, i, j)
+
+
+def generated_key(kind: str, year: int, cell: Cell, counter: int = 0) -> str:
+    """The key of a thing of ``kind`` that began in ``year`` in ``cell``.
+
+    ``counter`` is 0 and rises only when two things of one kind begin in one cell in
+    one year.
+    """
+    check_kind(kind)
+    if counter < 0:
+        raise ValueError(f"Counter must not be negative, not {counter}.")
+    payload = _KEY_DOMAIN + f"{kind}\x00{year}\x00{cell}\x00{counter}".encode("ascii")
+    number = int.from_bytes(sha256(payload).digest()[:8], "big") >> (64 - 5 * KEY_LENGTH)
+    return "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
+
+
+def generated(kind: str, year: int, cell: Cell, counter: int = 0) -> Identity:
+    """The identity of a generated thing (see ``generated_key``)."""
+    return Identity(kind, generated_key(kind, year, cell, counter))

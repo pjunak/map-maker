@@ -1,7 +1,9 @@
 # Living world: data model
 
-Planned. Nothing here is implemented; the formats may change until the first campaign
-is frozen ([ADR-0167](../../adr/0167-a-campaign-freezes-what-was-shown.md)). The
+Identities, dates, the record's rows and chance are implemented in
+`src/map_maker/history/` (LW-A1); the rest is planned. The formats may change until
+the first campaign is frozen
+([ADR-0167](../../adr/0167-a-campaign-freezes-what-was-shown.md)). The
 [plan](README.md) explains the terms. Public schemas are written by the package that
 implements each format, under `schemas/history/`.
 
@@ -21,9 +23,10 @@ scenario and the campaign win over generated ones with the same identity.
 
 An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
 
-- **Generated key:** 12 characters of base32 (60 bits) of a hash of the kind, the year
-  the thing began, the world-fixed cell where it began and a counter. The counter is 0
-  and rises only when two things of one kind begin in one cell in one year.
+- **Generated key:** 12 characters of Crockford's base32 in lower case (digits and
+  letters without `i`, `l`, `o`, `u`; 60 bits) of a hash of the kind, the year the thing
+  began, the world-fixed cell where it began and a counter. The counter is 0 and rises
+  only when two things of one kind begin in one cell in one year.
 - **Authored key:** a name chosen by the owner, for example `town-silverford`. An
   authored key must contain a letter outside base32's alphabet or differ in length, so
   the two cannot collide; the scenario loader checks it.
@@ -35,8 +38,9 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   same identity, so names, notes and reveals stay with it.
 
 The world-fixed cell is a cell of the equiangular cubed sphere used by
-`pipeline/planet_grid.py`, written `level/face/i/j`. Identities use level 12 (2.3 km
-on a planet of 6,000 km radius), finer than the planet mesh.
+`pipeline/planet_grid.py`, written `level/face/i/j`, with `2^level` cells along each
+face edge. Identities use level 12 (2.3 km at a face's centre on a planet of 6,000 km
+radius), finer than the planet mesh.
 
 ## Dates
 
@@ -57,7 +61,7 @@ A standard date is a year and, where known, a day of the year
 ## Places
 
 ```json
-{"lon": 58.384, "lat": 24.983, "cell": "12/3/1830/2291", "at": "town-7k2m9qx4hd3f"}
+{"lon": 58.384, "lat": 24.983, "cell": "12/2/609/3353", "at": "town-7k2m9qx4hd3f"}
 ```
 
 - `lon`, `lat` in degrees on the planet's sphere; `cell` as above.
@@ -78,7 +82,7 @@ begins. What changes about it later is a fact.
 
 ```json
 {"id": "town-7k2m9qx4hd3f", "kind": "town", "born": {"year": 412, "precision": "century"},
- "where": {"lon": 58.384, "lat": 24.983, "cell": "12/3/1830/2291"},
+ "where": {"lon": 58.384, "lat": 24.983, "cell": "12/2/609/3353"},
  "origin": "generated", "importance": 0.42, "secrecy": 0,
  "attrs": {"site": "river crossing"}, "tags": ["port"]}
 ```

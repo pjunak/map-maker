@@ -82,7 +82,7 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 | Path | Responsibility |
 |---|---|
 | `src/map_maker/terrain/` | Domain, pipeline, adapters, application layer and desktop UI |
-| `src/map_maker/history/` | Generated history of the living world; skeleton only so far |
+| `src/map_maker/history/` | Generated history of the living world: identities, dates, record rows and chance so far |
 | `schemas/` | Versioned public input and manifest schemas |
 | `examples/` | Small public example projects |
 | `tests/` | Unit, contract, integration and deterministic regression tests |

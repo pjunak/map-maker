@@ -64,9 +64,11 @@ a scenario and one planet build give a history build of its own, beside the plan
 build and never fed back into it. The package has terrain's four layers and its own
 [`AGENTS.md`](../../src/map_maker/history/AGENTS.md). It may import
 `map_maker.terrain`; terrain never imports it, and a test walks terrain's imports to
-keep it so. The command-line tool is `map-maker history`, with no command yet. Only
-the skeleton exists; the [living-world plan](../strategy/living-world/README.md)
-orders the rest.
+keep it so. The command-line tool is `map-maker history`, with no command yet. The
+domain holds identities, standard dates, the record's rows and chance drawn by hash;
+`adapters/record_files.py` writes the rows as canonical JSON Lines
+([record schema](../../schemas/history/record-v1.schema.json)). No rule exists yet;
+the [living-world plan](../strategy/living-world/README.md) orders the rest.
 
 ## Proposed generation responsibility split
 

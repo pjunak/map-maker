@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/record-v1.schema.json",
+  "title": "Map Maker history record row v1",
+  "description": "One row of a history's record (ADR-0158): one line of a JSON Lines file of entities, events or facts. A file holds rows of one type in canonical form, sorted so that the same rows give the same bytes. Kinds, predicates and levers grow by addition.",
+  "oneOf": [
+    {"$ref": "#/$defs/entity"},
+    {"$ref": "#/$defs/event"},
+    {"$ref": "#/$defs/fact"}
+  ],
+  "$defs": {
+    "identity": {
+      "description": "kind-key. A generated key is 12 characters of Crockford base32; an authored key has another length or a character outside that alphabet.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*-[a-z0-9]+(?:[_-][a-z0-9]+)*$"
+    },
+    "event_identity": {
+      "type": "string",
+      "pattern": "^event-[a-z0-9]+(?:[_-][a-z0-9]+)*$"
+    },
+    "cell": {
+      "description": "A world-fixed cell level/face/i/j of the equiangular cubed sphere; identities use level 12.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)/[0-5]/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "value": {
+      "type": ["string", "number", "boolean"]
+    },
+    "date": {
+      "description": "A standard date: a year counted from the start of the history and, at day precision, the day of that year.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "precision"],
+      "properties": {
+        "year": {"type": "integer"},
+        "day": {"type": "integer", "minimum": 1},
+        "precision": {"enum": ["century", "decade", "year", "day"]}
+      },
+      "if": {"properties": {"precision": {"const": "day"}}},
+      "then": {"required": ["day"]},
+      "else": {"not": {"required": ["day"]}}
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "years": {"type": "integer", "minimum": 1},
+        "days": {"type": "integer", "minimum": 1}
+      }
+    },
+    "place": {
+      "description": "A position in degrees with its level-12 cell, the place of an entity (at), or both; with an optional extent: a circle (km) or a list of cells.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "lon": {"type": "number", "minimum": -180, "maximum": 180},
+        "lat": {"type": "number", "minimum": -90, "maximum": 90},
+        "cell": {"$ref": "#/$defs/cell"},
+        "at": {"$ref": "#/$defs/identity"},
+        "km": {"type": "number", "exclusiveMinimum": 0},
+        "cells": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/cell"}}
+      },
+      "dependentRequired": {
+        "lon": ["lat", "cell"],
+        "lat": ["lon", "cell"],
+        "cell": ["lon", "lat"]
+      },
+      "anyOf": [
+        {"required": ["lon"]},
+        {"required": ["at"]},
+        {"required": ["cells"]}
+      ],
+      "dependentSchemas": {
+        "km": {
+          "not": {"required": ["cells"]},
+          "anyOf": [{"required": ["lon"]}, {"required": ["at"]}]
+        }
+      }
+    },
+    "origin": {"enum": ["generated", "authored", "derived", "stored"]},
+    "entity_kind": {
+      "enum": [
+        "race", "people", "kingdom", "league", "house", "town", "stronghold", "faith",
+        "deity", "site", "village", "feature", "region", "person", "family", "order",
+        "item", "creature", "field"
+      ]
+    },
+    "event_kind": {
+      "enum": [
+        "founded", "abandoned", "resettled", "kingdom_began", "kingdom_ended",
+        "fell_into_chaos", "partitioned", "became_client", "left_overlord",
+        "league_formed", "house_began", "house_fell", "court_moved", "conquest",
+        "yielded", "sack", "raid", "raid_turned_back", "unrest", "faith_founded",
+        "schism", "court_converted", "war_of_faith", "union", "union_broke", "absorbed",
+        "province_rose", "client_rose", "pestilence", "drought", "cold_spell", "flood",
+        "eruption", "earthquake", "sea_wave", "spared", "custom", "campaign", "battle",
+        "siege", "reign", "died_out"
+      ]
+    },
+    "predicate": {
+      "description": "Single predicates (belongs_to, overlord, ruled_by, creed, state) hold one object at a time; the others hold many.",
+      "enum": [
+        "belongs_to", "capital_of", "overlord", "member_of", "ruled_by", "creed",
+        "high_seat_of", "holds", "stays_in", "state", "named"
+      ]
+    },
+    "lever": {
+      "enum": [
+        "people", "harvest", "town_damage", "site", "route", "rule", "relation",
+        "belief", "shares", "strength", "protect", "size_band", "knowledge"
+      ]
+    },
+    "effect": {
+      "description": "What an event did through one lever, to an entity or a place, with the lever's numbers as further fields.",
+      "type": "object",
+      "required": ["lever", "target"],
+      "properties": {
+        "lever": {"$ref": "#/$defs/lever"},
+        "target": {"oneOf": [{"$ref": "#/$defs/identity"}, {"$ref": "#/$defs/place"}]}
+      },
+      "propertyNames": {"$ref": "#/$defs/name"},
+      "additionalProperties": {"$ref": "#/$defs/value"}
+    },
+    "entity": {
+      "description": "Something with an identity, written once in the century it begins; what changes later is a fact.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "born", "where", "origin", "importance", "secrecy", "attrs", "tags"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identity"},
+        "kind": {"$ref": "#/$defs/entity_kind"},
+        "born": {"$ref": "#/$defs/date"},
+        "where": {"$ref": "#/$defs/place"},
+        "origin": {"$ref": "#/$defs/origin"},
+        "importance": {"$ref": "#/$defs/share"},
+        "secrecy": {"$ref": "#/$defs/share"},
+        "attrs": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"$ref": "#/$defs/value"}
+        },
+        "tags": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/name"}}
+      }
+    },
+    "event": {
+      "description": "Something that happens. An instant event has no lasts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "kind", "start", "where", "who", "caused_by", "part_of", "effects",
+        "origin", "importance", "secrecy"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/event_identity"},
+        "kind": {"$ref": "#/$defs/event_kind"},
+        "start": {"$ref": "#/$defs/date"},
+        "lasts": {"$ref": "#/$defs/duration"},
+        "where": {"$ref": "#/$defs/place"},
+        "who": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "role"],
+            "properties": {
+              "id": {"$ref": "#/$defs/identity"},
+              "role": {"$ref": "#/$defs/name"}
+            }
+          }
+        },
+        "caused_by": {"type": "array", "items": {"$ref": "#/$defs/event_identity"}},
+        "part_of": {"oneOf": [{"$ref": "#/$defs/event_identity"}, {"type": "null"}]},
+        "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}},
+        "origin": {"$ref": "#/$defs/origin"},
+        "importance": {"$ref": "#/$defs/share"},
+        "secrecy": {"$ref": "#/$defs/share"}
+      }
+    },
+    "fact": {
+      "description": "A change of a statement: op sets or ends s p o (an identity) or s p v (a value) at a date, caused by the event by.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "s", "p", "at", "by", "origin", "importance", "secrecy"],
+      "properties": {
+        "op": {"enum": ["set", "end"]},
+        "s": {"$ref": "#/$defs/identity"},
+        "p": {"$ref": "#/$defs/predicate"},
+        "o": {"$ref": "#/$defs/identity"},
+        "v": {"$ref": "#/$defs/value"},
+        "at": {"$ref": "#/$defs/date"},
+        "by": {"oneOf": [{"$ref": "#/$defs/event_identity"}, {"type": "null"}]},
+        "origin": {"$ref": "#/$defs/origin"},
+        "importance": {"$ref": "#/$defs/share"},
+        "secrecy": {"$ref": "#/$defs/share"}
+      },
+      "oneOf": [
+        {"required": ["o"]},
+        {"required": ["v"]}
+      ]
+    }
+  }
+}

@@ -79,8 +79,9 @@ a limited version that holds only what they may know. It has three parts:
 
 History code lives in `src/map_maker/history/`, whose
 [`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules; so far it holds
-the package skeleton and the `map-maker history` tool with no command (LW-A0). Land
-cover, instances, regional units and overlays will live in `src/map_maker/terrain/`.
+the `map-maker history` tool with no command (LW-A0) and the identities, dates, rows,
+chance and record files of the [data model](data-model.md) (LW-A1). Land cover,
+instances, regional units and overlays will live in `src/map_maker/terrain/`.
 
 ## What is not decided
 
