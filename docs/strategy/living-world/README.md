@@ -1,9 +1,10 @@
 # Living world: plan
 
-Planned; no product code exists yet. The decisions were accepted by the owner on
-2026-11-18 and are recorded as ADR-0157 to ADR-0171. The research behind them is
-complete: [synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md)
-and the dated reports it lists.
+Planned; implementation has begun with track A (see the [board](work/README.md#board)).
+The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
+to ADR-0171. The research behind them is complete:
+[synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
+the dated reports it lists.
 
 Start here. Then read only the documents a work package names.
 
@@ -76,9 +77,10 @@ a limited version that holds only what they may know. It has three parts:
 | [Rules](rules.md) | the rules to port, their settings, the reference history, traps |
 | [Work packages](work/README.md) | the board, the order, and one file per track |
 
-Code will live in `src/map_maker/history/` (history) and `src/map_maker/terrain/`
-(land cover, instances, regional units, overlays). Neither exists for this feature
-yet; package LW-A0 creates the first.
+History code lives in `src/map_maker/history/`, whose
+[`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules; so far it holds
+the package skeleton and the `map-maker history` tool with no command (LW-A0). Land
+cover, instances, regional units and overlays will live in `src/map_maker/terrain/`.
 
 ## What is not decided
 

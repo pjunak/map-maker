@@ -56,6 +56,18 @@ scientific engines; core contracts must not depend on those concrete libraries.
 Stages take typed values and named stage seeds. Display detail in images is derived
 and never feeds back into relief, rivers or climate.
 
+## History path (begun)
+
+`src/map_maker/history/` holds the living world's generated history
+([ADR-0157](../adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)):
+a scenario and one planet build give a history build of its own, beside the planet
+build and never fed back into it. The package has terrain's four layers and its own
+[`AGENTS.md`](../../src/map_maker/history/AGENTS.md). It may import
+`map_maker.terrain`; terrain never imports it, and a test walks terrain's imports to
+keep it so. The command-line tool is `map-maker history`, with no command yet. Only
+the skeleton exists; the [living-world plan](../strategy/living-world/README.md)
+orders the rest.
+
 ## Proposed generation responsibility split
 
 The [2026-09-25 reassessment](../research/2026-09-25-groundwater-and-terrain-architecture.md#proposed-structural-change)

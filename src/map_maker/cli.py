@@ -224,6 +224,13 @@ def create_parser() -> argparse.ArgumentParser:
                        help="Map theme, a build image's name without .png (see world view).")
     globe.add_argument("--output", type=Path, required=True, help="New .glb file.")
     globe.set_defaults(_handler=_run_world_globe)
+    history = commands.add_parser(
+        "history",
+        help="Generate a world's history on a planet build (no commands yet).",
+        description="Generate the history of a world's peoples, kingdoms and persons on a "
+                    "planet build, as a scenario build beside it. No commands exist yet.",
+    )
+    history.set_defaults(_command_parser=history)
     return parser
 
 
