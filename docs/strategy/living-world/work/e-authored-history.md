@@ -41,17 +41,127 @@ Points the owner sets, and disasters
 
 ## LW-E3: Disasters
 
-- **Status:** research first.
 - **After:** LW-B1.
-- **Settle, in a dated report:** for flood, eruption, earthquake and sea wave: how
-  often and how large on Earth (public catalogues), where the planet build places
-  them (plains of large rivers by discharge; the planet's volcanoes; plate edges;
-  coasts that face them), how long each lasts, and what each does through the levers
-  `people`, `harvest`, `town_damage` and `site`. Check that the seeded schedule gives
-  Earth's counts per century on the reference world.
-- **Build:** the four kinds in `pipeline/troubles.py`'s schedule, written into the
-  resolved scenario; sites left behind (a drowned or buried town) as entities.
-- **Gate:** the report's counts; a disaster set by hand happens at its date, lasts
-  its duration and changes people after it; with the new kinds off the history is the
-  reference.
-- **Leave out:** any change of relief, rivers or climate.
+- **Read:** [disasters for the living world](../../../research/2026-11-19-disasters-for-the-living-world.md);
+  [troubles and falls](../../../research/2026-11-11-troubles-and-falls.md);
+  [data model: dates and levers](../data-model.md#levers). Prototype:
+  `artifacts/research-notes/living-world-disasters/disasters.py` (`schedule`,
+  `footprint`) beside the living-world prototype's `troubles.py`.
+- **Build:**
+  - `pipeline/hazards.py`: where each kind can happen, worked out once per history
+    from the planet build.
+    - Plates: `plate_tectonics` on a 400,000-node mesh with the planet build's
+      `planet.forcing` stage seed; the planet archive stores no plate field. A boundary
+      node is a transform where the plates slide within 20° of its strike, else
+      converging (closing) or diverging. Every land node keeps the distance to its
+      nearest boundary node and that node's kind, in the bands 0 to 100, 100 to 250,
+      250 to 500, 500 to 1,000 and over 1,000 km.
+    - Volcanoes: the active ones (`volcano_active`) with their setting.
+    - Large rivers: the least discharge `Q_L` for which the land within 100 km of nodes
+      of discharge `Q_L` or more is 17.3 % of the land (1,076 m³/s on the reference
+      world). Flood centres are those nodes whose slope to their receiver is 1 m/km or
+      less.
+    - Wave sources: sea boundary nodes within 300 km of land; each stands for half the
+      coarse mesh's spacing of boundary.
+  - `pipeline/troubles.py`: the four kinds in the schedule, drawn per century by hash
+    of the century and the salts `quake`, `eruption`, `wave` and `flood`. Classes are
+    what an event does on Earth's catalogues: 1 badly damages a town (101 to 1,000
+    dead or houses destroyed), 2 destroys a town (over 1,000), 3 wrecks a region (over
+    10,000 dead); floods take their class from their area.
+    - Earthquakes: in each band and kind a Poisson count of mean `D × A`, with `A` the
+      band's land in million km² and `D` per century:
+
+      | Band | Converging | Transform | Diverging |
+      |---|---:|---:|---:|
+      | 0 to 100 km | 19.5 | 10.0 | 8.2 |
+      | 100 to 250 km | 10.7 | 5.0 | 4.0 |
+      | 250 to 500 km | 4.4 | 3.2 | 2.6 |
+      | 500 to 1,000 km | 2.1 | 0.22 | 0.88 |
+      | over 1,000 km | 0.31 | 0.10 | 0.04 |
+
+      Each falls on a habitable node of its band (capacity above zero), with a strike
+      drawn from 0 to 180°, a class drawn 235 : 97 : 16 and a magnitude normal by class
+      (6.5 ± 0.95, 6.6 ± 0.9, 7.45 ± 0.6; held between 5.5 and 9.2).
+    - Eruptions: each active volcano erupts with the chance `1 − exp(−r)`, `r` per
+      century 0.058 in an arc, 0.0068 in a rift, 0.017 on a hotspot. Class 76 : 21 : 4 %;
+      VEI by class: class 1 VEI 1 to 5 as 6 : 29 : 33 : 25 : 5, class 2 VEI 2 to 5 as
+      2 : 15 : 19 : 5, class 3 VEI 2 to 4 alike. Great eruptions besides: 0.0019 per arc
+      volcano and century, VEI 7 (class 3) one time in eight, else VEI 6 (class 2).
+    - Sea waves: each source node with the chance `1 − exp(−r)`, `r` its length in
+      thousands of km times 0.40 (converging), 0.40 (transform) or 0.56 (diverging).
+      Class 69 : 22 : 9 %; magnitude normal by class (7.6 ± 0.6, 7.9 ± 0.5,
+      8.5 ± 0.5); the reach of 5 m runup log-uniform between 22 and 86 km (class 1), 86
+      and 227 km (class 2), 227 and 615 km (class 3); the reach of 2 m 1.15 times it.
+    - Floods: a Poisson count of mean 18.8 per million km² of land within 100 km of
+      large rivers, each at a flood centre. Area log-normal with quartiles 17,600,
+      57,000 and 170,000 km², radius `√(area / π)`; class 1 below 57,000 km², class 2
+      below 170,000, class 3 above.
+    - Dates: a year uniform in the century and a day uniform in the year, precision
+      `day`. Lasts one day for an earthquake and a sea wave; for a flood days
+      log-normal with quartiles 4, 9 and 18; for an eruption days log-normal with
+      quartiles 12, 62, 224 (VEI 2 and less), 25, 118, 508 (VEI 3), 15, 83, 490 (VEI 4)
+      and 81, 168, 497 (VEI 5 and more).
+    - The schedule is written into the resolved scenario under `disasters`, one row per
+      event with `kind`, `start`, `lasts`, `where`, `extent` and `severity` (class and
+      magnitude, VEI or area), where an entry is edited, deleted or added like a
+      trouble.
+  - `pipeline/disasters.py`: what an event reaches and does. People feel it in the
+    decade of its start, kingdoms at the next century
+    ([ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md)).
+    - Earthquake: intensity `I = 1.64 + 1.41 M − 0.00526 h − 2.63 log10 h`,
+      `h = √(r² + 10²)` km, `r` the distance to a straight rupture of
+      `10^(−2.44 + 0.59 M)` km through the epicentre at the strike; zones by `⌊I⌋`
+      from VII.
+    - Eruption: the core (2, 3, 5, 10, 20, 40, 60 km for VEI 1 to 7), ash (3, 5, 10, 30,
+      80, 200, 500 km) and a mudflow down the receivers from the vent's node (5, 10, 20,
+      40, 60, 100, 120 km).
+    - Sea wave: coast cells (coast distance under 0.75 of the node spacing) within the
+      2 m reach whose straight way to the source runs over sea beyond its first 15 km;
+      those within the 5 m reach form the 5 m zone. Both reaches are counted from the
+      coast nearest the source, so the distance from the source is the source's distance
+      to the coast plus the reach.
+    - Flood: cells within the radius with at least a tenth of the centre's discharge
+      and a slope under 2 m/km.
+    - Each zone acts through the levers with the numbers below: `people`, the share
+      killed; `harvest`, a factor for the year of the start and, where given, the next;
+      `town_damage`, a blow lost at once and regained over the town's lag as a calamity
+      is, with nothing lasting. The share of houses destroyed is written into the
+      event for the notes.
+
+      | Kind | Zone | Killed | Houses destroyed | Blow | Harvest |
+      |---|---|---:|---:|---:|---|
+      | Earthquake | VII | 0.001 | 0.05 | 0 | 1 |
+      | | VIII | 0.005 | 0.25 | 0.05 | 1 |
+      | | IX | 0.03 | 0.6 | 0.15 | 1 |
+      | | X and more | 0.10 | 0.9 | 0.3 | 1 |
+      | Eruption | core | 0.25 | 0.9 | 0.9 | 0 |
+      | | mudflow | 0.2 | 0.5 | 0.3 | 0.3 |
+      | | ash | 0.005 | 0.1 | 0.05 | 0.3, then 0.7 |
+      | Sea wave | 5 m | 0.10 | 0.5 | 0.3 | 0.6 |
+      | | 2 m | 0.01 | 0.1 | 0.05 | 0.9 |
+      | Flood | class 1 | 0.001 | 0.05 | 0.02 | 0.5 |
+      | | class 2 | 0.0025 | 0.15 | 0.05 | 0.4, then 0.85 |
+      | | class 3 | 0.005 | 0.3 | 0.1 | 0.3, then 0.85 |
+
+    - `site`: a town in an eruption's core is buried (state `ruin`, a site of kind
+      `buried town`); VEI 6 and 7 leave a `crater` at the volcano.
+    - VEI 6 and 7 also set the harvest of the volcano's hemisphere for two years, from
+      the cold spell's capacity rule with summers 0.4 and 0.75 °C colder.
+  - Settings under `disasters` in the scenario, with defaults: `level` 1 (times every
+    rate; 0 turns the four kinds off), `rate` 1 for each kind, `place` `habitable`
+    (`land` puts earthquakes on any land), `depth_km` 10, and the table of effects.
+- **Gate:**
+  - On the reference world over 3,000 years, the mean per century of each kind is
+    within 5 % of its rate for earthquakes and floods (380 and 345) and within 15 % for
+    eruptions and sea waves (27 and 10). Draws by hash give other events than the
+    prototype, so counts are compared, not lists.
+  - In the last thousand years of the reference history, 95 to 120 earthquakes a
+    century reach class 2 and 10 to 20 class 3 by deaths and houses (report: 107 and
+    15); a blow of 15 % or more falls on 1.3 to 2 % of town-centuries (report: 1.6).
+  - A disaster set by hand happens at its date, lasts its duration and changes people
+    after it.
+  - With `level` 0 the history is the reference.
+- **Leave out:** any change of relief, rivers or climate (the cooling is a harvest
+  factor); aftershocks; the shaking of a sea wave's own earthquake; waves raised by
+  eruptions or landslides; storm surges and floods of small rivers (the calamity stays
+  as it is); effects at a town's own position finer than the mesh.
