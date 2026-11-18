@@ -946,6 +946,80 @@ def test_plates_classify_boundaries_and_leading_edges_deterministically() -> Non
     assert np.all((first.leading >= 0) & (first.leading <= 1))
 
 
+def _nearest_boundary_seams(mesh: SphereMesh, plate: np.ndarray, far: np.ndarray) -> np.ndarray:
+    """Nodes with a neighbour that sees a boundary of another plate pair."""
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    pair = np.minimum(plate, far) * 1000 + np.maximum(plate, far)
+    return np.unique(src[pair[src] != pair[mesh.nbr]])
+
+
+def test_nothing_one_sided_reaches_where_the_nearest_plate_boundary_changes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+    from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
+
+    # A small planet, so the mesh is fine against the widths that fade and blend.
+    mesh = build_mesh(60_000, 1.5e6, 7)
+    land = np.ones(mesh.size, dtype=bool)
+    land[np.argmin(mesh.xyz[:, 2])] = False  # one ocean node so coasts exist
+    coast = coast_distance(mesh, land)
+    plates = plate_tectonics(mesh, land, coast, 11)
+    seams = _nearest_boundary_seams(mesh, plates.plate, plates.across_plate)
+    assert len(seams) > 200
+    assert np.all((plates.side >= 0) & (plates.side <= 1))
+    assert not plates.side[seams].any() and (plates.side == 1).mean() > 0.3
+    # The closing rate is blended, so belts do not change strength at a seam either:
+    # the largest step between neighbours is far below the spread of the rates
+    # (unblended, it is nine tenths of it).
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    step = np.abs(plates.convergence[src] - plates.convergence[mesh.nbr])
+    assert step.max() < 0.25 * np.ptp(plates.convergence)
+    # Foreland and intermontane basins lie on one side of a belt and end before a seam.
+    monkeypatch.setattr(pf, "PLATFORM_DEPTH_M", 0.0)
+    monkeypatch.setattr(pf, "RIFT_DEPTH_M", 0.0)
+    basins = pf.procedural_forcing(mesh, land, coast, 11).basin_depth_m
+    assert basins.max() > 500 and not basins[seams].any()
+
+
+def test_old_and_minor_belts_follow_sutures_as_open_arcs() -> None:
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    from map_maker.terrain.pipeline import planet_forcing as pf
+    from map_maker.terrain.pipeline.planet_tectonics import fossil_sutures
+
+    mesh = build_mesh(60_000, RADIUS, 7)
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    first = fossil_sutures(mesh, 11, 60, 2)
+    again = fossil_sutures(mesh, 11, 60, 2)
+    np.testing.assert_array_equal(first.across_m, again.across_m)
+    # Each generation is its own set of plates.
+    assert not np.array_equal(first.across_m, fossil_sutures(mesh, 11, 60, 1).across_m)
+
+    def pieces(ground: np.ndarray) -> int:
+        """Separate pieces of ``ground`` larger than a few nodes."""
+        joined = ground[src] & ground[mesh.nbr]
+        graph = coo_matrix(
+            (np.ones(joined.sum()), (src[joined], mesh.nbr[joined])), shape=(mesh.size, mesh.size)
+        )
+        _, label = connected_components(graph, directed=False)
+        return int((np.bincount(label[ground]) > 5).sum())
+
+    shut_in = 0
+    for seed in (11, 12, 13):
+        sutures = fossil_sutures(mesh, seed, 60, 2)
+        line = np.abs(sutures.across_m) < 1.5 * mesh.spacing_m
+        belt = line & (sutures.convergence > np.mean(pf.TERRANE_GATE))
+        # All sutures together close round their plates; belts stand on part of them.
+        assert pieces(~line) > 40
+        assert 0.3 < belt.sum() / line.sum() < 0.7
+        shut_in += pieces(~belt) - 1
+    # A plate closes on its neighbours along part of its edge, so a belt seldom
+    # runs all the way round one.
+    assert shut_in <= 3
+
+
 def test_big_river_mouths_build_wider_shelves() -> None:
     from map_maker.terrain.pipeline.planet_forcing import delta_shelf_width
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
@@ -1071,13 +1145,18 @@ def test_mountain_belts_vary_along_strike() -> None:
     # A straight belt along the equator, 100 km half-width.
     across_m = p[:, 2] * RADIUS
     half_width = np.full(mesh.size, 100e3)
-    across, half, massif = strike_variation(p, 5, across_m, half_width)
+    side = np.ones(mesh.size)
+    across, half, massif = strike_variation(p, 5, across_m, half_width, side)
     assert np.all(np.abs(across - across_m) <= 1.7 * half_width + 1)
+    # The bend goes to one side of the boundary: none is left where no side counts.
+    np.testing.assert_array_equal(
+        strike_variation(p, 5, across_m, half_width, np.zeros(mesh.size))[0], across_m
+    )
     assert np.all((half >= 0.6 * half_width - 1) & (half <= 1.4 * half_width + 1))
     assert np.all((massif >= 0) & (massif <= 1))
     # Along the crest the height rises into massifs and falls to saddles and gaps
     # instead of running at one even height for thousands of kilometres.
-    crest = orogen_profile(across, half, p, 5) * massif
+    crest = orogen_profile(across, half, p, 5, side) * massif
     on_axis = np.abs(across) < 0.2 * half
     heights = crest[on_axis]
     assert heights.max() > 0.8

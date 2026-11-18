@@ -11,14 +11,13 @@
   later rescales its uplift towards that target.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from math import exp
 
 import numpy as np
 import shapely
 from numpy.typing import NDArray
-from scipy.sparse import coo_matrix, csr_array, diags_array
+from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import KDTree
 from shapely.geometry import Polygon
@@ -27,7 +26,6 @@ from shapely.ops import unary_union
 from map_maker.terrain.domain.models import LandformSettings
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import GeologyProfile, WorldGeologyRecipe
-from map_maker.terrain.pipeline.planet_climate import surface_gradient, tangent_frame
 from map_maker.terrain.pipeline.planet_kernels import (
     accumulate,
     graded_flood,
@@ -36,9 +34,14 @@ from map_maker.terrain.pipeline.planet_kernels import (
     priority_breach,
     steepest_receivers,
 )
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh, smooth_over_land
 from map_maker.terrain.pipeline.planet_noise import fbm3, value_noise3
-from map_maker.terrain.pipeline.planet_tectonics import Tectonics, plate_tectonics, plume_track
+from map_maker.terrain.pipeline.planet_tectonics import (
+    Tectonics,
+    fossil_sutures,
+    plate_tectonics,
+    plume_track,
+)
 from map_maker.terrain.pipeline.world import WorldMap
 from map_maker.terrain.pipeline.world_geology import resolve_geology
 
@@ -199,6 +202,17 @@ MAX_DELTA_SHELF_M = 350e3
 # Rivers delivering less than this (m^3/yr) build no visible delta shelf.
 MIN_DELTA_FLUX_M3_YR = 1e7
 OLD_OROGEN_SHARE = 0.45
+# Old orogens stand on the sutures of OLD_PLATE_COUNT older plates and minor belts
+# on those of TERRANE_COUNT small terranes, where these closed at a rate (m/yr)
+# within the gate. Sutures run as open arcs about 2,400 and 800 km long between
+# junctions (Urals 2,500 km, Appalachians 2,400 km; Jura 300 km, Zagros 1,500 km).
+# The counts and gates keep the uplift that zero lines of noise gave these belts
+# (14 m/Myr as a land mean over eight seeds), which the planet's heights were
+# fitted with.
+OLD_PLATE_COUNT = 30
+OLD_SUTURE_GATE = (0.02, 0.045)
+TERRANE_COUNT = 300
+TERRANE_GATE = (-0.005, 0.01)
 # Along-strike height of a belt between saddles (this share) and massifs (1).
 MASSIF_FLOOR = 0.15
 # Flood basalts are hard rock that neither rises nor stands high on its own: on shields
@@ -276,18 +290,6 @@ def cratonic_profile(coast_m: F64) -> F64:
     return np.maximum(0.15, 0.55 + 0.9 * swell - 0.35 * sag)
 
 
-def signed_crest_distance(mesh: SphereMesh, field: F64) -> F64:
-    """Approximate signed distance (m) to the zero line of a smooth field: f / |grad f|."""
-    east, north = tangent_frame(mesh.xyz)
-    gradient_east, gradient_north = surface_gradient(mesh, field, east, north)
-    return field / np.maximum(np.hypot(gradient_east, gradient_north), 1e-12)
-
-
-def crest_distance(mesh: SphereMesh, field: F64) -> F64:
-    """Approximate distance (m) to the zero line of a smooth field: |f| / |grad f|."""
-    return np.abs(signed_crest_distance(mesh, field))
-
-
 def ridge_profile(distance_m: F64, half_width_m: F64) -> F64:
     """Uplift across a range: a broad axial zone falling to a defined front."""
     return 1 - _smoothstep(distance_m, 0.25 * half_width_m, half_width_m)
@@ -307,7 +309,7 @@ OROGEN_RANGES = (
 
 
 def strike_variation(
-    p: F64, seed: int, across_m: F64, half_width_m: F64
+    p: F64, seed: int, across_m: F64, half_width_m: F64, side: F64
 ) -> tuple[F64, F64, F64]:
     """Along-strike variety of a mountain belt: (bent across distance, half-width, height).
 
@@ -319,6 +321,9 @@ def strike_variation(
     * width changes two- to threefold (Andes ~200 km, ~700 km at the Altiplano);
     * height rises into massifs and falls to saddles and passes every few
       hundred kilometres (Alps: Mont Blanc and Monte Rosa massifs, the Brenner).
+
+    The bend and the steps go to one side of the boundary, so they fade with
+    ``side`` (``Tectonics.side``) where the nearest boundary changes.
     """
     bend = 0.8 * half_width_m * fbm3(p, seed + 1501, 3, 14.0)
     step = 0.9 * half_width_m * np.tanh(3.0 * fbm3(p, seed + 1502, 2, 7.0))
@@ -327,11 +332,14 @@ def strike_variation(
     massif = MASSIF_FLOOR + (1 - MASSIF_FLOOR) * _smoothstep(relief, -0.35, 0.35)
     # Belts end and restart: gaps of low ground between segments.
     gaps = _smoothstep(fbm3(p, seed + 1506, 3, 4.0), -0.45, -0.1)
-    return across_m - bend - step, half, massif * gaps
+    return across_m - side * (bend + step), half, massif * gaps
 
 
-def orogen_profile(across_m: F64, half_width_m: F64, p: F64, seed: int) -> F64:
-    """Parallel, en-echelon ranges of one orogen from the signed across-strike distance."""
+def orogen_profile(across_m: F64, half_width_m: F64, p: F64, seed: int, side: F64) -> F64:
+    """Parallel, en-echelon ranges of one orogen from the signed across-strike distance.
+
+    The ranges beside the main axis stand on one side each and fade with ``side``.
+    """
     uplift = np.zeros_like(across_m)
     # Mountain fronts are ragged: spurs reach out and embayments cut in every
     # ~100-200 km, so no range has a ruler-straight edge.
@@ -341,7 +349,7 @@ def orogen_profile(across_m: F64, half_width_m: F64, p: F64, seed: int) -> F64:
             # Subsidiary ranges wander, change height and appear only in some
             # stretches (en echelon segments) instead of running alongside like rails.
             wander = 1 + 0.5 * fbm3(p, seed + 1200 + gate_seed, 3, 9.0)
-            strength = 0.5 + 0.5 * fbm3(p, seed + 1300 + gate_seed, 3, 6.0)
+            strength = (0.5 + 0.5 * fbm3(p, seed + 1300 + gate_seed, 3, 6.0)) * side
             gate = _smoothstep(fbm3(p, seed + 1100 + gate_seed, 3, 10.0), 0.0, 0.35)
         else:
             wander, strength, gate = np.ones_like(across_m), 1.0, 1.0
@@ -397,7 +405,9 @@ def flood_basalts(mesh: SphereMesh, land: B, coast_m: F64, plates: Tectonics) ->
     return np.where(land, cover, 0.0)
 
 
-def strike_lithology(across_m: F64, half_width_m: F64, orogen: F64, phase: F64) -> F64:
+def strike_lithology(
+    across_m: F64, half_width_m: F64, orogen: F64, phase: F64, side: F64
+) -> F64:
     """Erodibility multiplier of rock bands parallel to an orogen's strike.
 
     A hard crystalline core with alternating weak and strong bands outward:
@@ -405,7 +415,7 @@ def strike_lithology(across_m: F64, half_width_m: F64, orogen: F64, phase: F64) 
     and divides pin on the hard rock (Bernard et al. 2021).
     """
     core = 1 - 0.45 * (1 - _smoothstep(np.abs(across_m), 0.3 * half_width_m, 0.7 * half_width_m))
-    bands = 1 + 0.12 * np.cos(2 * np.pi * across_m / (0.9 * half_width_m) + phase)
+    bands = 1 + 0.12 * side * np.cos(2 * np.pi * across_m / (0.9 * half_width_m) + phase)
     return 1 + orogen * (core * bands - 1)
 
 
@@ -421,47 +431,52 @@ class ProceduralForcing:
 
 
 def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> ProceduralForcing:
-    """Ridged-noise orogens, noise-gated active margins and weak inland cratons.
+    """Orogens on plate boundaries and older sutures, active margins and weak cratons.
 
     Earth's continents carry structure at every scale: a few great orogens
     (1,000s of km), many minor ranges and old fold belts (100s of km) and hill
     country between them. Forcing with only continental-scale structure erodes
     into a handful of huge, uniform plains and plateaus.
+
+    Every belt follows a plate boundary, present or welded, so it runs as an
+    open arc. Zero lines of noise close into rings and coil.
     """
     p = mesh.xyz
     # Great orogens rise where plates converge inside continents, with explicit
     # half-widths from Earth's ranges (Himalaya 150-350 km wide, Andes ~200 km,
-    # Alps ~200 km) that grow with the closing rate. Minor ranges and fold belts
-    # (20-60 km) stay noise-placed: they stand for older, inactive sutures.
+    # Alps ~200 km) that grow with the closing rate.
     plates = plate_tectonics(mesh, land, coast_m, seed)
     closing = plates.convergence
     # Signed distance across strike, positive on the foreland side, bent and
     # varied along strike.
     across, major_half, massif = strike_variation(
-        p, seed, plates.across_m, 50e3 + 80e3 * _smoothstep(closing, 0.01, 0.06)
+        p, seed, plates.across_m, 50e3 + 80e3 * _smoothstep(closing, 0.01, 0.06), plates.side
     )
     segments = _smoothstep(closing, 0.004, 0.02) * (
         0.6 + 0.4 * _smoothstep(fbm3(p, seed + 151, 3, 3.5), -0.3, 0.3)
     )
     inland_fade = _smoothstep(coast_m, 0.0, 150e3)
     active_belts = (
-        orogen_profile(across, major_half, p, seed) * segments * massif * inland_fade
+        orogen_profile(across, major_half, p, seed, plates.side)
+        * segments
+        * massif
+        * inland_fade
     )
     # Older orogens (Urals, Appalachians, Caledonides) mark sutures of plates long
     # since welded: the same composite structure, lower and without active basins.
-    warp = np.stack([fbm3(p, seed + 300 + k, 3, 1.3) for k in range(3)], axis=1)
-    old_field = fbm3(p + 0.35 * warp, seed + 101, 4, 1.4)
+    sutures = fossil_sutures(mesh, seed, OLD_PLATE_COUNT, 1)
     old_across, old_half, old_massif = strike_variation(
         p,
         seed + 7,
-        signed_crest_distance(mesh, old_field) * np.sign(fbm3(p, seed + 191, 2, 1.0) + 1e-9),
+        sutures.across_m,
         40e3 + 60e3 * _smoothstep(fbm3(p, seed + 141, 3, 3.0), -0.4, 0.4),
+        sutures.side,
     )
     old_belts = (
         OLD_OROGEN_SHARE
         * old_massif
-        * orogen_profile(old_across, old_half, p, seed + 7)
-        * _smoothstep(fbm3(p, seed + 152, 3, 3.5), -0.1, 0.3)
+        * orogen_profile(old_across, old_half, p, seed + 7, sutures.side)
+        * _smoothstep(sutures.convergence, *OLD_SUTURE_GATE)
         * inland_fade
     )
     belts = np.maximum(active_belts, old_belts)
@@ -469,6 +484,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # 1,000 km wide, Altiplano 350-400 km).
     plateau = (
         ridge_profile(np.abs(across + 2.2 * major_half), 2.6 * major_half)
+        * plates.side
         * segments
         * _smoothstep(fbm3(p, seed + 171, 3, 2.0), 0.05, 0.35)
         * _smoothstep(coast_m, 100e3, 400e3)
@@ -478,16 +494,21 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     swell_field = fbm3(p, seed + 181, 3, 2.0)
     swell = _smoothstep(swell_field, -0.05, 0.45)
     fine_warp = np.stack([fbm3(p, seed + 310 + k, 3, 4.0) for k in range(3)], axis=1)
-    minor_field = fbm3(p + 0.12 * fine_warp, seed + 111, 4, 4.5)
+    # Minor ranges and fold belts (20-60 km) stand on the sutures of small terranes
+    # welded into the continents, a few hundred kilometres at a stretch.
+    terranes = fossil_sutures(mesh, seed, TERRANE_COUNT, 2)
     minor_half = 20e3 + 40e3 * _smoothstep(fbm3(p, seed + 161, 3, 8.0), -0.4, 0.4)
-    minor_across = signed_crest_distance(mesh, minor_field)
+    minor_across = terranes.across_m - terranes.side * 0.8 * minor_half * fbm3(
+        p, seed + 163, 3, 14.0
+    )
     # Some minor belts are fold-and-thrust belts: en echelon anticlines ~45 km
     # apart (Valley and Ridge, Zagros at a coarser scale) rather than a single ridge.
     folds = fold_train(p, minor_across, seed, mesh.spacing_m)
-    folded = _smoothstep(fbm3(p, seed + 262, 3, 3.0), 0.0, 0.3)
+    folded = _smoothstep(fbm3(p, seed + 262, 3, 3.0), 0.0, 0.3) * terranes.side
     minor = (
         ridge_profile(np.abs(minor_across), 1.6 * minor_half * (1 + folded))
         * (1 - folded + folded * folds)
+        * _smoothstep(terranes.convergence, *TERRANE_GATE)
         * _smoothstep(fbm3(p, seed + 212, 3, 2.5), *MINOR_GATE)
         * _smoothstep(coast_m, 0.0, 80e3)
     )
@@ -516,7 +537,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     rift_shoulders = (
         ridge_profile(np.abs(np.abs(across) - 1.6 * rift_half), rift_half)
         * opening
-        * (0.6 + 0.4 * polarity * np.sign(across))
+        * (0.6 + 0.4 * plates.side * polarity * np.sign(across))
         * massif
     )
     margins = (
@@ -558,12 +579,15 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     texture = (
         lithology
         * (1 - (1 - TRAP_ERODIBILITY) * traps)
-        * strike_lithology(across, major_half, orogen_zone, 3.0 * fbm3(p, seed + 272, 3, 8.0))
+        * strike_lithology(
+            across, major_half, orogen_zone, 3.0 * fbm3(p, seed + 272, 3, 8.0), plates.side
+        )
         * strike_lithology(
             old_across,
             old_half,
             ridge_profile(np.abs(old_across), 3.0 * old_half) * (old_belts > 0.05),
             3.0 * fbm3(p, seed + 274, 3, 8.0),
+            sutures.side,
         )
         * (SHIELD_ERODIBILITY + (1 - SHIELD_ERODIBILITY) * active)
     )
@@ -574,6 +598,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     intermontane = ridge_profile(np.abs(across + 0.85 * major_half), 0.35 * major_half)
     basin_depth = np.maximum(
         (FORELAND_DEPTH_M * foreland + INTERMONTANE_DEPTH_M * intermontane)
+        * plates.side
         * segments
         * inland_fade
         * (1 - active_belts)
@@ -667,46 +692,6 @@ def geology_regions(
         tuple(r.id for r in coverage.regions),
         tuple(r.profile.setting for r in coverage.regions),
     )
-
-
-def smooth_over_land(mesh: SphereMesh, values: F64, land: B, length_m: float) -> F64:
-    """Graph diffusion over land, spreading roughly ``length_m``."""
-    steps = min(400, max(0, round((length_m / mesh.spacing_m) ** 2)))
-    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
-    valid = land[src] & land[mesh.nbr]
-    degree = np.bincount(src[valid], minlength=mesh.size).astype(np.float64)
-    out = values.copy()
-    for _ in range(steps):
-        total = np.bincount(src[valid], weights=out[mesh.nbr[valid]], minlength=mesh.size)
-        mean = np.divide(total, degree, out=out.copy(), where=degree > 0)
-        out = np.where(land, 0.5 * out + 0.5 * mean, out)
-    return out
-
-
-def land_smoother(mesh: SphereMesh, land: B, length_m: float) -> Callable[[F64], F64]:
-    """``smooth_over_land`` assembled once, for fields smoothed alike many times.
-
-    Each diffusion step is one sparse product, several times faster than
-    gathering neighbours; results agree with ``smooth_over_land`` to rounding.
-    """
-    steps = min(400, max(0, round((length_m / mesh.spacing_m) ** 2)))
-    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
-    valid = land[src] & land[mesh.nbr]
-    degree = np.bincount(src[valid], minlength=mesh.size).astype(np.float64)
-    rows, cols = src[valid], mesh.nbr[valid]
-    mixing = land & (degree > 0)
-    step = csr_array(
-        csr_array((0.5 / degree[rows], (rows, cols)), shape=(mesh.size, mesh.size))
-        + diags_array(np.where(mixing, 0.5, 1.0))
-    )
-
-    def smooth(values: F64) -> F64:
-        out = np.asarray(values, dtype=np.float64)
-        for _ in range(steps):
-            out = step @ out
-        return out
-
-    return smooth
 
 
 @dataclass(frozen=True, slots=True)
@@ -992,9 +977,10 @@ def ocean_floor(
     # (Marianas, Tonga); the volcanic arc would be new land, so it is left out.
     closing = _smoothstep(plates.convergence, 0.01, 0.05) * _smoothstep(coast_m, 150e3, 400e3)
     # Trenches wander off the plate boundary, deepen and shallow along strike
-    # and break into segments at fracture zones and subducting ridges.
+    # and break into segments at fracture zones and subducting ridges. A trench
+    # lies on one side, so it shallows out where the nearest boundary changes.
     offset = plates.across_m - 40e3 - 30e3 * fbm3(p, seed + 1401, 3, 12.0)
-    segments = _smoothstep(fbm3(p, seed + 1402, 3, 10.0), -0.35, 0.05)
+    segments = plates.side * _smoothstep(fbm3(p, seed + 1402, 3, 10.0), -0.35, 0.05)
     strength = 0.55 + 0.45 * _smoothstep(fbm3(p, seed + 1403, 3, 6.0), -0.4, 0.4)
     depth += (
         0.8 * TRENCH_DEPTH_M * closing * segments * strength * np.exp(-((offset / 50e3) ** 2))

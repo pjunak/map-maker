@@ -7,17 +7,20 @@ The convex hull of points on a sphere is their spherical Delaunay triangulation.
 """
 
 import weakref
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import pi, sqrt
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.sparse import csr_array, diags_array
 from scipy.spatial import ConvexHull, KDTree
 
 from map_maker.terrain.pipeline.planet_kernels import interpolate_to_lonlat
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
+type B = NDArray[np.bool_]
 
 GOLDEN_ANGLE = pi * (3 - sqrt(5))
 
@@ -173,3 +176,43 @@ def sample_field(mesh: SphereMesh, xyz: F64, values: F64) -> F64:
         np.ascontiguousarray(values, dtype=np.float64), mesh.xyz, mesh.triangles, vt_ptr, vt_idx,
         mesh.ptr, mesh.nbr, nearest, np.ascontiguousarray(xyz),
     )
+
+
+def smooth_over_land(mesh: SphereMesh, values: F64, land: B, length_m: float) -> F64:
+    """Graph diffusion over land, spreading roughly ``length_m``."""
+    steps = min(400, max(0, round((length_m / mesh.spacing_m) ** 2)))
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    valid = land[src] & land[mesh.nbr]
+    degree = np.bincount(src[valid], minlength=mesh.size).astype(np.float64)
+    out = values.copy()
+    for _ in range(steps):
+        total = np.bincount(src[valid], weights=out[mesh.nbr[valid]], minlength=mesh.size)
+        mean = np.divide(total, degree, out=out.copy(), where=degree > 0)
+        out = np.where(land, 0.5 * out + 0.5 * mean, out)
+    return out
+
+
+def land_smoother(mesh: SphereMesh, land: B, length_m: float) -> Callable[[F64], F64]:
+    """``smooth_over_land`` assembled once, for fields smoothed alike many times.
+
+    Each diffusion step is one sparse product, several times faster than
+    gathering neighbours; results agree with ``smooth_over_land`` to rounding.
+    """
+    steps = min(400, max(0, round((length_m / mesh.spacing_m) ** 2)))
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    valid = land[src] & land[mesh.nbr]
+    degree = np.bincount(src[valid], minlength=mesh.size).astype(np.float64)
+    rows, cols = src[valid], mesh.nbr[valid]
+    mixing = land & (degree > 0)
+    step = csr_array(
+        csr_array((0.5 / degree[rows], (rows, cols)), shape=(mesh.size, mesh.size))
+        + diags_array(np.where(mixing, 0.5, 1.0))
+    )
+
+    def smooth(values: F64) -> F64:
+        out = np.asarray(values, dtype=np.float64)
+        for _ in range(steps):
+            out = step @ out
+        return out
+
+    return smooth

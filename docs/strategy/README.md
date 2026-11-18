@@ -518,13 +518,18 @@ A client [rises against its overlord, and strength decides](../research/2026-11-
      of it is shallower than 0.6 km and a tenth deeper than 4.5 km at 50–75 km. Depths
      of 200–3,000 m now cover 14 % of the sea, from 6 % (Earth 17 %) (ADR-0153,
      `sphere-mesh-stream-power-v50`, [report](../research/2026-11-18-continental-slope-and-rise.md)).
-   - From the 2026-11-18 review of seed 1337, after the plate seams below: old and
-     minor ranges as open arcs instead of closed loops of noise; rain inland and at
-     high latitudes against Earth's; great rivers; dry-land drawing.
-   - **Next:** basins end at straight lines where the nearest plate boundary changes:
-     convergence and distance across strike jump there, and a quarter of the sharp
-     edges in basin depth lie on such seams
-     ([flood-basalt provinces](../research/2026-11-18-flood-basalt-provinces.md#what-remains)).
+   - Old orogens and minor belts follow the sutures of older plates (30 plates and 300
+     terranes drawn like the present 18) instead of zero lines of noise, which coiled
+     and closed into rings; and where a node's nearest plate boundary changes, the
+     closing rate is blended and what lies on one side of a boundary fades out, so
+     belts and basins no longer end at straight seams. Earth's ground with 500 m of
+     relief within 50 km keeps 0.36 of its strike over 400 km (ETOPO 2022); Aethelara's
+     keeps 0.30–0.32, from 0.19–0.24, with the same uplift, heights and slopes. Ridges
+     now lie only where plates part, so the sea floor is older (64 and 56 Myr on the two
+     seeds; Earth 64 Myr) and about 100 m deeper (ADR-0154, `sphere-mesh-stream-power-v51`,
+     [report](../research/2026-11-18-ranges-as-open-arcs.md)).
+   - **Next,** from the 2026-11-18 review of seed 1337: rain inland and at high
+     latitudes against Earth's; then great rivers; dry-land drawing.
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

@@ -182,3 +182,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0151: Flood basalts are hard rock, stripped from rising ranges](0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)
 - [ADR-0152: Ice of a colder age scours the lake basins](0152-ice-of-a-colder-age-scours-the-lake-basins.md)
 - [ADR-0153: Continental slopes vary and rise to the plate's floor](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)
+- [ADR-0154: Old and minor belts follow the sutures of older plates](0154-old-and-minor-belts-follow-sutures-of-older-plates.md)

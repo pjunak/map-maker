@@ -19,6 +19,13 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Ranges as open arcs — 2026-11-18](2026-11-18-ranges-as-open-arcs.md) finds that Earth's ground with 500 m
+  of relief within 50 km keeps 0.36 of its strike over 400 km (mean cos of twice the
+  turn), where Aethelara's kept 0.19–0.24: old and minor belts stood on zero lines of
+  noise, which coil and close into rings, and belts and basins ended at straight
+  lines between plate boundaries. Old and minor belts now follow the sutures of older
+  plates and terranes, and plate values are continuous; the strike kept is 0.30–0.32,
+  with heights and slopes unchanged (ADR-0154).
 - [Continental slope and rise — 2026-11-18](2026-11-18-continental-slope-and-rise.md) finds
   Earth's sea floor 0.5 km deep within 25 km of the shelf edge, 2.5 km at 50–75 km and
   4.3 km at 300–500 km, with margins from borderlands to walls, where Aethelara's fell

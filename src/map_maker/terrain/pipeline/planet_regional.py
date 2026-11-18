@@ -52,7 +52,7 @@ from map_maker.terrain.pipeline.planet_evolution import (
     pulse_start,
     route,
 )
-from map_maker.terrain.pipeline.planet_forcing import Forcing, land_smoother
+from map_maker.terrain.pipeline.planet_forcing import Forcing
 from map_maker.terrain.pipeline.planet_grid import cell_marks
 from map_maker.terrain.pipeline.planet_ice import (
     IceSheets,
@@ -68,7 +68,7 @@ from map_maker.terrain.pipeline.planet_kernels import (
     priority_breach,
 )
 from map_maker.terrain.pipeline.planet_lakes import refined_lake_cover
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh, land_smoother, sample_field
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_patch import (
     LATTICE_CELL,

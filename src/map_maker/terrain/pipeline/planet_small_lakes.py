@@ -43,10 +43,9 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.spatial import KDTree
 
-from map_maker.terrain.pipeline.planet_forcing import land_smoother
 from map_maker.terrain.pipeline.planet_grid import SPACING_PER_RADIUS, WorldGrid, hashed_uniform
 from map_maker.terrain.pipeline.planet_lakes import lake_districts
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh, land_smoother
 from map_maker.terrain.pipeline.planet_noise import fbm3
 
 type F64 = NDArray[np.float64]

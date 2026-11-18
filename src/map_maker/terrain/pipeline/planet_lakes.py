@@ -38,13 +38,13 @@ from scipy.spatial import KDTree
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.planet_coast import displace, noise_octaves
 from map_maker.terrain.pipeline.planet_evolution import FILL_EPS_M, FlowState
-from map_maker.terrain.pipeline.planet_forcing import GeologyRegions, smooth_over_land
+from map_maker.terrain.pipeline.planet_forcing import GeologyRegions
 from map_maker.terrain.pipeline.planet_kernels import (
     accumulate_nonnegative,
     priority_flood,
     steepest_receivers,
 )
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field, smooth_over_land
 from map_maker.terrain.pipeline.planet_noise import fbm3
 
 type F64 = NDArray[np.float64]

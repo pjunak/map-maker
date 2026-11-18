@@ -510,8 +510,12 @@ SVG's size and it lies under your coastline drawing.
    sea) and rift volcanoes. An old hotspot's first eruption leaves a flood-basalt
    plateau of hard lava at the far end of its track. On a shield it stands a few
    hundred metres high, as the Deccan does, and ranges rising through it strip it
-   ([ADR-0151](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)). Older, lower ranges, fold belts and hill country fill in at scales
-   from about 100 km to several thousand kilometres.
+   ([ADR-0151](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)). Older, lower ranges and fold belts follow the sutures of
+   older plates and small terranes long since welded into the continents, so they
+   run as open arcs
+   ([ADR-0154](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md));
+   hill country fills in between, at scales from about 100 km to several thousand
+   kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
    and lengths. Some great ranges carry a high plateau behind them, and broad
    swells lift whole regions. Old shields rise and erode slowly, and swells rise

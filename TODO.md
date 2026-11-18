@@ -30,9 +30,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
   - [ ] Use the bathymetry product as the ocean floor, or record why not.
   - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
-    200–3,000 m cover 14 % of the sea against Earth's 17 %, and 24 % of it lies
+    200–3,000 m cover 13 % of the sea against Earth's 17 %, and 24–30 % of it lies
     at 5–6 km against 20 %
-    ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains)).
+    ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains),
+    [ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#result)).
+  - [ ] **Research:** Earth's rough ground runs on further than Aethelara's (a step of
+    400 km along strike stays on it 51 % of the time against 38–43 %), and minor belts
+    are single narrow ridges of even height
+    ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
+  - [ ] **Fix:** the closing rate at a plate boundary is taken across mesh edges at any
+    angle, so shear leaks into it; blending over 100 km hides the noise
+    ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
@@ -48,10 +56,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     against Earth's 22 %; no uplift or rock change tried moved it more than three
     points, as steady-state shields cannot be both as high and as smooth as Earth's
     ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
-  - [ ] **Fix:** basins end at straight lines where the nearest plate boundary changes:
-    convergence and distance across strike jump between neighbouring nodes, and a
-    quarter of the land edges where basin depth changes by more than 300 m lie on such
-    seams ([flood-basalt provinces](docs/research/2026-11-18-flood-basalt-provinces.md#what-remains)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
@@ -78,8 +82,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     broad basins (ADR-0146), plains that rise inland between clustered ranges
     (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
     that bring what they gathered beyond the rim (ADR-0149), delta plains
-    (ADR-0150), flood basalts stripped from rising ranges (ADR-0151) and lake
-    basins scoured only where ice stood (ADR-0152) are done.
+    (ADR-0150), flood basalts stripped from rising ranges (ADR-0151), lake
+    basins scoured only where ice stood (ADR-0152) and old and minor belts on the
+    sutures of older plates, with nothing ending at a plate seam (ADR-0154), are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
