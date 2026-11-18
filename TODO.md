@@ -98,168 +98,25 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     basins scoured only where ice stood (ADR-0152), old and minor belts on the
     sutures of older plates, with nothing ending at a plate seam (ADR-0154), and old
     orogens worn low and broad (ADR-0155) are done.
-- [ ] **Map views (ADR-0087):** political and civilization views from authored
-  overlays.
-- [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):
-  - [x] Cover classes on the mesh, cover across levels, tree instances
-    ([report](docs/research/2026-11-10-land-cover-and-tree-instances.md)).
-  - [x] Carrying capacity, staged growth, roads, states and sample peoples on the
-    planet mesh ([report](docs/research/2026-11-10-civilization-on-the-planet-mesh.md)).
-  - [x] Regional units in overlapping windows, rivers across pixel sizes, land
-    use, parcels and a town footprint ([report](docs/research/2026-11-10-regional-units-and-local-detail.md)).
-  - [x] Synthesis: architecture, peoples document fields, proposed ADRs
-    ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md)).
-  - [x] The four open decisions tried in their variants: tree edges between
-    levels, world fullness, seafaring and state levels
-    ([report](docs/research/2026-11-10-living-world-open-decisions.md)).
-  - [x] Town information before town shape: sites, sizes, ages, kinds, seats
-    and realms as a gazetteer ([report](docs/research/2026-11-10-settlement-gazetteer.md)).
-  - [x] Realms first: kingdoms and their relations before the towns, and what
-    towns take from them ([report](docs/research/2026-11-10-realms-first.md)).
-  - [x] Sites for defence: real castle and town sites measured, strongholds on
-    the enemy's ways, and the site inside the cell ([report](docs/research/2026-11-11-sites-for-defence.md)).
-  - [x] Wars and unions: a chronicle of kingdoms and empires read off the
-    maps of every century ([report](docs/research/2026-11-11-wars-and-unions.md)).
-  - [x] Troubles and falls: people with setbacks, kingdoms that fall into
-    chaos, towns that feel it, and every result as its own layer
-    ([report](docs/research/2026-11-11-troubles-and-falls.md)).
-  - [x] Towns that recover: regrowth after setbacks, a fortune for every
-    town and deserted sites that are resettled
-    ([report](docs/research/2026-11-11-towns-that-recover.md)).
-  - [x] Former capitals: what a town keeps when the court leaves, fitted to
-    real capitals ([report](docs/research/2026-11-11-former-capitals.md)).
-  - [x] Steadier courts: why courts move, how long real states last and how
-    often a successor keeps the capital
-    ([report](docs/research/2026-11-11-steadier-courts.md)).
-  - [x] Ruling houses: how real houses end, and a house for every kingdom
-    that falls of itself and may move the court
-    ([report](docs/research/2026-11-11-ruling-houses.md)).
-  - [x] House falls: no sack with the fall of a house, and an overlord who
-    keeps his clients while his house stands
-    ([report](docs/research/2026-11-11-house-falls.md)).
-  - [x] Costly wars: where real plunder fell and what it cost, armies that
-    march and rivals that raid
-    ([report](docs/research/2026-11-11-costly-wars.md)).
-  - [x] Raids and strongholds: a raid with a route, strongholds in its way
-    and what they buy
-    ([report](docs/research/2026-11-11-raids-and-strongholds.md)).
-  - [x] Sited strongholds: a stronghold behind a barrier of the ground on a
-    way of march, kept while in use
-    ([report](docs/research/2026-11-12-sited-strongholds.md)).
-  - [x] Strongholds on local ground: real castles by the relief around
-    them, and a stronghold placed from the ground alone
-    ([report](docs/research/2026-11-12-strongholds-on-local-ground.md)).
-  - [x] Strongholds at the shore: real castles by the sea, and a landing
-    stronghold and its port taken to the local map's shore
-    ([report](docs/research/2026-11-12-strongholds-at-the-shore.md)).
-  - [x] The shore of local maps: why it differs from the planet mesh's, what
-    it touches, and a coast test that finds it without a map
-    ([report](docs/research/2026-11-12-the-shore-of-local-maps.md)).
-  - [x] Strongholds below the pass: where real castles stand against a pass,
-    the pass of a divide on local ground, and the valley point below it
-    ([report](docs/research/2026-11-12-strongholds-below-the-pass.md)).
-  - [x] Divides that are passes: the mesh's test of a pass, the history
-    with a divide a barrier only from 70 hours, and its passes checked on
-    local ground
-    ([report](docs/research/2026-11-12-divides-that-are-passes.md)).
-  - [x] Capitals and plunder: how often real capitals were plundered and how
-    firm that figure is, why generated ones are, and a rule that brings them
-    to Earth's rate
-    ([report](docs/research/2026-11-13-capitals-and-plunder.md)).
-  - [x] A conqueror moves in: real courts won and lost with plunder, a rule
-    that moves a conqueror's court into the town he took, and the owner's
-    two notes (poorer land, unity by region) checked on the history
-    ([report](docs/research/2026-11-13-a-conqueror-moves-in.md)).
-  - [x] Small states and pacts: where real capitals stand close, seats
-    closer in regions disposed to division, leagues of small kingdoms, and
-    what they cost the history
-    ([report](docs/research/2026-11-13-small-states-and-pacts.md)).
-  - [x] Raids in a divided world: real plunder against division, the
-    fault in the pact rule, raids by strength and people, partitions
-    among allies in peace
-    ([report](docs/research/2026-11-13-raids-in-a-divided-world.md)).
-  - [x] Faith and division: the frontier between faiths and how lands of
-    each are ruled on Earth, faiths of people and courts as the cause of
-    division, seats of a faith, and one editable document of faiths and
-    pins
-    ([report](docs/research/2026-11-13-faith-and-division.md)).
-  - [x] Frontiers of faith and authored situations: schisms, wars of
-    faith, how fast real states grew, and situations set directly (a
-    faith that rises, wars of unification, a pinned war)
-    ([report](docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md)).
-  - [x] Kingdoms that merge: how long real states stayed large, a union
-    that makes one kingdom and lasts while its house stands, what
-    follows for capitals and towns, and annexation in the generated
-    history
-    ([report](docs/research/2026-11-13-kingdoms-that-merge.md)).
-  - [x] Annexation with a reach: where real towns were plundered (large
-    states, distance from the court), raids counted by people, unrest
-    far from the court, annexation within reach of the overlord's
-    court, and annexation set by hand
-    ([report](docs/research/2026-11-14-annexation-with-a-reach.md)).
-  - [x] Provinces that break away: how real states lost land, risings
-    far from the court that break a province away or are put down,
-    what becomes of the province, risings set by hand, and a
-    correction to the annexation prototype
-    ([report](docs/research/2026-11-18-provinces-that-break-away.md)).
-  - [x] Clients that rise: how real client states stood and how often a
-    dependency that rose in arms won, risings against an overlord
-    decided by strength, the unrest they replace, and risings set by
-    hand
-    ([report](docs/research/2026-11-18-clients-that-rise.md)).
-  - [x] Kingdoms that yield: where real towns outside large states were
-    plundered, the capitals of small kingdoms as the prototype's
-    surplus, yielding to a crown with twice the people, unrest far from
-    the court in its place, and yielding set by hand
-    ([report](docs/research/2026-11-18-kingdoms-that-yield.md)).
-  - [x] Self-rule untied from faith: where real cities governed
-    themselves, land disposed to division by its river towns, what that
-    does to the wars of faith and the states, and lands set by hand
-    ([report](docs/research/2026-11-18-self-rule-by-river-towns.md)).
-  - [ ] Owner decision on the six proposed ADRs, the recommended answers and
-    the first slices: a land-cover layer, then world-fixed symbols and trees.
-  - [ ] Before the civilization slice: an empire floor relative to the world's
-    people, strongholds and their kept places in the gazetteer (with castles
-    that stand low in Earth's share), cheaper local terrain so every
-    town can be sited, wars that
-    decide something (a pinned border or relation held from a century on),
-    take-overs that are not tied to the fall of a house, what stands in a
-    stronghold, land and shore read from the regional coast test (towns whose
-    place is sea on a local map; coastal land the mesh has as sea and so
-    without people), ports that stand at the very waterline, a local road
-    led past the stronghold, a divide that counts as a barrier only where its
-    link adds 70 hours (a pass; the stronghold's town and the raids stay at
-    the mesh's place), a capital that counts for a hundredth of a town as a
-    raid's prize (with neighbours raiding in 45 % of centuries), a capital
-    that lost its court plundered too often,
-    a conqueror who moves into the largest town he took by force (taken by
-    storm), faiths of people and courts from one generated and editable
-    document, seats that stand closer where the people hold a faith of
-    self-rule or the region is pinned divided, leagues of neighbouring
-    small kingdoms of one faith whose members are no rivals (the owner's
-    notes of 2026-11-13), schisms among the generated faiths, situations
-    set directly in that document (a faith with its own numbers, wars of
-    unification, pinned wars and alliances), unions that merge their
-    kingdoms into one and last while their house stands, an overlord who
-    absorbs a long-held client within reach of his court, raids made by
-    strength and in proportion to people, unrest and risings far from
-    the court with a cause, provinces that break away and stay free,
-    a client's rising that changes who leaves and costs more than
-    towns when it fails, towns of small states left alone as on Earth
-    (raids between small neighbours, the seats of small kingdoms),
-    a town's own government apart from the division of its land (with
-    a beginning, a spread and a place in large kingdoms), unrest with
-    a cause,
-    capitals of larger kingdoms that stand closer,
-    partitions that are wars only for an
-    enemy's share, invasions from outside, a change of rule between
-    faiths that costs as on Earth, courts that
-    return to a town
-    too often, houses that end young, a town's
-    fortune that leaves too high a mark and has no cause, detailed settings for events, kingdoms,
-    wars and wonders that are generated by default and can be edited (the
-    owner's request of 2026-11-11), great towns that rule nothing, and the
-    gazetteer as a stored build edited with pins.
+- [ ] **Map views (ADR-0087):** political and history views from overlays
+  (package LW-I3 of the living-world plan).
+- [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
+  ADR-0171): land cover, peoples and history, persons, notes and play. The research
+  is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
+  no product code exists. Packages and their status are on the
+  [board](docs/strategy/living-world/work/README.md#board):
+  - [ ] Track A: foundations (package, identities and rows, scenario, build container).
+  - [ ] Track B: the history engine, ported rule group by rule group.
+  - [ ] Track C: names, notes and pages, search, local calendars.
+  - [ ] Track D: persons (temperament and reigns, residents, offices, great persons).
+  - [ ] Track E: authored events, wards, disasters.
+  - [ ] Track F: refined time, the present, continuing from a century.
+  - [ ] Track G: knowledge, the player export, rumours, campaign and freeze.
+  - [ ] Track H: races and peoples.
+  - [ ] Track I: land cover, trees, overlays, villages, features, sites, town maps.
+  - [ ] Track J: orders, deities, monsters, items, resources, itineraries and more.
+  - What the research left open is listed as
+    [known gaps](docs/strategy/living-world/rules.md#known-gaps).
 
 ### World-context checkpoint
 

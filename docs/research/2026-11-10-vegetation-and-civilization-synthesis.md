@@ -6,6 +6,16 @@ Evidence: [land cover and tree instances](2026-11-10-land-cover-and-tree-instanc
 [regional units and local detail](2026-11-10-regional-units-and-local-detail.md).
 Catalog entries: D34 and D35 in the [decision catalog](decision-catalog.md).
 
+**Update 2026-11-18:** the owner accepted the path. Proposals A and D became
+[ADR-0157](../adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md), B
+[ADR-0168](../adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md), C
+[ADR-0169](../adr/0169-instances-stand-on-nested-world-fixed-cells.md), E
+[ADR-0170](../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md) and F
+[ADR-0171](../adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md); ADR-0158 to
+ADR-0167 add the record, the scenario, time, persons, names, knowledge and play.
+The work is planned in the [living-world plan](../strategy/living-world/README.md).
+What follows is kept as written.
+
 Nothing here is adopted. The ADRs below are proposals for the owner to accept,
 change or drop; none is written.
 

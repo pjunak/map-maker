@@ -9,43 +9,12 @@ Keep one active milestone and at most one experiment needed to choose its next
 step. This file owns execution order. [TODO](../../TODO.md) keeps the feature
 backlog, and [status](../research/status.md) records what works now.
 
-At the owner's request (2026-11-10) a research track on land cover and generated
-civilization runs beside M6: scratch prototypes and dated reports only, no product
-code ([survey and programme](../research/2026-11-10-vegetation-and-civilization-survey.md)).
-The programme is complete; its [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) proposes six
-ADRs and the order of slices, and its four open decisions are
-[tested](../research/2026-11-10-living-world-open-decisions.md) with recommended answers, for the owner to decide.
-What is known about each town (position, people, age, kind, realm) is
-[prototyped](../research/2026-11-10-settlement-gazetteer.md) as a gazetteer, ahead of town shapes.
-Kingdoms and the relations between them are [placed before the towns](../research/2026-11-10-realms-first.md),
-so trade, capitals and fortresses answer to borders. Strongholds are
-[placed for defence](../research/2026-11-11-sites-for-defence.md), on the ways an enemy would take.
-A [chronicle](../research/2026-11-11-wars-and-unions.md) follows every kingdom by its land and names how it began and ended.
-People meet [troubles](../research/2026-11-11-troubles-and-falls.md), under which kingdoms fall and towns shrink, and every result is a layer that can be shown or hidden.
-Towns [regrow, thrive or languish by a fortune of their own](../research/2026-11-11-towns-that-recover.md), and a deserted site keeps its record.
-A capital [keeps what real capitals kept](../research/2026-11-11-former-capitals.md) when its court leaves, and [stays while it lies in its kingdom](../research/2026-11-11-steadier-courts.md).
-Every kingdom has [a ruling house](../research/2026-11-11-ruling-houses.md) that falls of itself and may move the court.
-An overlord [keeps his clients while his house stands](../research/2026-11-11-house-falls.md).
-Armies and raiders [plunder towns](../research/2026-11-11-costly-wars.md), the rich ones and the same ones again.
-A raid [follows a way, and a stronghold may stop it](../research/2026-11-11-raids-and-strongholds.md).
-A stronghold [stands where the ground helps, and stays](../research/2026-11-12-sited-strongholds.md).
-On local ground it [goes to the water and takes the height over it](../research/2026-11-12-strongholds-on-local-ground.md).
-At a landing it [stands at the shore, with its port](../research/2026-11-12-strongholds-at-the-shore.md).
-The shore of a local map [is warped by design, and read by a test](../research/2026-11-12-the-shore-of-local-maps.md).
-Behind a divide it [stands in the valley below the pass, not on it](../research/2026-11-12-strongholds-below-the-pass.md).
-A divide [is a barrier only where it is a pass](../research/2026-11-12-divides-that-are-passes.md).
-A raid [seldom takes the capital](../research/2026-11-13-capitals-and-plunder.md).
-A conqueror [moves into the city he took](../research/2026-11-13-a-conqueror-moves-in.md).
-Small states [stand in divided regions and hold together by pacts](../research/2026-11-13-small-states-and-pacts.md).
-A raid [needs strength, and a league keeps peace within](../research/2026-11-13-raids-in-a-divided-world.md).
-A faith [divides or unites its land, and every faith and pin can be edited](../research/2026-11-13-faith-and-division.md).
-A situation [can be set directly: a faith that rises, wars of unification, a pinned war](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
-A unification [merges its kingdoms into one, which lasts while its house stands](../research/2026-11-13-kingdoms-that-merge.md).
-An overlord [absorbs long-held clients within reach of his court; raids go by people, unrest by distance from the court](../research/2026-11-14-annexation-with-a-reach.md).
-A far province [rises against its court and may break away](../research/2026-11-18-provinces-that-break-away.md).
-A client [rises against its overlord, and strength decides](../research/2026-11-18-clients-that-rise.md).
-A kingdom [yields to a crown with twice its people, without a sack](../research/2026-11-18-kingdoms-that-yield.md).
-Land is [disposed to division where river towns stand thick, not by a faith](../research/2026-11-18-self-rule-by-river-towns.md).
+At the owner's request a **living-world track** runs beside the active milestone:
+land cover, a generated history from authored peoples, persons, notes and tools
+for tabletop play. Its research (2026-11-10 to 2026-11-18) is complete, its
+decisions are accepted as ADR-0157 to ADR-0171, and no product code exists. It has
+its own [plan](living-world/README.md) with work packages that may run beside
+terrain work; the limit of one experiment applies to terrain.
 
 ## Milestones
 
@@ -57,7 +26,7 @@ Land is [disposed to division where river towns stand thick, not by a faith](../
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); compare and regenerate. | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
 | **M5** | queued | **Accepted parent and native core:** reference-world realism gates, an adoption ADR, and a port of the stable kernels to a native core with differential tests. Decide what replaces the local composed generator. | Metric thresholds; Python/native agreement within tolerance; dependency audit. |
 | **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0122) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); display detail adds Earth's relief about each level's mesh and slopes steepen between levels as Earth's do (ADR-0122), and the relief warp spares the octaves a level resolves (ADR-0123); each tile closes its own calibration miss, so overlapping tiles and nested maps agree in height (ADR-0124); regional maps take the rain shadows the planet now draws below its moisture mesh (ADR-0125) and draw lakes below the planet mesh where Earth has them (ADR-0126) and oxbow lakes beside meandering rivers (ADR-0127), whose meanders overlapping maps now draw alike (ADR-0128), with inherited rivers kept from leaving beside their entry (ADR-0129), and every level weights inherited drainage by runoff (ADR-0130), with meanders as sinuous as Earth's (ADR-0131); next: relief about a mesh by erosion rate. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
-| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and civilization views need overlays above a theme; a generated civilization from authored peoples and pins is under research. | Themes are registered once; projections are deterministic and verified against the build. |
+| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and history views need overlays above a theme; they are planned in the [living-world plan](living-world/README.md) (ADR-0171). | Themes are registered once; projections are deterministic and verified against the build. |
 | **M7** | deferred | Water and materials, plus selected landforms (discharge widths, lake storage, glacial, karst), when integrated results show a need. | A control and a conservation ledger for each mechanism. |
 | **M8** | deferred | Accepted ecology and stronger planetary models. | Traceable classifications and uncertainty. |
 
@@ -564,248 +533,11 @@ Land is [disposed to division where river towns stand thick, not by a faith](../
      wonders are placed on the planet's maps.
    - The Wonders step suggests plausible sites per kind, scored by stated
      hypotheses, to keep or reject (ADR-0099). Next: more kinds as needed.
-3. **Political and civilization overlays** as registered themes. Research first
-   ([programme](../research/2026-11-10-vegetation-and-civilization-survey.md)): land cover classes from the saved climate
-   and repeatable tree instances are measured ([report](../research/2026-11-10-land-cover-and-tree-instances.md)).
-   Capacity, staged growth, roads, states and sample peoples run on the planet
-   mesh in seconds ([report](../research/2026-11-10-civilization-on-the-planet-mesh.md)): density follows the world, town
-   rank is fragile, rivers are the spines of states. Villages and road links
-   built from world-fixed cells are identical in overlapping and nested windows;
-   what reads a window's relief is not ([report](../research/2026-11-10-regional-units-and-local-detail.md)). The open
-   decisions are tried in their variants ([report](../research/2026-11-10-living-world-open-decisions.md)): symbols follow
-   their own level, fullness needs a target and an age, seafaring is cheap, and
-   three state levels nest bottom-up. Town information is prototyped
-   ([report](../research/2026-11-10-settlement-gazetteer.md)): 146,301 towns with people, founding year,
-   function and realm in about 80 seconds; a change of settings re-rolls the
-   history, a pin stays local, so the gazetteer is a stored build. Realms
-   first ([report](../research/2026-11-10-realms-first.md)): kingdoms settled from each
-   year's people, a reach apart on the best sites, follow drainage divides for
-   half their borders and hold under a change of settings (97 % of people keep
-   their kingdom through the history, 76 % before); relations follow from open
-   borders and unequal weight; trade, capitals and fortresses answer to them.
-   Town sites, cities and capitals are unchanged in kind. Sites for defence
-   ([report](../research/2026-11-11-sites-for-defence.md)): real castles stand as near a stream as towns
-   and three times as high above it; a kingdom is entered on about five ways,
-   so 569 strongholds at bloc edges, passes and landings replace the fortress
-   towns; inside its cell a town stands at the stream crossing and the
-   stronghold on the height over it, and the site must be worked out once per
-   cell and stored. Wars and unions ([report](../research/2026-11-11-wars-and-unions.md)):
-   kingdoms settled every century and followed by their land give a chronicle
-   in which a tenth of kingdoms end per century and empires live 200 years, as
-   on Earth, and 87 % of the ends happen again under a change of settings;
-   memory for seats or overlords buys calm with stability, and rivalry names
-   an event without deciding it. Troubles and falls ([report](../research/2026-11-11-troubles-and-falls.md)):
-   a seeded schedule of pestilences and lean spells sets people back, a
-   kingdom that ends while its land loses people leaves it to nobody for a
-   century, and towns feel a sack, a lost or won court and lawless land, so
-   that a tenth lose a third in a century as Europe's did; kingdoms still
-   repeat under a change of settings and towns do not; towns that fall do not
-   come back; every result was drawn as its own layer. Towns that recover
-   ([report](../research/2026-11-11-towns-that-recover.md)): measured against the growth of
-   the time Europe's fallen towns seldom regained their place either; people
-   regrow fast to their old numbers, each town has a partly lasting fortune
-   drawn from its place and century, and deserted sites are resettled first,
-   so town changes spread and recover as Europe's did and repeat under a
-   change of settings; former capitals still keep too little. Former capitals
-   ([report](../research/2026-11-11-former-capitals.md)): real capitals that lost their court
-   kept 78 %, 62 % and 53 % of their people over three centuries; a court half
-   the size that comes over three centuries and leaves over one and a half,
-   with a standing in trade that fades, gives 75 %, 61 % and 57 %; courts still
-   move too often because kingdoms are short-lived. Steadier courts
-   ([report](../research/2026-11-11-steadier-courts.md)): that was a fault of the measure; among
-   towns that reached 10,000, as the Earth table is built, a court already
-   stayed two centuries, and generated courts in sizeable towns are steadier
-   than real ones (10 % lose the court in a century against 17 %). Real states
-   last 145 years at the median and a successor keeps the capital in a third
-   of cases; a capital that stays while it lies in its kingdom and a kingdom
-   that sits in the old seat of its land bring that from 15 % to 22 %. Large
-   kingdoms last six centuries because no ruling house changes. Ruling houses
-   ([report](../research/2026-11-11-ruling-houses.md)): a real house lasts about 150 years
-   whatever the size of its state, and 45 % of real successions leave the realm
-   whole; counted by the sovereign over a place, the generated history had
-   Earth's break-ups and take-overs and lacked only that change. A ruling house
-   of 170 years at the median, whose successor may move the court, brings the
-   changes of sovereign from 0.32 to 0.62 a century (Earth 0.62) and the
-   capitals that lose their court from 7 % to 15 % a century (Earth 17 %).
-   House falls ([report](../research/2026-11-11-house-falls.md)): a real capital that kept
-   its court was plundered no more often than any other city, so the fall of a
-   house brings no sack; an overlord who keeps his clients while his own house
-   stands moves three in four break-ups of empires to the fall of the house
-   (60 % before) and keeps the fit to Earth, at the price of empires that
-   repeat in 85 % of people under a richer harvest against 89 %; a kingdom
-   made weak by the fall only comes under a neighbour for a century. Costly wars
-   ([report](../research/2026-11-11-costly-wars.md)): real plunder struck 4.8 % of cities in a
-   century, the rich ones most (12.6 % of those of 50,000 and more) and the same
-   ones again (19.6 % against 4.1 %), and a plundered city stood at 0.79, 0.64
-   and 0.56 of its place over three centuries. Marches after a conquest alone
-   plunder 1 to 2 % of towns; with raids between rival kingdoms, a defended
-   capital, towns that stand in the way and a loss of trade that comes half at
-   once and half later, two worlds give 5.1 and 5.7 %, 15 and 17 % plundered
-   again, and 0.75, 0.61, 0.55 and 0.79, 0.67, 0.58. Raids and strongholds
-   ([report](../research/2026-11-11-raids-and-strongholds.md)): real plunder follows the roads mildly
-   (5.3 % on them against 3.4 % off, at equal size) and rugged ground did not
-   protect a city. A raid now goes by the cheapest way from the raider's capital
-   to its rival neighbour's; the first town of the neighbour on it is a
-   stronghold that holds one time in two and, if it falls, is plundered before
-   the raid takes one prize. That gives 3.9 and 3.8 % of towns plundered, the
-   same towns again in 11 % (others 4 %), and strongholds that turn back six
-   raids in ten and cut the plunder of towns of 5,000 and more by 28 %; plunder
-   repeats in 42 % of towns under a richer harvest against 71 %. Sited
-   strongholds ([report](../research/2026-11-12-sited-strongholds.md)): a raid marches over the land,
-   and a kingdom stands behind the strongest barrier within 30 hours' march of
-   its border, a divide (38 %) or a landing (26 %), or in its first town; a river
-   is almost never the barrier. Sited afresh against rivals a stronghold does not
-   stay (28 % stood there a century before); fortifying the way from every
-   neighbour and keeping what stands gives 54 %, and 45 % repeat under a richer
-   harvest against 36 %. Plunder stays near Earth (4.2 and 4.3 %), and
-   strongholds turn back half the raids. Strongholds on local ground
-   ([report](../research/2026-11-12-strongholds-on-local-ground.md)): on gentle ground real castles
-   gain no height, and two strongholds in three stand on such ground, so the
-   rule of sites for defence over-climbed; a place set against the raiders'
-   way moves when the way turns (21 % stay within 150 m); from the ground
-   alone a stronghold goes to the nearest water within 1 km (2 km in rugged
-   ground) and takes the highest ground within 300 m of it, which matches
-   Earth's castles on like ground and is the same in every century and world;
-   the place is worked out once in a window fixed to it and kept. Strongholds
-   at the shore ([report](../research/2026-11-12-strongholds-at-the-shore.md)): real castles of the
-   coast stand at the very shore (a third within 500 m of the sea, five times
-   as dense in the first 250 m as inland), and the towns at landing
-   strongholds are ports of 26,000 people; the local map's shore lies 1 to
-   17 km from the place where the mesh has it at 6 to 8 km, so it is found on
-   a map; the stronghold goes to a point of the shore and takes the highest
-   ground within 300 m, the port to a stream's mouth within 3 km. The shore of
-   local maps ([report](../research/2026-11-12-the-shore-of-local-maps.md)): regional levels warp
-   the drawn coast by design (ADR-0090), by 5.5 km at the median and 20 km at
-   most, so 16 % of the places of land beside the sea are sea on a local map
-   and 930 towns, 916 of them ports, have their place in the sea; the
-   product's coast test gives a local map's land exactly and the nearest
-   shore in milliseconds, so the civilization reads land and shore from it
-   and the coast rule can stay. Strongholds below the pass
-   ([report](../research/2026-11-12-strongholds-below-the-pass.md)): real castles do not
-   stand on a pass (5 at 411 road passes) but about 11 km down the valley, on
-   gentle, open ground with a river; a divide of the mesh is one link, and at
-   two crossings in five the local watershed has a pass; the stronghold goes
-   to the first gentle, open ground with a stream of 50 km² on the defenders'
-   side, found on a province map, and stands there by the rule of local
-   ground; a gentle watershed keeps its place. Divides that are passes
-   ([report](../research/2026-11-12-divides-that-are-passes.md)): the hours a divide's link
-   adds on the mesh tell a pass best; with a divide a barrier only from
-   70 hours (233 m of relief) strongholds behind a divide fall from 38 to
-   17 % of all and two in three of them stand at a pass on local ground
-   (two in five before); a way that loses its divide is defended in its
-   first town, and the rest of the history does not move; the stronghold's
-   town and the raids stay at the mesh's place. Capitals and plunder
-   ([report](../research/2026-11-13-capitals-and-plunder.md)): a real capital that kept its
-   court was plundered in 9 of 210 centuries (4.3 %, anything from 2.3 to
-   7.9 % fits) and no more often when large; a generated one in 7 and 8 %,
-   mostly as a raid's prize, because the way of a raid leads to it; counted
-   for a hundredth of a town as a prize, with neighbours raiding in 45 % of
-   centuries, capitals stand at 4 %, other towns at 3.6 % and all at 4.3 and
-   4.1 % (Earth 4.8 %), and the rest of the history does not move. A
-   conqueror moves in ([report](../research/2026-11-13-a-conqueror-moves-in.md)): a real
-   city that won a court was plundered in that century in 8 of 48 cases, a
-   generated one in 4 and 3 %, because a conqueror kept his seat; moving
-   into the largest town he took by force, if it has half the trade of his
-   capital and counted as taken by storm, gives 12 and 9 %, and capitals
-   that lost their court fall from 27 and 20 % to 21 and 16 % (Earth 16 %).
-   The owner's notes of 2026-11-13 are checks from now on: poorer land does
-   hold fewer people, towns and roads, and unity does vary by region and
-   with the ground, but there are no regions of small states held together
-   by pacts. Small states and pacts
-   ([report](../research/2026-11-13-small-states-and-pacts.md)): real capitals stand
-   closer where cities are many (345 km apart with few around, 148 km with
-   many) and generated ones do not, because seats stand 140 hours apart
-   everywhere; seats closer in full land everywhere end the empires, but
-   only in regions disposed to division they fit Earth; with every cluster
-   of neighbouring small kingdoms a league, 24 leagues hold 22 % of the
-   people and 45 % still live under a large empire; raids rise by two
-   thirds and plunder to 8 %, so the rules wait for raids tuned again.
-   Raids in a divided world
-   ([report](../research/2026-11-13-raids-in-a-divided-world.md)): real divided
-   lands were plundered less (2 % of cities in a century with three and
-   more capitals within 300 km, 6 % with none); the pact rule let members
-   of one league be rivals, raids were counted by borders and every
-   partition was a war; with peace in a league, raids by strength and by
-   people, and partitions that are wars only for an enemy's share, 4.4
-   and 4.3 % of towns are plundered in a century (Earth 4.8 %) and 2.8 and
-   2.4 % of a league's towns, and leagues and empires stay as they were.
-   Faith and division
-   ([report](../research/2026-11-13-faith-and-division.md)): on Earth rule
-   changes faith and plunder falls near the frontier between two faiths,
-   and lands of the two faiths were ruled very differently (capitals 298
-   and 426 km apart, 60 % and no cities governing themselves); a faith of
-   self-rule is now the cause of division (capitals 166 and 315 km apart,
-   47 and 8 % of towns in a league's kingdom), the frontier behaves as on
-   Earth, and one generated document of faiths and pins can be edited:
-   six hand edits held and stayed mostly local.
-   Frontiers of faith and authored situations
-   ([report](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md)):
-   with four of ten generated faiths founded as schisms, 10 % of towns lie
-   near a frontier between faiths (4 % before) and rule changes faith for
-   3.3 % of towns a century (Earth 2.7 %); wars of faith add little; real
-   states grew tenfold in a century in one case in twenty; a faith set to
-   rise, wars of unification and a pinned war each came about as set, in
-   both worlds where tried, and a union lasts as long as its pin.
-   Kingdoms that merge
-   ([report](../research/2026-11-13-kingdoms-that-merge.md)): a real state that
-   had grown fivefold stayed large for three centuries at the median; a
-   pinned union now merges its kingdoms into one (15 into one of 43
-   million people, in both worlds) that lasts while its house stands and
-   breaks up at Earth's pace; the courts of the circle go and the
-   unifier's city grows; an overlord who absorbs long-held clients makes
-   capitals as rare and as far apart as on Earth but undoes the tuning of
-   raids, and stays a setting.
-   Annexation with a reach
-   ([report](../research/2026-11-14-annexation-with-a-reach.md)): real towns
-   under a large state were plundered as often as others, and most far
-   from any capital; raids counted by people, unrest far from the court
-   and annexation within 500 km keep plunder at 4.5, 4.7 and 4.3 % without
-   and with annexation and in the second world (Earth 4.8 %), with
-   states that grow and shrink as on Earth in the first world; without
-   the reach one kingdom takes a fifth of the world; annexation can be
-   set by hand; towns outside large states are still plundered too much.
-   Provinces that break away
-   ([report](../research/2026-11-18-provinces-that-break-away.md)): real states
-   lost a part about as often as most of their land; a province far from
-   the court now rises, the crown marches on it, and one rising in two
-   breaks it away; great kingdoms then lose a part in 11 and 17 % of
-   centuries and towns leave large states at Earth's rate, in both
-   worlds; most provinces are clients of their old crown again within a
-   century; risings do not replace the reach of annexation; a flaw of the
-   annexation prototype is corrected without changing its conclusions.
-   Clients that rise
-   ([report](../research/2026-11-18-clients-that-rise.md)): a quarter of real
-   places stood under a client state, and a dependency that rose in arms
-   won one war in four (modern wars); a client far from its overlord's
-   court or of another faith now rises, the overlord marches on it, and
-   strength decides: one rising in four wins, in both worlds; the
-   risings replace the nameless unrest in clients' towns, plunder stays
-   at 4.5 and 4.6 %, and half of it now has an army and a cause; a
-   rising does not change who leaves; risings can be set by hand.
-   Kingdoms that yield
-   ([report](../research/2026-11-18-kingdoms-that-yield.md)): real towns
-   that stayed outside large states were the safest of all, and cities
-   that governed themselves were seldom plundered; the prototype
-   plundered the capital of every kingdom it took, mostly small ones
-   taken by a crown twenty times their size; a kingdom now yields to a
-   crown with twice its people, never to another faith, and the plunder
-   that goes is returned as unrest far from the court; towns inside
-   large states are then plundered 4.5 and 5.1 %, outside 4.9 and 4.5 %
-   (Earth 5.2 and 4.0 %); self-rule tied to a faith stays open.
-   Self-rule untied from faith
-   ([report](../research/2026-11-18-self-rule-by-river-towns.md)): real cities
-   governed themselves by region and time, on navigable rivers, in large
-   states as in small; the land disposed to division now comes from
-   river towns standing thick and no longer from a faith; wars of faith
-   then fall on 8 of 50 and 26 of 70 self-governing courts where they
-   fell on 45 of 58 and 47 of 62; an overlord may absorb such clients,
-   or empires grow unsteady; plunder and its balance hold, and great
-   kingdoms gain and lose land as on Earth; self-rule and division are
-   still one thing, where Earth had two.
-   Next: the
-   owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
-   slices, a land-cover layer and world-fixed symbols and trees, need none about
-   civilization.
+3. **Living world:** land cover, a generated history with its notes, and overlays
+   above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). The
+   research is complete and no product code exists. Ready now: land cover (LW-I1)
+   and the package skeleton with identities and rows (LW-A0, LW-A1). Order and
+   status are on its [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks
 

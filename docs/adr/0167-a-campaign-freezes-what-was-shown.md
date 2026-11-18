@@ -1,0 +1,47 @@
+# ADR-0167: A campaign freezes what was shown; the past is data
+
+- Status: accepted (planned; not implemented)
+- Date: 2026-11-18
+- Evidence: none measured.
+- Plan: [data model, campaign](../strategy/living-world/data-model.md#campaign), track G.
+
+## Context
+
+The owner wants a world that, once properly made, is not made again, and still wants
+to add improvements later without losing anything already revealed to players. Much of
+the world is worked out on demand by formula (ADR-0164), early development changes
+algorithms and formats freely (ADR-0027), and regional maps are drawn from the planet
+build by the current code.
+
+## Decision
+
+1. A **campaign** is an owned folder beside the scenario: the build it plays on, the
+   present date, the party's home, what has been revealed, frozen rows, and a log of
+   what the party did.
+2. **Stored wins.** A row stored in the scenario or the campaign replaces what a
+   formula would give for that identity. Showing something at the table freezes it.
+3. What the party does is entered as events at the present. Only the time after the
+   present is regenerated (ADR-0161); the past is copied as data.
+4. A later improvement comes in one of two ways:
+   - a new layer that derives from the record by identity is added to a build without
+     regenerating it;
+   - a changed rule applies from the present on, and earlier centuries stay as data.
+5. Until the first campaign is frozen, formats change freely as in early development.
+   From then on the formats of the record, the scenario and the campaign change by
+   addition only, or come with a converter for that world. The root `AGENTS.md` is
+   amended at that time.
+6. The regional map data of revealed areas is kept with the campaign, so a change of
+   terrain algorithms does not redraw a map players have seen.
+
+## Alternatives considered
+
+- **Regenerate and pin what was shown:** a chaotic history cannot be held to
+  thousands of shown details.
+- **Never update a world in play:** the owner wants improvements.
+
+## Consequences
+
+- A world in play is plain data that outlives the generator's version.
+- Layers must attach to identities, never to positions in a file.
+- Decision 6 is a contract with the terrain track; it is specified with package
+  LW-G3.

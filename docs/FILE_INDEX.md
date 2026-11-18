@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-17. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-18. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**391 Markdown files + 1 legal notice = 392 documentation files.**
+**421 Markdown files + 1 legal notice = 422 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -14,14 +14,14 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Group | Files |
 |---|---:|
 | Project entry and guidance | 4 |
-| Active plans and indexes | 13 |
+| Active plans and indexes | 28 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 155 |
+| Architecture decision records | 170 |
 | Dated research reports | 187 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **392** |
+| **Total** | **422** |
 
 ## Project entry and guidance (4)
 
@@ -34,7 +34,7 @@ Contribution instructions and repository entry points; these are not terrain set
 | [TODO.md](../TODO.md) | Complete grouped feature/research backlog, including R01-R49 and WC/LE checkpoints. |
 | [src/map_maker/terrain/AGENTS.md](../src/map_maker/terrain/AGENTS.md) | Terrain-specific contracts and implementation/testing instructions. |
 
-## Active plans and indexes (13)
+## Active plans and indexes (28)
 
 Current direction and navigation. Plans mark unimplemented features explicitly; code, schemas, tests and accepted decisions own shipped behavior.
 
@@ -53,6 +53,21 @@ Current direction and navigation. Plans mark unimplemented features explicitly; 
 | [docs/strategy/terrain-quality.md](strategy/terrain-quality.md) | Detailed A-F quality and specialized-feature controls, subordinate to the main order. |
 | [docs/strategy/landscape-evolution.md](strategy/landscape-evolution.md) | LE0-LE6 evolution, authoring, conservation and regional-history gates. |
 | [docs/strategy/world-context.md](strategy/world-context.md) | WC0-WC6 full-world import, shared context, climate and regional-history plan. |
+| [docs/strategy/living-world/README.md](strategy/living-world/README.md) | Living-world plan: purpose, principles, words, document map and open points. |
+| [docs/strategy/living-world/data-model.md](strategy/living-world/data-model.md) | Planned data model: identities, dates, record rows, kinds, levers, snapshots, files on disk. |
+| [docs/strategy/living-world/scenario.md](strategy/living-world/scenario.md) | Planned scenario document: what the owner sets, with a worked example and the mapping of prototype pins. |
+| [docs/strategy/living-world/rules.md](strategy/living-world/rules.md) | Rules to port from the research prototype: order of a century, settings, traps and figures to keep. |
+| [docs/strategy/living-world/work/README.md](strategy/living-world/work/README.md) | Work-package board, statuses, what can run side by side and what done means. |
+| [docs/strategy/living-world/work/a-foundations.md](strategy/living-world/work/a-foundations.md) | Track A packages: package skeleton, identities and rows, scenario, build container. |
+| [docs/strategy/living-world/work/b-history-engine.md](strategy/living-world/work/b-history-engine.md) | Track B packages: the reference harness and the port of each rule group. |
+| [docs/strategy/living-world/work/c-names-notes-search.md](strategy/living-world/work/c-names-notes-search.md) | Track C packages: names, notes and pages, search, local calendars. |
+| [docs/strategy/living-world/work/d-persons.md](strategy/living-world/work/d-persons.md) | Track D packages: temperament and reigns, residents, offices and notables, great persons. |
+| [docs/strategy/living-world/work/e-authored-history.md](strategy/living-world/work/e-authored-history.md) | Track E packages: authored events, wards, disasters. |
+| [docs/strategy/living-world/work/f-time.md](strategy/living-world/work/f-time.md) | Track F packages: refinement, the present, continuing from a century. |
+| [docs/strategy/living-world/work/g-knowledge-and-play.md](strategy/living-world/work/g-knowledge-and-play.md) | Track G packages: knowledge and the player export, rumours, campaign and freeze, hooks. |
+| [docs/strategy/living-world/work/h-races.md](strategy/living-world/work/h-races.md) | Track H packages: the research round on several races, traits of one race, several races. |
+| [docs/strategy/living-world/work/i-map-content.md](strategy/living-world/work/i-map-content.md) | Track I packages: land cover, trees, overlays, land use, villages, features, sites, town maps. |
+| [docs/strategy/living-world/work/j-world-extras.md](strategy/living-world/work/j-world-extras.md) | Track J packages: orders, deities, monsters, fields, items, resources, itineraries and more. |
 
 ## User guides and current contracts (21)
 
@@ -98,7 +113,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (155)
+## Architecture decision records (170)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -259,6 +274,21 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) | Past the shelf the sea floor falls to a foot over a length that varies along the coast and rises to the plate-age floor, fitted to Earth's depths. |
 | [docs/adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md) | Old orogens and minor belts follow the sutures of older plates and terranes as open arcs, and nothing one-sided ends at a plate seam. |
 | [docs/adr/0155-old-orogens-are-worn-low-and-broad.md](adr/0155-old-orogens-are-worn-low-and-broad.md) | Old orogens rise slowly over broad belts, as high and wide as Earth's; minor belts vary along strike; younger structures cut older ones. |
+| [docs/adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md](adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md) | History is a derived build of its own from a scenario and one planet build, in a package `history` beside terrain. |
+| [docs/adr/0158-history-is-a-record-of-entities-events-and-facts.md](adr/0158-history-is-a-record-of-entities-events-and-facts.md) | Rows with identities, written when they happen, stored as JSON Lines per century; search is a rebuildable index. |
+| [docs/adr/0159-one-scenario-document-with-overrides-and-authored-events.md](adr/0159-one-scenario-document-with-overrides-and-authored-events.md) | One authored JSON document; overrides by scope and period; authored events imposed forward with a fit note. |
+| [docs/adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md](adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md) | Century and decade steps, dated events refined on demand, and one standard calendar with local calendars as views. |
+| [docs/adr/0161-one-loop-per-century-over-snapshots.md](adr/0161-one-loop-per-century-over-snapshots.md) | A century is one step over a snapshot; chance by hash; a build continues from any century into a new directory. |
+| [docs/adr/0162-events-act-through-shared-levers.md](adr/0162-events-act-through-shared-levers.md) | A short list of levers for every event; a seeded, editable schedule of disasters; wards that record what they spare. |
+| [docs/adr/0163-races-are-multipliers-on-the-fitted-rules.md](adr/0163-races-are-multipliers-on-the-fitted-rules.md) | Ten traits that scale fitted settings, peoples within races, shares per place; several races need a prototype round. |
+| [docs/adr/0164-persons-are-functions-of-place-and-time.md](adr/0164-persons-are-functions-of-place-and-time.md) | House temperament, reigns, residents, families, offices, notables and great persons by formula; stored rows win. |
+| [docs/adr/0165-names-are-looked-up-by-identity.md](adr/0165-names-are-looked-up-by-identity.md) | Text holds identities; names come from a formula, an override or a dated renaming; a rename needs no build. |
+| [docs/adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md](adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md) | What an observer knows is a formula; rumours are distorted tellings; players get filtered files of their own. |
+| [docs/adr/0167-a-campaign-freezes-what-was-shown.md](adr/0167-a-campaign-freezes-what-was-shown.md) | A campaign folder with reveals, frozen rows and a log; improvements come as added layers or apply from the present. |
+| [docs/adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md](adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md) | Cover fields as a pure function of world position with classes on top; display vegetation reads it. |
+| [docs/adr/0169-instances-stand-on-nested-world-fixed-cells.md](adr/0169-instances-stand-on-nested-world-fixed-cells.md) | Trees and symbols as hashed points on nested cells of the sphere; coarser sets are parts of finer ones. |
+| [docs/adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md](adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md) | Villages, road links, parcels and sites are built from the world, decided at one level and drawn at finer ones. |
+| [docs/adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md](adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md) | Lines, points, areas and labels as switchable overlays above any theme, read from a history build for a year. |
 
 ## Dated research reports (187)
 

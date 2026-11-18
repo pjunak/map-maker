@@ -1,0 +1,51 @@
+# ADR-0162: Every event acts through shared levers; disasters and wards are events
+
+- Status: accepted (planned; not implemented)
+- Date: 2026-11-18
+- Evidence: [troubles and falls](../research/2026-11-11-troubles-and-falls.md),
+  [costly wars](../research/2026-11-11-costly-wars.md),
+  [kingdoms that yield](../research/2026-11-18-kingdoms-that-yield.md).
+- Plan: [data model, levers](../strategy/living-world/data-model.md#levers), track E.
+
+## Context
+
+The owner wants natural disasters, generated or set by hand, that change what follows;
+events caused by nothing in the history, such as a divine intervention; and a city
+spared all wars, raids and famine. The prototype has pestilences, droughts and cold
+spells in a seeded schedule, plunder as a scar on a town's trade, and no way to exempt
+a place.
+
+## Decision
+
+1. An event changes the world only through **levers**, a short list shared by every
+   kind of event: people killed or moved, harvest for a time, damage to a town, a site
+   founded or destroyed, a route closed, rule over land, a relation, belief, shares of
+   peoples, the strength of a kingdom, protection, a size band, knowledge.
+2. Wars, disasters, miracles and authored events use the same levers. A custom event
+   is a label and levers; it needs no code.
+3. **Disasters** come from a seeded schedule placed by the world: pestilence, drought
+   and cold spell as today; flood on the plains of large rivers, eruption at the
+   planet's volcanoes, earthquake at plate edges, sea wave on coasts that face them.
+   The schedule is written into the resolved scenario, where entries are edited,
+   deleted or added.
+4. No event changes relief, rivers or climate. A disaster may change land cover and
+   leaves a site (a crater, a drowned town) as a marked place.
+5. A **ward** is the protection lever on a place for a period: it lists the harms it
+   spares and may hold the town's size in a band. Every harm it turns away is written
+   as an event of kind `spared`, linked to what would have caused it.
+6. Disasters reduce people from the first version. Deaths in war have a lever that
+   stays at zero until fitted to Earth.
+
+## Alternatives considered
+
+- **Code per kind of event:** every idea of the owner would need a programmer.
+- **Disasters that reshape terrain:** the planet build is fixed, and a revisit must
+  not age terrain (ADR-0048).
+
+## Consequences
+
+- The four new kinds of disaster need rates and sizes; they are declared from Earth
+  catalogues in a short research round (package LW-E3).
+- A warded city needs a size band, or two thousand spared years make it the largest
+  city of the world.
+- Notes can say why: every effect names its event, every event its causes.

@@ -41,6 +41,8 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   outputs and limits.
 - [Living plan](docs/strategy/README.md): execution order and the same-commit
   update checklist.
+- [Living-world plan](docs/strategy/living-world/README.md): generated history,
+  persons, notes and play. Planned, no code yet; pick work from its board.
 - [Decision catalog](docs/research/decision-catalog.md).
 - [Schema index](schemas/README.md).
 - [ADRs](docs/adr/README.md). Current product path:

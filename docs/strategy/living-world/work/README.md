@@ -1,0 +1,119 @@
+# Living world: work packages
+
+Planned work in ten tracks. Each package is small enough to be done alone and ends in
+one local commit. Read the [plan](../README.md) first.
+
+## How to take a package
+
+1. Pick a package whose status is `ready` and whose "After" packages are `done`.
+2. Read its section, the documents it names, and the root and nested `AGENTS.md`.
+3. Build what it lists. Do not build what it leaves out; do not design past it.
+4. Pass its gate and the repository's checks (`ruff`, `pyright`, focused tests, then
+   the full suite for Python or schema changes).
+5. In the same commit: set the status here, update the documents the package names,
+   and follow the [plan's checklist](../README.md#keep-this-plan-current).
+
+Statuses:
+
+| Status | Meaning |
+|---|---|
+| `ready` | the specification is complete; implement it |
+| `design first` | needs a short design or prototype pass that ends by completing its section here |
+| `research first` | needs a research round with a dated report before a specification can be written |
+| `blocked` | waits for work outside this plan, named in the row |
+| `done` | merged, with its gate recorded |
+
+## Board
+
+| Package | Title | Status | After |
+|---|---|---|---|
+| [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | ready | |
+| [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | ready | A0 |
+| [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | ready | A1 |
+| [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | ready | A1 |
+| [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | design first | |
+| [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | ready | A3, B0 |
+| [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
+| [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | ready | A3, B0 |
+| [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | ready | A3, B0 |
+| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | ready | B3, B4 |
+| [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | ready | B3 |
+| [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3 |
+| [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | ready | B2, B4 |
+| [LW-B9](b-history-engine.md#lw-b9-the-whole-history) | The whole history | ready | B1 to B8 |
+| [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | ready | A2 |
+| [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | ready | A3, C1 |
+| [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
+| [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
+| [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | design first | B4 |
+| [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | design first | A3 |
+| [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2 |
+| [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
+| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
+| [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | research first | B1 |
+| [LW-F1](f-time.md#lw-f1-refinement) | Refinement | design first | B9 |
+| [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
+| [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9 |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | design first | C2, C3 |
+| [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
+| [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G1 |
+| [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | ready | F2, G2 |
+| [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | research first | |
+| [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9 |
+| [LW-H2](h-races.md#lw-h2-several-races) | Several races | blocked: H0 | H0, H1 |
+| [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | ready | |
+| [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | ready | I1 |
+| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
+| [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
+| [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
+| [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | design first; rivers blocked | C1 |
+| [LW-I7](i-map-content.md#lw-i7-sites) | Sites | ready | B5 |
+| [LW-I8](i-map-content.md#lw-i8-town-maps) | Town maps | design first | D3, I5 |
+| [LW-I9](i-map-content.md#lw-i9-fields-and-parcels) | Fields and parcels | ready | I5 |
+| [LW-I10](i-map-content.md#lw-i10-battle-maps) | Battle maps | design first | I2 |
+| [LW-J1](j-world-extras.md#lw-j1-orders) | Orders | design first | B9 |
+| [LW-J2](j-world-extras.md#lw-j2-deities) | Deities | ready | B6, E1 |
+| [LW-J3](j-world-extras.md#lw-j3-monsters-and-danger) | Monsters and danger | design first | B9 |
+| [LW-J4](j-world-extras.md#lw-j4-custom-fields) | Custom fields | ready | A2 |
+| [LW-J5](j-world-extras.md#lw-j5-items) | Items | design first | D1 |
+| [LW-J6](j-world-extras.md#lw-j6-resources) | Resources | research first | |
+| [LW-J7](j-world-extras.md#lw-j7-itineraries) | Itineraries | ready | B4 |
+| [LW-J8](j-world-extras.md#lw-j8-heraldry) | Heraldry | design first | C1 |
+| [LW-J9](j-world-extras.md#lw-j9-languages) | Languages | research first | C1 |
+| [LW-J10](j-world-extras.md#lw-j10-moons-and-weather) | Moons and weather | design first | C4 |
+| [LW-J11](j-world-extras.md#lw-j11-handouts) | Handouts | design first | G2 |
+| [LW-J12](j-world-extras.md#lw-j12-exports-for-play) | Exports for play | design first | G1 |
+
+## What can run side by side
+
+Packages in one row touch different files and need nothing from each other.
+
+| Wave | Packages |
+|---|---|
+| 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
+| 2 | A2 · A3 · I2 · C1 |
+| 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |
+| 4 | B5 · B6 · B7 · B8 · I3 |
+| 5 | B9 |
+| 6 | E1 · F3 · H1 · D1 · I4 · I5 · I7 · J7 |
+| 7 | E2 · D3 · D4 · F1 · G1 · H2 · I6 |
+| 8 | G2 · G3 · F2 · G4 · I8 · the rest of track J · I9 · I10 |
+
+B1 to B4 can run side by side because each is fed the prototype's saved state as its
+input and compared with the prototype's output (LW-B0). They are joined in B9.
+
+## Done means
+
+- The gate of the package is met and written into the commit message.
+- `python -m ruff check .`, `python -m pyright` and the tests pass. No `.py` under
+  `src/map_maker/` or `benchmarks/` is edited while pytest runs.
+- An algorithm identifier is bumped when outputs change.
+- Documents changed in the same commit; nothing under `artifacts/` is committed.
+- A local commit only. Nothing is pushed without the owner's word for that push.
+
+## Package sections
+
+Every section has the same parts: **After** (what must be done), **Read**, **Build**,
+**Gate**, **Leave out**. A `design first` or `research first` section says what the
+pass must settle.

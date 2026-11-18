@@ -21,6 +21,8 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
 
 - [Implementation plan](strategy/README.md): execution order and the same-commit
   update checklist.
+- [Living-world plan](strategy/living-world/README.md): generated history, persons,
+  notes and play; planned, with work packages.
 - [Current status](research/status.md): what works now, with limits.
 - [Decision catalog](research/decision-catalog.md): methods used, deferred or
   rejected, and when to revisit them. Failed trials are in the

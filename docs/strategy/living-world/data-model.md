@@ -1,0 +1,316 @@
+# Living world: data model
+
+Planned. Nothing here is implemented; the formats may change until the first campaign
+is frozen ([ADR-0167](../../adr/0167-a-campaign-freezes-what-was-shown.md)). The
+[plan](README.md) explains the terms. Public schemas are written by the package that
+implements each format, under `schemas/history/`.
+
+## Four layers of data
+
+| Layer | Written by | Changes | Holds |
+|---|---|---|---|
+| Planet build | `map-maker world planet` | never | relief, climate, rivers, lakes |
+| Scenario | the owner | by editing | races, faiths, settings, overrides, authored events and entities, names, text |
+| History build | `map-maker history build` | never; a new build is a new directory | snapshots per century and the record |
+| Campaign | the owner, through commands | during play | the present, what was revealed, frozen rows, the session log |
+
+A build reads the layers above it. A campaign names the build it plays on. Rows in the
+scenario and the campaign win over generated ones with the same identity.
+
+## Identities
+
+An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
+
+- **Generated key:** 12 characters of base32 (60 bits) of a hash of the kind, the year
+  the thing began, the world-fixed cell where it began and a counter. The counter is 0
+  and rises only when two things of one kind begin in one cell in one year.
+- **Authored key:** a name chosen by the owner, for example `town-silverford`. An
+  authored key must contain a letter outside base32's alphabet or differ in length, so
+  the two cannot collide; the scenario loader checks it.
+- **Persons:** hash of the town, the year of birth and the rank
+  ([persons](#persons)).
+- **Events:** hash of the kind, the start, the place and the first participant.
+- An identity never contains a name, a mesh node number or a position in a file.
+- A thing that arises again in the same year and cell after a regeneration has the
+  same identity, so names, notes and reveals stay with it.
+
+The world-fixed cell is a cell of the equiangular cubed sphere used by
+`pipeline/planet_grid.py`, written `level/face/i/j`. Identities use level 12 (2.3 km
+on a planet of 6,000 km radius), finer than the planet mesh.
+
+## Dates
+
+A standard date is a year and, where known, a day of the year
+([ADR-0160](../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md)).
+
+```json
+{"year": 1340, "day": 187, "precision": "day"}
+```
+
+- `year` counts from the start of the history; `day` runs from 1 to `days_per_year`.
+- `precision` is `century`, `decade`, `year` or `day`. An event of the century step
+  has `century` until it is refined.
+- A duration is `{"years": 3}` or `{"days": 12}`; an instant event has none.
+- Local calendars are worked out from the standard date for display only and are
+  never written into a row.
+
+## Places
+
+```json
+{"lon": 58.384, "lat": 24.983, "cell": "12/3/1830/2291", "at": "town-7k2m9qx4hd3f"}
+```
+
+- `lon`, `lat` in degrees on the planet's sphere; `cell` as above.
+- `at` names an entity when the place is that entity's place; then the other fields
+  may be left out.
+- An extent is a circle (`km`), a list of cells, or a named region entity. Borders are
+  never stored as lines: the land of a kingdom is an array in the snapshot.
+
+## The record
+
+Three kinds of row
+([ADR-0158](../../adr/0158-history-is-a-record-of-entities-events-and-facts.md)).
+Every row has `origin` (`generated`, `authored`, `derived`, `stored`), `importance`
+(0 to 1) and `secrecy` (0 to 1).
+
+**Entity:** something with an identity. Its row is written once, in the century it
+begins. What changes about it later is a fact.
+
+```json
+{"id": "town-7k2m9qx4hd3f", "kind": "town", "born": {"year": 412, "precision": "century"},
+ "where": {"lon": 58.384, "lat": 24.983, "cell": "12/3/1830/2291"},
+ "origin": "generated", "importance": 0.42, "secrecy": 0,
+ "attrs": {"site": "river crossing"}, "tags": ["port"]}
+```
+
+**Event:** something that happens.
+
+```json
+{"id": "event-b81t0c5rwe2k", "kind": "sack",
+ "start": {"year": 1340, "precision": "century"}, "lasts": {"days": 3},
+ "where": {"at": "town-7k2m9qx4hd3f"},
+ "who": [{"id": "kingdom-2c9v5m1x8qpa", "role": "attacker"},
+         {"id": "town-7k2m9qx4hd3f", "role": "target"}],
+ "caused_by": ["event-4hz0n7d2v9sm"], "part_of": null,
+ "effects": [{"lever": "town_damage", "target": "town-7k2m9qx4hd3f", "share": 0.4}],
+ "origin": "generated", "importance": 0.6, "secrecy": 0}
+```
+
+- `who` lists participants with roles; `caused_by` lists events; `part_of` names the
+  event this one refines.
+- `effects` lists what the event did, each through one [lever](#levers).
+- An authored event also has `strength` and, after a build, `fit`
+  ([scenario](scenario.md#events)).
+
+**Fact:** a statement that holds for a time. Facts are written as changes, so no
+earlier century is rewritten when a fact ends.
+
+```json
+{"op": "set", "s": "town-7k2m9qx4hd3f", "p": "belongs_to", "o": "kingdom-2c9v5m1x8qpa",
+ "at": {"year": 1300, "precision": "century"}, "by": "event-4hz0n7d2v9sm"}
+{"op": "end", "s": "town-7k2m9qx4hd3f", "p": "capital_of", "o": "kingdom-9r3k6t0w4hbe",
+ "at": {"year": 1340, "precision": "century"}, "by": "event-b81t0c5rwe2k"}
+```
+
+- `s` subject, `p` predicate, `o` object (an identity) or `v` (a value).
+- A predicate is **single** (a new `set` ends the one before: `belongs_to`,
+  `ruled_by`, `creed`, `overlord`) or **many** (`member_of`, `holds`, `stays_in`).
+- `by` names the event that caused the change.
+- Numbers that change every century (people, size) are arrays in the snapshot, not
+  facts.
+
+## Kinds
+
+Lists that grow by addition. The package that introduces a kind adds it here.
+
+| Entity kind | Examples of sub-kind | Introduced by |
+|---|---|---|
+| `race`, `people` | | LW-A2 |
+| `kingdom`, `league`, `house` | empire is a kingdom with clients | LW-B2, LW-B3, LW-B4 |
+| `town` | city, port, capital (as facts) | LW-B4 |
+| `stronghold` | divide, landing, open town | LW-B5 |
+| `faith`, `deity` | schism | LW-B6, LW-J2 |
+| `site` | ruin, battlefield, tomb, shrine, crater, lair | LW-I7 |
+| `village` | | LW-I5 |
+| `feature` | range, river, lake, sea, forest, pass, island | LW-I6 |
+| `region` | authored area | LW-A2 |
+| `person`, `family` | ruler, office holder, notable, resident | track D |
+| `order` | guild, knightly order, cult | LW-J1 |
+| `item`, `creature`, `field` | | LW-J5, LW-J3, LW-J4 |
+
+| Event kind | From the rule | Introduced by |
+|---|---|---|
+| `founded`, `abandoned`, `resettled` | towns | LW-B4 |
+| `kingdom_began`, `kingdom_ended`, `fell_into_chaos`, `partitioned` | kingdoms | LW-B2 |
+| `became_client`, `left_overlord`, `league_formed` | relations | LW-B3 |
+| `house_began`, `house_fell`, `court_moved` | houses and courts | LW-B4 |
+| `conquest`, `yielded`, `sack`, `raid`, `raid_turned_back`, `unrest` | wars | LW-B5 |
+| `faith_founded`, `schism`, `court_converted`, `war_of_faith` | faith | LW-B6 |
+| `union`, `union_broke`, `absorbed`, `province_rose`, `client_rose` | unions | LW-B7 |
+| `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave` | disasters | LW-B1, LW-E3 |
+| `spared`, `custom` | wards, authored | LW-E2, LW-E1 |
+| `campaign`, `battle`, `siege`, `reign` | refinement | LW-F1 |
+| `died_out` | races | LW-H2 |
+
+| Predicate | Single | Meaning |
+|---|---|---|
+| `belongs_to` | yes | town or stronghold to kingdom |
+| `capital_of` | no | town to kingdom |
+| `overlord` | yes | kingdom to its overlord |
+| `member_of` | no | kingdom to league, person to family or order |
+| `ruled_by` | yes | kingdom to house |
+| `creed` | yes | kingdom to faith |
+| `high_seat_of` | no | town to faith |
+| `holds` | no | person to office in a town |
+| `stays_in` | no | person to town |
+| `state` | yes | value: `standing`, `ruin`, `deserted` |
+| `named` | no | a renaming inside history ([names](#names)) |
+
+## Levers
+
+What an event may change
+([ADR-0162](../../adr/0162-events-act-through-shared-levers.md)). Each effect is one
+row in `effects` with `lever`, a target (an entity or a place with an extent) and the
+lever's numbers.
+
+| Lever | Numbers | Acts on |
+|---|---|---|
+| `people` | share killed or moved, to where | people per place, in the decade |
+| `harvest` | factor, years | what the land can carry |
+| `town_damage` | share | a town's size, half at once and the rest later |
+| `site` | found, destroy, abandon | an entity's `state` |
+| `route` | closed, years | travel cost of links |
+| `rule` | land or kingdom, to whom | the kingdom of places |
+| `relation` | hostile, allied, neutral, client | two kingdoms, for a period |
+| `belief` | faith, share | belief per place |
+| `shares` | people, share | peoples per place |
+| `strength` | factor, years | what a kingdom counts for |
+| `protect` | list of harms | a ward on a place |
+| `size_band` | least, most | a town's size |
+| `knowledge` | reveal or hide | secrecy of rows |
+
+## Names
+
+Names are looked up, never stored in text
+([ADR-0165](../../adr/0165-names-are-looked-up-by-identity.md)).
+
+```json
+{"id": "town-7k2m9qx4hd3f", "name": "Silverford", "by": "people-lowlanders",
+ "from": null, "until": null, "origin": "authored"}
+```
+
+- With no row, the name is `generate(identity, sound set of the naming people)`.
+- `by` says whose name it is; an entity may have one row per people.
+- `from` and `until` are set only for a renaming inside history.
+- A name made from other names is a pattern, for example `"House of {town-...}"`.
+
+## Text and links
+
+- Notes are built from templates per kind of event and entity. A template holds
+  tokens: `{id}` gives the name with a link, `{id:plain}` the name alone,
+  `{date:start}` the date in the reader's calendar.
+- Text written by the owner is a row in the scenario, `{"id": ..., "text": ...}`, and
+  uses the same tokens. It replaces the generated text of that row.
+- A page is written as Markdown at `pages/<kind>/<key>.md`; a link is a relative path
+  to another page. Pages are derived and can always be rebuilt.
+
+## Knowledge
+
+Worked out, not stored
+([ADR-0166](../../adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md)).
+
+- Input: a row's `importance` and `secrecy`; the observer's place, people, faith,
+  kingdom and date; a source (`common`, `tavern`, `library`, `court`, `temple`).
+- Output: `unknown`, `rumour`, `known` or `detailed`, and for a rumour the telling:
+  the row with one or two fields changed by a hash.
+- The scenario may set `importance` and `secrecy` of any row.
+- The campaign stores what the party has learned as `{id, level, date}`.
+
+## Persons
+
+By formula ([ADR-0164](../../adr/0164-persons-are-functions-of-place-and-time.md)).
+
+- `person(town, birth year, rank)` gives identity, people, family, trade, lifespan
+  and traits. The list of a town at a date is every person alive whose rank is under
+  the town's size at that date.
+- A ruler is a person whose `holds` fact names the throne of a kingdom; reigns follow
+  each other inside a house.
+- An office holder has a `holds` fact; a notable a `stays_in` fact with a reason.
+- A person becomes a stored row when shown, frozen or edited. The stored row has
+  `origin: "stored"` and wins.
+
+## Snapshots
+
+The state at the end of a century
+([ADR-0161](../../adr/0161-one-loop-per-century-over-snapshots.md)): everything the
+next step reads. Arrays, in `state.npz` and `roads.npz`.
+
+| Group | Arrays (one value per) |
+|---|---|
+| Place (mesh node) | people per people, the fewest people of the century, kingdom, belief, land disposed to division, land ever disposed |
+| Kingdom | heart, seat, capital, crown, bond, power, league, creed, house and its years, identity |
+| Town | place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted) |
+| Stronghold | place, kind, since, last used |
+| Roads | links between towns with hours and class |
+| Carried | unions and how long clients were held, faiths' state, deserted sites, lasting pins |
+
+Package LW-A3 fixes the exact list from what the prototype's `run()` carries from one
+century to the next. A value used by a later century and missing here is a defect.
+
+## The build on disk
+
+```text
+<name>.history/
+  manifest.json            written last
+  scenario.resolved.json   the scenario with every default filled in
+  centuries/
+    0100/
+      state.npz  roads.npz
+      entities.jsonl  events.jsonl  facts.jsonl
+    0200/ ...
+  index.sqlite             search index; a cache, not hashed
+  pages/                   Markdown; derived
+```
+
+The manifest holds: the schema version; the planet build's manifest hash; the
+scenario's hash; the master seed; per century the algorithm identifiers and the hash
+of every file; the parent build and the last year taken from it, for a continued
+build; the runtime. A directory without a manifest is not a build.
+
+## Campaign
+
+```text
+<name>.campaign/
+  campaign.json     the build, the present date, the party's home, the standard calendar
+  revealed.jsonl    {id, level, date}
+  frozen.jsonl      rows that win over the formula: persons, tellings, town details
+  log.jsonl         what the party did, as authored events at the present
+  tiles/            regional map data of revealed areas
+```
+
+The player version is exported from a build and a campaign into its own directory with
+the same layout as a build, holding only what passes the filter.
+
+## Search
+
+`index.sqlite` is built from the JSON Lines files and the scenario:
+
+| Table | Columns |
+|---|---|
+| `entity` | id, kind, born, ended, lon, lat, importance, secrecy |
+| `event` | id, kind, start, end, lon, lat, importance, secrecy |
+| `link` | from id, role, to id |
+| `fact` | s, p, o or v, from, until |
+| `text` | id, name, body (full-text) |
+
+It answers: by words; by kind; by time; near a place; everything linked to an
+identity; what held at a date.
+
+## How the model grows
+
+- A new kind, predicate or lever is added to the tables above and to the schema; no
+  existing row changes.
+- A new layer (heraldry, items, weather) writes rows that point at existing
+  identities. It can be added to a finished build.
+- A change to an existing field is a format change: free before the first freeze,
+  additive only after it.

@@ -1,0 +1,203 @@
+# Living world: the rules to port
+
+What track B ports, where each rule comes from, and what the port is measured
+against. The reports hold the reasoning and the Earth data; this page is the index.
+[Plan](README.md) · [work packages](work/b-history-engine.md)
+
+## The reference
+
+The rules exist as a research prototype: scratch scripts, untracked, on the owner's
+machine in `artifacts/research-notes/living-world/`. It is a specification by
+example, about 20,800 lines steered by 139 settings read from the environment. Its
+`README.md` says which scripts are live.
+
+- **Reference history:** `reference.sh NAME WORLD` runs the prototype with the
+  recommended settings (`reference-settings.env`, `reference-scenario.json`) on the
+  world Aethelara (`artifacts/aethelara/planet-3200k-v32`, 3.2 million nodes) from
+  year 100 to 3000. `WORLD` 1.0 is the first world; 1.03 is the second, with harvests
+  3 % richer, used to tell a rule's effect from chance.
+- **It is pinned to a product source.** The prototype builds its mesh with the
+  product's `pipeline/planet_mesh.py`. With the source the reports used (kept beside
+  the prototype in `.report-src`) the reference run reproduces the reported history
+  `towns-sitefreeF-quick-100` in every array (checked 2026-11-18 with
+  `reference_check.py`). With the source of 2026-11-18, after `planet_mesh.py`
+  changed in commit `5771c41`, the same settings give another history from the first
+  century on: 9 kingdoms in the year 100 instead of 10.
+- **So a port is compared at one source.** Stage comparisons (LW-B0) run the
+  prototype against the port's own commit. The figures below are given for three
+  histories to show how far a history moves when nothing but numerics change.
+
+## One century, in order
+
+The order of the prototype's `run()` in `t2_towns.py`, which the product's step keeps.
+
+| # | Stage | Does | Prototype | Package |
+|---|---|---|---|---|
+| 1 | People | steps people by decade to the century; applies troubles | `t0_people.py`, `troubles.py`, `settle.py` | LW-B1 |
+| 2 | Potential | the pull of people on every place | `realm.py`, `t1_steps.py` | LW-B2 |
+| 3 | Division | land where river towns stood thick last century | `t2_towns.py` (`PRONE_BY`) | LW-B8 |
+| 4 | Kingdoms | seats, land, merged unions, falls into chaos, identity by land | `fall.py`, `p1_realms.py`, `unions.py`, `chronicle.py` | LW-B2, LW-B7 |
+| 5 | Faith at court | new faiths, the creed of every court | `faith.py` (`found`, `courts`) | LW-B6 |
+| 6 | Houses | houses that fall and begin | `t2_towns.py` | LW-B4 |
+| 7 | Relations | clients, rivals, allies, leagues; clients that rise | `polity.py`, `t2_towns.py` | LW-B3, LW-B7 |
+| 8 | Wars | conquests, kingdoms that yield, sacks, wars of faith and of unification | `t2_towns.py` | LW-B5, LW-B6 |
+| 9 | Raids | ways, strongholds, prizes, unrest | `t2_towns.py` (`march_raids`), `defence.py` | LW-B5 |
+| 10 | Towns | markets, sizes, fortune, calamity, deserted and resettled sites | `settle.py`, `polity.py` (`orders`) | LW-B4 |
+| 11 | Courts | capitals, the court's arrival and leaving, standing | `polity.py` (`capitals`), `t2_towns.py` | LW-B4 |
+| 12 | After | unions break, clients absorbed, provinces rise | `unions.py` (`after`) | LW-B7 |
+| 13 | Faith in the land | belief spreads, high seats | `faith.py` (`spread`, `high_seats`) | LW-B6 |
+
+## Rule groups
+
+| Group | Rule, in a line | Report |
+|---|---|---|
+| People | Logistic growth from homelands; land carries what its climate allows | [planet mesh](../../research/2026-11-10-civilization-on-the-planet-mesh.md), [open decisions](../../research/2026-11-10-living-world-open-decisions.md) |
+| Troubles | A seeded schedule of pestilences, droughts and cold spells; people regrow at 2 % a year | [troubles and falls](../../research/2026-11-11-troubles-and-falls.md), [towns that recover](../../research/2026-11-11-towns-that-recover.md) |
+| Kingdoms | Settled anew each century from that century's people; seats a reach apart on the best sites | [realms first](../../research/2026-11-10-realms-first.md) |
+| Identity | A kingdom is followed by its land, not its seat | [wars and unions](../../research/2026-11-11-wars-and-unions.md) |
+| Division | Capitals stand closer where river towns stand thick; such land stays divided | [small states and pacts](../../research/2026-11-13-small-states-and-pacts.md), [self-rule](../../research/2026-11-18-self-rule-by-river-towns.md) |
+| Relations | Overlords with clients, rivals, allies; leagues of small neighbours that keep peace within | [realms first](../../research/2026-11-10-realms-first.md), [raids in a divided world](../../research/2026-11-13-raids-in-a-divided-world.md) |
+| Towns | Markets in a trade hierarchy; a fortune of their own; deserted sites resettled first | [gazetteer](../../research/2026-11-10-settlement-gazetteer.md), [towns that recover](../../research/2026-11-11-towns-that-recover.md) |
+| Courts | A court adds people slowly and leaves faster; a capital stays while in its kingdom | [former capitals](../../research/2026-11-11-former-capitals.md), [steadier courts](../../research/2026-11-11-steadier-courts.md) |
+| Houses | A house lasts 170 years at the median; the next may move the court; an overlord keeps clients while his house stands | [ruling houses](../../research/2026-11-11-ruling-houses.md), [house falls](../../research/2026-11-11-house-falls.md) |
+| Wars | An army marches capital to capital and plunders; a conqueror moves in; a kingdom yields to twice its people | [costly wars](../../research/2026-11-11-costly-wars.md), [a conqueror moves in](../../research/2026-11-13-a-conqueror-moves-in.md), [kingdoms that yield](../../research/2026-11-18-kingdoms-that-yield.md) |
+| Raids | A raid follows a way, needs strength, takes one prize, seldom the capital | [raids and strongholds](../../research/2026-11-11-raids-and-strongholds.md), [capitals and plunder](../../research/2026-11-13-capitals-and-plunder.md) |
+| Strongholds | Behind a barrier that is a pass, else the first town; kept until unused three centuries | [sited strongholds](../../research/2026-11-12-sited-strongholds.md), [divides that are passes](../../research/2026-11-12-divides-that-are-passes.md) |
+| Faith | Faiths found, split, convert courts and land; rule across a frontier costs hours; wars of faith | [faith and division](../../research/2026-11-13-faith-and-division.md), [frontiers of faith](../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md) |
+| Unions | A unification merges kingdoms and breaks at the fall of its house; long-held clients within reach are absorbed | [kingdoms that merge](../../research/2026-11-13-kingdoms-that-merge.md), [annexation with a reach](../../research/2026-11-14-annexation-with-a-reach.md) |
+| Risings | A far province may break away; a client may rise and strength decides | [provinces](../../research/2026-11-18-provinces-that-break-away.md), [clients](../../research/2026-11-18-clients-that-rise.md) |
+| Sites on the ground | To the water and the height above it; at the shore with a port; in the valley below a pass | [local ground](../../research/2026-11-12-strongholds-on-local-ground.md), [shore](../../research/2026-11-12-strongholds-at-the-shore.md), [pass](../../research/2026-11-12-strongholds-below-the-pass.md) |
+
+## Settings
+
+The product's typed defaults (LW-A2) are the prototype's defaults with the
+recommended values below in their place. The meaning of each setting is the comment
+beside it in its module.
+
+Recommended values that differ from the module defaults (`reference-settings.env`):
+
+| Group | Values |
+|---|---|
+| Strongholds, raids, plunder | `PASS_H=70` `PRIZE_CAPITAL=0.01` `MOVE_IN=0.5` `MOVE_SACK=1` `RAID_MATCH=1` `PART_FORCE=1` `RAID_PEOPLE=2100000` `RAID_NEUTRAL=0.9` `RAID_HOST=3000000` `RAID_DEEP=1` `UNREST=0.2` `UNREST_LORD=0` |
+| Seats and leagues | `SEAT_U0=16` `SEAT_DENSE=2` `PACT=1` `PACT_ALL=1` `PACT_PEOPLE=1500000` |
+| Faith | `FAITH=1` |
+| Unions and risings | `ANNEX=2` `ANNEX_KM=500` `ANNEX_FREE=0` `RISE=0.3` `REVOLT=0.3` `REVOLT_FAITH=0.2` `REVOLT_CAPITAL=0` |
+| Yielding | `YIELD=2` `YIELD_FAITH=1` `YIELD_FREE=1` |
+| Division | `PRONE_BY=water` `WATER_KEEP=1` `WATER_PEOPLE=80000` |
+
+Module defaults, as read from the prototype on 2026-11-18:
+
+```text
+t2_towns.py
+UNTIL=3000 COURT_SHARE=0.5 SEAT_IN=300 SEAT_OUT=150 SEAT_PULL=1.2 STANDING_KEEP=0.4 COURT_DAMAGE=0.3
+SEAT_HOLD=3 CAPITAL_STAYS=1 OLD_SEAT=0.3 HOUSE_YEARS=170 HOUSE_SPREAD=0.65 HOME_STAY=0.5 STRIFE=1 LOYAL=1
+HOUSE_FRESH=0.01 WAR_MARCH=1 WAR_LAND=0.2 WAR_CAPITAL=0.3 WAR_SCAR_LO=0.1 WAR_SCAR_HI=0.55 WAR_SCAR_KEEP=0.95
+WAR_BLOW=0 WAR_SCAR_NOW=0.5 WAR_SCAR_LATER=0.6 WAR_EXPOSURE=1.2 WAR_SIZE=0.75 WAR_RAID=0.24 WAR_REACH=85
+FORT_HOLD=0.5 WAR_FORTS=1 WAR_GATES=1 WAR_SIDE=1.5 ROUTE_RAID=0.5 ROUTE_REACH=60 HOLD_SITE=0.6 HOLD_OPEN=0.4
+SIDE_KM=50 SITE_TOWN_KM=15 SITE_BARRIER=defence.BARRIER_H FORT_ABANDON=3 FORT_NONE=0 RAID_NEUTRAL=0.3
+RAID_MATCH=0 RAID_PEOPLE=0 RAID_RIVAL=1 RAID_HOST=0 RAID_WAY_KM=150 RAID_MOST=12 RAID_SHARE=length UNREST=0
+UNREST_LORD=0 UNREST_KM=400,600 PRONE_BY=faith WATER_Q=300 WATER_KM=150 WATER_PEOPLE=50000 WATER_TOWN=2000
+WATER_KEEP=0 FREE_NEED=1 WATER_FROM=0 YIELD=0 YIELD_FREE=0 YIELD_FAITH=0 HOLY_LAND=1 REVOLT=0
+REVOLT_KM=600,1200 REVOLT_FAITH=0 REVOLT_FREE=0 REVOLT_FOE=1 REVOLT_LAND=1 REVOLT_CAPITAL=1 RAID_DEEP=0
+PART_FORCE=0 PRIZE_CAPITAL=0.05 FORT_ALL=1 FORT_WAY_KM=20 MOVE_IN=0 MOVE_CAPITAL=0 MOVE_SACK=0 PASS_H=0
+SITE_FIRST=0 MARCH_REACH=100 CAPITAL_HOLD=0.9 PRIZE_SIZE=1 PRIZE_LUCK=0.5 WAR_PRIZES=1 WAR_DAMAGE=0
+CALAMITY=0.10 FORTUNE_KEEP=0.6 FORTUNE_TURN=0.33
+
+polity.py
+PACT=0 PACT_PEOPLE=1e6 PACT_PEACE=1 PACT_ALL=0
+
+faith.py
+FAITH=0 FAITH_COUNT=6 FAITH_FIRST=500 FAITH_LAST=1900 FAITH_SCHISMS=4 FAITH_SCHISM_FIRST=1800
+FAITH_SCHISM_LAST=2700 FAITH_SCHISM_H=400 FAITH_SCHISM_SHARE=0.5 FAITH_MISSION_H=200 FAITH_FOUND_H=40
+FAITH_ADOPT=0.6 FAITH_CONVERT=0.3 FAITH_COURT_TURNS=0.6 FAITH_ZEAL=2 FAITH_HOLY=1 FAITH_HOLY_SACK=0.5
+FAITH_SELF_RULE=0.4 FAITH_FAR_H=500 FAITH_YOUNG=3 FAITH_RIVAL_MISSION=0.3 FAITH_BORDER_H=40
+FAITH_LORD_TURNS=0.3 FAITH_SEAT_KM=120 FAITH_HIGH_KM=300 FAITH_SEAT_PEOPLE=5000 FAITH_SEED=20261114
+
+unions.py
+UNION_BREAKS=0.35 ANNEX=0 ANNEX_P=1 RISE=0 RISE_WINS=0.5 RISE_FOE=1 RISE_KM=400,600 ANNEX_KM=0 ANNEX_FREE=1
+
+p1_realms.py
+SEAT_DENSE=0 SEAT_U0=10 SEAT_MIN=0.3 SEAT_NEED=0 SEAT_PRONE=1 SEAT_WAVE_KM=3000
+```
+
+Constants that are not read from the environment (in `troubles.py`, `defence.py`,
+`settle.py`, `civ.py`, `fall.py`, `realm.py` and `polity.py`) become settings too.
+`FAITH_SELF_RULE` and `SEAT_PRONE` are not ported: division comes from river towns.
+
+## Chance
+
+Every draw of the prototype's history is a hash of places, the year and a number
+that names the rule (`hash01`, `normal01` in `t2_towns.py` and `faith.py`); the
+schedule of troubles alone uses a seeded generator, once, for the whole history. The
+product names every salt in a registry (LW-A1) and keeps the troubles as a schedule
+written into the resolved scenario.
+
+## Traps
+
+Found during the research; each cost a round.
+
+- Kingdoms are settled from each century's people alone. Any memory of old seats
+  trades stability under small changes for calm (97 % of people keep their kingdom
+  under a 3 % change without memory, 77 % with elder seats).
+- A fortune multiplies a town's own size. As a pull in the competition between towns
+  it reshuffles the whole order every century.
+- Relations never move a border; only faith and division do. Raids never change the
+  political history; they change towns only.
+- The capital is chosen before the plunder of the century is applied.
+- A kingdom whose union broke up absorbs nobody that century.
+- Members of a league are not rivals: without that, a quarter of all raids went from
+  one member to another.
+- Read land and shore from the regional coast test, not from the mesh: beside the
+  sea the mesh's coast distance is half a link.
+- A site read from a way that was routed in a window moves when the window moves.
+  Place it from the ground alone, once, and store it.
+- Compare with an Earth table by that table's own rule of inclusion (cities that
+  reached 10,000; capitals of kingdoms of 1.5 million and more).
+- A threshold fitted on a sample looks better on it than on new places.
+
+## Figures to keep
+
+Per century unless said otherwise. Earth's figures come from the city table of
+Bosker, Buringh and van Zanden and from Seshat, as the reports cite them. The third
+history is the first world run on the product source of 2026-11-18.
+
+| Figure | Earth | First world | Second world | First world, source of 2026-11-18 |
+|---|---:|---:|---:|---:|
+| Towns plundered, % | 4.8 | 4.6 | 4.8 | 5.0 |
+| Cost of a plunder after 1, 2, 3 centuries | 0.79, 0.64, 0.56 | 0.80, 0.66, 0.57 | 0.79, 0.65, 0.58 | 0.78, 0.66, 0.60 |
+| Plundered under a large state; under another, % | 5.2; 4.0 | 4.8; 4.1 | 4.9; 4.3 | 5.4; 4.4 |
+| Towns under a large state, % | 64.9 | 71.3 | 69.5 | 60.2 |
+| No longer under a large state a century later, % | 11.3 | 10.9 | 12.5 | 13.2 |
+| Capitals that lose the court, % | 17.0 | 21.1 | 19.6 | 21.1 |
+| A kingdom of 10 million and more grew, % | 26.1 | 26.0 | 26.6 | 33.8 |
+| It lost a half to four fifths, % | 6.5 | 8.1 | 8.3 | 6.5 |
+| Unions that break up, % | 15.0 | 13.0 | 13.0 | 11.0 |
+| Rule changes faith, % | 2.7 | 3.7 | 4.0 | 3.2 |
+| Towns within 300 km of a frontier of faith, % | 12.5 | 9.3 | 10.1 | 8.5 |
+| Kingdoms in the year 3000 | | 553 | 585 | 558 |
+| Raids | | 106.2 | 114.9 | 132.7 |
+| Leagues; their share of people, % | | 39; 23.9 | 34; 24.4 | 44; 25.6 |
+| Risings of provinces; that break away | | 8.3; 4.0 | 8.7; 3.6 | 9.1; 3.8 |
+
+The band for the whole-history gate (LW-B9) is the range of the three histories,
+widened by a tenth of the value on each side. `sum_annex.py` in the prototype prints
+these and some sixty more.
+
+## Known gaps
+
+Open at the end of the research; none blocks the port, and none is to be fitted
+further unless it shows on the map (owner, 2026-11-18).
+
+- Self-rule and division are one thing; on Earth a city's own government and the
+  small states of a land were two.
+- The river rule for division rests on Europe.
+- Towns outside large states change hands too often; capitals are plundered less
+  than on Earth; unrest has no cause in the record.
+- Courts return to a town they left too often; too few houses end young; a town's
+  fortune has no cause; some great towns rule nothing.
+- Capitals of larger kingdoms stand farther apart than on Earth, and nothing keeps
+  an empire small when the world's people are few.
+- A stronghold's place on local ground takes minutes to work out, so only chosen
+  places are sited (LW-I7); the town and the raids stay at the mesh's place.
+- Nothing invades from outside the settled world.
+- The prototype has one people; several are track H.
