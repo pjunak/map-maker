@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Flood-basalt provinces — 2026-11-18](2026-11-18-flood-basalt-provinces.md) finds
+  Earth's flood basalts on shields standing 0.4–0.85 km where Aethelara's, rising at
+  150 m/Myr, stood 1.3–2.6 km, and makes them hard rock without uplift of their own,
+  stripped from rising ranges (ADR-0151).
 - [Coastal belt — 2026-11-17](2026-11-17-coastal-belt.md) finds Aethelara's land 25–100 km
   inland 12 % flat against Earth's 22 %, its shields carrying moderate relief where
   Earth's carry little; no uplift or rock change tried gained more than three points.

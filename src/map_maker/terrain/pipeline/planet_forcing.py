@@ -185,7 +185,12 @@ MIN_DELTA_FLUX_M3_YR = 1e7
 OLD_OROGEN_SHARE = 0.45
 # Along-strike height of a belt between saddles (this share) and massifs (1).
 MASSIF_FLOOR = 0.15
-TRAP_UPLIFT = 1.5e-4
+# Flood basalts are hard rock that neither rises nor stands high on its own: on shields
+# Earth's traps stand 0.4-0.9 km (Deccan, Siberian, Parana, Columbia River), higher
+# only on other uplift (the Ethiopian and Emeishan traps). Ranges rising faster than
+# these rates (m/yr: 30 to 100 m/Myr) exhume a lava pile 1-2 km thick within a 30 Myr
+# run; the rock beneath then sets erodibility.
+TRAP_STRIP_UPLIFT = (3e-5, 1e-4)
 TRAP_ERODIBILITY = 0.35
 TRAP_RADIUS_M = 450e3
 TRAP_AGE_MYR = 65.0
@@ -357,7 +362,7 @@ def flood_basalts(mesh: SphereMesh, land: B, coast_m: F64, plates: Tectonics) ->
 
     A plume's first arrival erupts a large igneous province (Deccan 0.5 M km^2,
     Siberian Traps, Parana, Columbia River) at the far, old end of its hotspot
-    track. Stacked resistant lava flows erode into high, flat-topped plateaus
+    track. Stacked resistant lava flows erode slowly into flat-topped plateaus
     with stepped escarpments.
     """
     cover = np.zeros(mesh.size)
@@ -518,8 +523,8 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         + MINOR_UPLIFT * minor
         + MARGIN_UPLIFT * margins
         + MINOR_UPLIFT * rift_shoulders
-        + TRAP_UPLIFT * traps
     )
+    traps = traps * (1 - _smoothstep(ranges, *TRAP_STRIP_UPLIFT))
     full, edge = (
         np.quantile(swell_field[land], (PLATFORM_FULL, PLATFORM_EDGE)) if land.any() else (0, 0)
     )

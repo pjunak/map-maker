@@ -11,6 +11,8 @@
   graded at 3e-4 and rise inland.
 - Refined by [ADR-0148](0148-plains-carry-shallow-valleys.md): plains are graded by
   the area each node drains.
+- Refined by [ADR-0151](0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md):
+  flood basalts no longer rise, so their cover alone bounds platforms.
 
 ## Context
 

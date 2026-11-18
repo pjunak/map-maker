@@ -953,6 +953,37 @@ def test_flood_basalts_cover_land_at_the_old_end_of_a_hotspot_track() -> None:
     assert mesh.area_m2[cover > 0.5].sum() < len(plates.plumes) * np.pi * (1.5 * TRAP_RADIUS_M) ** 2
 
 
+def test_flood_basalts_are_hard_rock_stripped_from_fast_rising_ground(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+
+    mesh = build_mesh(20_000, RADIUS, 5)
+    land = mesh.xyz[:, 2] > -0.2
+    coast = coast_distance(mesh, land)
+    for name in ("CRATON_UPLIFT", "SWELL_UPLIFT", "HILL_UPLIFT"):
+        monkeypatch.setattr(pf, name, 0.0)
+    forcing = pf.procedural_forcing(mesh, land, coast, 11)
+    ranges = forcing.uplift
+    monkeypatch.setattr(pf, "TRAP_STRIP_UPLIFT", (1.0, 2.0))
+    laid = pf.procedural_forcing(mesh, land, coast, 11).flood_basalt
+    fast, slow = ranges >= 1e-4, ranges <= 3e-5
+    assert (laid[fast] > 0.5).sum() > 5 and (laid[slow] > 0.5).sum() > 5
+    # Ranges rising fast exhume the lava pile within the run; slower ground keeps it.
+    assert not forcing.flood_basalt[fast].any()
+    np.testing.assert_array_equal(forcing.flood_basalt[slow], laid[slow])
+    # The pile is hard rock that does not rise on its own.
+    def no_traps(on: SphereMesh, *_: object) -> np.ndarray:
+        return np.zeros(on.size)
+
+    monkeypatch.setattr(pf, "flood_basalts", no_traps)
+    bare = pf.procedural_forcing(mesh, land, coast, 11)
+    np.testing.assert_array_equal(bare.uplift, ranges)
+    np.testing.assert_allclose(
+        forcing.texture / bare.texture, 1 - (1 - pf.TRAP_ERODIBILITY) * forcing.flood_basalt
+    )
+
+
 def test_mountain_belts_vary_along_strike() -> None:
     from map_maker.terrain.pipeline.planet_forcing import (
         MASSIF_FLOOR,

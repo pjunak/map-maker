@@ -507,7 +507,10 @@ SVG's size and it lies under your coastline drawing.
    apart, and coasts on a plate's leading edge get coastal ranges and offshore
    trenches. Volcanoes follow the plates: arcs inland of leading-edge coasts,
    hotspot tracks (shield volcanoes and calderas on land, seamount chains at
-   sea) and rift volcanoes. Older, lower ranges, fold belts and hill country fill in at scales
+   sea) and rift volcanoes. An old hotspot's first eruption leaves a flood-basalt
+   plateau of hard lava at the far end of its track. On a shield it stands a few
+   hundred metres high, as the Deccan does, and ranges rising through it strip it
+   ([ADR-0151](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)). Older, lower ranges, fold belts and hill country fill in at scales
    from about 100 km to several thousand kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
    and lengths. Some great ranges carry a high plateau behind them, and broad

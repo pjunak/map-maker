@@ -130,8 +130,8 @@ TRAP_WANDER_M = 12e3
 # ...and weathering and soil mantle wear benches down on some slopes, not on others.
 TRAP_WEAR_M = 20e3
 TRAP_SEED = 79
-# Flows lie flat on ground rising as a plateau does (TRAP_UPLIFT 0.15 mm/yr plus a
-# swell) and are folded and tilted where ground rises as fast as a minor range.
+# Flows lie flat on ground rising as a shield or swell does and are folded and tilted
+# where ground rises as fast as a minor range (the planet strips them from faster ground).
 TRAP_FOLDED_UPLIFT_M_YR = (3e-4, 1e-3)
 ROUTE_PAD = 1.25  # rivers are routed over this multiple of a window's radius
 ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cells

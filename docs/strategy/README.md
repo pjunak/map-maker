@@ -496,9 +496,15 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
      250 m; less coastal uplift, steady swells, softer shields or shields that stop
      rising late each gained one to three points of flat land, 12 against Earth's 22 %
      ([report](../research/2026-11-17-coastal-belt.md)).
-   - **Next:** flood-basalt provinces stand too high: on seed 1337 all four are its
-     highest massifs (medians 2.4–3.7 km), where Earth's plateaus mostly stand
-     0.5–2.5 km ([benches, shields and closed lakes](../research/2026-11-15-benches-shields-and-closed-lakes.md)).
+   - Flood basalts are hard rock that no longer rises on its own, and rising ranges strip
+     it. Provinces had risen at 150 m/Myr and stood at medians of 1.3–2.6 km, a third of
+     seed 1337's highest land; Earth's on shields stand 0.4–0.85 km. They now stand at
+     medians of 0.29–0.94 km (ADR-0151, `sphere-mesh-stream-power-v48`,
+     [report](../research/2026-11-18-flood-basalt-provinces.md)).
+   - **Next:** basins end at straight lines where the nearest plate boundary changes:
+     convergence and distance across strike jump there, and a quarter of the sharp
+     edges in basin depth lie on such seams
+     ([flood-basalt provinces](../research/2026-11-18-flood-basalt-provinces.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

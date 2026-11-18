@@ -44,6 +44,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     against Earth's 22 %; no uplift or rock change tried moved it more than three
     points, as steady-state shields cannot be both as high and as smooth as Earth's
     ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
+  - [ ] **Fix:** basins end at straight lines where the nearest plate boundary changes:
+    convergence and distance across strike jump between neighbouring nodes, and a
+    quarter of the land edges where basin depth changes by more than 300 m lie on such
+    seams ([flood-basalt provinces](docs/research/2026-11-18-flood-basalt-provinces.md#what-remains)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
@@ -51,9 +55,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     lakes to other lakes than the planet's, so their rivers hold 0.15–0.17 of the
     planet's water where it runs
     ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)).
-  - [ ] **Research:** flood-basalt provinces stand too high: on seed 1337 all four are
-    its highest massifs (medians 2.4–3.7 km), where Earth's plateaus mostly stand
-    0.5–2.5 km ([benches, shields and closed lakes](docs/research/2026-11-15-benches-shields-and-closed-lakes.md)).
     Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
     meanders that agree between overlapping windows (ADR-0128), inherited
     rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
@@ -72,8 +73,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     steep channels by steepness, not slope (ADR-0145), platforms that sag into
     broad basins (ADR-0146), plains that rise inland between clustered ranges
     (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
-    that bring what they gathered beyond the rim (ADR-0149) and delta plains
-    (ADR-0150) are done.
+    that bring what they gathered beyond the rim (ADR-0149), delta plains
+    (ADR-0150) and flood basalts stripped from rising ranges (ADR-0151) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

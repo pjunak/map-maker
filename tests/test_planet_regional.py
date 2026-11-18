@@ -1295,13 +1295,13 @@ def test_the_planet_and_level_parents_weight_drainage_by_runoff_alike(
     from map_maker.terrain.pipeline.planet_regional import MIN_RUNOFF_WEIGHT
 
     xyz = parent.mesh.xyz
-    # Runoff varying tenfold. Tiles erode by drainage that weights their own
+    # Runoff varying twentyfold. Tiles erode by drainage that weights their own
     # nodes by it; the planet's rivers had come into them unweighted.
     # The present climate, which maps draw rivers by, runs off the other way round.
     planet = replace(
         RegionalParent.from_result(parent),
-        runoff_weight=np.exp(1.2 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
-        present_weight=np.exp(-1.2 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
+        runoff_weight=np.exp(1.5 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
+        present_weight=np.exp(-1.5 * np.sin(9.0 * xyz[:, 0] + 7.0 * xyz[:, 2])),
     )
     assert planet.runoff_weight is not None and planet.present_weight is not None
 
