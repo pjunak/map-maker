@@ -66,7 +66,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     land_on_mesh,
     ocean_floor,
 )
-from map_maker.terrain.pipeline.planet_ice import IceSheets, ice_sheets
+from map_maker.terrain.pipeline.planet_ice import IceSheets, glacial_cover, ice_sheets
 from map_maker.terrain.pipeline.planet_kernels import accumulate
 from map_maker.terrain.pipeline.planet_lakes import Lakes, balance_lakes, young_depressions
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, sample_field
@@ -196,6 +196,7 @@ class PlanetGround:
     ground_m: F64  # relief with filled sediment basins, before volcanoes
     volcanoes: Volcanoes  # the ordinary volcanoes; wonder volcanoes join them later
     stage_seeds: dict[str, int]
+    glaciated: F64 | None  # cover (0..1) of the ice sheets of a colder age; None without climate
 
 
 @dataclass(frozen=True, slots=True)
@@ -424,15 +425,65 @@ def generate_base(
             settings.volcanic_islands,
         )
     )
+    glaciated = (
+        None if climate is None
+        else _glaciated(
+            fine, climate_inputs, evolved, result.run.elevation, climate, settings, cancellation
+        )
+    )
     ground = PlanetGround(
         world, settings, geology, mesh, land, coast, forcing, regions, calibration,
-        climate, runoff, result.run.elevation, evolved, volcanoes, seeds,
+        climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated,
     )
 
     def tail(fraction: float, message: str) -> None:
         say(0.94 + 0.06 * fraction, message)
 
     return PlanetBase(ground, _complete(ground, WonderSettings(), None, tail, cancellation))
+
+
+def _glaciated(
+    fine: _MeshInputs,
+    coarse: _MeshInputs | None,
+    ground_m: F64,
+    eroded_m: F64,
+    climate: Climate,
+    settings: PlanetSettings,
+    cancellation: CancellationToken | None,
+) -> F64:
+    """Cover (0..1) of the ice sheets of a colder age on the land of ``fine``.
+
+    The ice grows on the climate's coarse mesh where there is one: a 200,000-node
+    mesh gives the lowland ice of a 3.2M one (overlap over union 0.85) in a tenth
+    of the time.
+    """
+    land = fine.land
+    surface = np.where(land, eroded_m, 0.0)
+    lapse = settings.climate.lapse_c_per_km
+    check = partial(check_cancelled, cancellation)
+    if coarse is None:
+        return glacial_cover(
+            fine.mesh, land, ground_m, surface, climate.warm_c, climate.precipitation_mm,
+            lapse, settings.seed, check,
+        )
+    mesh = coarse.mesh
+    nearest = np.asarray(
+        KDTree(mesh.xyz).query(fine.mesh.xyz, workers=-1)[1],  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        dtype=np.int64,
+    )
+    weight = fine.mesh.area_m2 * land
+    share = np.bincount(nearest, weight, mesh.size)
+
+    def carried(values: F64) -> F64:
+        """The mean over the fine land round each coarse node, or the field at the node."""
+        mean = np.bincount(nearest, weight * values, mesh.size) / np.maximum(share, 1e-9)
+        return np.where(share > 0, mean, sample_field(fine.mesh, mesh.xyz, values))
+
+    cover = glacial_cover(
+        mesh, coarse.land, carried(ground_m), carried(surface), carried(climate.warm_c),
+        carried(climate.precipitation_mm), lapse, settings.seed, check,
+    )
+    return np.where(land, sample_field(mesh, fine.mesh.xyz, cover), 0.0)
 
 
 def has_wonders(settings: WonderSettings, wonders: WorldWonders | None) -> bool:
@@ -590,7 +641,8 @@ def _complete(
             partial(check_cancelled, cancellation),
         )
     depressions = young_depressions(
-        mesh, land, coast, ground.regions, None if climate is None else climate.warm_c,
+        mesh, land, coast, ground.regions, ground.glaciated,
+        None if climate is None else climate.precipitation_mm / np.maximum(climate.pet_mm, 1.0),
         ice.thickness_m, evolved, seeds[PLANET_FORCING_STAGE_ID],
     )
     # Land stays at least 1 m above sea level (no below-sea-level basins yet).

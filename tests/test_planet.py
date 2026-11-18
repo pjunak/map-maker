@@ -573,14 +573,58 @@ def test_ice_sheets_hold_no_young_lakes() -> None:
     land = np.ones(mesh.size, dtype=bool)
     coast = np.full(mesh.size, 1e6)
     flat = np.full(mesh.size, 200.0)
-    cool = np.full(mesh.size, 10.0)
-    ice_free = young_depressions(mesh, land, coast, None, cool, None, flat, 1)
+    scoured = np.ones(mesh.size)
+    ice_free = young_depressions(mesh, land, coast, None, scoured, None, None, flat, 1)
     assert ice_free.max() > 0
     # Under an ice sheet depressions hold ice, not lakes; beside it they stay.
     sheet = np.where(mesh.xyz[:, 2] > 0, 1500.0, 0.0)
-    iced = young_depressions(mesh, land, coast, None, cool, sheet, flat, 1)
+    iced = young_depressions(mesh, land, coast, None, scoured, None, sheet, flat, 1)
     assert not iced[sheet > 0].any()
     assert np.array_equal(iced[sheet == 0], ice_free[sheet == 0])
+
+
+def test_only_ice_of_a_colder_age_scours_lake_basins() -> None:
+    from map_maker.terrain.pipeline.planet_lakes import young_depressions
+
+    mesh = build_mesh(60_000, RADIUS, 2)
+    land = np.ones(mesh.size, dtype=bool)
+    coast = np.full(mesh.size, 1e6)
+    north = mesh.xyz[:, 2] > 0
+    iced, bare = north.astype(float), np.zeros(mesh.size)
+
+    def depth(glaciated: np.ndarray, height_m: float) -> np.ndarray:
+        ground = np.full(mesh.size, height_m)
+        return young_depressions(mesh, land, coast, None, glaciated, None, None, ground, 1)
+
+    never, low = depth(bare, 200.0), depth(iced, 200.0)
+    # Where no ice stood the ground is as without scour, however cool its summers.
+    assert np.array_equal(low[~north], never[~north])
+    # Where it stood, basins cover a small share of the lowland, as on Earth's shields.
+    dug = (low > never + 1.0)[north]
+    assert 0.02 < dug.mean() < 0.25
+    # High ground holds none: ice there carves valleys, not lake basins.
+    assert np.array_equal(depth(iced, 2000.0), depth(bare, 2000.0))
+
+
+def test_interior_sags_stay_open_only_in_dry_climates() -> None:
+    from map_maker.terrain.pipeline.planet_lakes import INTERIOR_SAG_DEPTH_M, young_depressions
+
+    mesh = build_mesh(8_000, RADIUS, 2)
+    land = np.ones(mesh.size, dtype=bool)
+    coast = np.full(mesh.size, 1e6)
+    flat = np.full(mesh.size, 200.0)
+
+    def depth(wetness: float | None) -> np.ndarray:
+        field = None if wetness is None else np.full(mesh.size, wetness)
+        return young_depressions(mesh, land, coast, None, None, field, None, flat, 1)
+
+    unknown = depth(None)
+    assert 0.5 * INTERIOR_SAG_DEPTH_M < unknown.max() <= INTERIOR_SAG_DEPTH_M
+    # A desert keeps its sags whole; where rain matches evaporation they have filled.
+    assert np.array_equal(depth(0.1), unknown)
+    assert not depth(1.0).any()
+    between = depth(0.55)
+    assert 0 < between.max() < unknown.max()
 
 
 def test_fine_meshes_couple_climate_on_coarser_meshes(

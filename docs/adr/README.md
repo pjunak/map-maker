@@ -180,3 +180,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0149: Inherited rivers bring what they gathered beyond the rim](0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md)
 - [ADR-0150: Rivers build delta plains](0150-rivers-build-delta-plains.md)
 - [ADR-0151: Flood basalts are hard rock, stripped from rising ranges](0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)
+- [ADR-0152: Ice of a colder age scours the lake basins](0152-ice-of-a-colder-age-scours-the-lake-basins.md)

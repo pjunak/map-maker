@@ -571,8 +571,11 @@ SVG's size and it lies under your coastline drawing.
      below it; mountain ice is drawn as snow and glaciers on the relief.
 5. **Lakes.**
    - **Young depressions** are added where geology or climate says they belong:
-     rifts, sedimentary basins, interior sags, and recently glaciated lowlands;
-     none under ice.
+     rifts, sedimentary basins, interior sags in dry climates, and lowlands that
+     the ice sheets of a colder age covered, which hold about as many large lakes
+     as the land Earth's ice left
+     ([ADR-0152](adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md)); none
+     under ice.
    - **Open lakes:** where inflow beats evaporation, the depression fills and
      overflows.
    - **Closed (endorheic) lakes:** otherwise the lake shrinks until evaporation
@@ -593,7 +596,9 @@ SVG's size and it lies under your coastline drawing.
   at world scale. Mountain ice is drawn as snow and glaciers.
 - **Lakes.** Levels are a steady annual balance. Lakes smaller than the planet
   mesh appear only on regional maps, and basins below sea level are not modelled
-  yet. Oxbow lakes are drawn beside meanders but hold no water balance.
+  yet. Oxbow lakes are drawn beside meanders but hold no water balance. The ice
+  of the colder age follows the planet's climate, which has no stationary waves,
+  so it lies in bands of latitude more than Earth's did.
 - **Climate.** It is an explainable annual-mean model, not a weather or ocean
   simulation. Its constants are tuned to look Earth-like; change the planet
   assumptions in code until UI controls exist. Orographic rain below the

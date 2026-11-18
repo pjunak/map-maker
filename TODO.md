@@ -74,7 +74,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     broad basins (ADR-0146), plains that rise inland between clustered ranges
     (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
     that bring what they gathered beyond the rim (ADR-0149), delta plains
-    (ADR-0150) and flood basalts stripped from rising ranges (ADR-0151) are done.
+    (ADR-0150), flood basalts stripped from rising ranges (ADR-0151) and lake
+    basins scoured only where ice stood (ADR-0152) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

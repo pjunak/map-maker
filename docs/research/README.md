@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Lakes where ice stood — 2026-11-18](2026-11-18-lakes-where-ice-stood.md) finds
+  Earth's land that ice covered 21,000 years ago holding 16 lakes of mesh size per
+  million km² on 3.8 % of it, and cool land ice never covered 2–5 on 0.2–0.5 %. Lake
+  basins are now scoured only under the ice of a colder age, and interior sags fade
+  in wet climates; seed 1337's lakes fall from 2.4 to 0.8 % of its land, and from 20
+  to 2.7 % at 60–80°S (ADR-0152).
 - [Flood-basalt provinces — 2026-11-18](2026-11-18-flood-basalt-provinces.md) finds
   Earth's flood basalts on shields standing 0.4–0.85 km where Aethelara's, rising at
   150 m/Myr, stood 1.3–2.6 km, and makes them hard rock without uplift of their own,

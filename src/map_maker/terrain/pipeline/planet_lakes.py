@@ -6,9 +6,10 @@ Erosion fills closed basins with sediment during the history, so the evolved
 relief has no lakes. Lakes need depressions younger than that filling:
 
 * **Rifts and subsiding basins.** From the geology recipe (rift, sedimentary
-  basin), and procedurally as broad sags in continental interiors.
-* **Glacial scour.** Small depressions in cold lowlands, where present-day
-  temperatures imply recent ice cover.
+  basin), and procedurally as broad sags in continental interiors, which stay
+  open only in dry climates.
+* **Glacial scour.** Depressions in lowlands that the ice sheets of a colder age
+  covered and have left since (``planet_ice.glacial_cover``).
 
 Water then fills each depression from its catchment runoff, as in Fill-Spill-Merge
 (Barnes et al.):
@@ -54,7 +55,23 @@ RIFT_DEPTH_M = 600.0
 SUBSIDING_BASIN_DEPTH_M = 160.0
 INTERIOR_SAG_DEPTH_M = 220.0
 GLACIAL_SCOUR_DEPTH_M = 300.0
-GLACIAL_LAKE_SPACING_M = 60e3
+# Land that ice covered 21,000 years ago and has left holds 16 lakes of 283 km2 (two
+# nodes of a 12 km mesh) or more per million km2, on 3.8 % of it, nine of them
+# larger than 10,000 km2; cool land that ice never covered holds 3 per million km2
+# on 0.45 % (HydroLAKES, ICE-6G_C). Scour basins come from noise of this wavelength
+# cut between these values, which leaves about as many lakes of those sizes.
+GLACIAL_LAKE_SPACING_M = 120e3
+GLACIAL_SCOUR_CUT = (0.3, 0.6)
+# The few largest (Superior, Great Bear) lie where ice lobes dug broad basins.
+GLACIAL_BASIN_SPACING_M = 400e3
+GLACIAL_BASIN_CUT = (0.39, 0.62)
+# Interior sags fade between these values of precipitation over potential
+# evapotranspiration. On land that ice never covered, lakes of that size cover
+# 0.54 % where the ratio is below 0.2, 0.28 % at 0.2-0.5 (2.0 % with the Caspian),
+# 0.80 % at 0.5-1 (mostly rift lakes) and 0.18 % at 1-2: a sag in a wet climate
+# overflows, its outlet cuts down and sediment fills it. Sags kept at full depth
+# held 1.86 % at 0.5-1 and 0.67 % at 1-2; fading ones hold 0.95 % and 0.26 %.
+SAG_WETNESS_FADE = (0.3, 0.8)
 MIN_LAKE_NODES = 2
 LAKE_ITERATIONS = 6
 DEFAULT_RUNOFF_MM = 250.0
@@ -110,12 +127,18 @@ def young_depressions(
     land: B,
     coast_m: F64,
     regions: GeologyRegions | None,
-    warm_season_c: F64 | None,
+    glaciated: F64 | None,
+    wetness: F64 | None,
     ice_m: F64 | None,
     elevation_m: F64,
     seed: int,
 ) -> F64:
-    """Depth (m, >= 0) of depressions younger than the erosion history."""
+    """Depth (m, >= 0) of depressions younger than the erosion history.
+
+    ``glaciated`` is the cover (0..1) of the ice sheets of a colder age and
+    ``wetness`` precipitation over potential evapotranspiration, both None
+    without a climate; ``ice_m`` is the ice that still stands.
+    """
     p = mesh.xyz
     depth = np.zeros(mesh.size)
     if regions is not None:
@@ -134,17 +157,21 @@ def young_depressions(
         unspecified = [i for i, name in enumerate(regions.settings) if name == "unspecified"]
         automatic = land & ((regions.region < 0) | np.isin(regions.region, unspecified))
     sag = _smoothstep(fbm3(p, seed + 606, 3, 4.0), 0.25, 0.55) * _smoothstep(coast_m, 300e3, 800e3)
+    if wetness is not None:
+        # Only dry interiors keep their sags open (Chad, Eyre, the Tarim).
+        sag = sag * (1 - _smoothstep(wetness, *SAG_WETNESS_FADE))
     depth += np.where(automatic, INTERIOR_SAG_DEPTH_M * sag, 0.0)
-    if warm_season_c is not None:
-        # Recently de-glaciated lowlands: cool but ice-free summers, below 1,500 m.
+    if glaciated is not None:
+        # Ice sheets scour the lowlands they cover, below 1,500 m, into basins
+        # that hold lakes once the ice is gone (Great Bear, Ladoga, the Great
+        # Lakes): a few large ones and many small, patchy at ~500 km where tills
+        # and eskers blanket rock. Cool summers alone leave no such basins.
         lowland = 1 - _smoothstep(elevation_m, 900, 1500)
-        glaciated = _smoothstep(-warm_season_c, -19.0, -14.0) * lowland
-        # Ice sheets scour shield lowlands into dense lake districts of many
-        # small, irregular basins (Finland, Canadian Shield): ~40-70 km spacing
-        # at mesh scale, patchy at ~500 km where tills and eskers blanket rock.
-        knobs = fbm3(p, seed + 707, 3, mesh.radius_m / GLACIAL_LAKE_SPACING_M)
-        scour = _smoothstep(knobs, -0.05, 0.3) * lake_districts(p, seed)
-        depth += GLACIAL_SCOUR_DEPTH_M * glaciated * scour
+        knobs = fbm3(p, seed + 707, 4, mesh.radius_m / GLACIAL_LAKE_SPACING_M)
+        scour = _smoothstep(knobs, *GLACIAL_SCOUR_CUT) * lake_districts(p, seed)
+        broad = fbm3(p, seed + 709, 2, mesh.radius_m / GLACIAL_BASIN_SPACING_M)
+        scour = np.maximum(scour, _smoothstep(broad, *GLACIAL_BASIN_CUT))
+        depth += GLACIAL_SCOUR_DEPTH_M * glaciated * lowland * scour
     if ice_m is not None:
         # Land under an ice sheet has no open water: its depressions hold ice, not lakes.
         depth = np.where(ice_m > 0, 0.0, depth)

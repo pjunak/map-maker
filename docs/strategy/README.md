@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-17. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-18. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -502,6 +502,14 @@ A far province [rises against its court and may break away](../research/2026-11-
      seed 1337's highest land; Earth's on shields stand 0.4–0.85 km. They now stand at
      medians of 0.29–0.94 km (ADR-0151, `sphere-mesh-stream-power-v48`,
      [report](../research/2026-11-18-flood-basalt-provinces.md)).
+   - Lake basins are scoured only where the ice of a colder age stood. Cool summers
+     alone had scoured a fifth of seed 1337's land at 60–80°S into lakes; on Earth,
+     land under ice 21,000 years ago holds 16 lakes of mesh size per million km² on
+     3.8 % of it, and cool land ice never covered 2–5 on 0.2–0.5 %. The planet's ice
+     rules, with summers 10 °C colder on the climate's coarse mesh, mark that land,
+     and interior sags fade in wet climates. Lakes cover 0.8 % of seed 1337's land
+     (2.4 %) and 2.7 % at 60–80°S (ADR-0152, `sphere-mesh-stream-power-v49`,
+     [report](../research/2026-11-18-lakes-where-ice-stood.md)).
    - **Next:** basins end at straight lines where the nearest plate boundary changes:
      convergence and distance across strike jump there, and a quarter of the sharp
      edges in basin depth lie on such seams

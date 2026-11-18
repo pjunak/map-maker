@@ -8,6 +8,7 @@ from map_maker.terrain.pipeline.planet_ice import (
     MELT_FLOOR_C,
     IceSheets,
     equilibrium_line_c,
+    glacial_cover,
     ice_sheet_nodes,
     ice_sheets,
     margin_distance,
@@ -92,6 +93,22 @@ def test_ice_calves_at_the_sea_and_holds_no_water_nodes(mesh: SphereMesh) -> Non
     ice = ice_sheets(mesh, land, bed, bed, warm, np.full(mesh.size, 400.0), 6.5, 7)
     assert not ice.thickness_m[~land].any()
     assert ice.thickness_m[lat > 80].min() > 500.0
+
+
+def test_ice_of_a_colder_age_reaches_beyond_todays(mesh: SphereMesh) -> None:
+    lat, warm = _polar(mesh)
+    land = np.ones(mesh.size, dtype=bool)
+    bed = np.full(mesh.size, 200.0)
+    precipitation = np.full(mesh.size, 400.0)
+    today = ice_sheets(mesh, land, bed, bed, warm, precipitation, 6.5, 7).thickness_m > 0
+    cover = glacial_cover(mesh, land, bed, bed, warm, precipitation, 6.5, 7)
+    assert set(np.unique(cover)) == {0.0, 1.0}
+    glacial = cover > 0
+    # Colder summers carry the ice to lower latitudes over all that it holds today.
+    assert np.all(glacial[today]) and glacial.sum() > 1.5 * today.sum()
+    assert lat[glacial].min() < lat[today].min() - 5.0
+    # The tropics stay ice-free even then.
+    assert not glacial[lat < 20].any()
 
 
 def test_margin_distance_is_zero_halfway_between_ice_and_bare_nodes(mesh: SphereMesh) -> None:

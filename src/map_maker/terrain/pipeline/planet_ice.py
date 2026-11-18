@@ -59,6 +59,11 @@ STEP_YR = 10.0
 BALANCE_INTERVAL_YR = 500.0
 ALBEDO_INTERVAL_YR = 5000.0
 ICE_MIN_M = 10.0  # thinner ice counts as seasonal snow, not an ice sheet
+# Summer cooling (deg C) of the cold age whose ice sheets scoured today's lake
+# basins. On Earth's relief and a 48 km mesh, in the planet's own climate, these
+# rules ice 10.9 % of the land that is ice-free today when summers are this much
+# colder; ice covered 10.7 % of it 21,000 years ago (ICE-6G_C).
+GLACIAL_COOLING_C = 10.0
 ICE_STAGE = "planet.ice"
 ICE_WANDER_C = 6.0  # noise amplitude; about 1.6 deg C standard deviation
 ICE_WANDER_WAVELENGTH_M = 1000e3
@@ -245,6 +250,32 @@ def ice_sheets(
         t += dt
     ice = thickness > ICE_MIN_M
     return IceSheets(np.where(ice, thickness, 0.0), balance)
+
+
+def glacial_cover(
+    mesh: SphereMesh,
+    land: B,
+    bed_m: F64,
+    climate_surface_m: F64,
+    warm_c: F64,
+    precipitation_mm: F64,
+    lapse_c_per_km: float,
+    seed: int,
+    check: Callable[[], None] | None = None,
+) -> F64:
+    """Where ice stood in a colder age: 1 under its ice, 0 elsewhere.
+
+    The ice of ``ice_sheets`` with summers GLACIAL_COOLING_C colder and the air
+    drier by SNOW_DRYING_PER_C for each degree. The climate has no stationary
+    waves, so on Earth it ices as much land as the last glacial maximum did but
+    places much of it in eastern Siberia and High Asia, which stayed ice-free.
+    """
+    ice = ice_sheets(
+        mesh, land, bed_m, climate_surface_m, warm_c - GLACIAL_COOLING_C,
+        precipitation_mm * np.exp(-SNOW_DRYING_PER_C * GLACIAL_COOLING_C),
+        lapse_c_per_km, seed, check,
+    )
+    return (ice.thickness_m > 0).astype(np.float64)
 
 
 def local_relief(mesh: SphereMesh, values: F64, scale_m: float) -> F64:
