@@ -106,7 +106,9 @@ inputs and its own stage seed.
    a province far from the court may rise and break away
    ([provinces that break away](2026-11-18-provinces-that-break-away.md));
    a client may rise against its overlord, and strength decides
-   ([clients that rise](2026-11-18-clients-that-rise.md)).
+   ([clients that rise](2026-11-18-clients-that-rise.md));
+   a kingdom yields to a crown with twice its people without a sack
+   ([kingdoms that yield](2026-11-18-kingdoms-that-yield.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

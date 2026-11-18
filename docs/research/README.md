@@ -161,6 +161,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Kingdoms that yield: why small states were plundered too much — 2026-11-18](2026-11-18-kingdoms-that-yield.md)
+  measures where real towns outside large states were plundered, finds
+  the prototype's surplus in the capitals of small kingdoms, and lets a
+  kingdom yield to a far stronger crown without a sack.
 - [Clients that rise: risings against an overlord — 2026-11-18](2026-11-18-clients-that-rise.md)
   measures how real client states stood, lets a client rise against its
   overlord with strength deciding the outcome, and replaces the nameless

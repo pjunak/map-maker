@@ -325,6 +325,7 @@ Recommendations, for the owner to accept or change:
   (79 % against 59 to 65 %).
 - **Towns outside large states are still plundered more than inside** (5.6
   and 5.4 % against 3.9 and 4.3 %; Earth 4.0 against 5.2 %).
+  ([Kingdoms that yield](2026-11-18-kingdoms-that-yield.md) takes this up.)
 - **Carried over from the last report**: merged kingdoms lose a half to
   four fifths too often, great kingdoms grow too seldom, and a kingdom
   still ends all at once when its house falls.

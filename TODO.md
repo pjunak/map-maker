@@ -194,6 +194,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     decided by strength, the unrest they replace, and risings set by
     hand
     ([report](docs/research/2026-11-18-clients-that-rise.md)).
+  - [x] Kingdoms that yield: where real towns outside large states were
+    plundered, the capitals of small kingdoms as the prototype's
+    surplus, yielding to a crown with twice the people, unrest far from
+    the court in its place, and yielding set by hand
+    ([report](docs/research/2026-11-18-kingdoms-that-yield.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -223,8 +228,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     strength and in proportion to people, unrest and risings far from
     the court with a cause, provinces that break away and stay free,
     a client's rising that changes who leaves and costs more than
-    towns when it fails, conquests that plunder
-    small states less, capitals of larger kingdoms that stand closer,
+    towns when it fails, towns of small states left alone as on Earth
+    (raids between small neighbours, the seats of small kingdoms),
+    self-rule that is not tied to a faith, unrest with a cause,
+    capitals of larger kingdoms that stand closer,
     partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between
     faiths that costs as on Earth, courts that

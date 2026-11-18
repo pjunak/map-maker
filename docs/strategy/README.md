@@ -44,6 +44,7 @@ A unification [merges its kingdoms into one, which lasts while its house stands]
 An overlord [absorbs long-held clients within reach of his court; raids go by people, unrest by distance from the court](../research/2026-11-14-annexation-with-a-reach.md).
 A far province [rises against its court and may break away](../research/2026-11-18-provinces-that-break-away.md).
 A client [rises against its overlord, and strength decides](../research/2026-11-18-clients-that-rise.md).
+A kingdom [yields to a crown with twice its people, without a sack](../research/2026-11-18-kingdoms-that-yield.md).
 
 ## Milestones
 
@@ -772,6 +773,16 @@ A client [rises against its overlord, and strength decides](../research/2026-11-
    risings replace the nameless unrest in clients' towns, plunder stays
    at 4.5 and 4.6 %, and half of it now has an army and a cause; a
    rising does not change who leaves; risings can be set by hand.
+   Kingdoms that yield
+   ([report](../research/2026-11-18-kingdoms-that-yield.md)): real towns
+   that stayed outside large states were the safest of all, and cities
+   that governed themselves were seldom plundered; the prototype
+   plundered the capital of every kingdom it took, mostly small ones
+   taken by a crown twenty times their size; a kingdom now yields to a
+   crown with twice its people, never to another faith, and the plunder
+   that goes is returned as unrest far from the court; towns inside
+   large states are then plundered 4.5 and 5.1 %, outside 4.9 and 4.5 %
+   (Earth 5.2 and 4.0 %); self-rule tied to a faith stays open.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about
