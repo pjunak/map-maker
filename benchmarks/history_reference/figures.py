@@ -1,0 +1,361 @@
+"""The figures to keep of a generated history, as the research prototype measured them.
+
+    python -m benchmarks.history_reference.figures FOLDER... [--json OUT] [--planet BUILD]
+
+Each ``FOLDER`` is a history of the prototype (``out/t/towns-NAME``); ``BUILD`` is the
+planet build it stands on (default ``artifacts/aethelara/planet-3200k-v32``). The
+command prints every figure beside Earth's and says whether it lies in the band: the
+range of the three reference histories in ``docs/strategy/living-world/rules.md``, its
+low end lowered and its high end raised by a tenth of their own value. It ends with
+status 1 when a figure lies outside. ``--json`` also writes the figures to a new file.
+
+Every figure follows the prototype's measure script named in its function, with the same
+rule of inclusion. Figures of towns count, as Earth's city table does, the towns that
+reached ``REACH`` people in the last 1,000 years (the ends of the last ``WINDOW``
+centuries), in each century they began with ``FLOOR`` people or more. Percentages are
+0 to 100; a figure with no cases is NaN.
+"""
+
+import argparse
+import json
+import math
+import sys
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
+
+from benchmarks.history_reference import prototype_history
+from benchmarks.history_reference.history_view import Flags, Floats, HistoryView, Ints
+
+FLOOR = 5000.0  # people a town begins a century with to be counted in it
+REACH = 10000.0  # people a town must reach in the window to be counted at all
+WINDOW = 11  # ends of centuries in the last 1,000 years
+LARGE = 10e6  # people of a large state (a crown) and of a large kingdom
+SMALL = 2500.0  # people a town under FLOOR counts as when the cost of a plunder is measured
+COST_CASES = 5  # plundered towns needed for a cost after a given number of centuries
+FRONTIER_KM = 300.0  # a town this near a town under a court of another faith is at a frontier
+LAST = 10  # centuries averaged for raids and risings
+PLANET = Path("artifacts/aethelara/planet-3200k-v32")
+
+
+@dataclass(frozen=True)
+class Towns:
+    """The counted towns, one row per town and one column per end of a century in the
+    window; zero, false or -1 where the town did not stand."""
+
+    people: Floats
+    capital: Flags
+    plundered: Flags
+    kingdom_people: Floats  # people of the kingdom over the town; 0 under none
+    crown_people: Floats  # people of the crown (the kingdom with its clients) over it
+    creed: Ints  # faith of the court over the town; 0 the old ways or under none
+    xyz_km: Floats  # position of each town, shape (towns, 3)
+
+
+def counted_towns(view: HistoryView) -> Towns:
+    """The towns that reached ``REACH`` people at the end of a century in the window."""
+    window = view.centuries[-WINDOW:]
+    places = np.unique(np.concatenate([century.town_place for century in window]))
+    shape = (len(places), len(window))
+    people, kingdom_people, crown_people = np.zeros(shape), np.zeros(shape), np.zeros(shape)
+    capital, hit = np.zeros(shape, dtype=bool), np.zeros(shape, dtype=bool)
+    creed = np.zeros(shape, dtype=np.int64)
+    for j, century in enumerate(window):
+        row = np.searchsorted(places, century.town_place)
+        people[row, j] = century.town_people
+        capital[row, j] = century.town_capital
+        hit[row, j] = century.town_plundered
+        crowns = np.bincount(century.kingdom_crown, weights=century.kingdom_people,
+                             minlength=len(century.kingdom_people))
+        kingdom = century.town_kingdom
+        under = kingdom >= 0
+        row, kingdom = row[under], kingdom[under]
+        kingdom_people[row, j] = century.kingdom_people[kingdom]
+        crown_people[row, j] = crowns[century.kingdom_crown[kingdom]]
+        creed[row, j] = century.kingdom_creed[kingdom]
+    late = people.max(axis=1) >= REACH
+    return Towns(people=people[late], capital=capital[late], plundered=hit[late],
+                 kingdom_people=kingdom_people[late], crown_people=crown_people[late],
+                 creed=creed[late], xyz_km=view.place_xyz_km[places[late]])
+
+
+def _percent(hits: Flags, cases: Flags) -> float:
+    """Share of the cases that are hits, in %; NaN without cases."""
+    count = int(cases.sum())
+    return 100.0 * int((hits & cases).sum()) / count if count else math.nan
+
+
+def plundered(view: HistoryView) -> tuple[float]:
+    """Towns plundered in a century, % (``t14_plunder.py``)."""
+    towns = counted_towns(view)
+    return (_percent(towns.plundered[:, 1:], towns.people[:, :-1] >= FLOOR),)
+
+
+def plunder_cost(view: HistoryView) -> tuple[float, float, float]:
+    """A plundered town's size against the growth of the time, 1, 2 and 3 centuries after
+    the start of the century it was plundered in, median (``t14_plunder.py``). Towns that
+    were no capital at the start or end of that century; a town under ``FLOOR`` counts as
+    ``SMALL``; the growth of the time is the median growth of towns of ``FLOOR`` and more."""
+    towns = counted_towns(view)
+    people = towns.people
+    columns = people.shape[1]
+    path = np.ones(columns)
+    for j in range(columns - 1):
+        both = (people[:, j] >= FLOOR) & (people[:, j + 1] >= FLOOR)
+        growth = float(np.median(people[both, j + 1] / people[both, j])) if both.any() else math.nan
+        path[j + 1] = path[j] * growth
+    size = np.where(people >= FLOOR, people, SMALL) / path
+    plain = (people[:, :-1] >= FLOOR) & ~towns.capital[:, :-1] & ~towns.capital[:, 1:]
+    town, start = np.nonzero(plain & towns.plundered[:, 1:])
+    costs: list[float] = []
+    for lag in (1, 2, 3):
+        ok = start + lag < columns
+        if ok.sum() < COST_CASES:
+            costs.append(math.nan)
+            continue
+        ratio = size[town[ok], start[ok] + lag] / size[town[ok], start[ok]]
+        costs.append(float(np.median(ratio)))
+    return costs[0], costs[1], costs[2]
+
+
+def plundered_by_state(view: HistoryView) -> tuple[float, float]:
+    """Towns plundered in a century: under a large state, under another, %
+    (``t41_large_states.py``). A large state is a crown of ``LARGE`` people and more at
+    the start of the century."""
+    towns = counted_towns(view)
+    big = towns.people[:, :-1] >= FLOOR
+    large = towns.crown_people[:, :-1] >= LARGE
+    hit = towns.plundered[:, 1:]
+    return _percent(hit, big & large), _percent(hit, big & ~large)
+
+
+def under_large_state(view: HistoryView) -> tuple[float]:
+    """Towns under a large state at the start of a century, % (``t41_large_states.py``)."""
+    towns = counted_towns(view)
+    return (_percent(towns.crown_people[:, :-1] >= LARGE, towns.people[:, :-1] >= FLOOR),)
+
+
+def left_large_state(view: HistoryView) -> tuple[float]:
+    """Towns under a large state that are under none a century later, %
+    (``t44_land_lost.py``). Towns of ``FLOOR`` and more at both ends that were no capital
+    at the start."""
+    towns = counted_towns(view)
+    people, crown = towns.people, towns.crown_people
+    under = (people[:, :-1] >= FLOOR) & (people[:, 1:] >= FLOOR) & (crown[:, :-1] >= LARGE)
+    return (_percent(crown[:, 1:] < LARGE, under & ~towns.capital[:, :-1]),)
+
+
+def capitals_lose_court(view: HistoryView) -> tuple[float]:
+    """Capitals at the start of a century that hold no court at its end, %
+    (``t31_courts_won.py``)."""
+    towns = counted_towns(view)
+    was = (towns.people[:, :-1] >= FLOOR) & towns.capital[:, :-1]
+    return (_percent(~towns.capital[:, 1:], was),)
+
+
+def _kingdom_change(view: HistoryView) -> Floats:
+    """People of the kingdom over a town a century later against now, for towns under a
+    kingdom of ``LARGE`` people and more that are under a kingdom a century later
+    (``t44_land_lost.py``)."""
+    towns = counted_towns(view)
+    now, then = towns.kingdom_people[:, :-1], towns.kingdom_people[:, 1:]
+    cases = (towns.people[:, :-1] >= FLOOR) & (now >= LARGE) & (then > 0)
+    return then[cases] / now[cases]
+
+
+def large_kingdoms_grew(view: HistoryView) -> tuple[float]:
+    """A kingdom of ``LARGE`` people and more over a town grew by a tenth and more in a
+    century, % (``t44_land_lost.py``)."""
+    ratio = _kingdom_change(view)
+    return (_percent(ratio >= 1.1, np.ones(len(ratio), dtype=bool)),)
+
+
+def large_kingdoms_lost_half(view: HistoryView) -> tuple[float]:
+    """The same kingdom lost a half to four fifths of its people, %
+    (``t44_land_lost.py``)."""
+    ratio = _kingdom_change(view)
+    return (_percent((ratio >= 0.2) & (ratio < 0.5), np.ones(len(ratio), dtype=bool)),)
+
+
+def unions_break_up(view: HistoryView) -> tuple[float]:
+    """Unions that break up in a century, % of the unions standing at its end or broken
+    in it, over the whole history (``t39_unions.py``)."""
+    broken = sum(century.unions_broken for century in view.centuries)
+    lived = broken + sum(century.unions_standing for century in view.centuries)
+    return (100.0 * broken / lived if lived else math.nan,)
+
+
+def rule_changes_faith(view: HistoryView) -> tuple[float]:
+    """Towns whose court is of another faith a century later, % (``t36_faith.py``). Towns
+    of ``FLOOR`` and more at both ends, under a court of a faith at both."""
+    towns = counted_towns(view)
+    before, after = towns.creed[:, :-1], towns.creed[:, 1:]
+    cases = (towns.people[:, :-1] >= FLOOR) & (towns.people[:, 1:] >= FLOOR)
+    return (_percent(before != after, cases & (before > 0) & (after > 0)),)
+
+
+def near_faith_frontier(view: HistoryView) -> tuple[float]:
+    """Towns within ``FRONTIER_KM`` of a town under a court of another faith at the start
+    of a century, % of the towns under a court of a faith that has another faith
+    somewhere (``t36_faith.py``). Both towns of ``FLOOR`` and more."""
+    towns = counted_towns(view)
+    columns = towns.people.shape[1] - 1
+    front = np.full((len(towns.people), columns), math.nan)
+    for j in range(columns):
+        big = towns.people[:, j] >= FLOOR
+        creed = towns.creed[:, j]
+        for faith in np.unique(creed[big & (creed > 0)]):
+            mine = big & (creed == faith)
+            other = big & (creed > 0) & (creed != faith)
+            if other.any():
+                front[mine, j] = _nearest_km(towns.xyz_km[other], towns.xyz_km[mine],
+                                             view.radius_km)
+    known = (towns.people[:, :-1] >= FLOOR) & np.isfinite(front)
+    return (_percent(front < FRONTIER_KM, known),)
+
+
+def _nearest_km(points: Floats, targets: Floats, radius_km: float) -> Floats:
+    """Distance over the sphere from every target to the nearest of ``points``."""
+    found = KDTree(points).query(targets)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+    chord: Floats = np.asarray(found[0], dtype=np.float64)  # pyright: ignore[reportUnknownArgumentType]
+    return 2 * radius_km * np.arcsin(np.clip(chord / (2 * radius_km), 0.0, 1.0))
+
+
+def kingdoms_at_end(view: HistoryView) -> tuple[float]:
+    """Kingdoms in the last year of the history (``sum_annex.py``, the log)."""
+    return (float(len(view.centuries[-1].kingdom_people)),)
+
+
+def raids(view: HistoryView) -> tuple[float]:
+    """Raids a century over the last ``LAST`` centuries (``sum_annex.py``, the log)."""
+    last = view.centuries[-LAST:]
+    return (sum(century.raids for century in last) / len(last),)
+
+
+def leagues(view: HistoryView) -> tuple[float, float]:
+    """Leagues in the last year, and the share of the world's people in their kingdoms,
+    % (``t30_notes.py``). Kingdoms with people only."""
+    century = view.centuries[-1]
+    member = (century.kingdom_people > 0) & (century.kingdom_league >= 0)
+    count = len(np.unique(century.kingdom_league[member]))
+    share = 100.0 * float(century.kingdom_people[member].sum()) / century.people
+    return float(count), share
+
+
+def provinces(view: HistoryView) -> tuple[float, float]:
+    """Provinces of a union that rise, and that break away, a century over the last
+    ``LAST`` centuries (``sum_annex.py``, the log)."""
+    last = view.centuries[-LAST:]
+    risen = sum(century.provinces_risen for century in last)
+    freed = sum(century.provinces_freed for century in last)
+    return risen / len(last), freed / len(last)
+
+
+@dataclass(frozen=True)
+class Figure:
+    """One figure to keep, with Earth's value and the three reference histories'."""
+
+    label: str
+    measure: Callable[[HistoryView], tuple[float, ...]]
+    digits: tuple[int, ...]  # decimals each value is given with
+    earth: tuple[float, ...] | None
+    reference: tuple[tuple[float, ...], tuple[float, ...], tuple[float, ...]]
+
+    def band(self) -> tuple[tuple[float, float], ...]:
+        """Per value: the range of the reference histories widened by a tenth on each side."""
+        out: list[tuple[float, float]] = []
+        for values in zip(*self.reference, strict=True):
+            low, high = min(values), max(values)
+            out.append((low - 0.1 * abs(low), high + 0.1 * abs(high)))
+        return tuple(out)
+
+    def in_band(self, values: Sequence[float]) -> bool:
+        return all(low <= v <= high for v, (low, high) in zip(values, self.band(), strict=True))
+
+
+# The table "Figures to keep" in docs/strategy/living-world/rules.md: Earth, then the first
+# world, the second world and the first world on the product source of 2026-11-18.
+FIGURES = (
+    Figure("Towns plundered, %", plundered, (1,), (4.8,), ((4.6,), (4.8,), (5.0,))),
+    Figure("Cost of a plunder after 1, 2, 3 centuries", plunder_cost, (2, 2, 2),
+           (0.79, 0.64, 0.56), ((0.80, 0.66, 0.57), (0.79, 0.65, 0.58), (0.78, 0.66, 0.60))),
+    Figure("Plundered under a large state; under another, %", plundered_by_state, (1, 1),
+           (5.2, 4.0), ((4.8, 4.1), (4.9, 4.3), (5.4, 4.4))),
+    Figure("Towns under a large state, %", under_large_state, (1,), (64.9,),
+           ((71.3,), (69.5,), (60.2,))),
+    Figure("No longer under a large state a century later, %", left_large_state, (1,),
+           (11.3,), ((10.9,), (12.5,), (13.2,))),
+    Figure("Capitals that lose the court, %", capitals_lose_court, (1,), (17.0,),
+           ((21.1,), (19.6,), (21.1,))),
+    Figure("A kingdom of 10 million and more grew, %", large_kingdoms_grew, (1,), (26.1,),
+           ((26.0,), (26.6,), (33.8,))),
+    Figure("It lost a half to four fifths, %", large_kingdoms_lost_half, (1,), (6.5,),
+           ((8.1,), (8.3,), (6.5,))),
+    Figure("Unions that break up, %", unions_break_up, (1,), (15.0,),
+           ((13.0,), (13.0,), (11.0,))),
+    Figure("Rule changes faith, %", rule_changes_faith, (1,), (2.7,), ((3.7,), (4.0,), (3.2,))),
+    Figure("Towns within 300 km of a frontier of faith, %", near_faith_frontier, (1,), (12.5,),
+           ((9.3,), (10.1,), (8.5,))),
+    Figure("Kingdoms in the last year", kingdoms_at_end, (0,), None,
+           ((553,), (585,), (558,))),
+    Figure("Raids a century", raids, (1,), None, ((106.2,), (114.9,), (132.7,))),
+    Figure("Leagues; their share of people, %", leagues, (0, 1), None,
+           ((39, 23.9), (34, 24.4), (44, 25.6))),
+    Figure("Risings of provinces; that break away, a century", provinces, (1, 1), None,
+           ((8.3, 4.0), (8.7, 3.6), (9.1, 3.8))),
+)
+
+
+def _text(values: Sequence[float], digits: Sequence[int]) -> str:
+    return "; ".join(f"{v:.{d}f}" for v, d in zip(values, digits, strict=True))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
+    parser.add_argument("folders", nargs="+", type=Path, help="prototype history folders")
+    parser.add_argument("--planet", type=Path, default=PLANET, help="planet build folder")
+    parser.add_argument("--json", type=Path, help="write the figures to this new file")
+    args = parser.parse_args(argv)
+    json_path: Path | None = args.json
+    if json_path is not None and json_path.exists():
+        parser.error(f"{json_path} exists; give a new file")
+    folders: list[Path] = args.folders
+    measured: dict[str, list[tuple[float, ...]]] = {}
+    for folder in folders:
+        view = prototype_history.read(folder, args.planet)
+        measured[folder.name] = [figure.measure(view) for figure in FIGURES]
+        del view
+    rows = [["Figure", "Earth", "Band", *measured]]
+    outside = False
+    for i, figure in enumerate(FIGURES):
+        band = "; ".join(f"{low:.{d}f} to {high:.{d}f}"
+                         for (low, high), d in zip(figure.band(), figure.digits, strict=True))
+        earth = _text(figure.earth, figure.digits) if figure.earth else ""
+        cells = [figure.label, earth, band]
+        for values in measured.values():
+            fits = figure.in_band(values[i])
+            outside |= not fits
+            cells.append(_text(values[i], figure.digits) + ("" if fits else "  OUT"))
+        rows.append(cells)
+    widths = [max(len(row[c]) for row in rows) for c in range(len(rows[0]))]
+    for row in rows:
+        print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+    if json_path is not None:
+        report = {
+            "figures": [{"label": f.label, "key": f.measure.__name__, "earth": f.earth,
+                         "band": f.band()} for f in FIGURES],
+            "histories": {name: {f.measure.__name__: {
+                "values": [None if math.isnan(v) else v for v in values[i]],
+                "in_band": f.in_band(values[i])} for i, f in enumerate(FIGURES)}
+                for name, values in measured.items()},
+        }
+        with json_path.open("x", encoding="utf-8") as out:
+            json.dump(report, out, indent=1)
+    return 1 if outside else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
