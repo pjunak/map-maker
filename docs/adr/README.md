@@ -183,3 +183,4 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0152: Ice of a colder age scours the lake basins](0152-ice-of-a-colder-age-scours-the-lake-basins.md)
 - [ADR-0153: Continental slopes vary and rise to the plate's floor](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)
 - [ADR-0154: Old and minor belts follow the sutures of older plates](0154-old-and-minor-belts-follow-sutures-of-older-plates.md)
+- [ADR-0155: Old orogens are worn low and broad](0155-old-orogens-are-worn-low-and-broad.md)

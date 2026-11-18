@@ -35,9 +35,21 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains),
     [ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#result)).
   - [ ] **Research:** Earth's rough ground runs on further than Aethelara's (a step of
-    400 km along strike stays on it 51 % of the time against 38–43 %), and minor belts
-    are single narrow ridges of even height
-    ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
+    400 km along strike stays on it 51 % of the time against 37–40 %), and its high
+    ground is broad: rough land below 500 m is 16 % of Aethelara's land against 11 %,
+    and land 1–2 km high with little relief 4 % of seed 1337's against 8 %
+    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+  - [ ] **Fix:** overlapping regional windows can rank the two branches of a confluence
+    near a routing rim differently and draw it up to 310 m apart; the regional tests'
+    parent keeps its old rates and belts to stay clear of one
+    ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
+    [old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+  - [ ] **Fix:** rift shoulders run as twin ridges for 2,000 km without a break;
+    Earth's rifts are chains of basins that step sideways
+    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+  - [ ] **Research:** the main seed has few minor belts, as the regional gate of
+    ADR-0147 leaves most of its land without them
+    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
   - [ ] **Fix:** the closing rate at a plate boundary is taken across mesh edges at any
     angle, so shear leaks into it; blending over 100 km hides the noise
     ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
@@ -83,8 +95,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
     that bring what they gathered beyond the rim (ADR-0149), delta plains
     (ADR-0150), flood basalts stripped from rising ranges (ADR-0151), lake
-    basins scoured only where ice stood (ADR-0152) and old and minor belts on the
-    sutures of older plates, with nothing ending at a plate seam (ADR-0154), are done.
+    basins scoured only where ice stood (ADR-0152), old and minor belts on the
+    sutures of older plates, with nothing ending at a plate seam (ADR-0154), and old
+    orogens worn low and broad (ADR-0155) are done.
 - [ ] **Map views (ADR-0087):** political and civilization views from authored
   overlays.
 - [ ] **Land cover and civilization research** ([programme](docs/research/2026-11-10-vegetation-and-civilization-survey.md)):

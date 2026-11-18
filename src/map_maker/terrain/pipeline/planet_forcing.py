@@ -201,20 +201,27 @@ DELTA_SHELF_COEFF = 15.0
 MAX_DELTA_SHELF_M = 350e3
 # Rivers delivering less than this (m^3/yr) build no visible delta shelf.
 MIN_DELTA_FLUX_M3_YR = 1e7
-OLD_OROGEN_SHARE = 0.45
+# Old orogens are worn low and broad. On 12 km cells Earth's (Urals, Appalachians,
+# Scandes, Great Dividing Range) stand 0.4-0.7 km above the land 150-300 km to
+# either side and are 85-130 km wide at half that height. Rising at this share
+# of an active belt's rate over these half-widths (m), the planet's do too; at
+# 0.45 and 40-100 km they stood 1.7-1.9 km high and 60 km wide, as young ranges do.
+OLD_OROGEN_SHARE = 0.02
+OLD_HALF_WIDTH_M = (100e3, 250e3)
 # Old orogens stand on the sutures of OLD_PLATE_COUNT older plates and minor belts
 # on those of TERRANE_COUNT small terranes, where these closed at a rate (m/yr)
-# within the gate. Sutures run as open arcs about 2,400 and 800 km long between
-# junctions (Urals 2,500 km, Appalachians 2,400 km; Jura 300 km, Zagros 1,500 km).
-# The counts and gates keep the uplift that zero lines of noise gave these belts
-# (14 m/Myr as a land mean over eight seeds), which the planet's heights were
-# fitted with.
+# within the gate. Sutures run as open arcs about 2,400 and 600 km long between
+# junctions (Urals 2,500 km, Appalachians 2,400 km; Jura 300 km, Brooks Range
+# 1,000 km).
 OLD_PLATE_COUNT = 30
 OLD_SUTURE_GATE = (0.02, 0.045)
-TERRANE_COUNT = 300
+TERRANE_COUNT = 450
 TERRANE_GATE = (-0.005, 0.01)
-# Along-strike height of a belt between saddles (this share) and massifs (1).
-MASSIF_FLOOR = 0.15
+# Along-strike height of a belt between saddles (this share) and massifs (1). The
+# lowest tenth of the crest of Earth's young ranges (Alps, Pyrenees, Caucasus,
+# Zagros, Tian Shan, Himalaya) stands 0.44-0.75 of the median above the land
+# beside them.
+MASSIF_FLOOR = 0.3
 # Flood basalts are hard rock that neither rises nor stands high on its own: on shields
 # Earth's traps stand 0.4-0.9 km (Deccan, Siberian, Parana, Columbia River), higher
 # only on other uplift (the Ethiopian and Emeishan traps). Ranges rising faster than
@@ -420,6 +427,73 @@ def strike_lithology(
 
 
 @dataclass(frozen=True, slots=True)
+class OlderBelts:
+    old: F64  # old orogens' uplift as a share of BELT_UPLIFT
+    minor: F64  # minor belts' uplift as a share of MINOR_UPLIFT
+    old_across_m: F64  # signed distance across the old orogens' axis
+    old_half_m: F64  # their half-width
+    old_side: F64  # ``Sutures.side`` of their plates
+
+
+def older_belts(
+    mesh: SphereMesh, coast_m: F64, seed: int, active_belts: F64, unrifted: F64
+) -> OlderBelts:
+    """Old orogens and minor belts, on the sutures of older plates.
+
+    Old orogens (Urals, Appalachians, Caledonides) mark sutures of plates long
+    since welded: the composite structure of an active belt, worn low and broad
+    and without active basins. Minor ranges and fold belts (20-60 km) stand on
+    the sutures of small terranes welded into the continents, a few hundred
+    kilometres at a stretch. Both vary along strike as the great belts do.
+
+    A younger structure cuts an older one: both end at a rift (``unrifted`` is 0
+    on one), and a minor belt gives way where a greater belt stands.
+    """
+    p = mesh.xyz
+    sutures = fossil_sutures(mesh, seed, OLD_PLATE_COUNT, 1)
+    narrow, broad = OLD_HALF_WIDTH_M
+    old_across, old_half, old_massif = strike_variation(
+        p,
+        seed + 7,
+        sutures.across_m,
+        narrow + (broad - narrow) * _smoothstep(fbm3(p, seed + 141, 3, 3.0), -0.4, 0.4),
+        sutures.side,
+    )
+    old = (
+        OLD_OROGEN_SHARE
+        * old_massif
+        * orogen_profile(old_across, old_half, p, seed + 7, sutures.side)
+        * _smoothstep(sutures.convergence, *OLD_SUTURE_GATE)
+        * _smoothstep(coast_m, 0.0, 150e3)
+        * unrifted
+    )
+    terranes = fossil_sutures(mesh, seed, TERRANE_COUNT, 2)
+    minor_across, minor_half, minor_massif = strike_variation(
+        p,
+        seed + 13,
+        terranes.across_m,
+        20e3 + 40e3 * _smoothstep(fbm3(p, seed + 161, 3, 8.0), -0.4, 0.4),
+        terranes.side,
+    )
+    # Some minor belts are fold-and-thrust belts: en echelon anticlines ~45 km
+    # apart (Valley and Ridge, Zagros at a coarser scale) rather than a single ridge.
+    folds = fold_train(p, minor_across, seed, mesh.spacing_m)
+    folded = _smoothstep(fbm3(p, seed + 262, 3, 3.0), 0.0, 0.3) * terranes.side
+    greater = np.maximum(active_belts, old / OLD_OROGEN_SHARE)
+    minor = (
+        ridge_profile(np.abs(minor_across), 1.6 * minor_half * (1 + folded))
+        * (1 - folded + folded * folds)
+        * minor_massif
+        * _smoothstep(terranes.convergence, *TERRANE_GATE)
+        * _smoothstep(fbm3(p, seed + 212, 3, 2.5), *MINOR_GATE)
+        * _smoothstep(coast_m, 0.0, 80e3)
+        * unrifted
+        * (1 - _smoothstep(greater, 0.1, 0.5))
+    )
+    return OlderBelts(old, minor, old_across, old_half, sutures.side)
+
+
+@dataclass(frozen=True, slots=True)
 class ProceduralForcing:
     uplift: F64  # m/yr over the whole history
     pulse_uplift: F64  # m/yr added in the final pulse window (swells)
@@ -462,24 +536,14 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         * massif
         * inland_fade
     )
-    # Older orogens (Urals, Appalachians, Caledonides) mark sutures of plates long
-    # since welded: the same composite structure, lower and without active basins.
-    sutures = fossil_sutures(mesh, seed, OLD_PLATE_COUNT, 1)
-    old_across, old_half, old_massif = strike_variation(
-        p,
-        seed + 7,
-        sutures.across_m,
-        40e3 + 60e3 * _smoothstep(fbm3(p, seed + 141, 3, 3.0), -0.4, 0.4),
-        sutures.side,
-    )
-    old_belts = (
-        OLD_OROGEN_SHARE
-        * old_massif
-        * orogen_profile(old_across, old_half, p, seed + 7, sutures.side)
-        * _smoothstep(sutures.convergence, *OLD_SUTURE_GATE)
-        * inland_fade
-    )
-    belts = np.maximum(active_belts, old_belts)
+    # Divergent boundaries inside continents open rift valleys with raised
+    # shoulders (East Africa, Rhine Graben); the graben fills with sediment.
+    opening = _smoothstep(-closing, 0.004, 0.02) * inland_fade
+    rift_half = 25e3 + 20e3 * _smoothstep(-closing, 0.01, 0.04)
+    unrifted = 1 - ridge_profile(np.abs(across), 3.0 * rift_half) * opening
+    older = older_belts(mesh, coast_m, seed, active_belts, unrifted)
+    minor = older.minor
+    belts = np.maximum(active_belts, older.old)
     # A few great orogens carry a high plateau on their hinterland side (Tibet
     # 1,000 km wide, Altiplano 350-400 km).
     plateau = (
@@ -494,24 +558,6 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     swell_field = fbm3(p, seed + 181, 3, 2.0)
     swell = _smoothstep(swell_field, -0.05, 0.45)
     fine_warp = np.stack([fbm3(p, seed + 310 + k, 3, 4.0) for k in range(3)], axis=1)
-    # Minor ranges and fold belts (20-60 km) stand on the sutures of small terranes
-    # welded into the continents, a few hundred kilometres at a stretch.
-    terranes = fossil_sutures(mesh, seed, TERRANE_COUNT, 2)
-    minor_half = 20e3 + 40e3 * _smoothstep(fbm3(p, seed + 161, 3, 8.0), -0.4, 0.4)
-    minor_across = terranes.across_m - terranes.side * 0.8 * minor_half * fbm3(
-        p, seed + 163, 3, 14.0
-    )
-    # Some minor belts are fold-and-thrust belts: en echelon anticlines ~45 km
-    # apart (Valley and Ridge, Zagros at a coarser scale) rather than a single ridge.
-    folds = fold_train(p, minor_across, seed, mesh.spacing_m)
-    folded = _smoothstep(fbm3(p, seed + 262, 3, 3.0), 0.0, 0.3) * terranes.side
-    minor = (
-        ridge_profile(np.abs(minor_across), 1.6 * minor_half * (1 + folded))
-        * (1 - folded + folded * folds)
-        * _smoothstep(terranes.convergence, *TERRANE_GATE)
-        * _smoothstep(fbm3(p, seed + 212, 3, 2.5), *MINOR_GATE)
-        * _smoothstep(coast_m, 0.0, 80e3)
-    )
     hill_ridged = 1 - np.abs(fbm3(p + 0.05 * fine_warp, seed + 121, 3, 12.0))
     hills = _smoothstep(hill_ridged, 0.65, 0.95) * _smoothstep(
         fbm3(p, seed + 222, 3, 3.5), *HILL_GATE
@@ -521,10 +567,6 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # into a comb of identical valleys.
     gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
-    # Divergent boundaries inside continents open rift valleys with raised
-    # shoulders (East Africa, Rhine Graben); the graben fills with sediment.
-    opening = _smoothstep(-closing, 0.004, 0.02) * inland_fade
-    rift_half = 25e3 + 20e3 * _smoothstep(-closing, 0.01, 0.04)
     # Rifts are chains of half-grabens ~100-200 km long whose master fault
     # switches side at each accommodation zone: one shoulder stands high and the
     # other low, alternating along strike, and the floor deepens and shallows.
@@ -583,11 +625,12 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
             across, major_half, orogen_zone, 3.0 * fbm3(p, seed + 272, 3, 8.0), plates.side
         )
         * strike_lithology(
-            old_across,
-            old_half,
-            ridge_profile(np.abs(old_across), 3.0 * old_half) * (old_belts > 0.05),
+            older.old_across_m,
+            older.old_half_m,
+            ridge_profile(np.abs(older.old_across_m), 3.0 * older.old_half_m)
+            * (older.old > 0.1 * OLD_OROGEN_SHARE),
             3.0 * fbm3(p, seed + 274, 3, 8.0),
-            sutures.side,
+            older.old_side,
         )
         * (SHIELD_ERODIBILITY + (1 - SHIELD_ERODIBILITY) * active)
     )

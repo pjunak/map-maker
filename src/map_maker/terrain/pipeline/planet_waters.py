@@ -177,8 +177,10 @@ def fork_candidates(
     discharge = lakes.discharge_m3_s
     outlet = river_outlets(receiver)
     to_sea = ~land[outlet]
-    # Large rivers well inland.
-    river = land & (lakes.lake < 0) & to_sea & (coast_m > FORK_INLAND_M) & (
+    # Large rivers well inland, which run on over land below the split: on a
+    # coarse mesh a node that far from the coast can still be the river's mouth.
+    onward = (receiver >= 0) & land[np.maximum(receiver, 0)]
+    river = land & (lakes.lake < 0) & to_sea & (coast_m > FORK_INLAND_M) & onward & (
         discharge >= FORK_MIN_SHARE_OF_PEAK * float(discharge[land].max(initial=0.0))
     )
     if near is not None:

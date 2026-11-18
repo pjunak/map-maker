@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**389 Markdown files + 1 legal notice = 390 documentation files.**
+**391 Markdown files + 1 legal notice = 392 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 13 |
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
-| Architecture decision records | 154 |
-| Dated research reports | 186 |
+| Architecture decision records | 155 |
+| Dated research reports | 187 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **390** |
+| **Total** | **392** |
 
 ## Project entry and guidance (4)
 
@@ -98,7 +98,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (154)
+## Architecture decision records (155)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -258,13 +258,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md](adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md) | Lake basins are scoured only where the ice sheets of a colder age stood, as many as on the land Earth's ice left, and interior sags stay open only in dry climates. |
 | [docs/adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) | Past the shelf the sea floor falls to a foot over a length that varies along the coast and rises to the plate-age floor, fitted to Earth's depths. |
 | [docs/adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md) | Old orogens and minor belts follow the sutures of older plates and terranes as open arcs, and nothing one-sided ends at a plate seam. |
+| [docs/adr/0155-old-orogens-are-worn-low-and-broad.md](adr/0155-old-orogens-are-worn-low-and-broad.md) | Old orogens rise slowly over broad belts, as high and wide as Earth's; minor belts vary along strike; younger structures cut older ones. |
 
-## Dated research reports (186)
+## Dated research reports (187)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-18-old-ranges-low-and-broad.md](research/2026-11-18-old-ranges-low-and-broad.md) | Sections across Earth's old, minor and young ranges and rifts (ETOPO 2022) against Aethelara's belts, and trials of old-orogen height and width (ADR-0155). |
 | [docs/research/2026-11-18-ranges-as-open-arcs.md](research/2026-11-18-ranges-as-open-arcs.md) | How far Earth's rough ground keeps its strike (ETOPO 2022) against Aethelara's coiling belts, and belts laid on sutures of older plates (ADR-0154). |
 | [docs/research/2026-11-18-continental-slope-and-rise.md](research/2026-11-18-continental-slope-and-rise.md) | Earth's sea depths by distance past the shelf edge (ETOPO 2022) against Aethelara's wall, and slope and rise trials (ADR-0153). |
 | [docs/research/2026-11-18-lakes-where-ice-stood.md](research/2026-11-18-lakes-where-ice-stood.md) | Earth's lakes of mesh size by former ice cover and wetness (HydroLAKES, ICE-6G_C), the cooling at which the planet's ice rules match the last glacial maximum, and scour and sag trials (ADR-0152). |

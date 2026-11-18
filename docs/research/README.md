@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Old ranges, low and broad — 2026-11-18](2026-11-18-old-ranges-low-and-broad.md) finds that Earth's old orogens
+  (Urals, Appalachians, Scandes, Great Dividing Range) stand 0.4–0.7 km above the land
+  beside them and are 85–130 km wide, where Aethelara's stood 1.7–1.9 km and 60 km:
+  walls as high as the Pyrenees. They now rise at a fiftieth of an active belt's rate
+  over broad belts and stand 0.46–0.48 km high and about 100 km wide; minor belts vary
+  along strike, and a younger structure cuts an older one (ADR-0155).
 - [Ranges as open arcs — 2026-11-18](2026-11-18-ranges-as-open-arcs.md) finds that Earth's ground with 500 m
   of relief within 50 km keeps 0.36 of its strike over 400 km (mean cos of twice the
   turn), where Aethelara's kept 0.19–0.24: old and minor belts stood on zero lines of

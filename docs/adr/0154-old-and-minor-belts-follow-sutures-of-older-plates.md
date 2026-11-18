@@ -6,6 +6,8 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md); relief algorithm
   `sphere-mesh-stream-power-v51`.
 - Evidence: [ranges as open arcs](../research/2026-11-18-ranges-as-open-arcs.md).
+- Refined by [ADR-0155](0155-old-orogens-are-worn-low-and-broad.md), which replaces
+  decision 5: old orogens are low and broad, and the uplift is no longer kept.
 
 ## Context
 

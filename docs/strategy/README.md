@@ -530,6 +530,14 @@ Land is [disposed to division where river towns stand thick, not by a faith](../
      now lie only where plates part, so the sea floor is older (64 and 56 Myr on the two
      seeds; Earth 64 Myr) and about 100 m deeper (ADR-0154, `sphere-mesh-stream-power-v51`,
      [report](../research/2026-11-18-ranges-as-open-arcs.md)).
+   - Old orogens are worn low and broad. On those sutures they had risen at 0.45 of an
+     active belt's rate and stood 1.7–1.9 km above the land beside them, 60 km wide:
+     thin straight walls. Earth's (Urals, Appalachians, Scandes, Great Dividing Range)
+     stand 0.4–0.7 km and are 85–130 km wide (sections on ETOPO 2022). They now rise at
+     0.02 of that rate over half-widths of 100–250 km and stand 0.46–0.48 km high and
+     about 100 km wide. Minor belts vary along strike, saddles stand higher, and old and
+     minor belts end at rifts and at greater belts. Heights and slopes hold (ADR-0155,
+     `sphere-mesh-stream-power-v52`, [report](../research/2026-11-18-old-ranges-low-and-broad.md)).
    - **Next,** from the 2026-11-18 review of seed 1337: rain inland and at high
      latitudes against Earth's; then great rivers; dry-land drawing.
    - Polar land is worked in true distance and a touched pole is covered, so the

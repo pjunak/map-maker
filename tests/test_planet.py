@@ -1020,6 +1020,35 @@ def test_old_and_minor_belts_follow_sutures_as_open_arcs() -> None:
     assert shut_in <= 3
 
 
+def test_older_belts_rise_slowly_and_give_way_to_younger_structures() -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+
+    mesh = build_mesh(60_000, RADIUS, 7)
+    land = np.ones(mesh.size, dtype=bool)
+    land[np.argmin(mesh.xyz[:, 2])] = False  # one ocean node so coasts exist
+    coast = coast_distance(mesh, land)
+    none, whole = np.zeros(mesh.size), np.ones(mesh.size)
+    free = pf.older_belts(mesh, coast, 11, none, whole)
+    # Old orogens rise at a small share of an active belt's rate; minor belts
+    # reach their full rate in massifs and fall to saddles and gaps between.
+    assert 0.5 * pf.OLD_OROGEN_SHARE < free.old.max() <= pf.OLD_OROGEN_SHARE < 0.1
+    standing = free.minor[free.minor > 0.02]
+    assert standing.max() > 0.7 and np.median(standing) < 0.5
+    # A minor belt gives way where an old orogen stands ...
+    assert (free.old > 0.5 * pf.OLD_OROGEN_SHARE).sum() > 100
+    assert not free.minor[free.old > 0.5 * pf.OLD_OROGEN_SHARE].any()
+    # ... and where an active belt does, which leaves the old orogen as it is.
+    under = pf.older_belts(mesh, coast, 11, whole, whole)
+    assert not under.minor.any()
+    np.testing.assert_array_equal(under.old, free.old)
+    # A rift cuts both.
+    rift = mesh.xyz[:, 0] > 0
+    cut = pf.older_belts(mesh, coast, 11, none, np.where(rift, 0.0, 1.0))
+    assert not cut.old[rift].any() and not cut.minor[rift].any()
+    np.testing.assert_array_equal(cut.old[~rift], free.old[~rift])
+    np.testing.assert_array_equal(cut.minor[~rift], free.minor[~rift])
+
+
 def test_big_river_mouths_build_wider_shelves() -> None:
     from map_maker.terrain.pipeline.planet_forcing import delta_shelf_width
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
@@ -1778,6 +1807,8 @@ def test_a_river_splits_across_a_low_divide_and_reaches_the_sea_twice(
     moved = float(forks.discharge_m3_s[0])
     assert moved == pytest.approx(0.4 * lakes.discharge_m3_s[split])
     below = int(receiver[split])
+    # The river runs on over land below the split: it does not fork at its mouth.
+    assert result.land[below]
     assert after.discharge_m3_s[below] == pytest.approx(lakes.discharge_m3_s[below] - moved)
     assert after.discharge_m3_s[branch] == pytest.approx(lakes.discharge_m3_s[branch] + moved)
     assert after.flow.area_m2[branch] > lakes.flow.area_m2[branch]

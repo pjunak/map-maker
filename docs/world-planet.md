@@ -513,7 +513,10 @@ SVG's size and it lies under your coastline drawing.
    ([ADR-0151](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)). Older, lower ranges and fold belts follow the sutures of
    older plates and small terranes long since welded into the continents, so they
    run as open arcs
-   ([ADR-0154](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md));
+   ([ADR-0154](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md)).
+   Old orogens are worn low and broad, a few hundred metres above the land beside
+   them and about 100 km wide, as the Urals and Appalachians are
+   ([ADR-0155](adr/0155-old-orogens-are-worn-low-and-broad.md));
    hill country fills in between, at scales from about 100 km to several thousand
    kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
