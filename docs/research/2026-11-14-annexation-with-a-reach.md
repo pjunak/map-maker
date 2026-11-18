@@ -300,6 +300,8 @@ Recommendations, for the owner to accept or change:
 - **Unrest never breaks a kingdom.** Without a reach it plunders 4.3 % of
   the towns under large states a century, and the kingdom of 212 million
   still stands until its house falls; it never loses a province.
+  ([Provinces that break away](2026-11-18-provinces-that-break-away.md) takes this up, and corrects
+  a flaw in this report's prototype.)
 - **The second world's states are too steady.**
 
 ## Limits

@@ -174,6 +174,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     far from the court, annexation within reach of the overlord's
     court, and annexation set by hand
     ([report](docs/research/2026-11-14-annexation-with-a-reach.md)).
+  - [x] Provinces that break away: how real states lost land, risings
+    far from the court that break a province away or are put down,
+    what becomes of the province, risings set by hand, and a
+    correction to the annexation prototype
+    ([report](docs/research/2026-11-18-provinces-that-break-away.md)).
   - [ ] Owner decision on the six proposed ADRs, the recommended answers and
     the first slices: a land-cover layer, then world-fixed symbols and trees.
   - [ ] Before the civilization slice: an empire floor relative to the world's
@@ -200,8 +205,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     unification, pinned wars and alliances), unions that merge their
     kingdoms into one and last while their house stands, an overlord who
     absorbs a long-held client within reach of his court, raids made by
-    strength and in proportion to people, unrest far from the court with
-    a cause and with provinces that break away, conquests that plunder
+    strength and in proportion to people, unrest and risings far from
+    the court with a cause, provinces that break away and stay free,
+    risings among an empire's clients, conquests that plunder
     small states less, capitals of larger kingdoms that stand closer,
     partitions that are wars only for an
     enemy's share, invasions from outside, a change of rule between

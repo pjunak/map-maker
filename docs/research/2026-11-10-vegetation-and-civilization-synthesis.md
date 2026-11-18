@@ -102,7 +102,9 @@ inputs and its own stage seed.
    a unification merges its kingdoms into one
    ([kingdoms that merge](2026-11-13-kingdoms-that-merge.md));
    an overlord absorbs long-held clients within reach of his court
-   ([annexation with a reach](2026-11-14-annexation-with-a-reach.md)).
+   ([annexation with a reach](2026-11-14-annexation-with-a-reach.md));
+   a province far from the court may rise and break away
+   ([provinces that break away](2026-11-18-provinces-that-break-away.md)).
    Marked as a hypothesis.
 4. **Land use**: clearance from the people each place holds, feeding back into
    cover once. No feedback into climate or erosion.

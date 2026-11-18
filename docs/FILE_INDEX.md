@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**379 Markdown files + 1 legal notice = 380 documentation files.**
+**380 Markdown files + 1 legal notice = 381 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 9 |
 | Architecture decision records | 151 |
-| Dated research reports | 179 |
+| Dated research reports | 180 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **380** |
+| **Total** | **381** |
 
 ## Project entry and guidance (4)
 
@@ -256,7 +256,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0150-rivers-build-delta-plains.md](adr/0150-rivers-build-delta-plains.md) | Low ground around big river mouths fills to delta plains graded from the sea, sized by drainage area as Earth's are. |
 | [docs/adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md) | Flood basalts are hard rock without uplift of their own, stripped where ranges rise fast, so their provinces stand as Earth's do on shields. |
 
-## Dated research reports (179)
+## Dated research reports (180)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -332,6 +332,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md](research/2026-11-13-frontiers-of-faith-and-authored-situations.md) | Growth of real states century by century and two published paces of conversion; schisms and wars of faith in the generated defaults against Earth in both worlds; four situations set by hand (a faith set to rise, wars of unification, a pinned war, a faith that rises by conquest) and what followed. |
 | [docs/research/2026-11-13-kingdoms-that-merge.md](research/2026-11-13-kingdoms-that-merge.md) | How long real states stayed large after a great expansion; unions that merge their kingdoms and last while their house stands, in both worlds; what follows for capitals and towns; six unions left to themselves; annexation in the generated history against Earth. |
 | [docs/research/2026-11-14-annexation-with-a-reach.md](research/2026-11-14-annexation-with-a-reach.md) | Where real towns were plundered: under large states and far from a capital; raids counted by people, unrest far from the court and annexation within reach of the overlord's court, in both worlds, against Earth; annexation set by hand. |
+| [docs/research/2026-11-18-provinces-that-break-away.md](research/2026-11-18-provinces-that-break-away.md) | How real states lost land, a part at a time or all at once; provinces of merged kingdoms that rise far from the court and break away or are put down, in both worlds, against Earth; risings set by hand; a correction to the annexation prototype. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |

@@ -42,6 +42,7 @@ A faith [divides or unites its land, and every faith and pin can be edited](../r
 A situation [can be set directly: a faith that rises, wars of unification, a pinned war](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
 A unification [merges its kingdoms into one, which lasts while its house stands](../research/2026-11-13-kingdoms-that-merge.md).
 An overlord [absorbs long-held clients within reach of his court; raids go by people, unrest by distance from the court](../research/2026-11-14-annexation-with-a-reach.md).
+A far province [rises against its court and may break away](../research/2026-11-18-provinces-that-break-away.md).
 
 ## Milestones
 
@@ -729,6 +730,15 @@ An overlord [absorbs long-held clients within reach of his court; raids go by pe
    states that grow and shrink as on Earth in the first world; without
    the reach one kingdom takes a fifth of the world; annexation can be
    set by hand; towns outside large states are still plundered too much.
+   Provinces that break away
+   ([report](../research/2026-11-18-provinces-that-break-away.md)): real states
+   lost a part about as often as most of their land; a province far from
+   the court now rises, the crown marches on it, and one rising in two
+   breaks it away; great kingdoms then lose a part in 11 and 17 % of
+   centuries and towns leave large states at Earth's rate, in both
+   worlds; most provinces are clients of their old crown again within a
+   century; risings do not replace the reach of annexation; a flaw of the
+   annexation prototype is corrected without changing its conclusions.
    Next: the
    owner's decision on the [proposed path](../research/2026-11-10-vegetation-and-civilization-synthesis.md); its first two
    slices, a land-cover layer and world-fixed symbols and trees, need none about

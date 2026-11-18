@@ -142,6 +142,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Provinces that break away: risings far from the court — 2026-11-18](2026-11-18-provinces-that-break-away.md)
+  measures how real states lost land, lets a far province rise and
+  break away or be put down, and corrects a flaw in the annexation
+  prototype.
 - [Annexation with a reach: raids by people and unrest far from the court — 2026-11-14](2026-11-14-annexation-with-a-reach.md)
   measures where real towns were plundered, counts raids by people, adds
   unrest far from the court and lets an overlord absorb clients within
