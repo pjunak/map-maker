@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-18. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-19. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**421 Markdown files + 1 legal notice = 422 documentation files.**
+**422 Markdown files + 1 legal notice = 423 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,12 +16,12 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Project entry and guidance | 4 |
 | Active plans and indexes | 28 |
 | User guides and current contracts | 21 |
-| Developer and reference guides | 9 |
+| Developer and reference guides | 10 |
 | Architecture decision records | 170 |
 | Dated research reports | 187 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **422** |
+| **Total** | **423** |
 
 ## Project entry and guidance (4)
 
@@ -97,7 +97,7 @@ Current user workflows and numeric/file semantics, with future limits labelled i
 | [docs/world-geology.md](world-geology.md) | Author continent defaults and independent province hypotheses; priority, time, coverage and portable recipe contracts. |
 | [src/map_maker/terrain/README.md](../src/map_maker/terrain/README.md) | Current desktop authoring workflow, tools and shortcuts. |
 
-## Developer and reference guides (9)
+## Developer and reference guides (10)
 
 Subsystem, fixture, schema, test and benchmark guidance.
 
@@ -105,6 +105,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 |---|---|
 | [benchmarks/README.md](../benchmarks/README.md) | Public performance/quality probes, commands and measurement boundaries. |
 | [benchmarks/evolution/README.md](../benchmarks/evolution/README.md) | Isolated evolution setup, runnable comparisons and current limits. |
+| [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage comparison, figures to keep. |
 | [benchmarks/planet/README.md](../benchmarks/planet/README.md) | Whole-planet sphere-mesh erosion harness, synthetic test worlds and metrics. |
 | [examples/README.md](../examples/README.md) | Public example projects and their supported behaviors. |
 | [schemas/README.md](../schemas/README.md) | Current world-source, geographic-context and local-terrain formats. |

@@ -30,22 +30,27 @@ example, about 20,800 lines steered by 139 settings read from the environment. I
 ## One century, in order
 
 The order of the prototype's `run()` in `t2_towns.py`, which the product's step keeps.
+Each stage ends at a boundary where the prototype can dump its arrays
+([harness](../../../benchmarks/history_reference/README.md)); the prototype's
+`STAGES.md` gives the lines, the arrays and the state carried between centuries.
 
 | # | Stage | Does | Prototype | Package |
 |---|---|---|---|---|
-| 1 | People | steps people by decade to the century; applies troubles | `t0_people.py`, `troubles.py`, `settle.py` | LW-B1 |
-| 2 | Potential | the pull of people on every place | `realm.py`, `t1_steps.py` | LW-B2 |
+| 1 | People | people of the century and of the one before, read from the decade steps | `t0_people.py`, `troubles.py`, `settle.py` | LW-B1 |
+| 2 | Town sites | this century's market sites, with founding years, deserted sites and ruins carried over | `settle.py`, `t2_towns.py` | LW-B4 |
 | 3 | Division | land where river towns stood thick last century | `t2_towns.py` (`PRONE_BY`) | LW-B8 |
-| 4 | Kingdoms | seats, land, merged unions, falls into chaos, identity by land | `fall.py`, `p1_realms.py`, `unions.py`, `chronicle.py` | LW-B2, LW-B7 |
+| 4 | Kingdoms | the potential, seats, land, merged unions, falls into chaos, identity by land; plain relations once | `fall.py`, `p1_realms.py`, `realm.py`, `unions.py`, `chronicle.py` | LW-B2, LW-B7 |
 | 5 | Faith at court | new faiths, the creed of every court | `faith.py` (`found`, `courts`) | LW-B6 |
-| 6 | Houses | houses that fall and begin | `t2_towns.py` | LW-B4 |
-| 7 | Relations | clients, rivals, allies, leagues; clients that rise | `polity.py`, `t2_towns.py` | LW-B3, LW-B7 |
-| 8 | Wars | conquests, kingdoms that yield, sacks, wars of faith and of unification | `t2_towns.py` | LW-B5, LW-B6 |
-| 9 | Raids | ways, strongholds, prizes, unrest | `t2_towns.py` (`march_raids`), `defence.py` | LW-B5 |
-| 10 | Towns | markets, sizes, fortune, calamity, deserted and resettled sites | `settle.py`, `polity.py` (`orders`) | LW-B4 |
-| 11 | Courts | capitals, the court's arrival and leaving, standing | `polity.py` (`capitals`), `t2_towns.py` | LW-B4 |
-| 12 | After | unions break, clients absorbed, provinces rise | `unions.py` (`after`) | LW-B7 |
-| 13 | Faith in the land | belief spreads, high seats | `faith.py` (`spread`, `high_seats`) | LW-B6 |
+| 6 | Houses | the capital carried over; houses that fall and begin | `t2_towns.py` | LW-B4 |
+| 7 | Relations | final clients, rivals, allies and leagues, with bonds, faith and strength; clients that rise | `polity.py`, `t2_towns.py` | LW-B3, LW-B7 |
+| 8 | House seat | a new house may move the court; courts subjected by arms | `t2_towns.py` | LW-B4 |
+| 9 | Wars | conquests, kingdoms that yield, sacks, wars of faith and of unification, marches | `t2_towns.py` | LW-B5, LW-B6 |
+| 10 | Raids | ways, strongholds kept and sited, prizes | `t2_towns.py` (`march_raids`), `defence.py` | LW-B5 |
+| 11 | Plunder | which towns are plundered and why, with unrest | `t2_towns.py` | LW-B5 |
+| 12 | Towns and courts | the order of towns, sizes, fortune, scars, capitals, the conqueror who moves in | `polity.py` (`orders`, `capitals`), `t2_towns.py` | LW-B4 |
+| 13 | Unions after | unions break, clients absorbed, provinces rise | `unions.py` (`after`) | LW-B7 |
+| 14 | Faith in the land | belief spreads, high seats | `faith.py` (`spread`, `high_seats`) | LW-B6 |
+| 15 | Carry | what the next century reads | `t2_towns.py` | LW-A3 |
 
 ## Rule groups
 
@@ -151,6 +156,15 @@ Found during the research; each cost a round.
   sea the mesh's coast distance is half a link.
 - A site read from a way that was routed in a window moves when the window moves.
   Place it from the ground alone, once, and store it.
+- Relations are worked out twice in a century: plainly when kingdoms are settled
+  (the creed of courts reads that crown), and finally with bonds, faith and strength.
+- The court's town changes in five places in a century (carried over, moved by a new
+  house, chosen anew, taken by a conqueror); raids and standing read the earlier value.
+- Stages write into each other's results: towns are placed before kingdoms, new towns
+  are dropped from the plunder and a conqueror's sack is added after it, belief changes
+  at a founding and again when it spreads.
+- Two salts of the prototype's draws are shared by two rules each (13 and 33). A port
+  that must reproduce the prototype keeps those pairs.
 - Compare with an Earth table by that table's own rule of inclusion (cities that
   reached 10,000; capitals of kingdoms of 1.5 million and more).
 - A threshold fitted on a sample looks better on it than on new places.

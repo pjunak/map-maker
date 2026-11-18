@@ -20,25 +20,34 @@ Common to B1 to B8:
 
 ## LW-B0: Reference harness
 
-- **Status:** design first. It needs someone who knows the prototype.
-- **After:** nothing.
-- **Settle:** which arrays each stage owns; where in the prototype's `run()` each
-  stage begins and ends; the tolerance per array (exact for integers and flags; a
-  stated relative error for sums of floats).
-- **Build:**
-  - In the prototype (`artifacts/research-notes/living-world/t2_towns.py`, untracked):
-    a switch that writes the arrays at every stage boundary of chosen centuries.
-  - `benchmarks/history_reference/`: `compare.py STAGE CENTURY` feeds a product stage
-    the prototype's input arrays and compares its output; `figures.py BUILD` works out
-    the [figures to keep](../rules.md#figures-to-keep) for a product build.
-  - A page in `benchmarks/README.md`.
-- **Gate:** the comparison of the prototype with itself passes; the figures tool
-  gives the reference history's figures from the prototype's files.
-- **Leave out:** tests in the suite that need the reference world: it is private.
+- **Status:** done (2026-11-19).
+- **Built:** [`benchmarks/history_reference`](../../../../benchmarks/history_reference/README.md):
+  - the prototype writes its arrays at 16 boundaries of chosen centuries
+    (`DUMP_YEARS`); the first boundary also holds the state the century received,
+    so one dumped century feeds every stage;
+  - `stages.py` names the 14 stages, the boundaries each reads and the one it owns;
+  - `compare stage` feeds a ported stage (`cases/<stage>.py`) the prototype's arrays
+    and compares what it returns; `compare self` holds two prototype runs against
+    each other;
+  - `figures` works out the [figures to keep](../rules.md#figures-to-keep) of a whole
+    history.
+- **Gate met:** two prototype runs to the year 1100 give identical dumps at every
+  boundary of the years 1000 and 1100; with the dump on, the history equals the
+  reference history in every century file up to 1100; the figures tool gives every
+  value of the rules page for the three reference histories.
+- **For B1 to B8:** add `cases/<stage>.py` for each stage of your package (the table
+  in the harness page says which). Make the dump at your own commit. Where the
+  boundary you own holds arrays another stage makes, narrow `owns` in `stages.py` and
+  say why in the commit. List sums of floats under `close`; everything else is
+  compared exactly. Lists that are not arrays (wars, marches, raids, houses) lie beside
+  each archive as JSON and are not compared by the tool: assert on them in your case.
+- **Not covered:** the dump was run to the year 1100 only; later centuries use the
+  same hooks but were not run with it.
 
 ## LW-B1: Ground, capacity and people
 
 - **After:** LW-A3, LW-B0.
+- **Stages:** `people`.
 - **Read:** [rules: people](../rules.md#rule-groups);
   [civilization on the planet mesh](../../../research/2026-11-10-civilization-on-the-planet-mesh.md);
   [troubles and falls](../../../research/2026-11-11-troubles-and-falls.md);

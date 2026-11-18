@@ -31,7 +31,7 @@ Statuses:
 | [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | ready | A0 |
 | [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | ready | A1 |
 | [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | ready | A1 |
-| [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | design first | |
+| [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done | |
 | [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | ready | A3, B0 |
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | ready | A3, B0 |

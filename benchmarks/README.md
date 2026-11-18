@@ -22,6 +22,12 @@ The product command is `map-maker world planet` ([guide](../docs/world-planet.md
 The [planet tools](planet/README.md) generate realistic synthetic test worlds and
 sample geology, and run resolution sweeps of the planet relief.
 
+## Generated history
+
+The [history reference harness](history_reference/README.md) holds a ported stage of
+the generated history against the research prototype, and works out the figures a
+whole history must keep. The prototype and its world are not in the repository.
+
 ## Landscape evolution
 
 The [isolated evolution reference](evolution/README.md) compares prescribed
