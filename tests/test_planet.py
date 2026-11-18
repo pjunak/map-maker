@@ -893,6 +893,36 @@ def test_sea_floor_ages_away_from_spreading_ridges() -> None:
     assert np.all(depth[ocean] > 0) and np.all(depth[land] == 0)
 
 
+def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance, ocean_floor
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+
+    # A small planet, so 60,000 nodes stand 29 km apart and resolve the slope.
+    mesh = build_mesh(60_000, 2.0e6, 6)
+    land = mesh.xyz[:, 2] > 0.5
+    coast = coast_distance(mesh, land)
+    ocean = ~land
+    depth = -ocean_floor(mesh, coast, ocean, 3)
+    shallow = land | (depth < 200)
+    # Distance past the shelf edge: the outer edge of land and shelf together.
+    past = coast_distance(mesh, shallow)
+
+    def band(near_m: float, far_m: float) -> np.ndarray:
+        return depth[ocean & ~shallow & (past >= near_m) & (past < far_m)]
+
+    # Within 60 km of the edge some margins are still a borderland a few hundred
+    # metres deep and others already a wall kilometres down, as on Earth.
+    first = band(0, 60e3)
+    assert np.percentile(first, 10) < 800 and np.percentile(first, 90) > 3000
+    # The floor deepens over hundreds of kilometres, not at one wall.
+    medians = [
+        float(np.median(band(near, far)))
+        for near, far in ((0, 60e3), (60e3, 200e3), (200e3, 500e3), (500e3, 1000e3), (1000e3, 1e12))
+    ]
+    assert medians == sorted(medians)
+    assert medians[0] < 2500 and 3000 < medians[2] < 4300 and medians[-1] > 4300
+
+
 def test_plates_classify_boundaries_and_leading_edges_deterministically() -> None:
     from map_maker.terrain.pipeline.planet_forcing import coast_distance
     from map_maker.terrain.pipeline.planet_mesh import build_mesh

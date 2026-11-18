@@ -606,7 +606,10 @@ SVG's size and it lies under your coastline drawing.
   rather than over, it overshoots. Builds of at most 200,000 nodes carry moisture
   on their own mesh and add none.
 - **Ocean floor.** It is display only and does not yet use the separate
-  bathymetry product.
+  bathymetry product. Past the shelf its slope is a wall on some coasts and a
+  broad borderland on others, and a rise deepens to the plate's floor, as Earth's
+  depths do ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md));
+  it has no ocean plateaus or marginal basins.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river
   lines may jog slightly. Regional maps draw the planet's lakes on their own
   relief, smaller lakes where Earth has them, and ponds in craters, chasms,

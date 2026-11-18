@@ -29,6 +29,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     3.2M build, growing faster than the node count
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
   - [ ] Use the bathymetry product as the ocean floor, or record why not.
+  - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
+    200–3,000 m cover 14 % of the sea against Earth's 17 %, and 24 % of it lies
+    at 5–6 km against 20 %
+    ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).

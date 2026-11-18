@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Continental slope and rise — 2026-11-18](2026-11-18-continental-slope-and-rise.md) finds
+  Earth's sea floor 0.5 km deep within 25 km of the shelf edge, 2.5 km at 50–75 km and
+  4.3 km at 300–500 km, with margins from borderlands to walls, where Aethelara's fell
+  3.2 km over a fixed 90 km. Slopes now fall to a foot over lengths that differ along
+  the coast and rise to the plate's floor; depths of 200–3,000 m cover 14 % of the sea,
+  from 6 % (Earth 17 %) (ADR-0153).
 - [Lakes where ice stood — 2026-11-18](2026-11-18-lakes-where-ice-stood.md) finds
   Earth's land that ice covered 21,000 years ago holding 16 lakes of mesh size per
   million km² on 3.8 % of it, and cool land ice never covered 2–5 on 0.2–0.5 %. Lake

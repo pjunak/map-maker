@@ -510,6 +510,16 @@ A far province [rises against its court and may break away](../research/2026-11-
      and interior sags fade in wet climates. Lakes cover 0.8 % of seed 1337's land
      (2.4 %) and 2.7 % at 60–80°S (ADR-0152, `sphere-mesh-stream-power-v49`,
      [report](../research/2026-11-18-lakes-where-ice-stood.md)).
+   - Continental slopes differ along the coast and rise to the plate's floor. The sea
+     floor had fallen 3.2 km over a fixed 90 km past every shelf, a pale ring with a
+     sharp edge on world maps. Earth's median floor (ETOPO 2022) is 0.5 km deep within
+     25 km of the shelf edge, 2.5 km at 50–75 km and 4.3 km at 300–500 km, and a tenth
+     of it is shallower than 0.6 km and a tenth deeper than 4.5 km at 50–75 km. Depths
+     of 200–3,000 m now cover 14 % of the sea, from 6 % (Earth 17 %) (ADR-0153,
+     `sphere-mesh-stream-power-v50`, [report](../research/2026-11-18-continental-slope-and-rise.md)).
+   - From the 2026-11-18 review of seed 1337, after the plate seams below: old and
+     minor ranges as open arcs instead of closed loops of noise; rain inland and at
+     high latitudes against Earth's; great rivers; dry-land drawing.
    - **Next:** basins end at straight lines where the nearest plate boundary changes:
      convergence and distance across strike jump there, and a quarter of the sharp
      edges in basin depth lie on such seams

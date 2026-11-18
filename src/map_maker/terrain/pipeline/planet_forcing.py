@@ -176,6 +176,22 @@ FAN_REACH_M = 60e3
 # A fan stands at most this share of its range's height above the plain.
 FAN_RELIEF_SHARE = 0.3
 TRENCH_DEPTH_M = 3500.0
+# Past the shelf edge the sea floor falls towards SLOPE_FOOT_M over an e-folding
+# length that varies along the coast: SLOPE_LENGTH_M times exp(SLOPE_LENGTH_SPREAD
+# x three-octave noise), so a quarter of the margins are shorter than about 50 km
+# (walls) and a quarter longer than 320 km (borderlands and marginal plateaus).
+# From the foot a rise deepens to the plate-age floor over RISE_LENGTH_M. Fitted to
+# ETOPO 2022 on 12 km cells by distance past the 200 m line, where Earth's median
+# depth is 0.5 km within 25 km, 2.5 km at 50-75 km, 3.5 km at 100-150 km and
+# 4.3 km at 300-500 km, and at 50-75 km a tenth of the floor is shallower than
+# 0.6 km and a tenth deeper than 4.5 km. The shelf edge wanders with the shelf
+# width, so lengths on the map are about two thirds of these.
+SHELF_EDGE_M = 140.0
+SLOPE_FOOT_M = 3500.0
+SLOPE_LENGTH_M = 125e3
+SLOPE_LENGTH_SPREAD = 5.3
+SLOPE_LENGTH_RANGE_M = (15e3, 800e3)
+RISE_LENGTH_M = 350e3
 RIFT_DEPTH_M = 900.0
 # Delta shelf radius R = DELTA_SHELF_COEFF * sqrt(Qs [m^3/yr]) in m, capped.
 DELTA_SHELF_COEFF = 15.0
@@ -924,7 +940,9 @@ def ocean_floor(
     """Display bathymetry (m, negative) from continental margins and plate age.
 
     Near land: a shelf whose width varies along the coast (about 10-260 km), a
-    sharp shelf break and a steep slope. Offshore the floor follows sea-floor age
+    continental slope that is a wall on some coasts and a broad borderland on
+    others, and a rise that deepens to the plate's own floor over hundreds of
+    kilometres (see SLOPE_FOOT_M). Offshore the floor follows sea-floor age
     (Stein and Stein 1992, GDH1): mid-ocean ridges lie where the oceans of two
     continents meet (like the Mid-Atlantic Ridge), crust ages with distance from
     them at a half spreading rate, and depth grows from ~2.6 km at the ridge to
@@ -939,9 +957,13 @@ def ocean_floor(
     width = 10e3 + 250e3 * _smoothstep(fbm3(p, seed + 707, 4, 14.0), -0.3, 0.4) ** 1.5
     if sediment is not None and len(sediment[0]):
         width = np.maximum(width, delta_shelf_width(mesh, *sediment))
-    margin = 20 + 120 * _smoothstep(coast_m, 0, width) + 3200 * _smoothstep(
-        coast_m, width, width + 90e3
+    shelf = 20 + (SHELF_EDGE_M - 20) * _smoothstep(coast_m, 0, width)
+    past = np.maximum(coast_m - width, 0.0)
+    reach = np.clip(
+        SLOPE_LENGTH_M * np.exp(SLOPE_LENGTH_SPREAD * fbm3(p, seed + 808, 3, 9.0)),
+        *SLOPE_LENGTH_RANGE_M,
     )
+    slope = (SLOPE_FOOT_M - SHELF_EDGE_M) * (1 - np.exp(-past / reach))
     if plates is None:
         plates = plate_tectonics(mesh, ~water, coast_m, seed)
     spreading = plate_sea_floor_age_myr(mesh, water, coast_m, plates, seed)
@@ -953,8 +975,11 @@ def ocean_floor(
     young = 2600 + 365 * np.sqrt(np.sqrt(age_myr**2 + 4.0) - 2.0)
     old = 5651 - 2473 * np.exp(-0.0278 * age_myr)
     abyss = np.where(age_myr < 20, young, old)
-    blend = _smoothstep(coast_m, width + 90e3, width + 700e3)
-    depth = (1 - blend) * margin + blend * abyss
+    # The slope stops at the plate's floor where that is shallower than its foot
+    # (young crust off a rifted coast); elsewhere the rise carries on down to it.
+    rise = np.maximum(abyss - SLOPE_FOOT_M, 0.0) * (1 - np.exp(-past / RISE_LENGTH_M))
+    depth = np.minimum(shelf + slope, np.maximum(abyss, shelf)) + rise
+    blend = _smoothstep(past, 90e3, 700e3)
     # Rough young crust (abyssal hills, ridge flanks) smooths as sediment drapes it.
     hills = fbm3(p, seed + 909, 5, 6.0)
     depth -= blend * (120 + 280 * np.exp(-age_myr / 30)) * hills
