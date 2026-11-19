@@ -69,6 +69,7 @@ from map_maker.history.domain.state import (
     Column,
     Snapshot,
 )
+from map_maker.history.pipeline import faith
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.world import World
 from map_maker.terrain.adapters.build import canonical_json, file_sha256
@@ -582,6 +583,8 @@ def test_the_resolved_scenario_is_written_into_the_build(made: Path) -> None:
     document = json.loads(data)
     assert document["trades"]["classes"] and document["notables"]["per_thousand"]
     assert build.centuries[-1].algorithms[steps.STAGE] == steps.ALGORITHM
+    # Every century records the rule that planned the faiths it reads.
+    assert all(c.algorithms[faith.PLAN_STAGE] == faith.PLAN_ALGORITHM for c in build.centuries)
     snapshot = read_snapshot(build, 300)
     assert snapshot.table("kingdom").rows > 0 and snapshot.table("town").rows > 0
 
@@ -593,11 +596,18 @@ def test_a_build_from_the_resolved_file_is_the_same(made: Path) -> None:
     assert read_build(again).build_sha256 == read_build(made / "built.history").build_sha256
 
 
-def test_a_continued_build_equals_one_that_ran_through(made: Path) -> None:
+def test_a_continued_build_equals_one_that_ran_through(
+    made: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(faith, "PLAN_ALGORITHM", "faiths@0")  # the parent's plan of faiths
     short = build_history(made / "synthetic.scenario.json", made / "short.history", until=200)
+    monkeypatch.undo()
     continued = continue_history(short, 200, made / "continued.history")
     assert disk_hashes(continued) == disk_hashes(made / "built.history")
-    assert read_build(continued).parent == Parent(read_build(short).build_sha256, 200)
+    made_by = read_build(continued)
+    assert made_by.parent == Parent(read_build(short).build_sha256, 200)
+    # Its new centuries ran on the parent's faiths and record the parent's plan.
+    assert [c.algorithms[faith.PLAN_STAGE] for c in made_by.centuries] == ["faiths@0"] * 3
     with pytest.raises(BuildFileError, match="no century 300"):
         continue_history(short, 300, made / "late.history")
     assert not (made / "late.history").exists()

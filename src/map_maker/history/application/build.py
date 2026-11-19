@@ -13,9 +13,14 @@ trades written in full), writes that document into the build and reads it back, 
 build from the resolved file is the same, then makes the world once and runs the
 centuries. ``continue_history`` continues a build from one of its centuries with the
 build's own resolved scenario. ``run`` and ``continue_from`` take any step.
+
+Every century records, beside its stages' algorithm identifiers, the identifier of the
+rule that resolved the scenario (the plan of faiths, ``RESOLVING``), since every century
+reads what it made: the resolving build's own, or in a continued build its parent's.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from map_maker.history.adapters.build_files import (
@@ -168,6 +173,26 @@ def continue_from[S](
 
 # Building a scenario
 
+RESOLVING = (faith.PLAN_STAGE,)
+"""Stages that resolve a scenario before its centuries; the tables of trades have no rule
+of their own (they are written out as they are)."""
+
+
+@dataclass(frozen=True, eq=False)
+class _Recorded:
+    """A step whose centuries also record the algorithms that resolved the scenario."""
+
+    step: Step[Scenario]
+    algorithms: Mapping[str, str]
+
+    def __call__(self, previous: Snapshot, ground: Ground, scenario: Scenario,
+                 year: int) -> Century:
+        made = self.step(previous, ground, scenario, year)
+        clash = sorted(s for s, a in self.algorithms.items() if made.algorithms.get(s, a) != a)
+        if clash:
+            raise ValueError(f"The step of {year} records its own algorithms of {clash}.")
+        return replace(made, algorithms={**made.algorithms, **self.algorithms})
+
 
 def check_scenario(scenario: Scenario) -> None:
     """Refuse what the step does not do yet, naming the package that adds it."""
@@ -261,9 +286,10 @@ def build_history(
     ground = _ground(planet_path(authored, scenario_file), progress)
     world = _world(ground, scenario, progress)
     check_cancelled(cancellation)
-    return run(ground, scenario, steps.Step(world, cancellation), scenario.span.first, last,
-               resolved=resolved, seed=scenario.seed, destination=output,
-               cancellation=cancellation, progress=progress)
+    step = _Recorded(steps.Step(world, cancellation), {faith.PLAN_STAGE: faith.PLAN_ALGORITHM})
+    return run(ground, scenario, step, scenario.span.first, last, resolved=resolved,
+               seed=scenario.seed, destination=output, cancellation=cancellation,
+               progress=progress)
 
 
 def continue_history(
@@ -279,7 +305,7 @@ def continue_history(
     steps on with the build's own resolved scenario to ``until`` (by default
     ``span.last``)."""
     parent = read_build(build)
-    parent.century(year)
+    taken_by = parent.century(year).algorithms
     source = parent.path / SCENARIO
     taken = scenario_from_bytes(read_resolved(parent), str(source))
     check_scenario(taken)
@@ -294,7 +320,8 @@ def continue_history(
                          "the one its scenario names.")
     world = _world(ground, scenario, progress)
     check_cancelled(cancellation)
-    return continue_from(parent.path, year, ground, scenario,
-                         steps.Step(world, cancellation), last, resolved=resolved,
+    step = _Recorded(steps.Step(world, cancellation),
+                     {stage: taken_by[stage] for stage in RESOLVING if stage in taken_by})
+    return continue_from(parent.path, year, ground, scenario, step, last, resolved=resolved,
                          seed=scenario.seed, destination=output, cancellation=cancellation,
                          progress=progress)
