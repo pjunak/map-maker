@@ -41,18 +41,18 @@ Statuses:
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | ready | B2, B4 |
 | [LW-B9](b-history-engine.md#lw-b9-the-whole-history) | The whole history | ready | B1 to B8 |
-| [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | ready | A2 |
+| [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | ready | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9, D2 |
-| [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | ready | A2, A3 |
+| [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9 |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
-| [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | ready | A3 |
+| [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9 |

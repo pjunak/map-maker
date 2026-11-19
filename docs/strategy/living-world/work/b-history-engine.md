@@ -186,6 +186,11 @@ Common to B1 to B8:
     rule;
   - `HOLY_LEAST` and `FREE_NEED` below 1 can make two crowns each other's overlord
     (the relations stage refuses the cycle): bound both at 1 or more;
+  - a pestilence's `people` effect names a bare position, its reach being in freight
+    hours, so no town lies in its extent and the residents of LW-D2 lose nobody to it:
+    write the towns or cells it reached into the effect;
+  - the town table needs each town's identity as a column, written by the rule that
+    founds towns (LW-D2's command declares it meanwhile);
   - the snapshot does not store a client's bond; it is worked out in the step from
     last century's overlords, the lineage and the houses that fell.
 - **Build:** `pipeline/step.py` joins the stages in the

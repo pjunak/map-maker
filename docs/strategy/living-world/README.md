@@ -82,7 +82,9 @@ History code lives in `src/map_maker/history/`, whose
 the identities, dates, rows, chance and record files of the [data model](data-model.md)
 (LW-A1), the scenario document with its settings, overrides and selectors and
 `map-maker history new` (LW-A2), and the build container with snapshots, the placement
-of an event's year and continuing from a century (LW-A3). Of the rules of history,
+of an event's year and continuing from a century (LW-A3), names looked up by identity
+from sound sets (LW-C1), the residents, families and trades of a town (LW-D2) and the
+plans that give a war its dates (LW-F0). Of the rules of history,
 relations between kingdoms (LW-B3) and towns, courts and houses (LW-B4) are built and
 match the research prototype; people (LW-B1) and kingdoms (LW-B2) are built and await
 a reference made at the current source. Land cover (LW-I1) and instances for symbols and trees (LW-I2) live in

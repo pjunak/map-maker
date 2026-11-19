@@ -47,7 +47,7 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
 - **Tellings:** `telling-<key>`, a hash of the row, the town and the source. A telling
   is an identity kind, not an entity kind.
 - **Rows of the scenario** that are not entities have identities too: `calendar-…`,
-  `office-…`, `field-…`.
+  `office-…`, `field-…`, `sounds-…`.
 - An identity never contains a name, a mesh node number or a position in a file.
 - A thing that arises again in the same year and cell after a regeneration has the
   same identity, so names, notes and reveals stay with it.
