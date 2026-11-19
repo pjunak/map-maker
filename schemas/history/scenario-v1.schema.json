@@ -1450,6 +1450,123 @@
               "default": 5000.0
             }
           }
+        },
+        "persons": {
+          "description": "Residents of towns, their families and trades (LW-D2). The life table is Siler's hazard a1·e^(-b1·x) + a2 + a3·e^(b3·x) at age x in years of a lifespan of 1.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "LIFE_A1": {
+              "description": "life table: hazard of infancy at birth, a year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.39
+            },
+            "LIFE_B1": {
+              "description": "life table: rate at which the hazard of infancy falls, a year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "LIFE_A2": {
+              "description": "life table: hazard at every age, a year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.0115
+            },
+            "LIFE_A3": {
+              "description": "life table: hazard of old age at birth, a year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.00025
+            },
+            "LIFE_B3": {
+              "description": "life table: rate at which the hazard of old age grows, a year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.085
+            },
+            "ADULT_AGE": {
+              "description": "age, in years of a lifespan of 1, from which a person practises a trade",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 16.0
+            },
+            "PERSON_SPREAD": {
+              "description": "spread of a person's traits about its people's, in logs",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.3
+            },
+            "FAMILY_PEOPLE": {
+              "description": "people of one family in a town",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 25.0
+            },
+            "TRADE_KEEP": {
+              "description": "chance a person practises the trade of the line it was born into",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.7
+            },
+            "NOBLE_PEOPLE": {
+              "description": "people of a noble household",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 8.0
+            },
+            "DIED_IN": {
+              "description": "chance a person an event removes from a town dies, for a kind without its own",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "DIED_IN_PESTILENCE": {
+              "description": "the same in a pestilence",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "DIED_IN_DROUGHT": {
+              "description": "the same in a drought",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "DIED_IN_COLD_SPELL": {
+              "description": "the same in a cold spell",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "DIED_IN_ERUPTION": {
+              "description": "the same in an eruption",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.8
+            },
+            "DIED_IN_EARTHQUAKE": {
+              "description": "the same in an earthquake",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.8
+            },
+            "DIED_IN_SEA_WAVE": {
+              "description": "the same in a sea wave",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.8
+            }
+          }
         }
       }
     },
@@ -1484,12 +1601,56 @@
       }
     },
     "trades": {
-      "description": "Tables of trades for persons; shape in LW-D2.",
-      "type": "object"
+      "description": "Holders of each trade per thousand people by class of town, and the shares of common occupations among the other adults (LW-D2). A key left out is the default; the resolved scenario lists the tables in full.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "description": "Sizes (people) that part village, small town, town and city.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trade"
+          }
+        },
+        "common": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/occupation"
+          }
+        }
+      }
     },
     "notables": {
-      "description": "Noble households by town; shape in LW-D2.",
-      "type": "object"
+      "description": "Noble households of a town (LW-D2): 'village' in a village, 'per_thousand' people by class, times 'capital' in a capital, then 'stronghold' more with a stronghold. A key left out is the default.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "village": {
+          "type": "number",
+          "minimum": 0
+        },
+        "per_thousand": {
+          "$ref": "#/$defs/by_class"
+        },
+        "capital": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stronghold": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
     },
     "events": {
       "type": "array",
@@ -2178,6 +2339,23 @@
               "FAITH_SEAT_KM",
               "FAITH_HIGH_KM",
               "FAITH_SEAT_PEOPLE",
+              "LIFE_A1",
+              "LIFE_B1",
+              "LIFE_A2",
+              "LIFE_A3",
+              "LIFE_B3",
+              "ADULT_AGE",
+              "PERSON_SPREAD",
+              "FAMILY_PEOPLE",
+              "TRADE_KEEP",
+              "NOBLE_PEOPLE",
+              "DIED_IN",
+              "DIED_IN_PESTILENCE",
+              "DIED_IN_DROUGHT",
+              "DIED_IN_COLD_SPELL",
+              "DIED_IN_ERUPTION",
+              "DIED_IN_EARTHQUAKE",
+              "DIED_IN_SEA_WAVE",
               "aggression",
               "loyalty",
               "separatism",
@@ -3211,6 +3389,108 @@
               "pattern": "^[^{}]*\\{name\\}[^{}]*$"
             }
           }
+        }
+      }
+    },
+    "by_class": {
+      "description": "One number per class of town: village, small town, town, city.",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "town_kind": {
+      "enum": [
+        "port",
+        "capital",
+        "stronghold"
+      ]
+    },
+    "trade_id": {
+      "description": "A trade's or a common occupation's id; 'noble', 'common' and 'child' name lines.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/name"
+        },
+        {
+          "not": {
+            "enum": [
+              "noble",
+              "common",
+              "child"
+            ]
+          }
+        }
+      ]
+    },
+    "trade_title": {
+      "description": "A title per people, keyed 'default' or by the people's identity.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "trade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "per_thousand"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/trade_id"
+        },
+        "per_thousand": {
+          "$ref": "#/$defs/by_class"
+        },
+        "kinds": {
+          "description": "Factors on the holders in a town of these kinds.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/town_kind"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "only": {
+          "description": "The trade is held only in towns of this kind.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/town_kind"
+            }
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/trade_title"
+        }
+      }
+    },
+    "occupation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "share"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/trade_id"
+        },
+        "share": {
+          "description": "Share of the adults without a trade, by class; each class adds up to 1.",
+          "$ref": "#/$defs/by_class"
+        },
+        "title": {
+          "$ref": "#/$defs/trade_title"
         }
       }
     }

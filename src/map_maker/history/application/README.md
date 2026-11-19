@@ -6,6 +6,8 @@ cancellation between centuries, continuing a build from a century, and exporting
 It joins the pipeline and the adapters, and interfaces call only this layer.
 `scenario.py` starts a scenario that names a planet build (`map-maker history new`).
 `names.py` samples the names of a scenario's sound sets (`map-maker history names`).
+`people.py` lists the residents of a town in a year of a build, with their families
+and trades (`map-maker history people`).
 `build.py` runs a step function century by century and continues a build from one of
 its centuries; the step and the other use cases come from later
 [work packages](../../../../docs/strategy/living-world/work/README.md).

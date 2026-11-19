@@ -417,13 +417,15 @@ In the group `persons` of `domain/settings.py`, set in the scenario's `settings`
 
 | Setting | Default | Where it comes from |
 |---|---:|---|
-| `LIFE_TABLE` | a1 0.39, b1 1.0, a2 0.0115, a3 0.00025, b3 0.085 | Siler's form (Siler 1979; fitted to model life tables by Gage and Dyke 1986); values chosen for a life expectancy at birth of 30, the level-5 West table of Coale and Demeny |
+| `LIFE_A1`, `LIFE_B1`, `LIFE_A2`, `LIFE_A3`, `LIFE_B3` | 0.39, 1.0, 0.0115, 0.00025, 0.085 | the life table: Siler's form (Siler 1979; fitted to model life tables by Gage and Dyke 1986); values chosen for a life expectancy at birth of 30, the level-5 West table of Coale and Demeny |
 | `ADULT_AGE` | 16 | declared |
 | `PERSON_SPREAD` | 0.3 | declared, as `TEMPER_SPREAD` |
 | `FAMILY_PEOPLE` | 25 | declared: about five households of five |
 | `TRADE_KEEP` | 0.7 | declared: most children of a craft stayed in it |
 | `NOBLE_PEOPLE` | 8 | declared: the kin of a noble household |
-| `DIED_IN` | `pestilence`, `drought`, `cold_spell` 1.0; `eruption`, `earthquake`, `sea_wave` 0.8; any other kind 0.5 | declared |
+| `DIED_IN_PESTILENCE`, `DIED_IN_DROUGHT`, `DIED_IN_COLD_SPELL` | 1.0 | declared: the chance a person an event of that kind removes dies (else it flees) |
+| `DIED_IN_ERUPTION`, `DIED_IN_EARTHQUAKE`, `DIED_IN_SEA_WAVE` | 0.8 | declared |
+| `DIED_IN` | 0.5 | declared: any other kind |
 
 ### Build
 

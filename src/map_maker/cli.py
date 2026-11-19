@@ -232,6 +232,15 @@ def create_parser() -> argparse.ArgumentParser:
     )
     history.set_defaults(_command_parser=history)
     history_commands = history.add_subparsers(dest="history_command", title="history commands")
+    people = history_commands.add_parser(
+        "people", help="List the residents of a town in a year of a history build.")
+    people.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    people.add_argument("town", help="The town's identity, such as town-7k2m9qx4hd3f.")
+    people.add_argument("year", type=int, help="The year, in the standard calendar.")
+    people.add_argument("--count", type=int,
+                        help="List the first residents, as many as this many people hold "
+                             "(at most the town's size).")
+    people.set_defaults(_handler=_run_history_people)
     new = history_commands.add_parser(
         "new", help="Start a scenario that names a planet build; every other key is a default.")
     new.add_argument("world", type=Path, help="Planet build folder or its manifest.json.")
@@ -245,6 +254,26 @@ def create_parser() -> argparse.ArgumentParser:
                        help="Names per people and kind (1-1000).")
     names.set_defaults(_handler=_run_history_names)
     return parser
+
+
+def _run_history_people(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.people import town_list
+    from map_maker.history.domain.ids import Identity
+
+    try:
+        if arguments.count is not None and arguments.count < 0:
+            raise ValueError(f"A count must not be negative, not {arguments.count}.")
+        found = town_list(arguments.build, Identity.parse(arguments.town), arguments.year,
+                          arguments.count)
+    except (OSError, ValueError) as error:
+        print(f"No residents: {error}", file=sys.stderr)
+        return 1
+    for person in found.persons:
+        print("\t".join((str(person.id), str(person.people), person.sex,
+                         str(found.year - person.born), str(person.family), person.trade)))
+    print(f"{len(found.persons)} residents of {found.town} in {found.year}; its size "
+          f"{found.size:,.0f}.")
+    return 0
 
 
 def _run_history_new(arguments: argparse.Namespace) -> int:

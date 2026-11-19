@@ -383,6 +383,36 @@ class Faith:
 
 
 @dataclass(frozen=True)
+class Persons:
+    """Residents of towns, their families and trades (LW-D2). The life table is Siler's
+    hazard a1·e^(-b1·x) + a2 + a3·e^(b3·x) at age x in years of a lifespan of 1."""
+
+    life_a1: Annotated[Amount, "life table: hazard of infancy at birth, a year"] = 0.39
+    life_b1: Annotated[Amount, "life table: rate at which the hazard of infancy falls, a "
+                               "year"] = 1.0
+    life_a2: Annotated[Amount, "life table: hazard at every age, a year"] = 0.0115
+    life_a3: Annotated[Amount, "life table: hazard of old age at birth, a year"] = 0.00025
+    life_b3: Annotated[Amount, "life table: rate at which the hazard of old age grows, a "
+                               "year"] = 0.085
+    adult_age: Annotated[Amount, "age, in years of a lifespan of 1, from which a person "
+                                 "practises a trade"] = 16.0
+    person_spread: Annotated[Amount, "spread of a person's traits about its people's, in "
+                                     "logs"] = 0.3
+    family_people: Annotated[Amount, "people of one family in a town"] = 25.0
+    trade_keep: Annotated[Share, "chance a person practises the trade of the line it was born "
+                                 "into"] = 0.7
+    noble_people: Annotated[Amount, "people of a noble household"] = 8.0
+    died_in: Annotated[Share, "chance a person an event removes from a town dies, for a kind "
+                              "without its own"] = 0.5
+    died_in_pestilence: Annotated[Share, "the same in a pestilence"] = 1.0
+    died_in_drought: Annotated[Share, "the same in a drought"] = 1.0
+    died_in_cold_spell: Annotated[Share, "the same in a cold spell"] = 1.0
+    died_in_eruption: Annotated[Share, "the same in an eruption"] = 0.8
+    died_in_earthquake: Annotated[Share, "the same in an earthquake"] = 0.8
+    died_in_sea_wave: Annotated[Share, "the same in a sea wave"] = 0.8
+
+
+@dataclass(frozen=True)
 class Settings:
     """Every rule setting, by group."""
 
@@ -396,6 +426,7 @@ class Settings:
     raids: Raids = field(default_factory=Raids)
     unions: Unions = field(default_factory=Unions)
     faith: Faith = field(default_factory=Faith)
+    persons: Persons = field(default_factory=Persons)
 
     def __post_init__(self) -> None:
         for name, spec in SETTINGS.items():

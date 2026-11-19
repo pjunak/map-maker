@@ -52,8 +52,8 @@ changes how a date is shown. A local calendar whose months do not add up to
 
 `settings` changes a rule for the whole history. Settings lie in groups (`people`,
 `troubles`, `kingdoms`, `division`, `relations`, `towns`, `wars`, `raids`, `unions`,
-`faith`); an override names a setting alone. An override changes a setting or a
-trait for a scope and a period:
+`faith`, `persons`); an override names a setting alone. An override changes a
+setting or a trait for a scope and a period:
 
 ```json
 {"set": {"aggression": 2.0, "REVOLT": 0.6},
