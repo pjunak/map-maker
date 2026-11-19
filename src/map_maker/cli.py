@@ -226,12 +226,31 @@ def create_parser() -> argparse.ArgumentParser:
     globe.set_defaults(_handler=_run_world_globe)
     history = commands.add_parser(
         "history",
-        help="Generate a world's history on a planet build (no commands yet).",
+        help="Generate a world's history on a planet build.",
         description="Generate the history of a world's peoples, kingdoms and persons on a "
-                    "planet build, as a scenario build beside it. No commands exist yet.",
+                    "planet build, as a scenario build beside it.",
     )
     history.set_defaults(_command_parser=history)
+    history_commands = history.add_subparsers(dest="history_command", title="history commands")
+    new = history_commands.add_parser(
+        "new", help="Start a scenario that names a planet build; every other key is a default.")
+    new.add_argument("world", type=Path, help="Planet build folder or its manifest.json.")
+    new.add_argument("--output", type=Path,
+                     help="New .scenario.json file (default: beside the build, named after it).")
+    new.set_defaults(_handler=_run_history_new)
     return parser
+
+
+def _run_history_new(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.scenario import new_scenario
+
+    try:
+        path = new_scenario(arguments.world, arguments.output)
+    except (OSError, ValueError) as error:
+        print(f"Scenario not written: {error}", file=sys.stderr)
+        return 1
+    print(f"Scenario written: {path}")
+    return 0
 
 
 def _run_world_terrain(arguments: argparse.Namespace) -> int:

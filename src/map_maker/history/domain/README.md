@@ -7,8 +7,11 @@ calendars given as data (`dates.py`), the record's entities, events and facts wi
 their places, effects and the growing lists of kinds, predicates and levers
 (`record.py`), chance drawn by hash with a registry of salts (`chance.py`), the
 snapshot of a century as tables of typed columns and the result of a century's step
-(`state.py`), the planet fields history reads (`ground.py`), and the year of a
-century's event (`placement.py`). Values
+(`state.py`), the planet fields history reads (`ground.py`), the year of a
+century's event (`placement.py`), the rule settings as typed groups with their
+defaults (`settings.py`), overrides by scope and period and how they resolve
+(`overrides.py`), selectors that name a participant by place or role
+(`selectors.py`), and the scenario with every default filled in (`scenario.py`). Values
 are frozen and checked when they are made. Domain code reads no files, renders
 nothing and imports no adapter, pipeline or UI framework; it may use
 `map_maker.terrain` domain values.

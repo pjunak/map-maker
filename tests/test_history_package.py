@@ -69,7 +69,7 @@ def test_history_tool_has_help(capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
     assert "history" in capsys.readouterr().out
     assert main(["history"]) == 0
-    assert "No commands exist yet" in " ".join(capsys.readouterr().out.split())
+    assert "Start a scenario" in " ".join(capsys.readouterr().out.split())
     with pytest.raises(SystemExit) as exit_info:
         main(["history", "--help"])
     assert exit_info.value.code == 0

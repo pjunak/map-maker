@@ -1,0 +1,3124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/scenario-v1.schema.json",
+  "title": "Map Maker history scenario v1",
+  "description": "The one authored input of a history build (ADR-0159). Every key but 'schema' and 'planet' may be left out and has a default; a build writes the resolved scenario with every key present. Keys whose package is not built yet are checked and carried: trades, notables, fields, knowledge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "planet"
+  ],
+  "properties": {
+    "schema": {
+      "const": "history-scenario-v1"
+    },
+    "planet": {
+      "description": "Path of the planet build, from the scenario's folder.",
+      "type": "string",
+      "minLength": 1
+    },
+    "seed": {
+      "description": "Master seed.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "default": 20261118
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "description": "First snapshot year.",
+          "type": "integer",
+          "minimum": 100,
+          "multipleOf": 100,
+          "default": 100
+        },
+        "last": {
+          "description": "Last snapshot year.",
+          "type": "integer",
+          "minimum": 100,
+          "multipleOf": 100,
+          "default": 3000
+        },
+        "population": {
+          "description": "Target people of the world in the last year; null: people grow at their own rate.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "age": {
+          "description": "Years settled before the first snapshot; null: settlement begins at year 0.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "calendar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "days_per_year": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 360
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/local_calendar"
+          }
+        }
+      }
+    },
+    "settings": {
+      "description": "Rule settings that differ from the defaults, by group; the resolved scenario lists them all. Names are the prototype's, unique over all groups.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "people": {
+          "description": "People of a place: settlement, growth and travel (LW-B1).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "START_SHARE": {
+              "description": "share of the land's capacity settlers arrive with",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.02
+            },
+            "CORE_SHARE": {
+              "description": "share of capacity filled in the homelands at year 0",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "WALK_KM_H": {
+              "description": "walking pace (km/h) the speed of spread is quoted against",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 5.0
+            },
+            "RIVER_BOAT_M3_S": {
+              "description": "discharge (m3/s) from which a river carries boats",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 100.0
+            },
+            "FREIGHT_RIVER": {
+              "description": "freight on a river, as a share of cart hours",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.25
+            },
+            "FREIGHT_SEA_H_PER_KM": {
+              "description": "freight hours per km by ship",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.02
+            },
+            "FREIGHT_PORT_H": {
+              "description": "freight hours to load and unload at a port",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 4.0
+            },
+            "STREAM_M3_S": {
+              "description": "discharge (m3/s) from which a river has a belt of irrigable land",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 30.0
+            },
+            "DIE_BACK_YEARS": {
+              "description": "years in which people above the land's capacity fall to it",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 25.0
+            },
+            "RECOVERY": {
+              "description": "growth a year of land refilling to the people it held before",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.02
+            }
+          }
+        },
+        "troubles": {
+          "description": "The schedule of pestilences, droughts and cold spells (LW-B1).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "SCHEDULE": {
+              "description": "generate the schedule; false leaves only authored troubles",
+              "type": "boolean",
+              "default": true
+            },
+            "TROUBLES": {
+              "description": "times every rate of troubles; 0 none",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "LEAN_PER_CENTURY": {
+              "description": "droughts and cold spells a century",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 12.0
+            },
+            "PEST_PER_CENTURY": {
+              "description": "pestilences a century",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 3.0
+            },
+            "DRY": {
+              "description": "share of the water a full drought leaves",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.65
+            },
+            "COLD_C": {
+              "description": "degrees a full cold spell takes from summer and year",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "LEAN_KM": {
+              "description": "radius (km) of a drought or cold spell",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                600.0,
+                3000.0
+              ]
+            },
+            "LEAN_YEARS": {
+              "description": "years a drought or cold spell lasts",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                50.0,
+                220.0
+              ]
+            },
+            "LEAN_STRENGTH": {
+              "description": "strength of a drought or cold spell against a full one",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                0.6,
+                1.5
+              ]
+            },
+            "PEST_HOURS": {
+              "description": "freight hours a pestilence travels",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                150.0,
+                2000.0
+              ]
+            },
+            "PEST_DEATHS": {
+              "description": "share of the people a pestilence kills",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 1.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                0.15,
+                0.5
+              ]
+            },
+            "SEA_H_PER_KM": {
+              "description": "hours per km a pestilence travels by ship",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.06
+            }
+          }
+        },
+        "kingdoms": {
+          "description": "Seats, land and falls of kingdoms, settled anew each century (LW-B2).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "RANGE_P": {
+              "description": "hours of the potential that slows rule in thin land",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 15.0
+            },
+            "RANGE_K": {
+              "description": "hours of the potential that ranks seats",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 100.0
+            },
+            "SITE": {
+              "description": "power of the site bonus in the rank of a seat",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "NEED_K": {
+              "description": "people a royal seat needs within REACH_K hours of rule",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300000.0
+            },
+            "REACH_K": {
+              "description": "hours of rule within which a seat counts its people",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 140.0
+            },
+            "SEAT_NEED": {
+              "description": "people a seat needs instead of NEED_K; 0: NEED_K",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.0
+            },
+            "THIN": {
+              "description": "potential (people per km2) under which rule is slowed",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 20.0
+            },
+            "POWER": {
+              "description": "rule is slowed by (THIN / potential) to this power",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "FAR": {
+              "description": "weighted reaches from every seat beyond which land is nobody's",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 6.0
+            },
+            "DEPTH": {
+              "description": "share of a reach a seat wants to stand inside its borders",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.35
+            },
+            "SEAT_DENSE": {
+              "description": "seats stand closer in full land: the spacing is the reach times (SEAT_U0 / potential) to this power; 0: one spacing",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "SEAT_U0": {
+              "description": "potential (people per km2) at which seats stand a reach apart",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 16.0
+            },
+            "SEAT_MIN": {
+              "description": "least spacing of seats, as a share of the reach",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "PORT_RULE_H": {
+              "description": "hours of rule a landing costs",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 12.0
+            },
+            "LEAST": {
+              "description": "potential (people per km2) below which nobody rules",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.5
+            },
+            "FALL": {
+              "description": "share of the people of its land a kingdom lost in the century it ended",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.15
+            },
+            "CASCADE": {
+              "description": "rounds in which a bloc presses with the weight of all its kingdoms",
+              "type": "integer",
+              "minimum": 0,
+              "default": 1
+            }
+          }
+        },
+        "division": {
+          "description": "Land disposed to division by river towns (LW-B8).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "WATER_Q": {
+              "description": "discharge (m3/s) from which a river carries boats",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "WATER_KM": {
+              "description": "km around a town within which river towns count",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 150.0
+            },
+            "WATER_PEOPLE": {
+              "description": "people in river towns around a town from which its land is disposed to division",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 80000.0
+            },
+            "WATER_TOWN": {
+              "description": "people from which a river town counts",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2000.0
+            },
+            "WATER_KEEP": {
+              "description": "land once disposed to division stays so",
+              "type": "boolean",
+              "default": true
+            },
+            "WATER_FROM": {
+              "description": "year from which towns on the rivers govern themselves",
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "FREE_NEED": {
+              "description": "how many times harder an overlord presses on a kingdom whose heart lies in land disposed to division",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            }
+          }
+        },
+        "relations": {
+          "description": "Borders, overlords and clients, rivals, allies and leagues (LW-B3).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "THIN_BORDER": {
+              "description": "potential (people per km2) under which a border is a natural one",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 5.0
+            },
+            "ROUGH_M": {
+              "description": "relief (m) on a divide that makes it a natural border",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 150.0
+            },
+            "RIVER_M3_S": {
+              "description": "discharge (m3/s) of a river that is a natural border",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "OPEN_KM": {
+              "description": "km of open border that let a neighbour press with its whole weight",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 60.0
+            },
+            "CLIENT": {
+              "description": "times a kingdom's people a neighbour presses with to be its overlord",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "KEEP": {
+              "description": "share of CLIENT down to which an overlord keeps a client",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.6
+            },
+            "SWITCH": {
+              "description": "times harder another must press to take a client",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.5
+            },
+            "LOYAL": {
+              "description": "an overlord keeps his clients (KEEP, SWITCH) while his house stands",
+              "type": "boolean",
+              "default": true
+            },
+            "PEER": {
+              "description": "ratio of people within which blocs are peers",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "REACH_E": {
+              "description": "hours of rule from a crown to the seat of a client",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 900.0
+            },
+            "EMPIRE_PEOPLE": {
+              "description": "people of a bloc that is an empire",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 8000000.0
+            },
+            "EMPIRE_REALMS": {
+              "description": "kingdoms of a bloc that is an empire",
+              "type": "integer",
+              "minimum": 0,
+              "default": 3
+            },
+            "PACT": {
+              "description": "neighbours an overlord would take stand together if PACT times their joined weight resists him; 0: no leagues",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "PACT_PEOPLE": {
+              "description": "people under which a kingdom joins a league",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1500000.0
+            },
+            "PACT_PEACE": {
+              "description": "members of a league are never rivals",
+              "type": "boolean",
+              "default": true
+            },
+            "PACT_ALL": {
+              "description": "every cluster of small neighbours is a league, whoever presses them",
+              "type": "boolean",
+              "default": true
+            },
+            "FRICTION_SAME": {
+              "description": "trade between towns of one kingdom",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "FRICTION_BLOC": {
+              "description": "trade between towns of one bloc",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.8
+            },
+            "FRICTION_ALLIED": {
+              "description": "trade between towns of allies",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.7
+            },
+            "FRICTION_NEUTRAL": {
+              "description": "trade between towns of neutral kingdoms",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "FRICTION_HOSTILE": {
+              "description": "trade between towns of enemies",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.2
+            },
+            "LAWLESS": {
+              "description": "trade in land nobody rules",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.2
+            },
+            "GATE_SLACK": {
+              "description": "ways up to this many times the cheapest between two rival seats are guarded",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.3
+            },
+            "GARRISON": {
+              "description": "share of a kingdom's people in its border fortresses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.001
+            },
+            "HOLY_LEAST": {
+              "description": "times a kingdom's people a court presses with to subject it, even in a holy war",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.2
+            },
+            "PRESS_H": {
+              "description": "hours of rule a rival bloc twice as heavy takes across an open border",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 30.0
+            }
+          }
+        },
+        "towns": {
+          "description": "Towns, courts, capitals, houses and fortune (LW-B4).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "LAG_UP": {
+              "description": "years in which a town grows to the size its place calls for",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 80.0
+            },
+            "LAG_DOWN": {
+              "description": "years in which a town shrinks to the size its place calls for",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 60.0
+            },
+            "COURT_SHARE": {
+              "description": "share of the people a court brings to its town",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "SEAT_IN": {
+              "description": "years in which a court's people come",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "SEAT_OUT": {
+              "description": "years in which a court's people leave",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 150.0
+            },
+            "SEAT_PULL": {
+              "description": "pull in trade a court gives its town",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.2
+            },
+            "STANDING_KEEP": {
+              "description": "share of its standing a town keeps each century after the court left",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.4
+            },
+            "COURT_DAMAGE": {
+              "description": "share of its place among towns a former capital loses a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "SEAT_HOLD": {
+              "description": "a capital stays until another town well inside is this many times its size",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 3.0
+            },
+            "CAPITAL_STAYS": {
+              "description": "a capital stays while it lies in its kingdom",
+              "type": "boolean",
+              "default": true
+            },
+            "OLD_SEAT": {
+              "description": "least standing of an old seat a kingdom without a capital takes; 0: none",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "HOUSE_YEARS": {
+              "description": "median years a ruling house lasts",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 170.0
+            },
+            "HOUSE_SPREAD": {
+              "description": "spread of the lognormal of a house's years",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.65
+            },
+            "HOME_STAY": {
+              "description": "weight of the sitting capital when a new house chooses its seat",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.5
+            },
+            "STRIFE": {
+              "description": "share of its people a kingdom counts for in the century its house fell",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "HOUSE_FRESH": {
+              "description": "a new house does not sit in a former capital of this standing or more; 0: off",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.01
+            },
+            "CALAMITY": {
+              "description": "chance a town and century of a calamity of its own",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.1
+            },
+            "CALAMITY_LOSS": {
+              "description": "share of its people a calamity takes",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0,
+                "maximum": 1.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                0.2,
+                0.5
+              ]
+            },
+            "FORTUNE_KEEP": {
+              "description": "share of a town's fortune (in logs) kept over a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "FORTUNE_TURN": {
+              "description": "size of a century's turn of fortune (in logs)",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.33
+            },
+            "MARKED": {
+              "description": "a turn this many times the usual is a boom or a bust",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.5
+            }
+          }
+        },
+        "wars": {
+          "description": "Conquest, plunder, kingdoms that yield and conquerors who move in (LW-B5).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "WAR_MARCH": {
+              "description": "chance of plunder of a town of 20,000 on an army's march",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "WAR_LAND": {
+              "description": "chance of plunder of a town of 20,000 in land that changed hands",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.2
+            },
+            "WAR_CAPITAL": {
+              "description": "a sitting capital is this much less likely to be plundered",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "WAR_SCAR_LO": {
+              "description": "least lasting loss (in logs) of a plundered town's trade",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.1
+            },
+            "WAR_SCAR_HI": {
+              "description": "most lasting loss (in logs) of a plundered town's trade",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.55
+            },
+            "WAR_SCAR_KEEP": {
+              "description": "share of the loss left a century on",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.95
+            },
+            "WAR_BLOW": {
+              "description": "a plunder also takes people at once, as a calamity",
+              "type": "boolean",
+              "default": false
+            },
+            "WAR_SCAR_NOW": {
+              "description": "share of the loss in the century of the plunder",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "WAR_SCAR_LATER": {
+              "description": "share of the loss still to come in each century after",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "WAR_EXPOSURE": {
+              "description": "spread of the lognormal part of the chance that belongs to the town",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.2
+            },
+            "WAR_SIZE": {
+              "description": "the chance grows with the town's people to this power",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.75
+            },
+            "WAR_DAMAGE": {
+              "description": "share of its place among towns a plundered town loses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.0
+            },
+            "SACK": {
+              "description": "share of its people a sacked capital loses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.35
+            },
+            "SACK_DAMAGE": {
+              "description": "share of its place among towns a sacked town loses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "YIELD": {
+              "description": "a kingdom taken by a crown with this many times its people yields; 0: off",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "YIELD_FREE": {
+              "description": "a kingdom whose heart lies in land disposed to division yields on terms",
+              "type": "boolean",
+              "default": true
+            },
+            "YIELD_FAITH": {
+              "description": "no kingdom yields to a court of another faith",
+              "type": "boolean",
+              "default": true
+            },
+            "HOLY_LAND": {
+              "description": "plunder in land taken by a crown of another faith, against any conquered land",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "PART_FORCE": {
+              "description": "a partition is a war only for the parts a rival or a neighbour took",
+              "type": "boolean",
+              "default": true
+            },
+            "MOVE_IN": {
+              "description": "a conqueror moves his court into the largest town he took if its trade is this many times his capital's; 0: never",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.5
+            },
+            "MOVE_CAPITAL": {
+              "description": "a conqueror moves only into the capital he took",
+              "type": "boolean",
+              "default": false
+            },
+            "MOVE_SACK": {
+              "description": "the town a conqueror moves into was stormed and plundered",
+              "type": "boolean",
+              "default": true
+            },
+            "UNREST": {
+              "description": "chance a century that a town of 20,000 far from its court is plundered in unrest; 0: off",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.2
+            },
+            "UNREST_LORD": {
+              "description": "the same for a client's town far from its overlord, as a share of UNREST",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.0
+            },
+            "UNREST_KM": {
+              "description": "km from the court: peace within the first, none beyond the second",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                400.0,
+                600.0
+              ]
+            }
+          }
+        },
+        "raids": {
+          "description": "Raids along ways, strongholds and prizes (LW-B5).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "WAR_RAID": {
+              "description": "chance of a raid at the border",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.24
+            },
+            "WAR_REACH": {
+              "description": "hours a raid reaches",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 85.0
+            },
+            "FORT_HOLD": {
+              "description": "chance a stronghold holds against the raids of a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "WAR_FORTS": {
+              "description": "strongholds other than the capital stand in a raid's way",
+              "type": "boolean",
+              "default": true
+            },
+            "WAR_GATES": {
+              "description": "the first town on a rival's way is a stronghold",
+              "type": "boolean",
+              "default": true
+            },
+            "WAR_SIDE": {
+              "description": "an hour off the way counts as this many along it",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.5
+            },
+            "ROUTE_RAID": {
+              "description": "chance of plunder of a town of 20,000 on a raid's way",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "ROUTE_REACH": {
+              "description": "hours a raid reaches off its way; 0: a third of the median way",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 60.0
+            },
+            "HOLD_SITE": {
+              "description": "chance a stronghold behind a barrier holds",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "HOLD_OPEN": {
+              "description": "chance a stronghold in an open border town holds",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.4
+            },
+            "SIDE_KM": {
+              "description": "km a raid reaches off its way",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 50.0
+            },
+            "SITE_TOWN_KM": {
+              "description": "km within which a town is a stronghold's town",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 15.0
+            },
+            "SITE_BARRIER": {
+              "description": "hours a barrier must add to be worth standing behind",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 5.0
+            },
+            "FORT_ABANDON": {
+              "description": "centuries without a raid after which a stronghold is a ruin; 0: none is kept",
+              "type": "integer",
+              "minimum": 0,
+              "default": 3
+            },
+            "FORT_NONE": {
+              "description": "no stronghold stops a raid or falls to it",
+              "type": "boolean",
+              "default": false
+            },
+            "RAID_NEUTRAL": {
+              "description": "chance a century that a neighbour that is no rival raids",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.9
+            },
+            "RAID_MATCH": {
+              "description": "a raid is made with (raider's people / the raided's) to this power; 0: off",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "RAID_PEOPLE": {
+              "description": "people under which a kingdom raids that much less often; 0: off",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2100000.0
+            },
+            "RAID_RIVAL": {
+              "description": "chance a century that a rival raids",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "RAID_HOST": {
+              "description": "people for whom a kingdom sends one raid a century; 0: a raid for every border",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 3000000.0
+            },
+            "RAID_WAY_KM": {
+              "description": "km between the ways of two raids over one border",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 150.0
+            },
+            "RAID_MOST": {
+              "description": "most raids over one border in a century",
+              "type": "integer",
+              "minimum": 0,
+              "default": 12
+            },
+            "RAID_SHARE": {
+              "description": "a kingdom's raids are shared among its neighbours by border length or people",
+              "enum": [
+                "length",
+                "people"
+              ],
+              "default": "length"
+            },
+            "RAID_DEEP": {
+              "description": "raids a border has no room for take more towns instead",
+              "type": "boolean",
+              "default": true
+            },
+            "PRIZE_CAPITAL": {
+              "description": "a capital's worth as a prize, against a town of its size",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.01
+            },
+            "FORT_ALL": {
+              "description": "a kingdom stands against every neighbour outside its bloc",
+              "type": "boolean",
+              "default": true
+            },
+            "FORT_WAY_KM": {
+              "description": "km within which a stronghold defends a way",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 20.0
+            },
+            "PASS_H": {
+              "description": "hours a divide's link must add to be part of a barrier; 0: every divide",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 70.0
+            },
+            "SITE_FIRST": {
+              "description": "stand behind the first barrier strong enough, not the strongest",
+              "type": "boolean",
+              "default": false
+            },
+            "MARCH_REACH": {
+              "description": "hours behind the border over which a prize counts for less",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 100.0
+            },
+            "CAPITAL_HOLD": {
+              "description": "chance a capital holds against the raids of a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.9
+            },
+            "PRIZE_SIZE": {
+              "description": "a prize's worth grows with its people to this power",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "PRIZE_LUCK": {
+              "description": "chance in the choice of a prize: 1 by worth, 0 the worthiest",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "WAR_PRIZES": {
+              "description": "towns a raid that gets through plunders; 0: every town it reaches has a chance",
+              "type": "integer",
+              "minimum": 0,
+              "default": 1
+            },
+            "LIMIT_H": {
+              "description": "hours of march from a capital within which enemies count",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 560.0
+            },
+            "MIN_SHARE": {
+              "description": "share of a kingdom's enemies that makes a way a great way",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.03
+            },
+            "DEPTH_H": {
+              "description": "hours of march inside the border a stronghold stands within",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 30.0
+            },
+            "BARRIER_H": {
+              "description": "hours a barrier adds, summed over its links",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 5.0
+            },
+            "PART_H": {
+              "description": "hours a link adds to be part of a barrier",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.5
+            }
+          }
+        },
+        "unions": {
+          "description": "Unions, absorbed clients, provinces and clients that rise (LW-B7).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "UNION_BREAKS": {
+              "description": "chance a union breaks up when its ruling house falls",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.35
+            },
+            "ANNEX": {
+              "description": "centuries under one crown after which a client may be absorbed; 0: never",
+              "type": "integer",
+              "minimum": 0,
+              "default": 2
+            },
+            "ANNEX_P": {
+              "description": "chance a century that such a client is absorbed",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 1.0
+            },
+            "ANNEX_KM": {
+              "description": "km between hearts within which a client is absorbed; 0: any",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 500.0
+            },
+            "ANNEX_FREE": {
+              "description": "a client whose heart lies in land disposed to division is never absorbed",
+              "type": "boolean",
+              "default": false
+            },
+            "RISE": {
+              "description": "chance a century that a far province of a merged kingdom rises",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "RISE_WINS": {
+              "description": "chance a rising breaks the province away",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "RISE_FOE": {
+              "description": "a province that broke away and its crown are enemies that century",
+              "type": "boolean",
+              "default": true
+            },
+            "RISE_KM": {
+              "description": "km from the court: no rising within the first, the full chance beyond the second",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                400.0,
+                600.0
+              ]
+            },
+            "REVOLT": {
+              "description": "chance a century that a far client rises against its overlord",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "REVOLT_KM": {
+              "description": "km from the overlord's court: no rising within the first, the full chance beyond the second",
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0.0
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                600.0,
+                1200.0
+              ]
+            },
+            "REVOLT_FAITH": {
+              "description": "chance a century that a client rises against an overlord of another faith",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.2
+            },
+            "REVOLT_FREE": {
+              "description": "the same for a client whose heart lies in land disposed to division",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.0
+            },
+            "REVOLT_FOE": {
+              "description": "a client that broke free and its crown are enemies that century",
+              "type": "boolean",
+              "default": true
+            },
+            "REVOLT_LAND": {
+              "description": "plunder in a risen client's land, against conquered land",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "REVOLT_CAPITAL": {
+              "description": "plunder of a risen client's capital, against a conquered capital",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.0
+            }
+          }
+        },
+        "faith": {
+          "description": "Faiths that found, split, convert courts and spread (LW-B6).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "FAITH": {
+              "description": "faiths are founded and spread",
+              "type": "boolean",
+              "default": true
+            },
+            "FAITH_COUNT": {
+              "description": "faiths founded in land of their own",
+              "type": "integer",
+              "minimum": 0,
+              "default": 6
+            },
+            "FAITH_FIRST": {
+              "description": "year of the first of them",
+              "type": "integer",
+              "minimum": 0,
+              "default": 500
+            },
+            "FAITH_LAST": {
+              "description": "year of the last of them",
+              "type": "integer",
+              "minimum": 0,
+              "default": 1900
+            },
+            "FAITH_SCHISMS": {
+              "description": "faiths founded as a schism of an older one",
+              "type": "integer",
+              "minimum": 0,
+              "default": 4
+            },
+            "FAITH_SCHISM_FIRST": {
+              "description": "year of the first schism",
+              "type": "integer",
+              "minimum": 0,
+              "default": 1800
+            },
+            "FAITH_SCHISM_LAST": {
+              "description": "year of the last schism",
+              "type": "integer",
+              "minimum": 0,
+              "default": 2700
+            },
+            "FAITH_SCHISM_H": {
+              "description": "hours around a schism's place within which courts of its parent choose",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 400.0
+            },
+            "FAITH_SCHISM_SHARE": {
+              "description": "chance such a court takes the schism in its first century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "FAITH_MISSION_H": {
+              "description": "hours a faith's word goes in a century among people of the old ways",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 200.0
+            },
+            "FAITH_FOUND_H": {
+              "description": "hours around the founding place whose people take the faith at once",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 40.0
+            },
+            "FAITH_ADOPT": {
+              "description": "share of people of the old ways that take their court's faith in a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "FAITH_CONVERT": {
+              "description": "share of people of another faith that take their court's faith in a century",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "FAITH_COURT_TURNS": {
+              "description": "a court takes the faith this share of its people holds",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "FAITH_ZEAL": {
+              "description": "how much more a faith stands against courts of other faiths",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 2.0
+            },
+            "FAITH_HOLY": {
+              "description": "a court needs CLIENT / zeal to this power times a kingdom's people to subject a court of another faith",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.0
+            },
+            "FAITH_HOLY_SACK": {
+              "description": "chance the capital of a court subjected by arms is sacked",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "FAITH_FAR_H": {
+              "description": "hours from people of other faiths a generated faith is founded, if it can",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 500.0
+            },
+            "FAITH_YOUNG": {
+              "description": "centuries after its founding in which a faith also wins people of other faiths",
+              "type": "integer",
+              "minimum": 0,
+              "default": 3
+            },
+            "FAITH_RIVAL_MISSION": {
+              "description": "share of its hours a young faith's word goes among people of other faiths",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "FAITH_BORDER_H": {
+              "description": "hours rule loses on a link between people of two faiths",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 40.0
+            },
+            "FAITH_LORD_TURNS": {
+              "description": "chance a century that a client court takes its overlord's faith",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "FAITH_SEAT_KM": {
+              "description": "km seats of one faith stand apart at least",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 120.0
+            },
+            "FAITH_HIGH_KM": {
+              "description": "km high seats of one faith stand apart at least",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "FAITH_SEAT_PEOPLE": {
+              "description": "people a town needs to become a seat",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 5000.0
+            }
+          }
+        }
+      }
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/override"
+      }
+    },
+    "races": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/race"
+      }
+    },
+    "faiths": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/faith"
+      }
+    },
+    "deities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/deity"
+      }
+    },
+    "offices": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/office"
+      }
+    },
+    "trades": {
+      "description": "Tables of trades for persons; shape in LW-D2.",
+      "type": "object"
+    },
+    "notables": {
+      "description": "Noble households by town; shape in LW-D2.",
+      "type": "object"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fact"
+      }
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identity"
+          },
+          "name": {
+            "$ref": "#/$defs/text"
+          },
+          "by": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/identity"
+              }
+            ]
+          },
+          "from": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "until": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "text": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identity"
+          },
+          "text": {
+            "$ref": "#/$defs/text"
+          },
+          "players": {
+            "description": "Shown to players; else for the game master.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "fields": {
+      "description": "Custom fields; shape in LW-J4.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identity"
+          }
+        }
+      }
+    },
+    "knowledge": {
+      "description": "Numbers, tables and sources of the knowledge formula; shape in LW-G1.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "identity": {
+      "description": "kind-key. A generated key is 12 characters of Crockford base32; an authored key has another length or a character outside that alphabet.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*-[a-z0-9]+(?:[_-][a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "amount": {
+      "type": "number",
+      "minimum": 0
+    },
+    "value": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "pair": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cell": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)/[0-5]/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+    },
+    "point": {
+      "description": "A position in degrees on the planet's sphere.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lon",
+        "lat"
+      ],
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      }
+    },
+    "where": {
+      "description": "A place: a position, an entity's place (at), or both; an optional extent of a circle (km) or a list of cells. The build works out the cell of a position.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "at": {
+          "$ref": "#/$defs/identity"
+        },
+        "km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cell"
+          },
+          "uniqueItems": true
+        }
+      },
+      "dependentRequired": {
+        "lon": [
+          "lat"
+        ],
+        "lat": [
+          "lon"
+        ]
+      }
+    },
+    "date": {
+      "description": "A standard date. Precision is 'year' when left out, 'day' with a day.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "year"
+      ],
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "precision": {
+          "enum": [
+            "century",
+            "decade",
+            "year",
+            "day"
+          ]
+        }
+      }
+    },
+    "lasts": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "spot": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/identity"
+        },
+        {
+          "$ref": "#/$defs/point"
+        }
+      ]
+    },
+    "named": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/identity"
+        },
+        {
+          "$ref": "#/$defs/selector"
+        }
+      ]
+    },
+    "selector": {
+      "description": "Names a participant by place or role; resolved against the snapshot at the entry's date. A selector that finds nothing stops the build.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "holds"
+          ],
+          "properties": {
+            "holds": {
+              "$ref": "#/$defs/spot"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "crown_over"
+          ],
+          "properties": {
+            "crown_over": {
+              "$ref": "#/$defs/spot"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "strongest_neighbour_of"
+          ],
+          "properties": {
+            "strongest_neighbour_of": {
+              "$ref": "#/$defs/named"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "capital_of"
+          ],
+          "properties": {
+            "capital_of": {
+              "$ref": "#/$defs/named"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "house_of"
+          ],
+          "properties": {
+            "house_of": {
+              "$ref": "#/$defs/named"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nearest",
+            "to"
+          ],
+          "properties": {
+            "nearest": {
+              "enum": [
+                "race",
+                "people",
+                "kingdom",
+                "league",
+                "house",
+                "town",
+                "stronghold",
+                "faith",
+                "deity",
+                "site",
+                "village",
+                "feature",
+                "region",
+                "person",
+                "family",
+                "order",
+                "item",
+                "creature",
+                "field"
+              ]
+            },
+            "to": {
+              "$ref": "#/$defs/spot"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "role"
+          ],
+          "properties": {
+            "role": {
+              "$ref": "#/$defs/name"
+            }
+          }
+        }
+      ]
+    },
+    "scope": {
+      "description": "From broad to narrow: world, faith, people, kingdom, region, circle; of two circles the smaller is narrower.",
+      "oneOf": [
+        {
+          "const": "world"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "circle"
+          ],
+          "properties": {
+            "circle": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lon",
+                "lat",
+                "km"
+              ],
+              "properties": {
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "km": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "region"
+          ],
+          "properties": {
+            "region": {
+              "$ref": "#/$defs/identity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "people"
+          ],
+          "properties": {
+            "people": {
+              "$ref": "#/$defs/identity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "faith"
+          ],
+          "properties": {
+            "faith": {
+              "$ref": "#/$defs/identity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kingdom"
+          ],
+          "properties": {
+            "kingdom": {
+              "$ref": "#/$defs/named"
+            }
+          }
+        }
+      ]
+    },
+    "override": {
+      "description": "Settings (in capitals) and traits (in lower case) for a scope from the year 'from' until, not including, 'until'. Where two meet, the narrower scope wins, then the later entry. A rate of 0 forbids.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "set"
+      ],
+      "properties": {
+        "set": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": [
+              "START_SHARE",
+              "CORE_SHARE",
+              "WALK_KM_H",
+              "RIVER_BOAT_M3_S",
+              "FREIGHT_RIVER",
+              "FREIGHT_SEA_H_PER_KM",
+              "FREIGHT_PORT_H",
+              "STREAM_M3_S",
+              "DIE_BACK_YEARS",
+              "RECOVERY",
+              "SCHEDULE",
+              "TROUBLES",
+              "LEAN_PER_CENTURY",
+              "PEST_PER_CENTURY",
+              "DRY",
+              "COLD_C",
+              "LEAN_KM",
+              "LEAN_YEARS",
+              "LEAN_STRENGTH",
+              "PEST_HOURS",
+              "PEST_DEATHS",
+              "SEA_H_PER_KM",
+              "RANGE_P",
+              "RANGE_K",
+              "SITE",
+              "NEED_K",
+              "REACH_K",
+              "SEAT_NEED",
+              "THIN",
+              "POWER",
+              "FAR",
+              "DEPTH",
+              "SEAT_DENSE",
+              "SEAT_U0",
+              "SEAT_MIN",
+              "PORT_RULE_H",
+              "LEAST",
+              "FALL",
+              "CASCADE",
+              "WATER_Q",
+              "WATER_KM",
+              "WATER_PEOPLE",
+              "WATER_TOWN",
+              "WATER_KEEP",
+              "WATER_FROM",
+              "FREE_NEED",
+              "THIN_BORDER",
+              "ROUGH_M",
+              "RIVER_M3_S",
+              "OPEN_KM",
+              "CLIENT",
+              "KEEP",
+              "SWITCH",
+              "LOYAL",
+              "PEER",
+              "REACH_E",
+              "EMPIRE_PEOPLE",
+              "EMPIRE_REALMS",
+              "PACT",
+              "PACT_PEOPLE",
+              "PACT_PEACE",
+              "PACT_ALL",
+              "FRICTION_SAME",
+              "FRICTION_BLOC",
+              "FRICTION_ALLIED",
+              "FRICTION_NEUTRAL",
+              "FRICTION_HOSTILE",
+              "LAWLESS",
+              "GATE_SLACK",
+              "GARRISON",
+              "HOLY_LEAST",
+              "PRESS_H",
+              "LAG_UP",
+              "LAG_DOWN",
+              "COURT_SHARE",
+              "SEAT_IN",
+              "SEAT_OUT",
+              "SEAT_PULL",
+              "STANDING_KEEP",
+              "COURT_DAMAGE",
+              "SEAT_HOLD",
+              "CAPITAL_STAYS",
+              "OLD_SEAT",
+              "HOUSE_YEARS",
+              "HOUSE_SPREAD",
+              "HOME_STAY",
+              "STRIFE",
+              "HOUSE_FRESH",
+              "CALAMITY",
+              "CALAMITY_LOSS",
+              "FORTUNE_KEEP",
+              "FORTUNE_TURN",
+              "MARKED",
+              "WAR_MARCH",
+              "WAR_LAND",
+              "WAR_CAPITAL",
+              "WAR_SCAR_LO",
+              "WAR_SCAR_HI",
+              "WAR_SCAR_KEEP",
+              "WAR_BLOW",
+              "WAR_SCAR_NOW",
+              "WAR_SCAR_LATER",
+              "WAR_EXPOSURE",
+              "WAR_SIZE",
+              "WAR_DAMAGE",
+              "SACK",
+              "SACK_DAMAGE",
+              "YIELD",
+              "YIELD_FREE",
+              "YIELD_FAITH",
+              "HOLY_LAND",
+              "PART_FORCE",
+              "MOVE_IN",
+              "MOVE_CAPITAL",
+              "MOVE_SACK",
+              "UNREST",
+              "UNREST_LORD",
+              "UNREST_KM",
+              "WAR_RAID",
+              "WAR_REACH",
+              "FORT_HOLD",
+              "WAR_FORTS",
+              "WAR_GATES",
+              "WAR_SIDE",
+              "ROUTE_RAID",
+              "ROUTE_REACH",
+              "HOLD_SITE",
+              "HOLD_OPEN",
+              "SIDE_KM",
+              "SITE_TOWN_KM",
+              "SITE_BARRIER",
+              "FORT_ABANDON",
+              "FORT_NONE",
+              "RAID_NEUTRAL",
+              "RAID_MATCH",
+              "RAID_PEOPLE",
+              "RAID_RIVAL",
+              "RAID_HOST",
+              "RAID_WAY_KM",
+              "RAID_MOST",
+              "RAID_SHARE",
+              "RAID_DEEP",
+              "PRIZE_CAPITAL",
+              "FORT_ALL",
+              "FORT_WAY_KM",
+              "PASS_H",
+              "SITE_FIRST",
+              "MARCH_REACH",
+              "CAPITAL_HOLD",
+              "PRIZE_SIZE",
+              "PRIZE_LUCK",
+              "WAR_PRIZES",
+              "LIMIT_H",
+              "MIN_SHARE",
+              "DEPTH_H",
+              "BARRIER_H",
+              "PART_H",
+              "UNION_BREAKS",
+              "ANNEX",
+              "ANNEX_P",
+              "ANNEX_KM",
+              "ANNEX_FREE",
+              "RISE",
+              "RISE_WINS",
+              "RISE_FOE",
+              "RISE_KM",
+              "REVOLT",
+              "REVOLT_KM",
+              "REVOLT_FAITH",
+              "REVOLT_FREE",
+              "REVOLT_FOE",
+              "REVOLT_LAND",
+              "REVOLT_CAPITAL",
+              "FAITH",
+              "FAITH_COUNT",
+              "FAITH_FIRST",
+              "FAITH_LAST",
+              "FAITH_SCHISMS",
+              "FAITH_SCHISM_FIRST",
+              "FAITH_SCHISM_LAST",
+              "FAITH_SCHISM_H",
+              "FAITH_SCHISM_SHARE",
+              "FAITH_MISSION_H",
+              "FAITH_FOUND_H",
+              "FAITH_ADOPT",
+              "FAITH_CONVERT",
+              "FAITH_COURT_TURNS",
+              "FAITH_ZEAL",
+              "FAITH_HOLY",
+              "FAITH_HOLY_SACK",
+              "FAITH_FAR_H",
+              "FAITH_YOUNG",
+              "FAITH_RIVAL_MISSION",
+              "FAITH_BORDER_H",
+              "FAITH_LORD_TURNS",
+              "FAITH_SEAT_KM",
+              "FAITH_HIGH_KM",
+              "FAITH_SEAT_PEOPLE",
+              "aggression",
+              "loyalty",
+              "separatism",
+              "unity",
+              "economy",
+              "seafaring",
+              "lifespan",
+              "fertility",
+              "zeal",
+              "openness"
+            ]
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/value"
+              },
+              {
+                "$ref": "#/$defs/pair"
+              }
+            ]
+          }
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "from": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "until": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "traits": {
+      "description": "Multipliers on the rules; 1.0 is the fitted behaviour.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aggression": {
+          "$ref": "#/$defs/amount"
+        },
+        "loyalty": {
+          "$ref": "#/$defs/amount"
+        },
+        "separatism": {
+          "$ref": "#/$defs/amount"
+        },
+        "unity": {
+          "$ref": "#/$defs/amount"
+        },
+        "economy": {
+          "$ref": "#/$defs/amount"
+        },
+        "seafaring": {
+          "$ref": "#/$defs/amount"
+        },
+        "lifespan": {
+          "$ref": "#/$defs/amount"
+        },
+        "fertility": {
+          "$ref": "#/$defs/amount"
+        },
+        "zeal": {
+          "$ref": "#/$defs/amount"
+        },
+        "openness": {
+          "$ref": "#/$defs/amount"
+        }
+      }
+    },
+    "habitat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summer_c": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/pair"
+            }
+          ]
+        },
+        "moisture": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/pair"
+            }
+          ]
+        },
+        "ground": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/amount"
+          }
+        },
+        "strict": {
+          "type": "boolean"
+        }
+      }
+    },
+    "people": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "homelands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "sounds": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "traits": {
+          "$ref": "#/$defs/traits"
+        },
+        "habitat": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/habitat"
+            }
+          ]
+        }
+      }
+    },
+    "race": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "traits": {
+          "$ref": "#/$defs/traits"
+        },
+        "habitat": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/habitat"
+            }
+          ]
+        },
+        "peoples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/people"
+          }
+        }
+      }
+    },
+    "faith": {
+      "description": "A faith with the numbers of the prototype's faith document; a number left out is the setting FAITH_<NAME>.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "founded",
+        "place"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "founded": {
+          "type": "integer"
+        },
+        "place": {
+          "$ref": "#/$defs/point"
+        },
+        "parent": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/identity"
+            }
+          ]
+        },
+        "zeal": {
+          "$ref": "#/$defs/amount"
+        },
+        "mission_h": {
+          "$ref": "#/$defs/amount"
+        },
+        "convert": {
+          "$ref": "#/$defs/share"
+        },
+        "young": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rival_mission": {
+          "$ref": "#/$defs/share"
+        },
+        "lord_turns": {
+          "$ref": "#/$defs/share"
+        },
+        "found_h": {
+          "$ref": "#/$defs/amount"
+        },
+        "schism_h": {
+          "$ref": "#/$defs/amount"
+        },
+        "schism_share": {
+          "$ref": "#/$defs/share"
+        },
+        "holy": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/where"
+          }
+        },
+        "clergy": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "deities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identity"
+          }
+        }
+      }
+    },
+    "deity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "enum": [
+            "capital",
+            "port",
+            "stronghold",
+            "self_rule",
+            "faith_has_clergy",
+            "kingdom_has_courts"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "size_at_least"
+          ],
+          "properties": {
+            "size_at_least": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ],
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ],
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "office": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "when"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "title": {
+          "type": "object",
+          "required": [
+            "default"
+          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "succession": {
+          "$ref": "#/$defs/name"
+        },
+        "years": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        }
+      }
+    },
+    "cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "divine",
+            "natural",
+            "unexplained",
+            "caused_by"
+          ]
+        },
+        "by": {
+          "$ref": "#/$defs/identity"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identity"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/$defs/name"
+        },
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "select": {
+          "$ref": "#/$defs/selector"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "select"
+          ]
+        }
+      ]
+    },
+    "effect": {
+      "description": "One lever with its numbers. A ward ('protect') lists 'harms'; a 'size_band' has 'least' and 'most'.",
+      "type": "object",
+      "required": [
+        "lever",
+        "target"
+      ],
+      "properties": {
+        "lever": {
+          "enum": [
+            "people",
+            "harvest",
+            "town_damage",
+            "site",
+            "route",
+            "rule",
+            "relation",
+            "belief",
+            "shares",
+            "strength",
+            "protect",
+            "size_band",
+            "knowledge"
+          ]
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/identity"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            },
+            {
+              "$ref": "#/$defs/where"
+            }
+          ]
+        },
+        "harms": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "raid",
+              "sack",
+              "conquest",
+              "unrest",
+              "pestilence",
+              "drought",
+              "cold_spell",
+              "flood",
+              "eruption",
+              "earthquake",
+              "sea_wave"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/value"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "lead_up": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "overrides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/override"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identity"
+          }
+        }
+      }
+    },
+    "event": {
+      "description": "An event row set by hand: 'must' happen (the default), be 'likely' with odds on the rule's chance, or 'never'. A build writes 'fit'.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "start"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "kind": {
+          "enum": [
+            "founded",
+            "abandoned",
+            "resettled",
+            "kingdom_began",
+            "kingdom_ended",
+            "fell_into_chaos",
+            "partitioned",
+            "became_client",
+            "left_overlord",
+            "league_formed",
+            "house_began",
+            "house_fell",
+            "court_moved",
+            "conquest",
+            "yielded",
+            "sack",
+            "raid",
+            "raid_turned_back",
+            "unrest",
+            "faith_founded",
+            "schism",
+            "court_converted",
+            "war_of_faith",
+            "union",
+            "union_broke",
+            "absorbed",
+            "province_rose",
+            "client_rose",
+            "pestilence",
+            "drought",
+            "cold_spell",
+            "flood",
+            "eruption",
+            "earthquake",
+            "sea_wave",
+            "spared",
+            "custom",
+            "campaign",
+            "battle",
+            "siege",
+            "reign",
+            "died_out"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/date"
+        },
+        "lasts": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/lasts"
+            }
+          ]
+        },
+        "where": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/where"
+            }
+          ]
+        },
+        "who": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/actor"
+          }
+        },
+        "cause": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/cause"
+            }
+          ]
+        },
+        "part_of": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/identity"
+            }
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          }
+        },
+        "strength": {
+          "enum": [
+            "must",
+            "likely",
+            "never"
+          ]
+        },
+        "odds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "outcome": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        "severity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lead_up": {
+          "$ref": "#/$defs/lead_up"
+        },
+        "fit": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "score"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "score": {
+                  "$ref": "#/$defs/share"
+                }
+              }
+            }
+          ]
+        },
+        "importance": {
+          "$ref": "#/$defs/share"
+        },
+        "secrecy": {
+          "$ref": "#/$defs/share"
+        }
+      }
+    },
+    "entity": {
+      "description": "An entity set by hand, with an authored identity. A town, stronghold, village or site has 'born' and 'where'; a region an area.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "kind": {
+          "enum": [
+            "race",
+            "people",
+            "kingdom",
+            "league",
+            "house",
+            "town",
+            "stronghold",
+            "faith",
+            "deity",
+            "site",
+            "village",
+            "feature",
+            "region",
+            "person",
+            "family",
+            "order",
+            "item",
+            "creature",
+            "field"
+          ]
+        },
+        "born": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/date"
+            }
+          ]
+        },
+        "where": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/where"
+            }
+          ]
+        },
+        "attrs": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "uniqueItems": true
+        },
+        "importance": {
+          "$ref": "#/$defs/share"
+        },
+        "secrecy": {
+          "$ref": "#/$defs/share"
+        }
+      }
+    },
+    "fact": {
+      "description": "A fact set by hand: 'op' sets (the default) or ends s p o or s p v.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "s",
+        "p",
+        "at"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            "set",
+            "end"
+          ]
+        },
+        "s": {
+          "$ref": "#/$defs/identity"
+        },
+        "p": {
+          "enum": [
+            "belongs_to",
+            "capital_of",
+            "overlord",
+            "member_of",
+            "ruled_by",
+            "creed",
+            "high_seat_of",
+            "holds",
+            "stays_in",
+            "state",
+            "named"
+          ]
+        },
+        "o": {
+          "$ref": "#/$defs/identity"
+        },
+        "v": {
+          "$ref": "#/$defs/value"
+        },
+        "at": {
+          "$ref": "#/$defs/date"
+        },
+        "by": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/identity"
+            }
+          ]
+        },
+        "importance": {
+          "$ref": "#/$defs/share"
+        },
+        "secrecy": {
+          "$ref": "#/$defs/share"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "o"
+          ]
+        },
+        {
+          "required": [
+            "v"
+          ]
+        }
+      ]
+    },
+    "local_calendar": {
+      "description": "A local calendar; its months fill one standard year.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "epoch_year",
+        "new_year_day",
+        "months"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity"
+        },
+        "used_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identity"
+          }
+        },
+        "epoch_year": {
+          "type": "integer"
+        },
+        "new_year_day": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "months": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "days"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        },
+        "week": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "festivals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "month",
+              "day"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/text"
+              },
+              "month": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "day": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
