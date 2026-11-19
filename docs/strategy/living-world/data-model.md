@@ -186,7 +186,7 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 
 | Event kind | From the rule | Introduced by |
 |---|---|---|
-| `founded`, `abandoned`, `resettled` | towns | LW-B4 |
+| `founded`, `abandoned`, `resettled` | towns and strongholds | LW-B4, LW-B5 |
 | `kingdom_began`, `kingdom_ended`, `fell_into_chaos`, `partitioned` | kingdoms | LW-B2 |
 | `became_client`, `left_overlord`, `league_formed` | relations | LW-B3 |
 | `house_began`, `house_fell`, `court_moved` | houses and courts | LW-B4 |
@@ -224,7 +224,7 @@ lever's numbers.
 
 | Lever | Numbers | Acts on |
 |---|---|---|
-| `people` | share killed or moved, to where | people per place, in the decade |
+| `people` | share killed or moved, to where; a pestilence names each town it reached with the share it killed there | people per place, in the decade |
 | `harvest` | factor, years | what the land can carry |
 | `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a disaster) |
 | `site` | found, destroy, abandon | an entity's `state` |
@@ -331,18 +331,21 @@ next step reads. Arrays, in `state.npz` and `roads.npz`.
 
 | Group | Arrays (one value per) |
 |---|---|
-| Place (mesh node) | people, the fewest people of the century, kingdom, belief, land disposed to division, land ever disposed; with several peoples the land share per people, the first split and the potentials of the difference |
-| Kingdom | heart, seat, capital, crown, bond, power, league, creed, house and its years, identity; with several peoples the ruling people, the record of takings by force, the aggressor and coalition flags |
+| Place (mesh node) | people, the most and the fewest people of the century, kingdom, land ever ruled, belief, land disposed to division by its river towns (before authored regions); with several peoples the land share per people, the first split and the potentials of the difference |
+| Kingdom | heart, identity, capital, overlord, crown, power, league, its relation with every other kingdom, creed, house and its years, the centuries it was held under its crown; with several peoples the ruling people, the record of takings by force, the aggressor and coalition flags |
 | Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted); with several peoples its people by people |
-| Stronghold | place, kind, since, last used |
-| Roads | links between towns with hours and class |
-| Carried | unions and how long clients were held, faiths' state, deserted sites, lasting pins |
+| Stronghold | place, kind, the hours its barrier adds, built, last used |
+| Roads | links between towns with hours, class and kind, and the mesh nodes of each |
+| Carried | unions and their land, faiths with their seats and high seats, deserted sites, leagues; lasting pins with LW-E1 |
 
 A snapshot is a year and tables by name (`place`, `kingdom`, `town`, `stronghold`,
 the roads, and tables a rule carries such as `union`, `faith` or `deserted`). A table
 has named columns that share their first axis; a column is boolean, an integer or a
 float of a stated width. A rule declares its columns beside the rule. A value used by
-a later century and missing from the snapshot is a defect.
+a later century and missing from the snapshot is a defect. Not stored, because each
+century works them out again: the bond of a client, the potentials, the hours of rule
+with the frontiers of faith, the lineage and the schedule of troubles (drawn again by
+hash).
 
 A step reads its state as the snapshot stores it: every century starts from the stored
 values in the stored types, also in a run that never stops. Only then does a build

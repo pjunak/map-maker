@@ -1,6 +1,7 @@
 # Living world: plan
 
-Planned; implementation has begun with track A (see the [board](work/README.md#board)).
+In progress: the foundations and every rule of a century are built; the step that
+joins them into a whole history is designed (see the [board](work/README.md#board)).
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
 to ADR-0171. The research behind them is complete:
 [synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
@@ -84,12 +85,14 @@ the identities, dates, rows, chance and record files of the [data model](data-mo
 `map-maker history new` (LW-A2), and the build container with snapshots, the placement
 of an event's year and continuing from a century (LW-A3), names looked up by identity
 from sound sets (LW-C1), the residents, families and trades of a town (LW-D2) and the
-plans that give a war its dates (LW-F0). Of the rules of history,
-relations between kingdoms (LW-B3) and towns, courts and houses (LW-B4) are built and
-match the research prototype; people (LW-B1) and kingdoms (LW-B2) are built and await
-a reference made at the current source. Land cover (LW-I1) and instances for symbols and trees (LW-I2) live in
-`src/map_maker/terrain/`, where natural features, regional units and overlays will
-follow.
+plans that give a war its dates (LW-F0) and the game master's pages of a build as
+linked Markdown, `map-maker history pages` (LW-C2). Every rule of a century is built
+and matches the research prototype stage by stage: people, kingdoms, relations, towns
+with courts and houses, wars with raids and strongholds, faith, unions with risings,
+and division by river towns (LW-B1 to LW-B8). The step that joins them into a whole
+history is designed and comes next (LW-B9). Land cover (LW-I1) and instances for
+symbols and trees (LW-I2) live in `src/map_maker/terrain/`, where natural features,
+regional units and overlays will follow.
 
 ## What is not decided
 
