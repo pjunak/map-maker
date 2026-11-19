@@ -23,8 +23,8 @@ def _name(archive: Path) -> str:
     return archive.stem.split("-", 1)[1]
 
 
-class LazyArrays(Mapping[str, NDArray[Any]]):
-    """The arrays of one archive, each read when it is first asked for.
+class Boundary(Mapping[str, NDArray[Any]]):
+    """The arrays of one boundary, each read when it is first asked for, and its lists.
 
     A boundary such as ``start`` holds gigabytes; a stage reads a few of its arrays.
     """
@@ -48,6 +48,14 @@ class LazyArrays(Mapping[str, NDArray[Any]]):
 
     def __len__(self) -> int:
         return len(self._keys)
+
+    def lists(self) -> dict[str, Any]:
+        """What the boundary holds that is not an array (wars, marches, houses), by name."""
+        path = self._path.with_suffix(".json")
+        if not path.is_file():
+            return {}
+        loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        return loaded
 
 
 @dataclass(frozen=True)
@@ -73,17 +81,13 @@ class Dump:
             raise FileNotFoundError(f"{self.folder} has {len(matches)} archives of {name!r}")
         return matches[0]
 
-    def boundary(self, name: str) -> Arrays:
-        """The arrays of one boundary, read as they are asked for."""
-        return LazyArrays(self._archive(name))
+    def boundary(self, name: str) -> Boundary:
+        """One boundary: its arrays, read as they are asked for, and its lists."""
+        return Boundary(self._archive(name))
 
     def lists(self, name: str) -> dict[str, Any]:
-        """What a boundary holds that is not an array (wars, marches, houses), by name."""
-        path = self._archive(name).with_suffix(".json")
-        if not path.is_file():
-            return {}
-        loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-        return loaded
+        """What a boundary holds that is not an array, by name."""
+        return self.boundary(name).lists()
 
     def settings(self) -> dict[str, str]:
         """The settings the prototype ran with, by name."""

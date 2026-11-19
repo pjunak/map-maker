@@ -2,7 +2,7 @@
 
 A module named after its stage defines::
 
-    def run(reads: Mapping[str, Arrays], settings: Mapping[str, str],
+    def run(reads: Mapping[str, Boundary], settings: Mapping[str, str],
             year: int) -> Mapping[str, NDArray[Any]]
 
 ``reads`` holds the arrays of the stage's boundaries of the dumped century and
@@ -13,5 +13,6 @@ the prototype's dump gives them.
 A module may also define ``OWNS`` (the arrays of its boundary the stage owns, where the
 boundary holds other stages' arrays too) and ``CLOSE`` (owned arrays that are sums of
 floats, compared within the tolerance); the commit that sets them says why. Lists that
-are not arrays lie beside each archive: ``open_dump(history, year).lists(boundary)``.
+are not arrays (wars, marches, houses, risings) come with each boundary:
+``reads["relations"].lists()``.
 """

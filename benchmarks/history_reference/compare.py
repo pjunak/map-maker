@@ -21,10 +21,10 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from benchmarks.history_reference.dumps import Arrays, open_dump
+from benchmarks.history_reference.dumps import Arrays, Boundary, open_dump
 from benchmarks.history_reference.stages import STAGES
 
-StageRun = Callable[[Mapping[str, Arrays], Mapping[str, str], int], Mapping[str, NDArray[Any]]]
+StageRun = Callable[[Mapping[str, Boundary], Mapping[str, str], int], Mapping[str, NDArray[Any]]]
 
 
 class Rule(Enum):
@@ -128,7 +128,7 @@ def compare_stage(
     """
     stage = STAGES[name]
     dump = open_dump(history, year)
-    reads: dict[str, Arrays] = {boundary: dump.boundary(boundary) for boundary in stage.reads}
+    reads: dict[str, Boundary] = {boundary: dump.boundary(boundary) for boundary in stage.reads}
     owns: frozenset[str] | None = stage.owns
     close: frozenset[str] = stage.close
     if run is None:

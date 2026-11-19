@@ -39,8 +39,8 @@ Common to B1 to B8:
   in the harness page says which). Where the boundary you own holds arrays another
   stage makes, list your own in the case module's `OWNS`, and sums of floats in its
   `CLOSE`; say why in the commit. Do not edit `stages.py`. Lists that are not arrays
-  (wars, marches, raids, houses) lie beside each archive as JSON, read with
-  `Dump.lists`; the tool does not compare them, so assert on them in your case. A
+  (wars, marches, raids, houses) come with each boundary your case is handed
+  (`reads[name].lists()`); the tool does not compare them, so assert on them in your case. A
   shared dump of the years 300, 1000 and 2000 is in the prototype's
   `out/t/towns-siteport-quick-100`; make your own only if terrain's mesh code has
   changed since the commit named in `.frozen-src/COMMIT`.

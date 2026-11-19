@@ -61,6 +61,7 @@ def test_a_boundary_reads_its_arrays_when_asked_and_gives_its_lists(tmp_path: Pa
     assert len(people) == 1
     assert people["people"].tolist() == [10.0, 20.0, 30.0]
     assert dump.lists("people") == {"wars": [{"by": 3}]}
+    assert people.lists() == {"wars": [{"by": 3}]}
     assert dump.lists("division") == {}
 
 
