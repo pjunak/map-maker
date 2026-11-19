@@ -36,13 +36,13 @@ Statuses:
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | done | A3, B0 |
 | [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | done | A3, B0 |
-| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | ready | B3, B4, F0 |
+| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | done | B3, B4, F0 |
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | ready | B3, F0 |
-| [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3, F0 |
-| [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | ready | B2, B4 |
+| [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
+| [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
 | [LW-B9](b-history-engine.md#lw-b9-the-whole-history) | The whole history | ready | B1 to B8 |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
-| [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | ready | A3, C1 |
+| [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9, D2 |
