@@ -95,11 +95,14 @@ def ground(start: Boundary) -> tuple[NDArray[np.float32], float]:
     return start["ground.unit"], float(start["ground.radius_km"])
 
 
-def union_table(carried: Boundary, previous_own: I64) -> unions.UnionTable:
+def union_table(carried: Boundary, previous_own: I64, year: int) -> unions.UnionTable:
     """The unions a boundary holds (``unions.live`` with each union's land mask), with
-    each union's land as the kingdoms of ``previous_own`` it covers."""
+    each union's land as the kingdoms of ``previous_own`` it covers. ``year`` is the
+    century whose step wrote that land: every kingdom but a union's own was absorbed then,
+    as the prototype ran no century without kingdoms."""
     live: list[dict[str, Any]] = carried.lists().get("unions.live") or []
     place, since, kingdom, land_union, land_kingdom = [], [], [], [], []
+    land_absorbed: list[int] = []
     for i, union in enumerate(live):
         if union.get("pin") is not None:
             raise ValueError("Unions set by hand are LW-E1's.")
@@ -112,10 +115,11 @@ def union_table(carried: Boundary, previous_own: I64) -> unions.UnionTable:
         kingdom.append(int(union["m"]))
         land_union += [i] * len(members)
         land_kingdom += members.tolist()
+        land_absorbed += [0 if int(m) == int(union["m"]) else year for m in members]
     return unions.UnionTable(
         np.array(place, dtype=np.int64), np.array(since, dtype=np.int32),
         np.array(kingdom, dtype=np.int64), np.array(land_union, dtype=np.int64),
-        np.array(land_kingdom, dtype=np.int64),
+        np.array(land_kingdom, dtype=np.int64), np.array(land_absorbed, dtype=np.int32),
     )
 
 

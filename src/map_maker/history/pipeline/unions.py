@@ -20,9 +20,10 @@ Ported from the research prototype (``unions.py``), after the reports on
   century absorbs nobody. An absorbed client is merged in the next century.
 
 A union's land is the land of a set of the century's kingdoms, so the snapshot keeps
-those kingdoms (``union_land``) and the next century reads their land from the
-snapshot's kingdom of each place. Rows are written undated with the century and their
-causes; draws are hashes of a kingdom's heart, the year and the rule's salt.
+those kingdoms (``union_land``), each with the century of the ``absorbed`` event that
+brought it in, and the next century reads their land from the snapshot's kingdom of
+each place. Rows are written undated with the century and their causes; draws are
+hashes of a kingdom's heart, the year and the rule's salt.
 """
 
 from collections.abc import Mapping, Sequence
@@ -49,7 +50,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.unions"
-ALGORITHM = "unions@1"
+ALGORITHM = "unions@2"
 
 BREAKS = chance.salt("history.unions.breaks")  # a union breaks up when its house falls
 ABSORB = chance.salt("history.unions.absorb")  # a client held long enough is absorbed
@@ -62,10 +63,13 @@ UNION_TABLE = "union"
 UNION_PLACE = Column(UNION_TABLE, "place", np.dtype(np.int64))
 UNION_SINCE = Column(UNION_TABLE, "since", np.dtype(np.int32))
 UNION_KINGDOM = Column(UNION_TABLE, "kingdom", np.dtype(np.int64))
-# One row per kingdom of the snapshot's century whose land a union holds.
+# One row per kingdom of the snapshot's century whose land a union holds, with the
+# century of the ``absorbed`` event that brought it in (0: the union's own kingdom). A
+# century without kingdoms carries the table, so that century is not always the last.
 LAND_TABLE = "union_land"
 LAND_UNION = Column(LAND_TABLE, "union", np.dtype(np.int64))
 LAND_KINGDOM = Column(LAND_TABLE, "kingdom", np.dtype(np.int64))
+LAND_ABSORBED = Column(LAND_TABLE, "absorbed", np.dtype(np.int32))
 # Centuries each kingdom has been held by its crown (0: a crown).
 HELD = Column(KINGDOM, "held", np.dtype(np.int32))
 
@@ -73,19 +77,22 @@ HELD = Column(KINGDOM, "held", np.dtype(np.int32))
 @dataclass(frozen=True, eq=False)
 class UnionTable:
     """The unions: the place each is known by, the year it began, its kingdom (-1 none)
-    and the kingdoms whose land it holds, as pairs (union row, kingdom)."""
+    and the kingdoms whose land it holds, as pairs (union row, kingdom) with the century
+    each was absorbed in (0: the union's own kingdom)."""
 
     place: I64
     since: I32
     kingdom: I64
     land_union: I64
     land_kingdom: I64
+    land_absorbed: I32
 
     def __post_init__(self) -> None:
         if not len(self.place) == len(self.since) == len(self.kingdom):
             raise ValueError("A union has a place, a year and a kingdom.")
-        if len(self.land_union) != len(self.land_kingdom):
-            raise ValueError("A union's land is given as pairs of union and kingdom.")
+        if not len(self.land_union) == len(self.land_kingdom) == len(self.land_absorbed):
+            raise ValueError("A union's land is given as pairs of union and kingdom, each "
+                             "with the century it was absorbed in.")
         if len(self.land_union) and not 0 <= int(self.land_union.min()) <= int(
                 self.land_union.max()) < len(self.place):
             raise ValueError("The land of a union names a union that does not exist.")
@@ -93,7 +100,8 @@ class UnionTable:
     @classmethod
     def none(cls) -> UnionTable:
         empty = np.zeros(0, dtype=np.int64)
-        return cls(empty, np.zeros(0, dtype=np.int32), empty, empty, empty)
+        return cls(empty, np.zeros(0, dtype=np.int32), empty, empty, empty,
+                   np.zeros(0, dtype=np.int32))
 
     @classmethod
     def of(cls, snapshot: Snapshot) -> UnionTable:
@@ -101,7 +109,7 @@ class UnionTable:
         if not snapshot.has(UNION_PLACE):
             return cls.none()
         return cls(snapshot[UNION_PLACE], snapshot[UNION_SINCE], snapshot[UNION_KINGDOM],
-                   snapshot[LAND_UNION], snapshot[LAND_KINGDOM])
+                   snapshot[LAND_UNION], snapshot[LAND_KINGDOM], snapshot[LAND_ABSORBED])
 
     @property
     def count(self) -> int:
@@ -117,6 +125,7 @@ class UnionTable:
             UNION_KINGDOM: self.kingdom.astype(np.int64),
             LAND_UNION: self.land_union.astype(np.int64),
             LAND_KINGDOM: self.land_kingdom.astype(np.int64),
+            LAND_ABSORBED: self.land_absorbed.astype(np.int32),
         }
 
 
@@ -220,7 +229,7 @@ def merge(
 
 def _with_kingdoms(unions: UnionTable, kingdom: I64) -> UnionTable:
     return UnionTable(unions.place, unions.since, kingdom, unions.land_union,
-                      unions.land_kingdom)
+                      unions.land_kingdom, unions.land_absorbed)
 
 
 # -- after: unions break, clients are absorbed --------------------------------------------
@@ -310,6 +319,7 @@ def after(
         np.array(places, dtype=np.int64), np.array(since, dtype=np.int32),
         np.array(heads, dtype=np.int64), np.array([j for j, _ in pairs], dtype=np.int64),
         np.array([y for _, y in pairs], dtype=np.int64),
+        np.array([0 if y == heads[j] else year for j, y in pairs], dtype=np.int32),
     )
     return After(table, held.astype(np.int32), tuple(broke), tuple(absorbed), tuple(begun))
 
@@ -332,8 +342,9 @@ def _held(crown: I64, pred: I64, held_before: I32 | None, crown_before: I64 | No
 
 def absorbed_identity(year: int, client: Identity, heart: int, unit: Units) -> Identity:
     """The identity of the ``absorbed`` event of the century ``year`` that brought the
-    kingdom ``client`` (its heart at the node ``heart``) into a union: the next century's
-    step names it as the cause of the end of that kingdom."""
+    kingdom ``client`` (its heart at the node ``heart``) into a union: the step of the next
+    century with kingdoms names it as the cause of the end of that kingdom (``year`` is
+    the land's ``absorbed``)."""
     where = place_at(unit, heart)
     assert where.cell is not None
     return event_identity(EventKind.ABSORBED, year, where.cell, client)

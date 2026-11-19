@@ -61,7 +61,8 @@ def ids(kind: str, count: int, year: int = 1000) -> tuple[Identity, ...]:
 
 def union(place: int, kingdom: int, land: list[int], since: int = 700) -> UnionTable:
     return UnionTable(i64(place), np.array([since], dtype=np.int32), i64(kingdom),
-                      np.zeros(len(land), dtype=np.int64), np.array(land, dtype=np.int64))
+                      np.zeros(len(land), dtype=np.int64), np.array(land, dtype=np.int64),
+                      np.array([0 if y == kingdom else since for y in land], dtype=np.int32))
 
 
 def no_unions() -> UnionTable:
@@ -241,6 +242,7 @@ def test_a_client_held_long_enough_within_reach_is_absorbed() -> None:
     assert done.absorbed == ((1, 0),) and done.begun == (0,)
     assert done.unions.place.tolist() == [0] and done.unions.since.tolist() == [1000]
     assert done.unions.holds(0).tolist() == [0, 1]
+    assert done.unions.land_absorbed.tolist() == [0, 1000]  # the client came in this century
     # Held one century only: not yet.
     young = end(Settings(), replace(world, held_before=np.zeros(2, dtype=np.int32)))
     assert young.held.tolist() == [0, 1] and young.absorbed == ()
@@ -288,7 +290,7 @@ def test_union_columns_round_trip_through_a_snapshot() -> None:
     world = two_kingdoms(house_falls=0)
     done = end(Settings(), world)
     back = UnionTable.of(Snapshot.of(1000, done.columns()))
-    for name in ("place", "since", "kingdom", "land_union", "land_kingdom"):
+    for name in ("place", "since", "kingdom", "land_union", "land_kingdom", "land_absorbed"):
         assert np.array_equal(getattr(back, name), getattr(done.unions, name))
     assert UnionTable.of(Snapshot.empty(1000)).count == 0
 
@@ -395,7 +397,8 @@ def century(seed: int) -> str:
     hearts = np.arange(0, 40, 4, dtype=np.int64)
     people = rng.uniform(1, 5, places) * M
     table = UnionTable(i64(0, 20), np.array([500, 700], dtype=np.int32), i64(0, 4),
-                       i64(0, 0, 0, 1, 1), i64(0, 1, 2, 4, 5))
+                       i64(0, 0, 0, 1, 1), i64(0, 1, 2, 4, 5),
+                       np.array([0, 900, 900, 0, 900], dtype=np.int32))
     settings = Settings().with_values({"RISE": 0.9, "UNION_BREAKS": 0.5})
     draws = HashDraws(seed)
     merger = unions.merge(1000, settings, draws, table, own, hearts, people,

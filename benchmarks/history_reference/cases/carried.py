@@ -97,7 +97,7 @@ def snapshot_of(boundary: Boundary, start: Boundary, year: int) -> Snapshot:
     doc = faith_common.document(boundary)
     book = faith.FaithBook.of(faith_common.faiths_of(doc))
     values.update(faith_common.state_of(boundary, book).columns())
-    values.update(unions_common.union_table(boundary, own).columns())
+    values.update(unions_common.union_table(boundary, own, year).columns())
     return Snapshot.of(year, values)
 
 

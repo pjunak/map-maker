@@ -97,6 +97,8 @@ ALGORITHMS: Mapping[str, str] = {
 }
 # The stages of a century without kingdoms: people and the schedule of troubles.
 EMPTY_STAGES = (capacity.STAGE, travel.STAGE, people.STAGE, troubles.STAGE, STAGE)
+# The stages that run only with faiths.
+FAITH_STAGES = frozenset({faiths.COURT_STAGE, faiths.LAND_STAGE})
 # Columns that tell what happened in a century, cleared when nothing did.
 HAPPENED: tuple[Column[Any], ...] = (
     towns.FLAGS, towns.WHY, towns.PLUNDERED, raids.GATE, raids.HELD, courts.MOVED_IN,
@@ -272,9 +274,12 @@ class Work:
         return tuple(e for rows in self.rows.values() for e in rows.events)
 
     def century(self) -> Century:
-        """The century as the build stores it."""
+        """The century as the build stores it, with the algorithms of the stages that
+        ran."""
         assert self.snapshot is not None
-        stages = EMPTY_STAGES if self.empty else tuple(ALGORITHMS)
+        stages = EMPTY_STAGES if self.empty else tuple(
+            stage for stage in ALGORITHMS
+            if self.settings.faith.faith or stage not in FAITH_STAGES)
         return Century(
             self.snapshot,
             tuple(e for rows in self.rows.values() for e in rows.entities),
@@ -794,7 +799,7 @@ def causes(work: Work, world: World, year: int) -> None:
             if began is not None:
                 edits.result(began.id, province.cause)
     _houses(work, edits, index, ended, year)
-    _unions(work, world, edits, ended, year)
+    _unions(work, world, edits, ended)
     _faiths(work, world, year)
     edits.apply()
 
@@ -840,15 +845,15 @@ def _houses(work: Work, edits: _Edits, events: _Index, ended: Mapping[int, Event
         work.fixed[kingdom_began.id] = work.fixed.pop(house.id)
 
 
-def _unions(work: Work, world: World, edits: _Edits, ended: Mapping[int, Event | None],
-            year: int) -> None:
-    """A kingdom a union took was brought in by the ``absorbed`` event of the century
-    before."""
+def _unions(work: Work, world: World, edits: _Edits, ended: Mapping[int, Event | None]
+            ) -> None:
+    """A kingdom a union took was brought in by the ``absorbed`` event of the century its
+    land came to the union: the last century before this one that had kingdoms."""
     assert work.link is not None
     prev = work.previous
     table = prev.unions
-    absorbed = {int(x) for u, x in zip(table.land_union.tolist(), table.land_kingdom.tolist(),
-                                       strict=True) if int(table.kingdom[u]) != int(x)}
+    absorbed = {int(x): int(when) for x, when in zip(
+        table.land_kingdom.tolist(), table.land_absorbed.tolist(), strict=True) if when > 0}
     for change in work.link.changes:
         if change.kind is not lineage.ChangeKind.TAKEN or not change.union:
             continue
@@ -856,7 +861,7 @@ def _unions(work: Work, world: World, edits: _Edits, ended: Mapping[int, Event |
         end = ended.get(x)
         if end is None or x not in absorbed:
             continue
-        edits.cause(end.id, unions.absorbed_identity(year - CENTURY_YEARS, prev.ids[x],
+        edits.cause(end.id, unions.absorbed_identity(absorbed[x], prev.ids[x],
                                                      int(prev.hearts[x]), world.unit32))
 
 

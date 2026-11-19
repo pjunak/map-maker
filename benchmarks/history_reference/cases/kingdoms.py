@@ -136,7 +136,7 @@ def stage(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int,
     unit, radius_km = common.ground(start)
     merger = unions.merge(
         year, common.settings_of(settings), common.PrototypeDraws(),
-        common.union_table(entered, old), settled.own, settled.hearts, people,
+        common.union_table(entered, old, year - 100), settled.own, settled.hearts, people,
         previous_own=old if old_count else None,
         courts_before=entered["cap_node"].astype(np.int64), unit=unit, radius_km=radius_km,
     )

@@ -36,7 +36,7 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     unit, radius_km = common.ground(start)
     own = kingdoms["k.own"].astype(np.int64)
     hearts = kingdoms["k.seats"].astype(np.int64)
-    merged = common.union_table(kingdoms, people["prev_step.own"].astype(np.int64))
+    merged = common.union_table(kingdoms, people["prev_step.own"].astype(np.int64), year - 100)
     held_before = people["unions.held"]
     done = unions.after(
         year, rules, common.PrototypeDraws(), merged, own, hearts,

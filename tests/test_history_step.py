@@ -168,6 +168,29 @@ def test_a_century_without_kingdoms_keeps_the_state_it_received(
     assert set(rows.algorithms) == set(step.EMPTY_STAGES)
 
 
+def test_after_a_century_without_kingdoms_every_cause_names_an_event_that_exists(
+    world: World, whole: Path
+) -> None:
+    """A kingdom a union takes was brought in by the ``absorbed`` event of the last century
+    with kingdoms, which a century without kingdoms does not move."""
+    made = read_build(whole)
+    known = {e.id for year in (100, 200) for e in read_century(made, year).events}
+    assert any(e.kind is EventKind.ABSORBED for e in read_century(made, 200).events)
+    nobody = np.zeros(world.size)
+    empty = step.century(read_snapshot(made, 200), world, SCENARIO, 300,
+                         given=step.Given(people=nobody, low=nobody))
+    assert empty.empty and empty.snapshot is not None
+    known |= {e.id for e in empty.events()}
+    grown = read_snapshot(made, 300)[people.PEOPLE].astype(np.float64)
+    again = step.century(empty.snapshot, world, SCENARIO, 400, given=step.Given(people=grown))
+    events = again.events()
+    mine = {e.id for e in events}
+    earlier = {c for e in events for c in e.caused_by if c not in mine}
+    assert earlier and earlier <= known
+    taken = [e for e in events if e.kind is EventKind.KINGDOM_ENDED and set(e.caused_by) & earlier]
+    assert taken
+
+
 def test_a_world_refuses_what_the_step_cannot_apply(ground: Ground) -> None:
     near = Scope(ScopeKind.CIRCLE, circle=Circle(Point(10.0, 10.0), 300.0))
     with pytest.raises(ValueError, match="world-wide"):
@@ -186,3 +209,6 @@ def test_without_faiths_no_belief_or_creed_is_written(ground: Ground) -> None:
     assert work.snapshot is not None and work.court is None
     assert not work.snapshot.has(faith.BELIEF) and not work.snapshot.has(faith.CREED)
     assert work.snapshot.table("kingdom").rows > 0
+    # The faith stages did not run, so the century records no algorithm of theirs.
+    algorithms = work.century().algorithms
+    assert not set(algorithms) & step.FAITH_STAGES and dating.STAGE in algorithms
