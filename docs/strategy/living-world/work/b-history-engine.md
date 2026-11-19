@@ -46,8 +46,13 @@ Common to B1 to B8:
   changed since the commit named in `.frozen-src/COMMIT`.
 - **Settings and state:** read settings from `history/domain/settings.py` and do not
   edit it; a number that is missing there is a constant in your module, listed in
-  your report. Declare your snapshot columns beside your rule (`Column`), and date
-  every event with `history/domain/placement.py`.
+  your report. Declare your snapshot columns beside your rule (`Column`).
+- **Dates:** a stage writes its rows undated ([data model](../data-model.md#dates)):
+  an event carries the snapshot's year at precision `century` and its causes, and the
+  identity of what it begins uses that year. The last stage of the step (LW-B9, with
+  LW-F0's plans of wars and `history/domain/placement.py`) dates every row in causal
+  order. Only a schedule (troubles) dates its own events. So a stage never needs a
+  date that a later stage decides, such as the end of a kingdom taken in a war.
 - **Not covered:** the dump was run to the year 1100 only; later centuries use the
   same hooks but were not run with it.
 

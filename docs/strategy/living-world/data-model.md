@@ -36,6 +36,10 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   its number ([persons](#persons)).
 - **Events:** hash of the kind, the century (its snapshot's year), the place and the
   first participant.
+- **Child events:** a campaign, battle or siege of a war: a hash of the event kind,
+  the war's identity, the level-12 cell of the child's place and a counter that rises
+  only for an earlier child of the same kind and war in the same cell (LW-F0). It
+  holds no date.
 - **Tellings:** `telling-<key>`, a hash of the row, the town and the source. A telling
   is an identity kind, not an entity kind.
 - **Rows of the scenario** that are not entities have identities too: `calendar-…`,
@@ -60,12 +64,24 @@ A standard date is a year and, where known, a day of the year
 
 - `year` counts from the start of the history; `day` runs from 1 to `days_per_year`.
 - `precision` is `century`, `decade`, `year` or `day`.
+- A rule writes its rows undated: an event names its century (the snapshot's year)
+  and its causes. The last stage of a step dates the century's rows in causal order
+  and copies the dates to the facts the events set and to the `born` of the entities
+  they begin. Events of a schedule (troubles, disasters) and authored events with a
+  date are dated when written.
 - An event of the century step has precision `century`. Its year is still a single
   year: drawn inside the hundred years up to its snapshot's year by a hash of the
-  event's identity, and no earlier than the years of its causes. The precision says
-  the year is a placement, not a record. A later refinement keeps that year. In a
-  build continued with a campaign the placement takes the present as a lower bound:
-  rows it adds are dated after the present.
+  event's identity, and no earlier than the years in which its causes end. The
+  precision says the year is a placement, not a record. In a build continued with a
+  campaign the placement takes the present as a lower bound: rows it adds are dated
+  after the present.
+- A war (an event whose rule sends an army) and the rows it decides are dated by the
+  war's plan (LW-F0), at precision `day`: the war starts when its first campaign sets
+  out, no earlier than the end of its causes, and ends with its last act inside its
+  century; its results are dated at its end, its sacks at their acts.
+- An event ends at its start plus `lasts`; the end is the first day after it.
+- No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
+  child events inside a war's span.
 - A duration is `{"years": 3}` or `{"days": 12}`; an instant event has none.
 - Local calendars are worked out from the standard date for display only and are
   never written into a row.
@@ -118,6 +134,8 @@ begins. What changes about it later is a fact.
 - `who` lists participants with roles; `caused_by` lists events; `part_of` names the
   event this one refines.
 - `effects` lists what the event did, each through one [lever](#levers).
+- `outcome` (optional): `{"winner": role, "how": word}` for a battle, a siege, or an
+  authored event with a forced outcome (LW-F1).
 - An authored event also has `strength` and, after a build, `fit`
   ([scenario](scenario.md#events)).
 

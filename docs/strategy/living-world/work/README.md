@@ -36,9 +36,9 @@ Statuses:
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | ready | A3, B0 |
 | [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | ready | A3, B0 |
-| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | ready | B3, B4 |
-| [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | ready | B3 |
-| [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3 |
+| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | ready | B3, B4, F0 |
+| [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | ready | B3, F0 |
+| [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | ready | B2, B4 |
 | [LW-B9](b-history-engine.md#lw-b9-the-whole-history) | The whole history | ready | B1 to B8 |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | ready | A2 |
@@ -52,7 +52,8 @@ Statuses:
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
-| [LW-F1](f-time.md#lw-f1-refinement) | Refinement | design first | B9 |
+| [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | ready | A3 |
+| [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9 |
 | [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | ready | B9, C2, C3, C4, I3 |

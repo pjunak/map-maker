@@ -43,3 +43,17 @@ play, and one calendar a game master can plan in.
   great person (ADR-0164); the house acts for the century.
 - A day-level chronicle of a war exists on demand and agrees with the century.
 - A campaign played in days needs no finer simulation.
+
+## Refinements
+
+2026-11-19, from the designs of persons and of refined time (LW-D1, LW-F0, LW-F1):
+
+- Every event of the century step has a single drawn year from the start, no earlier
+  than the end of its causes. The last stage of a step dates the century's rows in
+  causal order.
+- Decision 3, made exact: a war's dates and those of the rows it decides are fixed by a
+  plan made by formula from what its rule knows (its way, the strongholds on it, the
+  placed year, an authored act). No generated row is dated again.
+- Refinement adds campaigns, battles and sieges inside that span. It is written at
+  build time, at the end of the century's step, because the ways exist only there;
+  reigns as events and an army's place on a date are worked out on demand.
