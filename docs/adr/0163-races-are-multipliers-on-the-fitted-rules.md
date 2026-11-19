@@ -47,3 +47,12 @@ fitted to Earth with one people.
 - Decisions 4 to 7 have no Earth figure to fit. They are declared departures, tested
   for direction, size and repeatability in a prototype round before implementation.
 - Rules read a house's own temperament, drawn around these averages (ADR-0164).
+
+## Refinements
+
+2026-11-19, from the design of persons (LW-D1):
+
+- Decision 1 holds when houses draw no temperament of their own (a spread of 0). With
+  a spread, a house's factor is its deviation only; the people's trait comes in once.
+- "The ruler's traits" in decision 4 are the house's: no rule reads a single ruler
+  (ADR-0160).

@@ -39,12 +39,12 @@ Only the current formats are supported:
 
 - [Planet build v2](world/planet-build-v2.schema.json): experimental whole-planet relief
   (`sphere-mesh-stream-power-v52`), provisional climate and ice sheets
-  (`planet-climate-v10`), with wonder settings and the identity of the planet
+  (`planet-climate-v11`), with wonder settings and the identity of the planet
   without wonders (`base_sha256`, ADR-0097). Node elevation on the sphere mesh is
   authoritative; world-frame GeoTIFF/images are derived. Not a world parent.
 
 - [Planet region v1](world/planet-region-v1.schema.json): experimental regional detail
-  window (`planet-blended-tiles-v34`) from cached tiles of a planet build; local
+  window (`planet-blended-tiles-v35`) from cached tiles of a planet build; local
   azimuthal-equidistant GeoTIFF and previews.
 
 - [Terrain context v1](terrain/context-v1.schema.json): bounded geographic support
@@ -64,6 +64,10 @@ Only the current formats are supported:
   world-context binding for current builds.
 - [Parent region v1](terrain/parent-region-v1.schema.json): verified-parent samples
   or explicit experimental detail, fixed cell moments and hydrology limits.
+
+- [Record v1](history/record-v1.schema.json): one row of a history's record (an
+  entity, event or fact, ADR-0158) as one line of JSON Lines; a file holds one row
+  type in canonical form and order, so the same rows give the same bytes.
 
 Register all current schemas locally by `$id` for validation. The project,
 input snapshot and build reference the shared terrain-context definitions. The build

@@ -26,12 +26,12 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 | `overrides` | settings and traits for a scope and a period |
 | `races`, `peoples` | traits, habitat, homelands, sound sets |
 | `faiths`, `deities` | faiths with their numbers; deities with domains |
-| `offices`, `trades` | tables for persons |
+| `offices`, `trades`, `notables` | tables for persons |
 | `events` | authored events, wards, disasters, great persons |
-| `entities` | places, persons, items and regions set by hand |
+| `entities`, `facts` | places, persons, items and regions set by hand; facts about them or about generated things |
 | `names`, `text` | names and notes that replace generated ones |
 | `fields` | custom fields painted or generated |
-| `knowledge` | numbers of the knowledge formula; importance and secrecy of rows |
+| `knowledge` | numbers, tables and sources of the knowledge formula; importance and secrecy of rows (shape in LW-G1) |
 
 ## Calendar
 
@@ -185,7 +185,8 @@ the formula; a region is a named area for scopes and pages.
  "text":  [{"id": "event-b81t0c5rwe2k", "text": "{town-7k2m9qx4hd3f} burned for three days."}]}
 ```
 
-A rename changes every page and label; no build is needed
+A text row is for the game master unless it says `"players": true`. A rename changes
+every page and label; no build is needed
 ([ADR-0165](../../adr/0165-names-are-looked-up-by-identity.md)).
 
 ## Custom fields

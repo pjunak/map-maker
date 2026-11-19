@@ -45,3 +45,17 @@ build by the current code.
 - Layers must attach to identities, never to positions in a file.
 - Decision 6 is a contract with the terrain track; it is specified with package
   LW-G3.
+
+## Refinements
+
+2026-11-19, from the design of knowledge and campaigns (LW-G1 to LW-G5):
+
+- Decision 3, made exact: nothing dated at or before the present changes. A continued
+  build starts from the last snapshot at or before the present, imposes every row up
+  to the present and the party's events, and dates what it adds after the present.
+  Earlier centuries are copied as data.
+- What an export gives the players is recorded as revealed, so a later change of
+  settings cannot alter it.
+- The player version uses opaque keys: a generated identity is a hash of a year and a
+  place, which a player could otherwise work back.
+- The map data of decision 6 is its own package (LW-G5).

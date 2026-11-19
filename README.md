@@ -15,7 +15,7 @@ obsolete features are not supported.
   The planet's relief comes from plate-driven uplift and river erosion on a sphere
   mesh. That includes mountain belts, rifts, volcanoes, an ocean floor with
   ridges and trenches, lakes and rivers. A provisional climate adds winds,
-  rainfall, biomes and Köppen zones. Opt-in extras add volcanic islands and
+  rainfall, land cover and Köppen zones. Opt-in extras add volcanic islands and
   fantastical *wonders*. See the [planet guide](docs/world-planet.md).
 - **Map views:** `map-maker world view` and the app's World map view. Any map theme
   (natural atlas, relief, topographic, parchment, climate, plates, sea-floor age,

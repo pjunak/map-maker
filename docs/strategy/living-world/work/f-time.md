@@ -10,9 +10,9 @@ Finer time, the present, and changing history from a point
 - **Status:** design first; a prototype on the reference history is advised.
 - **After:** LW-B9.
 - **Settle:**
-  - how the events of a century get years: by hash, with a cause before its effect
-    (the march before the sack, the sack before the court moves) and inside the
-    reigns of LW-D1;
+  - (decided, [data model](../data-model.md#dates): every event of the century step
+    already has its year, drawn by hash inside its century and no earlier than its
+    causes; refinement keeps it and only adds days and child events;)
   - how a conquest becomes a campaign: battles and sieges on the army's way, placed
     at crossings, passes and strongholds, with outcomes that add up to the century's
     result;

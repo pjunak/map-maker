@@ -49,3 +49,16 @@ a place.
 - A warded city needs a size band, or two thousand spared years make it the largest
   city of the world.
 - Notes can say why: every effect names its event, every event its causes.
+
+## Refinements
+
+2026-11-19, from the [disasters research](../research/2026-11-19-disasters-for-the-living-world.md):
+
+- The planet build stores no plates. The history works them out again from the planet's
+  forcing seed to place earthquakes and sea waves.
+- No event drowns a town: sea waves leave none. Eruptions leave buried towns and
+  craters.
+- Damage to a town has two forms: plunder's lasting scar, and a disaster's blow that
+  the town regains.
+- The schedule of disasters is a file beside the resolved scenario, not a part of it:
+  the reference world has 22,677 events in 3,000 years.

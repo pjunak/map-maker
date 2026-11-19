@@ -17,7 +17,8 @@ implements each format, under `schemas/history/`.
 | Campaign | the owner, through commands | during play | the present, what was revealed, frozen rows, the session log |
 
 A build reads the layers above it. A campaign names the build it plays on. Rows in the
-scenario and the campaign win over generated ones with the same identity.
+campaign win over the scenario's, which win over generated ones with the same
+identity.
 
 ## Identities
 
@@ -30,9 +31,13 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
 - **Authored key:** a name chosen by the owner, for example `town-silverford`. An
   authored key must contain a letter outside base32's alphabet or differ in length, so
   the two cannot collide; the scenario loader checks it.
-- **Persons:** hash of the town, the year of birth and the rank
-  ([persons](#persons)).
-- **Events:** hash of the kind, the start, the place and the first participant.
+- **Persons:** hash of the town, the year of birth and the rank; a ruler: of the
+  house and the number of the reign; a family: of the town, the people, the line and
+  its number ([persons](#persons)).
+- **Events:** hash of the kind, the century (its snapshot's year), the place and the
+  first participant.
+- **Tellings:** `telling-<key>`, a hash of the row, the town and the source. A telling
+  is an identity kind, not an entity kind.
 - An identity never contains a name, a mesh node number or a position in a file.
 - A thing that arises again in the same year and cell after a regeneration has the
   same identity, so names, notes and reveals stay with it.
@@ -52,8 +57,13 @@ A standard date is a year and, where known, a day of the year
 ```
 
 - `year` counts from the start of the history; `day` runs from 1 to `days_per_year`.
-- `precision` is `century`, `decade`, `year` or `day`. An event of the century step
-  has `century` until it is refined.
+- `precision` is `century`, `decade`, `year` or `day`.
+- An event of the century step has precision `century`. Its year is still a single
+  year: drawn inside the hundred years up to its snapshot's year by a hash of the
+  event's identity, and no earlier than the years of its causes. The precision says
+  the year is a placement, not a record. A later refinement keeps that year. In a
+  build continued with a campaign the placement takes the present as a lower bound:
+  rows it adds are dated after the present.
 - A duration is `{"years": 3}` or `{"days": 12}`; an instant event has none.
 - Local calendars are worked out from the standard date for display only and are
   never written into a row.
@@ -75,7 +85,10 @@ A standard date is a year and, where known, a day of the year
 Three kinds of row
 ([ADR-0158](../../adr/0158-history-is-a-record-of-entities-events-and-facts.md)).
 Every row has `origin` (`generated`, `authored`, `derived`, `stored`), `importance`
-(0 to 1) and `secrecy` (0 to 1).
+(0 to 1) and `secrecy` (0 to 1). A generated row's importance and secrecy are at
+least those of the knowledge tables (LW-G1), so a rule may write 0. A fact's
+importance is not used; its own secrecy applies after the level of its subject and
+object.
 
 **Entity:** something with an identity. Its row is written once, in the century it
 begins. What changes about it later is a fact.
@@ -111,9 +124,11 @@ earlier century is rewritten when a fact ends.
 
 ```json
 {"op": "set", "s": "town-7k2m9qx4hd3f", "p": "belongs_to", "o": "kingdom-2c9v5m1x8qpa",
- "at": {"year": 1300, "precision": "century"}, "by": "event-4hz0n7d2v9sm"}
+ "at": {"year": 1300, "precision": "century"}, "by": "event-4hz0n7d2v9sm",
+ "origin": "generated", "importance": 0, "secrecy": 0}
 {"op": "end", "s": "town-7k2m9qx4hd3f", "p": "capital_of", "o": "kingdom-9r3k6t0w4hbe",
- "at": {"year": 1340, "precision": "century"}, "by": "event-b81t0c5rwe2k"}
+ "at": {"year": 1340, "precision": "century"}, "by": "event-b81t0c5rwe2k",
+ "origin": "generated", "importance": 0, "secrecy": 0}
 ```
 
 - `s` subject, `p` predicate, `o` object (an identity) or `v` (a value).
@@ -125,7 +140,8 @@ earlier century is rewritten when a fact ends.
 
 ## Kinds
 
-Lists that grow by addition. The package that introduces a kind adds it here.
+Lists that grow by addition. The package that introduces a kind adds it here. A
+sub-kind is the entity's attribute `sub_kind`, a string.
 
 | Entity kind | Examples of sub-kind | Introduced by |
 |---|---|---|
@@ -134,7 +150,7 @@ Lists that grow by addition. The package that introduces a kind adds it here.
 | `town` | city, port, capital (as facts) | LW-B4 |
 | `stronghold` | divide, landing, open town | LW-B5 |
 | `faith`, `deity` | schism | LW-B6, LW-J2 |
-| `site` | ruin, battlefield, tomb, shrine, crater, lair | LW-I7 |
+| `site` | ruin, battlefield, tomb, shrine, crater, lair, buried town | LW-I7, LW-E3 |
 | `village` | | LW-I5 |
 | `feature` | range, river, lake, sea, forest, pass, island | LW-I6 |
 | `region` | authored area | LW-A2 |
@@ -165,10 +181,11 @@ Lists that grow by addition. The package that introduces a kind adds it here.
 | `ruled_by` | yes | kingdom to house |
 | `creed` | yes | kingdom to faith |
 | `high_seat_of` | no | town to faith |
-| `holds` | no | person to office in a town |
+| `holds` | no | person to an office in a town, or to a kingdom for its throne |
 | `stays_in` | no | person to town |
 | `state` | yes | value: `standing`, `ruin`, `deserted` |
 | `named` | no | a renaming inside history ([names](#names)) |
+| `source` | no | value `{kind, level, subjects}`: a source of knowledge at a town (LW-G2) |
 
 ## Levers
 
@@ -181,7 +198,7 @@ lever's numbers.
 |---|---|---|
 | `people` | share killed or moved, to where | people per place, in the decade |
 | `harvest` | factor, years | what the land can carry |
-| `town_damage` | share | a town's size, half at once and the rest later |
+| `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a disaster) |
 | `site` | found, destroy, abandon | an entity's `state` |
 | `route` | closed, years | travel cost of links |
 | `rule` | land or kingdom, to whom | the kingdom of places |
@@ -191,7 +208,7 @@ lever's numbers.
 | `strength` | factor, years | what a kingdom counts for |
 | `protect` | list of harms | a ward on a place |
 | `size_band` | least, most | a town's size |
-| `knowledge` | reveal or hide | secrecy of rows |
+| `knowledge` | secrecy (0 to 1) | the target row's secrecy from the event's date on |
 
 ## Names
 
@@ -225,21 +242,26 @@ Worked out, not stored
 
 - Input: a row's `importance` and `secrecy`; the observer's place, people, faith,
   kingdom and date; a source (`common`, `tavern`, `library`, `court`, `temple`).
-- Output: `unknown`, `rumour`, `known` or `detailed`, and for a rumour the telling:
-  the row with one or two fields changed by a hash.
+- Output: `unknown`, `rumour`, `known` or `detailed`, and for a rumour the telling,
+  fixed by the row, the town and the source.
 - The scenario may set `importance` and `secrecy` of any row.
-- The campaign stores what the party has learned as `{id, level, date}`.
+- The campaign stores what the party has learned as `{id, level, date, via}` and
+  revealed map areas as `{area, map, date}`.
 
 ## Persons
 
 By formula ([ADR-0164](../../adr/0164-persons-are-functions-of-place-and-time.md)).
 
-- `person(town, birth year, rank)` gives identity, people, family, trade, lifespan
-  and traits. The list of a town at a date is every person alive whose rank is under
-  the town's size at that date.
+- `person(town, birth year, rank)` gives identity, people, sex, family, trade,
+  lifespan and traits. The list of a town at a date is every person alive and still
+  in the town whose position is under the births a year that keep the town's size.
+  A position starts at the rank and moves down when people below it are removed by
+  an event or the town shrinks.
 - A ruler is a person whose `holds` fact names the throne of a kingdom; reigns follow
   each other inside a house.
 - An office holder has a `holds` fact; a notable a `stays_in` fact with a reason.
+- A fact may name a person who has no entity row: the person is worked out from the
+  identity.
 - A person becomes a stored row when shown, frozen or edited. The stored row has
   `origin: "stored"` and wins.
 
@@ -253,7 +275,7 @@ next step reads. Arrays, in `state.npz` and `roads.npz`.
 |---|---|
 | Place (mesh node) | people per people, the fewest people of the century, kingdom, belief, land disposed to division, land ever disposed |
 | Kingdom | heart, seat, capital, crown, bond, power, league, creed, house and its years, identity |
-| Town | place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted) |
+| Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted) |
 | Stronghold | place, kind, since, last used |
 | Roads | links between towns with hours and class |
 | Carried | unions and how long clients were held, faiths' state, deserted sites, lasting pins |
@@ -272,7 +294,9 @@ century to the next. A value used by a later century and missing here is a defec
       state.npz  roads.npz
       entities.jsonl  events.jsonl  facts.jsonl
     0200/ ...
+  imposed.jsonl            rows a campaign imposed on a continued build; hashed
   index.sqlite             search index; a cache, not hashed
+  knowledge.npz            weights of the knowledge formula; a cache, not hashed
   pages/                   Markdown; derived
 ```
 
@@ -285,15 +309,19 @@ build; the runtime. A directory without a manifest is not a build.
 
 ```text
 <name>.campaign/
-  campaign.json     the build, the present date, the party's home, the standard calendar
-  revealed.jsonl    {id, level, date}
-  frozen.jsonl      rows that win over the formula: persons, tellings, town details
+  campaign.json     the builds played on, the present, the homes, the party, the calendar
+                    shown at the table, the secret of the opaque keys
+  revealed.jsonl    {id, level, date, via} and {area, map, date}
+  frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town
+                    details and tellings
   log.jsonl         what the party did, as authored events at the present
-  tiles/            regional map data of revealed areas
+  tiles/            map data of revealed areas on world-fixed cells (LW-G5)
 ```
 
-The player version is exported from a build and a campaign into its own directory with
-the same layout as a build, holding only what passes the filter.
+The player version is exported from a build and a campaign into its own directory: the
+passing rows cut to their level and filed by their shown date in century folders, their
+names, the local calendars, the political map at the date, the known land and the
+player pages. Its identities are opaque keys; it holds no snapshots.
 
 ## Search
 

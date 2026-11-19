@@ -39,3 +39,14 @@ things and rumours they hear in taverns.
 - A reveal at the table raises a row's level for the party and is stored in the
   campaign (ADR-0167).
 - The map side needs a theme that masks unknown regions (package LW-G1).
+
+## Refinements
+
+2026-11-19, from the design of knowledge and campaigns (LW-G1, LW-G2):
+
+- A row shown below `detailed` is cut for real: its date is floored to what the level
+  shows and a rumour's place is a coarse cell, so nothing finer is in the file.
+- The owner's own text and a row's attributes are for the game master unless a text
+  row is marked for players.
+- A telling is fixed by the row, the town and the source, so a rumour is the same
+  whoever asks.

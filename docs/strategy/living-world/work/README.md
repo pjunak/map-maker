@@ -27,8 +27,8 @@ Statuses:
 
 | Package | Title | Status | After |
 |---|---|---|---|
-| [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | ready | |
-| [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | ready | A0 |
+| [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
+| [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | done | A0 |
 | [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | ready | A1 |
 | [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | ready | A1 |
 | [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done | |
@@ -45,24 +45,25 @@ Statuses:
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | ready | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
-| [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | design first | B4 |
-| [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | design first | A3 |
-| [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2 |
+| [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9, D2 |
+| [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | ready | A2, A3 |
+| [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9 |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
-| [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | research first | B1 |
+| [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | design first | B9 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9 |
-| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | design first | C2, C3 |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | ready | B9, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
-| [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G1 |
+| [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | ready | G1, G2, D3, E1, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | ready | F2, G2 |
+| [LW-G5](g-knowledge-and-play.md#lw-g5-map-data-kept-with-a-campaign) | Map data kept with a campaign | ready | G3, I1 |
 | [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | research first | |
 | [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9 |
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | blocked: H0 | H0, H1 |
-| [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | ready | |
+| [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | ready | I1 |
 | [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
@@ -98,7 +99,8 @@ Packages in one row touch different files and need nothing from each other.
 | 5 | B9 |
 | 6 | E1 · F3 · H1 · D1 · I4 · I5 · I7 · J7 |
 | 7 | E2 · D3 · D4 · F1 · G1 · H2 · I6 |
-| 8 | G2 · G3 · F2 · G4 · I8 · the rest of track J · I9 · I10 |
+| 8 | G2 · I8 · the rest of track J · I9 · I10 |
+| 9 | G3 · then F2 · G4 · G5 |
 
 B1 to B4 can run side by side because each is fed the prototype's saved state as its
 input and compared with the prototype's output (LW-B0). They are joined in B9.

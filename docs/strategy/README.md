@@ -12,7 +12,8 @@ backlog, and [status](../research/status.md) records what works now.
 At the owner's request a **living-world track** runs beside the active milestone:
 land cover, a generated history from authored peoples, persons, notes and tools
 for tabletop play. Its research (2026-11-10 to 2026-11-18) is complete, its
-decisions are accepted as ADR-0157 to ADR-0171, and no product code exists. It has
+decisions are accepted as ADR-0157 to ADR-0171, and its first packages are built
+(the history package's foundations, land cover, the reference harness). It has
 its own [plan](living-world/README.md) with work packages that may run beside
 terrain work; the limit of one experiment applies to terrain.
 
@@ -22,11 +23,11 @@ terrain work; the limit of one experiment applies to terrain.
 |---|---|---|---|
 | **M1** | implemented, experimental | Context-bound local rough terrain: one landmass, AEQD (ADR-0084). | [Evidence](../research/2026-09-28-context-bound-rough-terrain.md). |
 | **M2** | implemented, experimental | **Whole-planet relief** (ADR-0085), with geology recipes as uplift and erodibility. Includes plates, volcanism, sediment basins and ocean floor. `map-maker world planet` exports a GeoTIFF, a mesh archive, rivers and lakes. | Coast invariant, descending receivers, isotropic flow, mesh-converged statistics, deterministic repeats. See the [planet guide](../world-planet.md). |
-| **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds, moisture with orographic lift and, below the moisture mesh, linear-theory orographic rain (ADR-0125), runoff, biomes and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
+| **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds, moisture with orographic lift and, below the moisture mesh, linear-theory orographic rain (ADR-0125), runoff, land cover (ADR-0168) and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); compare and regenerate. | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
 | **M5** | queued | **Accepted parent and native core:** reference-world realism gates, an adoption ADR, and a port of the stable kernels to a native core with differential tests. Decide what replaces the local composed generator. | Metric thresholds; Python/native agreement within tolerance; dependency audit. |
 | **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0122) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); display detail adds Earth's relief about each level's mesh and slopes steepen between levels as Earth's do (ADR-0122), and the relief warp spares the octaves a level resolves (ADR-0123); each tile closes its own calibration miss, so overlapping tiles and nested maps agree in height (ADR-0124); regional maps take the rain shadows the planet now draws below its moisture mesh (ADR-0125) and draw lakes below the planet mesh where Earth has them (ADR-0126) and oxbow lakes beside meandering rivers (ADR-0127), whose meanders overlapping maps now draw alike (ADR-0128), with inherited rivers kept from leaving beside their entry (ADR-0129), and every level weights inherited drainage by runoff (ADR-0130), with meanders as sinuous as Earth's (ADR-0131); next: relief about a mesh by erosion rate. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
-| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and history views need overlays above a theme; they are planned in the [living-world plan](living-world/README.md) (ADR-0171). | Themes are registered once; projections are deterministic and verified against the build. |
+| **Views** | implemented, experimental | **Map themes and projections** (ADR-0087): an interactive globe (zoom, grab-to-turn, ADR-0101) that shows opened regional maps when zoomed in, down to their own resolution (ADR-0103, ADR-0104), glTF globe models with opened regional maps (ADR-0102, ADR-0111), spinning globes as animated WebP (ADR-0110) and polar views; atlas, land cover, relief, climate, topographic, parchment, plates, sea-floor age, basins and geology themes. Political and history views need overlays above a theme; they are planned in the [living-world plan](living-world/README.md) (ADR-0171). | Themes are registered once; projections are deterministic and verified against the build. |
 | **M7** | deferred | Water and materials, plus selected landforms (discharge widths, lake storage, glacial, karst), when integrated results show a need. | A control and a conservation ledger for each mechanism. |
 | **M8** | deferred | Accepted ecology and stronger planetary models. | Traceable classifications and uncertainty. |
 
@@ -551,10 +552,13 @@ terrain work; the limit of one experiment applies to terrain.
    - The Wonders step suggests plausible sites per kind, scored by stated
      hypotheses, to keep or reject (ADR-0099). Next: more kinds as needed.
 3. **Living world:** land cover, a generated history with its notes, and overlays
-   above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). The
-   research is complete and no product code exists. Ready now: land cover (LW-I1)
-   and the package skeleton with identities and rows (LW-A0, LW-A1). Order and
-   status are on its [board](living-world/work/README.md#board).
+   above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). Built:
+   land cover as a pipeline stage (LW-I1), the history package with identities,
+   dates, record rows and chance by hash (LW-A0, LW-A1), and the harness that holds
+   a ported stage against the research prototype (LW-B0). Next: the scenario
+   document and the build container (LW-A2, LW-A3), then the rules of history
+   stage by stage. Order and status are on its
+   [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks
 

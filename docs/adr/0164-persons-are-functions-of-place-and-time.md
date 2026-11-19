@@ -48,3 +48,13 @@ of millions of people over three thousand years; none can be stored.
 - Any town at any year can be opened and gives the same people.
 - An event thins a list by rank, so a person's note can say they died in a sack.
 - A person lives in one town in the first version; office holders move with a court.
+
+## Refinements
+
+2026-11-19, from the design of persons (LW-D1, LW-D2):
+
+- Decision 3: a person is on a town's list while their position, the rank less those
+  removed below it, is under the births that keep the town's size. A rank alone would
+  bring the dead back when a town regrows.
+- A fact may name a person who has no stored row; the person is worked out from the
+  identity.

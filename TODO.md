@@ -109,7 +109,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
   ADR-0171): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
-  no product code exists. Packages and their status are on the
+  the history package with identities, dates, record rows and chance (LW-A0, LW-A1),
+  land cover (LW-I1) and the reference harness (LW-B0) exist. Packages and their
+  status are on the
   [board](docs/strategy/living-world/work/README.md#board):
   - [ ] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.
@@ -449,7 +451,9 @@ workflow, with shared numeric responsibilities in R01/R02/R07/R10/R11/R15/R33/R3
 - [ ] **P2 — Add versioned climate-zone classification views.** Köppen–Geiger exists
   on the planet; add an ecological Holdridge-like view from continuous fields;
   keep thresholds, limitations and classification-version metadata explicit.
-- [ ] **P2 — Generate biome suitability and display classes.** Use climate,
+- [ ] **P2 — Generate biome suitability and display classes.** Partly done: fuzzy
+  cover fields and classes from climate, slope, position and rivers (LW-I1, ADR-0168);
+  aspect, substrate and authored exceptions remain. Use climate,
   elevation, growing season, slope, aspect, wetness, substrate and authored
   exceptions, preserving fuzzy transitions or confidence.
 - [ ] **P2 — Generate separate overlapping environmental layers.** Bogs/wetlands

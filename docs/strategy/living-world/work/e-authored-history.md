@@ -101,10 +101,11 @@ Points the owner sets, and disasters
       log-normal with quartiles 4, 9 and 18; for an eruption days log-normal with
       quartiles 12, 62, 224 (VEI 2 and less), 25, 118, 508 (VEI 3), 15, 83, 490 (VEI 4)
       and 81, 168, 497 (VEI 5 and more).
-    - The schedule is written into the resolved scenario under `disasters`, one row per
-      event with `kind`, `start`, `lasts`, `where`, `extent` and `severity` (class and
-      magnitude, VEI or area), where an entry is edited, deleted or added like a
-      trouble.
+    - The schedule is written beside the resolved scenario as `disasters.jsonl`, one
+      row per event with `kind`, `start`, `lasts`, `where`, `extent` and `severity`
+      (class and magnitude, VEI or area); the scenario's `disasters` key names the
+      file. An entry is edited, deleted or added there like a trouble. It is a file
+      of its own because the reference world has 22,677 events in 3,000 years.
   - `pipeline/disasters.py`: what an event reaches and does. People feel it in the
     decade of its start, kingdoms at the next century
     ([ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md)).

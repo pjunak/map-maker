@@ -176,6 +176,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Disasters for the living world: floods, eruptions, earthquakes and sea waves — 2026-11-19](2026-11-19-disasters-for-the-living-world.md)
+  counts Earth's disasters per century the way a history of towns needs, places
+  them by the world's plates, volcanoes, rivers and coasts, and checks a seeded
+  schedule on the reference world against Earth.
 - [Self-rule untied from faith: river towns and the land disposed to division — 2026-11-18](2026-11-18-self-rule-by-river-towns.md)
   measures where real cities governed themselves, takes the land
   disposed to division from river towns instead of a faith, and shows

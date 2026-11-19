@@ -86,7 +86,13 @@ The types and files everything else stands on. No rule of history is built here.
     of the planet build that history reads (mesh, land, climate, discharge, coast),
     loaded and verified from a planet build.
   - `history/adapters/build_files.py`: the directory layout, one folder per century,
-    the manifest written last with the hash of every file, verified reading.
+    the manifest written last with the hash of every file, verified reading. Archives
+    are written with fixed zip dates and a fixed order of arrays, so that equal arrays
+    give equal bytes (`np.savez_compressed` alone stamps the time of writing).
+  - `history/domain/placement.py`: the year of an event of the century step
+    ([data model](../data-model.md#dates)): a hash of the event's identity inside the
+    hundred years up to the snapshot's year, no earlier than the years of its causes.
+    Every rule of track B dates its events with it.
   - `history/application/build.py`: `run(ground, scenario, step, first, last)` that
     calls a step function century by century, writes each century, checks
     cancellation between centuries, and `continue_from(parent, year, scenario)` that
