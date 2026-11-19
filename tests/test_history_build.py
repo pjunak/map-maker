@@ -24,7 +24,7 @@ from map_maker.history.adapters.build_files import (
 )
 from map_maker.history.adapters.ground import read_ground
 from map_maker.history.adapters.record_files import encode_rows
-from map_maker.history.application.build import continue_from, run
+from map_maker.history.application.build import Step, continue_from, run
 from map_maker.history.domain import chance
 from map_maker.history.domain.ground import Climate, Ground, GroundMesh, Water
 from map_maker.history.domain.ids import cell_of, generated
@@ -110,6 +110,12 @@ def position(ground: Ground, node: int) -> Place:
     return Place(lon, lat, cell_of(lon, lat))
 
 
+def grow(people: NDArray[np.float64], ground: Ground, year: int) -> NDArray[np.float64]:
+    """People after a century, worked out in float64; the snapshot keeps them as float32."""
+    draws = np.array([chance.uniform(n, year, GROWTH, SEED) for n in range(ground.size)])
+    return people * (0.8 + 0.5 * draws)
+
+
 def toy_step(previous: Snapshot, ground: Ground, scenario: bytes, year: int) -> Century:
     assert scenario.startswith(b"{")
     land = ground.land
@@ -119,8 +125,7 @@ def toy_step(previous: Snapshot, ground: Ground, scenario: bytes, year: int) -> 
     else:
         people = np.where(land, 10.0, 0.0)
         fewest = people.astype(np.float32)
-    draws = np.array([chance.uniform(n, year, GROWTH, SEED) for n in range(ground.size)])
-    people_now = (people * (0.8 + 0.5 * draws)).astype(np.float32)
+    people_now = grow(people, ground, year).astype(np.float32)
 
     count = 1 + (year // 100) % 4
     order = sorted(np.flatnonzero(land).tolist(),
@@ -227,6 +232,38 @@ def test_a_continued_build_has_the_hashes_of_one_run_whole(
     assert len({c.files["state.npz"].sha256 for c in whole_build.centuries}) == 10
     assert len({c.files["roads.npz"].sha256 for c in whole_build.centuries}) > 1
     assert sum(len(read_century(whole_build, c.year).events) for c in whole_build.centuries) > 0
+
+
+def test_the_gate_catches_state_passed_on_in_other_types(ground: Ground, tmp_path: Path) -> None:
+    """A step handed last century's people in float64, as computed, instead of the
+    float32 the snapshot stores, makes a continued build differ from a whole one."""
+
+    def unstored() -> Step[bytes]:
+        computed: dict[int, NDArray[np.float64]] = {}
+
+        def step(previous: Snapshot, ground: Ground, scenario: bytes, year: int) -> Century:
+            people = computed.get(previous.year)
+            if people is None:
+                people = (previous[PEOPLE].astype(np.float64) if previous.has(PEOPLE)
+                          else np.where(ground.land, 10.0, 0.0))
+            computed[year] = grow(people, ground, year)
+            snapshot = Snapshot.of(year, {PEOPLE: computed[year].astype(np.float32)})
+            return Century(snapshot, (), (), (), {"test.toy": "toy@1"})
+
+        return step
+
+    def state_hashes(path: Path) -> list[str]:
+        return [c.files["state.npz"].sha256 for c in read_build(path).centuries]
+
+    whole = run(ground, SCENARIO, unstored(), 100, 600, resolved=SCENARIO, seed=SEED,
+                destination=tmp_path / "whole.history")
+    short = run(ground, SCENARIO, unstored(), 100, 300, resolved=SCENARIO, seed=SEED,
+                destination=tmp_path / "short.history")
+    continued = continue_from(short, 300, ground, SCENARIO, unstored(), 600, resolved=SCENARIO,
+                              seed=SEED, destination=tmp_path / "continued.history")
+    taken, stepped = state_hashes(continued)[:3], state_hashes(continued)[3:]
+    assert taken == state_hashes(whole)[:3]
+    assert all(a != b for a, b in zip(stepped, state_hashes(whole)[3:], strict=True))
 
 
 def test_continuing_from_inside_a_longer_build_changes_nothing(
