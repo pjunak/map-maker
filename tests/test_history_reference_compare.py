@@ -8,9 +8,12 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from benchmarks.history_reference.century import compare_snapshot
 from benchmarks.history_reference.compare import Rule, compare_arrays, compare_self, compare_stage
 from benchmarks.history_reference.dumps import Arrays, open_dump
 from benchmarks.history_reference.stages import STAGES
+from map_maker.history.domain.state import Snapshot
+from map_maker.history.pipeline import lineage, relations, towns, unions
 
 
 def _write(history: Path, year: int, boundaries: Mapping[str, Mapping[str, NDArray[Any]]]) -> None:
@@ -168,3 +171,26 @@ def test_every_stage_reads_boundaries_that_come_before_the_one_it_writes() -> No
         assert stage.writes in order, name
         for boundary in stage.reads:
             assert order.index(boundary) < order.index(stage.writes), (name, boundary)
+
+
+def test_a_snapshot_is_held_to_the_carried_state_column_by_column() -> None:
+    carried = Snapshot.of(300, {
+        towns.NODE: np.array([4, 9], np.int64), towns.SIZE: np.array([1.0, 2.0]),
+        towns.IDENTITY: np.array([1, 2], np.uint64), relations.LEAGUE: np.array([-1], np.int64),
+        lineage.IDENTITY: np.array([7], np.uint64),
+    })
+    mine = Snapshot.of(300, {
+        towns.NODE: np.array([4, 9], np.int64), towns.SIZE: np.array([1.0, 2.5]),
+        towns.IDENTITY: np.array([5, 6], np.uint64), towns.FLAGS: np.array([1, 0], np.uint8),
+        relations.LEAGUE: np.array([0], np.int64), lineage.IDENTITY: np.array([8], np.uint64),
+    })
+    # Made-up identities and leagues are left out; columns the prototype does not carry too.
+    assert [(d.name, d.what) for d in compare_snapshot(mine, carried)] == [
+        ("town.size", "1 of 2 values differ")]
+    assert compare_snapshot(carried, carried) == []
+    # A union's land is a set of kingdoms, in any order.
+    land = {unions.LAND_UNION: np.array([0, 0, 1], np.int64),
+            unions.LAND_KINGDOM: np.array([4, 2, 3], np.int64)}
+    shuffled = {unions.LAND_UNION: np.array([0, 1, 0], np.int64),
+                unions.LAND_KINGDOM: np.array([2, 3, 4], np.int64)}
+    assert compare_snapshot(Snapshot.of(300, land), Snapshot.of(300, shuffled)) == []

@@ -40,4 +40,9 @@ def run(
         year, Settings(), common.PrototypeDraws(), realm, state, town_nodes,
         common.town_table(people),
     )
+    return arrays(seated)
+
+
+def arrays(seated: houses.HouseSeat) -> dict[str, NDArray[Any]]:
+    """The courts after new houses chose their seats, under the dump's names."""
     return {"before_cap": seated.court, "house_moved": seated.moved}

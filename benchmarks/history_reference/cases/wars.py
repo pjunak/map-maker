@@ -55,7 +55,15 @@ def stage(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
 def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
         ) -> Mapping[str, NDArray[Any]]:
     got, resettled = stage(reads, settings, year)
-    listed = reads["wars"].lists()
+    check_lists(got, reads["wars"])
+    return arrays(got, resettled)
+
+
+def check_lists(got: marches.Wars, written: Boundary) -> None:
+    """The wars and marches against the lists beside the prototype's ``wars`` boundary:
+    every war of last century's kingdoms and every march, of conquests, wars of faith
+    and risings (kinds 5 to 8) alike."""
+    listed = written.lists()
     theirs: dict[str, list[list[int]]] = listed.get("wars") or {}
     mine: dict[str, list[list[int]]] = {}
     for army in got.armies:
@@ -65,6 +73,10 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
         [[m.by, m.on, m.kind, m.towns.tolist()] for m in got.marched],
         listed.get("marches") or [], "Marches",
     )
+
+
+def arrays(got: marches.Wars, resettled: NDArray[np.bool_]) -> dict[str, NDArray[Any]]:
+    """The wars under the dump's names; ``flags`` holds the town sites' ``RESETTLED``."""
     flags = np.zeros(len(got.sacked), dtype=np.uint8)
     flags[resettled] |= towns.RESETTLED
     flags[got.sacked] |= towns.SACKED

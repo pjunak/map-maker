@@ -35,19 +35,28 @@ def run(
         people["cap_node"].astype(np.int64), reads["towns-sites"]["seats"].astype(np.int64),
         common.town_table(people), lon, lat,
     )
-    listed: list[dict[str, Any]] = people.lists().get("houses") or []
-    hid = np.zeros(realm.count, dtype=np.int64)
+    written = reads["houses"].lists().get("houses") if "houses" in reads else None
+    return arrays(got, realm.pred, before, people.lists().get("houses") or [], written)
+
+
+def arrays(got: houses.Houses, pred: NDArray[np.int64], before: houses.HouseTable | None,
+           listed: list[dict[str, Any]], expected: list[dict[str, int]] | None
+           ) -> dict[str, NDArray[Any]]:
+    """The houses under the dump's names. The prototype numbers houses by their place in
+    one growing list (``listed``, as the century received it, whose numbers the houses
+    of ``before`` carry as identities); every house's heart, years and number are held
+    against the list it wrote (``expected``) when it is given."""
+    hid = np.zeros(len(pred), dtype=np.int64)
     following = len(listed)
-    for y in range(realm.count):
-        x = int(realm.pred[y])
+    for y in range(len(pred)):
+        x = int(pred[y])
         if x >= 0 and before is not None:
             hid[y] = int(before.identity[x])
         else:
             hid[y], following = following, following + 1
         for _ in range(int(got.fell[y])):
             hid[y], following = following, following + 1
-    if "houses" in reads:
-        expected: list[dict[str, int]] = reads["houses"].lists().get("houses") or []
+    if expected is not None:
         table = got.table
         keys = ("heart", "since", "falls", "number")
         wrong: list[int] = []

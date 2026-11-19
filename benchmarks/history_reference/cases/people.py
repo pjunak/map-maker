@@ -110,6 +110,11 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str],
         snapshot = Snapshot.of(end, century.columns())
         acting = [t for t in acting if t.lean and t.end + tb.LIFT_YEARS > end]
     assert century is not None
+    return arrays(century)
+
+
+def arrays(century: pp.Century) -> dict[str, NDArray[Any]]:
+    """The people of a century under the dump's names, rounded as the prototype's file."""
     return {
         "people": century.people.astype(np.float32).astype(np.float64),
         "low": century.low.astype(np.float32).astype(np.float64),

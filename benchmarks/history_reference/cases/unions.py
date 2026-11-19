@@ -54,6 +54,11 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     lon, lat = common.lonlat(unit)
     unions.record_after(year, merged, done, common.kingdom_ids(hearts, year, lon, lat), hearts,
                         unit)  # the rows are written without fault
+    return arrays(done)
+
+
+def arrays(done: unions.After) -> dict[str, NDArray[Any]]:
+    """The end of the century's unions under the dump's names."""
     return {
         "union_row.unions": np.array(done.unions.count),
         "union_row.broke_up": np.array(len(done.broke)),

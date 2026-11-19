@@ -2,11 +2,14 @@
 
     python -m benchmarks.history_reference.compare self HISTORY_A HISTORY_B YEAR
     python -m benchmarks.history_reference.compare stage STAGE HISTORY YEAR
+    python -m benchmarks.history_reference.compare century HISTORY YEAR
+        [--draws prototype|product] [--potentials dump|product]
 
 ``self`` holds two prototype histories against each other at every boundary of a
 dumped century. ``stage`` feeds the ported stage registered in ``cases`` every boundary
 the prototype reached before that stage and compares what it returns with the arrays the
-prototype had after it. Both end with status 1 when anything differs.
+prototype had after it. ``century`` runs the product's whole century from the prototype's
+carried state (``century.py``). All end with status 1 when anything differs.
 """
 
 import argparse
@@ -175,7 +178,18 @@ def main(arguments: list[str] | None = None) -> int:
     stage.add_argument("stage", choices=sorted(STAGES))
     stage.add_argument("history", type=Path)
     stage.add_argument("year", type=int)
+    whole = commands.add_parser("century", help="A whole century of the product.")
+    whole.add_argument("history", type=Path)
+    whole.add_argument("year", type=int)
+    whole.add_argument("--draws", choices=("prototype", "product"), default="prototype",
+                       help="each stage's prototype draws, or the product's (only runs)")
+    whole.add_argument("--potentials", choices=("dump", "product"), default="dump",
+                       help="the dump's potentials, or the product's own solve")
     options = parser.parse_args(arguments)
+    if options.command == "century":
+        from benchmarks.history_reference import century  # it imports the cases
+
+        return century.main(options.history, options.year, options.draws, options.potentials)
     if options.command == "self":
         found = compare_self(options.first, options.second, options.year)
     else:

@@ -18,7 +18,7 @@ from numpy.typing import NDArray
 
 from benchmarks.history_reference.cases import towns_common as common
 from benchmarks.history_reference.dumps import Boundary
-from map_maker.history.domain.settings import Settings, SettingValue
+from map_maker.history.domain.settings import Division, Settings, SettingValue
 from map_maker.history.pipeline.division import RiverGround, divided
 
 OWNS = frozenset({"base", "water_was", "prone"})
@@ -48,7 +48,12 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     was = people["water_was"].astype(bool) if "water_was" in people else None
     mask = divided(year, ground, sites["seats"].astype(np.int64), sites["b.owner"], before, was,
                    rules)
-    out = {"base": mask, "prone": mask}
+    return arrays(mask, rules)
+
+
+def arrays(mask: NDArray[np.bool_], rules: Division) -> dict[str, NDArray[Any]]:
+    """The land disposed to division under the dump's names."""
+    out: dict[str, NDArray[Any]] = {"base": mask, "prone": mask}
     if rules.water_keep:  # the prototype carries the mask only to keep it
         out["water_was"] = mask
     return out

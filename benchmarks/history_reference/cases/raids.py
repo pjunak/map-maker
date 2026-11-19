@@ -82,7 +82,13 @@ def stage(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
 def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
         ) -> Mapping[str, NDArray[Any]]:
     got, cap_town, worth = stage(reads, settings, year)
-    listed = reads["raids"].lists()
+    check_lists(got, reads["raids"])
+    return arrays(got, cap_town, worth, reads["wars"]["sure"])
+
+
+def check_lists(got: raids.Raided, written: Boundary) -> None:
+    """The raids and passes against the lists beside the prototype's ``raids`` boundary."""
+    listed = written.lists()
     wc.same_list(
         [[r.by, r.on, r.turned_back, r.path.tolist()] for r in got.raids],
         listed.get("raids") or [], "Raids",
@@ -92,6 +98,11 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
          for p in got.passes],
         listed.get("passes") or [], "Passes",
     )
+
+
+def arrays(got: raids.Raided, cap_town: NDArray[np.int64], worth: NDArray[np.float64],
+           sure: NDArray[np.bool_]) -> dict[str, NDArray[Any]]:
+    """The raids under the dump's names; ``sure`` holds the wars' (none) with the raids'."""
     castles, sites = got.strongholds, got.sites
     return {
         "cap_town": cap_town, "worth": worth, "castles.node": castles.node,
@@ -100,7 +111,7 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
         "sites.kind": sites.kind, "sites.hours": sites.hours, "sites.town": sites.town,
         "sites.on": sites.on, "sites.state": sites.state, "taken": got.taken, "gate": got.gate,
         "held": got.held, "met": np.array(got.met, dtype=np.int64),
-        "sure": reads["wars"]["sure"] | got.taken, "ways": got.ways,
+        "sure": sure | got.taken, "ways": got.ways,
         "plan": np.array(got.plan, dtype=np.float64), "fell": got.fell, "prize": got.prize,
     }
 

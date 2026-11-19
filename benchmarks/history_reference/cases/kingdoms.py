@@ -146,14 +146,21 @@ def stage(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int,
     ruined = entered["ever"].astype(bool) & (old < 0)
     link = lineage.link(old, old_count, fallen.own, count, people, before, fell=fallen.fell,
                         ruined=ruined, merged=merger.merged)
-    return Stage({
+    return Stage(arrays(found, settled, merger, fallen, link), merger)
+
+
+def arrays(found: Potentials, settled: kingdoms.Settled, merger: unions.Merger,
+           fallen: falls.Fallen, link: lineage.Link) -> dict[str, Any]:
+    """The kingdoms of a century under the dump's names."""
+    count = len(merger.hearts)
+    return {
         "k.own": fallen.own, "k.seats": merger.hearts, "k.kept": np.array(0),
         "k.u_p": found.near, "k.u_k": found.wide, "k.dist": settled.dist,
         "step.own": fallen.own, "step.hearts": merger.hearts, "step.n": np.array(count),
         "step.fell": fallen.fell, "n": np.array(count), "lawless": fallen.lawless,
         "ln.pred": link.pred, "ln.succ": link.succ, "ln.parent": link.parent,
         "ln.kept": np.array(link.kept),
-    }, merger)
+    }
 
 
 def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int) -> dict[str, Any]:

@@ -72,15 +72,27 @@ def run(
         year, book, ground, before, got, realm, creed_before,
         kingdom_ids(ground, realm.hearts, year), towns, town_ids(ground, towns, sites["founded"]),
     )
+    check_rows(record, got, realm.pred, creed_before)
+    return arrays(got, book)
+
+
+def check_rows(record: faith.Record, got: faith.CourtFaiths, pred: NDArray[np.int64],
+               creed_before: NDArray[np.int64] | None) -> None:
+    """One entity per faith founded; one ``court_converted`` per court that goes on and
+    changed its faith."""
     changed = sum(
-        1 for y in range(realm.count)
-        if realm.pred[y] >= 0 and len(creed_before) and got.creed[y] > 0
-        and got.creed[y] != creed_before[realm.pred[y]]
+        1 for y in range(len(pred))
+        if pred[y] >= 0 and creed_before is not None and len(creed_before) and got.creed[y] > 0
+        and got.creed[y] != creed_before[pred[y]]
     )
     converted = sum(1 for e in record.events if e.kind is EventKind.COURT_CONVERTED)
     if len(record.entities) != len(got.founded) or converted != changed:
         raise AssertionError(f"Rows differ from the arrays: {len(record.entities)} faiths for "
                              f"{len(got.founded)} founded, {converted} conversions for {changed}")
+
+
+def arrays(got: faith.CourtFaiths, book: faith.FaithBook) -> dict[str, NDArray[Any]]:
+    """The faith of courts under the dump's names."""
     return {
         "creed": got.creed, "born": np.array(got.founded, dtype=np.int64).reshape(-1, 2),
         "share": got.share, "faith.turned": np.array(int(got.turned.sum())),

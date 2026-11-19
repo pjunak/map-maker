@@ -13,9 +13,11 @@ test suite except the comparison logic itself.
 2. [`stages.py`](stages.py) says, for each stage, which boundaries it reads and which
    boundary it owns. The boundary `people` also holds the state the century received
    from the one before, so one dumped century can feed every stage.
-3. A package of track B adds `cases/<stage>.py` with one function that builds the
-   product stage's typed inputs from those arrays, runs it, and returns the arrays the
-   stage owns under the prototype's names.
+3. A package of track B adds `cases/<stage>.py`: `run(...)` builds the product stage's
+   typed inputs from those arrays and runs it, and `arrays(...)` gives what it returns
+   under the prototype's names; the checks of lists (houses, risings, wars, marches,
+   raids, passes, unions) are functions of their own, so the whole century uses the same
+   naming.
 4. `compare stage` feeds it the prototype's arrays and compares: flags, indices and
    counts exactly; sums of floats (listed as `close` in `stages.py`) within the
    stage's tolerance. Where a boundary holds arrays of more than one stage, the case
@@ -46,14 +48,30 @@ Run from the repository root with the development environment.
 ```powershell
 .\.venv\Scripts\python.exe -m benchmarks.history_reference.compare self HISTORY_A HISTORY_B YEAR
 .\.venv\Scripts\python.exe -m benchmarks.history_reference.compare stage STAGE HISTORY YEAR
+.\.venv\Scripts\python.exe -m benchmarks.history_reference.compare century HISTORY YEAR
 ```
 
 - `self` holds two prototype histories against each other at every boundary of a
   century. Two runs with the same settings and source must be the same.
 - `stage` compares the ported stage `STAGE` with the dump of `YEAR` in the history
-  folder (for example `artifacts/research-notes/living-world/out/t/towns-siteport-quick-100`).
+  folder (for example
+  `artifacts/research-notes/living-world-port/out/t/towns-siteport-quick-100`).
+  `python -m benchmarks.history_reference.cases.kingdoms HISTORY YEAR` runs the
+  kingdoms stage with the dump's potentials and checks the union merge.
+- `century` ([`century.py`](century.py)) makes the world from the reference planet and
+  holds it against `start`, runs the product's whole century (`pipeline/step.py`) from
+  the prototype's carried state as a snapshot ([`cases/carried.py`](cases/carried.py))
+  with the dump's people and each stage's prototype draws, and holds every stage's owned
+  arrays and lists against its boundary, the plain relations and borders against
+  `kingdoms`, the roads against the run's `roads-YYYY.npz` and the snapshot against the
+  carried state at `carry` (identities and leagues, which the prototype does not carry,
+  left out). `--potentials product` solves the potentials instead of taking the dump's
+  and reports how far they lie from the dump's (failing beyond 1e-3) and how many places
+  change kingdom; `--draws product` runs the century with the product's draws and only
+  checks that it runs. It prints each stage's seconds and the peak working set; it needs
+  about 6 GB.
 
-Both print every array that differs and end with status 1 when any does.
+All print every array that differs and end with status 1 when any does.
 
 ## Figures of a whole history
 
@@ -65,7 +83,7 @@ Works out the [figures to keep](../../docs/strategy/living-world/rules.md#figure
 from a history's arrays and says whether each lies in the band of the three reference
 histories. [`history_view.py`](history_view.py) is the view of a history the figures
 read; [`prototype_history.py`](prototype_history.py) fills it from a prototype folder,
-and package LW-B9 adds a reader of product builds.
+and package LW-B9c adds a reader of product builds.
 
 ## Stages
 
@@ -87,7 +105,8 @@ and package LW-B9 adds a reader of product builds.
 | `faith_land` | LW-B6 | `faith-land` |
 
 The boundaries `start` (once a run, in the first dumped century's folder) and `carry`
-(what a century hands to the next) are owned by no stage. Lists that are not arrays
-(wars, marches, raids, houses) lie beside each archive as JSON; the comparison does
-not read them yet. The prototype's `STAGES.md` lists every array of every boundary and
-where in its loop each stage begins and ends.
+(what a century hands to the next) are owned by no stage: `compare century` holds the
+world against `start` and the step's snapshot against `carry`. Lists that are not arrays
+(wars, marches, raids, houses) lie beside each archive as JSON; the cases hold them
+against the stage's own. The prototype's `STAGES.md` lists every array of every boundary
+and where in its loop each stage begins and ends.

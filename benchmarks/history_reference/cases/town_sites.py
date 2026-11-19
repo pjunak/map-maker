@@ -36,9 +36,17 @@ def run(
     reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
 ) -> Mapping[str, NDArray[Any]]:
     people, start = reads["people"], reads["start"]
+    sites = towns.place_sites(year, people["people"], common.trade_ground(start),
+                              common.town_table(people), common.deserted(people))
+    return arrays(sites, people, year)
+
+
+def arrays(sites: towns.Sites, people: Boundary, year: int) -> dict[str, NDArray[Any]]:
+    """The town sites under the dump's names, with the prototype's log of lost towns
+    rebuilt from the one the century received (``people``); the rows are counted
+    against the sites."""
     before = common.town_table(people)
     deserted = common.deserted(people)
-    sites = towns.place_sites(year, people["people"], common.trade_ground(start), before, deserted)
     count = {kind: sum(1 for e in sites.events if e.kind == kind) for kind in EventKind}
     made = (count[EventKind.ABANDONED], count[EventKind.RESETTLED], count[EventKind.FOUNDED])
     if made != (int((~sites.held).sum()), int(sites.taken_again.sum()), len(sites.new)):

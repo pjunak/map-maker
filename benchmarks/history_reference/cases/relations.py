@@ -92,12 +92,18 @@ def province_foes(reads: Mapping[str, Boundary], year: int, rules: Settings
         year, rules, common.provinces_listed(kingdoms), common.kingdom_ids(hearts, year, lon, lat),
         common.town_spots(reads["towns-sites"], lon, lat), unit,
     )
-    listed: list[Sequence[Any]] = reads["houses"].lists().get("forced_now") or []
+    check_foes(rows.foes, reads["houses"])
+    return rows.foes
+
+
+def check_foes(foes: Sequence[Forced], written: Boundary) -> None:
+    """The enmities of provinces that broke away against the prototype's forced
+    relations, which lie beside its ``houses`` boundary."""
+    listed: list[Sequence[Any]] = written.lists().get("forced_now") or []
     theirs = [(int(a), int(b), str(what)) for a, b, what in listed]
-    mine = [(f.a, f.b, f.what.value) for f in rows.foes]
+    mine = [(f.a, f.b, f.what.value) for f in foes]
     if mine != theirs:
         raise AssertionError(f"Forced relations {mine}, the prototype's {theirs}")
-    return rows.foes
 
 
 def check_clients(settled: risings.SettledClients, written: Boundary | None) -> None:

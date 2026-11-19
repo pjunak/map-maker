@@ -59,6 +59,11 @@ def run(
         year, Settings(), common.PrototypeDraws(), ground, sites, common.town_table(people),
         realm, common.blocs(reads["relations"]), plan, harm,
     )
+    return arrays(got)
+
+
+def arrays(got: towns.Grown) -> dict[str, NDArray[Any]]:
+    """The towns and courts under the dump's names."""
     o, st, ft = got.orders, got.seats, got.forts
     return {
         "friction": got.friction, "idx": got.index, "standing": got.standing, "hit": got.hit,

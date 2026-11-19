@@ -635,7 +635,7 @@ def _end(
     clock(plunder.STAGE)
     events, drafts = plunder.storm(year, grown, sites.node, town_ids, shock, plundered.events,
                                    plundered.drafts, world.lon, world.lat)
-    work.plundered = replace(plundered, events=events, drafts=drafts)
+    work.plundered = plundered  # the plunder stage's own; its rows gain the storm
     work.drafts = drafts
     work.rows[marches.STAGE] = Rows(events=wars.events)
     work.rows[plunder.STAGE] = Rows(events=events)

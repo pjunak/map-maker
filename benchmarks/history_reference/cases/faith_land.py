@@ -12,7 +12,7 @@ neither. The boundary's ``faith.*`` arrays that the faith of courts made (foundi
 parents, counts, the faiths' numbers) are not owned here.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -30,6 +30,18 @@ OWNS = frozenset({
 })
 
 
+def check_subjected(wars: Sequence[faith.HolyWar], seated: Boundary) -> None:
+    """The wars of faith against the courts the prototype subjected by arms (its
+    ``subjected`` of ``house-seat``, kind 3)."""
+    listed = seated["subjected"].reshape(-1, 3)
+    expected = {(int(x), int(y)) for x, y, kind in listed.tolist() if kind == 3}
+    if any(kind != 3 for kind in listed[:, 2].tolist()):
+        raise AssertionError("The dump holds wars of unification, which are LW-B7's.")
+    mine = {(w.overlord, w.client) for w in wars}
+    if mine != expected:
+        raise AssertionError(f"Wars of faith differ: {sorted(mine ^ expected)[:10]}")
+
+
 def check_wars(reads: Mapping[str, Boundary], ground: faith.FaithGround, creed: NDArray[Any],
                year: int, rules: Any) -> int:
     """The wars of faith against the prototype's courts subjected by arms; their count."""
@@ -38,13 +50,7 @@ def check_wars(reads: Mapping[str, Boundary], ground: faith.FaithGround, creed: 
     wars = faith.holy_wars(rules, relations["rel.lord"].astype(np.int64), pred,
                            reads["people"]["prev_step.lord"].astype(np.int64),
                            creed.astype(np.int64))
-    listed = reads["house-seat"]["subjected"].reshape(-1, 3)
-    expected = {(int(x), int(y)) for x, y, kind in listed.tolist() if kind == 3}
-    if any(kind != 3 for kind in listed[:, 2].tolist()):
-        raise AssertionError("The dump holds wars of unification, which are LW-B7's.")
-    mine = {(w.overlord, w.client) for w in wars}
-    if mine != expected:
-        raise AssertionError(f"Wars of faith differ: {sorted(mine ^ expected)[:10]}")
+    check_subjected(wars, reads["house-seat"])
     hearts = kingdoms["k.seats"].astype(np.int64)
     record = faith.war_record(year, ground, wars, hearts, kingdom_ids(ground, hearts, year), {})
     if len(record.events) != len(wars):
@@ -73,6 +79,11 @@ def run(
         raise AssertionError("One high_seat_of fact per new high seat.")
     if "relations" in reads and "house-seat" in reads:
         check_wars(reads, ground, creed, year, rules)
+    return arrays(got, book)
+
+
+def arrays(got: faith.LandFaiths, book: faith.FaithBook) -> dict[str, NDArray[Any]]:
+    """Belief and seats at the end of the century under the dump's names."""
     state = common.state_arrays(got.state, book)
     return {
         **{name: state[name] for name in OWNS if name in state},

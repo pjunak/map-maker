@@ -19,6 +19,7 @@ from numpy.typing import NDArray
 from benchmarks.history_reference.cases import towns_common as common
 from benchmarks.history_reference.cases import wars_common as wc
 from benchmarks.history_reference.dumps import Boundary
+from map_maker.history.domain.ids import Identity
 from map_maker.history.pipeline import plunder, raids, towns
 
 OWNS = frozenset({"chance", "sure", "plundered", "why"})
@@ -52,9 +53,21 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
         start["ground.unit"], float(start["ground.radius_km"]), lon, lat,
         shock=towns.scar_shock(rules, wc.Draws(), nodes, year),
     )
+    check_lever(got, ids, old, sacked)
+    return arrays(got)
+
+
+def check_lever(got: plunder.Plundered, ids: tuple[Identity, ...], old: NDArray[np.bool_],
+                sacked: NDArray[np.bool_]) -> None:
+    """Every town of last century that the stage plundered has a lasting ``town_damage``,
+    every sacked capital a blow, and nothing else."""
     hurt, robbed = plunder.damage(got.events, ids)
     wc.same_list(np.flatnonzero(robbed).tolist(), np.flatnonzero(got.plundered & old).tolist(),
                  "Towns plundered through the lever")
     wc.same_list(np.flatnonzero(hurt).tolist(), np.flatnonzero(sacked & old).tolist(),
                  "Capitals sacked through the lever")
+
+
+def arrays(got: plunder.Plundered) -> dict[str, NDArray[Any]]:
+    """The plunder under the dump's names."""
     return {"chance": got.chance, "sure": got.sure, "plundered": got.plundered, "why": got.why}
