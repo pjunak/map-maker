@@ -31,8 +31,9 @@ Nothing here is adopted. The recommendations are for the owner to accept or chan
 
 - **Several peoples at 1.0 are the reference.** The people of every place stay the
   reference's and are split among the peoples by shares; a trait of 1.0 changes no
-  rule. Three peoples gave the reference history in every array, with or without the
-  rules that tell peoples apart.
+  rule. Three peoples gave the reference history in every array and every record file,
+  with or without the rules that tell peoples apart. That shows the new hooks do
+  nothing at 1.0, not that they work.
 - **The reference's homelands give separate peoples.** Their fronts meet in land that
   feeds nobody, so no kingdom ever spans two peoples. Peoples meet only where the
   owner places homelands on shared peopled land.
@@ -41,31 +42,39 @@ Nothing here is adopted. The recommendations are for the owner to accept or chan
   worlds), and 4 % of towns hold a second people of a tenth or more. Five times the
   mixing doubles that.
 - **A kingdom's ruling people is its house's.** Rules about what a court does read
-  its ruling people; rules about what a place does read the place's people. Subjects
-  of another people rise 1.85 and 1.95 times as often as the overlord's own (two
-  worlds), but in 3000 under 1 % of kingdoms are ruled by a house of another people.
-- **Each trait moves its own figure the stated way,** in both directions. Unity and
-  separatism act through area: at 2 a kingdom holds 3.8 times the people, or there are
-  3.2 times the kingdoms. They repeat in the second world within a few per cent;
-  aggression repeats in direction, its size within a factor of two.
-- **The land of the changed people changes as a whole;** a people left at 1 keeps
-  every kingdom to the year 2000, and afterwards faith carries small changes to it.
+  its ruling people; rules about what a place does read the place's people. Clients of
+  another people rose in 16 of 102 and 21 of 111 client-centuries (two worlds), against
+  8.5 and 9.7 % for clients of the overlord's own people; much of that difference is
+  the declared added chance itself. In 3000 under 1 % of kingdoms are ruled by a house
+  of another people.
+- **Most traits move their main figure the stated way in both directions,** beyond
+  the spread between the worlds. Zeal does so only for wars of faith at 0.5; its rule
+  changes of faith rise both ways. Loyalty at 0.5 leaves the count of client risings
+  within the spread, though it doubles unrest. Unity and separatism act through area:
+  at 2 a kingdom holds 3.8 times the people, or there are 3.2 times the kingdoms. They
+  repeat in the second world within a few per cent; aggression repeats in direction,
+  its size within a factor of two.
+- **The test that nothing else moves failed.** On the land of the changed people 1 to
+  17 of the other 23 figures move beyond the spread. The spread rests on one pair of
+  worlds: on land left untouched 0 to 6 of 23 figures move beyond it, so counts at that
+  level mean nothing. A people left at 1 keeps every kingdom to the year 2000.
 - **A people of small settlements in hard places** is a habitat of steep, wooded,
   cool ground with separatism 2 and unity 0.5: 4.7 times as many kingdoms, nearly all
   in leagues, capitals 230 m higher, its larger towns plundered a sixteenth as often.
   No site score is needed. **A people of giant kingdoms** is unity above 1.
 - **The coalition** forms against a kingdom that took land by force in two of three
   centuries, when its people's aggression is above 1. Every neighbouring bloc joins,
-  for one to three centuries, and takes back half of what aggression won in the first
-  world and all of it in the second. Against every conqueror it would push two figures
-  to keep out of their band, so it stays tied to aggression.
+  for one to three centuries. It takes back half of the aggressor's gain in clients in
+  the first world and all of it in the second, and frees its neighbours; it does not
+  stop the aggressor's raids. Against every conqueror it would form 18.7 times a
+  century, so it stays tied to aggression above the fitted level.
 - **No people died out by itself.** A people of millions vanishes only by conquest of
   all its land again and again, or by a pin. Set by hand, its land goes to the peoples
   that can live there, and land nobody else reaches empties into deserted sites.
 - **A strict habitat** matters only where the land carries under half of the
   reference for the people. For herders who farm poorly, strict leaves 115 million of
-  the reference's people unsettled; loose keeps 61 % of the people on land that suits
-  it badly.
+  the reference's people unsettled; loose keeps 61 % of the herders on land that
+  carries under half of the reference for them.
 
 ## Method
 
@@ -85,6 +94,9 @@ changes the people of a place. Then the two potentials that settle kingdoms are 
 reference's plus the potential of the difference, solved each century (the potential
 is linear in the density; at a tolerance of 1e-3 the kingdoms of year 2500 were those
 of 1e-4, against 91 % of people in the same kingdom with a cheaper approximation).
+That solve is the cost of several peoples: such a history took 641 to 860 s of loop
+time (economy, habitats), against 327 s for the reference and 188 s for interleaved
+peoples at 1.0, on a machine shared with other work.
 
 **Two worlds of peoples.**
 
@@ -103,9 +115,17 @@ the whole world, by the LW-B0 figures tool, and 23 figures on the first land of 
 people (where its front arrived first). A figure *moves* when it differs from the
 reference of its world by more than the two reference worlds differ there.
 
-**Histories.** 33 full histories, 27 in the first world and 6 in the second, and
+**Histories.** 34 full histories, 27 in the first world and 7 in the second, and
 three short ones to test the code. The separate world's first history was run again
-after the homelands of east and south changed.
+after the homelands of east and south changed. Section 11 gives every peoples
+document.
+
+**What the spread can tell.** The spread rests on one pair of worlds. On land no
+changed trait touches, 0 to 4 of the 23 figures by land move beyond it in the first
+world and 1 to 6 in the second; in the interleaved world at 1.0 the second world moves
+5 of the 20 figures to keep beyond it, each by under a point. Only a figure that moves
+well past the spread, the same way in both worlds where both were run, is read as an
+effect.
 
 ## 1. Several peoples at 1.0 are the reference
 
@@ -119,7 +139,10 @@ after the homelands of east and south changed.
 
 - **By construction** the people of every place stay the reference's and no rule reads
   a trait of 1.0, so the kingdoms, towns, wars and faiths are the same to the last
-  array.
+  array. The record files agree too: houses, unions, risings of clients and the
+  century log are the reference's in the four histories, leaving out the keys this
+  round adds (a house's people, a rising's flag for another people). This tests that
+  the new hooks do nothing at 1.0, not that they work; sections 3 to 9 test that.
 - **The reference's homelands give separate peoples.** With the rules that tell
   peoples apart switched on, the separate world is still the reference: its peoples
   never share a kingdom or a border. The fronts of east and south meet along 560 mesh
@@ -192,12 +215,16 @@ Interleaved world, whole history:
 |---|---:|---:|---:|---:|
 | | Of the overlord's people | Of another people | Of the overlord's people | Of another people |
 | Client-centuries | 2,577 | 102 | 2,691 | 111 |
-| Clients that rose, % a century | 8.5 | 15.7 | 9.7 | 18.9 |
+| Clients that rose | 220 | 16 | 261 | 21 |
+| The same, % a century (95 % interval) | 8.5 (7.5 to 9.7) | 15.7 (9.9 to 24.0) | 9.7 (8.6 to 10.9) | 18.9 (12.7 to 27.2) |
 | Provinces that rose (won) | 133 (67) | 3 (1) | 131 (59) | 4 (2) |
 | Towns of 5,000 plundered in unrest a century, %: foreign under a tenth; half or more | 1.23 | 2.37 | 1.23 | 0.82 |
 
-- **Clients of another people rise 1.85 and 1.95 times as often** as clients of the
-  overlord's people.
+- **Clients of another people rise more often:** 16 and 21 risings, 1.84 times the
+  rate of the overlord's own people in the first world (1.15 to 2.93) and 1.95 times in
+  the second (1.30 to 2.92). Most of that is the declared added chance of 0.2 times the
+  foreign share, measured back; the numbers show the term acts, not how large it should
+  be.
 - **Unrest by foreign share does not repeat:** 2.37 % in the first world, 0.82 % in the
   second, on 12 and 4 plundered towns.
 - **Subjects of another people are few.** Kingdoms rarely span two peoples: in 3000
@@ -223,23 +250,36 @@ people's first land over the last 1,000 years.
 | | | kingdoms | 145 → 90 | 98 → 218 | |
 | seafaring | hours of rule at sea (the nearest land's people) | kingdoms on two landmasses or more, % | 6.5 → 5.3 (−19 %) | 8.0 → 10.0 (+26 %) | 12, 12, 3 |
 | lifespan | life of a house (the house's people) | years a house lasts (median) | 153 → 91 (−40 %) | 158 → 207 (+31 %) | 9, 11, 2 |
-| zeal | a court's zeal (court's); conversion (court's over the place's) and missions (place's) | wars of faith a century | 1.4 → 0.6 | 0.3 → 0.6 (spread 0.8) | 1, 7, 0 |
-| | | rule changes faith, % of towns a century | 2.9 → 4.0 | 0.46 → 0.75 | |
+| zeal | a court's zeal against a court of another faith (court's); raids across faiths (both courts'); conversion (court's over the place's) and missions (place's) | wars of faith a century | 1.4 → 0.6 | 0.3 → 0.6 (within the spread of 0.8) | 1, 7, 0 |
+| | | rule changes faith, % of towns a century | 2.9 → 4.0 | 0.46 → 0.75 (up both ways) | |
 
 The last column counts figures, of the 23 by land, that move beyond the spread other
 than the trait's own. Fertility and openness change who lives where (section 2).
+Loyalty's unions that break up were measured while loyalty still scaled their
+break-up with unity; LW-H2 gives that to unity alone, so that row no longer describes
+a rule. Loyalty's count of client risings over the last 1,000 years stays within the
+spread at 0.5 (8.8 → 9.0 a century; the worlds differ by 1.9); the table gives risings
+per client-century over the whole history instead, which move beyond it (the worlds
+differ by 1.3); its unrest doubles at 0.5 (0.11 → 0.22 % of towns) and falls a third
+at 2.
 
-- **Every trait moves its own figure the stated way,** in both directions; the wars of
-  faith at zeal 2 stay within the spread. Loyalty is damped: clients that rise more
-  often break free, so fewer far clients remain to rise.
+- **Most traits move their own figure the stated way in both directions,** beyond the
+  spread: aggression, separatism, unity, economy, seafaring (for kingdoms spanning the
+  sea) and lifespan. **Zeal does not:** its wars of faith fall at 0.5 but stay within
+  the spread at 2, and its rule changes of faith rise both ways. **Loyalty** acts at 2
+  and on unrest at 0.5; its risings at 0.5 are damped: clients that rise more often
+  break free, so fewer far clients remain to rise.
+- **The test that nothing else moves failed.** On the land of the changed people 1 to
+  17 of the other 23 figures move beyond the spread. Below about 6 such a count means
+  nothing (section Method: what the spread can tell); above it, the figures move
+  because the trait remakes the kingdoms they count.
 - **Unity and separatism act through area.** Unity scales the reach of rule, and a
   kingdom's land grows with the square of its reach: at 2 a kingdom holds 3.8 times
   the people. Separatism shrinks the spacing of seats the same way: at 2 there are 3.2
   times the kingdoms. At 0.5 separatism cannot widen the spacing past the reach, so it
   only undoes division (kingdoms −30 %).
-- **The trait's land changes as a whole.** Figures tied to the size and number of
-  kingdoms (plunder, risings, leagues, clients) move with them: 1 to 17 of the other
-  figures there. Over the whole world 8 to 19 of the 20 figures to keep move.
+- **Over the whole world** 8 to 19 of the 20 figures to keep move beyond the spread:
+  the traits remake two of the three peoples' lands.
 - **The south, left at 1, keeps its history.** Its kingdoms are the reference's to
   2000, every heart and every creed; after that 0 to 4 of its 23 figures move, by 1 to
   30 %. The channel is faith: schisms are founded from 1800 in the largest towns of
@@ -266,23 +306,39 @@ Interleaved world, red at aggression 2.
   centuries it stood, the aggressor held 332 clients against 507 without it (−35 %);
   998 of 1,009 members stayed out of its bloc.
 
-| First land, last 1,000 years | Red at 1 | Red at 2, no coalition | Red at 2, coalition | Blue at 1 (neighbour), red at 1 | Red at 2, no coalition | Red at 2, coalition |
-|---|---:|---:|---:|---:|---:|---:|
-| Raids a century (by the people's kingdoms) | 36.4 | 61.7 | 58.3 | 11.2 | 12.0 | 9.6 |
-| Kingdoms that are clients, % | 38.1 | 50.2 | 44.5 | 28.8 | 31.7 | 25.4 |
-| Towns under a large state, % | 64.8 | 73.5 | 69.2 | 40.9 | 40.8 | 34.5 |
+| First land, last 1,000 years | World | Red at 1 | Red at 2, no coalition | Red at 2, coalition | Blue at 1 (neighbour), red at 1 | Red at 2, no coalition | Red at 2, coalition |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Raids a century (by the people's kingdoms) | first | 36.4 | 61.7 | 58.3 | 11.2 | 12.0 | 9.6 |
+| | second | 42.2 | 57.1 | 57.0 | 11.9 | 11.3 | 11.9 |
+| Kingdoms that are clients, % | first | 38.1 | 50.2 | 44.5 | 28.8 | 31.7 | 25.4 |
+| | second | 39.5 | 54.7 | 37.6 | 29.5 | 30.9 | 20.9 |
+| Towns under a large state, % | first | 64.8 | 73.5 | 69.2 | 40.9 | 40.8 | 34.5 |
+| | second | 57.5 | 77.2 | 58.9 | 43.8 | 45.6 | 33.8 |
 
-- **The coalition takes back about half of what aggression won:** red's clients rise
-  12 points without it and 6 with it; its towns under large states 9 and 4.
-- **The neighbours keep their freedom:** blue's kingdoms that are clients fall below
-  their level without an aggressor.
+The two worlds differ by 4.8 raids, 1.25 points of clients and 6.8 points of towns
+under a large state in red's land, and by 0.5, 0.7 and 2.7 in blue's.
+
+- **The coalition takes back red's gain in clients:** half of it in the first world
+  (12 points without it, 6 with it), all of it in the second (15 points without it,
+  2 below red at 1 with it). In the first world that is the only figure of red's that
+  moves beyond the spread; its towns under large states (9 and 4 points) and raids do
+  not. In the second the towns under large states follow the clients (20 points
+  without, 1 with).
+- **It does not stop the aggressor's raids** (61.7 and 58.3 a century; 57.1 and 57.0).
+- **The neighbours keep their freedom:** blue's kingdoms that are clients and its towns
+  under a large state fall below their level without an aggressor, in both worlds
+  beyond the spread.
 - **A coalition against every conqueror** (one people at aggression 1, the threshold
   off) forms 18.7 times a century and lasts 3, 4 and 6 centuries (quartiles). It
   halves conquerors' clients (2,020 to 1,017) and moves 11 of the 20 figures to keep,
   two out of their band: towns no longer under a large state a century later 15.4 %
   (Earth 11.3, band 9.8 to 14.5), and kingdoms of 10 million that lose a half to four
   fifths 5.65 % (Earth 6.5, band 5.8 to 9.1). The fitted rules already hold Earth's
-  breakups, so the coalition belongs to aggression above the fitted level.
+  breakups at aggression 1, so the coalition belongs to aggression above the fitted
+  level. The aggressor at 2 leaves the bands too, with or without the coalition: two
+  figures without it and none with it in the first world, three without it and two
+  with it in the second (kingdoms of 10 million that lose a half to four fifths, 9.2
+  to 11.4 % against a band up to 9.1).
 
 ## 6. A people of small settlements in hard places; a people of giant kingdoms
 
@@ -350,7 +406,8 @@ it; a loose one thins out there.
   rules in 3,000 years; it takes conquest of all of a people's land again and again,
   or a pin.
 - **Set by hand** (green ends in 2500): on the shared landmass red and blue take its
-  land at once (mixed land jumps to 16 % of the world's people); on its own island
+  land at once (people on mixed land, weighted by the people that live there, 2.6 % of
+  the world's in 2500 and 3.7 % in 3000); on its own island
   nobody else can live, and the island empties: 126 million fewer people in 3000, and
   19,100 deserted sites in 2500 against 3,200 in the reference.
 - **What remains** is the record: its towns keep their names, given by its people;
@@ -383,16 +440,40 @@ Harvests 3 % richer, the same documents:
 | Interleaved: people on mixed land in 3000, % | 4.1 | 4.1 |
 | Interleaved: clients of another people that rose, % a century (own people) | 15.7 (8.5) | 18.9 (9.7) |
 | Coalition: a century in the last 1,000 years; centuries in a row (quartiles) | 3.9; 1, 2, 3 | 5.2; 1.75, 2.5, 4 |
-| Coalition: the aggressor's clients without it → with it | 507 → 332 (−35 %) | 889 → 508 (−43 %) |
-| Red at 2 with the coalition: its clients against red at 1, %; blue's | 38.1 → 44.5; 28.8 → 25.4 | 39.5 → 37.6; 29.5 → 20.9 |
+| Coalition: the aggressor's clients without it → with it, in the centuries it stood | 507 → 332 (−35 %) | 889 → 508 (−43 %) |
+| Red's kingdoms that are clients, %: red at 1; at 2 without the coalition; with it | 38.1; 50.2; 44.5 | 39.5; 54.7; 37.6 |
 | Hard places: green's kingdoms; capitals' height, m | 93 → 441; 191 → 421 | 93 → 455; 190 → 428 |
 | Hard places: people in leagues; larger towns plundered, % | 19 → 99.6; 3.7 → 0.2 | 21 → 99.7; 4.25 → 0.29 |
 
 - **The structural traits repeat:** unity and separatism within a few per cent, the
   people of hard places and the mixing of interleaved peoples nearly exactly.
 - **Aggression and the coalition repeat in direction, not in size.** In the second
-  world the coalition takes back all of red's gain in clients, and red's raids rise
-  42 % against 73 %.
+  world the coalition takes back all of red's gain in clients, not half, and the
+  separate world's east raids 42 % more at aggression 2, not 73 %.
+
+## 11. The documents
+
+Every history used the reference settings, faith document and product source. The
+reference homelands are those of the reference world, in this order: 0 at 78.1° E
+10.6° N, 1 at 126.0° W 8.7° N, 2 at 45.0° E 35.3° S, 3 at 13.1° W 18.1° S, 4 at 105.6° W
+16.8° S, 5 at 143.0° E 6.1° S, 6 at 81.3° W 14.9° N, 7 at 56.5° E 34.1° N. "Off" below
+means `REVOLT_PEOPLE`, `RISE_PEOPLE` and `UNREST_PEOPLE` at 0; every other setting
+keeps its default, and every trait not named is 1.0.
+
+| Document | Peoples (homelands) | Traits, habitat, settings |
+|---|---|---|
+| separate, every trait 1.0 | west (1, 4, 6), east (0, 7), south (5, 2, 3) | off; also once with the defaults |
+| separate, each trait | the same | the trait at 0.5 for the west and 2 for the east; off |
+| one front | west (1, 4, 6), east (0), north (7), south (5, 2, 3) | defaults |
+| one people, coalition against anyone | one people (0 to 7) | off; `COALITION_FROM` 0 |
+| interleaved | west (1, 4, 6); red (0, 5, 2); blue (7, and 132.27° E 9.45° N); green (3, and 93.27° E 20.77° N and 72.51° E 47.23° N) | defaults |
+| interleaved, more mixing | the same | `MIX` 0.5, `TRADE` 0.6, `DISPLACE` 0.3 |
+| aggressor | the same | red aggression 2; again with `COALITION` 0 |
+| extinction | the same | red aggression 1.5 and openness 0.25, blue fertility 0.5; pin `extinct` green in 2500 |
+| fertility; openness | the same | off; red 0.5 and blue 2 |
+| hard places | the same | green separatism 2 and unity 0.5, habitat: summer comfort rising from 4 to 10 °C and falling from 20 to 26 °C, at home on steep ground (`highland` 1), 6 people a km² from forest; again with the habitat alone, loose and strict |
+| herders | the same | green with the habitat of hard places and a third of the farming yield, twice the herding; loose and strict |
+| stance | the same | `relations`: red and blue −1, blue and green 1 |
 
 ## What this settles
 
@@ -418,8 +499,8 @@ Recommendations, for the owner to accept or change:
 6. **Habitat:** what the land carries for each people, strict below half of the
    reference.
 7. **No extra exponents** on unity and separatism: they scale the reach and the
-   spacing of rule, and a kingdom's land follows as the square. An owner who wants
-   kingdoms twice as large sets unity to about 1.4.
+   spacing of rule, and a kingdom's land follows as the square of the reach (by that
+   square, unity of about 1.4 would double a kingdom's land; that was not run).
 8. **Peoples meet only where their homelands do:** a generated default for several
    peoples should place homelands on shared peopled land where peoples are meant to
    meet.
@@ -447,6 +528,8 @@ relations with other peoples belong to the matrix `relations`.
 - **Seafaring's share of towns ruled across the sea falls at both 0.5 and 2.**
 - **Faith couples peoples that never meet:** schisms are founded in the largest towns
   of the whole world.
+- **The prototype's coalition overrode a relation set by hand;** LW-H2 lets the
+  authored relation win (ADR-0159).
 - **Tested here, left aside by LW-H2:** loyalty also scaled the break-up of unions
   (with unity), and zeal multiplied the raid factor by both courts' zeal; LW-D1 gives
   union break-ups to unity alone and the raid factor to the raider. The rows of LW-D1
