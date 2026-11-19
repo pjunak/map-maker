@@ -65,7 +65,7 @@ Statuses:
 | [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9 |
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
-| [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | ready | I1 |
+| [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | done | I1 |
 | [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
