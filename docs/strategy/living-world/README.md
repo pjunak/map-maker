@@ -1,8 +1,9 @@
 # Living world: plan
 
-In progress: the foundations, every rule of a century and the step that runs a century
-are built; dating, the build command and the whole history follow (see the
-[board](work/README.md#board)).
+In progress: a history can be built with `map-maker history build` and read as pages;
+the facts of state and the first whole history of 3,000 years follow (see the
+[board](work/README.md#board)). The [history guide](../../world-history.md) says how to
+use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
 to ADR-0171. The research behind them is complete:
 [synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
@@ -91,9 +92,11 @@ linked Markdown, `map-maker history pages` (LW-C2). Every rule of a century is b
 and matches the research prototype stage by stage: people, kingdoms, relations, towns
 with courts and houses, wars with raids and strongholds, faith, unions with risings,
 and division by river towns (LW-B1 to LW-B8). The step that runs them in order as one
-century is built and equals the prototype at five centuries (LW-B9a); dating, the facts
-of state and the build command follow (LW-B9b, LW-B10, LW-B9c). A build is searched
-with `map-maker history find` (LW-C3). Land cover (LW-I1), instances for symbols and
+century is built and equals the prototype at five centuries (LW-B9a), every row is
+dated in causal order (LW-B9b) and `map-maker history build` makes a build (LW-B9c);
+the facts of state and the whole-history run follow (LW-B10, LW-B9c). A build is
+searched with `map-maker history find` (LW-C3), and its pages show dates in the local
+calendars of peoples and kingdoms beside the standard date (LW-C4). Land cover (LW-I1), instances for symbols and
 trees (LW-I2) and the finder of natural features, `map-maker world features` (LW-I6),
 live in `src/map_maker/terrain/`, where regional units and overlays will follow.
 

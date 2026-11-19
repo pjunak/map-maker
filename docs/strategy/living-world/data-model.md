@@ -86,8 +86,9 @@ A standard date is a year and, where known, a day of the year
 - Years a rule draws (a house's, the founding of a planned faith) are clamped into
   their century and kept, giving way only to a later end of a cause. A new kingdom
   and its first house begin on one date.
+- An event that sets a fact on an entity begun in the century follows its beginning.
 - A fact without an event takes the date of a fact of the same subject and predicate
-  that has one, else the later birth of its subject or object in the century, else a
+  that has one (the earliest), else the later birth of its subject or object in the century, else a
   placement keyed by its subject; it is never earlier than its subject's birth.
 - An event ends at its start plus `lasts`; the end is the first day after it.
 - No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
@@ -286,7 +287,15 @@ Names are looked up, never stored in text
   identity, so pages of one kind do not read alike.
 - A date is shown as the year and day with its precision in words: `on day 187 of
   1340`, `in 1340`, `in the 1340s, about 1343`, `in the 14th century, about 1340`.
-  Local calendars come with LW-C4.
+  On a page about a thing every date is followed in brackets by the date in the local
+  calendar of the thing (LW-C4): its kingdom's (itself, the kingdom it belongs to, the
+  kingdom a house rules or whose throne a person holds, the kingdom of the town a
+  person stays in), else its people's (the people that named it), else none. An event
+  uses the calendar of its first participant, else of the thing at its place, else of
+  the town it is told by. Text and boxes: `on day 187 of 1340 (Seventh, 47 Long Days
+  929 AR, Midsummer)`; lists: `1340, day 187 (47 Long Days 929 AR, Midsummer)`; a
+  date without a day shows its local years only: `in 1340 (928/929 AR)`. Front matter,
+  indexes, rows, snapshots and the search index keep standard dates.
 - Text written by the owner is a row in the scenario, `{"id": ..., "text": ...}`, and
   uses the same tokens. It replaces the generated text of that row wherever it is
   shown. A token that names nothing in the record or the scenario stops the pages.

@@ -65,3 +65,11 @@ play, and one calendar a game master can plan in.
   cause. The snapshot keeps the rule's years as its state; the record holds the dates.
 - A new kingdom and its first house begin on one date. A fact without an event is dated
   by rule and never before its subject's birth.
+
+2026-11-19, from local calendars (LW-C4):
+
+- A local calendar belongs to peoples and kingdoms (`used_by`), one calendar each. A
+  page shows the calendar of its thing's kingdom, else of its people, else none.
+- An era has a name shown after the year; a month of one day is a day between months;
+  the week begins on the era's first day and runs on across years.
+- A date without a day shows its local years only, both when a standard year spans two.

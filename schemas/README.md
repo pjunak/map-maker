@@ -75,7 +75,8 @@ Only the current formats are supported:
   type in canonical form and order, so the same rows give the same bytes.
 - [Scenario v1](history/scenario-v1.schema.json): the one authored input of a history
   build (ADR-0159): settings by group, overrides by scope and period, races, faiths,
-  authored events, entities, facts, names, sound sets and text, with the tables of
+  local calendars of peoples and kingdoms, authored events, entities, facts, names,
+  sound sets and text, with the tables of
   trades and notables; every key but `schema` and
   `planet` has a default, and the resolved scenario lists them all.
 - [Build v1](history/build-v1.schema.json): the manifest of a history build

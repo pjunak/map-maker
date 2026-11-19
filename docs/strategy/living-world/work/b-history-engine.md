@@ -381,8 +381,9 @@ identity does not depend on its causes) and records the results for the dating s
   - A new kingdom and its first house begin together: `same_date[house_began] =
     kingdom_began` of the kingdom, whose fixed year is the house's (below).
 - **Kingdoms a union took:** the `kingdom_ended` of a kingdom whose land came to a union
-  (`Change.union`) gains the `absorbed` event of the century before that brought it in:
-  `unions.absorbed_identity(Y − 100, prev.ids[x], prev.hearts[x], W.unit32)`, the one
+  (`Change.union`) gains the `absorbed` event that brought it in:
+  `unions.absorbed_identity(a, prev.ids[x], prev.hearts[x], W.unit32)`, `a` the land's
+  `absorbed` century (the last century with kingdoms before this one), the one
   formula `record_after` also uses, for each kingdom `x` of `P`'s `union_land` that is not
   its union's own kingdom. A cause from an earlier century is earlier than every row of
   this one; the dating stage does not look for it.
@@ -509,7 +510,7 @@ log, `revolt_log` and `rows` (outputs), the module globals (`polity.HOLD` is a s
 | `faith` | `holy`, `parent` (i8), one row per scenario faith | faith | yes |
 | `faith_seat`, `faith_high` | `node` (i8), `faith` (i2), `since` (i4) | faith | yes |
 | `union` | `place` (i8), `since` (i4), `kingdom` (i8) | unions | yes |
-| `union_land` | `union`, `kingdom` (i8) | unions | yes |
+| `union_land` | `union`, `kingdom` (i8), `absorbed` (i4: the century of its `absorbed` event, 0 for the union's own kingdom) | unions | yes |
 | `road` | `a`, `b` (i8: nodes of the freight graph: a town, or the number of towns plus a roadstead's number), `hours` (f8), `class`, `kind` (i1), `first` (i8: row in `road_node`); one row per freight link of class 2 and more | roads | no |
 | `road_node` | `node` (i8) | roads | no |
 
@@ -533,10 +534,10 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
   a century's work is dropped before the next begins, and the build loop drops the
   century it wrote (LW-B9c). Estimated peak about 6 GB: start a
   build on the reference world with 8,000 MB available, one at a time.
-- **Time (estimate):** the potentials (two sparse solves from nothing) and the town sites
-  dominate, about 1.5 to 3 minutes a century, so 1 to 1.5 hours for 3,000 years; the
-  world takes a few minutes. The prototype took about 30 minutes, with its potentials
-  and people read from other runs. LW-B9c measures both and records them.
+- **Time:** measured on the reference world from 100 to 600: the ground is read in 8 s,
+  the world takes 11 s, a century 40 to 60 s (the two sparse solves of the potentials
+  three quarters of it, dating under a second), at a peak working set of 5.6 GB. That
+  makes about half an hour for 3,000 years; the whole-history run of LW-B9c records it.
 
 ## LW-B9a: The step and the snapshot
 
@@ -618,7 +619,25 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9b: Dating the century
 
-- **Status:** ready.
+- **Status:** done (2026-11-19, commits efe6aae, 40120bc and 4bbbb23; the gate's numbers
+  are in 40120bc's message).
+- **As built,** beyond the rule below:
+  - the order also runs from a row's other causes to its `same_date` partner, and from
+    the beginning event of an entity of the century to every event that sets a fact on
+    it, so a fact is at its event and never before its subject's birth;
+  - `depth` counts the planned wars on the longest chain; a war without a draft takes
+    no days;
+  - a result or a drawn year has precision `day` when a date known to the day decides
+    it, else `century` (an authored faith's founding `year`);
+  - a sack lies inside its war's span, and no earlier than the end of its other causes
+    (a town another war stormed);
+  - an entity's beginning event is found by its kind and first participant; none or two
+    stop the build; of several dated facts of a subject and predicate the earliest
+    dates the one without an event;
+  - no `reference_scenario.py`: `benchmarks/history_reference/century.reference_scenario`
+    makes the reference scenario from a dump;
+  - `Work.century` records the algorithms of the stages that ran (the faith stages only
+    with `FAITH`).
 - **After:** LW-B9a.
 - **Read:** LW-B9 above; LW-F0 in [time](f-time.md) ("Dating the war's rows", "Causes
   precede effects"); [data model, dates](../data-model.md#dates);
@@ -760,7 +779,14 @@ and the century after, in a module of its own.
 
 ## LW-B9c: The command, the reader and the whole history
 
-- **Status:** ready.
+- **Status:** ready for the whole-history run. The command, the use case
+  (`build_history`, `continue_history`, `check_scenario`), the reader
+  `product_history.py` and the guide are built (2026-11-19, commits 0e19cc0, f954807).
+  As built: a habitat (LW-H1) and homelands set by hand (LW-H2) are refused too; every
+  century records the plan of faiths among its algorithms, a continued build its
+  parent's; the history commands have a guide of their own, `docs/world-history.md`,
+  linked from the planet guide; a build from the resolved file equals the first when
+  the two lie side by side.
 - **After:** LW-B9b, LW-B10. The command and the reader touch no file of LW-B9b or
   LW-B10 and may be built beside them; the whole-history run waits for both.
 - **Read:** LW-B9 above; `application/build.py`, `adapters/build_files.py`,

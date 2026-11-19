@@ -26,7 +26,7 @@ sample geology, and run resolution sweeps of the planet relief.
 
 The [history reference harness](history_reference/README.md) holds a ported stage, or
 a whole century of the product, against the research prototype, and works out the
-figures a whole history must keep. The prototype and its world are not in the repository.
+figures a whole history must keep, from a prototype history or a product build. The prototype and its world are not in the repository.
 
 ## Landscape evolution
 

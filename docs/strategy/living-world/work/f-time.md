@@ -109,7 +109,8 @@ strongholds behind passes more often, as LW-B5 sites them.
 
 A **raid** has one siege, at the stronghold it met, held or taken as the raid ended,
 and then its prizes; a prize in front of a stronghold that held is taken before the
-siege. A raid fights no battle.
+siege, at the siege's node at the latest (the raid rule measures its prizes from where
+the raid enters the land). A raid fights no battle.
 
 ### Outcomes
 

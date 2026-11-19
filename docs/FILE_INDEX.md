@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**431 Markdown files + 1 legal notice = 432 documentation files.**
+**432 Markdown files + 1 legal notice = 433 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -15,13 +15,13 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 |---|---:|
 | Project entry and guidance | 5 |
 | Active plans and indexes | 28 |
-| User guides and current contracts | 21 |
+| User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
 | Architecture decision records | 170 |
 | Dated research reports | 191 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **432** |
+| **Total** | **433** |
 
 ## Project entry and guidance (5)
 
@@ -70,7 +70,7 @@ Current direction and navigation. Plans mark unimplemented features explicitly; 
 | [docs/strategy/living-world/work/i-map-content.md](strategy/living-world/work/i-map-content.md) | Track I packages: land cover, trees, overlays, land use, villages, features, sites, town maps. |
 | [docs/strategy/living-world/work/j-world-extras.md](strategy/living-world/work/j-world-extras.md) | Track J packages: orders, deities, monsters, fields, items, resources, itineraries and more. |
 
-## User guides and current contracts (21)
+## User guides and current contracts (22)
 
 Current user workflows and numeric/file semantics, with future limits labelled in each guide.
 
@@ -92,6 +92,7 @@ Current user workflows and numeric/file semantics, with future limits labelled i
 | [docs/terrain-water.md](terrain-water.md) | Authored lakes and dry basins |
 | [docs/terrain-worlds.md](terrain-worlds.md) | Import, map, validate and save retained world sources; geographic and workflow limits. |
 | [docs/world-planet.md](world-planet.md) | Experimental whole-planet relief, climate and biomes: command, options, outputs, alignment with the SVG and limits. |
+| [docs/world-history.md](world-history.md) | Experimental generated history on a planet build: starting a scenario, building it (what a build refuses, time and memory), and reading a build with pages, residents and search. |
 | [docs/wonders.md](wonders.md) | Wonder catalog: what each kind is, random placement, the Wonders step with per-wonder seeds and settings, suggested sites, and age. |
 | [docs/world-bathymetry.md](world-bathymetry.md) | Explicit ocean selection, shelf/slope/basin hypotheses, numerical depth/error/support and portable input/result workflow. |
 | [docs/world-context.md](world-context.md) | Generate spherical geography, inspect water/resolution support and export context products. |
@@ -106,13 +107,13 @@ Subsystem, fixture, schema, test and benchmark guidance.
 |---|---|
 | [benchmarks/README.md](../benchmarks/README.md) | Public performance/quality probes, commands and measurement boundaries. |
 | [benchmarks/evolution/README.md](../benchmarks/evolution/README.md) | Isolated evolution setup, runnable comparisons and current limits. |
-| [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep. |
+| [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep of prototype histories and product builds. |
 | [benchmarks/planet/README.md](../benchmarks/planet/README.md) | Whole-planet sphere-mesh erosion harness, synthetic test worlds and metrics. |
 | [examples/README.md](../examples/README.md) | Public example projects and their supported behaviors. |
 | [schemas/README.md](../schemas/README.md) | Current world-source, geographic-context and local-terrain formats. |
 | [src/map_maker/history/adapters/README.md](../src/map_maker/history/adapters/README.md) | History file boundaries: record rows, scenarios, builds and planet fields read. |
 | [src/map_maker/history/application/README.md](../src/map_maker/history/application/README.md) | History use cases for the command line and the desktop app. |
-| [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, rows, chance, snapshots, ground, placement, settings, overrides, selectors and the scenario. |
+| [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, local calendars, rows, chance, snapshots, ground, placement, settings, overrides, selectors and the scenario. |
 | [src/map_maker/history/pipeline/README.md](../src/map_maker/history/pipeline/README.md) | The rules of history as steps per century, with chance by hash. |
 | [src/map_maker/terrain/adapters/README.md](../src/map_maker/terrain/adapters/README.md) | File-format/render/export adapter responsibilities. |
 | [src/map_maker/terrain/domain/README.md](../src/map_maker/terrain/domain/README.md) | Dependency-light domain values and validation responsibilities. |
