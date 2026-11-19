@@ -507,8 +507,17 @@ terrain work; the limit of one experiment applies to terrain.
      about 100 km wide. Minor belts vary along strike, saddles stand higher, and old and
      minor belts end at rifts and at greater belts. Heights and slopes hold (ADR-0155,
      `sphere-mesh-stream-power-v52`, [report](../research/2026-11-18-old-ranges-low-and-broad.md)).
-   - **Next,** from the 2026-11-18 review of seed 1337: rain inland and at high
-     latitudes against Earth's; then great rivers; dry-land drawing.
+   - Rain inland and at high latitudes was researched without a change. On Earth's own
+     relief (WorldClim 2.1) the climate gets mid-latitudes right but gives tropical and
+     high-latitude interiors a third to two thirds of Earth's rain and the Sahara and
+     Arabia 10–15 times it. Aethelara's dry 50–70°S land is the same deficit. The summer
+     rain belt follows subtropical land with the trade easterlies, so it lands on the
+     deserts. Moisture-transport constants, seasonal capacity, Budyko recycling, rain by
+     relative humidity and monsoons driven by high ground each mended one region and
+     broke another ([report](../research/2026-11-19-rain-inland-and-at-high-latitudes.md)).
+   - **Next,** from the 2026-11-18 review: where rain falls, with a summer rain belt
+     carried by moist onshore monsoon air and dry heat lows, then interiors that keep
+     their rain; great rivers depend on it; then dry-land drawing.
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

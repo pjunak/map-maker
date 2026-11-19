@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**422 Markdown files + 1 legal notice = 423 documentation files.**
+**423 Markdown files + 1 legal notice = 424 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 10 |
 | Architecture decision records | 170 |
-| Dated research reports | 187 |
+| Dated research reports | 188 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **423** |
+| **Total** | **424** |
 
 ## Project entry and guidance (4)
 
@@ -291,12 +291,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md](adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md) | Villages, road links, parcels and sites are built from the world, decided at one level and drawn at finer ones. |
 | [docs/adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md](adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md) | Lines, points, areas and labels as switchable overlays above any theme, read from a history build for a year. |
 
-## Dated research reports (187)
+## Dated research reports (188)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-19-rain-inland-and-at-high-latitudes.md](research/2026-11-19-rain-inland-and-at-high-latitudes.md) | The planet's climate on Earth's own relief against WorldClim 2.1 by latitude, distance from the coast, season and region, and moisture-transport trials that mended one region and broke another. |
 | [docs/research/2026-11-18-old-ranges-low-and-broad.md](research/2026-11-18-old-ranges-low-and-broad.md) | Sections across Earth's old, minor and young ranges and rifts (ETOPO 2022) against Aethelara's belts, and trials of old-orogen height and width (ADR-0155). |
 | [docs/research/2026-11-18-ranges-as-open-arcs.md](research/2026-11-18-ranges-as-open-arcs.md) | How far Earth's rough ground keeps its strike (ETOPO 2022) against Aethelara's coiling belts, and belts laid on sutures of older plates (ADR-0154). |
 | [docs/research/2026-11-18-continental-slope-and-rise.md](research/2026-11-18-continental-slope-and-rise.md) | Earth's sea depths by distance past the shelf edge (ETOPO 2022) against Aethelara's wall, and slope and rise trials (ADR-0153). |

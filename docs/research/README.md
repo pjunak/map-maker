@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Rain inland and at high latitudes — 2026-11-19](2026-11-19-rain-inland-and-at-high-latitudes.md)
+  runs the planet's climate on Earth's own relief against WorldClim 2.1. Mid-latitudes
+  are right, but tropical and high-latitude interiors get a third to two thirds of
+  Earth's rain and the Sahara and Arabia 10–15 times it. No tested change mended one
+  without breaking another.
 - [Old ranges, low and broad — 2026-11-18](2026-11-18-old-ranges-low-and-broad.md) finds that Earth's old orogens
   (Urals, Appalachians, Scandes, Great Dividing Range) stand 0.4–0.7 km above the land
   beside them and are 85–130 km wide, where Aethelara's stood 1.7–1.9 km and 60 km:
