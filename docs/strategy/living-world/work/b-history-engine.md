@@ -176,13 +176,14 @@ Common to B1 to B8:
 
 ## LW-B9: The whole history
 
-- **Status:** designed (2026-11-19). Built in three packages, one after another:
+- **Status:** designed (2026-11-19). Built in four packages, one after another:
   [LW-B9a](#lw-b9a-the-step-and-the-snapshot) (the step and the snapshot),
-  [LW-B9b](#lw-b9b-dating-the-century) (dating the century) and
+  [LW-B9b](#lw-b9b-dating-the-century) (dating the century),
+  [LW-B10](#lw-b10-facts-of-state) (facts of state) and
   [LW-B9c](#lw-b9c-the-command-the-reader-and-the-whole-history) (the command, the
-  reader and the whole history). This section is what the three share; each package
-  says what it builds and its gate. Where another track's "After" names LW-B9, it
-  means LW-B9c.
+  reader and the whole history). This section is what they share; each package says
+  what it builds and its gate. Where another track's "After" names LW-B9, it means
+  LW-B9c.
 - **After:** LW-B1 to LW-B8.
 - **Read:** [rules](../rules.md) (the order of a century, traps, figures to keep);
   [data model](../data-model.md) (dates, snapshots, the build on disk); LW-F0 in
@@ -210,7 +211,9 @@ held by the step. Settings it reads are fixed for a build: `WORLD_SETTINGS` list
 (the `people` group, the settings `potential.rule_graph`, `strongholds.barriers` and
 `relations.border_ground` read, and `FAITH`), and a scenario with an override of one
 is refused; in the table `S` is therefore `scenario.settings`. Arrays are read-only and
-shared; no stage copies them.
+shared; no stage copies them. `World.of` checks once that the mesh's `xyz` are unit
+vectors (within 1e-12; the reference mesh's lie within 2e-16), since
+`relations._lon_lat` and the identity cells read them without normalising.
 
 | Field | Made by | Read by |
 |---|---|---|
@@ -223,7 +226,7 @@ shared; no stage copies them.
 | `settlement` | `people.settle(ground, capacity, travel_h, people.homelands(ground, capacity), LOWLANDERS, S.people)` | people |
 | `trade` | `markets.TradeGround(mesh ptr, nbr, walk_h, freight_h, capacity.habitable, site_bonus, land, travel.sailable(ground, fields, LOWLANDERS.seafaring_km), lon, lat)` | town sites, seat candidates, towns |
 | `plain` | `potential.rule_graph(mesh ptr, nbr, rule_h, travel_h, S.kingdoms)` | potentials, kingdoms (with faith), houses (`depth`), faith, raids, spans |
-| `barriers`, `raid`, `march` | `strongholds.barriers(mesh ptr, nbr, walk_h, rule_h, travel_h, plain, land, receiver, discharge, S)`; `raids.RaidGround.of(plain, barriers, land, xyz, radius_km)`; `spans.MarchGround(radius_km, xyz, plain.ptr, plain.nbr, barriers.march_h, barriers.extra, barriers.kind, land, discharge)` | raids, spans |
+| `barriers`, `raid`, `march` | `strongholds.barriers(mesh ptr, nbr, walk_h, rule_h, travel_h, plain, land, receiver, discharge, S)`; `raids.RaidGround.of(plain, barriers, land, unit32, radius_km)` (it now takes `unit32` instead of making its own float32 vectors from `xyz`, so there is one source); `spans.MarchGround(radius_km, xyz, plain.ptr, plain.nbr, barriers.march_h, barriers.extra, barriers.kind, land, discharge)` | raids, spans |
 | `river`, `border`, `faith`, `book` | `division.RiverGround(radius_km, unit32 as float64, discharge)`; `relations.border_ground(ground)`; `faith.FaithGround(plain, unit32, radius_km)`; `faith.FaithBook.of(scenario.faiths)` | division, borders, faith |
 | `troubles`, `schedule(c)` | `troubles.prepare(ground, fields, capacity, walk_h, LOWLANDERS, S)`; `troubles.century(troubles, settings_at(scenario, c), stage_seed(seed, troubles.STAGE), c)`, empty when `SCHEDULE` is false. The world keeps the schedules of the last four centuries; they are drawn again by hash after a restart. | people, the rows of troubles |
 
@@ -239,7 +242,7 @@ empty, and each `of` below returns its own "none".
 | `ids`, `identity`, `hearts`, `power`, `lord`, `crown`, `code`, `capital`, `creed`, `held` | `kingdom.identity` (as identities and as numbers), `heart`, `power`, `lord`, `crown`, `code`, `capital`, `faith.creeds_of(P)`, `held` |
 | `towns`, `deserted` | `towns.TownTable.of(P)`, `towns.DesertedSites.of(P)` |
 | `houses`, `unions`, `strongholds`, `faith`, `before` | `houses.HouseTable.of(P)`, `unions.UnionTable.of(P)`, `strongholds.Strongholds.of(P)`, `faith.FaithState.of(P, N, W.book)` (else `.start`), `relations.Before.of(P, ids)` |
-| `march_before`, `spots` | `marches.Before(own, hearts, power, crown, lord, code, capital, creed)`; each standing stronghold as `Spot(stronghold_identity(lon, lat, built), node)` |
+| `march_before`, `stronghold_spots` | `marches.Before(own, hearts, power, crown, lord, code, capital, creed)`; each standing stronghold as `Spot(stronghold_identity(lon, lat, built), node)` |
 
 ### One century, in order
 
@@ -261,20 +264,20 @@ in STAGES.md section 1 (a to r).
 | 4 | `history.kingdoms` | `ruled = faith.rule_hours(W.plain, prev.faith.belief, S.faith.faith_border_h)` (`W.plain` without faith); `candidates = markets.market_sites(W.trade, C.people, empty)[1]`; `settled = kingdoms.settle(ruled, C.people, candidates, W.site_bonus, pot, divided, S.kingdoms)` | belief of `P` (trap 7: kingdoms and borders read the faith hours, everything else the plain ones); the second placing of sites, without memory (trap 2) |
 | 4 | `history.unions` | `merger = unions.merge(Y, S, D(history.unions), prev.unions, settled.own, settled.hearts, C.people, previous_own=prev.own, courts_before=prev.capital, unit=W.unit32, radius_km=W.radius_km)` (both `None` before the first kingdoms) | the union merge inside settling; it also decides the provinces that rise (trap 4) |
 | 4 | `history.kingdoms.falls` | `fallen = falls.fall(prev.own, prev.count, merger.own, K, settled.dist, C.people, prev.people, C.low, S.kingdoms, merged=merger.merged)` | `K = len(merger.hearts)` |
-| 4 | `history.kingdoms.lineage` | `link = lineage.link(prev.own, prev.count, fallen.own, K, C.people, prev.people, fell=fallen.fell, ruined=prev.ever & (prev.own < 0), merged=merger.merged)`; `kingdoms_rec = lineage.record(Y, link, prev.identity, prev.hearts, merger.hearts, W.xyz)`; `ids` from its identities | |
+| 4 | `history.kingdoms.lineage` | `link = lineage.link(prev.own, prev.count, fallen.own, K, C.people, prev.people, fell=fallen.fell, ruined=prev.ever & (prev.own < 0), merged=merger.merged)`; `kingdoms_rec = lineage.record(Y, link, prev.identity, prev.hearts, merger.hearts, W.xyz)`; `ids` from its identities; `ever = lineage.ever_ruled(prev.ever, fallen.own)` for the snapshot | the wars below keep reading `prev.ever`, the land ruled up to last century (trap 11) |
 | 4 | | `realm = courts.Realm(fallen.own, merger.hearts, settled.dist, link.pred, link.parent, link.succ, ids, prev.ids)` | |
 | 4 | `history.relations` (plain pass) | `borders = relations.borders(W.plain.ptr, W.plain.nbr, ruled.hours, fallen.own, pot.near, settled.dist, W.border, S)`; `power = relations.kingdom_power(fallen.own, C.people, K)`; `plain = relations.relate(power, borders, S)` | relations twice (trap 1): the plain pass only gives the crowns faith reads |
 | 5 (f) | `history.faith-court` | `frealm = faith.Realm(fallen.own, merger.hearts, link.pred, plain.crown)`; `court = faith.faith_court(Y, S, W.book, D(..), W.faith, prev.faith, sites.node, sites.markets.served_all, frealm, C.people, prev.creed)`; `court_rec = faith.court_record(Y, W.book, W.faith, prev.faith, court, frealm, prev.creed, ids, sites.node, town_ids)` | belief changes at a founding before the courts choose (trap 6) |
 | 6 (g, h) | `history.houses` | `ruling = houses.rule_houses(Y, S, D(..), realm, W.plain, prev.houses, prev.capital, sites.node, prev.towns, W.lon, W.lat)` | the court carried over (court 1 below) |
-| 7 (g, i) | `history.risings` | `prov = risings.record_provinces(Y, S, merger.provinces, ids, link.pred, spots, W.unit32)` | `spots = risings.TownSpots(sites.node, town_ids, sites.markets.owner)`; the enmities of provinces that broke away are the forced relations (`prov.foes`; pins join them with LW-E1) |
+| 7 (g, i) | `history.risings` | `prov = risings.record_provinces(Y, S, merger.provinces, ids, link.pred, town_spots, W.unit32)` | `town_spots = risings.TownSpots(sites.node, town_ids, sites.markets.owner)`; the enmities of provinces that broke away are the forced relations (`prov.foes`; pins join them with LW-E1) |
 | 7 (i) | `history.relations` | `bond = relations.bonds(link.pred, link.succ, prev.lord, ruling.fell, S)` | the bond is not stored: last century's overlords, the lineage and the houses that fell |
 | 7 (i) | `history.risings` | `risen = risings.rise_clients(Y, S, D(history.risings), bond=bond, pred=link.pred, succ=link.succ, crown_before=prev.crown, courts_before=prev.capital, hearts_before=prev.hearts, hearts=merger.hearts, creed=court.creed, disposed=divided, unit=W.unit32, radius_km=W.radius_km)` | clients rise inside relations (trap 4) |
 | 7 (i) | `history.relations` (final pass) | `final(pins) = relations.relate(power, borders, S, bond=risen.bond, house_falls=ruling.fell, faith=CourtFaith(court.creed, W.book.zeal), disposed=divided[merger.hearts], forced=pins)`; `clients = risings.settle_clients(risen.risings, final, prov.foes, S)`; `standing = clients.standing` | |
-| 7 | `history.risings` | `client_rows = risings.record_clients(Y, clients, ids, merger.hearts, prev.own, prev.capital, spots, W.unit32)` | |
+| 7 | `history.risings` | `client_rows = risings.record_clients(Y, clients, ids, merger.hearts, prev.own, prev.capital, town_spots, W.unit32)` | |
 | 7 | `history.relations` | `relations_rec = relations.record(standing, ids, W.xyz[merger.hearts], prev.before, Y, forced=(*prov.foes, *client_rows.foes), house_fell=fell, rose=client_rows.rose)` | `fell`: by kingdom, the last `house_fell` of `ruling.events` that names it |
 | 8 (j) | `history.house-seat` | `seat = houses.house_seat(Y, S, D(..), realm, ruling, sites.node, prev.towns)` | court 2 below |
 | 8 (k) | `history.faith-court` | `holy = faith.holy_wars(S, standing.lord, link.pred, prev.lord, court.creed)`; `holy_rec = faith.war_record(Y, W.faith, holy, merger.hearts, ids, court_rec.converted)` | `subjected`: `marches.Subjected(h.overlord, h.client, WarKind.FAITH, event.id)` per holy war and its event, in order |
-| 9 (k) | `history.wars` | `wars = marches.wars(Y, S, D(..), realm, prev.march_before, link.changes, marches.Towns(sites.node, town_ids, size_before, sites.markets.owner, sites.freight), prev.ever, others, prev.spots, W.lon, W.lat, prone=divided)` | `size_before`: each town's `prev.towns.size`, 0 for a new one (trap 10); `others` below |
+| 9 (k) | `history.wars` | `wars = marches.wars(Y, S, D(..), realm, prev.march_before, link.changes, marches.Towns(sites.node, town_ids, size_before, sites.markets.owner, sites.freight), prev.ever, others, prev.stronghold_spots, W.lon, W.lat, prone=divided)` | `size_before`: each town's `prev.towns.size`, 0 for a new one (trap 10); `others` below |
 | 10 (l) | `history.raids` | `raided = raids.raids(Y, S, D(..), W.raid, realm, raids.Neighbours(borders.a, borders.b, borders.length_km, standing.pair_code, standing.power, standing.league, court.creed, W.book.zeal), sites.node, town_ids, cap_town, worth, prev.strongholds, prev.own, W.lon, W.lat)` | `cap_town = raids.capital_towns(seat.court, sites.node, sites.markets.owner, merger.hearts)`; `worth = marches.weight(wars.size_was, S.raids.prize_size)` |
 | 11 (k, l) | `history.plunder` | `plundered = plunder.plunder(Y, S, D(..), sites.node, town_ids, old, plunder.Struck.of(wars, raided), peace, ids, (*wars.drafts, *raided.drafts), W.unit32, W.radius_km, W.lon, W.lat, shock=shock)` | `peace = plunder.Peace(wars.now_own, wars.grow, standing.crown, raids.court_towns(seat.court, sites.node), cap_town)`; `shock = towns.scar_shock(S, D(history.towns-courts), sites.node, Y)` |
 | 12 (m, n) | `history.towns-courts` | `grown = towns.grow_towns(Y, S, D(..), W.trade, sites, prev.towns, realm, courts.Blocs(standing.crown, standing.empire, standing.code, standing.power, standing.friction), towns.CourtPlan(seat.court, ruling.deep, prev.capital, seat.moved_by), harm)` | `harm` below; courts 2 to 4 below; then the conqueror's storm |
@@ -282,6 +285,7 @@ in STAGES.md section 1 (a to r).
 | 13 (p) | `history.unions` | `done = unions.after(Y, S, D(history.unions), merger.unions, fallen.own, merger.hearts, standing.crown, ruling.fell, pred=link.pred, held_before=prev.held, crown_before=prev.crown, disposed=divided, unit=W.unit32, radius_km=W.radius_km)`; `unions_rows = unions.record_after(Y, merger.unions, done, ids, merger.hearts, W.unit32, house_fell=fell)` | final crowns (trap: a kingdom whose union broke absorbs nobody, kept inside `after`) |
 | 14 (q) | `history.faith-land` | `land = faith.faith_land(Y, S, W.book, D(..), W.faith, court.state, fallen.own, court.creed, sites.node, grown.size)`; `faith.land_record(Y, W.book, land, sites.node, town_ids)` | final sizes |
 | 15 | `history.step` | causes between stages (below) | |
+| 15b | `history.state-facts` | `state_facts.facts(...)` (LW-B10) | |
 | 16 | `history.dating` | `dating.date(...)` (LW-B9b) | |
 | 17 (r) | | the snapshot: every stage's columns (below), `Snapshot.of(Y, ...)` | |
 
@@ -301,10 +305,17 @@ and the zeal are `None` where a call takes them, and `place.belief`, `kingdom.cr
 the faith tables are not written.
 
 **A century without kingdoms.** When stage 2 places no site or stage 4 settles no
-kingdom, the step writes only the people columns and the rows of troubles; the town
-sites and their rows are dropped, and the next century places towns afresh. (The
-prototype skipped such a century after changing its sites, which only happened before
-any town had a size; the reference world has kingdoms from the year 100.)
+kingdom, no later stage runs and the snapshot is `P.with_columns(Y, ...)` with the
+people columns of stage 1. Every other table of `P` stands as it was (kingdoms, towns,
+faiths, unions, strongholds, deserted sites, `divided`, `ever_ruled`), as the prototype
+kept its carried state, so the next century links from them. Of the columns that tell
+what happened in a century, the towns' `flags`, `why`, `plundered`, `gate` and `held` and
+the kingdoms' `moved_in` are reset to 0 and false (nothing happened); the roads and the
+towns' other uncarried columns stand as in `P`. The century's rows are those of troubles,
+whose pestilences then name no town (only the effect at their place). The town sites of
+stage 2 and their rows are dropped. (The prototype skipped such a century after changing
+its sites, which only happened before any town had a size; the reference world has
+kingdoms from the year 100.)
 
 ### The court's town
 
@@ -358,23 +369,33 @@ identity does not depend on its causes) and records the results for the dating s
   | `FAITH` | the client's `became_client` |
   | `UNION` | the loser's `kingdom_ended` (unions set by hand only) |
   | `BROKE_FREE` (8) | the client's `left_overlord` (already caused by its `client_rose`) |
-  | a province that broke away (6) | the new kingdom's `kingdom_began` |
+  | a province that broke away (6) | the new kingdom's `kingdom_began`, if the lineage judges it new |
   | `YIELDED` | the loser's `kingdom_ended`, else its `became_client` |
   | `LAND`, `PUT_DOWN` (5, 7), raids | none |
 
-- **A house that ends with its kingdom:** `same_date[house_fell] = kingdom_ended` of that
-  kingdom; the house's `house_fell` gains the end in `caused_by`.
-- **A new kingdom's first house:** its `house_began` gains the kingdom's
-  `kingdom_began` in `caused_by`.
+- **Houses.**
+  - A `house_fell` gains its house's `house_began` in `caused_by` when that lies in the
+    century: no event of a house precedes its beginning.
+  - A house that ends with its kingdom: `same_date[house_fell] = kingdom_ended` of that
+    kingdom, and the `house_fell` gains the end in `caused_by`.
+  - A new kingdom and its first house begin together: `same_date[house_began] =
+    kingdom_began` of the kingdom, whose fixed year is the house's (below).
 - **Kingdoms a union took:** the `kingdom_ended` of a kingdom whose land came to a union
   (`Change.union`) gains the `absorbed` event of the century before that brought it in:
   `unions.absorbed_identity(Y − 100, prev.ids[x], prev.hearts[x], W.unit32)`, the one
   formula `record_after` also uses, for each kingdom `x` of `P`'s `union_land` that is not
   its union's own kingdom. A cause from an earlier century is earlier than every row of
   this one; the dating stage does not look for it.
-- **Fixed years** (`fixed`, event → year): each `house_began`, and each `house_fell` of a
-  house another followed in the century, at the year the rule drew (`Houses.years`, new);
-  each `faith_founded` and `schism` at its faith's `founded`.
+- **Fixed years** (`fixed`, event → year): years a rule drew, each clamped to
+  `Y − 99 … Y` (the house rule's `round(begun)` can give `Y − 100`):
+  - each `house_began` but a new kingdom's first (which copies its kingdom's date), and
+    each `house_fell` of a house another followed in the century, at the year
+    `rule_houses` drew (`Houses.years`, new: event → year);
+  - the `kingdom_began` of a kingdom new in the century, at its first house's year;
+  - each `faith_founded` and `schism` at its faith's `founded`.
+
+  A fixed year gives way to a later end of the row's causes (LW-B9b). The snapshot keeps
+  the drawn years: they are the house rule's state; the record holds the dates.
 
 ### Seams settled
 
@@ -398,6 +419,10 @@ Changes to finished stages are marked **(change)**; each is LW-B9a's.
   - **(change)** `HashDraws` draws whole arrays with `chance.uniform_many`,
     `normal_many` and a new `gumbel_many` (the same numbers as the single draws; a test
     holds them equal): `faith_land` draws one number per place a century.
+  - **(change)** `relations` names its stage `STAGE` and its algorithm `ALGORITHM`, as
+    every other stage module (now `STAGE_ID`, `ALGORITHM_ID`).
+  - **(change)** `raids.RaidGround.of` takes the world's `unit32`; the raids comparison
+    stays `same`.
 - **One description of a rising's war:** marches' `ClientRising` and `ProvinceRising`
   in `Others`, filled by the step from LW-B7's results (above): marches knows the way,
   the sacks and the plunder of a province without a seat town. **(change)** Remove
@@ -413,6 +438,18 @@ Changes to finished stages are marked **(change)**; each is LW-B9a's.
   with a seed per stage its lasting share differs from the scar the towns apply.
   **(change)** `towns.scar_shock(settings, draws, towns, year)`, which `grow_towns` uses
   and the step passes to `plunder.plunder(..., shock=)` drawn with the towns' draws.
+  Under the harness's prototype draws the numbers stay equal.
+- **House years.** **(change)** `Houses.years`: the year `rule_houses` drew for each
+  `house_began` and for each `house_fell` of a house another followed (the fixed years of
+  the causes between stages).
+- **Years of planned faiths.** `faith.planned` spreads founding years on multiples of
+  100, so every generated faith is founded in its century's last year and the
+  conversions and wars of faith that follow are squeezed into it. **(change)** The plan
+  (`faith.resolve`) draws each generated faith's year inside its century by hash (salt
+  `history.faith.year`, `faiths@2`); the founding stage founds a faith whose year lies in
+  `Y − 99 … Y`, as now. No rule's result changes: a faith is founded in the same century
+  and stays young as many centuries (`year − founded ≥ 100 × young` holds at the same
+  century years). An authored faith keeps its year.
 - **Harm through the `town_damage` lever:** `towns.Harm` built from the rows (above), so
   a ward can bite later.
 - **A pestilence's effect.** **(change)** `troubles.reached(trouble, owner, town_ids, k)`:
@@ -430,12 +467,17 @@ Changes to finished stages are marked **(change)**; each is LW-B9a's.
   relations stage keeps refusing a cycle as a guard.
 - **Rule hours and site bonus.** No stage ported the prototype's `settle.rule_hours` or
   `e5_growth.site_bonus`: every case read them (`w.rule`, `w.bonus`) from the dump.
-  **(change)** `travel.rule_hours`, `capacity.site_bonus`.
+  **(change)** `travel.rule_hours`, `capacity.site_bonus`. Sailable water is ported
+  (`travel.sailable` is the prototype's `d3_seafaring.sailable`) but `start` holds none;
+  the town-sites cases build it with the prototype's formula from the planet's fields.
 - **Roads.** The data model's snapshot holds the roads and LW-I3 draws them, but no stage
   ported the prototype's `s4_types.routes`. New `towns.roads(freight, orders) -> Roads`:
   the class of every freight link by the flows of orders 2 to 4 within
   `4 × RANGES_H` (the prototype's `carry`), and the mesh nodes of every link of class 2
   and more, traced with `land_prev` and `sea_prev` (its `save_roads`).
+- **Facts of state** (`belongs_to`, `capital_of`, `ruled_by`, a town's or stronghold's
+  `state`): the data model lists them, the pages and LW-F1's reigns read them, and no
+  stage writes them. LW-B10 does.
 
 ### The snapshot
 
@@ -487,8 +529,9 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
   million nodes: per-link hours of walk, travel, freight, rule and march, the plain
   graph, the barriers, the land fields, the trees of troubles), one snapshot read back
   (about 0.2 GB in memory at 3000), and one century's work (1.5 to 2.5 GB at its peak, in
-  the potentials' solve and the town sites). Never two snapshots or two centuries' rows;
-  a century's work is dropped before the next begins. Estimated peak about 6 GB: start a
+  the potentials' solve and the town sites). Never two snapshots or two centuries' rows:
+  a century's work is dropped before the next begins, and the build loop drops the
+  century it wrote (LW-B9c). Estimated peak about 6 GB: start a
   build on the reference world with 8,000 MB available, one at a time.
 - **Time (estimate):** the potentials (two sparse solves from nothing) and the town sites
   dominate, about 1.5 to 3 minutes a century, so 1 to 1.5 hours for 3,000 years; the
@@ -505,16 +548,17 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
   `carry`) and `t2_towns.py` (`save_roads`).
 - **Build:**
   - Every **(change)** of "Seams settled", with the tests of the stages it touches
-    updated; the stage comparisons of LW-B0 stay `same` at 300, 1000 and 2000.
+    updated.
   - `pipeline/world.py` (`World`, `WORLD_SETTINGS`); `pipeline/step.py` (`settings_at`,
-    `Previous`, `Work`, `century`, the causes between stages, `step`); the stages
-    `history.roads` and `history.step`, each with its algorithm identifier
-    (`roads@1`, `step@1`). The century's rows stay at the snapshot's year, precision
-    `century`, until LW-B9b dates them. `century` reports each stage's seconds to an
-    optional `timings` callback; nothing of it enters the build.
+    `Previous`, `Work`, `century`, the causes between stages with `results`,
+    `same_date` and `fixed`, `step`); the stages `history.roads` and `history.step`,
+    each with its algorithm identifier (`roads@1`, `step@1`). The century's rows stay at
+    the snapshot's year, precision `century`, until LW-B9b dates them. `century` reports
+    each stage's seconds to an optional `timings` callback; nothing of it enters the
+    build.
   - Bump the algorithm identifiers whose outputs change: `history-troubles-v2`
     (effects per town), `towns-courts@2` (identity column, `stormed`), `plunder@2`
-    (shock, storm). The others change no output.
+    (shock, storm), `faiths@2` (years of planned faiths). The others change no output.
   - `benchmarks/history_reference`:
     - each case module splits into `arrays(...)` (the stage's result under the dump's
       names) and `run(...)` (inputs from the dump), so both the stage comparison and the
@@ -525,33 +569,51 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
       made up from hearts, town identities from places and founding years, the union
       land from `unions.live_land.*`, houses from the houses list, no leagues);
     - `python -m benchmarks.history_reference.compare century HISTORY YEAR [--draws
-      prototype|product]`: builds `W` from the reference planet and holds it against
-      `start` (`w.walk`, `w.travel`, `w.freight`, `w.rule`, `w.bonus`, `w.ok`, `w.k`,
-      `w.area`, `hours.*`, `barrier.0`, `barrier.1`, `ground.march_h`, `ground.unit`,
-      `d.q`, `d.land`), then drops the dump's `start`; runs `century` from
-      `snapshot_of(people)` with the dump's people and fewest people (`given.people`:
-      the prototype read them from another run) and the dump's potentials
-      (`given.potentials`: its cache is stale, LW-B2), with each stage's prototype
-      draws (the cases' `PrototypeDraws`; settings from the dump as the cases read
-      them); compares each stage's owned arrays (`OWNS`, `CLOSE`) and lists with its
-      boundary, and the step's snapshot with `snapshot_of(carry)` column by column
-      (leaving out identities, `league` and `people_peak`). `--draws product` runs the
-      same century with the product's draws and only checks that it runs.
+      prototype|product] [--potentials dump|product]`:
+      - builds `W` from the reference planet and holds it against `start` (`w.walk`,
+        `w.travel`, `w.freight`, `w.rule`, `w.bonus`, `w.ok`, `w.k`, `w.area`,
+        `hours.*`, `barrier.0`, `barrier.1`, `ground.march_h`, `ground.unit`, `d.q`,
+        `d.land`), and `W.trade.sailable` against the prototype's formula
+        (`~d.land & (warm_season_c > 0) & (coast_distance_m <= 100 km)` from the
+        planet's fields, as `towns_common.trade_ground` builds it), then drops the
+        dump's `start`;
+      - runs `century` from `snapshot_of(people)` with the dump's people and fewest
+        people (`given.people`: the prototype read them from another run, with its own
+        homelands and a seeded schedule of troubles), with each stage's prototype draws
+        (the cases' `PrototypeDraws`; settings from the dump as the cases read them),
+        and with the dump's potentials `k.u_p`, `k.u_k` (`given.potentials`, the
+        default) or the product's own solve (`--potentials product`);
+      - compares each stage's owned arrays (`OWNS`, `CLOSE`) and lists with its
+        boundary, and the step's snapshot with `snapshot_of(carry)` column by column
+        (leaving out identities, `league` and `people_peak`);
+      - compares the roads with the reference run's `roads-YYYY.npz` (keys `nodes`,
+        `ptr`, `klass`, `kind`; the dump has no roads boundary);
+      - with `--potentials product`, prints the largest difference of each potential
+        from the dump's and the places whose kingdom differs, instead of failing on
+        them; `--draws product` runs the century with the product's draws and only
+        checks that it runs.
   - `tests/test_history_step.py` on a synthetic world (the 3,000-node ground of
     `tests/test_history_people.py`, its builder moved to a shared fixture module),
     stepped from 100 to 600: kingdoms, towns and relations appear (the test asserts
     the century they first do); a repeat gives the same bytes; a run stopped and
     continued equals one that ran through; the empty century; a non-world override and
     an override of a world setting are refused.
-- **Gate:**
-  - `compare century` on the shared dump `living-world/out/t/towns-siteport-quick-100`
-    at 300, 1000 and 2000: the world, every stage and the snapshot `same` (the
-    potentials within `CLOSE`); `--draws product` runs at each;
-  - every `compare stage` `same` at the three years, as before the changes;
+- **Gate,** on the reference made at one source,
+  `artifacts/research-notes/living-world-port/out/t/towns-siteport-quick-100` (source
+  78959c2; dumps at 300, 500, 1000, 1800 and 2000; faiths are founded in 500 and 1800).
+  The dump under `living-world/` mixes mesh versions and is not used.
+  - `compare century` at the five years: the world, every stage, the roads and the
+    snapshot `same`;
+  - `compare century --potentials product` at the five years: each potential within 1e-3
+    of the dump's, and the places whose kingdom differs counted and reported (a
+    handful: at 300, 70 of 3.2 million places lie within 6e-4 and one changes hands);
+  - `--draws product` runs at each;
+  - every `compare stage` `same` at the five years (kingdoms through its `main`, with
+    the dump's potentials); a case that is `same` on the old dump and differs here is a
+    finding to report, not a tolerance to widen;
   - the synthetic tests; ruff and pyright clean.
-- **Leave out:** dating (LW-B9b); the command (LW-B9c); pins and authored events
-  (LW-E1); facts of state such as `belongs_to`, `capital_of` and `ruled_by` (no stage
-  writes them; the report of LW-B9 names it).
+- **Leave out:** dating (LW-B9b); facts of state (LW-B10); the command (LW-B9c); pins
+  and authored events (LW-E1).
 
 ## LW-B9b: Dating the century
 
@@ -570,17 +632,16 @@ causal order. Nothing is dated again afterwards.
 - the drafts of wars with their sacks: `plunder`'s drafts (marches and raids, with the
   sacks plunder and the storm wrote), each with the stage seed of the rule that wrote it
   (`history.wars` or `history.raids`);
-- `results` and `same_date` (the causes between stages); `fixed` years: houses
-  (`Houses.years`) and faiths' founding years;
+- `results`, `same_date` and `fixed` from the causes between stages (LW-B9a);
 - `W.march`, `spans.SpanSettings(S, scenario.calendar.days_per_year)`; the present of a
   campaign (none until LW-G3).
 
 **The rule** (`dating.date(undated) -> Dated`):
 
-1. **Order.** The century's events and their causes inside the century (and `same_date`
-   pairs) make a graph; events are taken in topological order, ties by identity. A cycle
-   stops the build, naming its rows. A cause outside the century is earlier than all of
-   them.
+1. **Order.** The century's events and their causes inside the century make a graph, with
+   an edge from each `same_date` partner to the row that copies it; events are taken in
+   topological order, ties by identity. A cycle stops the build, naming its rows. A cause
+   outside the century is earlier than all of them.
 2. **The end of a cause** is a day: an event with a `day` ends at its start plus
    `lasts`; one with a year only ends on day 1 of its year plus `lasts` (so a row may
    follow its cause in the same year, as `placement` allows).
@@ -591,13 +652,14 @@ causal order. Nothing is dated again afterwards.
      placement.place(war, Y, seed, ends of its causes)`; `plan = spans.plan(draft.war(
      placed.year, after, depth), W.march, span_settings, seed)`; the row's start is the
      plan's start at precision `day` and `lasts` its days; the plan is kept;
-   - a result: the last end of its wars' plans (`spans.result_date`), precision `day`,
-     and no earlier than the end of any other cause; with no planned war among its
-     causes, placed like any event;
    - `same_date`: the date of its partner;
-   - a fixed year: that year at precision `century` (an authored faith's at `year`), or
-     the year its latest cause ends if later;
-   - a sack of a draft: `spans.sack_dates(plan, sack, kind, seed)`;
+   - a result, or a row with a fixed year: the latest of its fixed year (day 1) and the
+     ends of all its causes, the wars' plans among them (`spans.result_date`); precision
+     `day` when a war's end decides it, else `century` (an authored faith's founding at
+     `year`). A row with no fixed year and no planned war among its causes is placed
+     like any other;
+   - a sack of a draft: `spans.sack_dates(plan, sack, kind, seed)`, `seed` the stage
+     seed of the war's rule;
    - any other: `placement.place(event, Y, seed of its stage, ends of its causes)`, at
      precision `century`.
 4. **Entities** are born at the start of the event that begins them: `kingdom` ←
@@ -608,37 +670,98 @@ causal order. Nothing is dated again afterwards.
    without `by` (a kingdom that joins or leaves a league that goes on, the creed of a new
    kingdom, a new high seat): the date of a fact of the same subject and predicate of
    the century that has a `by`; else the later of the births of its subject and object
-   if born in the century; else `placement.place(subject, Y, seed of its stage)`.
+   if born in the century; else `placement.place(subject, Y, seed of its stage)`. In
+   every case no earlier than its subject's birth.
 6. A war without a draft (no way, or no target) is placed like any event; so are its
    results.
 
-The house years in the snapshot stay those the rule drew; a house's events take them
-unless a cause ends later. The plans stay in `Work.plans` for LW-F1's refinement.
+A new kingdom and its first house thus begin on one date: the house's drawn year, or
+when the kingdom's causes end if that is later. A house falls no earlier than it began.
+The house years in the snapshot stay those the rule drew. The plans stay in
+`Work.plans` for LW-F1's refinement.
 
-- **Build:** `pipeline/dating.py` (`Undated`, `Dated`, `date`); `Houses.years`
-  **(change)** in `houses.py`; the stage in `step.py` with `dating@1`; `results`,
-  `same_date` and `fixed` passed from the causes between stages;
-  `tests/test_history_dating.py`.
+- **Build:** `pipeline/dating.py` (`Undated`, `Dated`, `date`); the stage in `step.py`
+  with `dating@1`; `tests/test_history_dating.py`;
+  `benchmarks/history_reference/reference_scenario.py`: the reference scenario as a
+  product scenario, from the prototype's `reference-scenario.json` (its faiths, as
+  `faith_common.faiths_of` reads them, authored with their years) and its document's
+  defaults, written into a run's folder (not committed: it describes a private world).
 - **Gate:**
   - synthetic rows: a war and its results at its end; a partition's two takers, the
     `partitioned` and `kingdom_ended` at the later end; a war caused by a war (depth 1,
-    setting out after its cause's end); a house's fixed years and a first house no
-    earlier than its kingdom; a faith at its founding year; the conqueror's storm as the
-    target's sack and as a sack on the way; a league joined without an event; a war with
-    no draft; a cycle refused; the same rows give the same dates twice;
-  - the reference world, with the product's draws from `snapshot_of(people)` at 300, 1000
-    and 2000, and a build from 100 to 600 through the real step: every row dated inside
-    its century; every event starts no earlier than the end of each cause (a war no
-    earlier than `after`); every entity born at its beginning event; every fact at its
-    event; LW-F0's invariants on every plan; wars shortened under 1 %; counts of wars,
-    results and sacks per century in the commit message.
+    setting out after its cause's end); a house's fixed years clamped into the century,
+    a new kingdom and its first house on one date, a house that falls in the century it
+    began; a faith at its founding year; the conqueror's storm as the target's sack and
+    as a sack on the way; a league joined without an event; a war with no draft; a cycle
+    refused; the same rows give the same dates twice;
+  - the reference world, with the product's draws from `snapshot_of(people)` at the five
+    years of LW-B9a's reference, and a build from 100 to 600 of the reference scenario
+    through the real step with `run(...)` of `application/build.py` (the command is
+    LW-B9c's): every row dated inside its century; every event starts no earlier than
+    the end of each cause (a war no earlier than `after`); every entity born at its
+    beginning event; every fact at its event and no earlier than its subject's birth;
+    LW-F0's invariants on every plan; wars shortened under 1 %, counting apart the wars
+    that follow an authored faith founded in a century's last year (the reference
+    scenario's faiths are authored at multiples of 100); counts of wars, results and
+    sacks per century in the commit message.
 - **Leave out:** child events (LW-F1); the present of a campaign (LW-G3).
+
+## LW-B10: Facts of state
+
+- **Status:** ready.
+- **After:** LW-B9b. It touches `step.py`, so it is not built beside LW-B9b; LW-B9c's
+  whole-history run waits for it.
+- **Read:** LW-B9 above; [data model, the record](../data-model.md#the-record) and its
+  predicates; `history/domain/text.py` (the templates of these facts);
+  `history/pipeline/pages.py` (how pages read facts); LW-F1's `reign` rows in
+  [time](f-time.md).
+
+The record says who holds what through facts written as changes. No stage writes the
+facts that follow from the state of a century, so the step does, from the century before
+and the century after, in a module of its own.
+
+- **The facts:**
+
+  | Predicate | Subject → object | Set | Ended |
+  |---|---|---|---|
+  | `belongs_to` (single) | a town or stronghold → the kingdom of its place | when its kingdom's identity differs from last century's, or it is new | when its place falls to nobody, or it is abandoned |
+  | `capital_of` (many) | a town → a kingdom | when a kingdom's court town (`kingdom.capital`) is not the one it had | when the court leaves it, or the kingdom ends |
+  | `ruled_by` (single) | a kingdom → its house | at every `house_began` | when the kingdom ends (a new `set` ends the one before) |
+  | `state` (single, value) | a town: `standing`, `deserted`; a stronghold: `standing`, `ruin` | at `founded`, `resettled` | at `abandoned` (`deserted` for a town, `ruin` for a stronghold) |
+
+- **`by`,** the event that explains the change, where one exists: `founded`,
+  `resettled`, `abandoned`; `court_moved`; `kingdom_began`, `kingdom_ended`;
+  `house_began`, `house_fell`; for a town that changed hands, the war of the century
+  that took its old kingdom or its land (a `conquest` of kind taken, land or partition,
+  a `yielded`, a `province_rose` or `client_rose`, a `union`), else its old kingdom's
+  `kingdom_ended`, else its new kingdom's `kingdom_began`; else none. Facts are dated by
+  LW-B9b's rule 5.
+- **Inputs** (all in `Work` and `Previous`): last century's towns (identity, kingdom),
+  strongholds, kingdoms (identity, capital, house); this century's towns and their
+  kingdoms, strongholds after the raids, kingdoms, capitals, houses; the century's
+  events after the causes between stages; `wars.armies`, the provinces, `link.changes`.
+- **Build:** `pipeline/state_facts.py`, stage `history.state-facts`
+  (`state-facts@1`), `facts(...)` called by the step after the causes between stages and
+  before dating; `tests/test_history_state_facts.py`.
+- **Gate:**
+  - synthetic: a town founded, taken in a conquest, then abandoned: its facts and their
+    `by`; a court that moves; a house that falls and the next; a kingdom that ends with
+    its capital and house; a stronghold abandoned; every `by` names an event of the
+    century;
+  - replaying the facts of a build gives, at every century, the kingdom of every town
+    and stronghold, the capital and the house of every kingdom and the state of every
+    town and stronghold as the snapshot holds them: on the synthetic world and on a
+    build of the reference world from 100 to 600 (LW-B9b's), with the facts' rows and
+    disk per century in the commit message;
+  - LW-C2's pages of that build name each town's kingdom and each kingdom's capital and
+    house.
+- **Leave out:** `holds` and `stays_in` of persons (track D); `named` (LW-C1).
 
 ## LW-B9c: The command, the reader and the whole history
 
 - **Status:** ready.
-- **After:** LW-B9b. The command and the reader touch no file of LW-B9b and may be built
-  beside it; the whole-history run waits for it.
+- **After:** LW-B9b, LW-B10. The command and the reader touch no file of LW-B9b or
+  LW-B10 and may be built beside them; the whole-history run waits for both.
 - **Read:** LW-B9 above; `application/build.py`, `adapters/build_files.py`,
   `adapters/scenario_files.py`; `benchmarks/history_reference/figures.py`,
   `history_view.py`, `prototype_history.py`; [rules, figures to keep](../rules.md#figures-to-keep).
@@ -648,8 +771,8 @@ unless a cause ends later. The plans stay in `Work.plans` for LW-F1's refinement
     - read the scenario and refuse what the step does not do, naming the package:
       overrides with a scope other than the world (LW-E1), an override of a setting of
       `WORLD_SETTINGS`, authored events, entities and facts (LW-E1), more than one people or
-      a trait other than 1 (LW-H1, LW-H2), `span.population` or `span.age` (no package
-      yet);
+      a trait other than 1 (LW-H1, LW-H2), `span.population` or `span.age` (LW-B11,
+      world fullness);
     - the resolved scenario: `trades.with_tables(faith.resolve(scenario,
       stage_seed(seed, faith.PLAN_STAGE)))`, written, then read back and used, so a build
       from the resolved file is the same;
@@ -679,10 +802,9 @@ unless a cause ends later. The plans stay in `Work.plans` for LW-F1's refinement
       with a `kingdom` participant.
     `figures.py` reads a folder whose `manifest.json` is a history build with it (no
     `--planet`) and a prototype folder as now; its test gains a small written build.
-  - `benchmarks/history_reference/reference_scenario.py`: the reference scenario as a
-    product scenario, from the prototype's `reference-scenario.json` (its faiths, as
-    `faith_common.faiths_of` reads them) and its document's defaults, written into a
-    run's folder (not committed: it describes a private world).
+  - **(change)** `application/build.py` `_advance` drops the century it wrote right after
+    `write_century`, so a step never runs while the last century's rows and snapshot are
+    still held.
   - The planet guide gains the history commands (`history new`, `build`, `pages`,
     `people`); `tests/test_history_build.py` for the use case on a synthetic world
     (refusals, the resolved file, a build from it with the same hashes, cancellation
@@ -696,7 +818,8 @@ unless a cause ends later. The plans stay in `Work.plans` for LW-F1's refinement
     A's hash (repeat of the first half);
   - a dated research report `docs/research/YYYY-MM-DD-the-whole-history.md`: the figures
     beside Earth and the three reference histories with the band; the century
-    comparison of LW-B9a at 300, 1000 and 2000; seconds per stage and century, the
+    comparison of LW-B9a at its five years, with the dump's and the product's
+    potentials; seconds per stage and century, the
     world's minutes, the whole run's time and peak working set; rows by kind at 1000,
     2000, 3000 and disk per century; wars shortened; the hash checks;
   - the lines for the board, the Views row of the main plan and

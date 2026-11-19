@@ -7,7 +7,7 @@ Finer time, the present, and changing history from a point
 
 ## LW-F0: Spans of wars
 
-- **After:** LW-A3. LW-B5, LW-B6 and LW-B7 call it.
+- **After:** LW-A3. LW-B9b's dating stage calls it for the wars LW-B5 to LW-B7 write.
 - **Read:** [ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md),
   [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md);
   [data model](../data-model.md) (identities, dates, the record); LW-A3's
@@ -22,9 +22,11 @@ Finer time, the present, and changing history from a point
 
 A pure function gives a war its **plan**: the acts on its way (battles, sieges), their
 days, its campaigns by season, and so its **span**, the day it starts and the day it
-ends. The rule that writes a war calls it, dates the war with the span, and dates the
-war's results and sacks from the plan as it writes them; facts, the `born` years of
-entities a result creates and the snapshot's house years follow from those dates.
+ends. The dating stage of the century step (LW-B9b) calls it for every war a rule wrote,
+dates the war with the span, and dates the war's results and sacks from the plan; facts
+and the `born` years of entities a result creates follow from those dates. The snapshot
+keeps the years the house rule drew; the record dates a house's events from them, no
+earlier than their causes (LW-B9).
 No generated row is dated again afterwards. LW-F1 adds the child events inside the
 span.
 
@@ -61,7 +63,7 @@ node positions.
 |---|---|---|---|---|
 | `conquest`, kingdom taken | 0 | its capital | attacker | the loser's `kingdom_ended`; the taker's `court_moved` into a town it took |
 | `conquest`, land taken | 2 | the last town on the way that went to the taker | attacker | |
-| `partitioned`, one war per taker by force | 1 | the capital for the taker whose share holds it, else as land taken | attacker | the loser's `kingdom_ended` |
+| `conquest`, a partition's share by force, one per taker | 1 | the capital for the taker whose share holds it, else as land taken | attacker | the loser's `partitioned` and `kingdom_ended` |
 | `war_of_faith` | 3 | the court's capital | attacker | `became_client` |
 | `union`, a war of unification | 4 | the capital | attacker | the loser's `kingdom_ended` |
 | `province_rose` | 5 put down, 6 broke away | the province's seat | 5 attacker, 6 defender | 6: the new kingdom's `kingdom_began` |
@@ -224,13 +226,14 @@ its sides and its place. The rule that writes a war places the span around it:
 
 ### Dating the war's rows
 
-What LW-B5 to LW-B7 do with the plan when they write a war:
+What the dating stage (LW-B9b) does with the plan of each war LW-B5 to LW-B7 wrote:
 
 - **The war:** its start is the plan's start (precision `day`), `lasts` the plan's days.
 - **Results** (the table above): at the war's end, precision `day`, naming the war in
   `caused_by`. A result that several wars decided (the takers of a partition, two wars
   on one town) takes the last of their ends. Facts of a result are `at` that date, an
-  entity it creates is born then, and a house that ends with its kingdom ends then.
+  entity it creates is born then, and a house that ends with its kingdom ends then. The
+  snapshot keeps the years the house rule drew.
 - **Sacks:**
   - a town on the way that the rule plundered, reached before the war's last act starts,
     in a war with a battle or a siege: from the day after the army reaches it
@@ -243,7 +246,7 @@ What LW-B5 to LW-B7 do with the plan when they write a war:
 - **Other rows** that a war or its results cause are placed by `placement.place` given
   the end dates of their causes.
 
-**Causes precede effects.** The rules span wars in causal order. A war's placed year
+**Causes precede effects.** The dating stage spans wars in causal order. A war's placed year
 is no earlier than the year its causes end, its first campaign sets out no earlier than
 `after`, and its latest end leaves a day for each war that may follow it in the chain:
 every war starts no earlier than the end of its causes and ends in its century.

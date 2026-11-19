@@ -134,8 +134,9 @@ Constants that are not read from the environment (in `troubles.py`, `defence.py`
 Every draw of the prototype's history is a hash of places, the year and a number
 that names the rule (`hash01`, `normal01` in `t2_towns.py` and `faith.py`); the
 schedule of troubles alone uses a seeded generator, once, for the whole history. The
-product names every salt in a registry (LW-A1) and keeps the troubles as a schedule
-written into the resolved scenario.
+product names every salt in a registry (LW-A1) and draws the schedule of troubles
+century by century by hash (LW-B1); LW-E3 writes the disasters beside the resolved
+scenario.
 
 ## Traps
 
@@ -158,7 +159,7 @@ Found during the research; each cost a round.
   Place it from the ground alone, once, and store it.
 - Relations are worked out twice in a century: plainly when kingdoms are settled
   (the creed of courts reads that crown), and finally with bonds, faith and strength.
-- The court's town changes in five places in a century (carried over, moved by a new
+- The court's town changes in four places in a century (carried over, moved by a new
   house, chosen anew, taken by a conqueror); raids and standing read the earlier value.
 - Stages write into each other's results: towns are placed before kingdoms, new towns
   are dropped from the plunder and a conqueror's sack is added after it, belief changes
