@@ -806,7 +806,9 @@ def _decide(drafts: Sequence[_Draft], war: War, settings: SpanSettings,
 def _raid(war: War, way: Sequence[int], ground: MarchGround
           ) -> tuple[list[_Draft], list[tuple[int, Spot]]]:
     """A raid's siege at the stronghold it met and its prizes, each at its nearest node of
-    the way."""
+    the way. A raid held at its stronghold took its prizes before it: the raid rule
+    measures them along the way from where the raid entered the land, so a prize whose
+    nearest node lies past the siege's is taken at the siege's node."""
     nodes = np.asarray(way, dtype=np.int64)
 
     def nearest(spot: Spot) -> int:
@@ -820,10 +822,9 @@ def _raid(war: War, way: Sequence[int], ground: MarchGround
             _place(ground.xyz[met.stronghold.node], met.stronghold.id),
             winner=Side.DEFENDER if met.held else Side.ATTACKER,
             how=How.HELD if met.held else How.TAKEN, sacked=met.sacked))
-    prizes = sorted(((nearest(prize), prize) for prize in war.prizes), key=lambda item: item[0])
-    if war.met is not None and war.met.held and any(at > acts[0].index for at, _ in prizes):
-        raise ValueError(f"Raid {war.parent} was held at {war.met.stronghold.id} and takes no "
-                         "prize behind it.")
+    last = acts[0].index if war.met is not None and war.met.held else len(way) - 1
+    prizes = sorted(((min(nearest(prize), last), prize) for prize in war.prizes),
+                    key=lambda item: item[0])
     return acts, prizes
 
 

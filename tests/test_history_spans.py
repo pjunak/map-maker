@@ -316,6 +316,15 @@ def test_raids_end_with_their_siege_or_the_day_after_reaching_land() -> None:
                              SackKind.PRIZE, SEED)
     assert (prize.start, prize.end) == (t0 + 2, t0 + 5)
     assert (p.start, p.end) == (t0, t0 + 11)
+    # The rule took a prize before the stronghold that held, though the prize lies nearer a
+    # later node (it measures the way from where the raid entered the land): it is taken at
+    # the siege's node.
+    behind = war(ground, (0, 1, 2, 3), [1, 2, 3], march=March.RAID, winner=Side.DEFENDER,
+                 met=Met(town(1, "stronghold"), held=True), prizes=(town(2),))
+    p = plan(behind, ground, terms())
+    assert [days(act) for act in p.acts] == [
+        (EventKind.SIEGE, Ground.STRONGHOLD, t0 + 2, t0 + 9, Side.DEFENDER)]
+    assert p.prizes == ((town(2).id, t0 + 2),) and (p.start, p.end) == (t0, t0 + 9)
     turned = war(ground, (0, 1, 2, 3), [2, 3], march=March.RAID, winner=Side.DEFENDER)
     p = plan(turned, ground, terms())
     assert p.acts == () and (p.start, p.end) == (t0, t0 + 4 + 1)
