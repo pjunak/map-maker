@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/world/planet-features-v1.schema.json",
+  "title": "Map Maker planet features manifest v1",
+  "description": "manifest.json of <build>.features/, the natural features of a planet build (LW-I6), written last: a folder without it is not complete. features.npz is an archive of tables (zip members <table>.<column>.npy, sorted, at a fixed date): world (radius_m, spacing_m, extent_level, nodes), feature (one row per feature in identity order: family and sub_kind as indices into the fixed lists of terrain.domain.features, anchor node, anchor_xyz, cell as level-12 face, i, j, counter, parent row or -1, depth, point, label node and label_xyz, tip node or -1, size_km2, area_km2, summit_m, prominence_m, saddle_depth_m, width_m, centre_m, depth_m, spine_m with NaN where a measure does not apply, active, cap as unit centre and largest angle), offsets (spine and extent, one row per feature and one more), spine (xyz), extent (start, end: half-open ranges of cell indices face * 4^level + Morton number at extent_level) and member (per mesh node and family the row of the deepest feature holding it; for landform the feature of the landform level tiling the node). The same planet build gives the same bytes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "algorithm", "planet_sha256", "extent_level", "counts", "files"],
+  "properties": {
+    "schema": {"const": "map-maker.planet-features"},
+    "version": {"const": 1},
+    "algorithm": {
+      "description": "The finder's rules and limits, bumped whenever outputs change.",
+      "const": "planet-features-v1"
+    },
+    "planet_sha256": {
+      "description": "build_sha256 of the planet build the features were found on.",
+      "$ref": "#/$defs/sha256"
+    },
+    "extent_level": {
+      "description": "Cell level of the extents: the coarsest whose cells at a face's centre are at most 0.8 of the mesh spacing.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 26
+    },
+    "counts": {
+      "description": "Features per family; families without any are left out.",
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "sea", "bay", "strait", "island", "archipelago", "peninsula", "isthmus", "range",
+          "peak", "pass", "landform", "forest", "desert", "ice", "lake", "river"
+        ]
+      },
+      "additionalProperties": {"type": "integer", "minimum": 1}
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["features.npz"],
+      "properties": {
+        "features.npz": {"$ref": "#/$defs/file"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "bytes"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

@@ -224,6 +224,15 @@ def create_parser() -> argparse.ArgumentParser:
                        help="Map theme, a build image's name without .png (see world view).")
     globe.add_argument("--output", type=Path, required=True, help="New .glb file.")
     globe.set_defaults(_handler=_run_world_globe)
+    features = world_commands.add_parser(
+        "features",
+        help="Find a planet build's natural features (seas, bays, islands, ranges, peaks, "
+             "passes, landforms, forests, deserts, ice, lakes) beside it.",
+    )
+    features.add_argument("planet", type=Path, help="Planet build folder or its manifest.json.")
+    features.add_argument("--output", type=Path,
+                          help="New features folder (default: <build>.features beside it).")
+    features.set_defaults(_handler=_run_world_features)
     history = commands.add_parser(
         "history",
         help="Generate a world's history on a planet build.",
@@ -541,6 +550,22 @@ def _run_world_globe(arguments: argparse.Namespace) -> int:
         print(f"Globe failed: {error}", file=sys.stderr)
         return 1
     print(f"Globe written: {path}")
+    return 0
+
+
+def _run_world_features(arguments: argparse.Namespace) -> int:
+    from map_maker.terrain.application.features import planet_features
+
+    try:
+        result = planet_features(arguments.planet, arguments.output)
+    except (OSError, ValueError) as error:
+        print(f"Features failed: {error}", file=sys.stderr)
+        return 1
+    counts: dict[str, int] = {}
+    for feature in result.features.features:
+        counts[feature.family] = counts.get(feature.family, 0) + 1
+    print(f"Features {'already found' if result.reused else 'complete'}: {result.folder}")
+    print(", ".join(f"{family} {count}" for family, count in counts.items()))
     return 0
 
 

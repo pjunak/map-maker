@@ -7,27 +7,21 @@ rename, with the hash of every file. A directory without a manifest is not a bui
 A century folder holds the snapshot's arrays in ``state.npz`` (the roads in
 ``roads.npz``) and the record's rows of that century in three JSON Lines files.
 
-Archives are zip files whose members are ``<table>.<column>.npy``, sorted, stored with
-a fixed date and attributes: equal tables give equal bytes under one zlib. Every
-reader checks a file's hash against the manifest before it uses the file. Files are
-created, never overwritten.
+Archives are terrain's archives of tables (``terrain.adapters.archives``): equal tables
+give equal bytes. Every reader checks a file's hash against the manifest before it
+uses the file. Files are created, never overwritten.
 """
 
-import io
 import itertools
 import json
 import os
 import re
-import zipfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, cast
-
-import numpy as np
-from numpy.typing import NDArray
+from typing import cast
 
 from map_maker.history.adapters.record_files import (
     encode_rows,
@@ -44,6 +38,10 @@ from map_maker.history.domain.state import (
     check_name,
     in_roads,
 )
+from map_maker.terrain.adapters.archives import ZIP_DATE as ZIP_DATE
+from map_maker.terrain.adapters.archives import ArchiveError
+from map_maker.terrain.adapters.archives import decode_archive as decode_tables
+from map_maker.terrain.adapters.archives import encode_archive as encode_tables
 from map_maker.terrain.adapters.build import canonical_json
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID, validate_master_seed
 
@@ -60,10 +58,6 @@ FACTS = "facts.jsonl"
 CENTURY_FILES = (ENTITIES, EVENTS, FACTS, ROADS, STATE)
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 
-ZIP_DATE = (1980, 1, 1, 0, 0, 0)  # the earliest date a zip can hold
-ZIP_LEVEL = 6
-_ZIP_ATTRIBUTES = 0o100644 << 16  # a regular file, readable by all
-_MEMBER = re.compile(r"([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\.npy", re.ASCII)
 _SHA256 = re.compile(r"[0-9a-f]{64}", re.ASCII)
 
 
@@ -150,40 +144,17 @@ def _verified(path: Path, record: FileRecord) -> bytes:
 
 def encode_archive(tables: Mapping[str, Table]) -> bytes:
     """The bytes of a zip of every column, sorted by table and column, at a fixed date."""
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED, compresslevel=ZIP_LEVEL) as archive:
-        for table_name in sorted(tables):
-            table = tables[check_name("Table", table_name)]
-            for column_name, array in sorted(table.columns.items()):
-                member = io.BytesIO()
-                np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
-                info = zipfile.ZipInfo(f"{table_name}.{column_name}.npy", date_time=ZIP_DATE)
-                info.compress_type = zipfile.ZIP_DEFLATED
-                info.create_system = 3
-                info.external_attr = _ZIP_ATTRIBUTES
-                archive.writestr(info, member.getvalue(), compresslevel=ZIP_LEVEL)
-    return buffer.getvalue()
+    return encode_tables(
+        {check_name("Table", name): table.columns for name, table in tables.items()}
+    )
 
 
 def decode_archive(data: bytes, source: str) -> dict[str, Table]:
     """The tables of an archive written by ``encode_archive``."""
-    columns: dict[str, dict[str, NDArray[Any]]] = {}
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            names = archive.namelist()
-            if names != sorted(names) or len(set(names)) != len(names):
-                raise BuildFileError(f"{source}: columns are not in sorted order.")
-            for name in names:
-                match = _MEMBER.fullmatch(name)
-                if match is None:
-                    raise BuildFileError(f"{source}: {name!r} is not a column of a table.")
-                with archive.open(name) as stream:
-                    array: NDArray[Any] = np.lib.format.read_array(stream, allow_pickle=False)
-                columns.setdefault(match[1], {})[match[2]] = array
-    except (zipfile.BadZipFile, OSError, ValueError, EOFError) as error:
-        if isinstance(error, BuildFileError):
-            raise
-        raise BuildFileError(f"{source}: not an archive of tables ({error}).") from None
+        columns = decode_tables(data, source)
+    except ArchiveError as error:
+        raise BuildFileError(str(error)) from None
     try:
         return {name: Table(table) for name, table in columns.items()}
     except (TypeError, ValueError) as error:

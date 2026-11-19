@@ -484,6 +484,27 @@ overlapping tiles agree and a local map's snowline follows its province's
 world frame: column 0 is the left edge and row 0 is the top. Scale a PNG to the
 SVG's size and it lies under your coastline drawing.
 
+### Natural features
+
+```powershell
+map-maker world features my-planet
+```
+
+finds the planet's natural features and writes them to `my-planet.features/` beside
+the build (`--output` names another new folder). It reads the planet build only, and
+the same build always gives the same files. A complete folder for the same build is
+reused; one for another build, or one a failed run left without a manifest, is
+refused and never overwritten. On 3.2 million nodes it takes about a minute and 3 GB.
+
+| File | Contents |
+|---|---|
+| `features.npz` | Every feature but rivers: seas and oceans, gulfs, bays and inlets, straits, islands and continents, archipelagos, peninsulas, isthmuses, mountain systems and ranges, peaks and volcanoes, passes, landforms (hills, plateaus, plains, basins), forests, deserts, ice sheets and caps, and lakes. Each has its family and sub-kind, its anchor (the most stable point, which fixes its identity: the level-12 cell and a counter), its parent, a label point, a spine, its size and measures, and its extent as ranges of world-fixed cells. Per mesh node and family, the deepest feature holding it. |
+| `manifest.json` | The planet's `build_sha256`, the algorithm (`planet-features-v1`), counts per family and the file's hash, written last ([schema](../schemas/world/planet-features-v1.schema.json)). |
+
+Features are plausible, like the terrain: their limits are fixed (see the
+[LW-I6 section](strategy/living-world/work/i-map-content.md#lw-i6-natural-features)),
+and a finer mesh resolves more small ones. Names come later.
+
 ## How it works, briefly
 
 1. **Mesh.** Nodes are spread evenly over the sphere and triangulated. There are no
