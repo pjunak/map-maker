@@ -28,13 +28,17 @@ Planet and map adapters:
   render themes;
 - `map_instances.py` puts instance points in map pixels for parchment symbols and
   draws single trees on local maps (ADR-0169);
-- `planet_region.py` composes and exports regional windows.
+- `planet_region.py` composes and exports regional windows;
+- `map_overlays.py` is the overlay registry (lines, points, areas and labels in
+  world coordinates, with GeoJSON export), `mesh_regions.py` outlines a value per
+  mesh node as areas, and `overlay_draw.py` draws overlays above any theme in
+  every projection and on regional maps (ADR-0171).
 
 See the [planet guide](../../../../docs/world-planet.md) and ADR-0087.
 
 Read the [build contract](../../../../docs/terrain-builds.md) for the product
 inventory and publication rules, and the [world guide](../../../../docs/terrain-worlds.md)
-for retained-source formats. Vector products other than river and lake GeoJSON, and
+for retained-source formats. Vector products other than river, lake and overlay GeoJSON, and
 external scientific-engine exchange, remain future adapters.
 
 An adapter translates external behavior into domain contracts and reports its

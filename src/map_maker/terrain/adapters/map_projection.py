@@ -9,10 +9,11 @@ view always give the same picture. ``DrapeTextures`` prepares regional images
 (``Drape``) that ``render`` shows over the world image where a view is zoomed in
 on them.
 
-The screen functions (``screen_lonlat``, ``lonlat_screen``, ``grab``, ``zoomed``)
-use the same geometry analytically, so hover read-outs, overlays and dragging
-agree with the drawn pixels. A globe zooms to ``MAX_GLOBE_ZOOM`` over the world
-map and further into drapes, until their own texels fill the screen's pixels.
+The screen functions (``screen_lonlat``, ``lonlat_screen``, ``lonlat_screen_many``,
+``grab``, ``zoomed``) use the same geometry analytically, so hover read-outs,
+overlays and dragging agree with the drawn pixels. A globe zooms to
+``MAX_GLOBE_ZOOM`` over the world map and further into drapes, until their own
+texels fill the screen's pixels.
 """
 
 from __future__ import annotations
@@ -371,6 +372,44 @@ def lonlat_screen(projection: MapProjection, size: Size, lon: float, lat: float)
         return None
     theta = radians(lon - projection.lon_deg)
     return width / 2 + rho * sin(theta) * radius, height / 2 + sign * rho * cos(theta) * radius
+
+
+def lonlat_screen_many(
+    projection: MapProjection, size: Size, lon: F64, lat: F64
+) -> tuple[F64, F64, NDArray[np.bool_]]:
+    """``lonlat_screen`` for arrays of longitudes and latitudes (degrees).
+
+    Returns the view positions and whether the view shows each point; hidden
+    points (the far side of a globe, beyond a polar view's rim) have positions
+    too, which callers ignore.
+    """
+    width, height = size
+    lon = np.asarray(lon, dtype=np.float64)
+    lat = np.asarray(lat, dtype=np.float64)
+    if projection.kind == "equirectangular":
+        x = (lon - projection.lon_deg + 180) % 360 / 360 * width
+        return x, (90 - lat) / 180 * height, np.ones(lon.shape, dtype=bool)
+    radius = view_radius(projection, size)
+    if projection.kind == "globe":
+        right, up, toward = _basis(projection)
+        lam, phi = np.radians(lon), np.radians(lat)
+        point = np.stack((np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi)),
+                         axis=-1)
+        return (width / 2 + (point @ right) * radius, height / 2 - (point @ up) * radius,
+                point @ toward >= 0)
+    sign = projection.polar_sign
+    rho = (90 - sign * lat) / projection.polar_span_deg
+    theta = np.radians(lon - projection.lon_deg)
+    x = width / 2 + rho * np.sin(theta) * radius
+    return x, height / 2 + sign * rho * np.cos(theta) * radius, rho <= 1
+
+
+def view_scale(projection: MapProjection, size: Size) -> float:
+    """Pixels per radian of arc at the view's centre (along the meridian of a flat world)."""
+    if projection.kind == "equirectangular":
+        return size[1] / pi
+    reach = 1.0 if projection.kind == "globe" else radians(projection.polar_span_deg)
+    return view_radius(projection, size) / reach
 
 
 def grab(
