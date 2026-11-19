@@ -12,8 +12,8 @@ backlog, and [status](../research/status.md) records what works now.
 At the owner's request a **living-world track** runs beside the active milestone:
 land cover, a generated history from authored peoples, persons, notes and tools
 for tabletop play. Its research (2026-11-10 to 2026-11-18) is complete, its
-decisions are accepted as ADR-0157 to ADR-0171, and its first packages are built
-(the history package's foundations, land cover, the reference harness). It has
+decisions are accepted as ADR-0157 to ADR-0171, and its foundations, every rule of
+a century of history, names and pages, land cover and instances are built. It has
 its own [plan](living-world/README.md) with work packages that may run beside
 terrain work; the limit of one experiment applies to terrain.
 
@@ -554,11 +554,11 @@ terrain work; the limit of one experiment applies to terrain.
 3. **Living world:** land cover, a generated history with its notes, and overlays
    above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). Built:
    land cover as a pipeline stage (LW-I1), symbols and trees on world-fixed instances
-   (LW-I2), the history package with identities,
-   dates, record rows and chance by hash (LW-A0, LW-A1), and the harness that holds
-   a ported stage against the research prototype (LW-B0), the scenario document
-   and the build container (LW-A2, LW-A3). Next: the rules of history stage by
-   stage (track B), names and notes (track C). Order and status are on its
+   (LW-I2), the history package's foundations (LW-A0 to LW-A3), every rule of a
+   century held against the research prototype stage by stage (LW-B0 to LW-B8),
+   names, pages and the residents of a town (LW-C1, LW-C2, LW-D2). Next: the step
+   that joins the rules into a whole history (LW-B9a to LW-B9c, LW-B10), then search,
+   authored events and persons. Order and status are on its
    [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks

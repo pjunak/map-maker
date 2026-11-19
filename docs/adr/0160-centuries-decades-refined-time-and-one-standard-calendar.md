@@ -57,3 +57,11 @@ play, and one calendar a game master can plan in.
 - Refinement adds campaigns, battles and sieges inside that span. It is written at
   build time, at the end of the century's step, because the ways exist only there;
   reigns as events and an army's place on a date are worked out on demand.
+
+2026-11-19, from the design of the whole-history step (LW-B9):
+
+- Years a rule draws (a house's, the founding of a planned faith) are clamped into
+  their century and kept by the dating stage, giving way only to a later end of a
+  cause. The snapshot keeps the rule's years as its state; the record holds the dates.
+- A new kingdom and its first house begin on one date. A fact without an event is dated
+  by rule and never before its subject's birth.

@@ -83,6 +83,12 @@ A standard date is a year and, where known, a day of the year
   war's plan (LW-F0), at precision `day`: the war starts when its first campaign sets
   out, no earlier than the end of its causes, and ends with its last act inside its
   century; its results are dated at its end, its sacks at their acts.
+- Years a rule draws (a house's, the founding of a planned faith) are clamped into
+  their century and kept, giving way only to a later end of a cause. A new kingdom
+  and its first house begin on one date.
+- A fact without an event takes the date of a fact of the same subject and predicate
+  that has one, else the later birth of its subject or object in the century, else a
+  placement keyed by its subject; it is never earlier than its subject's birth.
 - An event ends at its start plus `lasts`; the end is the first day after it.
 - No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
   child events inside a war's span.
@@ -214,6 +220,10 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `source` | no | value `{kind, level, subjects}`: a source of knowledge at a town (LW-G2) |
 | `named_by` | yes | feature to the people that named it when it was first settled; never ended (LW-I11) |
 | `called_by` | no | feature to another people that has its own name for it; never ended (LW-I11) |
+
+`belongs_to`, `capital_of`, `ruled_by` and `state` follow from the state of a century:
+the step writes them from the century before and the century after, each with the
+event that explains it where one exists (LW-B10).
 
 ## Levers
 

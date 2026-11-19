@@ -109,12 +109,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
   ADR-0171): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
-  the history package with identities, dates, record rows and chance (LW-A0, LW-A1),
-  the scenario document and the build container (LW-A2, LW-A3),
-  land cover (LW-I1) and the reference harness (LW-B0) exist. Packages and their
-  status are on the
+  the history package's foundations (LW-A0 to LW-A3), every rule of a century held
+  against the research prototype (LW-B0 to LW-B8), names, pages and the residents of
+  a town (LW-C1, LW-C2, LW-D2), land cover and instances for symbols and trees
+  (LW-I1, LW-I2) exist. Next: the step that joins the rules into a whole history
+  (LW-B9a to LW-B9c, LW-B10). Packages and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):
-  - [ ] Track A: foundations (package, identities and rows, scenario, build container).
+  - [x] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.
   - [ ] Track C: names, notes and pages, search, local calendars.
   - [ ] Track D: persons (temperament and reigns, residents, offices, great persons).

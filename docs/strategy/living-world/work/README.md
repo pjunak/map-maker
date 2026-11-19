@@ -40,29 +40,33 @@ Statuses:
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
-| [LW-B9](b-history-engine.md#lw-b9-the-whole-history) | The whole history | ready | B1 to B8 |
+| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | ready | B1 to B8 |
+| [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | ready | B9a |
+| [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | ready | B9b |
+| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | ready | B9b, B10 |
+| [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
-| [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9, D2 |
+| [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9c, D2 |
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
-| [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9 |
+| [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
-| [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9, D1, E1 |
+| [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9c, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
-| [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9 |
-| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | ready | B9, C2, C3, C4, I3 |
+| [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | ready | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | ready | G1, G2, D3, E1, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | ready | F2, G2 |
 | [LW-G5](g-knowledge-and-play.md#lw-g5-map-data-kept-with-a-campaign) | Map data kept with a campaign | ready | G3, I1 |
 | [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | done | |
-| [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9 |
+| [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9c |
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | done | I1 |
@@ -74,10 +78,10 @@ Statuses:
 | [LW-I8](i-map-content.md#lw-i8-town-maps) | Town maps | design first | D3, I5 |
 | [LW-I9](i-map-content.md#lw-i9-fields-and-parcels) | Fields and parcels | ready | I5 |
 | [LW-I10](i-map-content.md#lw-i10-battle-maps) | Battle maps | design first | I2 |
-| [LW-I11](i-map-content.md#lw-i11-names-of-natural-features) | Names of natural features | ready | I6, C1, B9, I3 |
-| [LW-J1](j-world-extras.md#lw-j1-orders) | Orders | design first | B9 |
+| [LW-I11](i-map-content.md#lw-i11-names-of-natural-features) | Names of natural features | ready | I6, C1, B9c, I3 |
+| [LW-J1](j-world-extras.md#lw-j1-orders) | Orders | design first | B9c |
 | [LW-J2](j-world-extras.md#lw-j2-deities) | Deities | ready | B6, E1 |
-| [LW-J3](j-world-extras.md#lw-j3-monsters-and-danger) | Monsters and danger | design first | B9 |
+| [LW-J3](j-world-extras.md#lw-j3-monsters-and-danger) | Monsters and danger | design first | B9c |
 | [LW-J4](j-world-extras.md#lw-j4-custom-fields) | Custom fields | ready | A2 |
 | [LW-J5](j-world-extras.md#lw-j5-items) | Items | design first | D1 |
 | [LW-J6](j-world-extras.md#lw-j6-resources) | Resources | research first | |
@@ -98,14 +102,14 @@ Packages in one row touch different files and need nothing from each other.
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |
 | 4 | B5 · B6 · B7 · B8 · I3 |
-| 5 | B9 |
-| 6 | E1 · F3 · H1 · D1 · I4 · I5 · I7 · J7 |
+| 5 | B9a, then B9b, then B10, then B9c (its command and reader beside B9b) |
+| 6 | E1 · F3 · H1 · D1 · I4 · I5 · I7 · J7 · B11 (design) |
 | 7 | E2 · D3 · D4 · F1 · G1 · H2 · I6 |
 | 8 | G2 · I8 · the rest of track J · I9 · I10 |
 | 9 | G3 · then F2 · G4 · G5 |
 
 B1 to B4 can run side by side because each is fed the prototype's saved state as its
-input and compared with the prototype's output (LW-B0). They are joined in B9.
+input and compared with the prototype's output (LW-B0). They are joined in B9a.
 
 ## Done means
 

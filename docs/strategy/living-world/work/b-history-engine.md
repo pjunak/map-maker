@@ -826,3 +826,23 @@ and the century after, in a module of its own.
     `docs/research/status.md` in the report to the orchestrator.
 - **Leave out:** `history continue` with an edited scenario (LW-F3); child events
   (LW-F1); the desktop app.
+
+## LW-B11: World fullness
+
+- **Status:** design first.
+- **After:** LW-B9c.
+- **Read:** LW-B1 above and `history/pipeline/people.py`, `capacity.py`; `Span` in
+  `history/domain/scenario.py`; [scenario](../scenario.md).
+
+The scenario's `span.population` (the world's people in the last year) and `span.age`
+(the years settled before the first snapshot) are read and carried, and no rule uses
+them: LW-B9c refuses a scenario that sets either. The pass must settle:
+
+- what a target population changes (the growth per century, the capacity, or both), how
+  the value that reaches the target is found from the people rule alone, without
+  whole builds, and what then stays fitted to Earth;
+- how settlement runs for `age` years before the first snapshot, and what the first
+  century then reads;
+- which figures to keep still hold with a fuller or an emptier world, and the gate.
+
+It ends by completing this section and setting the status to `ready`.

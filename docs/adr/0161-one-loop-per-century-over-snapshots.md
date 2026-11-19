@@ -43,3 +43,15 @@ change of settings.
 - An intervention costs about a minute per regenerated century at prototype speed.
 - Snapshots take disk: package LW-A3 measures it on the reference world.
 - Wars may later reduce people (ADR-0162) without a change of structure.
+
+## Refinements
+
+2026-11-19, from the design of the whole-history step (LW-B9):
+
+- The schedule of troubles of earlier centuries is drawn again by hash and the
+  potentials are solved from nothing each century, so neither is carried in the
+  snapshot.
+- Settings the world reads once per build cannot be overridden for a period; a
+  scenario that tries is refused.
+- A century in which no kingdom stands keeps the carried state of the century before
+  and replaces only the people.
