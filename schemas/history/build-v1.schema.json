@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/build-v1.schema.json",
+  "title": "Map Maker history build manifest v1",
+  "description": "manifest.json of a history build (ADR-0157, ADR-0161), written last: a directory without it is not a build. The build holds scenario.resolved.json and, per century, centuries/<year as four digits>/ with state.npz and roads.npz (the snapshot's tables: zip members <table>.<column>.npy, sorted, at a fixed date; tables named road or road_* in roads.npz) and entities.jsonl, events.jsonl and facts.jsonl (record-v1 rows dated in that century). build_sha256 is the SHA-256 of this document in canonical JSON (sorted keys, two-space indent, final newline) without build_sha256.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "version", "planet_sha256", "scenario_sha256", "seed", "seed_policy", "files",
+    "centuries", "parent", "runtime", "build_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "map-maker.history-build"},
+    "version": {"const": 1},
+    "planet_sha256": {
+      "description": "build_sha256 of the planet build the history was built on.",
+      "$ref": "#/$defs/sha256"
+    },
+    "scenario_sha256": {
+      "description": "SHA-256 of scenario.resolved.json, the scenario with every default filled in.",
+      "$ref": "#/$defs/sha256"
+    },
+    "seed": {"description": "The master seed.", "type": "integer", "minimum": 0, "maximum": 4294967295},
+    "seed_policy": {"description": "How stage seeds are derived from the master seed.", "type": "string"},
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario.resolved.json"],
+      "properties": {
+        "scenario.resolved.json": {"$ref": "#/$defs/file"}
+      }
+    },
+    "centuries": {
+      "description": "Every century of the build in order, each 100 years after the one before.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/century"}
+    },
+    "parent": {
+      "description": "For a continued build: the build it was taken from and the last century taken, whose files are copies of the parent's.",
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["build_sha256", "year"],
+          "properties": {
+            "build_sha256": {"$ref": "#/$defs/sha256"},
+            "year": {"$ref": "#/$defs/year"}
+          }
+        }
+      ]
+    },
+    "runtime": {
+      "description": "The software and platform that wrote the build.",
+      "type": "object"
+    },
+    "build_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "year": {
+      "description": "A snapshot's year: the end of a century.",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 9900,
+      "multipleOf": 100
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "bytes"],
+      "properties": {
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    },
+    "century": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "algorithms", "files"],
+      "properties": {
+        "year": {"$ref": "#/$defs/year"},
+        "algorithms": {
+          "description": "The algorithm identifier of each stage that made the century, by stage identifier.",
+          "type": "object",
+          "propertyNames": {"pattern": "^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$"},
+          "additionalProperties": {"type": "string", "minLength": 1}
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entities.jsonl", "events.jsonl", "facts.jsonl", "roads.npz", "state.npz"],
+          "properties": {
+            "entities.jsonl": {"$ref": "#/$defs/file"},
+            "events.jsonl": {"$ref": "#/$defs/file"},
+            "facts.jsonl": {"$ref": "#/$defs/file"},
+            "roads.npz": {"$ref": "#/$defs/file"},
+            "state.npz": {"$ref": "#/$defs/file"}
+          }
+        }
+      }
+    }
+  }
+}

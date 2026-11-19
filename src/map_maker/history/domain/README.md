@@ -5,7 +5,10 @@ This package holds dependency-light history values and their invariants, as in t
 world-fixed cells they begin in (`ids.py`), standard dates, durations and local
 calendars given as data (`dates.py`), the record's entities, events and facts with
 their places, effects and the growing lists of kinds, predicates and levers
-(`record.py`), and chance drawn by hash with a registry of salts (`chance.py`). Values
+(`record.py`), chance drawn by hash with a registry of salts (`chance.py`), the
+snapshot of a century as tables of typed columns and the result of a century's step
+(`state.py`), the planet fields history reads (`ground.py`), and the year of a
+century's event (`placement.py`). Values
 are frozen and checked when they are made. Domain code reads no files, renders
 nothing and imports no adapter, pipeline or UI framework; it may use
 `map_maker.terrain` domain values.
