@@ -72,7 +72,8 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I6: Natural features
 
-- **Status:** ready for every kind but rivers. **Rivers wait for river identity:**
+- **Status:** built for every kind but rivers (2026-11-19, commit 91fd2ee). **Rivers wait
+  for river identity:**
   terrain must first give every river one identity from source to mouth on the planet
   and at every regional level (see [Rivers](#rivers-later)). Names, rows and labels are
   [LW-I11](#lw-i11-names-of-natural-features).
@@ -135,8 +136,9 @@ Three tools:
   extent becomes the larger one and its anchor stays. Otherwise it is a new feature,
   the parent of the parts it holds. The final extent is the one of the highest rung at
   which the part is still the same. A part touching one thick part is an embayment or
-  a protrusion, two or more a strait or an isthmus, none a whole thin island or water
-  body, which is dropped (it is an island or a sea already).
+  a protrusion, two or more a strait or an isthmus, none a whole thin island or a
+  thin water: on land it is dropped (it is an island already); on the sea it is an inlet,
+  unless it is a sea of its own.
 
 Every feature needs at least four nodes. Seas, ranges, peaks, passes and the splits
 of regions and of thin parts exist by persistence and area, which a change of the
@@ -186,7 +188,7 @@ node farthest from the extent's edge.
 | range | system, range | merge tree of height over land; extent: the nodes of its cut region on mountain ground | system: persistence (prominence) 1,500 m and 100,000 km² at closing; range: 500 m and 5,000 km²; either needs 5,000 km² of extent. A range that is its system's own branch and holds 80 % of it is not kept apart | its peak (the summit) | range |
 | peak | peak, volcano | leaves of the height tree; the build's volcano list | peak: prominence 300 m and four nodes above its saddle, on mountain ground; volcano: on land, active or 1,500 m high. A peak within a volcano's base radius (or one mesh spacing) is the volcano | the summit; the volcano's listed position | range |
 | pass | pass | saddles of kept peaks on mountain or hill ground | the steepest descents on the saddle's two sides reach different valleys (a valley is a river segment between confluences of rivers draining 2,000 km²); the lowest saddle per pair of valleys | the saddle | range |
-| landform | hills, plateau, trap plateau, plain, basin, mountains | regions of the hills, plateau and plain classes, split at necks (relative persistence 0.3 of the distance from the class's edge) | 50,000 km² | min-hash of its class region | none |
+| landform | hills, plateau, trap plateau, plain, basin, mountains | regions of the hills, plateau and plain classes, split where a neck is at most 0.3 of the depth (the distance from the class's edge) | 50,000 km² | min-hash of its class region | none |
 | forest | taiga, temperate rainforest, temperate broadleaf forest, cold-temperate mixed forest, tropical rainforest, tropical seasonal forest (the commonest in it) | the land of those classes (the closed forest of `COVER_GROUPS`), split at necks (0.5) | 10,000 km² | min-hash | none |
 | desert | hot desert, cold desert | land bare for want of water (`LandCover.dry` ≥ 0.5) and not ice, split at necks (0.5); hot when its median annual temperature is 18 °C or more | 10,000 km² | min-hash | none |
 | ice | ice sheet, ice cap | land under ice of 50 m or more, split at necks (0.5) | 10,000 km²; a sheet from 100,000 km² | min-hash | none |

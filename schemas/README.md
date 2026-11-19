@@ -47,6 +47,11 @@ Only the current formats are supported:
   window (`planet-blended-tiles-v36`) from cached tiles of a planet build; local
   azimuthal-equidistant GeoTIFF and previews.
 
+- [Planet features v1](world/planet-features-v1.schema.json): the natural features
+  beside a planet build (`planet-features-v1`, LW-I6): `features.npz` (features,
+  extents as Morton ranges of world-fixed cells, memberships per node) and the
+  manifest, written last, with the planet's `build_sha256`.
+
 - [Terrain context v1](terrain/context-v1.schema.json): bounded geographic support
   serialized as a verified compressed sample binding, plus the metadata report
   retained by a completed terrain build. It does not redefine the terrain land mask.

@@ -209,8 +209,8 @@ Common to B1 to B8:
 `pipeline/world.py`: `World.of(ground, scenario) -> World`, made once per build and
 held by the step. Settings it reads are fixed for a build: `WORLD_SETTINGS` lists them
 (the `people` group, the settings `potential.rule_graph`, `strongholds.barriers` and
-`relations.border_ground` read, and `FAITH`), and a scenario with an override of one
-is refused; in the table `S` is therefore `scenario.settings`. Arrays are read-only and
+`troubles.prepare` read, among them `DRY`, `COLD_C` and `SEA_H_PER_KM`, and `FAITH`),
+and a scenario with an override of one, or of a trait (until LW-H1), is refused; in the table `S` is therefore `scenario.settings`. Arrays are read-only and
 shared; no stage copies them. `World.of` checks once that the mesh's `xyz` are unit
 vectors (within 1e-12; the reference mesh's lie within 2e-16), since
 `relations._lon_lat` and the identity cells read them without normalising.
@@ -221,7 +221,7 @@ vectors (within 1e-12; the reference mesh's lie within 2e-16), since
 | `unit32` | `faith.unit_vectors(lon, lat)` | division, faith, raids, unions, risings, plunder: every rule that read the prototype's float32 `ground.unit` |
 | `fields`, `capacity` | `capacity.land_fields(ground, S.people)`, `capacity.capacity(ground, fields, LOWLANDERS, S.people)` | people, troubles, markets |
 | `walk_h`, `travel_h`, `freight_h` | `travel.walk_hours`, `travel_hours`, `freight_hours` | markets, people, troubles, barriers |
-| `rule_h` | `travel.rule_hours(ground, fields, walk_h)`, **new**: the prototype's `settle.rule_hours` (walk, plus `8·√(q/1000)` hours on a link that crosses a stream of `STREAM_M3_S`, plus `0.3 ×` the mean relief of a link across a divide) | the plain graph, barriers |
+| `rule_h` | `travel.rule_hours(ground, fields, walk_h, S.people)`, **new**: the prototype's `settle.rule_hours` (walk, plus `8·√(q/1000)` hours on a link that crosses a stream of `STREAM_M3_S`, plus `0.3 ×` the mean relief of a link across a divide) | the plain graph, barriers |
 | `site_bonus` | `capacity.site_bonus(ground, fields)`, **new**: the prototype's `e5_growth.site_bonus` (`1 + 0.3·river + 0.2·coast + 0.4·mouth`) | markets, kingdoms |
 | `settlement` | `people.settle(ground, capacity, travel_h, people.homelands(ground, capacity), LOWLANDERS, S.people)` | people |
 | `trade` | `markets.TradeGround(mesh ptr, nbr, walk_h, freight_h, capacity.habitable, site_bonus, land, travel.sailable(ground, fields, LOWLANDERS.seafaring_km), lon, lat)` | town sites, seat candidates, towns |
@@ -269,11 +269,11 @@ in STAGES.md section 1 (a to r).
 | 4 | `history.relations` (plain pass) | `borders = relations.borders(W.plain.ptr, W.plain.nbr, ruled.hours, fallen.own, pot.near, settled.dist, W.border, S)`; `power = relations.kingdom_power(fallen.own, C.people, K)`; `plain = relations.relate(power, borders, S)` | relations twice (trap 1): the plain pass only gives the crowns faith reads |
 | 5 (f) | `history.faith-court` | `frealm = faith.Realm(fallen.own, merger.hearts, link.pred, plain.crown)`; `court = faith.faith_court(Y, S, W.book, D(..), W.faith, prev.faith, sites.node, sites.markets.served_all, frealm, C.people, prev.creed)`; `court_rec = faith.court_record(Y, W.book, W.faith, prev.faith, court, frealm, prev.creed, ids, sites.node, town_ids)` | belief changes at a founding before the courts choose (trap 6) |
 | 6 (g, h) | `history.houses` | `ruling = houses.rule_houses(Y, S, D(..), realm, W.plain, prev.houses, prev.capital, sites.node, prev.towns, W.lon, W.lat)` | the court carried over (court 1 below) |
-| 7 (g, i) | `history.risings` | `prov = risings.record_provinces(Y, S, merger.provinces, ids, link.pred, town_spots, W.unit32)` | `town_spots = risings.TownSpots(sites.node, town_ids, sites.markets.owner)`; the enmities of provinces that broke away are the forced relations (`prov.foes`; pins join them with LW-E1) |
+| 7 (g, i) | `history.risings` | `prov = risings.record_provinces(Y, S, merger.provinces, ids, town_spots, W.unit32)` | `town_spots = risings.TownSpots(sites.node, town_ids, sites.markets.owner)`; the enmities of provinces that broke away are the forced relations (`prov.foes`; pins join them with LW-E1) |
 | 7 (i) | `history.relations` | `bond = relations.bonds(link.pred, link.succ, prev.lord, ruling.fell, S)` | the bond is not stored: last century's overlords, the lineage and the houses that fell |
 | 7 (i) | `history.risings` | `risen = risings.rise_clients(Y, S, D(history.risings), bond=bond, pred=link.pred, succ=link.succ, crown_before=prev.crown, courts_before=prev.capital, hearts_before=prev.hearts, hearts=merger.hearts, creed=court.creed, disposed=divided, unit=W.unit32, radius_km=W.radius_km)` | clients rise inside relations (trap 4) |
 | 7 (i) | `history.relations` (final pass) | `final(pins) = relations.relate(power, borders, S, bond=risen.bond, house_falls=ruling.fell, faith=CourtFaith(court.creed, W.book.zeal), disposed=divided[merger.hearts], forced=pins)`; `clients = risings.settle_clients(risen.risings, final, prov.foes, S)`; `standing = clients.standing` | |
-| 7 | `history.risings` | `client_rows = risings.record_clients(Y, clients, ids, merger.hearts, prev.own, prev.capital, town_spots, W.unit32)` | |
+| 7 | `history.risings` | `client_rows = risings.record_clients(Y, clients, ids, merger.hearts, W.unit32)` | |
 | 7 | `history.relations` | `relations_rec = relations.record(standing, ids, W.xyz[merger.hearts], prev.before, Y, forced=(*prov.foes, *client_rows.foes), house_fell=fell, rose=client_rows.rose)` | `fell`: by kingdom, the last `house_fell` of `ruling.events` that names it |
 | 8 (j) | `history.house-seat` | `seat = houses.house_seat(Y, S, D(..), realm, ruling, sites.node, prev.towns)` | court 2 below |
 | 8 (k) | `history.faith-court` | `holy = faith.holy_wars(S, standing.lord, link.pred, prev.lord, court.creed)`; `holy_rec = faith.war_record(Y, W.faith, holy, merger.hearts, ids, court_rec.converted)` | `subjected`: `marches.Subjected(h.overlord, h.client, WarKind.FAITH, event.id)` per holy war and its event, in order |
@@ -510,7 +510,7 @@ log, `revolt_log` and `rows` (outputs), the module globals (`polity.HOLD` is a s
 | `faith_seat`, `faith_high` | `node` (i8), `faith` (i2), `since` (i4) | faith | yes |
 | `union` | `place` (i8), `since` (i4), `kingdom` (i8) | unions | yes |
 | `union_land` | `union`, `kingdom` (i8) | unions | yes |
-| `road` | `a`, `b` (i8: towns), `hours` (f8), `class`, `kind` (i1), `first` (i8: row in `road_node`) | roads | no |
+| `road` | `a`, `b` (i8: nodes of the freight graph: a town, or the number of towns plus a roadstead's number), `hours` (f8), `class`, `kind` (i1), `first` (i8: row in `road_node`); one row per freight link of class 2 and more | roads | no |
 | `road_node` | `node` (i8) | roads | no |
 
 Not stored, worked out each century: the bond (above), the potentials (solved from
@@ -540,7 +540,8 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9a: The step and the snapshot
 
-- **Status:** ready.
+- **Status:** done (2026-11-19, commits b2cd748 to eb8404f; the gate's numbers are in
+  the last one's message).
 - **After:** LW-B1 to LW-B8.
 - **Read:** LW-B9 above; every module of `history/pipeline/` it names; the cases of
   `benchmarks/history_reference/cases/` and `compare.py`; the prototype's `settle.py`

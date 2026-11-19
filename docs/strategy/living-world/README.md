@@ -1,7 +1,8 @@
 # Living world: plan
 
-In progress: the foundations and every rule of a century are built; the step that
-joins them into a whole history is designed (see the [board](work/README.md#board)).
+In progress: the foundations, every rule of a century and the step that runs a century
+are built; dating, the build command and the whole history follow (see the
+[board](work/README.md#board)).
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
 to ADR-0171. The research behind them is complete:
 [synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
@@ -89,10 +90,12 @@ plans that give a war its dates (LW-F0) and the game master's pages of a build a
 linked Markdown, `map-maker history pages` (LW-C2). Every rule of a century is built
 and matches the research prototype stage by stage: people, kingdoms, relations, towns
 with courts and houses, wars with raids and strongholds, faith, unions with risings,
-and division by river towns (LW-B1 to LW-B8). The step that joins them into a whole
-history is designed and comes next (LW-B9). Land cover (LW-I1) and instances for
-symbols and trees (LW-I2) live in `src/map_maker/terrain/`, where natural features,
-regional units and overlays will follow.
+and division by river towns (LW-B1 to LW-B8). The step that runs them in order as one
+century is built and equals the prototype at five centuries (LW-B9a); dating, the facts
+of state and the build command follow (LW-B9b, LW-B10, LW-B9c). A build is searched
+with `map-maker history find` (LW-C3). Land cover (LW-I1), instances for symbols and
+trees (LW-I2) and the finder of natural features, `map-maker world features` (LW-I6),
+live in `src/map_maker/terrain/`, where regional units and overlays will follow.
 
 ## What is not decided
 

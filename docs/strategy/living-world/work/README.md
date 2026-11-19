@@ -40,14 +40,14 @@ Statuses:
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
-| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | ready | B1 to B8 |
+| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | ready | B9a |
 | [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | ready | B9b |
 | [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | ready | B9b, B10 |
 | [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
-| [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | ready | A3 |
+| [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | done | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | ready | A2 |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9c, D2 |
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
@@ -73,7 +73,7 @@ Statuses:
 | [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
-| [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | ready; rivers wait for river identity | I1 |
+| [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | done for every kind but rivers; rivers wait for river identity | I1 |
 | [LW-I7](i-map-content.md#lw-i7-sites) | Sites | ready | B5 |
 | [LW-I8](i-map-content.md#lw-i8-town-maps) | Town maps | design first | D3, I5 |
 | [LW-I9](i-map-content.md#lw-i9-fields-and-parcels) | Fields and parcels | ready | I5 |

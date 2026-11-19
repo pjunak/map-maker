@@ -345,7 +345,7 @@ next step reads. Arrays, in `state.npz` and `roads.npz`.
 | Kingdom | heart, identity, capital, overlord, crown, power, league, its relation with every other kingdom, creed, house and its years, the centuries it was held under its crown; with several peoples the ruling people, the record of takings by force, the aggressor and coalition flags |
 | Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted); with several peoples its people by people |
 | Stronghold | place, kind, the hours its barrier adds, built, last used |
-| Roads | links between towns with hours, class and kind, and the mesh nodes of each |
+| Roads | the freight links of class 2 and more between towns or roadsteads, with hours, class and kind, and the mesh nodes of each |
 | Carried | unions and their land, faiths with their seats and high seats, deserted sites, leagues; lasting pins with LW-E1 |
 
 A snapshot is a year and tables by name (`place`, `kingdom`, `town`, `stronghold`,
@@ -407,18 +407,23 @@ player pages. Its identities are opaque keys; it holds no snapshots.
 
 ## Search
 
-`index.sqlite` is built from the JSON Lines files and the scenario:
+`index.sqlite` lies in the build folder and is built from the JSON Lines files, read one
+century at a time, and the resolved scenario. It is a cache: the manifest does not name it;
+its `meta` table records the build's hash, the planet's radius and the year of its names,
+and `map-maker history find` writes it again when it is missing or was made from another
+build.
 
 | Table | Columns |
 |---|---|
-| `entity` | id, kind, born, ended, lon, lat, importance, secrecy |
-| `event` | id, kind, start, end, lon, lat, importance, secrecy |
-| `link` | from id, role, to id |
-| `fact` | s, p, o or v, from, until |
-| `text` | id, name, body (full-text) |
+| `entity` | id, kind, born, ended (each a year, day and precision), lon, lat (a thing placed at another takes its position), at, importance, secrecy, century |
+| `event` | id, kind, start, end (the first day after it), last (the last year it lasts into), lon, lat, at, importance, secrecy, century |
+| `link` | from id, role, to id: participants by role, `caused_by`, `part_of`, `at`, the targets of effects by lever and identities among their numbers, identities among attributes; a fact's subject to its object by predicate, and the event that changed it to both |
+| `fact` | s, the kind of s, p, o or v, since, until (empty while it holds), set by, ended by: one row per span in which it held |
+| `text` | id, name (the game master's at the build's last year; an event's title), body (the kinds' words, the names it names, its place, other name rows, the owner's text), with a full-text index |
 
-It answers: by words; by kind; by time; near a place; everything linked to an
-identity; what held at a date.
+It answers: by words (each the start of a word in a name or body); by kind; by time (rows
+that last into a span of years); near a place (great-circle distance on the planet's
+radius); everything linked to an identity, either way; what held at any time in a year.
 
 ## How the model grows
 
