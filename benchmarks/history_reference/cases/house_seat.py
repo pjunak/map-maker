@@ -34,7 +34,7 @@ def run(
         ruled["before_cap"].astype(np.int64), int(ruled["old_seats"]), ruled["deep"],
         houses.HouseTable(np.zeros(n, np.uint64), np.zeros(n, np.int64), empty, empty, empty),
         ruled["house_falls"].astype(np.int64), np.zeros(len(realm.succ), bool), (None,) * n,
-        (), (),
+        (), (), {},
     )
     seated = houses.house_seat(
         year, Settings(), common.PrototypeDraws(), realm, state, town_nodes,

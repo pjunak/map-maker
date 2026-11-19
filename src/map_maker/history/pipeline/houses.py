@@ -20,6 +20,7 @@ courts' faith and relations. A house's years stay whole years as the prototype h
 them; its rows are written undated with the century.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -27,13 +28,14 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import Identity, generated_of, key_number
 from map_maker.history.domain.record import Entity, EntityKind, Event, EventKind
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, KINGDOM, Column, Snapshot
 from map_maker.history.pipeline import courts
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.draws import Draws
+from map_maker.history.pipeline.potential import RuleGraph
 from map_maker.history.pipeline.towns import TownTable
 
 type B = NDArray[np.bool_]
@@ -102,6 +104,9 @@ class Houses:
     began: tuple[Event | None, ...]  # per kingdom: the last house that began in the century
     entities: tuple[Entity, ...]
     events: tuple[Event, ...]
+    # The year the rule drew for each ``house_began`` and for each ``house_fell`` of a
+    # house another followed, by event.
+    years: Mapping[Identity, int]
 
 
 def _house_life(settings: Settings, draws: Draws, heart: int, year: int) -> float:
@@ -110,7 +115,7 @@ def _house_life(settings: Settings, draws: Draws, heart: int, year: int) -> floa
 
 
 def rule_houses(
-    year: int, settings: Settings, draws: Draws, realm: courts.Realm, graph: courts.RuleGraph,
+    year: int, settings: Settings, draws: Draws, realm: courts.Realm, graph: RuleGraph,
     before: HouseTable | None, capitals_before: I64, towns: I64, towns_before: TownTable | None,
     lon: F64, lat: F64,
 ) -> Houses:
@@ -140,6 +145,7 @@ def rule_houses(
     began: list[Event | None] = [None] * n
     entities: list[Entity] = []
     events: list[Event] = []
+    years: dict[Identity, int] = {}
 
     def where(node: int) -> rows.Place:
         return rows.place_of(float(lon[node]), float(lat[node]))
@@ -147,7 +153,7 @@ def rule_houses(
     if before is not None and linked:
         for x in np.flatnonzero(realm.succ < 0).tolist():  # a house ends with its kingdom
             ended[x] = True
-            house = rows.generated_of(EntityKind.HOUSE, int(before.identity[x]))
+            house = generated_of(EntityKind.HOUSE, int(before.identity[x]))
             events.append(rows.event(
                 EventKind.HOUSE_FELL, year, where(int(before.heart[x])),
                 ((house, "house"), (realm.ids_before[x], "kingdom")),
@@ -158,7 +164,7 @@ def rule_houses(
         counter = 0
         h = int(hearts[y])
         if x >= 0 and before is not None:
-            house = rows.generated_of(EntityKind.HOUSE, int(before.identity[x]))
+            house = generated_of(EntityKind.HOUSE, int(before.identity[x]))
             heart_y, since_y, falls_y, number_y = (
                 int(before.heart[x]), int(before.since[x]), int(before.falls[x]),
                 int(before.number[x]),
@@ -178,6 +184,7 @@ def rule_houses(
             events.append(start)
             entities.append(rows.entity(EntityKind.HOUSE, house, start, rows.HOUSE_IMPORTANCE))
             began[y] = start
+            years[start.id] = since_y
         while falls_y <= year:  # the house fell in this century and the next took the throne
             end = rows.event(
                 EventKind.HOUSE_FELL, year, where(heart_y),
@@ -198,12 +205,13 @@ def rule_houses(
             events += (end, start)
             entities.append(rows.entity(EntityKind.HOUSE, house, start, rows.HOUSE_IMPORTANCE))
             began[y] = start
+            years[end.id] = years[start.id] = since_y
             fell[y] += 1
-        identity[y] = rows.key_number(house)
+        identity[y] = key_number(house)
         heart[y], since[y], falls[y], number[y] = heart_y, since_y, falls_y, number_y
     return Houses(
         court, old_seats, deep, HouseTable(identity, heart, since, falls, number), fell, ended,
-        tuple(began), tuple(entities), tuple(events),
+        tuple(began), tuple(entities), tuple(events), years,
     )
 
 

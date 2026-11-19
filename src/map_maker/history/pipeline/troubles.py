@@ -17,10 +17,11 @@ people, so two histories with other settings meet the same troubles.
   far) and kills a share at once, sparing a patchwork of country.
 
 Events are written with the ``harvest`` lever (lean spells) and the ``people`` lever
-(pestilences) and dated by the schedule itself.
+(pestilences) and dated by the schedule itself. A pestilence also names every town of
+its century whose market area it touched, with the share it killed there (``reached``).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil, exp, log, pi
 
@@ -36,7 +37,8 @@ from map_maker.history.domain.record import Effect, Event, EventKind, Lever, Ori
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, check_century
 from map_maker.history.pipeline.capacity import Capacity, Habitat, LandFields, capacity
-from map_maker.history.pipeline.travel import contagion_hours, least_cost
+from map_maker.history.pipeline.graphs import least_cost
+from map_maker.history.pipeline.travel import contagion_hours
 
 type B = NDArray[np.bool_]
 type F32 = NDArray[np.float32]
@@ -44,7 +46,7 @@ type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
 STAGE = "history.troubles"
-ALGORITHM = "history-troubles-v1"
+ALGORITHM = "history-troubles-v2"
 
 LEAN = chance.salt("history.troubles.lean")
 PESTILENCE = chance.salt("history.troubles.pestilence")
@@ -264,8 +266,33 @@ def century(tg: TroubleGround, settings: Settings, seed: int, year: int) -> tupl
                  for trouble in found)
 
 
-def events(troubles: tuple[Trouble, ...], killed: Mapping[Identity, float]) -> tuple[Event, ...]:
-    """The record's events of ``troubles``, dated by their start (precision year)."""
+def reached(
+    trouble: Trouble, owner: NDArray[np.integer], town_ids: Sequence[Identity], k: F64,
+) -> tuple[tuple[Identity, float], ...]:
+    """The towns whose market area (``owner``: the town of each place, -1 none) a
+    pestilence touched, with the share it killed there: its deaths weighted by what the
+    land carries (``k``) over all the places of the town's market area. Towns in order."""
+    if trouble.lean or not len(town_ids):
+        return ()
+    owner = np.asarray(owner, dtype=np.int64)
+    mine = owner >= 0
+    carried = np.bincount(owner[mine], weights=k[mine], minlength=len(town_ids))
+    town = owner[trouble.nodes]
+    hit = town >= 0
+    killed = np.bincount(town[hit], weights=trouble.cut[hit].astype(np.float64) * k[
+        trouble.nodes[hit]], minlength=len(town_ids))
+    touched = np.flatnonzero((killed > 0) & (carried > 0))
+    return tuple((town_ids[t], float(killed[t] / carried[t])) for t in touched.tolist())
+
+
+def events(
+    troubles: tuple[Trouble, ...], killed: Mapping[Identity, float],
+    reached: Mapping[Identity, Sequence[tuple[Identity, float]]] | None = None,
+) -> tuple[Event, ...]:
+    """The record's events of ``troubles``, dated by their start (precision year).
+    ``reached`` names, by pestilence, the towns it touched and the share it killed there:
+    one ``people`` effect each besides the effect at its place."""
+    reached = reached or {}
     rows: list[Event] = []
     for trouble in troubles:
         x, y, z = trouble.centre
@@ -283,6 +310,8 @@ def events(troubles: tuple[Trouble, ...], killed: Mapping[Identity, float]) -> t
                 "killed": killed.get(trouble.id, 0.0),
             })
             lasts = None
+        towns = tuple(Effect(Lever.PEOPLE, town, {"share": share})
+                      for town, share in reached.get(trouble.id, ()))
         rows.append(Event(trouble.id, trouble.kind, start, lasts, where, (), (), None,
-                          (effect,), Origin.GENERATED, 0.0, 0.0))
+                          (effect, *towns), Origin.GENERATED, 0.0, 0.0))
     return tuple(rows)

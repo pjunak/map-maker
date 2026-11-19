@@ -18,19 +18,25 @@ Every harm is an event: a ``sack`` for a town armies or raids plundered or whose
 capital was sacked, an ``unrest`` for one plundered in unrest. Each carries its harm
 through the ``town_damage`` lever: a plunder's lasting loss of trade (half at once, the
 rest later), a sack's blow regained within the town's lag. ``damage`` reads the harms
-back from the effects, so a ward that turns an effect away (LW-E2) spares the town.
+back from the effects, so a ward that turns an effect away (LW-E2) spares the town. The
+lasting loss is the towns' scar of the plunder (``towns.scar_shock``), drawn with the
+towns' draws so that the record and the town agree.
+
+A conqueror who moves his court into a town he stormed (the towns stage) sacks it:
+``storm`` adds the taking to the town's ``sack`` of the century, or writes one.
 The ``why`` bits of a town are 1 by an army, 2 its stronghold fell to a raid, 4 a raid's
 prize, 8 stormed by a conqueror who moved in (the towns stage) and 16 in unrest.
 """
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import Identity, event_identity
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import town_records as rows
@@ -38,7 +44,6 @@ from map_maker.history.pipeline.draws import Draws
 from map_maker.history.pipeline.marches import Blame, WarDraft, Wars, with_sacks
 from map_maker.history.pipeline.raids import Raided
 from map_maker.history.pipeline.spans import Sack, SackKind, Spot
-from map_maker.history.pipeline.towns import SCAR
 
 type B = NDArray[np.bool_]
 type U8 = NDArray[np.uint8]
@@ -47,7 +52,7 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.plunder"
-ALGORITHM = "plunder@1"
+ALGORITHM = "plunder@2"
 
 DRAW = chance.salt("history.plunder.draw")  # a town is plundered by an army
 UNREST = chance.salt("history.plunder.unrest")  # a town is plundered in unrest
@@ -110,10 +115,12 @@ class Plundered:
 def plunder(
     year: int, settings: Settings, draws: Draws, towns: I64, town_ids: Sequence[Identity],
     old: B, struck: Struck, peace: Peace, kingdom_ids: Sequence[Identity],
-    drafts: Sequence[WarDraft], unit: F32, radius_km: float, lon: F64, lat: F64,
+    drafts: Sequence[WarDraft], unit: F32, radius_km: float, lon: F64, lat: F64, *,
+    shock: F64,
 ) -> Plundered:
     """The plunder of the century ending in ``year`` in its towns (``towns``, their
-    identities and whether each stood last century: only those get rows)."""
+    identities and whether each stood last century: only those get rows). ``shock`` is
+    each town's scar of a plunder (``towns.scar_shock``)."""
     wars = settings.wars
     count = len(towns)
     hit = np.array(struck.chance, dtype=np.float64, copy=True)
@@ -131,8 +138,8 @@ def plunder(
         risen = draws.uniform(towns, year, UNREST) < np.minimum(wars.unrest * peace.grow * far, 1.0)
         plundered |= risen
         why[risen] |= IN_UNREST
-    events, sacks = _rows(year, settings, draws, towns, town_ids, old, struck, peace,
-                          kingdom_ids, drafts, plundered, why, lon, lat)
+    events, sacks = _rows(year, settings, towns, town_ids, old, struck, peace, kingdom_ids,
+                          drafts, plundered, why, shock, lon, lat)
     by_parent: dict[Identity, list[tuple[Sack, SackKind]]] = {}
     for parent, sack, kind in sacks:
         by_parent.setdefault(parent, []).append((sack, kind))
@@ -163,26 +170,28 @@ def _far(peace: Peace, towns: I64, unit: F32, radius_km: float, settings: Settin
     return far
 
 
+def _lasting(town: Identity, shock: float) -> Effect:
+    """A plunder's lasting loss of the town's trade."""
+    return Effect(Lever.TOWN_DAMAGE, town, {"share": float(1 - np.exp(-shock)), "lasting": True})
+
+
 def _rows(
-    year: int, settings: Settings, draws: Draws, towns: I64, town_ids: Sequence[Identity],
-    old: B, struck: Struck, peace: Peace, kingdom_ids: Sequence[Identity],
-    drafts: Sequence[WarDraft], plundered: B, why: U8, lon: F64, lat: F64,
+    year: int, settings: Settings, towns: I64, town_ids: Sequence[Identity], old: B,
+    struck: Struck, peace: Peace, kingdom_ids: Sequence[Identity], drafts: Sequence[WarDraft],
+    plundered: B, why: U8, shock: F64, lon: F64, lat: F64,
 ) -> tuple[tuple[Event, ...], list[tuple[Identity, Sack, SackKind]]]:
     """A ``sack`` for every town of last century that armies or raids plundered or whose
     capital was sacked, and an ``unrest`` for every one plundered in unrest; the sacks of
     each war."""
     wars = settings.wars
     harmed = np.flatnonzero(old & (plundered | struck.sacked))
-    low, high = wars.war_scar_lo, wars.war_scar_hi
-    shock = low + (high - low) * draws.uniform(towns[harmed], year, SCAR)
     by_parent = {d.parent: d for d in drafts}
     events: list[Event] = []
     sacks: list[tuple[Identity, Sack, SackKind]] = []
-    for t, loss in zip(harmed.tolist(), shock.tolist(), strict=True):
+    for t, loss in zip(harmed.tolist(), shock[harmed].tolist(), strict=True):
         town, node = town_ids[t], int(towns[t])
         place = rows.place_of(float(lon[node]), float(lat[node]))
-        lasting = Effect(Lever.TOWN_DAMAGE, town,
-                         {"share": float(1 - np.exp(-loss)), "lasting": True})
+        lasting = _lasting(town, loss)
         by_arms = bool(why[t] & BY_ARMS)
         if struck.sacked[t] or by_arms:
             blame = _blame(struck, t, why[t])
@@ -226,6 +235,73 @@ def _blame(struck: Struck, t: int, why: int) -> Blame | None:
     if why & ON_MARCH:
         return struck.chance_by[t]
     return struck.sacked_by[t]
+
+
+class Stormed(Protocol):
+    """What the towns stage tells of conquerors who moved in (``towns.Grown``): per
+    kingdom, the town stormed (-1 none) and the event of the taking."""
+
+    @property
+    def stormed(self) -> I64: ...
+
+    @property
+    def stormed_by(self) -> tuple[Identity | None, ...]: ...
+
+
+def storm(
+    year: int, grown: Stormed, towns: I64, town_ids: Sequence[Identity], shock: F64,
+    events: Sequence[Event], drafts: Sequence[WarDraft], lon: F64, lat: F64,
+) -> tuple[tuple[Event, ...], tuple[WarDraft, ...]]:
+    """The century's sacks once every conqueror who moved his court in sacked the town he
+    stormed (``grown.stormed``): the town's ``sack`` of the century (one per town) gains
+    the taking among its causes and, if it has none, a plunder's lasting loss
+    (``shock``); a town without one gets a new ``sack`` caused by the taking. The sack
+    goes with the draft of the taking: as its stormed target, as a town on its way, or
+    else as another sack; a draft that held it before lets it go."""
+    out = list(events)
+    at = {event.id: i for i, event in enumerate(out)}
+    plans = list(drafts)
+    for y in np.flatnonzero(grown.stormed >= 0).tolist():
+        t, taking = int(grown.stormed[y]), grown.stormed_by[y]
+        town, node = town_ids[t], int(towns[t])
+        place = rows.place_of(float(lon[node]), float(lat[node]))
+        assert place.cell is not None
+        key = event_identity(EventKind.SACK, year, place.cell, town)
+        mine = next((i for i, d in enumerate(plans) if taking is not None and d.parent == taking),
+                    None)
+        if key in at:
+            sack = out[at[key]]
+            causes = sack.caused_by
+            if taking is not None and taking not in causes:
+                causes = (*causes, taking)
+            effects = sack.effects
+            if not any(e.lever is Lever.TOWN_DAMAGE and e.numbers.get("lasting") is True
+                       for e in effects):
+                effects = (*effects, _lasting(town, float(shock[t])))
+            out[at[key]] = replace(sack, caused_by=causes, effects=effects)
+        else:
+            who = [(town, "town")]
+            if mine is not None:
+                who.append((plans[mine].attacker, "attacker"))
+            sack = rows.event(
+                EventKind.SACK, year, place, who, caused_by=() if taking is None else (taking,),
+                effects=(_lasting(town, float(shock[t])),), importance=SACK_IMPORTANCE,
+            )
+            at[sack.id] = len(out)
+            out.append(sack)
+        if mine is None or any(s.id == key for s, _ in plans[mine].sacks):
+            continue
+        plans = [replace(d, sacks=tuple((s, k) for s, k in d.sacks if s.id != key))
+                 if any(s.id == key for s, _ in d.sacks) else d for d in plans]
+        draft = plans[mine]
+        if draft.stormed and draft.target is not None and draft.target.node == node:
+            kind = SackKind.TARGET
+        elif node in draft.way:
+            kind = SackKind.ON_WAY
+        else:
+            kind = SackKind.OTHER
+        plans[mine] = with_sacks(draft, [(Sack(key, Spot(town, node)), kind)])
+    return tuple(out), tuple(plans)
 
 
 def damage(events: Iterable[Event], town_ids: Sequence[Identity]) -> tuple[B, B]:

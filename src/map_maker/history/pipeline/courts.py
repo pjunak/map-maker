@@ -38,7 +38,8 @@ from map_maker.history.domain.record import Event, EventKind
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import KINGDOM, Column
 from map_maker.history.pipeline import town_records as rows
-from map_maker.history.pipeline.markets import least_cost
+from map_maker.history.pipeline.graphs import least_cost
+from map_maker.history.pipeline.potential import RuleGraph
 
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
@@ -92,15 +93,6 @@ class Blocs:
     code: I8
     power: F64
     friction: F32
-
-
-@dataclass(frozen=True, eq=False)
-class RuleGraph:
-    """Hours of rule per directed link of the land's graph (CSR)."""
-
-    ptr: I64
-    nbr: I64
-    hours: F64
 
 
 def depth(graph: RuleGraph, own: I64, reach: float) -> F64:

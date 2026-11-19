@@ -26,6 +26,7 @@ class Bounds:
 
 Share = Annotated[float, Bounds(0.0, 1.0)]
 Amount = Annotated[float, Bounds(0.0)]
+Times = Annotated[float, Bounds(1.0)]  # a factor of at least one
 Count = Annotated[int, Bounds(0)]
 Days = Annotated[int, Bounds(1)]
 Band = Annotated[tuple[float, float], Bounds(0.0)]
@@ -126,7 +127,7 @@ class Division:
     water_town: Annotated[Amount, "people from which a river town counts"] = 2000.0
     water_keep: Annotated[bool, "land once disposed to division stays so"] = True
     water_from: Annotated[Count, "year from which towns on the rivers govern themselves"] = 0
-    free_need: Annotated[Amount, "how many times harder an overlord presses on a kingdom whose "
+    free_need: Annotated[Times, "how many times harder an overlord presses on a kingdom whose "
                                  "heart lies in land disposed to division"] = 1.0
 
 
@@ -165,7 +166,7 @@ class Relations:
     gate_slack: Annotated[Amount, "ways up to this many times the cheapest between two rival seats "
                                   "are guarded"] = 1.3
     garrison: Annotated[Share, "share of a kingdom's people in its border fortresses"] = 0.001
-    holy_least: Annotated[Amount, "times a kingdom's people a court presses with to subject it, "
+    holy_least: Annotated[Times, "times a kingdom's people a court presses with to subject it, "
                                   "even in a holy war"] = 1.2
     press_h: Annotated[Amount, "hours of rule a rival bloc twice as heavy takes across an open "
                                "border"] = 30.0

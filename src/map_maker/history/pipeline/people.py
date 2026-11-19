@@ -36,7 +36,7 @@ from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.settings import People
 from map_maker.history.domain.state import CENTURY_YEARS, PLACE, Column, Snapshot, check_century
 from map_maker.history.pipeline.capacity import Capacity, Habitat, link_sources
-from map_maker.history.pipeline.travel import least_cost
+from map_maker.history.pipeline.graphs import least_cost
 from map_maker.history.pipeline.troubles import Trouble, lean_now
 
 type B = NDArray[np.bool_]

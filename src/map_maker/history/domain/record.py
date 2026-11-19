@@ -13,11 +13,10 @@ from math import isfinite
 from types import MappingProxyType
 
 from map_maker.history.domain.dates import Duration, StandardDate
-from map_maker.history.domain.ids import Cell, Identity
+from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity
 
 type Value = str | int | float | bool
 
-EVENT_KIND = "event"  # the kind in every event's identity
 _NAME = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
 
 

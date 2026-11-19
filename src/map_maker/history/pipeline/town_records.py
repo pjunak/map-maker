@@ -9,19 +9,10 @@ participant. Rows are written undated: an event carries its century at precision
 """
 
 from collections.abc import Iterable
-from hashlib import sha256
 
 from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import (
-    BASE32,
-    KEY_LENGTH,
-    Cell,
-    Identity,
-    cell_of,
-    generated,
-)
+from map_maker.history.domain.ids import Identity, cell_of, event_identity, generated
 from map_maker.history.domain.record import (
-    EVENT_KIND,
     Effect,
     Entity,
     EntityKind,
@@ -54,28 +45,6 @@ def house_identity(lon: float, lat: float, century: int, counter: int = 0) -> Id
     kingdom whose heart is at ``lon``, ``lat``; ``counter`` tells apart the houses one
     kingdom saw begin in one century."""
     return generated(EntityKind.HOUSE, century, cell_of(lon, lat), counter)
-
-
-def key_number(identity: Identity) -> int:
-    """The 60-bit number of a generated identity, as a snapshot keeps it."""
-    number = 0
-    for c in identity.key:
-        number = number * 32 + BASE32.index(c)
-    return number
-
-
-def generated_of(kind: EntityKind, number: int) -> Identity:
-    """The generated identity of ``kind`` whose key is the 60-bit ``number``."""
-    key = "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
-    return Identity(kind, key)
-
-
-def event_identity(kind: EventKind, century: int, cell: Cell, first: Identity) -> Identity:
-    """The identity of an event of the century ending in ``century``."""
-    payload = _EVENT_DOMAIN + f"{kind}\x00{century}\x00{cell}\x00{first}".encode("ascii")
-    number = int.from_bytes(sha256(payload).digest()[:8], "big") >> (64 - 5 * KEY_LENGTH)
-    key = "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
-    return Identity(EVENT_KIND, key)
 
 
 def event(

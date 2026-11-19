@@ -11,9 +11,10 @@ of the court that rules them (``creed``). Faith number 0 is the old ways, which 
 nothing; faith ``k`` is the ``k``-th faith of the scenario.
 
 - **Faiths planned.** A scenario that lists no faith gets ``FAITH_COUNT`` faiths
-  founded in land of their own, their years spread from ``FAITH_FIRST`` to
+  founded in land of their own, their centuries spread from ``FAITH_FIRST`` to
   ``FAITH_LAST``, and ``FAITH_SCHISMS`` schisms from ``FAITH_SCHISM_FIRST`` to
-  ``FAITH_SCHISM_LAST``, with zeal, mission and conversion drawn about the settings.
+  ``FAITH_SCHISM_LAST``, each in a year of its century drawn by hash, with zeal, mission
+  and conversion drawn about the settings.
   ``resolve`` writes them into the scenario before the build, so the resolved scenario
   lists them; a place left open is chosen at the founding.
 - **Founding** (stage ``faith-court``). A faith is founded in the century of its year,
@@ -73,10 +74,10 @@ from map_maker.history.domain.record import (
 from map_maker.history.domain.scenario import FaithEntry, Scenario, faith_defaults
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.settings import Settings
-from map_maker.history.domain.state import KINGDOM, PLACE, Column, Snapshot
+from map_maker.history.domain.state import CENTURY_YEARS, KINGDOM, PLACE, Column, Snapshot
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.draws import Draws, HashDraws
-from map_maker.history.pipeline.kingdoms import least_cost
+from map_maker.history.pipeline.graphs import least_cost
 from map_maker.history.pipeline.potential import RuleGraph
 
 type B = NDArray[np.bool_]
@@ -87,7 +88,7 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 PLAN_STAGE = "history.faiths"
-PLAN_ALGORITHM = "faiths@1"
+PLAN_ALGORITHM = "faiths@2"
 COURT_STAGE = "history.faith-court"
 COURT_ALGORITHM = "faith-court@1"
 LAND_STAGE = "history.faith-land"
@@ -106,6 +107,7 @@ WAR_IMPORTANCE = 0.6
 ZEAL = chance.salt("history.faith.zeal")  # a planned faith's zeal, keyed by its number
 MISSION = chance.salt("history.faith.mission")  # its mission hours
 CONVERT = chance.salt("history.faith.convert")  # its share converted a century
+YEAR = chance.salt("history.faith.year")  # the year in its century a planned faith is founded
 PLACE_DRAW = chance.salt("history.faith.place")  # the town a faith with no place is founded in
 ADOPT = chance.salt("history.faith.adopt")  # whether a place's people take their court's faith
 LORD = chance.salt("history.faith.lord")  # whether a client court takes its crown's faith
@@ -193,12 +195,17 @@ def planned(settings: Settings, draws: Draws) -> tuple[FaithEntry, ...]:
     zeal = draws.uniform(numbers, 0, ZEAL)
     mission = draws.uniform(numbers, 0, MISSION)
     convert = draws.uniform(numbers, 0, CONVERT)
+    within = draws.uniform(numbers, 0, YEAR)
 
     def spread(first: int, last: int, count: int, i: int) -> int:
         return round((first + (last - first) * i / max(count - 1, 1)) / 100.0) * 100
 
-    years = [spread(rules.faith_first, rules.faith_last, n, i) for i in range(n)]
-    years += [spread(rules.faith_schism_first, rules.faith_schism_last, m, i) for i in range(m)]
+    centuries = [spread(rules.faith_first, rules.faith_last, n, i) for i in range(n)]
+    centuries += [spread(rules.faith_schism_first, rules.faith_schism_last, m, i)
+                  for i in range(m)]
+    # A year of the century that ends at the spread year: from 99 years before it to it.
+    years = [c - CENTURY_YEARS + 1 + min(int(CENTURY_YEARS * float(u)), CENTURY_YEARS - 1)
+             for c, u in zip(centuries, within.tolist(), strict=True)]
     own = faith_defaults(settings)
     counters: dict[int, int] = {}
     out: list[FaithEntry] = []

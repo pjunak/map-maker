@@ -50,6 +50,7 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     got = plunder.plunder(
         year, rules, wc.Draws(), nodes, ids, old, struck, peace, realm.ids, (),
         start["ground.unit"], float(start["ground.radius_km"]), lon, lat,
+        shock=towns.scar_shock(rules, wc.Draws(), nodes, year),
     )
     hurt, robbed = plunder.damage(got.events, ids)
     wc.same_list(np.flatnonzero(robbed).tolist(), np.flatnonzero(got.plundered & old).tolist(),

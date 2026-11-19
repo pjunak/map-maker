@@ -90,8 +90,7 @@ def province_foes(reads: Mapping[str, Boundary], year: int, rules: Settings
     hearts = kingdoms["k.seats"].astype(np.int64)
     rows = risings.record_provinces(
         year, rules, common.provinces_listed(kingdoms), common.kingdom_ids(hearts, year, lon, lat),
-        kingdoms["ln.pred"].astype(np.int64), common.town_spots(reads["towns-sites"], lon, lat),
-        unit,
+        common.town_spots(reads["towns-sites"], lon, lat), unit,
     )
     listed: list[Sequence[Any]] = reads["houses"].lists().get("forced_now") or []
     theirs = [(int(a), int(b), str(what)) for a, b, what in listed]
@@ -154,15 +153,13 @@ def clients(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: in
 
 def client_rows(reads: Mapping[str, Boundary], settled: risings.SettledClients, year: int
                 ) -> risings.ClientRows:
-    """The rows of the clients that rose, with made-up identities of kingdoms and towns."""
-    people, kingdoms = reads["people"], reads["kingdoms"]
+    """The rows of the clients that rose, with made-up identities of kingdoms."""
+    kingdoms = reads["kingdoms"]
     unit, _ = common.ground(reads["start"])
     lon, lat = common.lonlat(unit)
     hearts = kingdoms["k.seats"].astype(np.int64)
     return risings.record_clients(
-        year, settled, common.kingdom_ids(hearts, year, lon, lat), hearts,
-        people["prev_step.own"].astype(np.int64), people["cap_node"].astype(np.int64),
-        common.town_spots(reads["towns-sites"], lon, lat), unit,
+        year, settled, common.kingdom_ids(hearts, year, lon, lat), hearts, unit,
     )
 
 

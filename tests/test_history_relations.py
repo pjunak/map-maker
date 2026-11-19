@@ -101,6 +101,14 @@ def check_invariants(standing: Standing, found: Borders) -> None:
     assert (standing.friction.diagonal() == 1.0).all()
 
 
+def test_no_court_presses_with_less_than_its_neighbours_people() -> None:
+    # Under 1 an overlord and its client could each be the other's: a cycle.
+    for name in ("HOLY_LEAST", "FREE_NEED"):
+        with pytest.raises(ValueError, match="at least 1"):
+            Settings().with_values({name: 0.9})
+        assert Settings().with_values({name: 1.0}).value(name) == 1.0
+
+
 def test_a_crown_with_enough_people_makes_a_client_of_a_weak_neighbour() -> None:
     strong = relate(people(10, 2), chain(2), NO_LEAGUES)
     assert strong.lord.tolist() == [-1, 0]

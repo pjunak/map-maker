@@ -327,7 +327,10 @@ def test_planned_faiths_spread_their_years_and_resolve_into_the_scenario() -> No
     seed = 7
     resolved = faith.resolve(scenario, seed)
     years = [f.founded for f in resolved.faiths]
-    assert years == [500, 800, 1100, 1300, 1600, 1900, 1800, 2100, 2400, 2700]
+    # Each in a year of the century its place in the plan falls in, drawn by hash.
+    centuries = [-(-year // 100) * 100 for year in years]
+    assert centuries == [500, 800, 1100, 1300, 1600, 1900, 1800, 2100, 2400, 2700]
+    assert len({year % 100 for year in years}) > 3
     assert [f.schism for f in resolved.faiths] == [False] * 6 + [True] * 4
     assert all(f.place is None and f.parent is None for f in resolved.faiths)
     assert all(0.0 <= f.convert <= 1.0 and f.zeal >= 1.0 for f in resolved.faiths)

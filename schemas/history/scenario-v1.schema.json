@@ -428,7 +428,7 @@
             "FREE_NEED": {
               "description": "how many times harder an overlord presses on a kingdom whose heart lies in land disposed to division",
               "type": "number",
-              "minimum": 0.0,
+              "minimum": 1.0,
               "default": 1.0
             }
           }
@@ -590,7 +590,7 @@
             "HOLY_LEAST": {
               "description": "times a kingdom's people a court presses with to subject it, even in a holy war",
               "type": "number",
-              "minimum": 0.0,
+              "minimum": 1.0,
               "default": 1.2
             },
             "PRESS_H": {

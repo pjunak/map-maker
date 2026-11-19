@@ -7,12 +7,13 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from map_maker.history.domain.ids import cell_of, generated
+from map_maker.history.domain.ids import cell_of, generated, key_number
 from map_maker.history.domain.record import Event, EventKind
 from map_maker.history.domain.settings import Kingdoms
 from map_maker.history.domain.state import Snapshot
 from map_maker.history.pipeline import falls, kingdoms, lineage, potential
-from map_maker.history.pipeline.kingdoms import HEART, KINGDOM_OF, least_cost
+from map_maker.history.pipeline.graphs import least_cost
+from map_maker.history.pipeline.kingdoms import HEART, KINGDOM_OF
 from map_maker.history.pipeline.lineage import EVER_RULED, IDENTITY, ChangeKind, Merged
 from map_maker.history.pipeline.potential import Potentials, RuleGraph
 
@@ -194,8 +195,8 @@ def test_a_seat_moves_inside_its_borders() -> None:
 
 
 def numbers(count: int) -> NDArray[np.uint64]:
-    keys = [generated("kingdom", 100, cell_of(float(k), 1.0)).key for k in range(count)]
-    return np.array([lineage.key_number(key) for key in keys], dtype=np.uint64)
+    kingdoms = [generated("kingdom", 100, cell_of(float(k), 1.0)) for k in range(count)]
+    return np.array([key_number(kingdom) for kingdom in kingdoms], dtype=np.uint64)
 
 
 def test_a_kingdom_that_keeps_most_of_its_land_keeps_its_identity() -> None:

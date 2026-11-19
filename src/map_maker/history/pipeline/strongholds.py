@@ -43,7 +43,7 @@ from map_maker.history.domain.record import (
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, STRONGHOLD, Column, Snapshot
 from map_maker.history.pipeline import town_records as rows
-from map_maker.history.pipeline.capacity import drain_target
+from map_maker.history.pipeline.graphs import drain_target
 from map_maker.history.pipeline.potential import SHORE_STEP_H, RuleGraph
 from map_maker.history.pipeline.spans import Barrier
 

@@ -19,6 +19,7 @@ from benchmarks.history_reference.dumps import Boundary
 from map_maker.history.domain.chance import Salt
 from map_maker.history.domain.ids import Identity, cell_of, generated
 from map_maker.history.pipeline import courts, houses, markets, towns
+from map_maker.history.pipeline.potential import RuleGraph
 from map_maker.terrain.pipeline.planet_mesh import mesh_from_triangles
 
 type F64 = NDArray[np.float64]
@@ -125,10 +126,10 @@ def blocs(relations: Boundary) -> courts.Blocs:
     )
 
 
-def rule_graph(start: Boundary) -> courts.RuleGraph:
-    return courts.RuleGraph(
+def rule_graph(start: Boundary) -> RuleGraph:
+    return RuleGraph(
         start["hours.indptr"].astype(np.int64), start["hours.indices"].astype(np.int64),
-        start["hours.data"],
+        start["hours.data"].astype(np.float64),
     )
 
 

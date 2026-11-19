@@ -12,9 +12,9 @@ from jsonschema import Draft202012Validator
 from map_maker.cli import main
 from map_maker.history.adapters.build_files import BuildWriter, read_build
 from map_maker.history.adapters.scenario_files import encode_scenario, scenario_from_bytes
-from map_maker.history.application.people import IDENTITY, town_history, town_list
+from map_maker.history.application.people import town_history, town_list
 from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import Identity, cell_of
+from map_maker.history.domain.ids import Identity, cell_of, key_number
 from map_maker.history.domain.persons import STAGE
 from map_maker.history.domain.record import (
     Effect,
@@ -37,7 +37,7 @@ from map_maker.history.domain.settings import Persons
 from map_maker.history.domain.state import Century, Snapshot
 from map_maker.history.pipeline import towns
 from map_maker.history.pipeline.residents import PeopleOf, TownHistory, residents
-from map_maker.history.pipeline.town_records import key_number, town_identity
+from map_maker.history.pipeline.town_records import town_identity
 from map_maker.history.pipeline.trades import (
     DEFAULT_NOTABLES,
     DEFAULT_TRADES,
@@ -238,7 +238,7 @@ def _build(tmp_path: Path) -> tuple[Path, Identity]:
     for year, size in zip(range(100, 600, 100), (2000.0, 2600.0, 3000.0, 2500.0, 3200.0),
                           strict=True):
         snapshot = Snapshot.of(year, {
-            IDENTITY: np.array([key_number(town), 7], dtype=np.uint64),
+            towns.IDENTITY: np.array([key_number(town), 7], dtype=np.uint64),
             towns.SIZE: np.array([size, 900.0]),
             towns.SEAT: np.array([1, 0], dtype=np.int8),
             towns.FORT: np.array([year >= 400, False]),

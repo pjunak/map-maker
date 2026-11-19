@@ -25,11 +25,10 @@ from numpy.typing import NDArray
 from benchmarks.history_reference.cases import towns_common as common
 from benchmarks.history_reference.dumps import Boundary
 from map_maker.history.domain.chance import Salt
-from map_maker.history.domain.ids import Identity, cell_of
+from map_maker.history.domain.ids import Identity, cell_of, event_identity
 from map_maker.history.domain.record import EventKind
 from map_maker.history.domain.settings import Kind, Settings, SettingValue, setting
 from map_maker.history.pipeline import marches, plunder, raids, towns
-from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.courts import WarKind
 from map_maker.history.pipeline.lineage import Change, ChangeKind
 from map_maker.history.pipeline.spans import Spot
@@ -101,7 +100,7 @@ def settings_of(given: Mapping[str, str], people: Boundary) -> Settings:
 
 def _event_id(kind: EventKind, year: int, node: int, lon: F64, lat: F64, first: Identity
               ) -> Identity:
-    return rows.event_identity(kind, year, cell_of(float(lon[node]), float(lat[node])), first)
+    return event_identity(kind, year, cell_of(float(lon[node]), float(lat[node])), first)
 
 
 def changes(kingdoms: Boundary) -> list[Change]:

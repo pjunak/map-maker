@@ -25,6 +25,8 @@ MAX_LEVEL = 30
 
 _KEY_DOMAIN = b"map-maker.history-key@1\x00"
 _CHILD_DOMAIN = b"map-maker.history-child@1\x00"
+_EVENT_DOMAIN = b"map-maker.history-event@1\x00"
+EVENT_KIND = "event"  # the kind of every event's identity
 _KIND = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
 _KEY = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", re.ASCII)
 _CELL = re.compile(r"(0|[1-9][0-9]*)/([0-5])/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)", re.ASCII)
@@ -165,6 +167,37 @@ def _key(payload: bytes) -> str:
 def generated(kind: str, year: int, cell: Cell, counter: int = 0) -> Identity:
     """The identity of a generated thing (see ``generated_key``)."""
     return Identity(kind, generated_key(kind, year, cell, counter))
+
+
+def _key_of(number: int) -> str:
+    """The generated key of a 60-bit number."""
+    if isinstance(number, bool) or not 0 <= number < 32**KEY_LENGTH:
+        raise ValueError(f"{number!r} is not the number of a generated key.")
+    return "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
+
+
+def key_number(identity: Identity) -> int:
+    """The 60-bit number of a generated identity's key, as a snapshot keeps it; an
+    authored identity has none."""
+    if not identity.generated:
+        raise ValueError(f"{identity} is authored; only a generated key is a number.")
+    number = 0
+    for c in identity.key:
+        number = number * 32 + BASE32.index(c)
+    return number
+
+
+def generated_of(kind: str, number: int) -> Identity:
+    """The generated identity of ``kind`` whose key is the 60-bit ``number``."""
+    return Identity(check_kind(kind), _key_of(number))
+
+
+def event_identity(kind: str, year: int, cell: Cell, first: Identity) -> Identity:
+    """An event's identity: a hash of its kind, the year of its century, the cell of its
+    place and its first participant (data model, identities)."""
+    check_kind(kind)
+    payload = f"{kind}\x00{year}\x00{cell}\x00{first}".encode("ascii")
+    return Identity(EVENT_KIND, _key(_EVENT_DOMAIN + payload))
 
 
 def child_key(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> str:

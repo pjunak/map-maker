@@ -218,3 +218,24 @@ def test_a_pestilence_kills_a_share_at_once(world: World) -> None:
     assert hit.killed[plague.id] > 0
     assert hit.people.sum() < plain.people.sum()
     assert (hit.low <= plain.low + 1e-9).all()
+
+
+def test_a_pestilence_names_the_towns_whose_markets_it_reached(world: World) -> None:
+    centre = world.ground.mesh.xyz[int(np.argmax(world.capacity.k))]
+    waves = [(np.array([1.0, 0.0, 0.0]), 0.0)] * tb.PEST_WAVES
+    plague = tb.pestilence(world.troubles, Identity("event", "plague"), 250.0, centre, 400.0,
+                           0.4, waves)
+    assert plague is not None
+    k = world.capacity.k
+    owner = np.full(world.ground.size, -1, dtype=np.int64)
+    struck = plague.nodes[: len(plague.nodes) // 2]
+    spared = np.setdiff1d(np.flatnonzero(k > 0), plague.nodes)[:20]
+    owner[struck], owner[spared[:10]], owner[spared[10:]] = 0, 0, 1
+    towns = (Identity("town", "struck"), Identity("town", "spared"))
+    reached = tb.reached(plague, owner, towns, k)
+    share = float((plague.cut[: len(struck)] * k[struck]).sum() / k[owner == 0].sum())
+    assert reached == ((towns[0], pytest.approx(share)),) and 0 < share < 0.4
+    (row,) = tb.events((plague,), {plague.id: 9.0}, {plague.id: reached})
+    at_place, at_town = row.effects
+    assert at_place.numbers["killed"] == 9.0 and at_town.target == towns[0]
+    assert at_town.lever is Lever.PEOPLE and at_town.numbers == {"share": reached[0][1]}

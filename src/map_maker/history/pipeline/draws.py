@@ -2,12 +2,11 @@
 
 A rule draws through a ``Draws``: a uniform, normal or Gumbel number for each key (a
 place, usually a mesh node) in a year under the rule's own salt. ``HashDraws`` draws
-with ``domain/chance.py`` and the stage seed, so the order of a run never matters. The
-reference harness gives a ``Draws`` that repeats the research prototype's numbers, so a
-ported rule can be held against the prototype draw for draw.
+whole arrays with ``domain/chance.py`` and the stage seed, so the order of a run never
+matters. The reference harness gives a ``Draws`` that repeats the research prototype's
+numbers, so a ported rule can be held against the prototype draw for draw.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -18,7 +17,6 @@ from map_maker.history.domain import chance
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
-type Draw = Callable[[int, int, chance.Salt, int], float]
 
 
 class Draws(Protocol):
@@ -39,21 +37,24 @@ class Draws(Protocol):
 
 @dataclass(frozen=True)
 class HashDraws:
-    """Draws by ``domain.chance`` with one stage seed."""
+    """Draws by ``domain.chance`` with one stage seed, a whole array of keys at once."""
 
     seed: int
 
-    def _each(self, keys: I64, year: int, salt: chance.Salt, draw: Draw) -> F64:
-        return np.fromiter(
-            (draw(int(key), year, salt, self.seed) for key in keys.tolist()),
-            dtype=np.float64, count=len(keys),
-        )
+    @staticmethod
+    def _keys(keys: I64) -> NDArray[np.uint64]:
+        array = np.asarray(keys)
+        if array.dtype.kind not in "iu":
+            raise TypeError(f"Keys of a draw must be integers, not {array.dtype}.")
+        if array.dtype.kind == "i" and array.size and int(array.min()) < 0:
+            raise ValueError("Keys of a draw must not be negative.")
+        return array.astype(np.uint64)
 
     def uniform(self, keys: I64, year: int, salt: chance.Salt) -> F64:
-        return self._each(keys, year, salt, chance.uniform)
+        return chance.uniform_many(self._keys(keys), year, salt, self.seed)
 
     def normal(self, keys: I64, year: int, salt: chance.Salt) -> F64:
-        return self._each(keys, year, salt, chance.normal)
+        return chance.normal_many(self._keys(keys), year, salt, self.seed)
 
     def gumbel(self, keys: I64, year: int, salt: chance.Salt) -> F64:
-        return self._each(keys, year, salt, chance.gumbel)
+        return chance.gumbel_many(self._keys(keys), year, salt, self.seed)

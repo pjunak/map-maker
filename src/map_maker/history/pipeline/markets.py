@@ -29,6 +29,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.history.pipeline.graphs import least_cost
+
 if TYPE_CHECKING:
     prange = range
 
@@ -59,80 +61,6 @@ RELAX = 0.5  # how far a centre moves towards the trade it holds, each round (po
 TOLERANCE = 1e-5  # relative change at which the competition has settled
 
 LAND, SEA, LANDING = 0, 1, 2  # kinds of freight link: overland or river, sea lane, port
-
-
-@njit(cache=True)
-def least_cost(
-    ptr: I64, nbr: I64, cost: F64, sources: I64, start: F64, limit: float
-) -> tuple[F64, I64, I64]:
-    """Dijkstra from ``sources`` (with ``start`` costs): cost, owner source index and
-    previous node of every node. ``cost`` is per directed link; nothing is reached
-    from a node beyond ``limit``."""
-    n = len(ptr) - 1
-    dist = np.full(n, np.inf)
-    owner = np.full(n, -1, dtype=np.int64)
-    prev = np.full(n, -1, dtype=np.int64)
-    cap = 4 * n + 16
-    hd = np.empty(cap)
-    hn = np.empty(cap, dtype=np.int64)
-    size = 0
-    for k in range(len(sources)):
-        s = sources[k]
-        if start[k] < dist[s]:
-            dist[s] = start[k]
-            owner[s] = k
-            hd[size] = start[k]
-            hn[size] = s
-            i = size
-            size += 1
-            while i > 0:
-                parent = (i - 1) // 2
-                if hd[parent] <= hd[i]:
-                    break
-                hd[parent], hd[i] = hd[i], hd[parent]
-                hn[parent], hn[i] = hn[i], hn[parent]
-                i = parent
-    while size > 0:
-        d0 = hd[0]
-        u = hn[0]
-        size -= 1
-        hd[0] = hd[size]
-        hn[0] = hn[size]
-        i = 0
-        while True:
-            left = 2 * i + 1
-            if left >= size:
-                break
-            small = left
-            if left + 1 < size and hd[left + 1] < hd[left]:
-                small = left + 1
-            if hd[i] <= hd[small]:
-                break
-            hd[small], hd[i] = hd[i], hd[small]
-            hn[small], hn[i] = hn[i], hn[small]
-            i = small
-        if d0 > dist[u] or d0 > limit:
-            continue
-        for e in range(ptr[u], ptr[u + 1]):
-            v = nbr[e]
-            nd = d0 + cost[e]
-            if nd < dist[v]:
-                dist[v] = nd
-                owner[v] = owner[u]
-                prev[v] = u
-                if size < cap:
-                    hd[size] = nd
-                    hn[size] = v
-                    i = size
-                    size += 1
-                    while i > 0:
-                        parent = (i - 1) // 2
-                        if hd[parent] <= hd[i]:
-                            break
-                        hd[parent], hd[i] = hd[i], hd[parent]
-                        hn[parent], hn[i] = hn[i], hn[parent]
-                        i = parent
-    return dist, owner, prev
 
 
 @njit(cache=True)

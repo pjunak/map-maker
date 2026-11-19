@@ -33,7 +33,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import Identity, event_identity
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import KINGDOM, Column, Snapshot
@@ -330,6 +330,15 @@ def _held(crown: I64, pred: I64, held_before: I32 | None, crown_before: I64 | No
     return held
 
 
+def absorbed_identity(year: int, client: Identity, heart: int, unit: Units) -> Identity:
+    """The identity of the ``absorbed`` event of the century ``year`` that brought the
+    kingdom ``client`` (its heart at the node ``heart``) into a union: the next century's
+    step names it as the cause of the end of that kingdom."""
+    where = place_at(unit, heart)
+    assert where.cell is not None
+    return event_identity(EventKind.ABSORBED, year, where.cell, client)
+
+
 def record_after(
     year: int, merged: UnionTable, done: After, kingdoms: Sequence[Identity], hearts: I64,
     unit: Units, house_fell: Mapping[int, Event] | None = None,
@@ -355,6 +364,8 @@ def record_after(
             effects=(Effect(Lever.RULE, kingdoms[y], {"to": str(kingdoms[c])}),),
             importance=IMPORTANCE,
         )
+        if event.id != absorbed_identity(year, kingdoms[y], int(hearts[y]), unit):
+            raise AssertionError("An absorbed event's identity follows absorbed_identity.")
         events.append(event)
         by_crown.setdefault(c, []).append(event.id)
     for j in done.begun:

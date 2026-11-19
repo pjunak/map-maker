@@ -25,8 +25,12 @@ from map_maker.history.domain.ids import (
     Identity,
     authored,
     cell_of,
+    event_identity,
     generated,
+    generated_of,
+    key_number,
 )
+from map_maker.history.pipeline.draws import HashDraws
 from map_maker.terrain.pipeline.planet_grid import WorldGrid
 
 # Identities
@@ -61,6 +65,21 @@ def test_identities_parse_and_authored_keys_cannot_look_generated() -> None:
     for text in ("town", "Town-x", "town-", "town-x--y", "9town-x"):
         with pytest.raises(ValueError):
             Identity.parse(text)
+
+
+def test_generated_keys_are_numbers_and_events_hash_their_first_participant() -> None:
+    cell = cell_of(12.5, -3.25)
+    house = generated("house", 700, cell, 2)
+    assert key_number(house) == 872315378025362987  # pinned: snapshots keep these numbers
+    assert generated_of("house", key_number(house)) == house
+    with pytest.raises(ValueError, match="authored"):
+        key_number(authored("town", "silverford"))
+    with pytest.raises(ValueError, match="not the number"):
+        generated_of("house", 32**12)
+    first = Identity.parse("kingdom-7k2m9qx4hd3f")
+    sack = event_identity("sack", 1300, cell, first)
+    assert sack == Identity("event", "ysmr67tnkcp7")  # pinned: no event's identity changed
+    assert event_identity("sack", 1400, cell, first) != sack
 
 
 def test_cells_agree_with_the_planets_world_fixed_grid() -> None:
@@ -205,3 +224,18 @@ def test_normal_and_gumbel_draws_have_their_moments() -> None:
     gumbel = [chance.gumbel(k, 1340, UNIFORM, SEED) for k in keys]
     assert abs(fmean(gumbel) - 0.5772157) < 0.015
     assert abs(pvariance(gumbel) - pi**2 / 6) < 0.04
+
+
+def test_hash_draws_of_an_array_equal_the_draws_of_one_key() -> None:
+    draws = HashDraws(SEED)
+    keys = np.concatenate((np.arange(2000), np.array([2**40 + 3, 2**62 + 11])))
+    for year in (-7, 0, 1340):
+        uniform = draws.uniform(keys, year, UNIFORM)
+        normal = draws.normal(keys, year, UNIFORM)
+        gumbel = draws.gumbel(keys, year, UNIFORM)
+        for n, key in enumerate(keys.tolist()):
+            assert uniform[n] == chance.uniform(key, year, UNIFORM, SEED)
+            assert normal[n] == chance.normal(key, year, UNIFORM, SEED)
+            assert gumbel[n] == chance.gumbel(key, year, UNIFORM, SEED)
+    with pytest.raises(ValueError, match="negative"):
+        draws.uniform(np.array([3, -1]), 1340, UNIFORM)

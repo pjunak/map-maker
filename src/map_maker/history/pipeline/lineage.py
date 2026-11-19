@@ -16,15 +16,21 @@ import math
 from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
-from hashlib import sha256
 
 import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import BASE32, KEY_LENGTH, Cell, Identity, cell_of, generated
+from map_maker.history.domain.ids import (
+    Cell,
+    Identity,
+    cell_of,
+    event_identity,
+    generated,
+    generated_of,
+    key_number,
+)
 from map_maker.history.domain.record import (
-    EVENT_KIND,
     Entity,
     EntityKind,
     Event,
@@ -268,35 +274,6 @@ def ever_ruled(previous: B | None, own: I64) -> B:
     return now if previous is None else previous | now
 
 
-def key_number(key: str) -> int:
-    """The 60-bit number of a generated key, as a snapshot keeps an identity."""
-    if len(key) != KEY_LENGTH or any(c not in BASE32 for c in key):
-        raise ValueError(f"Key {key!r} is not a generated key.")
-    number = 0
-    for c in key:
-        number = number * 32 + BASE32.index(c)
-    return number
-
-
-def key_of(number: int) -> str:
-    """The generated key of a 60-bit number."""
-    if not 0 <= number < 32**KEY_LENGTH:
-        raise ValueError(f"{number} is not the number of a generated key.")
-    return "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
-
-
-def kingdom_identity(number: int) -> Identity:
-    return Identity(EntityKind.KINGDOM, key_of(number))
-
-
-def event_identity(kind: EventKind, year: int, cell: Cell, first: Identity) -> Identity:
-    """An event's identity: a hash of its kind, its century, its place and its first
-    participant (data model, identities)."""
-    payload = _EVENT_DOMAIN + f"{kind}\x00{year}\x00{cell}\x00{first}".encode("ascii")
-    number = int.from_bytes(sha256(payload).digest()[:8], "big") >> (64 - 5 * KEY_LENGTH)
-    return Identity(EVENT_KIND, key_of(number))
-
-
 def _position(xyz: F64, node: int) -> tuple[float, float]:
     x, y, z = (float(v) for v in xyz[node].tolist())
     norm = math.sqrt(x * x + y * y + z * z)
@@ -347,13 +324,13 @@ def record(
     for y in sorted(born, key=lambda y: (_position(xyz, int(hearts[y])), y)):
         counter = counters.get(cells[y], 0)
         counters[cells[y]] = counter + 1
-        numbers[y] = key_number(generated(EntityKind.KINGDOM, year, cells[y], counter).key)
+        numbers[y] = key_number(generated(EntityKind.KINGDOM, year, cells[y], counter))
 
     def old_id(x: int) -> Identity:
-        return kingdom_identity(int(previous_identities[x]))
+        return generated_of(EntityKind.KINGDOM, int(previous_identities[x]))
 
     def new_id(y: int) -> Identity:
-        return kingdom_identity(int(numbers[y]))
+        return generated_of(EntityKind.KINGDOM, int(numbers[y]))
 
     def event(
         kind: EventKind,

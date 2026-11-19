@@ -15,6 +15,7 @@ from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import Snapshot
 from map_maker.history.pipeline import courts, houses, markets, towns
 from map_maker.history.pipeline.draws import HashDraws
+from map_maker.history.pipeline.potential import RuleGraph
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
@@ -261,7 +262,8 @@ def rule(
         (generated("kingdom", year, cell_of(1.5, 0.0), 0),),
         tuple(generated("kingdom", year - 100, cell_of(1.5, 0.0), 0) for _ in succ),
     )
-    graph = courts.RuleGraph(ground.ptr, ground.nbr, np.ones(len(ground.nbr)))
+    graph = RuleGraph(ground.ptr.astype(np.int64), ground.nbr.astype(np.int64),
+                      np.ones(len(ground.nbr)))
     return houses.rule_houses(
         year, SETTINGS, FixedDraws(), realm, graph, before, np.zeros(len(succ), np.int64) - 1,
         np.zeros(0, np.int64), None, ground.lon, ground.lat,
@@ -282,6 +284,9 @@ def test_a_house_lasts_its_drawn_life_and_ends_with_its_kingdom() -> None:
     fell, began = third.events
     assert (fell.kind, began.kind) == (EventKind.HOUSE_FELL, EventKind.HOUSE_BEGAN)
     assert began.caused_by == (fell.id,)
+    # The year the house fell and the next began, as the rule drew it.
+    assert third.years == {fell.id: 220, began.id: 220}
+    assert first.years == {first.events[0].id: 50}
     ended = rule(400, third.table, [-1], [-1])
     assert ended.ended.tolist() == [True]
     assert ended.events[0].kind == EventKind.HOUSE_FELL
@@ -304,7 +309,7 @@ def test_a_new_house_never_sits_in_a_former_capital() -> None:
     state = houses.Houses(
         np.array([3], np.int64), 0, np.full(10, 100.0),
         houses.HouseTable(np.zeros(1, np.uint64), np.zeros(1, np.int64), empty, empty, empty),
-        np.array([1], np.int64), np.zeros(1, bool), (None,), (), (),
+        np.array([1], np.int64), np.zeros(1, bool), (None,), (), (), {},
     )
     # Node 6 holds as much trade as node 8, but a court sat there (standing 0.4).
     seated = houses.house_seat(200, SETTINGS, FixedDraws(), realm, state, town_nodes, before)

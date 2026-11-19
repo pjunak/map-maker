@@ -19,7 +19,8 @@ and [clients that rise](../../../../docs/research/2026-11-18-clients-that-rise.m
   and its crown are enemies that century.
 
 Every rising is fought: the crown's army marches on the province's seat or the client's
-court (``RisingWar``). Its way and its plunder are LW-B5's, its dates the last stage's.
+court. The step hands the risings to the wars (``marches.ProvinceRising``,
+``marches.ClientRising``), which find the way and the plunder; the last stage dates them.
 Rows are written undated with the century and their causes. Draws are hashes of the
 heart of the province or client, the year and the rule's salt; the province rule draws
 with the seed of the stage that merges unions.
@@ -40,7 +41,7 @@ from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.draws import Draws
 from map_maker.history.pipeline.relations import Forced, Forcing, Standing
-from map_maker.history.pipeline.spans import March, Side, Spot, War
+from map_maker.history.pipeline.spans import Spot
 
 type B = NDArray[np.bool_]
 type I64 = NDArray[np.int64]
@@ -93,56 +94,10 @@ class TownSpots:
         if len(self.node) != len(self.ids):
             raise ValueError("Every town needs a node and an identity.")
 
-    def at(self, node: int) -> Spot | None:
-        """The town at ``node``, if one stands there this century."""
-        found = np.flatnonzero(self.node == node)
-        return None if len(found) == 0 else Spot(self.ids[int(found[0])], node)
-
     def serving(self, node: int) -> Spot | None:
         """The town whose market serves ``node``."""
         town = int(self.serves[node])
         return None if town < 0 else Spot(self.ids[town], int(self.node[town]))
-
-
-@dataclass(frozen=True, eq=False)
-class RisingWar:
-    """A war a rising starts, as its rule knows it: the rising's event, the crown that
-    marches, the defender (the client, or the province's seat town), the defender's
-    land, the target (the client's court or the province's seat town; None when no
-    town stands there) and the kingdoms of the century before the march sets out from
-    and goes to (-1 for a province). LW-B5 finds the way; the last stage of the step
-    places the war after its causes and plans it with ``war``."""
-
-    parent: Identity
-    march: March
-    attacker: Identity
-    defender: Identity
-    land: I64
-    target: Spot | None
-    attacker_before: int
-    defender_before: int
-
-    @property
-    def winner(self) -> Side:
-        winner = self.march.winner
-        assert winner is not None, "a rising is never a raid"
-        return winner
-
-    def war(
-        self, *, year: int, placed: int, after: int, depth: int, way: Sequence[int],
-        strongholds: tuple[Spot, ...] = (),
-    ) -> War:
-        """The war to plan, with what later stages decide: its year, its placement after
-        its causes, the latest end of its causes, its depth in the century's chain of
-        wars, the way LW-B5 found and the strongholds that stand."""
-        if self.target is None:
-            raise ValueError(f"The war of {self.parent} has no town to march on.")
-        return War(
-            parent=self.parent, march=self.march, attacker=self.attacker,
-            defender=self.defender, winner=self.winner, year=year, placed=placed, after=after,
-            depth=depth, way=tuple(way), land=self.land, strongholds=strongholds,
-            target=self.target,
-        )
 
 
 # -- provinces ---------------------------------------------------------------------------
@@ -189,24 +144,22 @@ def provinces(
 
 @dataclass(frozen=True, eq=False)
 class ProvinceRows:
-    """The rows of the century's provincial risings: one ``province_rose`` per rising,
-    the enmity of each province that broke away with its crown, and the wars."""
+    """The rows of the century's provincial risings: one ``province_rose`` per rising, in
+    the order of the risings, and the enmity of each province that broke away with its
+    crown."""
 
     events: tuple[Event, ...]
     foes: tuple[Forced, ...]
-    wars: tuple[RisingWar, ...]
 
 
 def record_provinces(
     year: int, settings: Settings, risen: Sequence[ProvinceRising],
-    kingdoms: Sequence[Identity], pred: I64, towns: TownSpots, unit: Units,
+    kingdoms: Sequence[Identity], towns: TownSpots, unit: Units,
 ) -> ProvinceRows:
     """Rows of the provinces that rose in the century ``year``. ``kingdoms`` are the
-    identities of the century's kingdoms after the merge and ``pred`` the kingdom of
-    the century before each goes on from."""
+    identities of the century's kingdoms after the merge."""
     events: list[Event] = []
     foes: list[Forced] = []
-    wars: list[RisingWar] = []
     for rising in risen:
         crown = kingdoms[rising.crown]
         seat_town = towns.serving(rising.seat)
@@ -225,15 +178,7 @@ def record_provinces(
         events.append(event)
         if enemy:
             foes.append(Forced(rising.crown, rising.kingdom, Forcing.HOSTILE, by=event))
-        by = int(pred[rising.crown])
-        if by < 0 or seat_town is None:
-            continue  # no army marches without a court of the century before, or a town
-        wars.append(RisingWar(
-            parent=event.id, march=March.BROKE_AWAY if rising.won else March.RISING_PUT_DOWN,
-            attacker=crown, defender=seat_town.id, land=rising.land, target=seat_town,
-            attacker_before=by, defender_before=-1,
-        ))
-    return ProvinceRows(tuple(events), tuple(foes), tuple(wars))
+    return ProvinceRows(tuple(events), tuple(foes))
 
 
 # -- clients -----------------------------------------------------------------------------
@@ -345,27 +290,23 @@ def settle_clients(
 @dataclass(frozen=True, eq=False)
 class ClientRows:
     """The rows of the century's client risings: one ``client_rose`` per rising, by
-    client as ``relations.record`` takes them, the enmities with their events, and the
-    wars."""
+    client as ``relations.record`` takes them, and the enmities with their events."""
 
     events: tuple[Event, ...]
     rose: Mapping[int, Event]
     foes: tuple[Forced, ...]
-    wars: tuple[RisingWar, ...]
 
 
 def record_clients(
     year: int, settled: SettledClients, kingdoms: Sequence[Identity], hearts: I64,
-    previous_own: I64, courts_before: I64, towns: TownSpots, unit: Units,
+    unit: Units,
 ) -> ClientRows:
     """Rows of the clients that rose in the century ``year``: ``kingdoms`` and
-    ``hearts`` are the century's, ``previous_own`` is the kingdom of each place a
-    century ago and ``courts_before`` the courts then."""
+    ``hearts`` are the century's."""
     hostile = {(f.a, f.b) for f in settled.foes}
     events: list[Event] = []
     rose: dict[int, Event] = {}
     foes: list[Forced] = []
-    wars: list[RisingWar] = []
     for rising in settled.risings:
         client, crown = kingdoms[rising.client], kingdoms[rising.crown]
         enemy = (rising.crown, rising.client) in hostile
@@ -379,13 +320,5 @@ def record_clients(
         rose[rising.client] = event
         if enemy:
             foes.append(Forced(rising.crown, rising.client, Forcing.HOSTILE, by=event))
-        court = int(courts_before[rising.client_before])
-        wars.append(RisingWar(
-            parent=event.id, march=March.BROKE_FREE if rising.won else March.CLIENT_PUT_DOWN,
-            attacker=crown, defender=client,
-            land=np.flatnonzero(previous_own == rising.client_before).astype(np.int64),
-            target=None if court < 0 else towns.at(court),
-            attacker_before=rising.crown_before, defender_before=rising.client_before,
-        ))
-    return ClientRows(tuple(events), rose, tuple(foes), tuple(wars))
+    return ClientRows(tuple(events), rose, tuple(foes))
 

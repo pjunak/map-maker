@@ -24,6 +24,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.settings import People
+from map_maker.history.pipeline.graphs import drain_target
 from map_maker.terrain.pipeline.planet_cover import LocalClimate, land_cover, smoothstep
 
 type B = NDArray[np.bool_]
@@ -121,19 +122,6 @@ def mesh_slope(ground: Ground, height_m: F64) -> F64:
     mesh = ground.mesh
     rise = height_m[mesh.nbr] - height_m[link_sources(ground)]
     return np.maximum.reduceat(np.abs(rise) / mesh.length_m, mesh.ptr[:-1])
-
-
-def drain_target(receiver: I64, stop: B) -> I64:
-    """The first ``stop`` node downstream of each node (itself if it is one)."""
-    here = np.arange(len(receiver))
-    downstream = np.where(receiver < 0, here, receiver)
-    target = np.where(stop | (downstream == here), here, downstream)
-    for _ in range(40):
-        further = target[target]
-        if np.array_equal(further, target):
-            break
-        target = further
-    return target
 
 
 def land_fields(ground: Ground, people: People) -> LandFields:

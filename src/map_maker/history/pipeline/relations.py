@@ -33,7 +33,6 @@ rows are written undated: the last stage of the step dates them (data model, dat
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
-from hashlib import sha256
 from math import asin, atan2, degrees, sqrt
 from typing import Any, cast
 
@@ -44,9 +43,16 @@ from scipy.sparse.csgraph import connected_components, dijkstra
 
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ground import Ground
-from map_maker.history.domain.ids import BASE32, KEY_LENGTH, Cell, Identity, cell_of, generated
+from map_maker.history.domain.ids import (
+    Cell,
+    Identity,
+    cell_of,
+    event_identity,
+    generated,
+    generated_of,
+    key_number,
+)
 from map_maker.history.domain.record import (
-    EVENT_KIND,
     Effect,
     Entity,
     EntityKind,
@@ -62,6 +68,7 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import KINGDOM, Column, Snapshot
+from map_maker.history.pipeline.graphs import drain_target
 
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
@@ -70,8 +77,8 @@ type U64 = NDArray[np.uint64]
 type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
-STAGE_ID = "history.relations"
-ALGORITHM_ID = "history-relations@1"
+STAGE = "history.relations"
+ALGORITHM = "history-relations@1"
 
 # Columns of the final relations, one row per kingdom of the century.
 POWER = Column(KINGDOM, "power", np.dtype(np.float64))  # people of the kingdom
@@ -178,19 +185,6 @@ class BorderGround:
     receiver: I64
     discharge_m3_s: F64
     segment_km: float
-
-
-def drain_target(receiver: I64, stop: B) -> I64:
-    """The first ``stop`` node downstream of each node (itself if it is one)."""
-    here = np.arange(len(receiver), dtype=np.int64)
-    downstream = np.where(receiver < 0, here, receiver)
-    target = np.where(stop | (downstream == here), here, downstream)
-    for _ in range(_CYCLE_ROUNDS):
-        following = target[target]
-        if np.array_equal(following, target):
-            return target
-        target = following
-    raise ValueError("The receivers of the ground form a cycle.")
 
 
 def border_ground(ground: Ground) -> BorderGround:
@@ -607,25 +601,6 @@ def _codes(
 # -- the record -----------------------------------------------------------------------------
 
 
-def event_identity(kind: EventKind, year: int, cell: Cell, first: Identity) -> Identity:
-    """An event's identity: a hash of its kind, its century, its place and its first
-    participant (data model, identities)."""
-    payload = _EVENT_DOMAIN + f"{kind}\x00{year}\x00{cell}\x00{first}".encode("ascii")
-    number = int.from_bytes(sha256(payload).digest()[:8], "big") >> (64 - 5 * KEY_LENGTH)
-    return Identity(EVENT_KIND, _key_text(number))
-
-
-def _key_text(number: int) -> str:
-    return "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
-
-
-def _key_number(key: str) -> int:
-    number = 0
-    for character in key:
-        number = number * 32 + BASE32.index(character)
-    return number
-
-
 @dataclass(frozen=True, eq=False)
 class Before:
     """What the last century's relations were: its kingdoms' identities, overlords and
@@ -647,7 +622,7 @@ class Before:
         first = snapshot[LEAGUE_FIRST] if snapshot.has(LEAGUE_FIRST) else np.zeros(0, np.int64)
         keys = snapshot[LEAGUE_KEY] if snapshot.has(LEAGUE_KEY) else np.zeros(0, np.uint64)
         leagues = {
-            int(g): Identity(EntityKind.LEAGUE.value, _key_text(int(k)))
+            int(g): generated_of(EntityKind.LEAGUE, int(k))
             for g, k in zip(first.tolist(), keys.tolist(), strict=True)
         }
         return cls(tuple(kingdoms), lord.copy(), league.copy(), leagues)
@@ -858,5 +833,5 @@ def columns(standing: Standing, leagues: Leagues) -> dict[Column[Any], NDArray[A
         CROWN: standing.crown.astype(np.int64), EMPIRE: standing.empire.astype(np.bool_),
         LEAGUE: standing.league.astype(np.int64), CODE: standing.code.astype(np.int8),
         LEAGUE_FIRST: np.array(leagues.first, dtype=np.int64),
-        LEAGUE_KEY: np.array([_key_number(ident.key) for ident in leagues.ids], dtype=np.uint64),
+        LEAGUE_KEY: np.array([key_number(ident) for ident in leagues.ids], dtype=np.uint64),
     }

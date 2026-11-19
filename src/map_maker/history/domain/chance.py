@@ -7,7 +7,7 @@ century. Each rule registers its own salt; no two rules share one.
 
 The hash chains the SplitMix64 finaliser of ``pipeline/planet_grid.py`` over the key,
 the year, the salt and the seed. ``uniform_many`` and ``normal_many`` draw the same
-numbers for arrays of integer keys.
+numbers for arrays of integer keys, and ``gumbel_many`` the same Gumbel numbers.
 """
 
 import re
@@ -154,3 +154,9 @@ def normal_many(keys: U64, year: int, salt: Salt, seed: int) -> F64:
         np.float64) * _UNIT
     angle = _bits_many(keys, year, salt, seed, _NORMAL_ANGLE).astype(np.float64) * _UNIT
     return np.sqrt(-2 * np.log(radius)) * np.cos(2 * pi * angle)
+
+
+def gumbel_many(keys: U64, year: int, salt: Salt, seed: int) -> F64:
+    """``gumbel`` of every key of a ``uint64`` array."""
+    u = (_bits_many(keys, year, salt, seed, _GUMBEL).astype(np.float64) + 0.5) * _UNIT
+    return -np.log(-np.log(u))

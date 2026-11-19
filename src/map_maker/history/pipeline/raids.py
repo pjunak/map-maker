@@ -48,8 +48,8 @@ from map_maker.history.domain.state import TOWN, Column
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.courts import Realm
 from map_maker.history.pipeline.draws import Draws
+from map_maker.history.pipeline.graphs import least_cost
 from map_maker.history.pipeline.marches import Blame, WarDraft
-from map_maker.history.pipeline.markets import least_cost
 from map_maker.history.pipeline.potential import RuleGraph
 from map_maker.history.pipeline.relations import Code
 from map_maker.history.pipeline.spans import March, Met, SackKind, Spot
@@ -105,11 +105,11 @@ class RaidGround:
     radius_km: float
 
     @classmethod
-    def of(cls, graph: RuleGraph, barriers: Barriers, land: B, xyz: F64, radius_km: float
+    def of(cls, graph: RuleGraph, barriers: Barriers, land: B, unit: F32, radius_km: float
            ) -> RaidGround:
-        unit = xyz / np.linalg.norm(xyz, axis=1, keepdims=True)
-        return cls(graph.ptr, graph.nbr, graph.sources(), graph.hours, barriers, land,
-                   unit.astype(np.float32), radius_km)
+        """The raid ground of the plain graph of rule, with the world's 32-bit unit vectors."""
+        return cls(graph.ptr, graph.nbr, graph.sources(), graph.hours, barriers, land, unit,
+                   radius_km)
 
 
 @dataclass(frozen=True, eq=False)
@@ -544,12 +544,14 @@ def _rows(
     settings: Settings,
 ) -> tuple[Event, WarDraft]:
     """The raid's event, placed where it entered the raided kingdom's land (the next node
-    of its way when a raid of the century already has that identity), and its draft."""
+    of its way when a raid of the century already has that identity; the node before the
+    land when every one has, as where two ways meet the land at one place), and its
+    draft."""
     stronghold = stronghold_identity(float(lon[place]), float(lat[place]), built)
     kind = EventKind.RAID_TURNED_BACK if raid.turned_back else EventKind.RAID
     who = [(realm.ids[raid.by], "attacker"), (realm.ids[raid.on], "defender"),
            (stronghold, "stronghold")]
-    for at in range(i0, len(path)):
+    for at in (*range(i0, len(path)), *range(i0 - 1, -1, -1)):
         node = int(path[at])
         event = rows.event(kind, year, rows.place_of(float(lon[node]), float(lat[node])), who,
                            importance=RAID_IMPORTANCE)

@@ -18,7 +18,6 @@ from map_maker.history.pipeline.draws import HashDraws
 from map_maker.history.pipeline.lineage import ChangeKind
 from map_maker.history.pipeline.relations import Borders, Code, Forced, Forcing, Standing, relate
 from map_maker.history.pipeline.risings import ProvinceRising, TownSpots
-from map_maker.history.pipeline.spans import March, Side, Spot
 from map_maker.history.pipeline.unions import UnionTable
 
 type F64 = NDArray[np.float64]
@@ -154,18 +153,14 @@ def test_a_province_that_wins_stands_as_a_kingdom_and_is_its_crowns_enemy() -> N
     assert rising.land.tolist() == [2]
     kingdoms = ids("kingdom", 2)
     towns = TownSpots(i64(0, 2), ids("town", 2), i64(0, 0, 1))
-    rows = risings.record_provinces(1000, settings, merger.provinces, kingdoms, i64(0, -1),
-                                    towns, unit)
+    rows = risings.record_provinces(1000, settings, merger.provinces, kingdoms, towns, unit)
     (event,) = rows.events
     assert event.kind is EventKind.PROVINCE_ROSE
     assert event.start.year == 1000 and event.start.precision is Precision.CENTURY
+    assert [(p.id, p.role) for p in event.who] == [
+        (kingdoms[rising.crown], "crown"), (towns.ids[1], "province"),
+        (kingdoms[rising.kingdom], "kingdom")]
     assert rows.foes == (Forced(rising.crown, rising.kingdom, Forcing.HOSTILE, by=event),)
-    (war,) = rows.wars
-    assert war.march is March.BROKE_AWAY and war.winner is Side.DEFENDER
-    assert war.parent == event.id and war.target == Spot(towns.ids[1], 2)
-    assert war.defender == towns.ids[1] and war.attacker == kingdoms[rising.crown]
-    planned = war.war(year=1000, placed=950, after=0, depth=0, way=(0, 1, 2))
-    assert planned.land.tolist() == [2] and planned.winner is Side.DEFENDER
 
 
 def test_a_province_put_down_stays_merged() -> None:
@@ -178,10 +173,9 @@ def test_a_province_put_down_stays_merged() -> None:
     assert not rising.won and rising.kingdom == -1
     assert merger.own.tolist() == [0, 0, 0]
     rows = risings.record_provinces(1000, settings, merger.provinces, ids("kingdom", 1),
-                                    i64(0), TownSpots(i64(2), ids("town", 1), i64(-1, -1, 0)),
-                                    unit)
+                                    TownSpots(i64(2), ids("town", 1), i64(-1, -1, 0)), unit)
     assert rows.foes == ()
-    assert [w.march for w in rows.wars] == [March.RISING_PUT_DOWN]
+    assert [e.kind for e in rows.events] == [EventKind.PROVINCE_ROSE]
 
 
 # -- after -------------------------------------------------------------------------------
@@ -286,6 +280,8 @@ def test_rows_of_the_end_of_a_century() -> None:
     assert absorbed.effects[0].lever is Lever.RULE
     assert begun.caused_by == (absorbed.id,)
     assert all(e.start.year == 1000 and e.start.precision is Precision.CENTURY for e in events)
+    # The next century names the event that brought the client in by the same formula.
+    assert unions.absorbed_identity(1000, kingdoms[1], 2, unit) == absorbed.id
 
 
 def test_union_columns_round_trip_through_a_snapshot() -> None:
@@ -343,16 +339,10 @@ def test_a_far_client_rises_and_strength_decides() -> None:
     assert settled.foes == (Forced(0, 1, Forcing.HOSTILE),)
     assert settled.standing.code[0, 1] == Code.HOSTILE
     kingdoms = ids("kingdom", 2)
-    rows = risings.record_clients(1000, settled, kingdoms, i64(0, 1), i64(0, 1), i64(0, 1),
-                                  TownSpots(i64(0, 1), ids("town", 2), i64(0, 1)),
-                                  weak["unit"])
+    rows = risings.record_clients(1000, settled, kingdoms, i64(0, 1), weak["unit"])
     (event,) = rows.events
     assert event.kind is EventKind.CLIENT_ROSE and rows.rose == {1: event}
     assert rows.foes == (Forced(0, 1, Forcing.HOSTILE, by=event),)
-    (war,) = rows.wars
-    assert war.march is March.BROKE_FREE and war.winner is Side.DEFENDER
-    assert war.attacker == kingdoms[0] and war.defender == kingdoms[1]
-    assert war.target == Spot(ids("town", 2)[1], 1) and war.land.tolist() == [1]
 
 
 def test_a_near_client_of_its_own_faith_does_not_rise() -> None:
@@ -421,12 +411,11 @@ def century(seed: int) -> str:
     events: list[Event] = list(unions.record_after(1000, merger.unions, done, kingdoms,
                                                    merger.hearts, unit))
     rows = risings.record_provinces(1000, settings, merger.provinces, kingdoms,
-                                    np.arange(count), TownSpots(hearts, ids("town", 10),
-                                                                own), unit)
+                                    TownSpots(hearts, ids("town", 10), own), unit)
     events += rows.events
     provinces: tuple[ProvinceRising, ...] = merger.provinces
     return _digest(merger.own, merger.hearts, done.held, *done.columns().values(), events,
-                   [(p.seat, p.won, p.land) for p in provinces], [w.parent for w in rows.wars])
+                   [(p.seat, p.won, p.land) for p in provinces])
 
 
 def test_a_repeat_run_gives_identical_hashes() -> None:

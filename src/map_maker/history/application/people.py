@@ -23,7 +23,7 @@ from map_maker.history.adapters.build_files import (
     read_resolved,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
-from map_maker.history.domain.ids import Identity, cell_of
+from map_maker.history.domain.ids import Identity, cell_of, key_number
 from map_maker.history.domain.overrides import Area
 from map_maker.history.domain.persons import (
     STAGE,
@@ -36,7 +36,7 @@ from map_maker.history.domain.persons import (
 from map_maker.history.domain.record import Entity, EntityKind, Event, EventKind, Lever, Place
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
-from map_maker.history.domain.state import CENTURY_YEARS, TOWN, Column, Snapshot
+from map_maker.history.domain.state import CENTURY_YEARS, TOWN, Snapshot
 from map_maker.history.pipeline import towns
 from map_maker.history.pipeline.residents import (
     Blow,
@@ -45,14 +45,9 @@ from map_maker.history.pipeline.residents import (
     residents,
     traits,
 )
-from map_maker.history.pipeline.town_records import key_number
 from map_maker.history.pipeline.trades import occupations, tables
 from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.domain.seeds import stage_seed
-
-IDENTITY = Column(TOWN, "identity", np.dtype(np.uint64))
-"""The town's identity as the key number of its generated key; read here, written by
-the rule of towns."""
 
 _STANDING = (EventKind.FOUNDED, EventKind.RESETTLED, EventKind.ABANDONED)
 
@@ -83,9 +78,9 @@ def _row(snapshot: Snapshot, town: Identity) -> int | None:
     table = snapshot.table(TOWN)
     if not table.rows:
         return None
-    if not snapshot.has(IDENTITY):
+    if not snapshot.has(towns.IDENTITY):
         raise ValueError(f"The towns of century {snapshot.year} have no identity column.")
-    found = np.flatnonzero(snapshot[IDENTITY] == np.uint64(key_number(town)))
+    found = np.flatnonzero(snapshot[towns.IDENTITY] == np.uint64(key_number(town)))
     return int(found[0]) if len(found) else None
 
 

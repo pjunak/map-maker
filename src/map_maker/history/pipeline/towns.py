@@ -28,7 +28,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import Identity, key_number
 from map_maker.history.domain.record import (
     Effect,
     Entity,
@@ -64,7 +64,7 @@ type F64 = NDArray[np.float64]
 SITES_STAGE = "history.town-sites"
 SITES_ALGORITHM = "town-sites@1"
 TOWNS_STAGE = "history.towns-courts"
-TOWNS_ALGORITHM = "towns-courts@1"
+TOWNS_ALGORITHM = "towns-courts@2"
 ORDERS = 3  # orders above the market town: 2, 3 and 4
 
 CALAMITY = chance.salt("history.towns.calamity")
@@ -80,6 +80,7 @@ SACKED, NOBODYS, COURT_LOST, COURT_WON, STRUCK, BOOMED, BUSTED, RESETTLED = (
 
 _F64 = np.dtype(np.float64)
 NODE = Column(TOWN, "node", np.dtype(np.int64))
+IDENTITY = Column(TOWN, "identity", np.dtype(np.uint64))  # the key number of its identity
 FOUNDED = Column(TOWN, "founded", np.dtype(np.int32))  # the year of the century it was founded in
 SIZE = Column(TOWN, "size", _F64)  # people: trade, court and garrison
 PEAK = Column(TOWN, "peak", _F64)
@@ -371,6 +372,9 @@ class Grown:
     peak: F64
     plundered: B
     why: U8
+    stormed: I64  # per kingdom: the town a conqueror who moved in stormed (-1 none)
+    stormed_by: tuple[Identity | None, ...]  # per kingdom: the event of that taking
+    identity: NDArray[np.uint64]  # per town: the key number of its identity
     events: tuple[Event, ...]
 
     def columns(self, sites: Sites) -> dict[Column[Any], NDArray[Any]]:
@@ -378,7 +382,8 @@ class Grown:
         for order, held in enumerate(self.orders.got[1:]):
             got[:, order] = held
         return {
-            NODE: sites.node, FOUNDED: sites.founded, SIZE: self.size, PEAK: self.peak,
+            NODE: sites.node, IDENTITY: self.identity, FOUNDED: sites.founded, SIZE: self.size,
+            PEAK: self.peak,
             TRADE: self.trade, COURT: self.court, SERVED: sites.markets.served_all,
             STANDING: self.standing, FORTUNE_OF: self.fortune, SCAR_OF: self.scar,
             SCAR_DUE: self.scar_due, GOT: got, LEVEL: self.orders.level.astype(np.int8),
@@ -395,6 +400,15 @@ def _lag(target: F64, was: F64, up: float, down: float) -> F64:
     rate = np.full(gap.shape, float(1 - np.exp(-CENTURY_YEARS / down)))
     rate[gap > 0] = float(1 - np.exp(-CENTURY_YEARS / up))
     return was + gap * rate
+
+
+def scar_shock(settings: Settings, draws: Draws, towns: I64, year: int) -> F64:
+    """The shock a plunder deals to each town at ``towns`` in the century ``year``, in
+    logs of its trade: the plunder rule writes it as the lasting ``town_damage`` and the
+    towns stage scars the town by it, both from the towns' draws."""
+    wars = settings.wars
+    low, high = wars.war_scar_lo, wars.war_scar_hi
+    return low + (high - low) * draws.uniform(towns, year, SCAR)
 
 
 def grow_towns(
@@ -483,10 +497,7 @@ def grow_towns(
     due = np.zeros(count) if before is None else np.where(old, before.scar_due[at], 0.0)
     scar = wars_cfg.war_scar_keep * scar_was
     scar = scar + wars_cfg.war_scar_later * due
-    shock = plundered * (
-        wars_cfg.war_scar_lo + (wars_cfg.war_scar_hi - wars_cfg.war_scar_lo)
-        * draws.uniform(towns, year, SCAR)
-    )
+    shock = plundered * scar_shock(settings, draws, towns, year)
     scar = scar + wars_cfg.war_scar_now * shock
     scar_due = (1 - wars_cfg.war_scar_later) * due + (1 - wars_cfg.war_scar_now) * shock
     trade_target = plain_target * np.exp(fortune - scar)
@@ -529,11 +540,14 @@ def grow_towns(
         year, realm, plan.capitals_before, capital_node,
         _town_lookup(ground, sites, before), ground.lon, ground.lat, causes,
     )
+    stormed_by = tuple(moved.cause[y] if moved.stormed[y] >= 0 else None for y in range(n))
+    identity = np.array(
+        [key_number(town) for town in town_ids(ground, towns, sites.founded)], dtype=np.uint64)
     return Grown(
         index, friction, standing, hit, struck, local, damage, start, held, plain_target,
         fortune, capital, moved.moved, scar, scar_due,
         trade_target, seats, forts, court_target, trade, court, size, capital_node, flags, peak,
-        plundered, why, events,
+        plundered, why, moved.stormed, stormed_by, identity, events,
     )
 
 
