@@ -20,7 +20,8 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.settings import People
-from map_maker.history.pipeline.capacity import Habitat, LandFields, link_sources
+from map_maker.history.pipeline.capacity import Habitat, LandFields, link_sources, mesh_relief
+from map_maker.history.pipeline.graphs import drain_target
 from map_maker.terrain.pipeline.planet_cover import smoothstep
 
 type B = NDArray[np.bool_]
@@ -40,6 +41,8 @@ STEEP_COST = 2.0  # extra friction of ground steeper than the second band below
 STEEP_SLOPE = (0.15, 0.6)
 SAIL_KM_H = 10.0  # km per travel hour at sea: about 80 km a day against 40 on foot
 PORT_H = 4.0  # hours to land or embark
+RULE_RIVER_H = 8.0  # hours of rule across a river of 1,000 m³/s, growing with its root
+RULE_DIVIDE = 0.3  # hours of rule per metre of relief across a drainage divide
 
 
 def level1_scale(fields: LandFields) -> float:
@@ -73,6 +76,21 @@ def walk_hours(ground: Ground, fields: LandFields, habitat: Habitat, people: Peo
     hours[~(ok[src] & ok[nbr])] = np.inf
     hours[fields.lake[src] | fields.lake[nbr]] = np.inf
     return hours
+
+
+def rule_hours(ground: Ground, fields: LandFields, walk: F64, people: People) -> F64:
+    """Hours of rule over land per directed link: walking, with a river crossed off its
+    course (``STREAM_M3_S`` and more) a barrier of ``RULE_RIVER_H`` sqrt(q / 1000) hours
+    and a drainage divide costing ``RULE_DIVIDE`` hours per metre of the mean relief of
+    its two ends (``settle.rule_hours`` of the research prototype)."""
+    src, nbr = link_sources(ground), ground.mesh.nbr
+    basin = drain_target(ground.water.receiver.astype(np.int64), ~fields.land)
+    divide = basin[src] != basin[nbr]
+    relief = mesh_relief(ground, fields.height_m)
+    q = fields.discharge_m3_s
+    cross = ~along_rivers(ground) & (q[nbr] > people.stream_m3_s)
+    return (walk + cross * RULE_RIVER_H * np.sqrt(np.maximum(q[nbr], 0) / 1000.0)
+            + RULE_DIVIDE * divide * 0.5 * (relief[src] + relief[nbr]))
 
 
 def along_rivers(ground: Ground) -> B:

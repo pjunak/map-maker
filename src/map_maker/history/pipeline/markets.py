@@ -114,6 +114,55 @@ def _markets(
 
 
 @njit(cache=True)
+def carry(
+    ptr: I64, nbr: I64, hours: F64, entry_link: I64, centres: I64, kid_ptr: I64, kids: I64,
+    weight: F64, cutoff: float, flow: F64, klass: I64, level: int,
+) -> int:
+    """Send each child's ``weight`` along the cheapest way to its centre within
+    ``cutoff`` freight hours, adding it to the ``flow`` of every link it uses and raising
+    their ``klass`` to ``level``; the number of children no way reached (``s4_types.carry``
+    of the research prototype, ties as its heap breaks them)."""
+    n = len(ptr) - 1
+    stamp = np.full(n, -1, dtype=np.int64)
+    best = np.empty(n)
+    via = np.empty(n, dtype=np.int64)  # the CSR entry that reached each node
+    back = np.empty(n, dtype=np.int64)
+    missed = 0
+    for k in range(len(centres)):
+        s0 = centres[k]
+        heap = [(0.0, s0)]
+        stamp[s0] = k
+        best[s0] = 0.0
+        while len(heap) > 0:
+            dd, u = heapq.heappop(heap)
+            if dd > best[u]:
+                continue
+            for e in range(ptr[u], ptr[u + 1]):
+                v = nbr[e]
+                nd = dd + hours[e]
+                if nd > cutoff:
+                    continue
+                if stamp[v] != k or nd < best[v]:
+                    stamp[v] = k
+                    best[v] = nd
+                    via[v] = e
+                    back[v] = u
+                    heapq.heappush(heap, (nd, v))
+        for t in range(kid_ptr[k], kid_ptr[k + 1]):
+            node = kids[t]
+            if stamp[node] != k:
+                missed += 1
+                continue
+            while node != s0:
+                link = entry_link[via[node]]
+                flow[link] += weight[kids[t]]
+                if klass[link] < level:
+                    klass[link] = level
+                node = back[node]
+    return missed
+
+
+@njit(cache=True)
 def _meeting_edges(
     ptr: I64, nbr: I64, cost: F64, dist: F64, owner: I64, count: int
 ) -> tuple[I64, I64, I64, I64, F64]:

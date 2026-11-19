@@ -336,3 +336,24 @@ def test_towns_are_linked_where_their_areas_meet() -> None:
     pairs = sorted(zip(graph.a.tolist(), graph.b.tolist(), strict=True))
     assert pairs == [(0, 1), (1, 2)]
     assert graph.link_hours.tolist() == [5.0, 5.0]
+
+
+def test_roads_carry_trade_to_the_centres_and_keep_their_ways() -> None:
+    graph = markets.freight(line(30), np.array([5, 10, 15, 25], np.int64))
+    demand = np.array([100.0, 300.0, 100.0, 50.0])
+    # Town 1 is the city of towns 0 and 2; town 3 lies beyond the reach of order 2.
+    up = np.array([1, 1, 1, -1], np.int64)
+    held = markets.Orders((demand, np.array([0.0, 500.0, 0.0, 0.0])), (up,), (3,))
+    made = towns.roads(graph, held)
+    links = sorted(zip(graph.a.tolist(), graph.b.tolist(), strict=True))
+    assert links == [(0, 1), (1, 2), (2, 3)]
+    klass = {(int(a), int(b)): int(k) for a, b, k in zip(graph.a, graph.b, made.klass,
+                                                          strict=True)}
+    assert klass == {(0, 1): 2, (1, 2): 2, (2, 3): 1}
+    (flow,) = made.flows
+    assert sorted(flow.tolist()) == [0.0, 100.0, 100.0]
+    ways = [made.nodes[a:b].tolist() for a, b in zip(
+        made.first, np.append(made.first[1:], len(made.nodes)), strict=True)]
+    assert sorted(ways) == [list(range(5, 11)), list(range(10, 16))]
+    columns = made.columns()
+    assert columns[towns.ROAD_CLASS].tolist() == [2, 2] and len(columns[towns.ROAD_NODE]) == 12

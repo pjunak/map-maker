@@ -38,16 +38,22 @@ from map_maker.history.domain.record import (
     Lever,
 )
 from map_maker.history.domain.settings import Settings
-from map_maker.history.domain.state import CENTURY_YEARS, TOWN, Column, Snapshot
+from map_maker.history.domain.state import CENTURY_YEARS, ROAD, TOWN, Column, Snapshot
 from map_maker.history.pipeline import courts
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.draws import Draws
 from map_maker.history.pipeline.markets import (
+    LAND,
+    LANDING,
+    RANGES_H,
+    REACH_RANGES,
+    SEA,
     SHARES,
     Freight,
     Markets,
     Orders,
     TradeGround,
+    carry,
     freight,
     market_sites,
     markets,
@@ -55,6 +61,7 @@ from map_maker.history.pipeline.markets import (
 )
 
 type B = NDArray[np.bool_]
+type I8 = NDArray[np.int8]
 type U8 = NDArray[np.uint8]
 type I32 = NDArray[np.int32]
 type I64 = NDArray[np.int64]
@@ -65,6 +72,8 @@ SITES_STAGE = "history.town-sites"
 SITES_ALGORITHM = "town-sites@1"
 TOWNS_STAGE = "history.towns-courts"
 TOWNS_ALGORITHM = "towns-courts@2"
+ROADS_STAGE = "history.roads"
+ROADS_ALGORITHM = "roads@1"
 ORDERS = 3  # orders above the market town: 2, 3 and 4
 
 CALAMITY = chance.salt("history.towns.calamity")
@@ -99,6 +108,20 @@ FLAGS = Column(TOWN, "flags", np.dtype(np.uint8))
 PLUNDERED = Column(TOWN, "plundered", np.dtype(np.bool_))
 WHY = Column(TOWN, "why", np.dtype(np.uint8))
 FORT = Column(TOWN, "fort", np.dtype(np.bool_))
+# The roads: every freight link of class 2 and more (town to city, city to great city,
+# great city to metropolis), between two towns of the freight graph (a town, or the
+# number of towns plus a roadstead's number), with its hours, class and kind
+# (``markets.LAND``, ``SEA``, ``LANDING``), and the mesh nodes of its way, from ``first``.
+ROAD_A = Column(ROAD, "a", np.dtype(np.int64))
+ROAD_B = Column(ROAD, "b", np.dtype(np.int64))
+ROAD_HOURS = Column(ROAD, "hours", _F64)
+ROAD_CLASS = Column(ROAD, "class", np.dtype(np.int8))
+ROAD_KIND = Column(ROAD, "kind", np.dtype(np.int8))
+ROAD_FIRST = Column(ROAD, "first", np.dtype(np.int64))
+ROAD_NODES = "road_node"
+ROAD_NODE = Column(ROAD_NODES, "node", np.dtype(np.int64))
+LEAST_ROAD = 2  # links of this class and more are roads
+
 DESERTED = "deserted"  # deserted sites, in the order they were left
 DESERTED_NODE = Column(DESERTED, "node", np.dtype(np.int64))
 DESERTED_FOUNDED = Column(DESERTED, "founded", np.dtype(np.int32))
@@ -567,3 +590,74 @@ def _town_lookup(
 
     return lookup
 
+
+@dataclass(frozen=True, eq=False)
+class Roads:
+    """The class of every freight link (1 to 4) with the flows of trade of orders 2 to 4
+    over it, and the roads: the links of class ``LEAST_ROAD`` and more (``link``, indices
+    into the freight links) with the mesh nodes of each, ``nodes[first[i]:first[i + 1]]``
+    (the last to the end)."""
+
+    klass: I8
+    flows: tuple[F64, ...]
+    link: I64
+    a: I64
+    b: I64
+    hours: F64
+    kind: I8
+    first: I64
+    nodes: I64
+
+    def columns(self) -> dict[Column[Any], NDArray[Any]]:
+        return {
+            ROAD_A: self.a, ROAD_B: self.b, ROAD_HOURS: self.hours,
+            ROAD_CLASS: self.klass[self.link].astype(np.int8), ROAD_KIND: self.kind,
+            ROAD_FIRST: self.first, ROAD_NODE: self.nodes,
+        }
+
+
+def _trace(prev: NDArray[np.integer], node: int) -> list[int]:
+    """Mesh nodes from ``node`` back to the source of its search."""
+    path = [int(node)]
+    while prev[path[-1]] >= 0:
+        path.append(int(prev[path[-1]]))
+    return path
+
+
+def roads(graph: Freight, held: Orders) -> Roads:
+    """The roads of the century: every child town of an order sends the trade it holds at
+    the order below along the cheapest freight way to its centre, within ``REACH_RANGES``
+    ranges of that order, and every link it uses is of that order's class or more
+    (``s4_types.routes`` and ``t2_towns.save_roads`` of the research prototype)."""
+    count = len(held.got[0])
+    links = len(graph.a)
+    klass = np.ones(links, dtype=np.int64)
+    flows: list[F64] = []
+    for level, (range_h, up, trade) in enumerate(
+            zip(RANGES_H, held.parent, held.got, strict=False), start=2):
+        child = np.flatnonzero((up >= 0) & (trade > 0) & (up != np.arange(count)))
+        centres, inverse = np.unique(up[child], return_inverse=True)
+        order = np.argsort(inverse, kind="stable")
+        kid_ptr = np.concatenate(([0], np.cumsum(np.bincount(inverse, minlength=len(centres)))))
+        flow = np.zeros(links)
+        carry(graph.ptr, graph.nbr, graph.hours, graph.entry_link, centres.astype(np.int64),
+              kid_ptr.astype(np.int64), child[order].astype(np.int64),
+              trade.astype(np.float64), REACH_RANGES * range_h, flow, klass, level)
+        flows.append(flow)
+    link = np.flatnonzero(klass >= LEAST_ROAD)
+    prev = {LAND: graph.land_prev, SEA: graph.sea_prev}
+    nodes: list[int] = []
+    first: list[int] = []
+    for i in link.tolist():
+        first.append(len(nodes))
+        u, v, kind = int(graph.u[i]), int(graph.v[i]), int(graph.kind[i])
+        if kind == LANDING:
+            nodes += [u, v]
+        else:
+            nodes += _trace(prev[kind], u)[::-1] + _trace(prev[kind], v)
+    return Roads(
+        klass.astype(np.int8), tuple(flows), link, graph.a[link].astype(np.int64),
+        graph.b[link].astype(np.int64), graph.link_hours[link].astype(np.float64),
+        graph.kind[link].astype(np.int8), np.array(first, dtype=np.int64),
+        np.array(nodes, dtype=np.int64),
+    )

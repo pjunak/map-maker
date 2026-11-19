@@ -93,6 +93,22 @@ def test_the_land_carries_people_where_it_is_warm_and_watered(world: World) -> N
     assert np.isinf(world.walk[~(ok[src] & ok[world.ground.mesh.nbr])]).all()
 
 
+def test_rule_is_slower_across_divides_and_sites_draw_by_the_coast(world: World) -> None:
+    rule = tr.rule_hours(world.ground, world.fields, world.walk, SETTINGS.people)
+    walk = world.walk
+    finite = np.isfinite(walk)
+    assert (np.isfinite(rule) == finite).all() and (rule[finite] >= walk[finite]).all()
+    # Every place of this ground drains to itself, so every link crosses a divide.
+    src = cap.link_sources(world.ground)
+    relief = cap.mesh_relief(world.ground, world.fields.height_m)
+    added = tr.RULE_DIVIDE * 0.5 * (relief[src] + relief[world.ground.mesh.nbr])
+    np.testing.assert_allclose(rule[finite], (walk + added)[finite])
+    bonus = cap.site_bonus(world.ground, world.fields)
+    coast = (world.ground.coast_distance_m < cap.SITE_COAST_SPACINGS * world.fields.spacing_m)
+    expected = 1.0 + 0.2 * (coast & world.fields.land)  # no river runs on this ground
+    np.testing.assert_array_equal(bonus, expected)
+
+
 def test_seafaring_sails_and_freight_is_cheap_at_sea(world: World) -> None:
     people = SETTINGS.people
     travel = tr.travel_hours(world.ground, world.fields, cap.LOWLANDERS, people)

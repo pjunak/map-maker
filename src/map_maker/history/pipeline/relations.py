@@ -68,6 +68,7 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import KINGDOM, Column, Snapshot
+from map_maker.history.pipeline.capacity import mesh_relief
 from map_maker.history.pipeline.graphs import drain_target
 
 type B = NDArray[np.bool_]
@@ -191,10 +192,7 @@ def border_ground(ground: Ground) -> BorderGround:
     """What borders read from the ground of a planet build."""
     mesh = ground.mesh
     height = np.where(ground.land, ground.elevation_m, 0.0).astype(np.float64)
-    source = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
-    rise = height[mesh.nbr] - height[source]
-    starts = mesh.ptr[:-1]
-    relief = np.maximum.reduceat(rise, starts) - np.minimum.reduceat(rise, starts)
+    relief = mesh_relief(ground, height)
     receiver = ground.water.receiver.astype(np.int64)
     spacing_m = sqrt(float(mesh.area_m2.sum()) / mesh.size)
     return BorderGround(

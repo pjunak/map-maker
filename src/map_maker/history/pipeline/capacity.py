@@ -48,6 +48,8 @@ ARABLE_SHARE = 0.55  # arable share of ideal ground
 COAST_SPACINGS = 1.5  # a place this many mesh spacings from the sea fishes
 TIDAL_SPACINGS = 1.2  # tidal flats lie within this many spacings of the sea...
 TIDAL_HEIGHT_M = 8.0  # ...and below this height
+SITE_COAST_SPACINGS = 1.2  # a town site this many spacings from the sea is on the coast
+MOUTH_M3_S = 100.0  # a coastal site on a river of this discharge is at its mouth
 
 
 @dataclass(frozen=True)
@@ -122,6 +124,24 @@ def mesh_slope(ground: Ground, height_m: F64) -> F64:
     mesh = ground.mesh
     rise = height_m[mesh.nbr] - height_m[link_sources(ground)]
     return np.maximum.reduceat(np.abs(rise) / mesh.length_m, mesh.ptr[:-1])
+
+
+def mesh_relief(ground: Ground, height_m: F64) -> F64:
+    """Relief among each node's neighbours (m): the highest rise to one less the lowest."""
+    mesh = ground.mesh
+    rise = height_m[mesh.nbr] - height_m[link_sources(ground)]
+    starts = mesh.ptr[:-1]
+    return np.maximum.reduceat(rise, starts) - np.minimum.reduceat(rise, starts)
+
+
+def site_bonus(ground: Ground, fields: LandFields) -> F64:
+    """How a site draws a town: by a river (from 30 to 3,000 m³/s), on a coast and at a
+    river's mouth (``e5_growth.site_bonus`` of the research prototype)."""
+    q = fields.discharge_m3_s
+    river = smoothstep(np.log10(np.maximum(q, 1.0)), 1.5, 3.5)
+    coast = (ground.coast_distance_m < SITE_COAST_SPACINGS * fields.spacing_m) & fields.land
+    mouth = coast & (q > MOUTH_M3_S)
+    return 1.0 + 0.3 * river + 0.2 * coast + 0.4 * mouth
 
 
 def land_fields(ground: Ground, people: People) -> LandFields:
