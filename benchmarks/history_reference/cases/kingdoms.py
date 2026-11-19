@@ -17,30 +17,37 @@ from a tight solve of the dump's own hours and people, and the product's within 
 Seats ranked by the one or the other may differ; given the prototype's potentials the
 stage repeats the dump exactly (LW-B2 commit).
 
-Unions are LW-B7's: the dump's kingdoms come after a merge, which changes ``k.own``,
+Unions merge the settled kingdoms (LW-B7, ``unions.merge``), which changes ``k.own``,
 ``k.seats``, ``step.own``, ``step.hearts``, ``step.n``, ``n`` and, through them,
 ``step.fell``, ``lawless`` and ``ln.*``; ``k.u_p``, ``k.u_k``, ``k.dist`` and ``k.kept``
-come before it. Until LW-B7 is ported the case stands in for the merge with what that
-stage made, from the stage's own boundary: each union's land (``unions.live_land.*``),
-its place (``unions.live``) and the provinces that rose and won (``unions.risings``),
-merged as ``unions.Unions.merge`` does without pins. The borders and plain relations of
-the boundary (``bd.*``, ``rel.*`` and the relations in ``step.*``) are LW-B3's.
+come before it. The merge reads the unions the century received (``people``: each
+union's place, year, kingdom and land) and the courts of the century before. The
+borders and plain relations of the boundary (``bd.*``, ``rel.*`` and the relations in
+``step.*``) are LW-B3's.
+
+``python -m benchmarks.history_reference.cases.kingdoms HISTORY YEAR`` runs the stage
+with the prototype's potentials (its own ``k.u_p`` and ``k.u_k``, in place of the stale
+cache) and holds the merge's lists against the prototype's too: the unions with their
+kingdom of the century, the heads, founders and wars of ``step.union_*`` and the
+provinces that rose with their land.
 """
 
+import sys
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from benchmarks.history_reference.cases import unions_common as common
+from benchmarks.history_reference.compare import compare_stage
 from benchmarks.history_reference.dumps import Boundary
 from map_maker.history.domain.settings import Kingdoms
-from map_maker.history.pipeline import falls, kingdoms, lineage, potential
-from map_maker.history.pipeline.lineage import Merged
+from map_maker.history.pipeline import falls, kingdoms, lineage, potential, unions
 from map_maker.history.pipeline.markets import TradeGround, market_sites
-from map_maker.history.pipeline.potential import RuleGraph
+from map_maker.history.pipeline.potential import Potentials, RuleGraph
 
 OWNS = frozenset({
     "k.own", "k.seats", "k.kept", "k.u_p", "k.u_k", "k.dist",
@@ -90,57 +97,16 @@ def candidates(start: Boundary, people: NDArray[np.float64]) -> NDArray[np.int64
     return market_sites(ground, people, np.zeros(0, dtype=np.int64))[1]
 
 
-def merge(
-    done: Boundary, own: NDArray[np.int64], hearts: NDArray[np.int64],
-    people: NDArray[np.float64], old: NDArray[np.int64],
-) -> tuple[NDArray[np.int64], NDArray[np.int64], Merged | None]:
-    """The stand-in for LW-B7's merge: every settled kingdom whose heart lies in a
-    union's land (and the one at its place) is made one with its head, unless it rose
-    and won; the head is the kingdom at the union's place, else the most populous."""
-    found = done.lists()
-    live = found.get("unions.live") or []
-    if not live:
-        return own, hearts, None
-    risen = {int(r["seat"]) for r in found.get("unions.risings") or [] if r["won"]}
-    count = len(hearts)
-    ruled = own >= 0
-    power = np.bincount(own[ruled], weights=people[ruled], minlength=count)
-    into = np.arange(count)
-    taken = np.zeros(count, dtype=bool)
-    heads: list[tuple[int, int]] = []
-    for i, union in enumerate(live):
-        inside = np.array(done[f"unions.live_land.{i}"][hearts], dtype=bool)
-        place = int(union["place"])
-        head = int(own[place])
-        if head >= 0:
-            inside[head] = True
-        members = np.flatnonzero(inside & ~taken)
-        if len(members) == 0:
-            continue
-        if head < 0 or taken[head]:
-            head = int(members[np.argmax(power[members])])
-        gone = [y for y in members.tolist() if y != head and int(hearts[y]) in risen]
-        taken[gone] = True
-        members = members[~np.isin(members, gone)]
-        into[members] = head
-        taken[members] = True
-        heads.append((head, place))
-    if not heads:
-        return own, hearts, None
-    keep = np.flatnonzero(into == np.arange(count))
-    index = np.full(count, -1, dtype=np.int64)
-    index[keep] = np.arange(len(keep))
-    relabel = index[into]
-    merged = np.where(ruled, relabel[np.maximum(own, 0)], -1)
-    union = Merged(
-        np.array([index[h] for h, _ in heads], dtype=np.int64),
-        np.array([old[p] for _, p in heads], dtype=np.int64),
-        np.zeros(len(heads), dtype=bool),
-    )
-    return merged, hearts[keep], union
+@dataclass(frozen=True, eq=False)
+class Stage:
+    """What the stage made: its owned arrays and the merge."""
+
+    arrays: dict[str, Any]
+    merger: unions.Merger
 
 
-def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int) -> dict[str, Any]:
+def stage(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int,
+          prototype_potentials: bool = False) -> Stage:
     start, entered, division = reads["start"], reads["people"], reads["division"]
     rules = settings_of(settings)
     plain = RuleGraph(
@@ -156,25 +122,86 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int) -
     people = entered["people"].astype(np.float64)
     before = entered["before_people"].astype(np.float64)
     low = division["low"].astype(np.float64)
-    found = potential.potentials(plain, people, start["w.area"].astype(np.float64), rules)
+    if prototype_potentials:  # owned arrays: only the diagnostic of ``main`` reads them
+        made = reads["kingdoms"]
+        found = Potentials(made["k.u_p"].astype(np.float64), made["k.u_k"].astype(np.float64))
+    else:
+        found = potential.potentials(plain, people, start["w.area"].astype(np.float64), rules)
     settled = kingdoms.settle(
         ruled, people, candidates(start, people), start["w.bonus"].astype(np.float64), found,
         division["prone"].astype(bool), rules,
     )
     old = entered["prev_step.own"].astype(np.int64)
     old_count = int(entered["prev_step.n"])
-    own, hearts, union = merge(reads["kingdoms"], settled.own, settled.hearts, people, old)
-    count = len(hearts)
-    fallen = falls.fall(old, old_count, own, count, settled.dist, people, before, low, rules,
-                        merged=union)
+    unit, radius_km = common.ground(start)
+    merger = unions.merge(
+        year, common.settings_of(settings), common.PrototypeDraws(),
+        common.union_table(entered, old), settled.own, settled.hearts, people,
+        previous_own=old if old_count else None,
+        courts_before=entered["cap_node"].astype(np.int64), unit=unit, radius_km=radius_km,
+    )
+    count = len(merger.hearts)
+    fallen = falls.fall(old, old_count, merger.own, count, settled.dist, people, before, low,
+                        rules, merged=merger.merged)
     ruined = entered["ever"].astype(bool) & (old < 0)
     link = lineage.link(old, old_count, fallen.own, count, people, before, fell=fallen.fell,
-                        ruined=ruined, merged=union)
-    return {
-        "k.own": fallen.own, "k.seats": hearts, "k.kept": np.array(0),
+                        ruined=ruined, merged=merger.merged)
+    return Stage({
+        "k.own": fallen.own, "k.seats": merger.hearts, "k.kept": np.array(0),
         "k.u_p": found.near, "k.u_k": found.wide, "k.dist": settled.dist,
-        "step.own": fallen.own, "step.hearts": hearts, "step.n": np.array(count),
+        "step.own": fallen.own, "step.hearts": merger.hearts, "step.n": np.array(count),
         "step.fell": fallen.fell, "n": np.array(count), "lawless": fallen.lawless,
         "ln.pred": link.pred, "ln.succ": link.succ, "ln.parent": link.parent,
         "ln.kept": np.array(link.kept),
-    }
+    }, merger)
+
+
+def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int) -> dict[str, Any]:
+    return stage(reads, settings, year).arrays
+
+
+def merge_differences(merger: unions.Merger, made: Boundary, previous_own: Any) -> list[str]:
+    """How the merge differs from the prototype's lists at its ``kingdoms`` boundary,
+    where each union still holds the land of the century before (``previous_own``)."""
+    found = common.check_unions("kingdoms", merger.unions, previous_own, made)
+    found += common.check_provinces(merger.provinces, made)
+    merged = merger.merged
+    for key, mine in (
+        ("step.union_head", None if merged is None else merged.heads),
+        ("step.union_from", None if merged is None else merged.founders),
+        ("step.union_war", None if merged is None else merged.by_arms),
+    ):
+        theirs = made.get(key)
+        same = (mine is None and theirs is None) or (
+            mine is not None and theirs is not None and np.array_equal(mine, theirs))
+        if not same:
+            found.append(f"{key}: {mine} against {theirs}")
+    return found
+
+
+def main(arguments: list[str]) -> int:
+    """The stage with the prototype's potentials, and the merge's lists."""
+    history, year = Path(arguments[0]), int(arguments[1])
+    notes: list[str] = []
+
+    def with_their_potentials(reads: Mapping[str, Boundary], settings: Mapping[str, str],
+                              year: int) -> dict[str, Any]:
+        done = stage(reads, settings, year, prototype_potentials=True)
+        notes.extend(merge_differences(done.merger, reads["kingdoms"],
+                                       reads["people"]["prev_step.own"].astype(np.int64)))
+        return done.arrays
+
+    # A run handed in directly is held against every array of the boundary: keep ours.
+    found = [d for d in compare_stage("kingdoms", history, year, run=with_their_potentials)
+             if d.name in OWNS]
+    for difference in found:
+        print(f"{difference.name}: {difference.what}")
+    for note in notes:
+        print(note)
+    count = len(found) + len(notes)
+    print("same" if not count else f"{count} differences")
+    return 1 if count else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

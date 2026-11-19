@@ -2,38 +2,34 @@
 
 Inputs: the kingdoms, their borders and lineage (``kingdoms``), people and the last
 century's overlords (``people``), the faith of courts and the zeal of faiths
-(``faith-court``), the houses that fell and the forced relations (``houses``).
+(``faith-court``) and the houses that fell (``houses``).
 
-Clients that rise are decided by the risings of LW-B7, not built yet. They change
-``bond`` (a risen client keeps no overlord) and add a hostile relation between a client
-that broke free and its old crown, so they reach every array of ``rel`` and ``step``.
-Until LW-B7 exists the risings the prototype listed (``revolts`` of the ``relations``
-boundary) stand in for them, applied as the prototype does: break the bond, relate,
-make each client that left its crown that crown's enemy, relate again. The stage table
-does not hand a case the boundary it writes, so ``compare stage relations`` runs without
-them and differs in centuries with risings;
-``python -m benchmarks.history_reference.cases.relations HISTORY YEAR`` hands it over.
+The relations hold the risings of LW-B7. The provinces that broke away and their crowns
+are enemies (``risings.record_provinces`` from the provinces the merge listed at the
+``kingdoms`` boundary); they are all the forced relations of the reference history,
+which has no pins, and the case checks them against the prototype's ``forced_now``.
+Clients rise (``risings.rise_clients``), which breaks their bond, and strength decides
+(``risings.settle_clients``); the case checks the risings and their outcomes against the
+prototype's ``revolts``, which lie beside the boundary it writes.
 
 The boundary also holds the faith's ``rel.creed`` and ``rel.zeal`` (inputs here) and the
 borders and kingdom arrays of ``step`` that the kingdoms stage made; they are not owned.
 """
 
-import sys
-from collections.abc import Mapping
-from pathlib import Path
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from benchmarks.history_reference.compare import compare_stage
-from benchmarks.history_reference.dumps import Boundary, open_dump
-from map_maker.history.domain.settings import Settings, SettingValue
+from benchmarks.history_reference.cases import unions_common as common
+from benchmarks.history_reference.dumps import Boundary
+from map_maker.history.domain.settings import Settings
+from map_maker.history.pipeline import risings
 from map_maker.history.pipeline.relations import (
     Borders,
     CourtFaith,
     Forced,
-    Forcing,
     Standing,
     bonds,
     kingdom_power,
@@ -49,22 +45,6 @@ OWNS = frozenset({
     "rel.bloc_pairs.rival",
     "step.power", "step.lord", "step.crown", "step.is_empire", "step.code", "step.pair_code",
 })
-
-# Prototype settings this stage reads, under the names the product gives them too.
-_FLAGS = ("PACT_PEACE", "PACT_ALL", "LOYAL", "REVOLT_FOE")
-_NUMBERS = ("PACT", "PACT_PEOPLE", "STRIFE", "FREE_NEED", "FAITH_HOLY")
-
-
-def settings_of(given: Mapping[str, str], faith_defaults: Mapping[str, Any]) -> Settings:
-    """The product's settings with the prototype's values for this stage."""
-    values: dict[str, SettingValue] = {}
-    for name in _FLAGS:
-        values[name] = bool(int(float(given[name])))
-    for name in _NUMBERS:
-        values[name] = float(given[name])
-    if "holy" in faith_defaults:  # the scenario's faith defaults win over the environment
-        values["FAITH_HOLY"] = float(faith_defaults["holy"])
-    return Settings().with_values(values)
 
 
 def borders_of(kingdoms: Boundary) -> Borders:
@@ -100,68 +80,95 @@ def arrays(bond: NDArray[np.int64] | None, standing: Standing) -> dict[str, NDAr
     return out
 
 
-def risings(reads: Mapping[str, Boundary]) -> list[dict[str, Any]]:
-    """The clients that rose, as the prototype listed them beside the boundary this stage
-    writes (LW-B7 decides them); none when that boundary is not handed over."""
-    written = reads.get("relations")
+def province_foes(reads: Mapping[str, Boundary], year: int, rules: Settings
+                  ) -> tuple[Forced, ...]:
+    """The enmities of provinces that broke away, from the provinces the merge listed,
+    checked against the prototype's forced relations (it has no pins)."""
+    kingdoms, start = reads["kingdoms"], reads["start"]
+    unit, _ = common.ground(start)
+    lon, lat = common.lonlat(unit)
+    hearts = kingdoms["k.seats"].astype(np.int64)
+    rows = risings.record_provinces(
+        year, rules, common.provinces_listed(kingdoms), common.kingdom_ids(hearts, year, lon, lat),
+        kingdoms["ln.pred"].astype(np.int64), common.town_spots(reads["towns-sites"], lon, lat),
+        unit,
+    )
+    listed: list[Sequence[Any]] = reads["houses"].lists().get("forced_now") or []
+    theirs = [(int(a), int(b), str(what)) for a, b, what in listed]
+    mine = [(f.a, f.b, f.what.value) for f in rows.foes]
+    if mine != theirs:
+        raise AssertionError(f"Forced relations {mine}, the prototype's {theirs}")
+    return rows.foes
+
+
+def check_clients(settled: risings.SettledClients, written: Boundary | None) -> None:
+    """The clients that rose against the prototype's ``revolts``, when that boundary is
+    handed over."""
     if written is None:
-        return []
-    listed: list[dict[str, Any]] = list(written.lists().get("revolts", []))
-    return listed
+        return
+    listed: list[dict[str, Any]] = written.lists().get("revolts") or []
+    theirs = [(int(v["y"]), int(v["top"]), int(v["x"]), int(v["top_was"]), bool(v["won"]))
+              for v in listed]
+    mine = [(r.client, r.crown, r.client_before, r.crown_before, r.won)
+            for r in settled.risings]
+    if mine != theirs:
+        raise AssertionError(f"Clients that rose: {mine}, the prototype's {theirs}")
 
 
-def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
-        ) -> Mapping[str, NDArray[Any]]:
+def rules_of(reads: Mapping[str, Boundary], settings: Mapping[str, str]) -> Settings:
+    doc: dict[str, Any] = reads["people"].lists().get("faith.doc") or {}
+    return common.settings_of(settings, doc.get("defaults", {}))
+
+
+def clients(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
+            ) -> tuple[risings.RisenClients, risings.SettledClients]:
+    """The final relations with the clients that rose and how strength decided them."""
     people, kingdoms = reads["people"], reads["kingdoms"]
     court, houses = reads["faith-court"], reads["houses"]
-    doc: dict[str, Any] = people.lists().get("faith.doc") or {}
-    rules = settings_of(settings, doc.get("defaults", {}))
+    rules = rules_of(reads, settings)
     if rules.division.free_need != 1.0:
         raise ValueError("FREE_NEED other than 1 needs the land disposed to division.")
     count = int(kingdoms["n"])
     power = kingdom_power(kingdoms["k.own"].astype(np.int64), people["people"], count)
     house_falls = houses["house_falls"].astype(np.int64)
-    bond = bonds(kingdoms["ln.pred"].astype(np.int64), kingdoms["ln.succ"].astype(np.int64),
-                 people["prev_step.lord"].astype(np.int64), house_falls, rules)
-    forced = [Forced(int(a), int(b), Forcing(what))
-              for a, b, what in houses.lists().get("forced_now", [])]
-    rose = risings(reads)
-    if bond is not None:  # LW-B7 stand-in: a client that rose keeps no overlord
-        for rising in rose:
-            bond[int(rising["y"])] = -1
+    pred, succ = kingdoms["ln.pred"].astype(np.int64), kingdoms["ln.succ"].astype(np.int64)
+    bond = bonds(pred, succ, people["prev_step.lord"].astype(np.int64), house_falls, rules)
+    forced = province_foes(reads, year, rules)
     faith = CourtFaith(court["creed"].astype(np.int64), court["faith.zeal"])
+    unit, radius_km = common.ground(reads["start"])
+    risen = risings.rise_clients(
+        year, rules, common.PrototypeDraws(), bond=bond, pred=pred, succ=succ,
+        crown_before=people["prev_step.crown"].astype(np.int64),
+        courts_before=people["cap_node"].astype(np.int64),
+        hearts_before=people["prev_step.hearts"].astype(np.int64),
+        hearts=kingdoms["k.seats"].astype(np.int64), creed=faith.creed,
+        disposed=reads["division"]["prone"].astype(bool), unit=unit, radius_km=radius_km,
+    )
 
-    def final(pins: list[Forced]) -> Standing:
-        return relate(power, borders_of(kingdoms), rules, bond=bond, house_falls=house_falls,
-                      faith=faith, forced=pins)
+    def final(pins: Sequence[Forced]) -> Standing:
+        return relate(power, borders_of(kingdoms), rules, bond=risen.bond,
+                      house_falls=house_falls, faith=faith, forced=pins)
 
-    standing = final(forced)
-    if rose and rules.unions.revolt_foe:  # a client that broke free is its crown's enemy
-        crown = standing.crown
-        foes = [Forced(int(v["top"]), int(v["y"]), Forcing.HOSTILE) for v in rose
-                if crown[int(v["y"])] != crown[int(v["top"])]]
-        if foes:
-            standing = final(forced + foes)
-    return arrays(bond, standing)
-
-
-def main(arguments: list[str]) -> int:
-    """Compare with the risings of the dump standing in for LW-B7."""
-    history, year = Path(arguments[0]), int(arguments[1])
-    written = open_dump(history, year).boundary("relations")
-
-    def with_risings(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
-                     ) -> Mapping[str, NDArray[Any]]:
-        return run({**reads, "relations": written}, settings, year)
-
-    # A run handed in directly is held against every array of the boundary: keep ours.
-    found = [d for d in compare_stage("relations", history, year, run=with_risings)
-             if d.name in OWNS]
-    for difference in found:
-        print(f"{difference.name}: {difference.what}")
-    print("same" if not found else f"{len(found)} differences")
-    return 1 if found else 0
+    return risen, risings.settle_clients(risen.risings, final, forced, rules)
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+def client_rows(reads: Mapping[str, Boundary], settled: risings.SettledClients, year: int
+                ) -> risings.ClientRows:
+    """The rows of the clients that rose, with made-up identities of kingdoms and towns."""
+    people, kingdoms = reads["people"], reads["kingdoms"]
+    unit, _ = common.ground(reads["start"])
+    lon, lat = common.lonlat(unit)
+    hearts = kingdoms["k.seats"].astype(np.int64)
+    return risings.record_clients(
+        year, settled, common.kingdom_ids(hearts, year, lon, lat), hearts,
+        people["prev_step.own"].astype(np.int64), people["cap_node"].astype(np.int64),
+        common.town_spots(reads["towns-sites"], lon, lat), unit,
+    )
+
+
+def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
+        ) -> Mapping[str, NDArray[Any]]:
+    risen, settled = clients(reads, settings, year)
+    check_clients(settled, reads.get("relations"))
+    client_rows(reads, settled, year)  # the rows are written without fault
+    return arrays(risen.bond, settled.standing)
