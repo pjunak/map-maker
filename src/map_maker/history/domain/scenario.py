@@ -273,11 +273,13 @@ class Race:
 
 @dataclass(frozen=True)
 class FaithEntry:
-    """A faith with the numbers of the prototype's faith document (track B)."""
+    """A faith with the numbers of the prototype's faith document (LW-B6). With no
+    ``place`` the history founds it in a great town. A ``schism`` splits from ``parent``,
+    or with no parent from the faith held at its place when it is founded."""
 
     id: Identity
     founded: int
-    place: Point
+    place: Point | None
     parent: Identity | None
     zeal: float
     mission_h: float
@@ -291,6 +293,7 @@ class FaithEntry:
     holy: tuple[Where, ...] = ()
     clergy: tuple[str, ...] = ()
     deities: tuple[Identity, ...] = ()
+    schism: bool = False
 
     def __post_init__(self) -> None:
         _check_kind(self.id, EntityKind.FAITH)
@@ -298,6 +301,8 @@ class FaithEntry:
             _check_kind(self.parent, EntityKind.FAITH)
             if self.parent == self.id:
                 raise ValueError(f"{self.id} cannot be its own parent.")
+            if not self.schism:
+                raise ValueError(f"{self.id} has a parent, so it is a schism.")
         for name in ("zeal", "mission_h", "found_h", "schism_h"):
             _check_amount(name, getattr(self, name))
         for name in ("convert", "rival_mission", "lord_turns", "schism_share"):

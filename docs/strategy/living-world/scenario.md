@@ -145,6 +145,12 @@ A faith keeps the numbers of the prototype's faith document: founding year and p
 `clergy` (none, or titles by rank) and `deities`. The prototype's `self_rule` flag is
 gone: land disposed to division comes from river towns.
 
+A scenario that lists no faith (with `FAITH` on) gets the planned faiths of the
+`faith` settings, written into the resolved scenario. A faith whose `place` is null is
+founded in a great town the history chooses, far from other faiths; `"parent": "auto"`
+makes a schism of the faith held at its place when it is founded. The place a faith
+was founded at is in its entity in the record: copy it into the scenario to keep it.
+
 ## Offices, trades and notables
 
 ```json

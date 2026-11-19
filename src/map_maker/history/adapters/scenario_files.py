@@ -92,6 +92,7 @@ from map_maker.terrain.adapters.build import canonical_json
 MAX_SCENARIO_BYTES = 64 * 1024 * 1024
 SCENARIO_EXTENSION = ".scenario.json"
 RESOLVED_NAME = "scenario.resolved.json"
+AUTO_PARENT = "auto"  # a faith's parent: the faith held at its place when it is founded
 
 
 class ScenarioFileError(ValueError):
@@ -514,19 +515,21 @@ def _faith(settings: Settings) -> Callable[[object, str], FaithEntry]:
     defaults = faith_defaults(settings)
 
     def read(value: object, path: str) -> FaithEntry:
-        item = _object(value, path, frozenset({"id", "founded", "place"}),
-                       frozenset({"parent", "holy", "clergy", "deities", *defaults}))
+        item = _object(value, path, frozenset({"id", "founded"}),
+                       frozenset({"place", "parent", "holy", "clergy", "deities", *defaults}))
         own = {name: _integer(item.get(name, default), _join(path, name))
                if isinstance(default, int) else _number(item.get(name, default), _join(path, name))
                for name, default in defaults.items()}
+        auto = item.get("parent") == AUTO_PARENT
         return _checked(path, lambda: FaithEntry(
             _identity(item["id"], _join(path, "id")),
             _integer(item["founded"], _join(path, "founded")),
-            _point(item["place"], _join(path, "place")),
-            _optional(item, "parent", path, _identity),
+            _optional(item, "place", path, _point),
+            None if auto else _optional(item, "parent", path, _identity),
             holy=_items(item.get("holy", []), _join(path, "holy"), _where),
             clergy=_names(item.get("clergy", []), _join(path, "clergy")),
             deities=_items(item.get("deities", []), _join(path, "deities"), _identity),
+            schism=auto or item.get("parent") is not None,
             **own,  # pyright: ignore[reportArgumentType]
         ))
 
@@ -882,8 +885,10 @@ def _write_race(race: Race) -> dict[str, object]:
 
 def _write_faith(faith: FaithEntry) -> dict[str, object]:
     return {
-        "id": str(faith.id), "founded": faith.founded, "place": _write_point(faith.place),
-        "parent": None if faith.parent is None else str(faith.parent),
+        "id": str(faith.id), "founded": faith.founded,
+        "place": None if faith.place is None else _write_point(faith.place),
+        "parent": str(faith.parent) if faith.parent is not None
+        else AUTO_PARENT if faith.schism else None,
         "zeal": float(faith.zeal), "mission_h": float(faith.mission_h),
         "convert": float(faith.convert), "young": faith.young,
         "rival_mission": float(faith.rival_mission), "lord_turns": float(faith.lord_turns),

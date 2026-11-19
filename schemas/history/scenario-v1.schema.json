@@ -2748,13 +2748,12 @@
       }
     },
     "faith": {
-      "description": "A faith with the numbers of the prototype's faith document; a number left out is the setting FAITH_<NAME>.",
+      "description": "A faith with the numbers of the prototype's faith document; a number left out is the setting FAITH_<NAME>. With no place the history founds it in a great town. A schism names its parent, or 'auto' for the faith held at its place when it is founded.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "id",
-        "founded",
-        "place"
+        "founded"
       ],
       "properties": {
         "id": {
@@ -2764,12 +2763,22 @@
           "type": "integer"
         },
         "place": {
-          "$ref": "#/$defs/point"
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/point"
+            }
+          ]
         },
         "parent": {
           "oneOf": [
             {
               "type": "null"
+            },
+            {
+              "const": "auto"
             },
             {
               "$ref": "#/$defs/identity"
