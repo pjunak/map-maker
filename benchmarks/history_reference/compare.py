@@ -120,9 +120,13 @@ def compare_self(first: Path, second: Path, year: int) -> list[Difference]:
 
 
 def _earlier(dump: Dump, writes: str) -> dict[str, Boundary]:
-    """Every boundary the prototype reached before ``writes``, and the run's start."""
+    """Every boundary the prototype reached up to ``writes``, and the run's start.
+
+    The stage's own boundary is handed too: a case may take from it what a stage not
+    yet ported made (its lists, arrays it does not own), never an array it owns.
+    """
     order = dump.boundaries()
-    names = [name for name in order[: order.index(writes)] if name != "start"]
+    names = [name for name in order[: order.index(writes) + 1] if name != "start"]
     reads = {name: dump.boundary(name) for name in names}
     with contextlib.suppress(FileNotFoundError):
         reads["start"] = dump.boundary("start")

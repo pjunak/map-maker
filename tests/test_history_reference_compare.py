@@ -115,7 +115,7 @@ def test_a_ported_stage_is_fed_the_prototypes_arrays_and_compared(tmp_path: Path
 
     assert compare_stage("division", tmp_path, 300, division) == []
     assert seen == {
-        "reads": ["people", "towns-sites"],
+        "reads": ["division", "people", "towns-sites"],
         "settings": {"WATER_KM": "150.0"},
         "year": 300,
     }
