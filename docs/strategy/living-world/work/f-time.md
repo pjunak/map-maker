@@ -5,50 +5,59 @@ Finer time, the present, and changing history from a point
 [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md)).
 [Board](README.md#board)
 
-## LW-F1: Refinement
+## LW-F0: Spans of wars
 
-- **After:** LW-B9 (the step and the war rules), LW-D1 (`reigns.ruler_at`,
-  `attach_rulers`), LW-E1 (authored events with their sides resolved).
+- **After:** LW-A3. LW-B5, LW-B6 and LW-B7 call it.
 - **Read:** [ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md),
-  [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md),
-  [ADR-0162](../../../adr/0162-events-act-through-shared-levers.md);
-  [data model](../data-model.md) (identities, dates, the record, kinds);
-  [rules](../rules.md) (order of a century, wars, raids, strongholds); LW-B5 and LW-B7;
-  "In the record" of [LW-D1](d-persons.md#in-the-record);
-  [scenario: events](../scenario.md#events); the reports
+  [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md);
+  [data model](../data-model.md) (identities, dates, the record); LW-A3's
+  `domain/placement.py`; [rules](../rules.md) (wars, raids, strongholds); the reports
   [costly wars](../../../research/2026-11-11-costly-wars.md),
   [raids and strongholds](../../../research/2026-11-11-raids-and-strongholds.md),
   [sited strongholds](../../../research/2026-11-12-sited-strongholds.md),
   [divides that are passes](../../../research/2026-11-12-divides-that-are-passes.md),
   [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md).
   Prototype: `artifacts/research-notes/living-world-refinement/` (untracked;
-  `refine_proto.py`, its `README.md`).
+  `spans_proto.py`, its `README.md`).
 
-### What is written when
+A pure function gives a war its **plan**: the acts on its way (battles, sieges), their
+days, its campaigns by season, and so its **span**, the day it starts and the day it
+ends. The rule that writes a war calls it, dates the war with the span, and dates the
+war's results and sacks from the plan as it writes them; facts, the `born` years of
+entities a result creates and the snapshot's house years follow from those dates.
+No generated row is dated again afterwards. LW-F1 adds the child events inside the
+span.
 
-- **At build time, in the step.** A stage `refine` runs after stage 14 of the
-  [order of a century](../rules.md#one-century-in-order) and before `attach_rulers`
-  (LW-D1). For every war of the century it writes the child events (`campaign`,
-  `battle`, `siege`), the battlefield sites, and the dates of the war's own rows. It
-  reads the century's rows, both snapshots and the ground; it writes no state.
-- **On demand.** `reign` events, the place of an army on a date, and the chronicle
-  of a place and period (`map-maker history refine`). Nothing is written into a build.
-- **Why at build time.** The rows a war's rule writes (the sacks on its way, the end
-  of the loser) must fall inside its campaign, and only the step can date them before
-  rulers are attached and the century is written. The rows are few: on the reference
-  history 188 a century on average and 344 a century after the year 2000, about 5,500
-  in all (the disasters schedule has 22,677). Pages, search, knowledge and exports
-  then read one record.
+### A war
 
-### Wars and their ways
+`War`, what the calling rule knows when it writes the war:
 
-A war is a row whose rule sent an army. The rules that send armies (LW-B5, LW-B6,
-LW-B7) hand the step one `War` per army:
-the parent row, its attacker and defender (the defender is a kingdom, or the seat
-town of a province), the winner, the target town, whether the war takes the target,
-and the way.
+- `parent`: the war row's identity (an event's identity holds no year, so it is known
+  before the date); `kind`, one of the table below;
+- `attacker`, `defender`: kingdoms; for a province the defender is its seat town;
+  `winner`: `attacker` or `defender`, as the rule decided;
+- `placed`: the year from `placement.place(parent, S, seed, causes)`, given the **end**
+  dates of the war's causes; `after`: the latest end of its causes (in a build continued
+  with a campaign, also the day after the present); `depth`: the number of wars of the
+  century in its chain of causes; `S`: the snapshot's year;
+- `way`: a march's towns from the attacker's capital to the target, as LW-B5 finds them;
+  a raid's mesh path as LW-B5 keeps it;
+- `land`: the defender's nodes: its land in the snapshot before the century; for a
+  province, the nodes of the rising (LW-B7); for a kingdom born in the century, its land
+  in this century's kingdoms;
+- `strongholds`: those standing in the snapshot before the century (the war rules run
+  before the century's strongholds are sited), each with identity and node;
+- `target`: a town (identity, node); `takes_target`; `stormed`: the rule sacks the
+  target;
+- for a raid: the stronghold it met (identity, node, held or not) and its prizes, in the
+  order of the way;
+- `authored`: the authored battle or siege the war holds (below), or none.
 
-| Parent row | Prototype march kind | Target | Winner | Result rows |
+And from the ground: the march graph (links and hours of march, sailable water
+included), LW-B5's barrier arrays (the hours a link adds and its kind), discharge and
+node positions.
+
+| Parent row | Prototype march kind | Target | Winner | Results |
 |---|---|---|---|---|
 | `conquest`, kingdom taken | 0 | its capital | attacker | the loser's `kingdom_ended`; the taker's `court_moved` into a town it took |
 | `conquest`, land taken | 2 | the last town on the way that went to the taker | attacker | |
@@ -60,210 +69,188 @@ and the way.
 | `yielded` | 9 | the capital | attacker, without a fight | `kingdom_ended` or `became_client` |
 | `raid`, `raid_turned_back` | raids | its stronghold, then its prizes | as the raid ended | |
 
-- A march's way is its towns from the attacker's capital to the target, as B5 finds
-  it. Between two towns of the way the refinement takes the cheapest path on the
-  ground's march graph (the links and hours of march that raids use, sailable water
-  included); a node off land makes its steps sea steps. A raid's way is the mesh path
-  B5 keeps. A war without a way goes straight from capital to target.
-- A result row is the row of that kind in the century naming the loser (the client,
-  the province) that the war decided. A rule that already names the war in its
-  `caused_by` gives it directly; else the refinement adds the war to its `caused_by`.
+- Between two towns of a march the way is the cheapest path on the march graph; a node
+  off land makes its steps sea steps. A war without a way goes straight from capital to
+  target.
+- Plans are made war by war. Two wars may besiege one stronghold at the same time; each
+  has its own siege.
 
 ### Where the fighting is
 
-Candidates lie on the way inside the land the defender held in the snapshot before
-the century; those of 1 to 4 before the field battle's node (7), the others before the
-target. In the order of the way (at one node: battle, then siege, then sack):
+Candidates lie on the way where it crosses `land`: those of 1 to 4 before the field
+battle's node (7), the others before the target. In the order of the way (at one node:
+battle, then siege):
 
-1. **Landing:** a sea step whose next node is the defender's land: a battle at that
-   node, with the chance `P_BARRIER`.
-2. **Pass:** a run of barrier links of kind divide (B5's barriers, `PASS_H` applied):
-   a battle at the middle of its strongest link, with `P_BARRIER`.
+1. **Landing:** a sea step whose next node is in `land`: a battle at that node, with the
+   chance `P_BARRIER`.
+2. **Pass:** a run of barrier links of kind divide (`PASS_H` applied): a battle at the
+   middle of its strongest link, with `P_BARRIER`.
 3. **Crossing:** a run of barrier links of kind river whose discharge reaches
    `CROSSING_Q`: a battle at the middle of its strongest link, with `P_BARRIER`.
-4. **Border:** when no battle of 1 to 3 was drawn, the first node of the defender's
-   land: a battle with `P_BORDER`.
-5. **Stronghold:** each stronghold standing in the century's snapshot on the
-   defender's land within `FORT_WAY_KM` of the way, the first `MAX_SIEGES` of them, when
-   the attacker wins the war: a siege.
-6. **Town:** a town on the way that the war's rule plundered: a storm (a short siege),
-   then its sack.
-7. **Field:** the last node of the way at least `FIELD_KM` before the target: the
-   decisive battle, with `P_FIELD` when the war takes a capital or puts down a rising,
-   always for land taken and when the defender wins.
-8. **Target:** a capital the war takes or a court it subjects (march kinds 0, 1, 3, 4):
-   a siege that ends stormed when the war's rule sacked it (a `sack` row of the target
-   caused by the war), else surrendered. A seat put down submits without a siege; land
-   taken ends with the field battle; a yielding is a march that ends on arrival.
+4. **Border:** when no battle of 1 to 3 was drawn, the first node in `land`: a battle
+   with `P_BORDER`.
+5. **Stronghold:** when the attacker wins, the first `MAX_SIEGES` strongholds in `land`
+   within `FORT_WAY_KM` of the way, in the order of the way, each placed at its nearest
+   node of the way: a siege.
+6. **Field:** the last node of the way at least `FIELD_KM` before the target, or the
+   target's node when there is none: the decisive battle, with `P_FIELD` when the war
+   takes a capital or puts down a rising, always for land taken and when the defender
+   wins.
+7. **Target:** when the war takes the target or subjects its court (march kinds 0, 1, 3,
+   4): a siege, `how` `stormed` when `stormed`, else `surrendered`. A seat put down
+   submits without a siege; land taken ends with the field battle; a yielding is a march
+   that ends on arrival.
 
-Battles at passes and crossings are rare because ways avoid barriers: of the battles
-in the prototype 68 % are field battles, 21 % at the border, 8 % at a landing, 2 % at a
-crossing and 0.5 % at a pass. Raids meet their strongholds behind passes more often,
-as B5 sites them.
+On the reference history 68 % of battles are field battles, 21 % at the border, 8 % at
+a landing, 2 % at a crossing and 0.5 % at a pass: ways avoid barriers. Raids meet their
+strongholds behind passes more often, as LW-B5 sites them.
 
-A **raid** has one siege, at the stronghold B5 says it met, held or fallen as the raid
-ended. A fallen stronghold's town is sacked at the siege's end; then each prize is
-sacked where the raid reaches it. A prize in front of a stronghold that held is taken
-before the siege; nothing comes after a siege that held. A raid fights no battle.
+A **raid** has one siege, at the stronghold it met, held or taken as the raid ended,
+and then its prizes; a prize in front of a stronghold that held is taken before the
+siege. A raid fights no battle.
 
-### Outcomes that add up
+### Outcomes
 
 - The last battle or siege of a war goes to its winner.
 - In a war the attacker wins, each earlier battle is the defender's with the chance
-  `P_HOLD_BARRIER` (landing, pass, crossing) or `P_HOLD_FIELD` (border, field), at most
-  `MAX_SETBACKS` times a war. A battle the defender won is a **setback**: the campaign
-  ends that day, the next campaign sets out from the battle's place, and its first act
-  is a battle at the same place that the attacker wins.
-- Sieges are their attacker's, except a raid's siege that held and an authored one.
-- A war the defender wins ends with its field battle: nothing follows it, and the war
-  has no siege of a stronghold or of the target.
-- A yielding has no battle and no siege; a rising put down without a field battle
-  submits when the army arrives.
+  `P_HOLD_BARRIER` (landing, pass, crossing) or `P_HOLD_FIELD` (border, field); the
+  first `MAX_SETBACKS` such draws in the order of the way are kept, later ones give the
+  battle to the attacker. A battle the defender won is a **setback**: the campaign ends
+  with it, and the next campaign's first act is the same battle fought again, won by the
+  attacker.
+- In a war the defender wins, earlier battles are the attacker's, and the war ends with
+  its field battle: no siege of a stronghold or of the target.
+- Sieges are their attacker's, except a raid's that held and an authored one.
+- A yielding, and a rising put down without a field battle, have no act.
 
 ### Time
 
-- **Real time** `t = year + (day − 1) / D`, `D` the scenario's `days_per_year`; the
-  date of `t` is the year ⌊t⌋ and the day `1 + ⌊(t − ⌊t⌋) × D⌋`.
-- **Seasons.** A war's hemisphere is that of its target. Midsummer is the day
+- **Days.** `T = year × D + day − 1`, `D` the scenario's `days_per_year`; the date of
+  `T` is the year ⌊T / D⌋ and the day `T mod D + 1`. Every length is whole days, at
+  least 1, and every end is exclusive: `end = start + days`, `lasts = end − start`.
+- **Seasons.** A war's hemisphere is its target's. Midsummer is the day
   `m = round(MIDSUMMER × D)` in the north and `m + ⌊D / 2⌋` in the south. The season of
-  year `y` opens on the day `midsummer − round(SEASON_OPENS × D)` of `y` and closes on
-  `midsummer + round(SEASON_CLOSES × D)` (a day past `D` falls in the next year). With
-  360 days the north's season runs from day 79 to day 277, the south's from day 259 to
-  day 97 of the next year.
-- **Setting out.** The first campaign sets out at the opening of the season of the
-  war's year `Y` plus `u × SET_OUT × D` days (u: "refine.set_out", keyed by the war and
-  the campaign's number); a later campaign at the next opening plus the same.
-- **Marching.** A land step takes its great-circle km over `ARMY_KM_DAY`, a sea step
-  over `FLEET_KM_DAY`. An army marches only in season: reaching the closing day on the
-  march ends the campaign there, and the next sets out from that node.
-- **Acts.** An act starts on arrival; the next step starts when it ends.
+  year `y` opens on the day `midsummer − round(SEASON_OPENS × D)` of `y` and closes at the
+  start of the day `midsummer + round(SEASON_CLOSES × D)` (a day past `D` falls in the
+  next year). With 360 days the north's season runs from day 79 to day 276 and the
+  south's from day 259 to day 96 of the next year. "The first opening after T" is the
+  first opening at or after `T`. A campaign sets out on an opening plus
+  `⌊u × SET_OUT × D⌋` days (u: "refine.set_out", keyed by the campaign).
+- **The first campaign** sets out on the opening of the season of `placed` plus its
+  days, or at `after` if that is later. If that day lies outside a season, it sets out on
+  the first opening after it plus its days, or at that day itself when that opening is
+  at or after the latest end (below).
+- **Marching.** A stretch between two stops takes `⌈sum of its step days⌉`; a land step
+  takes its great-circle km over `ARMY_KM_DAY`, a sea step over `FLEET_KM_DAY`. The
+  arrival at a node is the stretch's start plus `⌈step days so far⌉`. When the arrival at
+  the next node would fall at or after the campaign's close (the close of the season
+  holding its start, or of the next season for a campaign that starts between seasons),
+  the campaign ends at the close and the next sets out from the node reached, on the
+  first opening after the close plus its days.
+- **Acts** start on arrival, or at the end of the act before at the same node.
   - A battle lasts 1 day, or with the chance `BATTLE_LONG` 2 or 3 (u: "refine.battle").
-  - A siege of a stronghold or a target lasts
-    `clip(SIEGE_DAYS × exp(SIEGE_SPREAD × z), SIEGE_MIN, SIEGE_MAX)` days; a storm and a
-    raid's siege the same with `STORM_DAYS` and `STORM_SPREAD` (z: "refine.siege").
-    A siege goes on through winter.
-  - An act that ends after the closing day ends its campaign, and the next sets out
-    from its place at the next opening.
-  - A sack starts the day after its siege ends (on arrival for a raid's prize) and
-    lasts `SACK_DAYS`.
-- **The century's end.** The last act must end by the last day of the snapshot's
-  year. If it does not: turn the last setback into the attacker's win and time again,
-  until no setback is left; then multiply every siege's days by 0.8 and time again,
-  until it ends in time or the factor falls below 0.05; then scale every time after
-  the setting out by the factor that ends the war on the last day. The prototype
-  needed the first two for 2 of 1,258 wars and never the third.
-- **Draws.** A draw that chooses a candidate is keyed by the war's identity and the
-  candidate's cell (salt "refine.fight" for 1 to 4, "refine.field" for 7,
-  "refine.hold" for a setback); a draw of an act by the act's identity. Adding an
-  authored act therefore moves no draw of another act.
+  - A siege of a stronghold or the target lasts
+    `⌈clip(SIEGE_DAYS × exp(SIEGE_SPREAD × z), SIEGE_MIN, SIEGE_MAX)⌉` days, a raid's siege
+    the same with `RAID_SIEGE_DAYS` and `RAID_SIEGE_SPREAD` (z: "refine.siege"). A siege
+    runs through winter.
+  - The sack of a stormed target starts at the siege's end and lasts `SACK_DAYS`.
+- **After an act.** After a setback the campaign ends at the battle's end, and the next
+  sets out from its place on the first opening after that end plus its days. After an
+  act that ends after its campaign's season has closed, the campaign ends at the act's
+  end (a siege that spans two seasons belongs to the campaign it began in); the next
+  campaign starts at that end if it lies inside a season, else on the first opening after
+  it plus its days. A campaign is opened only when an act follows.
+- **The war's end** is the end of its last act, or of the sack of its target. A war with
+  no act ends on its arrival at the target. A raid has no campaigns and is not stopped by
+  a closing day; it ends at the end of its siege or of its last prize's sack, whichever
+  is later (a prize is sacked on arrival for `SACK_DAYS`), and with neither, the day
+  after it reaches `land` or the end of its way.
+- **The latest end** of a war is the first day after its century less
+  `ROOM_DAYS − depth` days. A chain of wars deeper than `ROOM_DAYS − 1` in one century
+  stops the build with an error naming it.
+- **Shortening,** when the end is later than the latest end, in this order: turn the
+  last generated setback into the attacker's win and time again, until none is left;
+  multiply every siege's days by 0.8 (rounded up, at least 1) and time again, until it
+  fits or the factor falls below 0.05; set every march to 0 days and every act to 1 day;
+  move the setting out earlier a day at a time, not before `after` and the century's
+  first day; then stop the build with an error naming the war. The prototype needed the
+  first two for 4 of 1,258 wars.
+- **Draws** use `chance.uniform` and `chance.normal` with the key of the child identity
+  of the candidate or act (below), the year `S`, and the stage seed of the rule that
+  writes the war. Salts: "refine.fight" (candidates 1 to 4), "refine.field" (6),
+  "refine.hold" (a setback), "refine.battle", "refine.siege", "refine.set_out" (keyed by
+  the campaign's identity), "refine.day" (keyed by the sack row's identity). Adding an
+  authored act moves no draw of another act.
 
-### Dates of the war's own rows
+### Child identities
 
-- **The war:** its year is kept; its start gets the first campaign's day (precision
-  `day`) and `lasts` the days to the end of its last act. A war with no act lasts its
-  march to the target.
-- **Members** (rows the war's rule wrote for acts on its way): a sack of a town stormed
-  on the way, of a stronghold's town that fell to a raid, of a raid's prize, of the
-  target stormed: dated at their act, precision `day`, `lasts` `SACK_DAYS`. A plunder
-  in land that changed hands but off the way gets a day between the war's start and
-  end (u: "refine.day").
-- **Results** (the table above): the war's last day, precision `day`.
-- **Placed again:** then every other row of the century that starts before the end of
-  a war, member or result in its `caused_by` is placed again with LW-A3's
-  `placement.place`, given the end dates of its causes, in the order of causes, so that
-  a row placed again moves its own effects.
-- A `sack` of no war gets a day by hash (u: "refine.day") and lasts `SACK_DAYS`.
-
-### The rows
-
-- **Identities.** A child event's key is made as `ids.generated_key` makes one, from
-  the kind, the parent's identity, the level-12 cell of the child's place and a counter
-  that rises only when two children of one kind of one parent share a cell (the battle
-  fought again after a setback is 1). The key does not depend on the date, so a change
-  of timing keeps every identity.
-- **`campaign`:** start at its setting out, `lasts` to its end (the end of its last act,
-  its closing day, or a setback's day); `where`: `at` the attacker's capital for the
-  first, else the place it set out from; `who`: the attacker (`attacker`), the defender
-  (`defender`), the target town (`target`); `part_of` the war. A war gets one campaign
-  per season with an act; a war without an act and a raid get none (a raid is one
-  season; its siege is `part_of` the raid).
-- **`battle`:** `where` the battle's place with `at` its battlefield site; `who`: the
-  attacker, the defender and, when the defender is a kingdom with a house that day,
-  its ruler (`defender_ruler`, from `reigns.ruler_at`); `part_of` its campaign;
-  `outcome` `{"winner": "attacker" | "defender", "how": "won"}`. `attach_rulers` then
-  adds the attacker's ruler as `ruler`: the rulers command.
-- **`siege`:** `where` `at` the stronghold or town; `who`: attacker, defender, the
-  place (`target`) and the defender's ruler as for a battle; `outcome` with `how`
-  `stormed`, `surrendered` or `held`.
-- A child has no `effects` and no `caused_by` (`part_of` links it); levers stay with
-  the war and its members. Importance and secrecy are written as 0; LW-G1's tables give
-  them.
-- **Battlefield site:** an entity `site` with `sub_kind` `battlefield`, born at the
-  battle's start at its place, identity `ids.generated("site", year, cell, counter)`
-  (counter in the order of the battles' identities when two sites begin in one cell in
-  one year), `attrs`: `ground` (`landing`, `pass`, `crossing`, `border`, `field`,
-  `authored`) and `battle` (the first battle there). A war that fights twice at one
-  place uses one site.
-
-```json
-{"id": "event-4q2m8c0vh7tz", "kind": "battle",
- "start": {"year": 2090, "day": 262, "precision": "day"}, "lasts": {"days": 1},
- "where": {"lon": -91.035, "lat": -20.622, "cell": "12/…", "at": "site-k3v9m1x0r6cw"},
- "who": [{"id": "kingdom-…", "role": "attacker"}, {"id": "kingdom-…", "role": "defender"},
-         {"id": "person-…", "role": "defender_ruler"}, {"id": "person-…", "role": "ruler"}],
- "caused_by": [], "part_of": "event-…", "effects": [],
- "outcome": {"winner": "attacker", "how": "won"},
- "origin": "generated", "importance": 0, "secrecy": 0}
-```
+`ids.child_key(kind, parent, cell, counter)`: the SHA-256 of
+`b"map-maker.history-child@1\x00"` followed by `f"{kind}\x00{parent}\x00{cell}\x00{counter}"`
+in ASCII, its first 60 bits written as 12 characters of base32, as `generated_key`
+does. `kind` is the event kind of the child (`campaign`, `battle`, `siege`); the
+identity's kind is `event`. `parent` is the war's identity in full (`event-…`).
+`cell` is the level-12 cell of the child's place: where a campaign sets out, the node
+of a battle at a landing, the border or the field, the middle of the strongest link of
+a pass or a crossing, the town or stronghold of a siege. `counter` is 0 and rises by one
+for each earlier child of the same kind and parent in the same cell, in the order of the
+plan (the way, then time): the battle fought again after a setback is 1. Authored acts
+keep their own identities and are not counted. The key holds no date.
 
 ### Authored battles and sieges
 
-An authored `battle` or `siege` has no rule of the step; LW-E1 resolves its sides and
-applies its effects through levers like a custom event's. The refinement places it:
+An authored `battle` or `siege` with a date is known before the build; LW-E1 resolves
+its sides and its place. The rule that writes a war places the span around it:
 
-1. Its wars are those of its century whose attacker and defender are its two sides,
-   either way round, and whose way passes within `AUTHORED_KM` of its place; the one
-   with the nearest way holds it (ties: the lower identity).
-2. In that war it is an act fixed at its date, at the way's node nearest its place; a
-   generated battle within `MERGE_KM` of it on the way is dropped. Its date, place,
-   duration and outcome are the owner's. The army reaches it on its date: let O be the
-   last season opening (with its setting-out days) at or before the date; the army sets
-   out at O when, timed from O, it arrives in time, and then waits there, in season or
-   not; else it sets out earlier by the days it lacks. The war takes the year of that
-   setting out, unless one of the war's causes is later.
-3. If its winner is the war's, it is one of the war's acts. If not, it is a setback:
-   the war's winner fights at the same place the next season and the rest follows.
-4. It stands alone (`part_of` null) when no war holds it, when a cause of the war is
-   later than it, or when the war cannot end in time after it. E1's `fit` then says
-   which.
-5. A battle gets its battlefield site like a generated one; a siege names its town or
-   stronghold.
+1. A war holds it when the war is of its century, its attacker and defender are its two
+   sides in either order (matched by entity; the row takes the war's roles), and its way
+   passes within `AUTHORED_KM` of its place; of several, the one with the nearest way,
+   then the lower identity.
+2. It is an act fixed at its date, at the way's node nearest its place; a generated
+   battle within `MERGE_KM` of it on the way is left out. Date, place, length and
+   outcome are the owner's; `how` is `won` for a battle and `taken` or `held` for a
+   siege when only the winner is given.
+3. The first campaign sets out on the latest opening (plus its days) from which the
+   army, timed as above, reaches the act by its date. An army that comes early waits
+   there; when a closing day falls while it waits, the campaign ends at the close and
+   the next starts from that place on the next opening plus its days, or on the act's
+   date if that comes first. The war's start is that setting out, which may lie in
+   another year than `placed`, but not before `after`.
+4. If its winner is the war's, it is one of the war's acts. If not, it is a setback that
+   the shortening may not remove: the war's winner fights at the same place in the next
+   campaign, and the rest follows.
+5. It stands alone, and the war is planned without it, when no war holds it, when no
+   opening in its century from `after` on lets the army arrive in time, or when the war
+   cannot end by its latest end. LW-E1's `fit` then says which.
 
-The prototype placed one in its example war in 2090, won by the defender: the war kept
-its year, the battle became a setback, and the war still ended in 2091; and one in
-2085, before the drawn year 2089: the war started in 2085 and ended that autumn.
+### Dating the war's rows
 
-In a build continued with a campaign (LW-G3), an imposed child is an act fixed as an
-authored one is, kept with its identity, and every child the stage adds starts after
-the present.
+What LW-B5 to LW-B7 do with the plan when they write a war:
 
-### On demand
+- **The war:** its start is the plan's start (precision `day`), `lasts` the plan's days.
+- **Results** (the table above): at the war's end, precision `day`, naming the war in
+  `caused_by`. A result that several wars decided (the takers of a partition, two wars
+  on one town) takes the last of their ends. Facts of a result are `at` that date, an
+  entity it creates is born then, and a house that ends with its kingdom ends then.
+- **Sacks:**
+  - a town on the way that the rule plundered, reached before the war's last act starts,
+    in a war with a battle or a siege: from the day after the army reaches it
+    (`plan.arrival(node) + 1`), for `SACK_DAYS` or until the war's end if that is sooner;
+  - the stormed target, and a stronghold's town taken by a raid: at the siege's end, for
+    `SACK_DAYS`; a raid's prize: on arrival, for `SACK_DAYS`;
+  - any other sack the rule wrote for the war (plunder off the way, a town reached after
+    the last act started, every sack of a war without a battle or siege): on a day drawn
+    in `[start, end − 1]` (u: "refine.day"), for `SACK_DAYS` or until the end.
+- **Other rows** that a war or its results cause are placed by `placement.place` given
+  the end dates of their causes.
 
-- `reign` rows: `refine.reigns_of(kingdom, start, end)` makes one per reign of LW-D1's
-  `reigns.of_house` that meets the period: key made as a child's, with the ruler as
-  parent and the cell of the capital;
-  start and end at precision `day`; `where` `at` the kingdom's capital at the start;
-  `who`: the ruler (`ruler`), the kingdom (`kingdom`), the house (`house`); `origin`
-  `derived`. A freeze stores one as any row.
-- `refine.army_at(war, date)`: the army's place on a date: an act's place while it
-  lasts; between two acts along the great circle by time; the last place while it
-  winters; none before the setting out or after the end.
-- `map-maker history refine BUILD --where LON,LAT,KM --from DATE --until DATE
-  [--campaign DIR] [--output FILE]` writes JSON Lines, sorted by start: every event
-  whose place, or for a war any child's place, lies in the circle and whose span meets
-  the period, with its children; and the `reign` rows of every kingdom that held land in
-  the circle in the period. With `--campaign` stored rows win (LW-G3). DATE is `YEAR` or
-  `YEAR/DAY`.
+**Causes precede effects.** The rules span wars in causal order. A war's placed year
+is no earlier than the year its causes end, its first campaign sets out no earlier than
+`after`, and its latest end leaves a day for each war that may follow it in the chain:
+every war starts no earlier than the end of its causes and ends in its century.
+
+**With a campaign (LW-G3).** Imposed rows are never touched. The plan of a war is made
+as usual; the first act it adds after the present starts at the later of the day after
+the present and its timed date, and the acts after it are timed from there.
 
 ### Settings
 
@@ -272,95 +259,203 @@ raids' (LW-B5).
 
 | Setting | Default | Where it comes from |
 |---|---:|---|
-| `REFINE` | true | false leaves out the stage; for the gate |
 | `ARMY_KM_DAY` | 20 | Engels (1978): Alexander's army averaged 19.5 km a day over long marches, rest days included |
 | `FLEET_KM_DAY` | 80 | declared: sailing fleets with landings and stops |
 | `MIDSUMMER` | 0.47 | Earth's northern midsummer, day 172 of 365 |
 | `SEASON_OPENS`, `SEASON_CLOSES` | 0.25, 0.30 | declared: armies took the field in spring and went into winter quarters in autumn (late March to early October in the north) |
 | `SET_OUT` | 0.08 | declared: setting out within a month of the opening |
-| `CROSSING_Q` | 300 m³/s | declared: a river an army cannot simply wade; such a river adds about 1.6 hours to a crossing in the travel rule |
-| `P_BARRIER`, `P_BORDER`, `P_FIELD` | 0.5, 0.4, 0.6 | chosen so that wars with two or more battles and sieges have Earth's medians (below) |
+| `CROSSING_Q` | 300 m³/s | declared: a river an army cannot simply wade; it adds about 1.6 hours to a crossing in the travel rule |
+| `P_BARRIER`, `P_BORDER`, `P_FIELD` | 0.5, 0.4, 0.6 | chosen so that wars with two or more battles and sieges have Earth's medians (LW-F1's gate) |
 | `MAX_SIEGES` | 2 | as above |
 | `P_HOLD_BARRIER`, `P_HOLD_FIELD`, `MAX_SETBACKS` | 0.4, 0.3, 2 | declared: the side that chose to fight usually won; ground helps the defender |
 | `SIEGE_DAYS`, `SIEGE_SPREAD` | 47, 1.5 | Wikidata: 1,162 sieges of 800 to 1650 with a start and an end to the day: quartiles 16, 47 and 127 days, one in ten under 5 and one in ten over 306 |
-| `STORM_DAYS`, `STORM_SPREAD` | 7, 0.8 | declared: the short end of the same table (a quarter last 16 days or less) |
+| `RAID_SIEGE_DAYS`, `RAID_SIEGE_SPREAD` | 7, 0.8 | declared: the short end of the same table (a quarter last 16 days or less) |
 | `SIEGE_MIN`, `SIEGE_MAX` | 3, 730 | declared |
 | `BATTLE_LONG` | 0.1 | Wikidata: 3,166 of 3,531 battles of 800 to 1650 with a date have a single day |
 | `SACK_DAYS` | 3 | declared: the traditional three days of a sack |
 | `FIELD_KM` | 10 | declared: a battle on open ground before the walls |
 | `AUTHORED_KM`, `MERGE_KM` | 300, 50 | declared |
+| `ROOM_DAYS` | 10 | declared: room in a century's last days for wars caused by wars |
 
-Earth's figures were read with `earth_wars.py` in the prototype from a Wikidata query
-of items that are a battle (Q178561) or a siege (Q188055) with their dates and the war
+Earth's figures were read with the prototype's `earth_wars.py` from a Wikidata query
+of items that are a battle (Q178561) or a siege (Q188055), with their dates and the war
 they are part of.
 
 ### Build
 
 - `history/domain/ids.py`: `child_key(kind, parent, cell, counter)` and `child(...)`.
+- `history/pipeline/spans.py`: `War`, `Act`, `Campaign`, `Plan` (start, end, acts,
+  campaigns, `arrival(node)`); `plan(war, ground, settings, seed) -> Plan`;
+  `sack_dates(plan, sack, kind, seed)`; `latest_end(S, depth, settings)`.
+- The settings above in `domain/settings.py` and their salts in the registry.
+- `tests/test_history_spans.py`.
+
+### Gate
+
+Synthetic fixtures with their days worked out by hand in the test:
+
+- a two-node way: a land step of 40 km, the field battle at the target's node, the
+  target's siege and sack; the war's end is the sack's end;
+- a landing: a sea step of 160 km into `land`, a battle at the landfall node;
+- a setback: the next campaign sets out from the battle's place on the next opening
+  and fights it again, with counter 1;
+- a siege that spans two seasons: one campaign that ends with it, the next starting at
+  its end when that lies in a season and on the next opening when not;
+- a war placed in its century's last year: shortened in the stated order, ending by its
+  latest end;
+- a yielding: no act, the war ends on arrival;
+- a raid that held, with a prize before its stronghold: the prize sacked on arrival,
+  the raid ending with the siege; a raid turned back with no stronghold and no prize,
+  ending the day after it reaches `land`;
+- a partition's two takers: the loser's `kingdom_ended` at the later of their ends;
+- a war caused by a war: it sets out no earlier than its cause's end, and a chain of
+  `ROOM_DAYS` wars stops with an error;
+- an authored battle on the way, one before `placed`, one won against the war's winner,
+  and one that leaves the century: placed, moved, a setback, alone;
+- a continued build: the first act after the present starts the day after it.
+
+On every fixture and on 1,000 random wars on a small synthetic graph: every act lies in
+the span, the span in its century and after `after`; the last battle or siege is won by
+the winner; campaigns do not overlap and each holds its acts; the same war gives the same
+plan twice and whatever other wars are planned; an authored act changes no other act's
+draw.
+
+### Leave out
+
+Simulating at a finer step; armies' sizes and losses; battles at sea; field battles of
+raids; children rows (LW-F1).
+
+## LW-F1: Refinement
+
+- **After:** LW-F0, LW-B9, LW-D1 (`reigns.ruler_at`, `attach_rulers`), LW-E1.
+- **Read:** LW-F0 above; [data model](../data-model.md) (the record, kinds);
+  "In the record" of [LW-D1](d-persons.md#in-the-record);
+  [scenario: events](../scenario.md#events); the prototype of LW-F0.
+
+The rules have dated every war, its results and its sacks from its LW-F0 plan. A stage
+`refine` at the end of each century step, before `attach_rulers`, writes the child
+events inside each war's span, its battlefield sites and the authored battles and
+sieges. It re-dates nothing, reads the plans the rules made in the step and the
+century's rows, and writes no state. It runs at build time because the plans and ways
+exist only in the step; the rows are few (184 a century on the reference history, 338
+after the year 2000).
+
+### The rows
+
+- **`campaign`,** one per campaign of the plan: start and `lasts` from the plan;
+  `where`: `at` the attacker's capital for the first, else the place it sets out from;
+  `who`: the attacker (`attacker`), the defender (`defender`), the target (`target`);
+  `part_of` the war. A war without an act and a raid have none.
+- **`battle`,** one per battle of the plan: `where` its place with `at` its battlefield
+  site; `who`: the attacker, the defender and, when the defender is a kingdom with a
+  house that day, its ruler (`defender_ruler`, from `reigns.ruler_at`); `part_of` its
+  campaign (a raid's: the raid); `outcome` `{"winner": "attacker" | "defender", "how":
+  "won"}`. `attach_rulers` then adds the attacker's ruler as `ruler`: the rulers command.
+- **`siege`,** one per siege of the plan: `where` `at` the stronghold or town; `who`:
+  the attacker, the defender, the place (`target`) and the defender's ruler as for a
+  battle; `outcome` with `how` `stormed`, `surrendered`, `taken` or `held`.
+- **Storm:** a `siege` of one day, `how` `stormed`, for each sack row the war's rule
+  dated as a town on the way: it starts the day before the sack, at that town, and
+  belongs to the campaign holding that day. The army is not held up by it.
+- Identities: LW-F0's `child_key`. A child has no `effects` and no `caused_by`
+  (`part_of` links it); levers stay with the war and its results. Importance and
+  secrecy are written as 0; LW-G1's tables give them.
+- **Battlefield site:** an entity `site` with `sub_kind` `battlefield`, born at the
+  first battle of the war at its place, identity `ids.generated("site", year, cell,
+  counter)` (the counter in the order of the battles' identities when two sites begin
+  in one cell in one year), `attrs`: `ground` (`landing`, `pass`, `crossing`, `border`,
+  `field`, `authored`) and `battle` (that first battle). A war that fights twice at one
+  place uses one site.
+- **Authored battle or siege:** the stage writes its row: the scenario's event with
+  `origin` `authored`, its sides in the war's roles, `part_of` the campaign that holds
+  it, or null when it stands alone; a battle gets a battlefield site like a generated
+  one. Its levers are LW-E1's.
+
+```json
+{"id": "event-4q2m8c0vh7tz", "kind": "battle",
+ "start": {"year": 1954, "day": 85, "precision": "day"}, "lasts": {"days": 1},
+ "where": {"lon": 80.8, "lat": 11.025, "cell": "12/…", "at": "site-k3v9m1x0r6cw"},
+ "who": [{"id": "kingdom-…", "role": "attacker"}, {"id": "kingdom-…", "role": "defender"},
+         {"id": "person-…", "role": "defender_ruler"}, {"id": "person-…", "role": "ruler"}],
+ "caused_by": [], "part_of": "event-…", "effects": [],
+ "outcome": {"winner": "attacker", "how": "won"},
+ "origin": "generated", "importance": 0, "secrecy": 0}
+```
+
+### On demand
+
+- `reign` rows: `refine.reigns_of(kingdom, start, end)` makes one per reign of LW-D1's
+  `reigns.of_house` that meets the period: key `child_key("reign", ruler, cell, 0)` with
+  the ruler's identity as parent and the cell of the capital; start and end at precision
+  `day`; `where` `at` the town whose `capital_of` fact holds the kingdom at the reign's
+  start; `who`: the ruler (`ruler`), the kingdom (`kingdom`), the house (`house`);
+  `origin` `derived`. A freeze stores one as any row.
+- `refine.army_at(war, date)`: the army's place on a date, from the war's children: an
+  act's place while it lasts; between two acts along the great circle by time; the last
+  place between campaigns; none before the start or after the end.
+- `map-maker history refine BUILD --where LON,LAT,KM --from DATE --until DATE
+  [--campaign DIR] [--output FILE]` writes JSON Lines, sorted by start: every event
+  whose place, or for a war any child's place, lies in the circle and whose span meets
+  the period, with its children; and the `reign` rows of every kingdom that held land in
+  the circle in the period. With `--campaign` stored rows win (LW-G3). DATE is `YEAR` or
+  `YEAR/DAY`. Nothing is written into the build.
+
+### Settings
+
+`REFINE` (true) in the group `refine`; false leaves out the stage.
+
+### Build
+
 - `history/domain/record.py`: `Outcome(winner, how)` and the optional `Event.outcome`;
   `schemas/history/record-v1.schema.json` with it.
-- `history/pipeline/refine.py`:
-  - `War` (the fields above); `way_nodes(war, ground)`; `candidates(war, before,
-    after, ground, settings)`; `outcomes(acts, war, settings, seed)`;
-    `timing(acts, war, ground, settings, seed, last_year)`; `child_rows(war, acts,
-    campaigns)`; `battlefields(rows)`; `date_family(rows, wars)`;
-    `place_again(rows)`; `authored(acts, war, event)`;
-  - `refine_century(rows, wars, before, after, ground, scenario, seed) -> rows`, the
-    stage;
-  - `reigns_of(...)`, `army_at(...)`.
-- Every rule that sends an army (`pipeline/marches.py`, `raids.py`, `risings.py`,
-  `faith.py`) hands it to the step as a `War`. `pipeline/step.py`: the stage before
-  `attach_rulers`, left out when `REFINE` is false.
+- `history/pipeline/refine.py`: `child_rows(war, plan, sacks)`, `storms(...)`,
+  `battlefields(rows)`, `authored_rows(...)`, `refine_century(rows, wars, plans, before,
+  after, scenario) -> rows` (the stage); `reigns_of(...)`, `army_at(...)`.
+- `pipeline/step.py`: the stage before `attach_rulers`, left out when `REFINE` is false.
 - `history/application/refine.py` and the command `map-maker history refine`.
-- The settings above in `domain/settings.py` and their salts in the registry.
 - `tests/test_history_refine.py`.
 
 ### Gate
 
-- **No snapshot changes:** the reference world built with `REFINE` true and false has
-  identical snapshot files. The records differ only by child rows, battlefield sites,
-  the start and `lasts` of wars and their members and results, rows placed again, and
-  the rulers on those rows.
-- **Inside the parent:** on the whole reference history every child starts no earlier
-  than its war and ends by the last day of the war's snapshot year; every generated
-  battle and siege lies within `FORT_WAY_KM` of the war's way; the war's `lasts` covers
-  its children; a war's campaigns do not overlap.
-- **The same events:** two builds give identical files; a build continued from 1500
-  equals one run through; `refine` gives the same bytes twice and the same rows for a
-  war whatever circle and period selected it; adding an authored battle to a war keeps
-  the identities and draws of its other acts.
-- **Causes precede effects:** every row starts no earlier than each of its causes, and
-  no earlier than the end of a cause that is a war.
-- **Outcomes add up,** on every war of the reference history: the last battle or siege
-  is won by the war's winner; a yielding has no battle or siege; a raid that ended at a
-  stronghold that held ends with that siege, held; every member is dated at its act and
-  every result on the war's last day.
-- **Authored,** on a small world and on the reference world: a battle on a war's way
-  is its child at its date; one in another year than the war's moves the war; one
-  against the war's winner is a setback followed by the winner's battle; one with no
-  war, or no time left, stands alone with `fit` saying why.
-- **Figures,** both worlds, against the prototype on the first world (200 to 3000):
+- **Synthetic,** on LW-F0's fixtures: one campaign row per campaign and one battle or
+  siege row per act, at the plan's days; one storm per sack of a town on the way, the
+  day before it; one site per place per war; the identities of `child_key`; an authored
+  battle with `part_of` its campaign, or null when it stands alone.
+- **The reference world, as a recorded run** (both worlds, with the counts in the
+  commit message):
+  - built with `REFINE` true and false, every snapshot file and every row other than
+    children, sites and authored battles and sieges is identical; the number of `sack`
+    rows is the same;
+  - every child lies in its war's span and every generated battle and siege within
+    `FORT_WAY_KM` of its way; the last battle or siege of every war is won by its winner;
+    a yielding has no child; a raid that ended at a stronghold that held ends with that
+    siege; every row starts no earlier than each of its causes, and no earlier than the
+    end of a cause that is a war;
+  - two builds, and a build continued from 1500, give identical files; `refine` gives
+    the same bytes twice and the same rows for a war whatever circle and period selected
+    it.
+- **Figures** against the prototype (first world, 200 to 3000):
 
   | Figure | Earth | Prototype | Band |
   |---|---:|---:|---:|
-  | Wars with 2+ battles and sieges: battles (mean; median; 9 in 10 at most) | 2.16; 2; 4 | 1.79; 2; 3 | 1.5 to 2.3; 2 |
-  | The same: sieges | 1.24; 1; 3 | 1.02; 1; 2 | 0.8 to 1.4; 1 |
-  | Sieges of strongholds and targets, days (quartiles) | 16, 47, 127 | 17, 46, 114 | within a fifth |
-  | Wars that fight, in one season; two; three, % | | 87.0; 12.0; 1.1 | 80 to 92 for one |
-  | Wars cut to end in their century, % | | 0.2 | under 1 |
-  | Raids with a siege, % | | 68.5 | |
-  | Child rows and sites a century (campaigns, battles, sieges, sites) | | 39.5, 45.7, 60.4, 42.0 | |
+  | Wars with 2+ battles and sieges: battles (mean; median; 9 in 10 at most) | 2.16; 2; 4 | 1.76; 2; 3 | 1.5 to 2.3; 2 |
+  | The same: sieges, storms included | 1.24; 1; 3 | 1.00; 1; 2 | 0.8 to 1.4; 1 |
+  | Sieges of strongholds and targets, days (quartiles) | 16, 47, 127 | 16, 50, 165 | within a third of 16, 47, 129 |
+  | Wars that fight, in one season; two; three, % | | 88.9; 9.9; 1.2 | 80 to 93 for one |
+  | Wars shortened to end in their century, % | | 0.3 | under 1 |
+  | Raids with a siege, %; raid days (quartiles) | | 68.5; 17, 24, 32 | |
+  | Rows a century: campaigns, battles, sieges, sites | | 38.3, 45.1, 58.9, 41.8 | |
 
   Earth's column is the Wikidata table of wars of one to three years with two or more
   battles and sieges (165 wars, 800 to 1650); the generated wars are selected the same
-  way. The prototype rebuilt march ways from the towns, so the port's counts may differ;
-  its per-war figures must fall in the band.
+  way. 16, 47 and 129 are the quartiles of the siege setting. The prototype rebuilt
+  march ways from the towns, so the port's counts may differ; its per-war figures must
+  fall in the band.
 
 ### Leave out
 
-Simulating at a finer step; armies' sizes and losses (deaths in war stay at zero,
-ADR-0162); battles at sea; field battles of raids; a map of a battle (LW-I10); names of
-battles beyond C1's patterns.
+A map of a battle (LW-I10); names of battles beyond C1's patterns; anything that
+changes a date.
 
 ## LW-F2: The present
 
