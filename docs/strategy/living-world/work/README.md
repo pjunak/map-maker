@@ -142,11 +142,13 @@ shared documents. Then these rules replace steps 4 and 5 above.
   touches, not the whole suite: several full runs side by side exhaust the machine.
   The orchestrator runs the full suite once on the tree that holds the packages it is
   verifying, and marks them done when it passes.
-- **Memory.** The machine has 31 GB for every session. Before a full test suite, a
-  planet build or a prototype history, read the available memory
-  (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`); under
-  6,000 wait and try again. One heavy run per session at a time, bounded by a
-  timeout. A run that needs more than 2 GB counts as heavy.
+- **Memory.** The machine has 31 GB for every session and other programs hold much
+  of it. Before a heavy run read the available memory
+  (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`). A run of up
+  to 3 GB (a harness comparison, a test file, a type check) may start with 4,000 MB
+  free; a prototype history, a planet build or the reference planet's mesh needs
+  6,000. Under that, wait and try again. One heavy run per session at a time, bounded
+  by a timeout.
 - **Report** at the end: commit hashes, the gate's results with numbers, the lines
   for the shared documents, and anything in the specification that was unclear or
   wrong. A package is `done` when the orchestrator has verified it.
