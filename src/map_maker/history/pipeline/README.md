@@ -12,7 +12,8 @@ Every rule group of a century is ported (track B of the
 [living-world plan](../../../../docs/strategy/living-world/work/README.md)): capacity,
 travel, people and troubles; markets and town sites; division; potentials, kingdoms,
 falls and lineage; relations; faith; houses and courts; risings and unions; wars
-(`marches.py`), raids, strongholds and plunder; towns and their records. The step that
-runs them in order and dates their rows comes with LW-B9. `names.py`, `residents.py`,
+(`marches.py`), raids, strongholds and plunder; towns and their records. `step.py` runs
+them in order over what `world.py` makes once for a build, and `dating.py`, its last
+stage, dates the century's rows in causal order (LW-B9). `names.py`, `residents.py`,
 `spans.py` and `pages.py` work out names, the people of a town, the plan of a war and
 what the pages of a build say about each entity and event.

@@ -6,9 +6,10 @@ snapshot of the century before (``Previous`` reads it by name) in the order of t
 research prototype's ``run()`` and keeps every result in a ``Work``. Then it links the
 rows of one stage to the rows of another that caused them (``causes``): the results of
 the century's wars, the houses that begin and fall with their kingdoms, the kingdoms a
-union took; it records which rows share a date and which years the rules drew, for the
-dating stage (LW-B9b). Until that stage dates them, every row the step writes carries
-the century's year at precision ``century``; only the schedule of troubles dates its own.
+union took; it records which rows share a date and which years the rules drew. The rules
+write their rows undated, at the century's year with precision ``century`` (only the
+schedule of troubles dates its own); the last stage, ``dating``, dates them all in causal
+order and keeps the plan of each war (LW-B9b).
 
 A century in which no town site is placed or no kingdom settled keeps the state it
 received: its snapshot is the one before with the century's people, and nothing that
@@ -27,7 +28,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
-from map_maker.history.domain.record import Entity, EntityKind, Event, EventKind, Fact
+from map_maker.history.domain.record import EntityKind, Event, EventKind
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
@@ -39,6 +40,7 @@ from map_maker.history.domain.state import (
 from map_maker.history.pipeline import (
     capacity,
     courts,
+    dating,
     division,
     falls,
     houses,
@@ -59,8 +61,9 @@ from map_maker.history.pipeline import (
     unions,
 )
 from map_maker.history.pipeline import faith as faiths
+from map_maker.history.pipeline.dating import Rows
 from map_maker.history.pipeline.draws import Draws, HashDraws
-from map_maker.history.pipeline.spans import Spot
+from map_maker.history.pipeline.spans import Plan, SpanSettings, Spot
 from map_maker.history.pipeline.world import World, settings_at
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
@@ -90,6 +93,7 @@ ALGORITHMS: Mapping[str, str] = {
     strongholds.STAGE: strongholds.ALGORITHM, plunder.STAGE: plunder.ALGORITHM,
     towns.TOWNS_STAGE: towns.TOWNS_ALGORITHM, towns.ROADS_STAGE: towns.ROADS_ALGORITHM,
     faiths.LAND_STAGE: faiths.LAND_ALGORITHM, STAGE: ALGORITHM,
+    dating.STAGE: dating.ALGORITHM,
 }
 # The stages of a century without kingdoms: people and the schedule of troubles.
 EMPTY_STAGES = (capacity.STAGE, travel.STAGE, people.STAGE, troubles.STAGE, STAGE)
@@ -201,19 +205,11 @@ class Given:
     potentials: potential.Potentials | None = None
 
 
-@dataclass(frozen=True, eq=False)
-class Rows:
-    """The rows one stage wrote in a century."""
-
-    entities: tuple[Entity, ...] = ()
-    events: tuple[Event, ...] = ()
-    facts: tuple[Fact, ...] = ()
-
-
 @dataclass(eq=False)
 class Work:
     """Everything one century made: each call's result (None where the stage did not
-    run), the rows of each stage, the causes between stages and the snapshot."""
+    run), the rows of each stage (dated once the step is done), the causes between
+    stages, the plan of each war and the snapshot."""
 
     year: int
     settings: Any
@@ -267,6 +263,7 @@ class Work:
         default_factory=dict[Identity, tuple[Identity, ...]])
     same_date: dict[Identity, Identity] = field(default_factory=dict[Identity, Identity])
     fixed: dict[Identity, int] = field(default_factory=dict[Identity, int])
+    plans: dict[Identity, Plan] = field(default_factory=dict[Identity, Plan])
     columns: dict[Column[Any], NDArray[Any]] = field(
         default_factory=dict[Column[Any], NDArray[Any]])
     snapshot: Snapshot | None = None
@@ -397,6 +394,11 @@ def century(
                                                             reached))
     clock(STAGE)
     causes(work, world, year)
+    clock(dating.STAGE)
+    dated = dating.date(dating.Undated(
+        year, scenario.seed, work.rows, work.drafts, work.results, work.same_date, work.fixed,
+        world.march, SpanSettings(settings, scenario.calendar.days_per_year)))
+    work.rows, work.plans = dated.rows, dated.plans
     work.columns = _columns(work, with_faith)
     work.snapshot = Snapshot.of(year, work.columns)
     clock.done()

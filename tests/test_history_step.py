@@ -1,4 +1,5 @@
-"""One century of a history after another (LW-B9a), on the small synthetic world."""
+"""One century of a history after another (LW-B9a), its rows dated (LW-B9b), on the small
+synthetic world."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -6,9 +7,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 from history_ground import synthetic_ground
+from test_history_dating import Counts, violations
 
 from map_maker.history.adapters.build_files import read_build, read_century, read_snapshot
 from map_maker.history.application.build import continue_from, run
+from map_maker.history.domain.dates import Precision
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.overrides import Circle, Override, Scope, ScopeKind
 from map_maker.history.domain.record import EventKind, Lever
@@ -16,7 +19,7 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
-from map_maker.history.pipeline import faith, people, relations, step, towns
+from map_maker.history.pipeline import dating, faith, people, relations, step, towns
 from map_maker.history.pipeline.world import World, settings_at
 
 SCENARIO = Scenario("synthetic")
@@ -73,10 +76,13 @@ def test_kingdoms_towns_and_relations_appear_and_the_rows_stay_in_their_century(
                 first.setdefault(what, record.year)
         assert record.algorithms[step.STAGE] == step.ALGORITHM
         assert record.algorithms[towns.ROADS_STAGE] == towns.ROADS_ALGORITHM
-        # Undated rows carry the century's year until the dating stage (LW-B9b).
-        undated = [e for e in century.events if e.kind not in (
-            EventKind.DROUGHT, EventKind.COLD_SPELL, EventKind.PESTILENCE)]
-        assert all(e.start.year == record.year for e in undated)
+        assert record.algorithms[dating.STAGE] == dating.ALGORITHM
+        # Every row is dated inside its century, and wars to the day.
+        years = [*(e.start.year for e in century.events), *(e.born.year for e in century.entities),
+                 *(f.at.year for f in century.facts)]
+        assert all(record.year - CENTURY_YEARS < y <= record.year for y in years)
+        assert all(e.start.precision is Precision.DAY for e in century.events
+                   if e.kind is EventKind.RAID)
     assert first == {"kingdoms": 100, "towns": 100, "clients": 100, "roads": 100,
                      "leagues": 200, "wars": 200}
 
@@ -96,10 +102,25 @@ def test_a_run_stopped_and_continued_equals_one_that_ran_through(
     assert files(continued) == files(whole)
 
 
-def test_the_causes_between_stages_name_rows_of_the_century(world: World, whole: Path) -> None:
+def test_the_causes_between_stages_name_rows_of_the_century(
+    world: World, whole: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     made = read_build(whole)
     previous = read_snapshot(made, 500)
+    seen: list[tuple[dating.Undated, dating.Dated]] = []
+    date = dating.date
+
+    def spy(undated: dating.Undated) -> dating.Dated:
+        seen.append((undated, date(undated)))
+        return seen[-1][1]
+
+    monkeypatch.setattr(dating, "date", spy)
     work = step.century(previous, world, SCENARIO, 600)
+    (undated, dated), = seen
+    counts = Counts()
+    assert violations(undated, dated, counts) == []
+    assert counts.wars == len(work.plans) > 0 and counts.sacks > 0 and counts.shortened == 0
+    assert work.rows == dated.rows
     assert work.century().snapshot.tables.keys() == read_snapshot(made, 600).tables.keys()
     events = {e.id: e for e in work.events()}
     parents = {d.parent for d in work.drafts}
