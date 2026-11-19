@@ -38,6 +38,8 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   first participant.
 - **Tellings:** `telling-<key>`, a hash of the row, the town and the source. A telling
   is an identity kind, not an entity kind.
+- **Rows of the scenario** that are not entities have identities too: `calendar-…`,
+  `office-…`, `field-…`.
 - An identity never contains a name, a mesh node number or a position in a file.
 - A thing that arises again in the same year and cell after a regeneration has the
   same identity, so names, notes and reveals stay with it.
@@ -170,7 +172,7 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave` | disasters | LW-B1, LW-E3 |
 | `spared`, `custom` | wards, authored | LW-E2, LW-E1 |
 | `campaign`, `battle`, `siege`, `reign` | refinement | LW-F1 |
-| `died_out` | races | LW-H2 |
+| `died_out`, `coalition_formed`, `coalition_ended` | races | LW-H2 |
 
 | Predicate | Single | Meaning |
 |---|---|---|
@@ -273,15 +275,22 @@ next step reads. Arrays, in `state.npz` and `roads.npz`.
 
 | Group | Arrays (one value per) |
 |---|---|
-| Place (mesh node) | people per people, the fewest people of the century, kingdom, belief, land disposed to division, land ever disposed |
-| Kingdom | heart, seat, capital, crown, bond, power, league, creed, house and its years, identity |
-| Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted) |
+| Place (mesh node) | people, the fewest people of the century, kingdom, belief, land disposed to division, land ever disposed; with several peoples the land share per people, the first split and the potentials of the difference |
+| Kingdom | heart, seat, capital, crown, bond, power, league, creed, house and its years, identity; with several peoples the ruling people, the record of takings by force, the aggressor and coalition flags |
+| Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted); with several peoples its people by people |
 | Stronghold | place, kind, since, last used |
 | Roads | links between towns with hours and class |
 | Carried | unions and how long clients were held, faiths' state, deserted sites, lasting pins |
 
-Package LW-A3 fixes the exact list from what the prototype's `run()` carries from one
-century to the next. A value used by a later century and missing here is a defect.
+A snapshot is a year and tables by name (`place`, `kingdom`, `town`, `stronghold`,
+the roads, and tables a rule carries such as `union`, `faith` or `deserted`). A table
+has named columns that share their first axis; a column is boolean, an integer or a
+float of a stated width. A rule declares its columns beside the rule. A value used by
+a later century and missing from the snapshot is a defect.
+
+A step reads its state as the snapshot stores it: every century starts from the stored
+values in the stored types, also in a run that never stops. Only then does a build
+continued from a century equal one that ran through.
 
 ## The build on disk
 
@@ -304,6 +313,10 @@ The manifest holds: the schema version; the planet build's manifest hash; the
 scenario's hash; the master seed; per century the algorithm identifiers and the hash
 of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
+
+On the reference world a century takes about 1 MB at first and 20 to 34 MB by the year
+3000, and a history of 3,000 years 0.3 to 0.5 GB (estimated from the prototype's files,
+LW-A3). A continued build copies its parent's centuries.
 
 ## Campaign
 

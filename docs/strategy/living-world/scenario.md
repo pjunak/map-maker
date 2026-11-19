@@ -24,7 +24,7 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 | `calendar` | the standard year and the local calendars |
 | `settings` | rule settings that differ from the defaults ([rules](rules.md#settings)) |
 | `overrides` | settings and traits for a scope and a period |
-| `races`, `peoples` | traits, habitat, homelands, sound sets |
+| `races` | races and, inside each, its peoples: traits, habitat, homelands, sound sets |
 | `faiths`, `deities` | faiths with their numbers; deities with domains |
 | `offices`, `trades`, `notables` | tables for persons |
 | `events` | authored events, wards, disasters, great persons |
@@ -49,7 +49,9 @@ changes how a date is shown. A local calendar whose months do not add up to
 
 ## Settings and overrides
 
-`settings` changes a rule for the whole history. An override changes a setting or a
+`settings` changes a rule for the whole history. Settings lie in groups (`people`,
+`troubles`, `kingdoms`, `division`, `relations`, `towns`, `wars`, `raids`, `unions`,
+`faith`); an override names a setting alone. An override changes a setting or a
 trait for a scope and a period:
 
 ```json
@@ -60,7 +62,8 @@ trait for a scope and a period:
 
 - `scope` is `world`, a `circle`, a `region` entity, a `people`, a `faith`, or a
   kingdom found by a selector.
-- Where two overrides meet, the narrower scope wins, then the later entry.
+- Where two overrides meet, the narrower scope wins (world, faith, people, kingdom,
+  region, circle; of two circles the smaller), then the later entry.
 - An override of a rate to 0 forbids; there is no other way to say "never".
 
 ## Selectors
@@ -98,18 +101,23 @@ LW-H1 fixes the exact settings per trait from this table.
 | Trait | Scales |
 |---|---|
 | `aggression` | odds of a raid, who counts as a rival, how much strength a conquest needs |
-| `loyalty` | risings of clients, unrest, how long an overlord keeps a client, break-up of unions |
+| `loyalty` | risings of clients, unrest, how long an overlord keeps a client |
 | `separatism` | risings of provinces, distance between capitals, land disposed to division, leagues |
-| `unity` | reach of a kingdom, absorbing clients, how long unions hold |
-| `economy` | harvest, share of people in towns, reach of trade, recovery after a setback |
-| `seafaring` | sea-crossing range, ports |
+| `unity` | reach of rule, reach of a crown, absorbing clients, how long unions hold |
+| `economy` | harvest (what the land carries) |
+| `seafaring` | hours of rule over sea and landings (0: no crossing) |
 | `lifespan`, `fertility` | length of reigns and houses; growth and recovery of people |
 | `zeal` | conversion, missions, wars of faith |
-| `openness` | mixing in towns, displacement at conquest, relations with other peoples |
+| `openness` | mixing with neighbours, displacement at conquest |
 | habitat | where the people can live and how hard each kind of ground is to cross |
 
 A people may override any value of its race. A matrix `relations` between peoples
 sets their default stance (hostile to allied).
+
+Traits are positive; where a mean or a power reads one it is clipped to 0.01 to 100.
+The first people of a scenario is the reference people: its habitat shapes what the
+land carries and the hours of travel, and every other people is expressed against it
+(LW-H2).
 
 ## Faiths and deities
 
@@ -164,7 +172,7 @@ range. Each harm turned away writes a `spared` event.
 
 The generated schedule appears in the resolved scenario as events of the disaster
 kinds, each with `start`, `lasts`, `where` with an extent, and `severity`. Edit,
-delete or add entries; `"schedule": false` in `settings` leaves only authored ones.
+delete or add entries; `settings.troubles.SCHEDULE` false leaves only authored ones.
 
 ## Great persons
 

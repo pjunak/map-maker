@@ -555,9 +555,9 @@ terrain work; the limit of one experiment applies to terrain.
    above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). Built:
    land cover as a pipeline stage (LW-I1), the history package with identities,
    dates, record rows and chance by hash (LW-A0, LW-A1), and the harness that holds
-   a ported stage against the research prototype (LW-B0). Next: the scenario
-   document and the build container (LW-A2, LW-A3), then the rules of history
-   stage by stage. Order and status are on its
+   a ported stage against the research prototype (LW-B0), the scenario document
+   and the build container (LW-A2, LW-A3). Next: the rules of history stage by
+   stage (track B), names and notes (track C). Order and status are on its
    [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks

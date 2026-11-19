@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**430 Markdown files + 1 legal notice = 431 documentation files.**
+**431 Markdown files + 1 legal notice = 432 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 21 |
 | Developer and reference guides | 14 |
 | Architecture decision records | 170 |
-| Dated research reports | 190 |
+| Dated research reports | 191 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **431** |
+| **Total** | **432** |
 
 ## Project entry and guidance (5)
 
@@ -112,7 +112,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [schemas/README.md](../schemas/README.md) | Current world-source, geographic-context and local-terrain formats. |
 | [src/map_maker/history/adapters/README.md](../src/map_maker/history/adapters/README.md) | History file boundaries: record rows, scenarios, builds and planet fields read. |
 | [src/map_maker/history/application/README.md](../src/map_maker/history/application/README.md) | History use cases for the command line and the desktop app. |
-| [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, rows and chance. |
+| [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, rows, chance, snapshots, ground, placement, settings, overrides, selectors and the scenario. |
 | [src/map_maker/history/pipeline/README.md](../src/map_maker/history/pipeline/README.md) | The rules of history as steps per century, with chance by hash. |
 | [src/map_maker/terrain/adapters/README.md](../src/map_maker/terrain/adapters/README.md) | File-format/render/export adapter responsibilities. |
 | [src/map_maker/terrain/domain/README.md](../src/map_maker/terrain/domain/README.md) | Dependency-light domain values and validation responsibilities. |
@@ -296,7 +296,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md](adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md) | Villages, road links, parcels and sites are built from the world, decided at one level and drawn at finer ones. |
 | [docs/adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md](adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md) | Lines, points, areas and labels as switchable overlays above any theme, read from a history build for a year. |
 
-## Dated research reports (190)
+## Dated research reports (191)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -383,6 +383,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-18-kingdoms-that-yield.md](research/2026-11-18-kingdoms-that-yield.md) | Where real towns outside large states were plundered; the capitals of small kingdoms as the prototype's surplus; kingdoms that yield to a far stronger crown without a sack, in both worlds, against Earth; yielding set by hand. |
 | [docs/research/2026-11-18-self-rule-by-river-towns.md](research/2026-11-18-self-rule-by-river-towns.md) | Where real cities governed themselves; land disposed to division by its river towns instead of a faith, in both worlds, against Earth; what that does to the wars of faith and the states; lands set by hand. |
 | [docs/research/2026-11-19-disasters-for-the-living-world.md](research/2026-11-19-disasters-for-the-living-world.md) | Earth's floods, eruptions, earthquakes and sea waves per century by size class, where the reference world places them, their lengths and effects through the levers, and a seeded schedule checked against Earth (LW-E3). |
+| [docs/research/2026-11-19-several-races-in-one-history.md](research/2026-11-19-several-races-in-one-history.md) | Shares of several peoples per place, a ruling people per kingdom, each trait measured alone, a coalition against an aggressor and the end of a people, on the reference world (LW-H0). |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |
@@ -510,7 +511,7 @@ Attribution/license documentation for a vendored asset.
 |---|---|
 | [docs/licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt](licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt) | Scientific Colour Maps attribution and redistribution license text. |
 
-## Supporting machine-readable contracts (17)
+## Supporting machine-readable contracts (19)
 
 These are operational specifications rather than prose documentation. They
 are included for a complete route from plans to the current usable formats.
@@ -533,6 +534,8 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/world/project-v1.schema.json](../schemas/world/project-v1.schema.json) | Portable retained world-source snapshot, explicit spherical frame/radius and semantic ownership. |
 | [schemas/world/wonders-v2.schema.json](../schemas/world/wonders-v2.schema.json) | Hand-placed wonders with retained world identity: kind, position, seed, size, ends, age and the settings each fixes. |
 | [schemas/history/record-v1.schema.json](../schemas/history/record-v1.schema.json) | One row of a history's record: an entity, event or fact with identities, standard dates, places and effects. |
+| [schemas/history/build-v1.schema.json](../schemas/history/build-v1.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century, and the parent of a continued build. |
+| [schemas/history/scenario-v1.schema.json](../schemas/history/scenario-v1.schema.json) | The scenario of a history build: settings, overrides, selectors, races, faiths, authored events, entities, facts, names and text, with every default. |
 | [benchmarks/evolution/requirements-windows-py314.txt](../benchmarks/evolution/requirements-windows-py314.txt) | Hashed isolated Windows/Python 3.14 scientific reference environment. |
 
 ## Maintaining this inventory

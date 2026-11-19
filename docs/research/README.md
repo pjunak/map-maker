@@ -176,6 +176,10 @@ in the current status or a new dated report.
   finds why overlapping maps wound one river differently, measures how much
   Earth's bends vary in length (ESA WorldCover), and fixes bends every half
   wavelength (ADR-0128).
+- [Several races in one history — 2026-11-19](2026-11-19-several-races-in-one-history.md)
+  splits the people of every place into shares of several peoples, lets a kingdom's
+  rules read its ruling people's traits, and measures each trait, a coalition against
+  an aggressor and the end of a people on the reference world.
 - [Disasters for the living world: floods, eruptions, earthquakes and sea waves — 2026-11-19](2026-11-19-disasters-for-the-living-world.md)
   counts Earth's disasters per century the way a history of towns needs, places
   them by the world's plates, volcanoes, rivers and coasts, and checks a seeded

@@ -29,8 +29,8 @@ Statuses:
 |---|---|---|---|
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
 | [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | done | A0 |
-| [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | ready | A1 |
-| [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | ready | A1 |
+| [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | done | A1 |
+| [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | done | A1 |
 | [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done | |
 | [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | ready | A3, B0 |
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
@@ -60,9 +60,9 @@ Statuses:
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | ready | G1, G2, D3, E1, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | ready | F2, G2 |
 | [LW-G5](g-knowledge-and-play.md#lw-g5-map-data-kept-with-a-campaign) | Map data kept with a campaign | ready | G3, I1 |
-| [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | research first | |
+| [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | done | |
 | [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9 |
-| [LW-H2](h-races.md#lw-h2-several-races) | Several races | blocked: H0 | H0, H1 |
+| [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | ready | I1 |
 | [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |

@@ -110,6 +110,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   ADR-0171): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
   the history package with identities, dates, record rows and chance (LW-A0, LW-A1),
+  the scenario document and the build container (LW-A2, LW-A3),
   land cover (LW-I1) and the reference harness (LW-B0) exist. Packages and their
   status are on the
   [board](docs/strategy/living-world/work/README.md#board):

@@ -68,6 +68,14 @@ Only the current formats are supported:
 - [Record v1](history/record-v1.schema.json): one row of a history's record (an
   entity, event or fact, ADR-0158) as one line of JSON Lines; a file holds one row
   type in canonical form and order, so the same rows give the same bytes.
+- [Scenario v1](history/scenario-v1.schema.json): the one authored input of a history
+  build (ADR-0159): settings by group, overrides by scope and period, races, faiths,
+  authored events, entities, facts, names and text; every key but `schema` and
+  `planet` has a default, and the resolved scenario lists them all.
+- [Build v1](history/build-v1.schema.json): the manifest of a history build
+  (ADR-0161): the planet build and scenario it was made from, the master seed, the
+  algorithm identifiers and the hash of every file per century, and for a continued
+  build its parent and the last year taken from it.
 
 Register all current schemas locally by `$id` for validation. The project,
 input snapshot and build reference the shared terrain-context definitions. The build

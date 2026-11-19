@@ -78,10 +78,13 @@ a limited version that holds only what they may know. It has three parts:
 | [Work packages](work/README.md) | the board, the order, and one file per track |
 
 History code lives in `src/map_maker/history/`, whose
-[`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules; so far it holds
-the `map-maker history` tool with no command (LW-A0) and the identities, dates, rows,
-chance and record files of the [data model](data-model.md) (LW-A1). Land cover,
-instances, regional units and overlays will live in `src/map_maker/terrain/`.
+[`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules. So far it holds
+the identities, dates, rows, chance and record files of the [data model](data-model.md)
+(LW-A1), the scenario document with its settings, overrides and selectors and
+`map-maker history new` (LW-A2), and the build container with snapshots, the placement
+of an event's year and continuing from a century (LW-A3). No rule of history is built
+yet. Land cover (LW-I1) lives in `src/map_maker/terrain/`, where instances, regional
+units and overlays will follow.
 
 ## What is not decided
 
