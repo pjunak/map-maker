@@ -177,6 +177,17 @@ Common to B1 to B8:
 ## LW-B9: The whole history
 
 - **After:** LW-B1 to LW-B8.
+- **Carried over from the stage packages,** to settle here:
+  - the stages each have their own copy of `event_identity`, of the helpers between
+    a key and its number, and of a least-cost search: one copy each, in
+    `history/domain/ids.py` and a shared pipeline module;
+  - a kingdom that joins or leaves a league that goes on gets a `member_of` fact
+    with no event, which the dating stage cannot date: give it an event kind or a
+    rule;
+  - `HOLY_LEAST` and `FREE_NEED` below 1 can make two crowns each other's overlord
+    (the relations stage refuses the cycle): bound both at 1 or more;
+  - the snapshot does not store a client's bond; it is worked out in the step from
+    last century's overlords, the lineage and the houses that fell.
 - **Build:** `pipeline/step.py` joins the stages in the
   [order of a century](../rules.md#one-century-in-order);
   `map-maker history build SCENARIO --output DIR`; the Views row of the main plan and

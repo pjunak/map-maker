@@ -34,8 +34,8 @@ Statuses:
 | [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done | |
 | [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | ready | A3, B0 |
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | ready | A3, B0 |
-| [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | ready | A3, B0 |
-| [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | ready | A3, B0 |
+| [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | done | A3, B0 |
+| [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | done | A3, B0 |
 | [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | ready | B3, B4, F0 |
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | ready | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | ready | B3, F0 |
