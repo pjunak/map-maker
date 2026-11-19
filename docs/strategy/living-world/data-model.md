@@ -267,13 +267,31 @@ Names are looked up, never stored in text
 
 ## Text and links
 
-- Notes are built from templates per kind of event and entity. A template holds
-  tokens: `{id}` gives the name with a link, `{id:plain}` the name alone,
-  `{date:start}` the date in the reader's calendar.
+- Notes are built from templates per kind of event and entity, per predicate of a fact
+  and per lever of an effect (`history/domain/text.py`). Stored text holds tokens:
+  `{id}` gives the name with a link, `{id:plain}` the name alone, and `{date:NAME}` a
+  date of the row in words: `start` and `end` of an event, `born` and `ended` of an
+  entity, `at` of a fact. A template's slots are roles and named values; of the first
+  tier of templates whose slots a row fills, one is chosen by a hash of the row's
+  identity, so pages of one kind do not read alike.
+- A date is shown as the year and day with its precision in words: `on day 187 of
+  1340`, `in 1340`, `in the 1340s, about 1343`, `in the 14th century, about 1340`.
+  Local calendars come with LW-C4.
 - Text written by the owner is a row in the scenario, `{"id": ..., "text": ...}`, and
-  uses the same tokens. It replaces the generated text of that row.
-- A page is written as Markdown at `pages/<kind>/<key>.md`; a link is a relative path
-  to another page. Pages are derived and can always be rebuilt.
+  uses the same tokens. It replaces the generated text of that row wherever it is
+  shown. A token that names nothing in the record or the scenario stops the pages.
+- `map-maker history pages BUILD` writes the game master's pages under `pages/` in the
+  build: one per entity and event at `pages/<kind>/<key>.md` with front matter
+  (identity, kind, name or title, dates, century), an index per kind of entity
+  (`_kind/<kind>.md`), per kind of event (`_event/<kind>.md`) and per century
+  (`_century/<year>.md`), and `index.md`. A link is a relative path to another page.
+  Pages are derived and rebuilt whole.
+- An entity's page holds an opening sentence and a sentence per fact that holds at the
+  page's date (the build's last year), a box of those facts, and a timeline of the
+  events it takes part in at or above an importance, each with what it changed about
+  the entity. An event's page holds its sentence, participants, causes, effects and
+  the facts it changed in words, what it led to and its parts. A place that names no
+  entity is told by the nearest town within 100 km.
 
 ## Knowledge
 

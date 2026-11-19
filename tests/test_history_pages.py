@@ -1,0 +1,471 @@
+"""Notes and pages of a history build (LW-C2), on a small hand-written record."""
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+
+from map_maker.cli import main
+from map_maker.history.adapters.build_files import BuildWriter
+from map_maker.history.adapters.pages import PAGES, page_path
+from map_maker.history.adapters.scenario_files import encode_scenario
+from map_maker.history.application.pages import write_build_pages
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.ids import Identity, cell_of, generated
+from map_maker.history.domain.names import NameRow
+from map_maker.history.domain.record import (
+    Effect,
+    Entity,
+    EntityKind,
+    Event,
+    EventKind,
+    Fact,
+    FactOp,
+    Lever,
+    Origin,
+    Participant,
+    Place,
+    Predicate,
+    Value,
+)
+from map_maker.history.domain.scenario import PeopleEntry, Race, Scenario, TextRow
+from map_maker.history.domain.state import Century, Snapshot
+from map_maker.history.domain.text import (
+    CHANGE,
+    EFFECTS,
+    ENTITY_SENTENCES,
+    EVENT_SENTENCES,
+    EVENT_TITLES,
+    KIND_PLURALS,
+    OBJECT_LABELS,
+    PLANNED_EVENT_KINDS,
+    PRESENT,
+    PRESENT_ABOUT,
+    STATE_WORDS,
+    SUBJECT_LABELS,
+    Template,
+    TextError,
+    choose,
+    date_words,
+    parse_text,
+    short_date,
+)
+from map_maker.history.pipeline.pages import PageError
+
+PEOPLE = Identity("people", "lowlanders")
+LINK = re.compile(r"\]\(([^)]+)\)")
+
+
+def _at(year: int, day: int | None = None, precision: Precision | None = None) -> StandardDate:
+    if day is not None:
+        return StandardDate(year, day, Precision.DAY)
+    return StandardDate(year, None, precision or Precision.CENTURY)
+
+
+def _place(lon: float, lat: float, at: Identity | None = None, km: float | None = None) -> Place:
+    return Place(lon, lat, cell_of(lon, lat), at, km)
+
+
+@dataclass
+class Record:
+    """A record written by hand, century by century."""
+
+    centuries: dict[int, tuple[list[Entity], list[Event], list[Fact]]] = field(
+        default_factory=lambda: {})
+    ids: dict[str, Identity] = field(default_factory=lambda: {})
+
+    def _rows(self, year: int) -> tuple[list[Entity], list[Event], list[Fact]]:
+        return self.centuries.setdefault((year + 99) // 100 * 100, ([], [], []))
+
+    def thing(self, name: str, kind: EntityKind, year: int, lon: float, lat: float,
+              **attrs: Value) -> Identity:
+        identity = generated(kind, (year + 99) // 100 * 100, cell_of(lon, lat))
+        self.ids[name] = identity
+        self._rows(year)[0].append(Entity(identity, kind, _at(year), _place(lon, lat),
+                                          Origin.GENERATED, 0.3, 0.0, attrs, ()))
+        return identity
+
+    def event(self, name: str, kind: EventKind, start: StandardDate, where: Place,
+              who: tuple[tuple[str, str], ...], *, causes: tuple[str, ...] = (),
+              effects: tuple[Effect, ...] = (), lasts: Duration | None = None,
+              importance: float = 0.3) -> Identity:
+        identity = generated("event", start.year, where.cell or cell_of(0, 0), len(self.ids))
+        self.ids[name] = identity
+        self._rows(start.year)[1].append(Event(
+            identity, kind, start, lasts, where,
+            tuple(Participant(self.ids[n], role) for n, role in who),
+            tuple(self.ids[c] for c in causes), None, effects, Origin.GENERATED, importance, 0.0))
+        return identity
+
+    def fact(self, op: FactOp, s: str, p: Predicate, o: str | None, at: StandardDate,
+             by: str, v: Value | None = None) -> None:
+        self._rows(at.year)[2].append(Fact(
+            op, self.ids[s], p, None if o is None else self.ids[o], v, at, self.ids[by],
+            Origin.GENERATED, 0.0, 0.0))
+
+
+def fixture_record() -> Record:
+    """Two kingdoms, three houses, five towns; a client that rises, a court that moves
+    twice, a conquest with a sack, a founding and an abandonment, a pestilence."""
+    r = Record()
+    k = EntityKind
+    a, b = (58.0, 25.0), (60.0, 26.0)
+    towns = {"t1": (58.1, 25.1, 20), "t2": (60.1, 26.1, 25), "t3": (58.6, 25.4, 140),
+             "t4": (59.5, 25.9, 160), "t5": (60.5, 26.4, 250)}
+    # The first century.
+    r.thing("t1", k.TOWN, 20, *towns["t1"][:2])
+    r.thing("t2", k.TOWN, 25, *towns["t2"][:2])
+    r.thing("a", k.KINGDOM, 30, *a, began="founded")
+    r.thing("b", k.KINGDOM, 45, *b, began="founded")
+    r.thing("h1", k.HOUSE, 31, *a)
+    r.thing("h3", k.HOUSE, 46, *b)
+    r.event("f1", EventKind.FOUNDED, _at(20), _place(*towns["t1"][:2]), (("t1", "town"),),
+            effects=(Effect(Lever.SITE, r.ids["t1"], {"found": True}),))
+    r.event("f2", EventKind.FOUNDED, _at(25), _place(*towns["t2"][:2]), (("t2", "town"),),
+            effects=(Effect(Lever.SITE, r.ids["t2"], {"found": True}),))
+    r.event("kb_a", EventKind.KINGDOM_BEGAN, _at(30), _place(*a, at=r.ids["a"]),
+            (("a", "kingdom"),))
+    r.event("kb_b", EventKind.KINGDOM_BEGAN, _at(45), _place(*b, at=r.ids["b"]),
+            (("b", "kingdom"),))
+    r.event("hb1", EventKind.HOUSE_BEGAN, _at(31), _place(*a), (("h1", "house"), ("a", "kingdom")))
+    r.event("hb3", EventKind.HOUSE_BEGAN, _at(46), _place(*b), (("h3", "house"), ("b", "kingdom")))
+    for town, by, year in (("t1", "f1", 20), ("t2", "f2", 25)):
+        r.fact(FactOp.SET, town, Predicate.STATE, None, _at(year), by, "standing")
+    r.fact(FactOp.SET, "t1", Predicate.BELONGS_TO, "a", _at(30), "kb_a")
+    r.fact(FactOp.SET, "t2", Predicate.BELONGS_TO, "b", _at(45), "kb_b")
+    r.fact(FactOp.SET, "t1", Predicate.CAPITAL_OF, "a", _at(31), "hb1")
+    r.fact(FactOp.SET, "t2", Predicate.CAPITAL_OF, "b", _at(46), "hb3")
+    r.fact(FactOp.SET, "a", Predicate.RULED_BY, "h1", _at(31), "hb1")
+    r.fact(FactOp.SET, "b", Predicate.RULED_BY, "h3", _at(46), "hb3")
+    # The second: two towns, and the smaller kingdom becomes a client.
+    r.thing("t3", k.TOWN, 140, *towns["t3"][:2])
+    r.thing("t4", k.TOWN, 160, *towns["t4"][:2])
+    r.event("f3", EventKind.FOUNDED, _at(140), _place(*towns["t3"][:2]), (("t3", "town"),))
+    r.event("f4", EventKind.FOUNDED, _at(160), _place(*towns["t4"][:2]), (("t4", "town"),))
+    r.event("bc", EventKind.BECAME_CLIENT, _at(180), _place(*b),
+            (("b", "client"), ("a", "overlord")),
+            effects=(Effect(Lever.RELATION, r.ids["b"], {"relation": "client",
+                                                         "with": str(r.ids["a"])}),))
+    r.fact(FactOp.SET, "t3", Predicate.STATE, None, _at(140), "f3", "standing")
+    r.fact(FactOp.SET, "t3", Predicate.BELONGS_TO, "a", _at(140), "f3")
+    r.fact(FactOp.SET, "t4", Predicate.STATE, None, _at(160), "f4", "standing")
+    r.fact(FactOp.SET, "t4", Predicate.BELONGS_TO, "b", _at(160), "f4")
+    r.fact(FactOp.SET, "b", Predicate.OVERLORD, "a", _at(180), "bc")
+    # The third: a new house moves the court, a town is founded, the client rises.
+    r.thing("h2", k.HOUSE, 231, *a)
+    r.thing("t5", k.TOWN, 250, *towns["t5"][:2])
+    r.event("hf1", EventKind.HOUSE_FELL, _at(230), _place(*a), (("h1", "house"), ("a", "kingdom")))
+    r.event("hb2", EventKind.HOUSE_BEGAN, _at(231), _place(*a), (("h2", "house"), ("a", "kingdom")),
+            causes=("hf1",))
+    r.event("cm1", EventKind.COURT_MOVED, _at(232), _place(*towns["t3"][:2]),
+            (("a", "kingdom"), ("t3", "to"), ("t1", "from")), causes=("hb2",))
+    r.event("f5", EventKind.FOUNDED, _at(250), _place(*towns["t5"][:2]), (("t5", "town"),))
+    r.event("cr", EventKind.CLIENT_ROSE, _at(280), _place(*b), (("b", "client"), ("a", "overlord")))
+    r.event("lo", EventKind.LEFT_OVERLORD, _at(281), _place(*b),
+            (("b", "client"), ("a", "former_overlord")), causes=("cr",),
+            effects=(Effect(Lever.RELATION, r.ids["b"], {"relation": "neutral",
+                                                         "with": str(r.ids["a"])}),))
+    r.fact(FactOp.SET, "a", Predicate.RULED_BY, "h2", _at(231), "hb2")
+    r.fact(FactOp.END, "t1", Predicate.CAPITAL_OF, "a", _at(232), "cm1")
+    r.fact(FactOp.SET, "t3", Predicate.CAPITAL_OF, "a", _at(232), "cm1")
+    r.fact(FactOp.SET, "t5", Predicate.STATE, None, _at(250), "f5", "standing")
+    r.fact(FactOp.SET, "t5", Predicate.BELONGS_TO, "b", _at(250), "f5")
+    r.fact(FactOp.END, "b", Predicate.OVERLORD, "a", _at(281), "lo")
+    # The fourth: a conquest takes the smaller kingdom's capital, sacks it, and its court
+    # moves away.
+    r.event("cq", EventKind.CONQUEST, _at(340, 100), _place(*towns["t2"][:2], at=r.ids["t2"]),
+            (("a", "attacker"), ("b", "defender"), ("t2", "target")),
+            effects=(Effect(Lever.RULE, r.ids["t2"], {"to": str(r.ids["a"])}),),
+            lasts=Duration(40, DurationUnit.DAYS), importance=0.6)
+    r.event("sk", EventKind.SACK, _at(340, 128), _place(*towns["t2"][:2], at=r.ids["t2"]),
+            (("a", "attacker"), ("t2", "target")), causes=("cq",),
+            effects=(Effect(Lever.TOWN_DAMAGE, r.ids["t2"], {"share": 0.4, "lasting": True}),),
+            lasts=Duration(3, DurationUnit.DAYS), importance=0.6)
+    r.event("cm2", EventKind.COURT_MOVED, _at(340, 150), _place(*towns["t5"][:2]),
+            (("b", "kingdom"), ("t5", "to"), ("t2", "from")), causes=("cq",))
+    r.fact(FactOp.SET, "t2", Predicate.BELONGS_TO, "a", _at(340, 140), "cq")
+    r.fact(FactOp.END, "t2", Predicate.CAPITAL_OF, "b", _at(340, 150), "cm2")
+    r.fact(FactOp.SET, "t5", Predicate.CAPITAL_OF, "b", _at(340, 150), "cm2")
+    # The fifth: a town is abandoned and a pestilence sweeps the east.
+    r.event("ab", EventKind.ABANDONED, _at(450), _place(*towns["t4"][:2]), (("t4", "town"),),
+            effects=(Effect(Lever.SITE, r.ids["t4"], {"abandon": True}),))
+    r.event("pe", EventKind.PESTILENCE, _at(470, precision=Precision.YEAR),
+            _place(*b, km=300.0), (), lasts=Duration(2, DurationUnit.YEARS),
+            effects=(Effect(Lever.PEOPLE, _place(*b, km=300.0), {"share": 0.15}),),
+            importance=0.1)
+    r.fact(FactOp.SET, "t4", Predicate.STATE, None, _at(450), "ab", "deserted")
+    return r
+
+
+SACK_TEXT = "{%s} burned {%s} for three days {date:start}."
+OWNER_B = "{%s} is remembered for the tolls it took on the river."
+
+
+def fixture_scenario(record: Record, *, text: tuple[TextRow, ...] | None = None) -> Scenario:
+    ids = record.ids
+    if text is None:
+        text = (TextRow(ids["sk"], SACK_TEXT % (ids["a"], ids["t2"])),
+                TextRow(ids["b"], OWNER_B % ids["b"]))
+    return Scenario(
+        planet="../planet",
+        races=(Race(Identity("race", "humans"),
+                    peoples=(PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),),
+        names=(NameRow(ids["t2"], "Silverford"),),
+        text=text,
+    )
+
+
+def write_fixture(folder: Path, scenario: Scenario | None = None) -> tuple[Path, Record]:
+    record = fixture_record()
+    scenario = scenario or fixture_scenario(record)
+    writer = BuildWriter(folder, planet_sha256="0" * 64, seed=scenario.seed,
+                         resolved=encode_scenario(scenario), parent=None,
+                         runtime={"test": "pages"})
+    for year in sorted(record.centuries):
+        entities, events, facts = record.centuries[year]
+        writer.write_century(Century(Snapshot.empty(year), tuple(entities), tuple(events),
+                                     tuple(facts), {"history.test": "fixture@1"}))
+    return writer.publish(lambda: None), record
+
+
+def _pages(build: Path) -> dict[str, bytes]:
+    root = build / PAGES
+    return {path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*")) if path.is_file()}
+
+
+def _body(text: str) -> str:
+    """A page without its front matter."""
+    assert text.startswith("---\n")
+    return text.split("\n---\n", 1)[1]
+
+
+def _unlinked(text: str) -> str:
+    return re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+
+
+def _page(build: Path, identity: Identity) -> str:
+    return (build / PAGES / page_path(identity)).read_text(encoding="utf-8")
+
+
+def _heading(build: Path, identity: Identity) -> str:
+    found = re.search(r"^# (.+)$", _page(build, identity), re.MULTILINE)
+    assert found is not None
+    return found[1]
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Record]:
+    build, record = write_fixture(tmp_path_factory.mktemp("pages") / "fixture.history")
+    write_build_pages(build, radius_km=6000.0)
+    return build, record
+
+
+def test_every_row_has_a_page_and_every_link_resolves(built: tuple[Path, Record]) -> None:
+    build, record = built
+    files = _pages(build)
+    rows = [row.id for entities, events, _ in record.centuries.values()
+            for row in (*entities, *events)]
+    assert len(rows) == 30
+    assert all(page_path(identity) in files for identity in rows)
+    links = 0
+    for name, data in files.items():
+        for target in LINK.findall(data.decode("utf-8")):
+            links += 1
+            found = (build / PAGES / name).parent.joinpath(target).resolve()
+            assert found.is_file(), (name, target)
+    assert links > 300
+
+
+def test_every_token_resolves(built: tuple[Path, Record]) -> None:
+    build, _ = built
+    for name, data in _pages(build).items():
+        body = _body(data.decode("utf-8"))
+        assert "{" not in body and "}" not in body, name
+        assert "None" not in body, name
+
+
+def test_a_town_page_lists_its_founding_courts_plunders_and_state(
+        built: tuple[Path, Record]) -> None:
+    build, record = built
+    ids = record.ids
+    page = _page(build, ids["t2"])
+    assert 'name: "Silverford"' in page
+    assert "\n# Silverford\n" in page
+    for event in ("f2", "hb3", "cq", "sk", "cm2"):
+        assert f"](../{page_path(ids[event])})" in page, event
+    timeline = page.split("## Timeline", 1)[1]
+    assert timeline.index(page_path(ids["f2"])) < timeline.index(page_path(ids["sk"]))
+    told = _unlinked(timeline)
+    assert "**Silverford** became the capital of" in told  # through the facts events set
+    assert "**Silverford** ceased to be the capital of" in told
+    a_name = re.search(r"^# (.+)$", _page(build, ids["a"]), re.MULTILINE)
+    assert a_name is not None
+    assert "| State | standing (since about 25) |" in page
+    assert f"| Belongs to | [{a_name[1]}](../{page_path(ids['a'])}) (since 340, day 140) |" in page
+    assert "| Capital of |" not in page  # its court moved away
+    effects = _unlinked(_page(build, ids["sk"])).split("## Effects", 1)[1]
+    assert ("Silverford lost 40% of its size." in effects
+            or "40% of Silverford was laid waste." in effects)
+    court = _page(build, ids["t3"])
+    assert f"| Capital of | [{a_name[1]}](../{page_path(ids['a'])}) (since about 232) |" in court
+    deserted = _page(build, ids["t4"])
+    assert "| State | deserted (since about 450) |" in deserted
+    assert "ended: {year: 450, precision: century}" in deserted
+
+
+def test_owner_text_replaces_the_generated_text_of_its_row(built: tuple[Path, Record]) -> None:
+    build, record = built
+    ids = record.ids
+    a_name = re.search(r"^# (.+)$", _page(build, ids["a"]), re.MULTILINE)
+    assert a_name is not None
+    sack = _body(_page(build, ids["sk"]))
+    owner = (f"[{a_name[1]}](../{page_path(ids['a'])}) burned "
+             f"[Silverford](../{page_path(ids['t2'])}) for three days on day 128 of 340.")
+    assert sack.split("\n\n")[2] == owner
+    assert "sacked" not in sack and "plundered" not in sack
+    on_town = owner.replace(f"[Silverford](../{page_path(ids['t2'])})", "**Silverford**")
+    assert f"{page_path(ids['sk'])}): {on_town}" in _page(build, ids["t2"])
+    kingdom = _body(_page(build, ids["b"])).split("\n\n")[2]
+    assert kingdom.endswith(" is remembered for the tolls it took on the river.")
+    assert kingdom.startswith("**") and " arose" not in kingdom
+
+
+def test_pages_of_the_same_build_are_byte_identical_on_a_second_run(
+        built: tuple[Path, Record]) -> None:
+    build, _ = built
+    first = _pages(build)
+    write_build_pages(build, radius_km=6000.0)
+    assert _pages(build) == first
+    assert not (build / f"{PAGES}.pending").exists() and not (build / f"{PAGES}.old").exists()
+
+
+def test_front_matter_and_indexes(built: tuple[Path, Record]) -> None:
+    build, record = built
+    ids = record.ids
+    sack = _page(build, ids["sk"])
+    assert sack.startswith(f"---\nid: \"{ids['sk']}\"\nkind: \"sack\"\n"
+                           "title: \"Sack of Silverford\"\n"
+                           "start: {year: 340, day: 128, precision: day}\n"
+                           "end: {year: 340, day: 131, precision: day}\ncentury: 400\n---\n")
+    files = _pages(build)
+    for index in ("index.md", "_kind/town.md", "_kind/kingdom.md", "_kind/house.md",
+                  "_kind/event.md", "_event/sack.md", "_event/founded.md", "_century/0100.md",
+                  "_century/0500.md"):
+        assert index in files, index
+    towns = files["_kind/town.md"].decode("utf-8")
+    assert towns.count("\n- ") == 5 and "[Silverford](../town/" in towns
+    century = files["_century/0400.md"].decode("utf-8")
+    assert century.index("Conquest of Silverford") < century.index("Sack of Silverford")
+    pestilence = _unlinked(_page(build, ids["pe"]))
+    assert "\n# Pestilence near Silverford\n" in pestilence
+    assert ("A pestilence swept the land within 300 km of 60.00° E, 26.00° N, near "
+            "Silverford in 470, lasting 2 years.") in pestilence
+    kingdom = _unlinked(_page(build, ids["a"]))
+    assert "It holds 3 towns." in kingdom
+    court = _heading(build, ids["t3"])
+    assert f"Its court sits at {court}." in kingdom or f"Its capital is {court}." in kingdom
+
+
+def test_timelines_keep_events_above_the_bound(tmp_path: Path) -> None:
+    build, record = write_fixture(tmp_path / "fixture.history")
+    write_build_pages(build, radius_km=6000.0, least_importance=0.5)
+    timeline = _page(build, record.ids["t2"]).split("## Timeline", 1)[1]
+    assert timeline.count("\n- ") == 2
+    assert page_path(record.ids["sk"]) in timeline and page_path(record.ids["f2"]) not in timeline
+
+
+def test_a_token_that_does_not_resolve_stops_the_pages(tmp_path: Path) -> None:
+    record = fixture_record()
+    nowhere = Identity("town", "nowhere")
+    scenario = fixture_scenario(record, text=(TextRow(record.ids["sk"], f"{{{nowhere}}} fell."),))
+    build, _ = write_fixture(tmp_path / "a.history", scenario)
+    with pytest.raises(PageError, match=f"{record.ids['sk']}: {nowhere} has no name"):
+        write_build_pages(build, radius_km=6000.0)
+    assert not (build / PAGES).exists()
+    scenario = fixture_scenario(record, text=(TextRow(record.ids["b"], "{date:start}"),))
+    build, _ = write_fixture(tmp_path / "b.history", scenario)
+    with pytest.raises(PageError, match="names no date of this row"):
+        write_build_pages(build, radius_km=6000.0)
+
+
+def test_text_for_no_row_is_reported(tmp_path: Path) -> None:
+    record = fixture_record()
+    elsewhere = Identity("town", "elsewhere")
+    build, _ = write_fixture(tmp_path / "a.history",
+                             fixture_scenario(record, text=(TextRow(elsewhere, "Gone."),)))
+    assert write_build_pages(build, radius_km=6000.0).unused_texts == (elsewhere,)
+
+
+def test_the_command_reports_what_it_cannot_do(tmp_path: Path,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["history", "pages", str(tmp_path)]) == 1
+    assert "Pages not written" in capsys.readouterr().err
+    build, _ = write_fixture(tmp_path / "a.history")
+    assert main(["history", "pages", str(build)]) == 1  # no planet build to read the radius
+    assert "Pages not written" in capsys.readouterr().err
+
+
+# Templates and words
+
+
+def test_every_kind_has_templates_and_every_set_ends_in_a_tier_that_always_fits() -> None:
+    events = {kind.value for kind in EventKind} | set(PLANNED_EVENT_KINDS)
+    assert set(EVENT_SENTENCES) == events == set(EVENT_TITLES)
+    assert set(ENTITY_SENTENCES) == {kind.value for kind in EntityKind} == set(KIND_PLURALS)
+    for kind, tiers in EVENT_SENTENCES.items():
+        assert tiers[-1] and all(t.needs == {"date:start"} for t in tiers[-1]), kind
+    for kind, tiers in EVENT_TITLES.items():
+        assert all(not t.needs for t in tiers[-1]), kind
+    for kind, tiers in ENTITY_SENTENCES.items():
+        assert all(t.needs <= {"self", "date:born"} for t in tiers[-1]), kind
+    for predicate in Predicate:
+        assert predicate in SUBJECT_LABELS
+        assert predicate in PRESENT
+        assert f"{predicate}/set" in CHANGE and f"{predicate}/end" in CHANGE
+        assert (predicate in OBJECT_LABELS) == (predicate in PRESENT_ABOUT)
+        assert predicate in OBJECT_LABELS or predicate in (Predicate.STATE, Predicate.NAMED)
+    assert all(f"state/{value}" in PRESENT for value in STATE_WORDS)
+    assert all(lever in EFFECTS for lever in Lever)
+
+
+def test_variants_are_drawn_by_hash_from_the_first_tier_that_fits() -> None:
+    tiers = EVENT_SENTENCES[EventKind.SACK]
+    full = {"attacker": (Identity("kingdom", "a"),), "target": (Identity("town", "b"),),
+            "date:start": "{date:start}"}
+    drawn = {choose(tiers, full, generated("event", 1, cell_of(n, 0)), 0, 7).text
+             for n in range(60)}
+    assert drawn == {template.text for template in tiers[0]}
+    alone = {"target": (Identity("town", "b"),), "date:start": "{date:start}"}
+    chosen = choose(tiers, alone, Identity("event", "x"), 0, 7)
+    assert chosen.text == "{target} was sacked {date:start}."
+    once = choose(tiers, full, Identity("event", "x"), 0, 7)
+    assert choose(tiers, full, Identity("event", "x"), 0, 7) == once
+    assert once.fill(full).count("{") == 3
+
+
+def test_tokens_and_templates_refuse_what_does_not_resolve() -> None:
+    assert parse_text("{town-ab:plain} fell {date:start}.")[1] == " fell "
+    for bad in ("{town}", "{town-ab:bold}", "{date:soon}", "a } b", "{date}"):
+        with pytest.raises(TextError):
+            parse_text(bad)
+    with pytest.raises(TextError):
+        Template("{target:loud} fell.")
+    with pytest.raises(TextError):
+        Template("{target} fell").fill({})
+    joined = Template("{member} met.").fill(
+        {"member": (Identity("kingdom", "a"), Identity("kingdom", "b"), Identity("kingdom", "c"))})
+    assert joined == "{kingdom-a}, {kingdom-b} and {kingdom-c} met."
+
+
+def test_dates_in_words_show_their_precision() -> None:
+    assert date_words(_at(1340)) == "in the 14th century, about 1340"
+    assert date_words(_at(1400)) == "in the 14th century, about 1400"
+    assert date_words(_at(2101)) == "in the 22nd century, about 2101"
+    assert date_words(_at(1113)) == "in the 12th century, about 1113"
+    assert date_words(_at(1343, precision=Precision.DECADE)) == "in the 1340s, about 1343"
+    assert date_words(_at(1340, precision=Precision.YEAR)) == "in 1340"
+    assert date_words(_at(1340, 187)) == "on day 187 of 1340"
+    assert short_date(_at(1340, 187)) == "1340, day 187"
+    assert short_date(_at(1340)) == "about 1340"

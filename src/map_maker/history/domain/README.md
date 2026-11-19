@@ -13,6 +13,7 @@ defaults (`settings.py`), overrides by scope and period and how they resolve
 (`overrides.py`), selectors that name a participant by place or role
 (`selectors.py`), sound sets, name rows and patterns that refer to other names
 (`names.py`), the default sound sets and the set drawn for a people (`sounds.py`),
+the tokens and templates of pages and dates and numbers in words (`text.py`),
 the scenario with every default filled in (`scenario.py`), and the numbers,
 identities and values of persons worked out from their town, year of birth and rank
 (`persons.py`). Values are frozen and checked when they are made. Domain code reads no files, renders

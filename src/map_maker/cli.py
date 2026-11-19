@@ -253,6 +253,12 @@ def create_parser() -> argparse.ArgumentParser:
     names.add_argument("--sample", type=int, default=40,
                        help="Names per people and kind (1-1000).")
     names.set_defaults(_handler=_run_history_names)
+    pages = history_commands.add_parser(
+        "pages", help="Write the Markdown pages of a history build under pages/ in it.")
+    pages.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    pages.add_argument("--least-importance", type=float, default=0.0,
+                       help="Leave events below this importance (0-1) out of timelines.")
+    pages.set_defaults(_handler=_run_history_pages)
     return parser
 
 
@@ -306,6 +312,21 @@ def _run_history_names(arguments: argparse.Namespace) -> int:
             print(textwrap.fill(joined, width=100, initial_indent=f"  {label}: ",
                                 subsequent_indent="    ", break_long_words=False)
                   .replace("\u00a0", " "))
+    return 0
+
+
+def _run_history_pages(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.pages import write_build_pages
+
+    try:
+        written = write_build_pages(arguments.build,
+                                    least_importance=arguments.least_importance)
+    except (OSError, ValueError) as error:
+        print(f"Pages not written: {error}", file=sys.stderr)
+        return 1
+    for identity in written.unused_texts:
+        print(f"The scenario's text for {identity} names no row of the build.", file=sys.stderr)
+    print(f"Pages written: {written.folder} ({written.files:,} files)")
     return 0
 
 

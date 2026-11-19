@@ -1,0 +1,739 @@
+"""What the pages of a history build say (ADR-0158, ADR-0165; LW-C2).
+
+Pages are drawn from the record at the page's date, the year of the build's last
+century, for the game master: names are those the people that named a thing uses then.
+
+- **An entity** has an opening sentence and a sentence for each fact that holds then, or
+  the owner's text in their place; its facts as a box of values; and as a timeline every
+  event it takes part in whose importance is at least a bound: as a participant, at its
+  place, as the target of an effect, or as the subject or object of a fact the event set
+  or ended.
+- **An event** has its sentence or the owner's text, a title, its participants by role,
+  its causes, its effects and the facts it changed in words, the events it led to and
+  the events it is made of.
+
+Text holds identities and is resolved here into spans: words, names and references to
+things that may have a page. Links are the adapter's. Until a rule records which people
+named a thing, every generated thing is named by the scenario's first people, the
+reference people.
+"""
+
+from collections import Counter
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from math import cos, radians, sin
+from types import MappingProxyType
+
+import numpy as np
+
+from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
+from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.record import (
+    EVENT_KIND,
+    Effect,
+    Entity,
+    EntityKind,
+    Event,
+    EventKind,
+    Fact,
+    FactOp,
+    Lever,
+    Origin,
+    Place,
+    Predicate,
+)
+from map_maker.history.domain.scenario import Scenario
+from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.text import (
+    CHANGE,
+    EFFECTS,
+    ENTITY_SENTENCES,
+    EVENT_SENTENCES,
+    EVENT_TITLES,
+    KIND_PLURALS,
+    OBJECT_LABELS,
+    PRESENT,
+    PRESENT_ABOUT,
+    STATE_WORDS,
+    SUBJECT_LABELS,
+    DateToken,
+    Filling,
+    TextError,
+    Tiers,
+    area_text,
+    choose,
+    date_words,
+    duration_words,
+    listed,
+    number_words,
+    parse_text,
+    place_phrase,
+    point_text,
+    short_date,
+    tiers_of,
+    with_article,
+    words,
+)
+from map_maker.history.pipeline.names import Named, Names
+
+MAX_LISTED = 40  # values of one row of a box; the rest are counted
+MAX_NAMED = 5  # things a sentence names; more are counted
+NEAR_KM = 100.0  # a place that names no entity is told by a town this near
+ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
+                  EventKind.DIED_OUT})
+"""Events that end their first participant; ``resettled`` takes a town back."""
+AGAIN = frozenset({EventKind.RESETTLED})
+
+# Sentence numbers of a row, which the choice of a variant hashes with its identity.
+_OPENING, _PRESENT, _ABOUT, _EVENT, _EFFECT, _CHANGE, _TITLE = 0, 1000, 1500, 0, 2000, 3000, 4000
+_PREDICATES = tuple(Predicate)
+_ENTITY_KINDS = frozenset(kind.value for kind in EntityKind)
+
+
+class PageError(ValueError):
+    """A row whose page cannot be written: a token that does not resolve, or a row that
+    names a thing the build does not hold."""
+
+
+# What a page holds
+
+
+@dataclass(frozen=True)
+class Name:
+    """A name or a value shown as it is, without a link."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Ref:
+    """The name of a thing that may have a page."""
+
+    id: Identity
+    name: str
+
+
+type Span = str | Name | Ref
+"""Words of a template or the owner's text (Markdown), a name, or a reference."""
+type Rich = tuple[Span, ...]
+
+
+@dataclass(frozen=True)
+class BoxRow:
+    """A row of a page's box: a label and its values; ``more`` values were left out."""
+
+    label: str
+    values: tuple[Rich, ...]
+    more: int = 0
+
+
+@dataclass(frozen=True)
+class Line:
+    """An event in a list: its title, its date for lists and, in a timeline, its text."""
+
+    event: Ref
+    date: str
+    start: StandardDate
+    text: Rich = ()
+
+
+@dataclass(frozen=True)
+class EntityPage:
+    id: Identity
+    kind: str
+    name: str
+    born: StandardDate
+    ended: StandardDate | None
+    century: int  # the century folder of its row
+    text: Rich
+    box: tuple[BoxRow, ...]
+    timeline: tuple[Line, ...]
+
+
+@dataclass(frozen=True)
+class EventPage:
+    id: Identity
+    kind: str
+    title: str
+    start: StandardDate
+    end: StandardDate | None
+    century: int
+    text: Rich
+    box: tuple[BoxRow, ...]
+    participants: tuple[tuple[str, Ref], ...]  # role in words, participant
+    causes: tuple[Line, ...]
+    effects: tuple[Rich, ...]
+    led_to: tuple[Line, ...]
+    parts: tuple[Line, ...]
+
+
+@dataclass(frozen=True)
+class CenturyRows:
+    """The record's rows of one century folder."""
+
+    year: int
+    entities: tuple[Entity, ...]
+    events: tuple[Event, ...]
+    facts: tuple[Fact, ...]
+
+
+# Names
+
+
+def naming(scenario: Scenario, entities: Iterable[Entity], facts: Iterable[Fact], seed: int,
+           radius_km: float) -> Names:
+    """The names of the record's entities and the scenario's peoples, races, faiths,
+    deities and entities, with the owner's name rows. ``seed`` is the names stage seed.
+
+    The people that named a generated thing is the reference people (the scenario's
+    first); a race is named by its first people; a person's family is the family its
+    ``member_of`` fact names."""
+    peoples = [(race, people) for race in scenario.races for people in race.peoples]
+    if not peoples:
+        raise PageError("The scenario has no people to name the history's things.")
+    reference = peoples[0][1].id
+    sets = {sounds.id: sounds for sounds in scenario.sounds}
+    sounds = {people.id: sets[people.sounds] for _, people in peoples
+              if people.sounds is not None}
+    families = {fact.s: fact.o for fact in facts
+                if fact.p is Predicate.MEMBER_OF and fact.op is FactOp.SET
+                and fact.o is not None and fact.o.kind == EntityKind.FAMILY}
+    named: dict[Identity, Named] = {}
+
+    def add(entry: Named) -> None:
+        named.setdefault(entry.id, entry)
+
+    for entity in entities:
+        where = entity.where
+        point = None if where.lon is None or where.lat is None else Point(where.lon, where.lat)
+        family = families.get(entity.id) if entity.kind is EntityKind.PERSON else None
+        add(Named(entity.id, reference, entity.born.year, point, family=family))
+    for race, people in peoples:
+        add(Named(people.id, people.id, 0))
+        add(Named(race.id, race.peoples[0].id, 0))
+    for faith in scenario.faiths:
+        add(Named(faith.id, reference, faith.founded, faith.place))
+    for deity in scenario.deities:
+        add(Named(deity.id, reference, 0))
+    for authored in scenario.entities:
+        add(Named(authored.id, reference, 0 if authored.born is None else authored.born.year))
+    return Names(sounds, named.values(), seed, radius_km, overrides=scenario.names)
+
+
+# Helpers
+
+
+def _end(start: StandardDate, event: Event, days_per_year: int) -> StandardDate | None:
+    """The first day after an event: its start plus how long it lasts."""
+    lasts = event.lasts
+    if lasts is None:
+        return None
+    if lasts.unit is DurationUnit.YEARS:
+        return StandardDate(start.year + lasts.amount, start.day, start.precision)
+    if start.day is None:
+        return StandardDate(start.year + lasts.amount // days_per_year, None, start.precision)
+    total = start.day - 1 + lasts.amount
+    return StandardDate(start.year + total // days_per_year, total % days_per_year + 1,
+                        Precision.DAY)
+
+
+def _identity_value(value: object) -> Identity | None:
+    """A lever's number that names a thing: a string ``kind-key`` of a known kind."""
+    if not isinstance(value, str):
+        return None
+    try:
+        identity = Identity.parse(value)
+    except ValueError:
+        return None
+    return identity if identity.kind in _ENTITY_KINDS or identity.kind == EVENT_KIND else None
+
+
+def _target(effect: Effect) -> Identity | None:
+    if isinstance(effect.target, Identity):
+        return effect.target
+    return effect.target.at
+
+
+def _state_words(fact: Fact) -> str:
+    if not isinstance(fact.v, str) or fact.v not in STATE_WORDS:
+        raise PageError(f"A state fact on {fact.s} has the value {fact.v!r}, not one of "
+                        f"{sorted(STATE_WORDS)}.")
+    return STATE_WORDS[fact.v]
+
+
+def _value_text(fact: Fact) -> str:
+    """A fact's value as text: a state in words, a name as its pattern."""
+    if fact.p is Predicate.STATE:
+        return _state_words(fact)
+    if fact.v is None:
+        raise PageError(f"A fact on {fact.s} {fact.p} has no value.")
+    if isinstance(fact.v, str):
+        parse_text(fact.v)
+        return fact.v
+    return number_words(fact.p.value, fact.v)
+
+
+def _role(role: str) -> str:
+    return words(role).capitalize()
+
+
+def _unit(place: Place) -> tuple[float, float, float]:
+    if place.lon is None or place.lat is None:
+        raise ValueError("A place without a position has no direction.")
+    phi, lam = radians(place.lat), radians(place.lon)
+    return cos(phi) * cos(lam), cos(phi) * sin(lam), sin(phi)
+
+
+def _counted(identities: Sequence[Identity]) -> str:
+    """How many things of each kind: ``3 towns and 1 stronghold``."""
+    counts = Counter(identity.kind for identity in identities)
+    parts: list[str] = []
+    for kind, count in sorted(counts.items()):
+        plural = KIND_PLURALS[EntityKind(kind)].lower() if kind in _ENTITY_KINDS else f"{kind}s"
+        parts.append(f"{count:,} {words(kind) if count == 1 else plural}")
+    return listed(tuple(parts))
+
+
+class _Holding:
+    """The facts that hold at the end of the record, by subject and by object."""
+
+    def __init__(self, facts: Iterable[Fact]) -> None:
+        held: dict[tuple[Identity, Predicate], dict[object, Fact]] = {}
+        for fact in sorted(facts, key=lambda f: f.at.sort_key()):  # stable: file order
+            key = fact.o if fact.o is not None else fact.v
+            now = held.setdefault((fact.s, fact.p), {})
+            if fact.op is FactOp.SET:
+                if fact.p.single:
+                    now.clear()
+                now[key] = fact
+            else:
+                now.pop(key, None)
+        self.of: dict[Identity, dict[Predicate, list[Fact]]] = {}
+        self.about: dict[Identity, dict[Predicate, list[Fact]]] = {}
+        for (subject, predicate), now in held.items():
+            for fact in now.values():
+                self.of.setdefault(subject, {}).setdefault(predicate, []).append(fact)
+                if fact.o is not None:
+                    self.about.setdefault(fact.o, {}).setdefault(predicate, []).append(fact)
+
+
+# The book
+
+
+class Book:
+    """The pages of a record: one per entity and per event.
+
+    ``names`` looks names up, ``named`` lists the identities with name rows (an event
+    without one is called by its title), ``texts`` holds the owner's text by row,
+    ``seed`` is the pages stage seed, ``radius_km`` the planet's radius and
+    ``least_importance`` the bound of a timeline.
+    """
+
+    def __init__(self, centuries: Sequence[CenturyRows], names: Names, *,
+                 named: Iterable[Identity], texts: Mapping[Identity, str], seed: int,
+                 days_per_year: int, radius_km: float, least_importance: float = 0.0) -> None:
+        if not centuries:
+            raise PageError("A record without centuries has no pages.")
+        if days_per_year < 1 or not radius_km > 0 or not 0 <= least_importance <= 1:
+            raise ValueError("A year has days, a planet a radius, and an importance lies "
+                             "from 0 to 1.")
+        self.year = centuries[-1].year
+        self._names = names
+        self._named = frozenset(named)
+        self._seed = seed
+        self._days = days_per_year
+        self._near_angle = NEAR_KM / radius_km
+        self._least = least_importance
+        self._entities: dict[Identity, tuple[Entity, int]] = {}
+        self._events: dict[Identity, tuple[Event, int]] = {}
+        facts: list[Fact] = []
+        for century in centuries:
+            for entity in century.entities:
+                if entity.id in self._entities:
+                    raise PageError(f"{entity.id} has two rows in the record.")
+                self._entities[entity.id] = (entity, century.year)
+            for event in century.events:
+                if event.id in self._events:
+                    raise PageError(f"{event.id} has two rows in the record.")
+                self._events[event.id] = (event, century.year)
+            facts += century.facts
+        self.pages = frozenset((*self._entities, *self._events))
+        towns = sorted(((e.born.year, str(e.id), e) for e, _ in self._entities.values()
+                        if e.kind is EntityKind.TOWN and e.where.lon is not None
+                        and e.where.lat is not None), key=lambda t: t[:2])
+        self._towns = tuple(e.id for _, _, e in towns)
+        self._town_years = np.array([year for year, _, _ in towns], dtype=np.int64)
+        self._town_xyz = np.array([_unit(e.where) for _, _, e in towns],
+                                  dtype=np.float64).reshape(-1, 3)
+        for identity, text in texts.items():
+            try:
+                parse_text(text)
+            except TextError as error:
+                raise PageError(f"The owner's text of {identity}: {error}") from None
+        self._texts = MappingProxyType(dict(texts))
+        self.unused_texts = tuple(sorted((i for i in texts if i not in self.pages), key=str))
+        self._holding = _Holding(facts)
+        self._changed: dict[Identity, list[Fact]] = {}
+        touches: dict[Identity, set[Identity]] = {}
+        for fact in facts:
+            if fact.by is None:
+                continue
+            if fact.by not in self._events:
+                raise PageError(f"A fact on {fact.s} {fact.p} names {fact.by}, which is not "
+                                "an event of the record.")
+            self._changed.setdefault(fact.by, []).append(fact)
+            touches.setdefault(fact.s, set()).add(fact.by)
+            if fact.o is not None:
+                touches.setdefault(fact.o, set()).add(fact.by)
+        self._led_to: dict[Identity, list[Identity]] = {}
+        self._parts: dict[Identity, list[Identity]] = {}
+        for event, _ in self._events.values():
+            for cause in event.caused_by:
+                self._known_event(cause, event.id)
+                self._led_to.setdefault(cause, []).append(event.id)
+            if event.part_of is not None:
+                self._known_event(event.part_of, event.id)
+                self._parts.setdefault(event.part_of, []).append(event.id)
+            near = {p.id for p in event.who}
+            near |= {target for effect in event.effects
+                     if (target := _target(effect)) is not None}
+            if event.where.at is not None:
+                near.add(event.where.at)
+            for identity in near:
+                touches.setdefault(identity, set()).add(event.id)
+        self._touches = touches
+        self._name_cache: dict[Identity, str] = {}
+        self._text_cache: dict[Identity, Rich] = {}
+
+    def _known_event(self, identity: Identity, by: Identity) -> None:
+        if identity not in self._events:
+            raise PageError(f"{by} names {identity}, which is not an event of the record.")
+
+    def _near(self, place: Place, year: int, other_than: Identity | None = None
+              ) -> Identity | None:
+        """The nearest town begun by ``year`` within ``NEAR_KM`` of a place that names no
+        entity; the first by year and identity of two as near."""
+        if place.at is not None or place.lon is None or place.lat is None or not self._towns:
+            return None
+        dots = self._town_xyz @ np.array(_unit(place))
+        dots[self._town_years > year] = -2.0
+        if other_than is not None and other_than in self._towns:
+            dots[self._towns.index(other_than)] = -2.0
+        best = int(np.argmax(dots))
+        if dots[best] < -1.0 or np.arccos(min(1.0, float(dots[best]))) > self._near_angle:
+            return None
+        return self._towns[best]
+
+    # Names and text
+
+    def name(self, identity: Identity, row: Identity | None = None) -> str:
+        """The name of a thing at the page's date; an event without a name row is called
+        by its title."""
+        if identity in self._name_cache:
+            return self._name_cache[identity]
+        if identity.kind == EVENT_KIND and identity not in self._named:
+            if identity not in self._events:
+                raise PageError(f"{row or identity}: {identity} is not an event of the record.")
+            found = self._title(self._events[identity][0])
+        else:
+            try:
+                found = self._names.lookup(identity, None, self.year)
+            except LookupError as error:
+                raise PageError(f"{row or identity}: {identity} has no name; it is in neither "
+                                f"the record nor the scenario ({error})") from None
+        self._name_cache[identity] = found
+        return found
+
+    def _rich(self, text: str, dates: Mapping[str, StandardDate], row: Identity) -> Rich:
+        """A text's tokens resolved into spans."""
+        spans: list[Span] = []
+        for part in parse_text(text):
+            if isinstance(part, str):
+                spans.append(part)
+            elif isinstance(part, DateToken):
+                if part.name not in dates:
+                    raise PageError(f"{row}: {part} names no date of this row.")
+                spans.append(date_words(dates[part.name]))
+            elif part.plain:
+                spans.append(Name(self.name(part.id, row)))
+            else:
+                spans.append(Ref(part.id, self.name(part.id, row)))
+        return tuple(spans)
+
+    def _plain(self, text: str, row: Identity) -> str:
+        return "".join(span if isinstance(span, str) else span.text if isinstance(span, Name)
+                       else span.name for span in self._rich(text, {}, row))
+
+    def _sentence(self, tiers: Tiers, values: Mapping[str, Filling], row: Identity,
+                  number: int) -> str:
+        text = choose(tiers, values, row, number, self._seed).fill(values)
+        return text[:1].upper() + text[1:]  # a sentence may begin with a value's words
+
+    def _ref(self, identity: Identity, row: Identity) -> Ref:
+        return Ref(identity, self.name(identity, row))
+
+    # Events
+
+    def _event_values(self, event: Event) -> dict[str, Filling]:
+        values: dict[str, Filling] = {}
+        roles: dict[str, list[Identity]] = {}
+        for participant in event.who:
+            members = roles.setdefault(participant.role, [])
+            if participant.id not in members:
+                members.append(participant.id)
+        values.update({role: tuple(ids) for role, ids in roles.items()})
+        everyone = tuple(dict.fromkeys(p.id for p in event.who))
+        generic: dict[str, Filling] = {"date:start": str(DateToken("start"))}
+        if everyone:
+            generic["all"] = everyone
+        near = self._near(event.where, event.start.year)
+        if (place := place_phrase(event.where, near)) is not None:
+            generic["place"] = place
+        if (area := area_text(event.where, near)) is not None:
+            generic["area"] = area
+        if event.lasts is not None:
+            generic["date:end"] = str(DateToken("end"))
+            generic["lasts"] = duration_words(event.lasts)
+        if event.part_of is not None:
+            generic["war"] = (event.part_of,)
+        for key, value in generic.items():
+            values.setdefault(key, value)
+        return values
+
+    def _event_dates(self, event: Event) -> dict[str, StandardDate]:
+        dates = {"start": event.start}
+        if (end := _end(event.start, event, self._days)) is not None:
+            dates["end"] = end
+        return dates
+
+    def _title(self, event: Event) -> str:
+        values = self._event_values(event)
+        text = self._sentence(EVENT_TITLES[event.kind], values, event.id, _TITLE)
+        return self._plain(text, event.id)
+
+    def event_text(self, identity: Identity) -> Rich:
+        """An event's sentence, or the owner's text in its place."""
+        if identity not in self._text_cache:
+            event = self._events[identity][0]
+            text = self._texts.get(identity)
+            if text is None:
+                text = self._sentence(EVENT_SENTENCES[event.kind], self._event_values(event),
+                                      identity, _EVENT)
+            self._text_cache[identity] = self._rich(text, self._event_dates(event), identity)
+        return self._text_cache[identity]
+
+    def _line(self, identity: Identity, row: Identity, text: bool = False) -> Line:
+        """An event in a list; in a timeline with its text and what it changed about
+        the page's thing."""
+        event = self._events[identity][0]
+        spans: list[Span] = []
+        if text:
+            spans += self.event_text(identity)
+            for number, fact in enumerate(self._changed.get(identity, ())):
+                if row in (fact.s, fact.o):
+                    spans += [" ", *self._change(event, fact, number)]
+        return Line(self._ref(identity, row), short_date(event.start), event.start,
+                    tuple(spans))
+
+    def _lines(self, identities: Iterable[Identity], row: Identity) -> tuple[Line, ...]:
+        found = sorted(set(identities), key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
+        return tuple(self._line(identity, row) for identity in found)
+
+    def _effect(self, event: Event, effect: Effect, number: int) -> Rich:
+        values: dict[str, Filling] = {}
+        if isinstance(effect.target, Identity):
+            values["target"] = (effect.target,)
+        else:
+            near = self._near(effect.target, event.start.year)
+            text = area_text(effect.target, near) or point_text(effect.target, near)
+            if text is not None:
+                values["target"] = text
+        for name, value in effect.numbers.items():
+            identity = _identity_value(value)
+            values[name] = (identity,) if identity is not None else number_words(name, value)
+        variant = ""
+        if effect.lever is Lever.SITE:
+            variant = next((flag for flag in ("found", "abandon", "destroy")
+                            if effect.numbers.get(flag) is True), "")
+        elif effect.lever is Lever.RELATION:
+            relation = effect.numbers.get("relation")
+            variant = relation if isinstance(relation, str) else ""
+        tiers = tiers_of(EFFECTS, f"{effect.lever}/{variant}", effect.lever.value)
+        text = self._sentence(tiers, values, event.id, _EFFECT + number)
+        return self._rich(text, self._event_dates(event), event.id)
+
+    def _change(self, event: Event, fact: Fact, number: int) -> Rich:
+        values: dict[str, Filling] = {"s": (fact.s,), "date:at": str(DateToken("at"))}
+        keys = [f"{fact.p}/{fact.op}"]
+        if fact.o is not None:
+            values["o"] = (fact.o,)
+        else:
+            values["v"] = _value_text(fact)
+            keys.insert(0, f"{fact.p}/{fact.op}/{fact.v}")
+        text = self._sentence(tiers_of(CHANGE, *keys), values, event.id, _CHANGE + number)
+        return self._rich(text, {"at": fact.at}, event.id)
+
+    def _place_rows(self, place: Place, row: Identity, year: int) -> list[BoxRow]:
+        rows: list[BoxRow] = []
+        near = self._near(place, year, row)
+        if (point := point_text(place, near)) is not None:
+            rows.append(BoxRow("Where", (self._rich(point, {}, row),)))
+        if (area := area_text(place, near)) is not None:
+            rows.append(BoxRow("Area", (self._rich(area, {}, row),)))
+        return rows
+
+    def event_page(self, identity: Identity) -> EventPage:
+        event, century = self._events[identity]
+        dates = self._event_dates(event)
+        box = [BoxRow("Kind", ((words(event.kind),),)),
+               BoxRow("When", ((date_words(event.start),),))]
+        if event.lasts is not None:
+            box.append(BoxRow("Lasted", ((duration_words(event.lasts),),)))
+            box.append(BoxRow("Until", ((date_words(dates["end"]),),)))
+        box += self._place_rows(event.where, identity, event.start.year)
+        if event.part_of is not None:
+            box.append(BoxRow("Part of", ((self._ref(event.part_of, identity),),)))
+        if event.origin is not Origin.GENERATED:
+            box.append(BoxRow("Origin", ((event.origin.value,),)))
+        effects = [self._effect(event, effect, n) for n, effect in enumerate(event.effects)]
+        effects += [self._change(event, fact, n)
+                    for n, fact in enumerate(self._changed.get(identity, ()))]
+        return EventPage(
+            identity, event.kind.value, self.name(identity), event.start, dates.get("end"),
+            century, self.event_text(identity), tuple(box),
+            tuple((_role(p.role), self._ref(p.id, identity)) for p in event.who),
+            self._lines(event.caused_by, identity), tuple(effects),
+            self._lines(self._led_to.get(identity, ()), identity),
+            self._lines(self._parts.get(identity, ()), identity),
+        )
+
+    def event_pages(self) -> Iterator[EventPage]:
+        for identity in sorted(self._events, key=str):
+            yield self.event_page(identity)
+
+    # Entities
+
+    def ended(self, identity: Identity) -> StandardDate | None:
+        """When an entity ended: the last event that ended it, unless one took it back."""
+        found: StandardDate | None = None
+        events = sorted((self._events[i][0] for i in self._touches.get(identity, ())),
+                        key=lambda e: (e.start.sort_key(), str(e.id)))
+        for event in events:
+            if event.who and event.who[0].id == identity:
+                if event.kind in ENDS:
+                    found = event.start
+                elif event.kind in AGAIN:
+                    found = None
+        return found
+
+    def _sorted(self, identities: Iterable[Identity], row: Identity) -> list[Identity]:
+        return sorted(set(identities), key=lambda i: (self.name(i, row).casefold(), str(i)))
+
+    def _entity_text(self, entity: Entity, ended: StandardDate | None) -> Rich:
+        identity = entity.id
+        if identity in self._texts:
+            dates = {"born": entity.born} | ({} if ended is None else {"ended": ended})
+            return self._rich(self._texts[identity], dates, identity)
+        values: dict[str, Filling] = {"self": (identity,), "date:born": str(DateToken("born"))}
+        dates = {"born": entity.born}
+        if ended is not None:
+            values["date:ended"] = str(DateToken("ended"))
+            dates["ended"] = ended
+        for name, slot in (("sub_kind", "a_sub_kind"), ("family", "a_family")):
+            value = entity.attrs.get(name)
+            if isinstance(value, str) and value:
+                values[slot] = with_article(words(value))
+        opening = self._sentence(ENTITY_SENTENCES[entity.kind], values, identity, _OPENING)
+        spans = list(self._rich(opening, dates, identity))
+        held = self._holding.of.get(identity, {})
+        for number, predicate in enumerate(_PREDICATES):
+            facts = held.get(predicate)
+            if not facts:
+                continue
+            values = {"s": (identity,)}
+            keys = [predicate.value]
+            if facts[0].o is not None:
+                values["o"] = tuple(self._sorted((f.o for f in facts if f.o is not None),
+                                                 identity))
+            else:
+                values["v"] = " and ".join(_value_text(f) for f in facts)
+                if predicate is Predicate.STATE:
+                    keys.insert(0, f"{predicate}/{facts[0].v}")
+            fact_dates: dict[str, StandardDate] = {}
+            if len(facts) == 1:
+                values["date:at"] = str(DateToken("at"))
+                fact_dates["at"] = facts[0].at
+            text = self._sentence(tiers_of(PRESENT, *keys), values, identity,
+                                  _PRESENT + number)
+            spans += [" ", *self._rich(text, fact_dates, identity)]
+        about = self._holding.about.get(identity, {})
+        for number, predicate in enumerate(_PREDICATES):
+            subjects = self._sorted((f.s for f in about.get(predicate, ())), identity)
+            if not subjects:
+                continue
+            values = {"count": _counted(subjects)}
+            if len(subjects) <= MAX_NAMED:
+                values["s"] = tuple(subjects)
+            text = self._sentence(PRESENT_ABOUT[predicate], values, identity, _ABOUT + number)
+            spans += [" ", *self._rich(text, {}, identity)]
+        return tuple(spans)
+
+    def _fact_value(self, fact: Fact, row: Identity) -> Rich:
+        since = f" (since {short_date(fact.at)})"
+        if fact.o is not None:
+            return (self._ref(fact.o, row), since)
+        return (*self._rich(_value_text(fact), {}, row), since)
+
+    def _box(self, entity: Entity, ended: StandardDate | None) -> tuple[BoxRow, ...]:
+        identity = entity.id
+        kind = words(entity.kind)
+        for name in ("family", "sub_kind"):
+            value = entity.attrs.get(name)
+            if isinstance(value, str) and value:
+                kind += f", {words(value)}"
+        rows = [BoxRow("Kind", ((kind,),)), BoxRow("Since", ((date_words(entity.born),),))]
+        if ended is not None:
+            rows.append(BoxRow("Until", ((date_words(ended),),)))
+        rows += self._place_rows(entity.where, identity, self.year)
+        held = self._holding.of.get(identity, {})
+        for predicate in _PREDICATES:
+            facts = sorted(held.get(predicate, ()), key=lambda f: (f.at.sort_key(), str(f.o)))
+            if facts:
+                rows.append(BoxRow(SUBJECT_LABELS[predicate],
+                                   tuple(self._fact_value(f, identity) for f in facts)))
+        about = self._holding.about.get(identity, {})
+        for predicate in _PREDICATES:
+            subjects = self._sorted((f.s for f in about.get(predicate, ())), identity)
+            if subjects:
+                shown = tuple((self._ref(s, identity),) for s in subjects[:MAX_LISTED])
+                rows.append(BoxRow(OBJECT_LABELS[predicate], shown,
+                                   max(0, len(subjects) - MAX_LISTED)))
+        if entity.tags:
+            rows.append(BoxRow("Tags", tuple((words(tag),) for tag in entity.tags)))
+        for name, value in entity.attrs.items():
+            if name in ("family", "sub_kind"):
+                continue
+            target = _identity_value(value)
+            if target is not None:
+                shown_value: Rich = (self._ref(target, identity),)
+            else:
+                shown_value = (Name(words(str(value)) if isinstance(value, str)
+                                    else number_words(name, value)),)
+            rows.append(BoxRow(words(name).capitalize(), (shown_value,)))
+        return tuple(rows)
+
+    def entity_page(self, identity: Identity) -> EntityPage:
+        entity, century = self._entities[identity]
+        ended = self.ended(identity)
+        timeline = sorted((i for i in self._touches.get(identity, ())
+                           if self._events[i][0].importance >= self._least),
+                          key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
+        return EntityPage(
+            identity, entity.kind.value, self.name(identity), entity.born, ended, century,
+            self._entity_text(entity, ended), self._box(entity, ended),
+            tuple(self._line(i, identity, text=True) for i in timeline),
+        )
+
+    def entity_pages(self) -> Iterator[EntityPage]:
+        for identity in sorted(self._entities, key=str):
+            yield self.entity_page(identity)

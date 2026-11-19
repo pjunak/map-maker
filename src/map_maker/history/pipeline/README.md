@@ -8,3 +8,4 @@ writes the rows it causes when it causes them, and draws every chance by hash of
 identity or place, the year, its own salt and the stage seed. Steps take typed values
 and read no files, clock or environment. No rule exists yet; track B of the
 [living-world plan](../../../../docs/strategy/living-world/work/README.md) ports them.
+`pages.py` works out what the pages of a build say about each entity and event.

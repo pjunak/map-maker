@@ -7,6 +7,8 @@ history build directories: one folder per century, archives that give equal byte
 for equal arrays, and the manifest written last with the hash of every file.
 `ground.py` reads the fields of a planet build that history uses.
 `scenario_files.py` reads a scenario with bounds, naming the entry at fault, and
-writes the resolved scenario in canonical form. Readers verify what they load; writers
-never overwrite a file. The serialized field names belong to the schemas under
+writes the resolved scenario in canonical form. `pages.py` writes a build's pages as
+Markdown with front matter, relative links and indexes, replacing the pages before them
+whole. Readers verify what they load; writers never overwrite a file of the record.
+The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).
