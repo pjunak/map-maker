@@ -69,11 +69,12 @@ Statuses:
 | [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
-| [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | design first; rivers blocked | C1 |
+| [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | ready; rivers wait for river identity | I1 |
 | [LW-I7](i-map-content.md#lw-i7-sites) | Sites | ready | B5 |
 | [LW-I8](i-map-content.md#lw-i8-town-maps) | Town maps | design first | D3, I5 |
 | [LW-I9](i-map-content.md#lw-i9-fields-and-parcels) | Fields and parcels | ready | I5 |
 | [LW-I10](i-map-content.md#lw-i10-battle-maps) | Battle maps | design first | I2 |
+| [LW-I11](i-map-content.md#lw-i11-names-of-natural-features) | Names of natural features | ready | I6, C1, B9, I3 |
 | [LW-J1](j-world-extras.md#lw-j1-orders) | Orders | design first | B9 |
 | [LW-J2](j-world-extras.md#lw-j2-deities) | Deities | ready | B6, E1 |
 | [LW-J3](j-world-extras.md#lw-j3-monsters-and-danger) | Monsters and danger | design first | B9 |

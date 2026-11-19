@@ -11,7 +11,7 @@ implements each format, under `schemas/history/`.
 
 | Layer | Written by | Changes | Holds |
 |---|---|---|---|
-| Planet build | `map-maker world planet` | never | relief, climate, rivers, lakes |
+| Planet build | `map-maker world planet` | never | relief, climate, rivers, lakes, and beside it its natural features (LW-I6) |
 | Scenario | the owner | by editing | races, faiths, settings, overrides, authored events and entities, names, text |
 | History build | `map-maker history build` | never; a new build is a new directory | snapshots per century and the record |
 | Campaign | the owner, through commands | during play | the present, what was revealed, frozen rows, the session log |
@@ -36,6 +36,10 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   its number ([persons](#persons)).
 - **Events:** hash of the kind, the century (its snapshot's year), the place and the
   first participant.
+- **Features:** a hash of the family, the year 0, the level-12 cell of the feature's
+  anchor (its most stable point) and a counter ordered by depth in the hierarchy of
+  features, then by a hash of the anchor's position. Features come from the planet
+  build alone, so no scenario or history changes an identity (LW-I6).
 - **Child events:** a campaign, battle or siege of a war: a hash of the event kind,
   the war's identity, the level-12 cell of the child's place and a counter that rises
   only for an earlier child of the same kind and war in the same cell (LW-F0). It
@@ -95,6 +99,8 @@ A standard date is a year and, where known, a day of the year
 - `lon`, `lat` in degrees on the planet's sphere; `cell` as above.
 - `at` names an entity when the place is that entity's place; then the other fields
   may be left out.
+- A feature's extent is a list of cells kept beside the planet build (LW-I6); its
+  row's `where` is its anchor.
 - An extent is a circle (`km`), a list of cells, or a named region entity. Borders are
   never stored as lines: the land of a kingdom is an array in the snapshot.
 
@@ -172,7 +178,7 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `faith`, `deity` | schism | LW-B6, LW-J2 |
 | `site` | ruin, battlefield, tomb, shrine, crater, lair, buried town | LW-I7, LW-E3 |
 | `village` | | LW-I5 |
-| `feature` | range, river, lake, sea, forest, pass, island | LW-I6 |
+| `feature` | by family (the attribute `family`): sea, bay, strait, island, archipelago, peninsula, isthmus, range, peak, pass, landform, forest, desert, ice, lake, river; sub-kinds such as ocean, gulf, volcano, plateau, plain, salt lake | LW-I6, LW-I11 |
 | `region` | authored area | LW-A2 |
 | `person`, `family` | ruler, office holder, notable, resident | track D |
 | `order` | guild, knightly order, cult | LW-J1 |
@@ -206,6 +212,8 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `state` | yes | value: `standing`, `ruin`, `deserted` |
 | `named` | no | a renaming inside history ([names](#names)) |
 | `source` | no | value `{kind, level, subjects}`: a source of knowledge at a town (LW-G2) |
+| `named_by` | yes | feature to the people that named it when it was first settled; never ended (LW-I11) |
+| `called_by` | no | feature to another people that has its own name for it; never ended (LW-I11) |
 
 ## Levers
 

@@ -142,7 +142,7 @@ fewer than 500 people (up to 0.12), 1,160 have 10,000 or more, three a million
 | race, people | I of its people |
 | stronghold | I of its town's people; 0.2 with no town |
 | site | ruin: its town's greatest; battlefield: its battle's − 0.1; tomb: its person's − 0.1; shrine 0.2; crater 0.3; lair 0.15; other sub-kinds 0.2 |
-| feature | (log10 of its area in km² − 2) / 5, a river by its catchment; a pass 0.25 |
+| feature | (log10 of its size S in km² − 2) / 5, with S as LW-I6 defines it for each family (an area; a peak's land above its saddle; a pass's smaller valley; a river's catchment) |
 | region | 0.5 |
 | person | ruler: the kingdom's − 0.1; office holder: the town's − 0.15; notable: the town's − 0.2; resident 0 |
 | family | its most important person's |

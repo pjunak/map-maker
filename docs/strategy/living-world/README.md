@@ -83,8 +83,9 @@ the identities, dates, rows, chance and record files of the [data model](data-mo
 (LW-A1), the scenario document with its settings, overrides and selectors and
 `map-maker history new` (LW-A2), and the build container with snapshots, the placement
 of an event's year and continuing from a century (LW-A3). No rule of history is built
-yet. Land cover (LW-I1) lives in `src/map_maker/terrain/`, where instances, regional
-units and overlays will follow.
+yet. Land cover (LW-I1) and instances for symbols and trees (LW-I2) live in
+`src/map_maker/terrain/`, where natural features, regional units and overlays will
+follow.
 
 ## What is not decided
 

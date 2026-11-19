@@ -553,7 +553,8 @@ terrain work; the limit of one experiment applies to terrain.
      hypotheses, to keep or reject (ADR-0099). Next: more kinds as needed.
 3. **Living world:** land cover, a generated history with its notes, and overlays
    above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). Built:
-   land cover as a pipeline stage (LW-I1), the history package with identities,
+   land cover as a pipeline stage (LW-I1), symbols and trees on world-fixed instances
+   (LW-I2), the history package with identities,
    dates, record rows and chance by hash (LW-A0, LW-A1), and the harness that holds
    a ported stage against the research prototype (LW-B0), the scenario document
    and the build container (LW-A2, LW-A3). Next: the rules of history stage by

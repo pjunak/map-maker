@@ -40,3 +40,14 @@ peoples may call the same place differently.
 - Language families, and who understands whom, are left for later exploration
   (package LW-J9); the name table already says which people a name belongs to.
 - Rivers need an identity before they can be named; that is terrain work.
+
+## Refinements
+
+2026-11-19, from the design of natural features (LW-I6, LW-I11):
+
+- Natural features also include peaks and volcanoes, bays and gulfs, straits,
+  archipelagos, peninsulas, isthmuses, landform regions, deserts and ice. They are
+  found from the planet build alone, so no scenario or history changes an identity,
+  and are named in history by the people that first settles them.
+- When a planet is rebuilt, the owner's renames and notes are matched to the new
+  features by overlap of their extents, and every match and miss is reported.
