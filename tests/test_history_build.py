@@ -1,4 +1,5 @@
-"""History builds: the ground, the century loop, continuing and verifying (LW-A3)."""
+"""History builds: the ground, the century loop, continuing and verifying (LW-A3); a
+scenario built with the real step, and the command that builds one (LW-B9c)."""
 
 import json
 from hashlib import sha256
@@ -8,9 +9,11 @@ from typing import Any
 
 import numpy as np
 import pytest
+from history_ground import synthetic_ground, write_planet
 from jsonschema import Draft202012Validator
 from numpy.typing import NDArray
 
+from map_maker.cli import main
 from map_maker.history.adapters.build_files import (
     MANIFEST,
     BuildFileError,
@@ -22,9 +25,23 @@ from map_maker.history.adapters.build_files import (
     read_snapshot,
     verify_build,
 )
+from map_maker.history.adapters.build_files import SCENARIO as RESOLVED
 from map_maker.history.adapters.ground import read_ground
 from map_maker.history.adapters.record_files import encode_rows
-from map_maker.history.application.build import Step, continue_from, run
+from map_maker.history.adapters.scenario_files import (
+    encode_scenario,
+    read_scenario,
+    rebased,
+    scenario_from_bytes,
+)
+from map_maker.history.application.build import (
+    Step,
+    build_history,
+    continue_from,
+    continue_history,
+    resolved_scenario,
+    run,
+)
 from map_maker.history.domain import chance
 from map_maker.history.domain.ground import Climate, Ground, GroundMesh, Water
 from map_maker.history.domain.ids import cell_of, generated
@@ -41,6 +58,8 @@ from map_maker.history.domain.record import (
     Place,
     Predicate,
 )
+from map_maker.history.domain.scenario import SCHEMA as SCENARIO_SCHEMA
+from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import (
     KINGDOM,
     PLACE,
@@ -50,8 +69,9 @@ from map_maker.history.domain.state import (
     Column,
     Snapshot,
 )
+from map_maker.history.pipeline import step as steps
+from map_maker.history.pipeline.world import World
 from map_maker.terrain.adapters.build import canonical_json, file_sha256
-from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
@@ -425,39 +445,6 @@ def test_builds_refuse_what_they_cannot_hold(ground: Ground, whole: Path, tmp_pa
 # The ground
 
 
-def write_planet(folder: Path, ground: Ground, *, climate: bool = True) -> Path:
-    folder.mkdir()
-    mesh = ground.mesh
-    arrays: dict[str, NDArray[Any]] = {
-        "xyz": mesh.xyz.astype("<f8"),
-        "triangles": mesh.triangles.astype("<i4"),
-        "land": ground.land,
-        "elevation_m": ground.elevation_m,
-        "coast_distance_m": ground.coast_distance_m,
-        "receiver": ground.water.receiver,
-        "lake": ground.water.lake,
-        "lake_endorheic": ground.water.lake_endorheic,
-        "discharge_m3_s": ground.water.discharge_m3_s,
-        "contributing_area_m2": np.ones(mesh.size),
-    }
-    if climate:
-        arrays |= {name: getattr(ground.climate, name) for name in (
-            "temperature_c", "warm_season_c", "precipitation_mm", "precipitation_warm_half_mm",
-            "potential_evapotranspiration_mm", "koppen", "ice_m",
-        )}
-    with (folder / "planet.npz").open("xb") as stream:
-        np.savez_compressed(stream, allow_pickle=False, **arrays)
-    manifest: dict[str, object] = {
-        "schema": PLANET_BUILD_SCHEMA,
-        "version": PLANET_BUILD_VERSION,
-        "world_frame": {"radius_km": mesh.radius_m / 1000},
-        "outputs": {"planet.npz": {"sha256": file_sha256(folder / "planet.npz")}},
-    }
-    manifest["build_sha256"] = sha256(canonical_json(manifest)).hexdigest()
-    (folder / "manifest.json").write_bytes(canonical_json(manifest))
-    return folder
-
-
 def test_the_ground_is_read_and_verified_from_a_planet_build(
     ground: Ground, tmp_path: Path
 ) -> None:
@@ -503,3 +490,186 @@ def test_the_ground_checks_its_fields(ground: Ground) -> None:
     with pytest.raises(ValueError, match="SHA-256"):
         Ground("planet", mesh, ground.land, ground.elevation_m, ground.coast_distance_m, water,
                climate, None, None)
+
+
+# A scenario built with the real step (LW-B9c)
+
+SPAN = {"first": 100, "last": 300}
+
+
+@pytest.fixture(scope="module")
+def made(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A folder with the planet build ``planet`` of the synthetic world, its scenario
+    ``synthetic.scenario.json`` (100 to 300) and the build ``built.history`` of it."""
+    folder = tmp_path_factory.mktemp("scenario")
+    write_planet(folder / "planet", synthetic_ground())
+    scenario_file(folder / "synthetic.scenario.json", "planet")
+    build_history(folder / "synthetic.scenario.json", folder / "built.history")
+    return folder
+
+
+def scenario_file(path: Path, planet: str, **entries: object) -> Path:
+    document = {"schema": SCENARIO_SCHEMA, "planet": planet, "span": SPAN} | entries
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+REFUSED: list[tuple[dict[str, object], str]] = [
+    ({"overrides": [{"set": {"REVOLT": 0.6},
+                     "scope": {"circle": {"lon": 70, "lat": 10, "km": 900}}}]}, "LW-E1"),
+    ({"overrides": [{"set": {"aggression": 2.0}, "scope": "world"}]}, "LW-H1"),
+    ({"overrides": [{"set": {"FAITH": False}, "scope": "world"}]}, "reads once"),
+    ({"events": [{"id": "event-the-long-rains", "kind": "flood", "cause": {"kind": "natural"},
+                  "start": {"year": 230}, "where": {"lon": 57.0, "lat": 23.0}}]},
+     r"authored events yet \(LW-E1\)"),
+    ({"entities": [{"id": "deity-the-quiet-lady", "kind": "deity"}]},
+     r"authored entities yet \(LW-E1\)"),
+    ({"facts": [{"s": "town-silverford", "p": "state", "v": "standing",
+                 "at": {"year": 200}}]}, r"authored facts yet \(LW-E1\)"),
+    ({"races": [{"id": "race-humans", "peoples": [{"id": "people-a"}, {"id": "people-b"}]}]},
+     "2 peoples.*LW-H2"),
+    ({"races": [{"id": "race-humans", "traits": {"economy": 1.2},
+                 "peoples": [{"id": "people-a"}]}]}, "economy.*LW-H1"),
+    ({"races": [{"id": "race-humans",
+                 "peoples": [{"id": "people-a", "traits": {"zeal": 0.5}}]}]}, "zeal.*LW-H1"),
+    ({"races": [{"id": "race-humans", "habitat": {"strict": True},
+                 "peoples": [{"id": "people-a"}]}]}, "habitat.*LW-H1"),
+    ({"races": [{"id": "race-humans",
+                 "peoples": [{"id": "people-a", "homelands": [{"lon": 1, "lat": 2}]}]}]},
+     "homelands.*LW-H2"),
+    ({"span": SPAN | {"population": 4e8}}, "LW-B11"),
+    ({"span": SPAN | {"age": 300}}, "LW-B11"),
+]
+
+
+@pytest.mark.parametrize(("entries", "match"), REFUSED)
+def test_a_build_refuses_what_the_step_does_not_do(
+    made: Path, tmp_path: Path, entries: dict[str, object], match: str
+) -> None:
+    path = scenario_file(tmp_path / "refused.scenario.json", (made / "planet").as_posix(),
+                         **entries)
+    with pytest.raises(ValueError, match=match):
+        build_history(path, tmp_path / "refused.history")
+    assert not (tmp_path / "refused.history").exists()
+
+
+def test_a_build_refuses_a_last_century_outside_the_span(made: Path, tmp_path: Path) -> None:
+    path = made / "synthetic.scenario.json"
+    with pytest.raises(ValueError, match="multiple of 100"):
+        build_history(path, tmp_path / "odd.history", until=250)
+    with pytest.raises(ValueError, match="from 100 to 300, not 400"):
+        build_history(path, tmp_path / "late.history", until=400)
+    with pytest.raises(FileExistsError):
+        build_history(path, made / "built.history")
+    assert not (tmp_path / "odd.history").exists() and not (tmp_path / "late.history").exists()
+
+
+def test_the_resolved_scenario_is_written_into_the_build(made: Path) -> None:
+    build = read_build(made / "built.history")
+    assert [c.year for c in build.centuries] == [100, 200, 300]
+    data = read_resolved(build)
+    authored = read_scenario(made / "synthetic.scenario.json")
+    expected = rebased(resolved_scenario(authored), made / "synthetic.scenario.json",
+                       build.path / RESOLVED)
+    assert data == encode_scenario(expected)
+    resolved = scenario_from_bytes(data)
+    assert encode_scenario(resolved) == data  # what is read back is what was written
+    assert resolved.planet == "../planet"
+    # The planned faiths and the tables of trades are written out in full.
+    rules = authored.settings.faith
+    assert not authored.faiths
+    assert len(resolved.faiths) == rules.faith_count + rules.faith_schisms
+    document = json.loads(data)
+    assert document["trades"]["classes"] and document["notables"]["per_thousand"]
+    assert build.centuries[-1].algorithms[steps.STAGE] == steps.ALGORITHM
+    snapshot = read_snapshot(build, 300)
+    assert snapshot.table("kingdom").rows > 0 and snapshot.table("town").rows > 0
+
+
+def test_a_build_from_the_resolved_file_is_the_same(made: Path) -> None:
+    again = made / "again.history"
+    build_history(made / "built.history" / RESOLVED, again)
+    assert disk_hashes(again) == disk_hashes(made / "built.history")
+    assert read_build(again).build_sha256 == read_build(made / "built.history").build_sha256
+
+
+def test_a_continued_build_equals_one_that_ran_through(made: Path) -> None:
+    short = build_history(made / "synthetic.scenario.json", made / "short.history", until=200)
+    continued = continue_history(short, 200, made / "continued.history")
+    assert disk_hashes(continued) == disk_hashes(made / "built.history")
+    assert read_build(continued).parent == Parent(read_build(short).build_sha256, 200)
+    with pytest.raises(BuildFileError, match="no century 300"):
+        continue_history(short, 300, made / "late.history")
+    assert not (made / "late.history").exists()
+
+
+def test_a_cancelled_build_has_no_manifest(made: Path, tmp_path: Path) -> None:
+    token = CancellationToken()
+
+    def progress(fraction: float, message: str) -> None:
+        if message == "Century 200":
+            token.cancel()  # the step of 200 stops between its stages
+
+    destination = tmp_path / "cancelled.history"
+    with pytest.raises(GenerationCancelled):
+        build_history(made / "synthetic.scenario.json", destination, cancellation=token,
+                      progress=progress)
+    assert not (destination / MANIFEST).exists()
+    assert sorted(p.name for p in (destination / "centuries").iterdir()) == ["0100"]
+    early = CancellationToken()
+    early.cancel()
+    with pytest.raises(GenerationCancelled):
+        build_history(made / "synthetic.scenario.json", tmp_path / "early.history",
+                      cancellation=early)
+    assert not (tmp_path / "early.history").exists()
+
+
+def test_the_command_builds_reports_and_fails_plainly(
+    made: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    scenario = str(made / "synthetic.scenario.json")
+    output = tmp_path / "command.history"
+    assert main(["history", "build", scenario, "--output", str(output), "--until", "100"]) == 0
+    out, err = capsys.readouterr()
+    assert out == f"History build complete: {output.absolute()}\n"
+    assert err.splitlines() == ["  0% Reading the planet build", "  0% Making the world",
+                                "  0% Century 100", "100% Writing the manifest"]
+    assert [c.year for c in read_build(output).centuries] == [100]
+    assert main(["history", "build", scenario, "--output", str(output)]) == 1
+    assert capsys.readouterr().err.startswith(
+        "History build failed: History destination already exists")
+    assert main(["history", "build", scenario, "--output", str(tmp_path / "odd.history"),
+                 "--until", "150"]) == 1
+    assert "multiple of 100" in capsys.readouterr().err
+
+
+def test_ctrl_c_ends_the_command_and_says_the_folder_is_no_build(
+    made: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scenario = str(made / "synthetic.scenario.json")
+    real = steps.Step.__call__
+
+    def interrupted(self: steps.Step, previous: Snapshot, ground: Ground,
+                    scenario: Scenario, year: int) -> Century:
+        if year == 200:
+            raise KeyboardInterrupt
+        return real(self, previous, ground, scenario, year)
+
+    monkeypatch.setattr(steps.Step, "__call__", interrupted)
+    output = tmp_path / "stopped.history"
+    assert main(["history", "build", scenario, "--output", str(output)]) == 130
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        f"History build stopped: {output} has no manifest, so it is not a build and may be "
+        "deleted.")
+    assert output.is_dir() and not (output / MANIFEST).exists()
+
+    def stopped(ground: Ground, scenario: Scenario) -> World:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(World, "of", stopped)
+    early = tmp_path / "early.history"
+    assert main(["history", "build", scenario, "--output", str(early)]) == 130
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "History build stopped before it wrote anything.")
+    assert not early.exists()

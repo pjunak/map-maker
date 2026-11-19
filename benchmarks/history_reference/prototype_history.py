@@ -42,7 +42,7 @@ def read(folder: Path, planet: Path) -> HistoryView:
         _century(year, np.searchsorted(nodes, seats), row)
         for year, seats, row in zip(years, nodes_by_year, rows, strict=True)
     )
-    radius_km, xyz = _positions(planet, nodes)
+    radius_km, xyz = positions(planet, nodes)
     return HistoryView(radius_km=radius_km, place_xyz_km=radius_km * xyz, centuries=centuries)
 
 
@@ -85,7 +85,7 @@ def _century(year: int, places: NDArray[np.int64], row: dict[str, Any]) -> Centu
     )
 
 
-def _positions(planet: Path, nodes: NDArray[np.int64]) -> tuple[float, NDArray[np.float64]]:
+def positions(planet: Path, nodes: NDArray[np.int64]) -> tuple[float, NDArray[np.float64]]:
     """The planet's radius in km and the unit vectors of ``nodes``."""
     manifest = json.loads((planet / "manifest.json").read_text(encoding="utf-8"))
     radius_km = float(manifest["world_frame"]["radius_km"])

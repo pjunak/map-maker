@@ -2,19 +2,39 @@
 
 A century is one step, ``step(previous, ground, scenario, year)``, which returns the
 snapshot at the century's end and the rows it caused (ADR-0161). Each century is
-written before the next begins, and the next step reads the snapshot back as it is
-stored, so a build continued from a century equals one that ran through. Cancellation
-is checked between centuries; a cancelled or failed build has no manifest.
+written and dropped before the next begins, and the next step reads the snapshot back
+as it is stored, so a build continued from a century equals one that ran through and
+never two centuries are held at once. Cancellation is checked between centuries; a
+cancelled or failed build has no manifest.
 
-The scenario is passed to the step as it is; the build stores and hashes its resolved
-document, ``resolved``. The master seed is recorded in the manifest.
+``build_history`` builds a scenario file on the planet build it names: it refuses what
+the step does not do yet, resolves the scenario (its planned faiths and the tables of
+trades written in full), writes that document into the build and reads it back, so a
+build from the resolved file is the same, then makes the world once and runs the
+centuries. ``continue_history`` continues a build from one of its centuries with the
+build's own resolved scenario. ``run`` and ``continue_from`` take any step.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
-from map_maker.history.adapters.build_files import BuildWriter, Parent, read_build
+from map_maker.history.adapters.build_files import (
+    SCENARIO,
+    BuildWriter,
+    Parent,
+    read_build,
+    read_resolved,
+)
+from map_maker.history.adapters.ground import read_ground
+from map_maker.history.adapters.scenario_files import (
+    encode_scenario,
+    planet_path,
+    read_scenario,
+    rebased,
+    scenario_from_bytes,
+)
 from map_maker.history.domain.ground import Ground
+from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
     PLACE,
@@ -22,7 +42,11 @@ from map_maker.history.domain.state import (
     Snapshot,
     check_century,
 )
+from map_maker.history.pipeline import faith, trades
+from map_maker.history.pipeline import step as steps
+from map_maker.history.pipeline.world import World, check_overrides
 from map_maker.terrain.adapters.build import runtime_identity
+from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import (
     CancellationToken,
     ProgressCallback,
@@ -42,12 +66,21 @@ def _advance[S](
     cancellation: CancellationToken | None,
     progress: ProgressCallback | None,
 ) -> Path:
-    """Step from ``previous`` to ``last``, then publish the build."""
+    """Step from ``previous`` to ``last``, then publish the build.
+
+    The century before is dropped once its step is done and each century once it is
+    written, so a step never runs beside a second snapshot or another century's rows.
+    Progress names the century being built, with the share of centuries done.
+    """
     start, runtime = previous.year, writer.runtime
-    while previous.year < last:
+    year = start
+    while year < last:
         check_cancelled(cancellation)
-        year = previous.year + CENTURY_YEARS
+        if progress is not None:
+            progress((year - start) / (last - start), f"Century {year + CENTURY_YEARS}")
+        year += CENTURY_YEARS
         century = step(previous, ground, scenario, year)
+        del previous
         if century.snapshot.year != year:
             raise ValueError(
                 f"The step of century {year} returned the snapshot of {century.snapshot.year}."
@@ -56,9 +89,10 @@ def _advance[S](
         if places not in (0, ground.size):
             raise ValueError(f"The place table has {places} rows for {ground.size} mesh nodes.")
         writer.write_century(century)
+        del century
         previous = writer.snapshot(year)
-        if progress is not None:
-            progress((year - start) / (last - start), f"Century {year}")
+    if progress is not None:
+        progress(1.0, "Writing the manifest")
 
     def check() -> None:
         check_cancelled(cancellation)
@@ -91,8 +125,8 @@ def run[S](
         destination, planet_sha256=ground.planet_sha256, seed=seed, resolved=resolved,
         parent=None, runtime=runtime_identity(),
     )
-    previous = Snapshot.empty(first - CENTURY_YEARS)
-    return _advance(writer, ground, scenario, step, previous, last, cancellation, progress)
+    return _advance(writer, ground, scenario, step, Snapshot.empty(first - CENTURY_YEARS), last,
+                    cancellation, progress)
 
 
 def continue_from[S](
@@ -127,5 +161,140 @@ def continue_from[S](
         if taken.year <= year:
             check_cancelled(cancellation)
             writer.copy_century(build, taken.year)
-    previous = writer.snapshot(year)
-    return _advance(writer, ground, scenario, step, previous, last, cancellation, progress)
+    # The snapshot is handed over unbound, so that ``_advance`` can drop it.
+    return _advance(writer, ground, scenario, step, writer.snapshot(year), last, cancellation,
+                    progress)
+
+
+# Building a scenario
+
+
+def check_scenario(scenario: Scenario) -> None:
+    """Refuse what the step does not do yet, naming the package that adds it."""
+    check_overrides(scenario)
+    for what, rows in (("events", scenario.events), ("entities", scenario.entities),
+                       ("facts", scenario.facts)):
+        if rows:
+            raise ValueError(f"The scenario authors {len(rows)} {what}; a build applies no "
+                             f"authored {what} yet (LW-E1).")
+    peoples = [(race, people) for race in scenario.races for people in race.peoples]
+    if len(peoples) > 1:
+        raise ValueError(f"The scenario has {len(peoples)} peoples; a build has one people "
+                         "until LW-H2.")
+    for people, traits in scenario.peoples.items():
+        moved = sorted(name for name, value in traits.items() if value != 1.0)
+        if moved:
+            raise ValueError(f"{people} has the traits {moved} other than 1; a build applies "
+                             "no traits until LW-H1.")
+    for race in scenario.races:
+        if race.habitat is not None or any(p.habitat is not None for p in race.peoples):
+            raise ValueError(f"{race.id} sets a habitat; a build keeps the fitted one until "
+                             "LW-H1.")
+        if any(p.homelands for p in race.peoples):
+            raise ValueError(f"{race.id} places homelands; a build finds its own until LW-H2.")
+    span = scenario.span
+    if span.population is not None or span.age is not None:
+        raise ValueError("The scenario sets span.population or span.age; a build follows "
+                         "neither until LW-B11 (world fullness).")
+
+
+def resolved_scenario(scenario: Scenario) -> Scenario:
+    """The scenario with its planned faiths and the tables of trades and notables in
+    full: what a build writes and runs."""
+    planned = faith.resolve(scenario, stage_seed(scenario.seed, faith.PLAN_STAGE))
+    return trades.with_tables(planned)
+
+
+def _last(scenario: Scenario, until: int | None) -> int:
+    span = scenario.span
+    if until is None:
+        return span.last
+    check_century(until)
+    if not span.first <= until <= span.last:
+        raise ValueError(f"Build until a century from {span.first} to {span.last}, not {until}.")
+    return until
+
+
+def _new(output: Path) -> None:
+    """Refuse an output that exists before the world is made, not after."""
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"History destination already exists: {output}")
+
+
+def _world(ground: Ground, scenario: Scenario, progress: ProgressCallback | None) -> World:
+    if progress is not None:
+        progress(0.0, "Making the world")
+    return World.of(ground, scenario)
+
+
+def _ground(planet: Path, progress: ProgressCallback | None) -> Ground:
+    if progress is not None:
+        progress(0.0, "Reading the planet build")
+    return read_ground(planet)
+
+
+def build_history(
+    scenario_file: Path,
+    output: Path,
+    *,
+    until: int | None = None,
+    cancellation: CancellationToken | None = None,
+    progress: ProgressCallback | None = None,
+) -> Path:
+    """Build the history of ``scenario_file`` into the new directory ``output``, from
+    ``span.first`` to ``until`` (by default ``span.last``).
+
+    The resolved scenario is written into the build with its planet named from there,
+    read back, and what is read is what the build runs, so a build from the resolved
+    file gives the same files.
+    """
+    authored = read_scenario(scenario_file)
+    check_scenario(authored)
+    last = _last(authored, until)
+    _new(output)
+    target = output / SCENARIO
+    resolved = encode_scenario(rebased(resolved_scenario(authored), scenario_file, target))
+    scenario = scenario_from_bytes(resolved, str(target))
+    if encode_scenario(scenario) != resolved:
+        raise ValueError("The resolved scenario does not read back as it was written.")
+    check_cancelled(cancellation)
+    ground = _ground(planet_path(authored, scenario_file), progress)
+    world = _world(ground, scenario, progress)
+    check_cancelled(cancellation)
+    return run(ground, scenario, steps.Step(world, cancellation), scenario.span.first, last,
+               resolved=resolved, seed=scenario.seed, destination=output,
+               cancellation=cancellation, progress=progress)
+
+
+def continue_history(
+    build: Path,
+    year: int,
+    output: Path,
+    *,
+    until: int | None = None,
+    cancellation: CancellationToken | None = None,
+    progress: ProgressCallback | None = None,
+) -> Path:
+    """A new build in ``output`` that takes the centuries of ``build`` up to ``year`` and
+    steps on with the build's own resolved scenario to ``until`` (by default
+    ``span.last``)."""
+    parent = read_build(build)
+    parent.century(year)
+    source = parent.path / SCENARIO
+    taken = scenario_from_bytes(read_resolved(parent), str(source))
+    check_scenario(taken)
+    last = _last(taken, until)
+    _new(output)
+    resolved = encode_scenario(rebased(taken, source, output / SCENARIO))
+    scenario = scenario_from_bytes(resolved, str(output / SCENARIO))
+    check_cancelled(cancellation)
+    ground = _ground(planet_path(taken, source), progress)
+    if ground.planet_sha256 != parent.planet_sha256:
+        raise ValueError(f"The build at {parent.path} belongs to another planet build than "
+                         "the one its scenario names.")
+    world = _world(ground, scenario, progress)
+    check_cancelled(cancellation)
+    return continue_from(parent.path, year, ground, scenario,
+                         steps.Step(world, cancellation), last, resolved=resolved,
+                         seed=scenario.seed, destination=output, cancellation=cancellation,
+                         progress=progress)

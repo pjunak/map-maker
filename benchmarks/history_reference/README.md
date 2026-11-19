@@ -82,8 +82,11 @@ All print every array that differs and end with status 1 when any does.
 Works out the [figures to keep](../../docs/strategy/living-world/rules.md#figures-to-keep)
 from a history's arrays and says whether each lies in the band of the three reference
 histories. [`history_view.py`](history_view.py) is the view of a history the figures
-read; [`prototype_history.py`](prototype_history.py) fills it from a prototype folder,
-and package LW-B9c adds a reader of product builds.
+read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
+build`, which [`product_history.py`](product_history.py) reads one century at a time on
+the planet build its resolved scenario names; any other is a prototype folder, which
+[`prototype_history.py`](prototype_history.py) reads on `--planet` (the reference
+planet by default).
 
 ## Stages
 

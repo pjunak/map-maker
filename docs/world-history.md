@@ -1,0 +1,91 @@
+# Generated history (experimental)
+
+`map-maker history` generates the history of a world on a completed planet build:
+peoples spreading over the land, towns, kingdoms, their relations and wars, raids,
+unions, risings and faiths, century by century over three thousand years. Everything
+it makes is a hypothesis: plausible, not real. A history is a build of its own beside
+the planet build, which it never changes
+([ADR-0157](adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)).
+The [living-world plan](strategy/living-world/README.md) says what is built so far and
+what comes next.
+
+The planet build needs its climate (the default `--climate-passes 1` of
+[`world planet`](world-planet.md#run-it-from-the-command-line)).
+
+## Start a scenario
+
+A scenario is one document with everything authored for a history: the planet build,
+the seed, the years, settings and overrides, peoples, faiths, names and text
+([scenario](strategy/living-world/scenario.md),
+[schema](../schemas/history/scenario-v1.schema.json)). Start one that names only its
+planet build; every other key is a default:
+
+```powershell
+map-maker history new my-planet
+```
+
+This writes `my-planet.scenario.json` beside the build (`--output` names another new
+file). A relative planet path is read from the scenario's folder.
+`map-maker history names my-planet.scenario.json` prints sample names of each people
+and kind, to judge the sound sets.
+
+## Build the history
+
+```powershell
+map-maker history build my-planet.scenario.json --output my-planet.history
+map-maker history build my-planet.scenario.json --output my-planet-early.history --until 1000
+```
+
+The build runs from the scenario's first century (`span.first`, 100 by default) to
+`--until`, a century of the span (by default its last, 3000). The output folder must
+not exist. Progress is printed for each century. Ctrl-C stops the build; the folder
+then has no `manifest.json`, so it is not a build and may be deleted. A failed build
+has no manifest either.
+
+The build writes `scenario.resolved.json`: the scenario with every default filled in,
+its planet named from the build's folder, the faiths it plans when faiths are on and
+the scenario lists none, and the tables of trades and notables in full. The build runs
+what it reads back from that file, so building that file again gives the same files.
+
+A build does not yet do everything a scenario can say. It refuses, naming the package
+of the [plan](strategy/living-world/work/README.md#board) that adds it:
+
+| In the scenario | Added by |
+|---|---|
+| overrides of a region, circle, people, faith or kingdom; authored events, entities and facts | LW-E1 |
+| traits other than 1 (in a race, a people or an override); a habitat | LW-H1 |
+| more than one people; homelands set by hand | LW-H2 |
+| `span.population`, `span.age` | LW-B11 |
+
+An override of a setting the world reads once for a build is refused too: set it in
+the scenario's settings instead. They include the `people` group and `FAITH`; the
+list is `WORLD_SETTINGS` in
+[`pipeline/world.py`](../src/map_maker/history/pipeline/world.py).
+
+On a world of 3.2 million mesh nodes the build first prepares the world in about
+20 seconds, then takes about a minute a century, so about half an hour for 3,000 years.
+It holds up to about 6 GB; start it with 8 GB of memory free.
+
+A build is a folder of centuries, each with the snapshot of the world at its end and
+the rows of what happened in it; `manifest.json` is written last with the hash of
+every file ([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)).
+
+## Read a build
+
+```powershell
+map-maker history pages my-planet.history
+map-maker history people my-planet.history town-7k2m9qx4hd3f 1450 --count 20
+map-maker history find my-planet.history silver --kind town --near 61,27,300
+```
+
+- **`pages`** writes a wiki of the history for the game master: linked Markdown pages
+  under `pages/` in the build. `--least-importance` leaves minor events out of the
+  timelines.
+- **`people`** lists the residents of a town in a year, with their families and
+  trades; `--count` lists the first of them.
+- **`find`** finds things, events and facts by words, kind (`--kind`), years
+  (`--from`, `--until`), place (`--near lon,lat,km`) or link (`--linked`); `--at YEAR`
+  lists the facts that held in that year instead. It writes the search index
+  `index.sqlite` in the build the first time.
+
+Pages and the search index are views of the build and can always be written again.

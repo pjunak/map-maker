@@ -2,11 +2,13 @@
 
     python -m benchmarks.history_reference.figures FOLDER... [--json OUT] [--planet BUILD]
 
-Each ``FOLDER`` is a history of the prototype (``out/t/towns-NAME``); ``BUILD`` is the
-planet build it stands on (default ``artifacts/aethelara/planet-3200k-v32``). The
-command prints every figure beside Earth's and says whether it lies in the band: the
-range of the three reference histories in ``docs/strategy/living-world/rules.md``, its
-low end lowered and its high end raised by a tenth of their own value. It ends with
+Each ``FOLDER`` is a product history build (a folder with a ``manifest.json``, read by
+``product_history`` on the planet build its scenario names) or a history of the
+prototype (``out/t/towns-NAME``) on the planet build ``BUILD`` (default
+``artifacts/aethelara/planet-3200k-v32``). The command prints every figure beside
+Earth's and says whether it lies in the band: the range of the three reference
+histories in ``docs/strategy/living-world/rules.md``, its low end lowered and its high
+end raised by a tenth of their own value. It ends with
 status 1 when a figure lies outside. ``--json`` also writes the figures to a new file.
 
 Every figure follows the prototype's measure script named in its function, with the same
@@ -27,7 +29,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
 
-from benchmarks.history_reference import prototype_history
+from benchmarks.history_reference import product_history, prototype_history
 from benchmarks.history_reference.history_view import Flags, Floats, HistoryView, Ints
 
 FLOOR = 5000.0  # people a town begins a century with to be counted in it
@@ -313,10 +315,20 @@ def _text(values: Sequence[float], digits: Sequence[int]) -> str:
     return "; ".join(f"{v:.{d}f}" for v, d in zip(values, digits, strict=True))
 
 
+def read(folder: Path, planet: Path) -> HistoryView:
+    """A product history build when ``folder`` has a manifest, else a prototype history on
+    the planet build ``planet``."""
+    if (folder / "manifest.json").is_file():
+        return product_history.read(folder)
+    return prototype_history.read(folder, planet)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
-    parser.add_argument("folders", nargs="+", type=Path, help="prototype history folders")
-    parser.add_argument("--planet", type=Path, default=PLANET, help="planet build folder")
+    parser.add_argument("folders", nargs="+", type=Path,
+                        help="history build or prototype history folders")
+    parser.add_argument("--planet", type=Path, default=PLANET,
+                        help="planet build of the prototype histories")
     parser.add_argument("--json", type=Path, help="write the figures to this new file")
     args = parser.parse_args(argv)
     json_path: Path | None = args.json
@@ -325,7 +337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     folders: list[Path] = args.folders
     measured: dict[str, list[tuple[float, ...]]] = {}
     for folder in folders:
-        view = prototype_history.read(folder, args.planet)
+        view = read(folder, args.planet)
         measured[folder.name] = [figure.measure(view) for figure in FIGURES]
         del view
     rows = [["Figure", "Earth", "Band", *measured]]

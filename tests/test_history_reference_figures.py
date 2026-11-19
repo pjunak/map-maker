@@ -1,4 +1,5 @@
-"""The figures to keep, on tiny hand-made histories with known answers."""
+"""The figures to keep, on tiny hand-made histories with known answers, and the readers
+of prototype folders and product builds."""
 
 import json
 import math
@@ -8,10 +9,20 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
+from history_ground import synthetic_ground, write_planet
 from numpy.typing import NDArray
 
-from benchmarks.history_reference import figures, prototype_history
+from benchmarks.history_reference import figures, product_history, prototype_history
 from benchmarks.history_reference.history_view import Century, HistoryView
+from map_maker.history.adapters.build_files import BuildWriter
+from map_maker.history.adapters.scenario_files import encode_scenario
+from map_maker.history.domain.ids import cell_of, generated
+from map_maker.history.domain.record import EntityKind, Event, EventKind, Place
+from map_maker.history.domain.scenario import Scenario
+from map_maker.history.domain.state import Century as BuildCentury
+from map_maker.history.domain.state import Column, Snapshot
+from map_maker.history.pipeline import faith, relations, town_records, towns, unions
+from map_maker.history.pipeline import people as hpeople
 
 RADIUS_KM = 6000.0
 Town = tuple[int, float, bool, bool, int]  # place, people, capital, plundered, kingdom
@@ -241,3 +252,79 @@ def test_prototype_folder_reads_into_a_view(tmp_path: Path) -> None:
     (folder / "faith-0200.npz").unlink()
     with pytest.raises(FileNotFoundError):
         prototype_history.read(folder, planet)
+
+
+def _build_century(year: int, columns: dict[Column[Any], NDArray[Any]],
+                   events: Sequence[Event] = ()) -> BuildCentury:
+    return BuildCentury(Snapshot.of(year, columns), (), tuple(events), (), {})
+
+
+def _event(kind: EventKind, number: int, *roles: str) -> Event:
+    """An event of the century 100 whose participants are kingdoms ``number`` and up."""
+    cell = cell_of(10.0, 20.0)
+    who = [(generated(EntityKind.KINGDOM, 100, cell, number + n), role)
+           for n, role in enumerate(roles)]
+    return town_records.event(kind, 100, Place(10.0, 20.0, cell), who, importance=0.0)
+
+
+def test_a_history_build_reads_into_a_view(tmp_path: Path) -> None:
+    ground = synthetic_ground(300)
+    planet = write_planet(tmp_path / "planet", ground)
+    planet_sha256 = json.loads((planet / "manifest.json").read_bytes())["build_sha256"]
+    people = np.zeros(ground.size)
+    people[:4] = (1e6, 2e6, 3e6, 4e6)
+    first = _build_century(100, {
+        towns.NODE: np.array([7, 3]), towns.SIZE: np.array([6000.0, 6000.0]),
+        towns.SEAT: np.array([1, 0], np.int8), towns.FLAGS: np.array([towns.SACKED, 0], np.uint8),
+        towns.PLUNDERED: np.array([False, True]), towns.KINGDOM_OF: np.array([0, -1], np.int32),
+        relations.POWER: np.array([5e6, 1e6]), relations.CROWN: np.array([0, 0]),
+        relations.LEAGUE: np.array([1, 1]), hpeople.PEOPLE: people,
+        unions.UNION_PLACE: np.array([7]), unions.UNION_SINCE: np.array([100], np.int32),
+        unions.UNION_KINGDOM: np.array([0]),
+    }, [_event(EventKind.RAID, 0, "raider"), _event(EventKind.RAID, 10, "raider"),
+        _event(EventKind.RAID_TURNED_BACK, 20, "raider"),
+        _event(EventKind.UNION_BROKE, 30, "kingdom"),
+        _event(EventKind.PROVINCE_ROSE, 40, "crown"),
+        _event(EventKind.PROVINCE_ROSE, 50, "crown", "kingdom")])
+    second = _build_century(200, {
+        towns.NODE: np.array([3, 7, 9]), towns.SIZE: np.array([6000.0, 7000.0, 8000.0]),
+        towns.SEAT: np.array([0, 2, 0], np.int8), towns.FLAGS: np.zeros(3, np.uint8),
+        towns.PLUNDERED: np.zeros(3, bool), towns.KINGDOM_OF: np.array([1, 0, 0], np.int32),
+        relations.POWER: np.array([5e6, 1e6]), relations.CROWN: np.array([0, 0]),
+        relations.LEAGUE: np.array([-1, -1]), faith.CREED: np.array([1, 2], np.int16),
+        hpeople.PEOPLE: people,
+    })
+    writer = BuildWriter(tmp_path / "made.history", planet_sha256=planet_sha256, seed=1,
+                         resolved=encode_scenario(Scenario("../planet")), parent=None,
+                         runtime={})
+    writer.write_century(first)
+    writer.write_century(second)
+    build = writer.publish(lambda: None)
+
+    view = product_history.read(build)
+    assert view.radius_km == 6000.0
+    np.testing.assert_allclose(view.place_xyz_km[1], 6000.0 * ground.mesh.xyz[7])  # unit vectors
+    one, two = view.centuries
+    assert (one.year, two.year) == (100, 200)
+    assert one.town_place.tolist() == [1, 0] and two.town_place.tolist() == [0, 1, 2]
+    assert one.town_capital.tolist() == [True, False]
+    assert two.town_capital.tolist() == [False, True, False]
+    assert one.town_plundered.tolist() == [True, True]  # sacked; plundered
+    assert one.town_kingdom.tolist() == [0, -1] and two.town_kingdom.tolist() == [1, 0, 0]
+    assert one.kingdom_people.tolist() == [5e6, 1e6] and one.kingdom_crown.tolist() == [0, 0]
+    assert one.kingdom_creed.tolist() == [0, 0] and two.kingdom_creed.tolist() == [1, 2]
+    assert one.kingdom_league.tolist() == [1, 1] and two.kingdom_league.tolist() == [-1, -1]
+    assert one.people == 1e7
+    assert (one.raids, one.unions_standing, one.unions_broken) == (3, 1, 1)
+    assert (one.provinces_risen, one.provinces_freed) == (2, 1)
+    assert (two.raids, two.unions_standing, two.provinces_risen) == (0, 0, 0)
+    assert figures.read(build, tmp_path / "no planet").centuries[1].town_people.tolist() == [
+        6000.0, 7000.0, 8000.0]
+    assert figures.main([str(build)]) == 1  # two centuries lie outside every band
+
+    other = BuildWriter(tmp_path / "other.history", planet_sha256="c" * 64, seed=1,
+                        resolved=encode_scenario(Scenario("../planet")), parent=None,
+                        runtime={})
+    other.write_century(first)
+    with pytest.raises(ValueError, match="not the planet build"):
+        product_history.read(other.publish(lambda: None))

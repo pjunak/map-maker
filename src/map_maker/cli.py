@@ -256,6 +256,14 @@ def create_parser() -> argparse.ArgumentParser:
     new.add_argument("--output", type=Path,
                      help="New .scenario.json file (default: beside the build, named after it).")
     new.set_defaults(_handler=_run_history_new)
+    build = history_commands.add_parser(
+        "build", help="Build the history of a scenario, century by century, into a new folder.")
+    build.add_argument("scenario", type=Path, help="A .scenario.json file.")
+    build.add_argument("--output", type=Path, required=True, help="New history build folder.")
+    build.add_argument("--until", type=int, metavar="YEAR",
+                       help="The last century to build, from the scenario's first to its last "
+                            "(default: its last).")
+    build.set_defaults(_handler=_run_history_build)
     names = history_commands.add_parser(
         "names", help="Print sample names per people and kind, to judge the sound sets.")
     names.add_argument("scenario", type=Path, help="A .scenario.json file.")
@@ -316,6 +324,34 @@ def _run_history_new(arguments: argparse.Namespace) -> int:
         print(f"Scenario not written: {error}", file=sys.stderr)
         return 1
     print(f"Scenario written: {path}")
+    return 0
+
+
+def _run_history_build(arguments: argparse.Namespace) -> int:
+    from map_maker.history.adapters.build_files import MANIFEST
+    from map_maker.history.application.build import build_history
+
+    def progress(fraction: float, message: str) -> None:
+        print(f"{int(fraction * 100):3d}% {message}", file=sys.stderr, flush=True)
+
+    output: Path = arguments.output
+    existed = output.exists()  # never called deletable when it was there before
+    try:
+        path = build_history(arguments.scenario, output, until=arguments.until,
+                             progress=progress)
+    except KeyboardInterrupt:
+        if existed or not output.is_dir():
+            print("History build stopped before it wrote anything.", file=sys.stderr)
+        elif (output / MANIFEST).exists():
+            print(f"History build stopped after it was complete: {output}", file=sys.stderr)
+        else:
+            print(f"History build stopped: {output} has no manifest, so it is not a build and "
+                  "may be deleted.", file=sys.stderr)
+        return 130
+    except (OSError, ValueError) as error:
+        print(f"History build failed: {error}", file=sys.stderr)
+        return 1
+    print(f"History build complete: {path}")
     return 0
 
 

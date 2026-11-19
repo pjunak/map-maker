@@ -38,6 +38,10 @@ terrain. See [ADR-0085](adr/0085-generate-planet-relief-on-a-sphere-mesh.md) and
 evidence for [relief](research/2026-10-06-whole-planet-erosion-relief.md) and
 [climate](research/2026-10-06-planet-climate-v0.md).
 
+A completed planet build can carry a generated history of peoples, towns and
+kingdoms, built from the command line with `map-maker history`; see the
+[history guide](world-history.md).
+
 ## In the desktop app
 
 Open or import a world in the **World** tab and work through its steps down the
