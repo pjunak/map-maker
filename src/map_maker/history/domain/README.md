@@ -11,7 +11,9 @@ snapshot of a century as tables of typed columns and the result of a century's s
 century's event (`placement.py`), the rule settings as typed groups with their
 defaults (`settings.py`), overrides by scope and period and how they resolve
 (`overrides.py`), selectors that name a participant by place or role
-(`selectors.py`), and the scenario with every default filled in (`scenario.py`). Values
+(`selectors.py`), sound sets, name rows and patterns that refer to other names
+(`names.py`), the default sound sets and the set drawn for a people (`sounds.py`), and
+the scenario with every default filled in (`scenario.py`). Values
 are frozen and checked when they are made. Domain code reads no files, renders
 nothing and imports no adapter, pipeline or UI framework; it may use
 `map_maker.terrain` domain values.

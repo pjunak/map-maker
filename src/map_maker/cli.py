@@ -238,6 +238,12 @@ def create_parser() -> argparse.ArgumentParser:
     new.add_argument("--output", type=Path,
                      help="New .scenario.json file (default: beside the build, named after it).")
     new.set_defaults(_handler=_run_history_new)
+    names = history_commands.add_parser(
+        "names", help="Print sample names per people and kind, to judge the sound sets.")
+    names.add_argument("scenario", type=Path, help="A .scenario.json file.")
+    names.add_argument("--sample", type=int, default=40,
+                       help="Names per people and kind (1-1000).")
+    names.set_defaults(_handler=_run_history_names)
     return parser
 
 
@@ -250,6 +256,27 @@ def _run_history_new(arguments: argparse.Namespace) -> int:
         print(f"Scenario not written: {error}", file=sys.stderr)
         return 1
     print(f"Scenario written: {path}")
+    return 0
+
+
+def _run_history_names(arguments: argparse.Namespace) -> int:
+    import textwrap
+
+    from map_maker.history.application.names import name_samples
+
+    try:
+        samples = name_samples(arguments.scenario, arguments.sample)
+    except (OSError, ValueError) as error:
+        print(f"No names: {error}", file=sys.stderr)
+        return 1
+    for found in samples:
+        whose = f"{found.people}: {found.sounds}" if found.people else f"{found.sounds} (no people)"
+        print(whose)
+        for label, names in found.names:
+            joined = ", ".join(name.replace(" ", "\u00a0") for name in names)  # whole names
+            print(textwrap.fill(joined, width=100, initial_indent=f"  {label}: ",
+                                subsequent_indent="    ", break_long_words=False)
+                  .replace("\u00a0", " "))
     return 0
 
 

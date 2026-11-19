@@ -26,6 +26,7 @@ from map_maker.history.domain.dates import (
     StandardDate,
 )
 from map_maker.history.domain.ids import Cell, Identity
+from map_maker.history.domain.names import NameRow, SoundSet
 from map_maker.history.domain.overrides import Circle, Override, Scope, ScopeKind
 from map_maker.history.domain.record import (
     EntityKind,
@@ -59,7 +60,6 @@ from map_maker.history.domain.scenario import (
     Json,
     LeadUp,
     Local,
-    NameRow,
     Need,
     Number,
     Office,
@@ -469,10 +469,35 @@ def _people(value: object, path: str) -> PeopleEntry:
     return _checked(path, lambda: PeopleEntry(
         _identity(item["id"], _join(path, "id")),
         _items(item.get("homelands", []), _join(path, "homelands"), _point),
-        _optional(item, "sounds", path, _text),
+        _optional(item, "sounds", path, _identity),
         _traits(item.get("traits", {}), _join(path, "traits")),
         _optional(item, "habitat", path, _habitat),
     ))
+
+
+def _sound_set(value: object, path: str) -> SoundSet:
+    item = _object(value, path, frozenset({"id", "onsets", "vowels", "patterns", "length"}),
+                   frozenset({"codas", "endings"}))
+    least, most = (_integer(member, _join(_join(path, "length"), n))
+                   for n, member in enumerate(_pair_of(item["length"], _join(path, "length"))))
+    endings = _object(item.get("endings", {}), _join(path, "endings"), optional=None)
+    return _checked(path, lambda: SoundSet(
+        _identity(item["id"], _join(path, "id")),
+        _names(item["onsets"], _join(path, "onsets")),
+        _names(item["vowels"], _join(path, "vowels")),
+        _names(item.get("codas", []), _join(path, "codas")),
+        _names(item["patterns"], _join(path, "patterns")),
+        (least, most),
+        {key: _names(member, _join(_join(path, "endings"), key))
+         for key, member in endings.items()},
+    ))
+
+
+def _pair_of(value: object, path: str) -> list[object]:
+    items = _list(value, path)
+    if len(items) != 2:
+        raise _fail(path, "expected two values.")
+    return items
 
 
 def _race(value: object, path: str) -> Race:
@@ -694,7 +719,7 @@ def _field(value: object, path: str) -> FieldRow:
 _TOP = frozenset({
     "seed", "span", "calendar", "settings", "overrides", "races", "faiths", "deities",
     "offices", "trades", "notables", "events", "entities", "facts", "names", "text", "fields",
-    "knowledge",
+    "knowledge", "sounds",
 })
 
 
@@ -723,6 +748,7 @@ def _scenario(value: object) -> Scenario:
         text=_items(top.get("text", []), "text", _text_row),
         fields=_items(top.get("fields", []), "fields", _field),
         knowledge=_carried(top.get("knowledge", {}), "knowledge"),
+        sounds=_items(top.get("sounds", []), "sounds", _sound_set),
     )
 
 
@@ -848,7 +874,8 @@ def _write_race(race: Race) -> dict[str, object]:
         "id": str(race.id), "traits": {k: float(v) for k, v in race.traits.items()},
         "habitat": _write_habitat(race.habitat),
         "peoples": [{"id": str(p.id), "homelands": [_write_point(h) for h in p.homelands],
-                     "sounds": p.sounds, "traits": {k: float(v) for k, v in p.traits.items()},
+                     "sounds": None if p.sounds is None else str(p.sounds),
+                     "traits": {k: float(v) for k, v in p.traits.items()},
                      "habitat": _write_habitat(p.habitat)} for p in race.peoples],
     }
 
@@ -1005,7 +1032,15 @@ def scenario_document(scenario: Scenario) -> dict[str, object]:
         "fields": [{"id": str(f.id), **cast(dict[str, object], _thaw(f.data))}
                    for f in scenario.fields],
         "knowledge": _thaw(scenario.knowledge),
+        "sounds": [_write_sound_set(sounds) for sounds in scenario.sounds],
     }
+
+
+def _write_sound_set(sounds: SoundSet) -> dict[str, object]:
+    return {"id": str(sounds.id), "onsets": list(sounds.onsets), "vowels": list(sounds.vowels),
+            "codas": list(sounds.codas), "patterns": list(sounds.patterns),
+            "length": list(sounds.length),
+            "endings": {key: list(endings) for key, endings in sounds.endings.items()}}
 
 
 def encode_scenario(scenario: Scenario) -> bytes:

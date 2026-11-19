@@ -9,18 +9,26 @@ and carried, not used.
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from math import isfinite
 from types import MappingProxyType
 
 from map_maker.history.domain.dates import Duration, LocalCalendar, StandardDate
 from map_maker.history.domain.ids import Cell, Identity, is_generated_key
+from map_maker.history.domain.names import (
+    NAMES_STAGE,
+    SOUNDS_KIND,
+    NameRow,
+    SoundSet,
+    check_patterns,
+)
 from map_maker.history.domain.overrides import Area, Circle, Override, ScopeKind
 from map_maker.history.domain.record import EntityKind, EventKind, Fact, Lever, Value
 from map_maker.history.domain.selectors import Point, Role, Selector, roles_read
 from map_maker.history.domain.settings import TRAITS, Settings, check_trait
-from map_maker.terrain.domain.seeds import validate_master_seed
+from map_maker.history.domain.sounds import DEFAULT_SOUND_SETS, generated_sound_set
+from map_maker.terrain.domain.seeds import stage_seed, validate_master_seed
 
 SCHEMA = "history-scenario-v1"
 DEFAULT_SEED = 20261118
@@ -230,14 +238,14 @@ class PeopleEntry:
 
     id: Identity
     homelands: tuple[Point, ...] = ()
-    sounds: str | None = None
+    sounds: Identity | None = None
     traits: Mapping[str, float] = field(default_factory=lambda: {})
     habitat: Habitat | None = None
 
     def __post_init__(self) -> None:
         _check_kind(self.id, EntityKind.PEOPLE)
-        if self.sounds is not None and not self.sounds.strip():
-            raise ValueError("A sound set needs a name.")
+        if self.sounds is not None:
+            _check_kind(self.sounds, SOUNDS_KIND)
         object.__setattr__(self, "traits", _checked_traits(self.traits))
 
 
@@ -599,26 +607,6 @@ class AuthoredEntity:
 
 
 @dataclass(frozen=True)
-class NameRow:
-    """A name that replaces the generated one; ``by`` says whose name it is, ``start``
-    and ``until`` bound a renaming inside history."""
-
-    id: Identity
-    name: str
-    by: Identity | None = None
-    start: int | None = None
-    until: int | None = None
-
-    def __post_init__(self) -> None:
-        if not self.name.strip():
-            raise ValueError("A name must not be empty.")
-        if self.by is not None:
-            _check_kind(self.by, EntityKind.PEOPLE)
-        if self.start is not None and self.until is not None and self.start >= self.until:
-            raise ValueError(f"A name's years must not be empty: {self.start} to {self.until}.")
-
-
-@dataclass(frozen=True)
 class TextRow:
     """A note that replaces the generated text of a row; for the game master unless
     ``players``."""
@@ -675,6 +663,7 @@ class Scenario:
     text: tuple[TextRow, ...] = ()
     fields: tuple[FieldRow, ...] = ()
     knowledge: Mapping[str, Json] = field(default_factory=_empty)
+    sounds: tuple[SoundSet, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.planet.strip():
@@ -683,6 +672,9 @@ class Scenario:
             validate_master_seed(self.seed)
         except ValueError as error:
             raise ScenarioError("seed", str(error)) from None
+        sounds, races = _resolved_sounds(self.sounds, self.races, self.seed)
+        object.__setattr__(self, "sounds", sounds)
+        object.__setattr__(self, "races", races)
         _check_references(self)
 
     @property
@@ -696,6 +688,43 @@ class Scenario:
         """The area of every region set by hand."""
         return _frozen({e.id: e.where.area for e in self.entities
                         if e.kind is EntityKind.REGION and e.where and e.where.area})
+
+
+def _resolved_sounds(listed: tuple[SoundSet, ...], races: tuple[Race, ...],
+                     seed: int) -> tuple[tuple[SoundSet, ...], tuple[Race, ...]]:
+    """The default sound sets with each listed set added or in the place of the default
+    of its identity; and a set drawn for every people that names none."""
+    first: dict[Identity, int] = {}
+    for n, sounds in enumerate(listed):
+        if sounds.id in first:
+            raise ScenarioError(f"sounds[{n}].id",
+                                f"{sounds.id} is also defined at sounds[{first[sounds.id]}].id.")
+        first[sounds.id] = n
+    own = {sounds.id: sounds for sounds in listed}
+    sets = [own.pop(default.id, default) for default in DEFAULT_SOUND_SETS]
+    sets += [sounds for sounds in listed if sounds.id in own]
+    names_seed = stage_seed(seed, NAMES_STAGE)
+    resolved: list[Race] = []
+    for n, race in enumerate(races):
+        peoples: list[PeopleEntry] = []
+        for m, people in enumerate(race.peoples):
+            if people.sounds is None:
+                drawn = Identity(SOUNDS_KIND, f"{EntityKind.PEOPLE}-{people.id.key}")
+                if any(sounds.id == drawn for sounds in sets):
+                    raise ScenarioError(f"races[{n}].peoples[{m}].sounds",
+                                        f"names no sound set, and {drawn}, the set drawn for "
+                                        "it, is taken: name a set.")
+                sets.append(generated_sound_set(drawn, people.id, names_seed))
+                people = replace(people, sounds=drawn)
+            peoples.append(people)
+        resolved.append(replace(race, peoples=tuple(peoples)))
+    known = {sounds.id for sounds in sets}
+    for n, race in enumerate(resolved):
+        for m, people in enumerate(race.peoples):
+            if people.sounds not in known:
+                raise ScenarioError(f"races[{n}].peoples[{m}].sounds",
+                                    f"{people.sounds} is not a sound set of this scenario.")
+    return tuple(sets), tuple(resolved)
 
 
 def _check_references(scenario: Scenario) -> None:
@@ -764,6 +793,10 @@ def _check_references(scenario: Scenario) -> None:
         if key in seen_names:
             raise ScenarioError(f"names[{n}]", f"repeats the name of names[{seen_names[key]}].")
         seen_names[key] = n
+    try:
+        check_patterns(scenario.names)
+    except ValueError as error:
+        raise ScenarioError("names", str(error)) from None
     seen_text: dict[Identity, int] = {}
     for n, row in enumerate(scenario.text):
         if row.id in seen_text:

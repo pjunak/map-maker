@@ -1591,6 +1591,13 @@
     "knowledge": {
       "description": "Numbers, tables and sources of the knowledge formula; shape in LW-G1.",
       "type": "object"
+    },
+    "sounds": {
+      "description": "Sound sets of the peoples' names (ADR-0165). The six defaults are always present; a listed set with a default's identity takes its place. A people that names no set gets one drawn for it, 'sounds-people-<key>', which the resolved scenario lists.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sound_set"
+      }
     }
   },
   "$defs": {
@@ -2306,9 +2313,15 @@
           }
         },
         "sounds": {
-          "type": [
-            "string",
-            "null"
+          "description": "The sound set of the people's names; null: one is drawn for it.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/identity",
+              "pattern": "^sounds-"
+            }
           ]
         },
         "traits": {
@@ -3115,6 +3128,87 @@
                 "type": "integer",
                 "minimum": 1
               }
+            }
+          }
+        }
+      }
+    },
+    "sound_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "onsets",
+        "vowels",
+        "patterns",
+        "length"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identity",
+          "pattern": "^sounds-"
+        },
+        "onsets": {
+          "description": "Consonants that begin a syllable; one listed twice is drawn twice as often.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\W\\d_A-Z]+$"
+          }
+        },
+        "vowels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\W\\d_A-Z]+$"
+          }
+        },
+        "codas": {
+          "description": "Consonants that end a syllable.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^\\W\\d_A-Z]+$"
+          }
+        },
+        "patterns": {
+          "description": "Shapes of a syllable: O onset, V vowel, C coda.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "V",
+              "OV",
+              "VC",
+              "OVC"
+            ]
+          }
+        },
+        "length": {
+          "description": "Syllables of a stem: the least and the most.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          }
+        },
+        "endings": {
+          "description": "Per kind of entity, or a finer key such as a sub-kind: templates holding {name} once. A kind without endings takes the bare stem.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[^{}]*\\{name\\}[^{}]*$"
             }
           }
         }

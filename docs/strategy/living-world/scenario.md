@@ -30,6 +30,7 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 | `events` | authored events, wards, disasters, great persons |
 | `entities`, `facts` | places, persons, items and regions set by hand; facts about them or about generated things |
 | `names`, `text` | names and notes that replace generated ones |
+| `sounds` | sound sets of the peoples' names |
 | `fields` | custom fields painted or generated |
 | `knowledge` | numbers, tables and sources of the knowledge formula; importance and secrecy of rows (shape in LW-G1) |
 
@@ -110,6 +111,23 @@ LW-H1 fixes the exact settings per trait from this table.
 | `zeal` | conversion, missions, wars of faith |
 | `openness` | mixing with neighbours, displacement at conquest |
 | habitat | where the people can live and how hard each kind of ground is to cross |
+
+A people's `sounds` names a sound set of the top-level `sounds`. The six defaults
+(`sounds-river`, `-stone`, `-sun`, `-leaf`, `-isle`, `-ash`) are always there; a listed
+set with a default's identity takes its place. A people that names none gets a set
+drawn by hash for it, `sounds-people-<key>`, which the resolved scenario lists:
+
+```json
+{"id": "sounds-marsh", "onsets": ["b", "m", "w", "w"], "vowels": ["a", "e"],
+ "codas": ["sh", "n"], "patterns": ["OV", "OVC"], "length": [1, 2],
+ "endings": {"town": ["{name}", "{name}fen"], "house": ["House {name}"]}}
+```
+
+An entry listed twice is drawn twice as often. A syllable is `V`, `OV`, `VC` or `OVC`
+(onset, vowel, coda); a stem has `length` syllables, one fewer before a suffix. Endings
+are kept per kind of entity, or per finer key such as a feature's sub-kind; a kind
+without endings takes the bare stem. `map-maker history names SCENARIO --sample 40`
+prints sample names per people and kind.
 
 A people may override any value of its race. A matrix `relations` between peoples
 sets their default stance (hostile to allied).

@@ -248,10 +248,22 @@ Names are looked up, never stored in text
  "from": null, "until": null, "origin": "authored"}
 ```
 
-- With no row, the name is `generate(identity, sound set of the naming people)`.
-- `by` says whose name it is; an entity may have one row per people.
-- `from` and `until` are set only for a renaming inside history.
+- With no row, the name is `generate(identity, sound set of the naming people, kind)`:
+  drawn by hash under the stage `history.names`. The kind, or a finer key such as a
+  feature's sub-kind, picks the ending (`"{name}ford"`, `"House {name}"`).
+- Two things of one kind named by one people share no generated name within 1,500 km:
+  the later one (by the year it began, then identity) draws again, so a later thing
+  never renames an earlier one.
+- A person's name is its given name and the name of its family.
+- `by` says whose name it is; an entity may have one row per people. `null` is every
+  people's name.
+- `from` and `until` are set only for a renaming inside history: years [from, until).
 - A name made from other names is a pattern, for example `"House of {town-...}"`.
+  Names never refer to each other in a circle.
+- Lookup for a reader's people in a year: the owner's row by that people, the owner's
+  row for every people, then the name of the people whose name is shown (the reader's
+  when it has its own name inside history, else the namer's): the owner's row by it,
+  its row inside history, a row inside history for every people, the formula.
 
 ## Text and links
 

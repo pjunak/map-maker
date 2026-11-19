@@ -157,6 +157,9 @@ FULL: dict[str, Any] = {
                                                   "value": 0.7}]}],
     "knowledge": {"points_per_importance": 12, "rows": [{"id": "event-the-quiet-ward",
                                                          "importance": 0.7}]},
+    "sounds": [{"id": "sounds-marsh", "onsets": ["b", "m", "w"], "vowels": ["a", "e"],
+                "codas": ["sh"], "patterns": ["OV", "OVC"], "length": [1, 2],
+                "endings": {"town": ["{name}fen", "{name}"]}}],
 }
 FULL["events"] = [
     *WORKED_EXAMPLE["events"],
