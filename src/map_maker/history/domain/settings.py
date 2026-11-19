@@ -27,6 +27,7 @@ class Bounds:
 Share = Annotated[float, Bounds(0.0, 1.0)]
 Amount = Annotated[float, Bounds(0.0)]
 Count = Annotated[int, Bounds(0)]
+Days = Annotated[int, Bounds(1)]
 Band = Annotated[tuple[float, float], Bounds(0.0)]
 ShareBand = Annotated[tuple[float, float], Bounds(0.0, 1.0)]
 
@@ -305,6 +306,51 @@ class Raids:
 
 
 @dataclass(frozen=True)
+class Refine:
+    """A war's campaigns, battles and sieges in days: its span (LW-F0)."""
+
+    army_km_day: Annotated[Amount, "km an army marches a day over a long march, rest days "
+                                   "included"] = 20.0
+    fleet_km_day: Annotated[Amount, "km a fleet sails a day, landings and stops included"] = 80.0
+    midsummer: Annotated[Share, "midsummer in the north, as a share of the year"] = 0.47
+    season_opens: Annotated[Share, "armies take the field this share of a year before "
+                                    "midsummer"] = 0.25
+    season_closes: Annotated[Share, "armies go into winter quarters this share of a year after "
+                                     "midsummer"] = 0.30
+    set_out: Annotated[Share, "a campaign sets out within this share of a year after the "
+                              "opening"] = 0.08
+    crossing_q: Annotated[Amount, "discharge (m3/s) from which a river crossing is fought "
+                                  "for"] = 300.0
+    p_barrier: Annotated[Share, "chance of a battle at a landing, a pass or a crossing"] = 0.5
+    p_border: Annotated[Share, "chance of a battle where the way enters the defender's land, "
+                               "when none was fought at a barrier"] = 0.4
+    p_field: Annotated[Share, "chance of a decisive battle before a capital is taken or a rising "
+                              "put down"] = 0.6
+    max_sieges: Annotated[Count, "strongholds an army besieges on its way"] = 2
+    p_hold_barrier: Annotated[Share, "chance the defender wins a battle at a barrier in a war it "
+                                     "loses"] = 0.4
+    p_hold_field: Annotated[Share, "chance the defender wins a battle in the open in a war it "
+                                   "loses"] = 0.3
+    max_setbacks: Annotated[Count, "battles a winning attacker loses on the way at most"] = 2
+    siege_days: Annotated[Amount, "median days of a siege"] = 47.0
+    siege_spread: Annotated[Amount, "spread of the lognormal of a siege's days"] = 1.5
+    raid_siege_days: Annotated[Amount, "median days of a raid's siege"] = 7.0
+    raid_siege_spread: Annotated[Amount, "spread of the lognormal of a raid's siege's days"] = 0.8
+    siege_min: Annotated[Days, "fewest days of a siege"] = 3
+    siege_max: Annotated[Days, "most days of a siege"] = 730
+    battle_long: Annotated[Share, "chance a battle lasts two or three days"] = 0.1
+    sack_days: Annotated[Days, "days of a sack"] = 3
+    field_km: Annotated[Amount, "km before the target from which the decisive battle is "
+                                "fought"] = 10.0
+    authored_km: Annotated[Amount, "km from a war's way within which it holds an authored battle "
+                                   "or siege"] = 300.0
+    merge_km: Annotated[Amount, "km from an authored battle within which a generated battle is "
+                                "left out"] = 50.0
+    room_days: Annotated[Days, "days at the end of a century kept for wars caused by "
+                               "wars"] = 10
+
+
+@dataclass(frozen=True)
 class Unions:
     """Unions, absorbed clients, provinces and clients that rise (LW-B7)."""
 
@@ -424,6 +470,7 @@ class Settings:
     towns: Towns = field(default_factory=Towns)
     wars: Wars = field(default_factory=Wars)
     raids: Raids = field(default_factory=Raids)
+    refine: Refine = field(default_factory=Refine)
     unions: Unions = field(default_factory=Unions)
     faith: Faith = field(default_factory=Faith)
     persons: Persons = field(default_factory=Persons)
@@ -435,6 +482,13 @@ class Settings:
         _check_order(self.faith.faith_schism_first, self.faith.faith_schism_last,
                      "FAITH_SCHISM_FIRST", "FAITH_SCHISM_LAST")
         _check_order(self.wars.war_scar_lo, self.wars.war_scar_hi, "WAR_SCAR_LO", "WAR_SCAR_HI")
+        refine = self.refine
+        _check_order(refine.siege_min, refine.siege_max, "SIEGE_MIN", "SIEGE_MAX")
+        if not 0 < refine.season_opens + refine.season_closes < 1:
+            raise ValueError("SEASON_OPENS and SEASON_CLOSES must add up to more than 0 and "
+                             "less than 1: a season is shorter than a year.")
+        if refine.army_km_day <= 0 or refine.fleet_km_day <= 0:
+            raise ValueError("ARMY_KM_DAY and FLEET_KM_DAY must be above 0.")
 
     def value(self, name: str) -> SettingValue:
         spec = setting(name)

@@ -5,6 +5,8 @@ of a hash of the kind, the year the thing began, the cell where it began and a
 counter, so a thing that arises again in the same year and cell after a regeneration
 keeps its identity. An authored key is a name chosen by the owner; it must hold a
 character outside the base32 alphabet or differ in length, so the two never collide.
+A child event (a campaign, battle or siege of a war) has a key of its own: a hash of
+its event kind, the war's identity, the cell of its place and a counter, with no date.
 
 Cells are those of the equiangular cubed sphere of ``pipeline/planet_grid.py``: the
 same faces in the same order, with ``2**level`` cells along each face edge. Level 12
@@ -22,6 +24,7 @@ IDENTITY_LEVEL = 12  # cell level of an identity's origin
 MAX_LEVEL = 30
 
 _KEY_DOMAIN = b"map-maker.history-key@1\x00"
+_CHILD_DOMAIN = b"map-maker.history-child@1\x00"
 _KIND = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
 _KEY = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", re.ASCII)
 _CELL = re.compile(r"(0|[1-9][0-9]*)/([0-5])/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)", re.ASCII)
@@ -150,7 +153,11 @@ def generated_key(kind: str, year: int, cell: Cell, counter: int = 0) -> str:
     check_kind(kind)
     if counter < 0:
         raise ValueError(f"Counter must not be negative, not {counter}.")
-    payload = _KEY_DOMAIN + f"{kind}\x00{year}\x00{cell}\x00{counter}".encode("ascii")
+    return _key(_KEY_DOMAIN + f"{kind}\x00{year}\x00{cell}\x00{counter}".encode("ascii"))
+
+
+def _key(payload: bytes) -> str:
+    """The first 60 bits of the SHA-256 of ``payload``, in base32."""
     number = int.from_bytes(sha256(payload).digest()[:8], "big") >> (64 - 5 * KEY_LENGTH)
     return "".join(BASE32[(number >> (5 * k)) & 31] for k in reversed(range(KEY_LENGTH)))
 
@@ -158,3 +165,21 @@ def generated_key(kind: str, year: int, cell: Cell, counter: int = 0) -> str:
 def generated(kind: str, year: int, cell: Cell, counter: int = 0) -> Identity:
     """The identity of a generated thing (see ``generated_key``)."""
     return Identity(kind, generated_key(kind, year, cell, counter))
+
+
+def child_key(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> str:
+    """The key of a child event of ``kind`` (``campaign``, ``battle``, ``siege``) of the
+    event ``parent``, whose place lies in ``cell``.
+
+    ``counter`` is 0 and rises by one for each earlier child of the same kind and parent
+    in the same cell. The key holds no date.
+    """
+    check_kind(kind)
+    if counter < 0:
+        raise ValueError(f"Counter must not be negative, not {counter}.")
+    return _key(_CHILD_DOMAIN + f"{kind}\x00{parent}\x00{cell}\x00{counter}".encode("ascii"))
+
+
+def child(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> Identity:
+    """The identity of a child event (see ``child_key``); its kind is ``event``."""
+    return Identity("event", child_key(kind, parent, cell, counter))

@@ -1165,6 +1165,179 @@
             }
           }
         },
+        "refine": {
+          "description": "A war's campaigns, battles and sieges in days: its span (LW-F0).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ARMY_KM_DAY": {
+              "description": "km an army marches a day over a long march, rest days included",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 20.0
+            },
+            "FLEET_KM_DAY": {
+              "description": "km a fleet sails a day, landings and stops included",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 80.0
+            },
+            "MIDSUMMER": {
+              "description": "midsummer in the north, as a share of the year",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.47
+            },
+            "SEASON_OPENS": {
+              "description": "armies take the field this share of a year before midsummer",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.25
+            },
+            "SEASON_CLOSES": {
+              "description": "armies go into winter quarters this share of a year after midsummer",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "SET_OUT": {
+              "description": "a campaign sets out within this share of a year after the opening",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.08
+            },
+            "CROSSING_Q": {
+              "description": "discharge (m3/s) from which a river crossing is fought for",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "P_BARRIER": {
+              "description": "chance of a battle at a landing, a pass or a crossing",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.5
+            },
+            "P_BORDER": {
+              "description": "chance of a battle where the way enters the defender's land, when none was fought at a barrier",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.4
+            },
+            "P_FIELD": {
+              "description": "chance of a decisive battle before a capital is taken or a rising put down",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.6
+            },
+            "MAX_SIEGES": {
+              "description": "strongholds an army besieges on its way",
+              "type": "integer",
+              "minimum": 0,
+              "default": 2
+            },
+            "P_HOLD_BARRIER": {
+              "description": "chance the defender wins a battle at a barrier in a war it loses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.4
+            },
+            "P_HOLD_FIELD": {
+              "description": "chance the defender wins a battle in the open in a war it loses",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.3
+            },
+            "MAX_SETBACKS": {
+              "description": "battles a winning attacker loses on the way at most",
+              "type": "integer",
+              "minimum": 0,
+              "default": 2
+            },
+            "SIEGE_DAYS": {
+              "description": "median days of a siege",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 47.0
+            },
+            "SIEGE_SPREAD": {
+              "description": "spread of the lognormal of a siege's days",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 1.5
+            },
+            "RAID_SIEGE_DAYS": {
+              "description": "median days of a raid's siege",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 7.0
+            },
+            "RAID_SIEGE_SPREAD": {
+              "description": "spread of the lognormal of a raid's siege's days",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 0.8
+            },
+            "SIEGE_MIN": {
+              "description": "fewest days of a siege",
+              "type": "integer",
+              "minimum": 1,
+              "default": 3
+            },
+            "SIEGE_MAX": {
+              "description": "most days of a siege",
+              "type": "integer",
+              "minimum": 1,
+              "default": 730
+            },
+            "BATTLE_LONG": {
+              "description": "chance a battle lasts two or three days",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "default": 0.1
+            },
+            "SACK_DAYS": {
+              "description": "days of a sack",
+              "type": "integer",
+              "minimum": 1,
+              "default": 3
+            },
+            "FIELD_KM": {
+              "description": "km before the target from which the decisive battle is fought",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 10.0
+            },
+            "AUTHORED_KM": {
+              "description": "km from a war's way within which it holds an authored battle or siege",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 300.0
+            },
+            "MERGE_KM": {
+              "description": "km from an authored battle within which a generated battle is left out",
+              "type": "number",
+              "minimum": 0.0,
+              "default": 50.0
+            },
+            "ROOM_DAYS": {
+              "description": "days at the end of a century kept for wars caused by wars",
+              "type": "integer",
+              "minimum": 1,
+              "default": 10
+            }
+          }
+        },
         "unions": {
           "description": "Unions, absorbed clients, provinces and clients that rise (LW-B7).",
           "type": "object",
@@ -2298,6 +2471,32 @@
               "DEPTH_H",
               "BARRIER_H",
               "PART_H",
+              "ARMY_KM_DAY",
+              "FLEET_KM_DAY",
+              "MIDSUMMER",
+              "SEASON_OPENS",
+              "SEASON_CLOSES",
+              "SET_OUT",
+              "CROSSING_Q",
+              "P_BARRIER",
+              "P_BORDER",
+              "P_FIELD",
+              "MAX_SIEGES",
+              "P_HOLD_BARRIER",
+              "P_HOLD_FIELD",
+              "MAX_SETBACKS",
+              "SIEGE_DAYS",
+              "SIEGE_SPREAD",
+              "RAID_SIEGE_DAYS",
+              "RAID_SIEGE_SPREAD",
+              "SIEGE_MIN",
+              "SIEGE_MAX",
+              "BATTLE_LONG",
+              "SACK_DAYS",
+              "FIELD_KM",
+              "AUTHORED_KM",
+              "MERGE_KM",
+              "ROOM_DAYS",
               "UNION_BREAKS",
               "ANNEX",
               "ANNEX_P",
