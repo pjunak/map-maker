@@ -1,9 +1,10 @@
 """The stages of one century in the research prototype, as its dump boundaries delimit them.
 
-A stage reads the arrays of the boundaries named in ``reads`` and owns arrays of the
-boundary ``writes``. The boundary ``people`` also holds the state the century received
-from the one before, so a single dumped century can feed every stage. The order is the
-prototype's ``run()``; it is the order the product's step keeps.
+A stage needs at least the boundaries named in ``reads`` (a case is handed every
+boundary reached before the one it writes) and owns arrays of the boundary ``writes``.
+The boundary ``people`` also holds the state the century received from the one before,
+so a single dumped century can feed every stage. The order is the prototype's
+``run()``; it is the order the product's step keeps.
 """
 
 from dataclasses import dataclass, field
@@ -29,9 +30,13 @@ STAGES: dict[str, Stage] = {
     "division": Stage("LW-B8", ("people", "towns-sites"), "division"),
     "kingdoms": Stage("LW-B2", ("start", "people", "towns-sites", "division"), "kingdoms"),
     "faith_court": Stage("LW-B6", ("people", "towns-sites", "kingdoms"), "faith-court"),
-    "houses": Stage("LW-B4", ("people", "towns-sites", "kingdoms", "faith-court"), "houses"),
+    "houses": Stage(
+        "LW-B4", ("start", "people", "towns-sites", "kingdoms", "faith-court"), "houses"
+    ),
     "relations": Stage("LW-B3", ("people", "kingdoms", "faith-court", "houses"), "relations"),
-    "house_seat": Stage("LW-B4", ("people", "kingdoms", "houses", "relations"), "house-seat"),
+    "house_seat": Stage(
+        "LW-B4", ("people", "towns-sites", "kingdoms", "houses", "relations"), "house-seat"
+    ),
     "wars": Stage(
         "LW-B5",
         ("start", "people", "towns-sites", "kingdoms", "faith-court", "relations", "house-seat"),

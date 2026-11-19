@@ -4,12 +4,13 @@
     python -m benchmarks.history_reference.compare stage STAGE HISTORY YEAR
 
 ``self`` holds two prototype histories against each other at every boundary of a
-dumped century. ``stage`` feeds the ported stage registered in ``cases`` the arrays
-the prototype had before that stage and compares what it returns with the arrays the
+dumped century. ``stage`` feeds the ported stage registered in ``cases`` every boundary
+the prototype reached before that stage and compares what it returns with the arrays the
 prototype had after it. Both end with status 1 when anything differs.
 """
 
 import argparse
+import contextlib
 import importlib
 import sys
 from collections.abc import Callable, Mapping
@@ -21,7 +22,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from benchmarks.history_reference.dumps import Arrays, Boundary, open_dump
+from benchmarks.history_reference.dumps import Arrays, Boundary, Dump, open_dump
 from benchmarks.history_reference.stages import STAGES
 
 StageRun = Callable[[Mapping[str, Boundary], Mapping[str, str], int], Mapping[str, NDArray[Any]]]
@@ -118,6 +119,16 @@ def compare_self(first: Path, second: Path, year: int) -> list[Difference]:
     return found
 
 
+def _earlier(dump: Dump, writes: str) -> dict[str, Boundary]:
+    """Every boundary the prototype reached before ``writes``, and the run's start."""
+    order = dump.boundaries()
+    names = [name for name in order[: order.index(writes)] if name != "start"]
+    reads = {name: dump.boundary(name) for name in names}
+    with contextlib.suppress(FileNotFoundError):
+        reads["start"] = dump.boundary("start")
+    return reads
+
+
 def compare_stage(
     name: str, history: Path, year: int, run: StageRun | None = None
 ) -> list[Difference]:
@@ -128,7 +139,7 @@ def compare_stage(
     """
     stage = STAGES[name]
     dump = open_dump(history, year)
-    reads: dict[str, Boundary] = {boundary: dump.boundary(boundary) for boundary in stage.reads}
+    reads = _earlier(dump, stage.writes)
     owns: frozenset[str] | None = stage.owns
     close: frozenset[str] = stage.close
     if run is None:
