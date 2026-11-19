@@ -119,6 +119,34 @@ year.
 - **Moisture-transport constants alone** gain at most four points of score, and each
   makes deserts wetter.
 
+## Rain placement trials
+
+A second round tried to place the rain belts instead of tuning the transport. It ran on
+the same Earth mesh, with the same score and regions (Sahel observed 538 mm, Kazakh steppe
+156 mm).
+
+| Change | Score | Sahara | Arabia | India | Sahel | Kazakh | W Amazon | W Siberia | Under 250 mm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v52 model | 0.49 | 365 | 1,155 | 483 | 248 | 524 | 1,029 | 185 | 14.9 % |
+| Monsoon winds turn westerly across the equator (full by 5°) | 0.50 | 371 | 1,083 | 492 | 516 | 546 | 909 | 193 | 12.8 % |
+| … with a narrower belt and the rain at the base shift | 0.38 | 299 | 799 | 423 | 416 | 635 | 1,133 | 212 | 11.5 % |
+| Rain belt at half the monsoon shift | 0.45 | 423 | 1,100 | 502 | 209 | 545 | 1,030 | 187 | 14.4 % |
+| Winter highs over continental interiors (0.8) | 0.55 | 350 | 1,221 | 442 | 228 | 418 | 877 | 161 | 21.1 % |
+
+- **Cross-equatorial monsoon winds** give the Sahel Earth's rain. They dry the western
+  Amazon, where Earth's trades still blow in from the Atlantic in its wet season.
+- **Winter highs** dry Central Asia towards Earth's and restore Earth's share of dry
+  land. They also dry Siberia and Canada, whose winters on Earth are dry but not empty.
+- **Arabia** stays 8–12 times too wet whatever is tried. Its air holds as much moisture
+  as the warm seas round it, in summer under easterlies from the Arabian Sea and in
+  winter under calm air. On Earth it lies under subsiding air west of the Asian monsoon
+  (Rodwell and Hoskins 1996), with northerly winds.
+- **A learned correction does not carry over.** An additive model of the log error was
+  fitted by backfitting on generic features: latitude, coast distance, continentality,
+  the model's rain, height, distance from each season's rain belt and boundary currents.
+  With each continent held out in turn, it cut the held-out error only from 0.84 to
+  0.76, and not at all in North America or Eurasia.
+
 ## What remains
 
 - **The summer rain belt follows land, not moist inflow.** On Earth it reaches 15–25°
@@ -126,6 +154,10 @@ year.
   (India, West Africa to the Sahel, northern Australia). The heat lows over the Sahara
   and Arabia stay dry under subsiding air. The planet's belt keeps the trade easterlies
   and moves the full 18° over any wide subtropical land.
+- **The belts are latitude bands.** Seasonal shifts by latitude cannot give Asia a
+  strong monsoon and Arabia none, or a dry Siberian winter beside a wet Siberian summer.
+  That needs winds from land–sea pressure contrasts: onshore monsoon flow into summer
+  heat lows, offshore flow from winter highs, with rain where moist air converges.
 - **Interiors run dry.** Once the belts are placed, tropical and boreal interiors need
   to keep Earth's rain 1,500 km inland: recycling, and storms that carry moisture deep
   into continents at 55–70°.
@@ -138,4 +170,5 @@ repository:
 - `rain.py` gives rain by latitude and coast distance;
 - `earth_trial.py` and `fit.py` run the Earth trials and the fit;
 - `aeth_trial.py` runs the climate on Aethelara's 200k climate mesh;
+- `learn.py` runs the held-out learned correction;
 - `final.log` holds the trial table.

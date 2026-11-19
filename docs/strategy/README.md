@@ -521,9 +521,11 @@ terrain work; the limit of one experiment applies to terrain.
      climate's Earth error divided out of its rain, the same drainage would carry two
      rivers over 20,000 m³/s and pass as much water through basins over 100,000 km² as
      Earth's ([report](../research/2026-11-19-great-rivers.md)).
-   - **Next,** from the 2026-11-18 review: where rain falls, with a summer rain belt
-     carried by moist onshore monsoon air and dry heat lows, then interiors that keep
-     their rain; great rivers follow from it; then dry-land drawing.
+   - **Next,** from the 2026-11-18 review: where rain falls. Placing the latitude-band
+     belts better mended one region at a time (cross-equatorial monsoon winds wet the
+     Sahel, winter highs dry Central Asia); a fix needs winds from land–sea pressure
+     contrasts, with monsoon flow into heat lows and offshore flow from winter highs.
+     Great rivers follow from it; then dry-land drawing.
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
