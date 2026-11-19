@@ -38,15 +38,30 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 
 ```json
 {"days_per_year": 360,
- "local": [{"id": "calendar-of-the-rivers", "used_by": ["people-lowlanders"],
-            "epoch_year": 412, "new_year_day": 81,
-            "months": [{"name": "Thaw", "days": 30}], "week": ["First", "Second"],
+ "local": [{"id": "calendar-of-the-rivers",
+            "used_by": ["people-lowlanders", "kingdom-2c9v5m1x8qpa"],
+            "epoch_year": 412, "new_year_day": 81, "era": "AR",
+            "months": [{"name": "Thaw", "days": 30}, {"name": "Midwinter", "days": 1}],
+            "week": ["First", "Second"],
             "festivals": [{"name": "Lantern Night", "month": 1, "day": 1}]}]}
 ```
 
 The record, the scenario and every tool use the standard date. A local calendar only
-changes how a date is shown. A local calendar whose months do not add up to
-`days_per_year` is rejected.
+changes how a date is shown (the months above are cut short).
+
+- `used_by` lists peoples of the scenario and kingdoms by identity, generated ones as
+  the pages name them. A people or a kingdom uses one calendar at most.
+- Year 1 begins on day `new_year_day` of the standard year `epoch_year`; earlier years
+  are 0 and less. `era`, when given, is shown after the year: `3 Thaw 929 AR`.
+- Months may be uneven and of any number, but they fill one standard year: a local
+  calendar whose months do not add up to `days_per_year` is rejected. A month of one
+  day is a day between months and is shown by its name alone.
+- The week begins on the first day of year 1 and runs on across years. A festival falls
+  on a fixed day of a month every year.
+
+A page shows each date in the calendar of its thing beside the standard date: the
+calendar of its kingdom, else of its people, else none
+([data model](data-model.md#text-and-links)).
 
 ## Settings and overrides
 

@@ -2,8 +2,9 @@
 
 This package holds dependency-light history values and their invariants, as in the
 [data model](../../../../docs/strategy/living-world/data-model.md): identities and the
-world-fixed cells they begin in (`ids.py`), standard dates, durations and local
-calendars given as data (`dates.py`), the record's entities, events and facts with
+world-fixed cells they begin in (`ids.py`), standard dates and durations
+(`dates.py`), local calendars and how a standard date is shown in one
+(`calendars.py`), the record's entities, events and facts with
 their places, effects and the growing lists of kinds, predicates and levers
 (`record.py`), chance drawn by hash with a registry of salts (`chance.py`), the
 snapshot of a century as tables of typed columns and the result of a century's step

@@ -17,11 +17,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import cast
 
+from map_maker.history.domain.calendars import Festival, LocalCalendar, Month
 from map_maker.history.domain.dates import (
     Duration,
     DurationUnit,
-    LocalCalendar,
-    Month,
     Precision,
     StandardDate,
 )
@@ -53,7 +52,6 @@ from map_maker.history.domain.scenario import (
     Condition,
     Deity,
     FaithEntry,
-    Festival,
     FieldRow,
     Fit,
     Habitat,
@@ -369,17 +367,18 @@ def _month(value: object, path: str) -> Month:
 
 def _local(value: object, path: str) -> Local:
     item = _object(value, path, frozenset({"id", "epoch_year", "new_year_day", "months"}),
-                   frozenset({"used_by", "week", "festivals"}))
+                   frozenset({"used_by", "week", "festivals", "era"}))
     calendar = _checked(path, lambda: LocalCalendar(
         _integer(item["epoch_year"], _join(path, "epoch_year")),
         _integer(item["new_year_day"], _join(path, "new_year_day")),
         _items(item["months"], _join(path, "months"), _month),
+        _names(item.get("week", []), _join(path, "week")),
+        _items(item.get("festivals", []), _join(path, "festivals"), _festival),
+        _optional(item, "era", path, _text),
     ))
     return _checked(path, lambda: Local(
         _identity(item["id"], _join(path, "id")), calendar,
         _items(item.get("used_by", []), _join(path, "used_by"), _identity),
-        _names(item.get("week", []), _join(path, "week")),
-        _items(item.get("festivals", []), _join(path, "festivals"), _festival),
     ))
 
 
@@ -1014,10 +1013,11 @@ def scenario_document(scenario: Scenario) -> dict[str, object]:
             "id": str(local.id), "used_by": [str(p) for p in local.used_by],
             "epoch_year": local.calendar.epoch_year,
             "new_year_day": local.calendar.new_year_day,
+            "era": local.calendar.era,
             "months": [{"name": m.name, "days": m.days} for m in local.calendar.months],
-            "week": list(local.week),
+            "week": list(local.calendar.week),
             "festivals": [{"name": f.name, "month": f.month, "day": f.day}
-                          for f in local.festivals],
+                          for f in local.calendar.festivals],
         } for local in calendar.local]},
         "settings": _write_settings(scenario.settings),
         "overrides": [_write_override(o) for o in scenario.overrides],

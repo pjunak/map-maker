@@ -7,17 +7,14 @@ import numpy as np
 import pytest
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.dates import (
-    Duration,
-    DurationUnit,
+from map_maker.history.domain.calendars import (
     LocalCalendar,
     LocalDate,
     Month,
-    Precision,
-    StandardDate,
     from_local,
     to_local,
 )
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import (
     BASE32,
     IDENTITY_LEVEL,

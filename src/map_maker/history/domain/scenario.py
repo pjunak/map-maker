@@ -14,7 +14,8 @@ from enum import StrEnum
 from math import isfinite
 from types import MappingProxyType
 
-from map_maker.history.domain.dates import Duration, LocalCalendar, StandardDate
+from map_maker.history.domain.calendars import LocalCalendar
+from map_maker.history.domain.dates import Duration, StandardDate
 from map_maker.history.domain.ids import Cell, Identity, is_generated_key
 from map_maker.history.domain.names import (
     NAMES_STAGE,
@@ -148,45 +149,24 @@ class Span:
 
 
 @dataclass(frozen=True)
-class Festival:
-    name: str
-    month: int
-    day: int
-
-    def __post_init__(self) -> None:
-        if not self.name.strip():
-            raise ValueError("A festival needs a name.")
-
-
-@dataclass(frozen=True)
 class Local:
-    """A local calendar: who uses it, how it counts, its week and festivals."""
+    """A local calendar and who reads dates in it: peoples of the scenario and kingdoms,
+    generated or set by hand, by identity."""
 
     id: Identity
     calendar: LocalCalendar
     used_by: tuple[Identity, ...] = ()
-    week: tuple[str, ...] = ()
-    festivals: tuple[Festival, ...] = ()
 
     def __post_init__(self) -> None:
         _check_kind(self.id, "calendar")
-        for people in self.used_by:
-            _check_kind(people, EntityKind.PEOPLE)
-        if any(not day.strip() for day in self.week):
-            raise ValueError("Every day of the week needs a name.")
-        months = self.calendar.months
-        for festival in self.festivals:
-            if not 1 <= festival.month <= len(months):
-                raise ValueError(f"Festival {festival.name!r} falls in month {festival.month} "
-                                 f"of {len(months)}.")
-            if not 1 <= festival.day <= months[festival.month - 1].days:
-                raise ValueError(f"Festival {festival.name!r} falls on day {festival.day} of a "
-                                 f"month of {months[festival.month - 1].days}.")
+        for user in self.used_by:
+            _check_kind(user, EntityKind.PEOPLE, EntityKind.KINGDOM)
 
 
 @dataclass(frozen=True)
 class Calendar:
-    """The standard year and the local calendars; every local year is one standard year."""
+    """The standard year and the local calendars; every local year is one standard year,
+    and a people or a kingdom uses one calendar at most."""
 
     days_per_year: int = 360
     local: tuple[Local, ...] = ()
@@ -194,11 +174,21 @@ class Calendar:
     def __post_init__(self) -> None:
         if self.days_per_year < 1:
             raise ValueError(f"A year must have at least one day, not {self.days_per_year}.")
+        users: dict[Identity, Identity] = {}
         for local in self.local:
             if local.calendar.days_per_year != self.days_per_year:
                 raise ValueError(f"The months of {local.id} add up to "
                                  f"{local.calendar.days_per_year} days, not "
                                  f"{self.days_per_year}.")
+            for user in local.used_by:
+                if users.setdefault(user, local.id) != local.id:
+                    raise ValueError(f"{user} uses both {users[user]} and {local.id}.")
+
+    @property
+    def by_user(self) -> Mapping[Identity, LocalCalendar]:
+        """The calendar of every people and kingdom that has one."""
+        return _frozen({user: local.calendar for local in self.local
+                        for user in local.used_by})
 
 
 # Races and peoples (used by track H)
@@ -775,8 +765,9 @@ def _check_references(scenario: Scenario) -> None:
     for n, override in enumerate(scenario.overrides):
         scope_references(override, f"overrides[{n}]")
     for n, local in enumerate(scenario.calendar.local):
-        for m, people in enumerate(local.used_by):
-            need(people, f"calendar.local[{n}].used_by[{m}]", EntityKind.PEOPLE)
+        for m, user in enumerate(local.used_by):
+            if user.kind == EntityKind.PEOPLE:  # a kingdom may be one a build makes
+                need(user, f"calendar.local[{n}].used_by[{m}]", EntityKind.PEOPLE)
     for n, faith in enumerate(scenario.faiths):
         need(faith.parent, f"faiths[{n}].parent", EntityKind.FAITH)
         for m, deity in enumerate(faith.deities):

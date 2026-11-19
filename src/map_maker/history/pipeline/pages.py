@@ -16,6 +16,10 @@ Text holds identities and is resolved here into spans: words, names and referenc
 things that may have a page. Links are the adapter's. Until a rule records which people
 named a thing, every generated thing is named by the scenario's first people, the
 reference people.
+
+Every date of a page is the standard date, followed in brackets by the date in the
+local calendar of the page's thing where one applies (ADR-0160): its kingdom's, else its
+people's, else none. Index pages and front matter show standard dates only.
 """
 
 from collections import Counter
@@ -26,6 +30,7 @@ from types import MappingProxyType
 
 import numpy as np
 
+from map_maker.history.domain.calendars import LocalCalendar, local_text
 from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import (
@@ -237,6 +242,22 @@ def _end(start: StandardDate, event: Event, days_per_year: int) -> StandardDate 
                         Precision.DAY)
 
 
+def when(date: StandardDate, calendar: LocalCalendar | None) -> str:
+    """A date in words, with the local date in brackets where a calendar applies:
+    ``on day 187 of 1340 (Second, 3 Thaw 929 AR)``."""
+    shown = date_words(date)
+    return shown if calendar is None else f"{shown} ({local_text(date, calendar)})"
+
+
+def short_when(date: StandardDate, calendar: LocalCalendar | None) -> str:
+    """A date for lists, with the local date in brackets where a calendar applies:
+    ``1340, day 187 (3 Thaw 929 AR)``."""
+    shown = short_date(date)
+    if calendar is None:
+        return shown
+    return f"{shown} ({local_text(date, calendar, with_week_day=False)})"
+
+
 def _identity_value(value: object) -> Identity | None:
     """A lever's number that names a thing: a string ``kind-key`` of a known kind."""
     if not isinstance(value, str):
@@ -325,13 +346,15 @@ class Book:
 
     ``names`` looks names up, ``named`` lists the identities with name rows (an event
     without one is called by its title), ``texts`` holds the owner's text by row,
-    ``seed`` is the pages stage seed, ``radius_km`` the planet's radius and
-    ``least_importance`` the bound of a timeline.
+    ``seed`` is the pages stage seed, ``radius_km`` the planet's radius,
+    ``least_importance`` the bound of a timeline and ``calendars`` the local calendar of
+    each people and kingdom that has one.
     """
 
     def __init__(self, centuries: Sequence[CenturyRows], names: Names, *,
                  named: Iterable[Identity], texts: Mapping[Identity, str], seed: int,
-                 days_per_year: int, radius_km: float, least_importance: float = 0.0) -> None:
+                 days_per_year: int, radius_km: float, least_importance: float = 0.0,
+                 calendars: Mapping[Identity, LocalCalendar] | None = None) -> None:
         if not centuries:
             raise PageError("A record without centuries has no pages.")
         if days_per_year < 1 or not radius_km > 0 or not 0 <= least_importance <= 1:
@@ -344,6 +367,11 @@ class Book:
         self._days = days_per_year
         self._near_angle = NEAR_KM / radius_km
         self._least = least_importance
+        self._calendars = MappingProxyType(dict(calendars or {}))
+        for user, calendar in self._calendars.items():
+            if calendar.days_per_year != days_per_year:
+                raise ValueError(f"The calendar of {user} has {calendar.days_per_year} days, "
+                                 f"not {days_per_year}.")
         self._entities: dict[Identity, tuple[Entity, int]] = {}
         self._events: dict[Identity, tuple[Event, int]] = {}
         facts: list[Fact] = []
@@ -403,7 +431,7 @@ class Book:
                 touches.setdefault(identity, set()).add(event.id)
         self._touches = touches
         self._name_cache: dict[Identity, str] = {}
-        self._text_cache: dict[Identity, Rich] = {}
+        self._text_cache: dict[tuple[Identity, LocalCalendar | None], Rich] = {}
 
     def _known_event(self, identity: Identity, by: Identity) -> None:
         if identity not in self._events:
@@ -423,6 +451,52 @@ class Book:
         if dots[best] < -1.0 or np.arccos(min(1.0, float(dots[best]))) > self._near_angle:
             return None
         return self._towns[best]
+
+    # Calendars
+
+    def _kingdoms(self, identity: Identity) -> list[Identity]:
+        """The kingdoms of a thing at the page's date: itself; the kingdom it belongs to;
+        the kingdoms it rules or whose throne it holds; the kingdom of the town it stays
+        in. Each group in the order of identities."""
+        if identity.kind == EntityKind.KINGDOM:
+            return [identity]
+        held = self._holding.of.get(identity, {})
+
+        def kingdoms(facts: Iterable[Fact], subject: bool = False) -> list[Identity]:
+            found = (fact.s if subject else fact.o for fact in facts)
+            return sorted({i for i in found if i is not None and i.kind == EntityKind.KINGDOM},
+                          key=str)
+
+        found = kingdoms(held.get(Predicate.BELONGS_TO, ()))
+        found += kingdoms(self._holding.about.get(identity, {}).get(Predicate.RULED_BY, ()),
+                          subject=True)
+        found += kingdoms(held.get(Predicate.HOLDS, ()))
+        for fact in held.get(Predicate.STAYS_IN, ()):
+            if fact.o is not None:
+                found += kingdoms(self._holding.of.get(fact.o, {}).get(Predicate.BELONGS_TO, ()))
+        return list(dict.fromkeys(found))
+
+    def calendar_of(self, identity: Identity) -> LocalCalendar | None:
+        """The calendar of a page about a thing: its kingdom's, else that of its people
+        (a people itself, or the people that named it), else none. An event is told in
+        the calendar of its first participant, else of the thing at its place, else of
+        the town it is told by."""
+        if identity.kind == EVENT_KIND:
+            if identity not in self._events:
+                return None
+            event = self._events[identity][0]
+            thing = event.who[0].id if event.who else event.where.at
+            if thing is None:
+                thing = self._near(event.where, event.start.year)
+            if thing is None or thing.kind == EVENT_KIND:
+                return None
+            identity = thing
+        for kingdom in self._kingdoms(identity):
+            if kingdom in self._calendars:
+                return self._calendars[kingdom]
+        people = (identity if identity.kind == EntityKind.PEOPLE
+                  else self._names.people_of(identity))
+        return None if people is None else self._calendars.get(people)
 
     # Names and text
 
@@ -444,8 +518,9 @@ class Book:
         self._name_cache[identity] = found
         return found
 
-    def _rich(self, text: str, dates: Mapping[str, StandardDate], row: Identity) -> Rich:
-        """A text's tokens resolved into spans."""
+    def _rich(self, text: str, dates: Mapping[str, StandardDate], row: Identity,
+              calendar: LocalCalendar | None = None) -> Rich:
+        """A text's tokens resolved into spans; dates also in ``calendar``."""
         spans: list[Span] = []
         for part in parse_text(text):
             if isinstance(part, str):
@@ -453,7 +528,7 @@ class Book:
             elif isinstance(part, DateToken):
                 if part.name not in dates:
                     raise PageError(f"{row}: {part} names no date of this row.")
-                spans.append(date_words(dates[part.name]))
+                spans.append(when(dates[part.name], calendar))
             elif part.plain:
                 spans.append(Name(self.name(part.id, row)))
             else:
@@ -511,35 +586,41 @@ class Book:
         text = self._sentence(EVENT_TITLES[event.kind], values, event.id, _TITLE)
         return self._plain(text, event.id)
 
-    def event_text(self, identity: Identity) -> Rich:
-        """An event's sentence, or the owner's text in its place."""
-        if identity not in self._text_cache:
+    def event_text(self, identity: Identity, calendar: LocalCalendar | None = None) -> Rich:
+        """An event's sentence, or the owner's text in its place, with its dates also in
+        ``calendar``."""
+        key = (identity, calendar)
+        if key not in self._text_cache:
             event = self._events[identity][0]
             text = self._texts.get(identity)
             if text is None:
                 text = self._sentence(EVENT_SENTENCES[event.kind], self._event_values(event),
                                       identity, _EVENT)
-            self._text_cache[identity] = self._rich(text, self._event_dates(event), identity)
-        return self._text_cache[identity]
+            self._text_cache[key] = self._rich(text, self._event_dates(event), identity,
+                                               calendar)
+        return self._text_cache[key]
 
-    def _line(self, identity: Identity, row: Identity, text: bool = False) -> Line:
-        """An event in a list; in a timeline with its text and what it changed about
-        the page's thing."""
+    def _line(self, identity: Identity, row: Identity, calendar: LocalCalendar | None,
+              text: bool = False) -> Line:
+        """An event in a list on the page of ``row``; in a timeline with its text and
+        what it changed about the page's thing."""
         event = self._events[identity][0]
         spans: list[Span] = []
         if text:
-            spans += self.event_text(identity)
+            spans += self.event_text(identity, calendar)
             for number, fact in enumerate(self._changed.get(identity, ())):
                 if row in (fact.s, fact.o):
-                    spans += [" ", *self._change(event, fact, number)]
-        return Line(self._ref(identity, row), short_date(event.start), event.start,
+                    spans += [" ", *self._change(event, fact, number, calendar)]
+        return Line(self._ref(identity, row), short_when(event.start, calendar), event.start,
                     tuple(spans))
 
-    def _lines(self, identities: Iterable[Identity], row: Identity) -> tuple[Line, ...]:
+    def _lines(self, identities: Iterable[Identity], row: Identity,
+               calendar: LocalCalendar | None) -> tuple[Line, ...]:
         found = sorted(set(identities), key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
-        return tuple(self._line(identity, row) for identity in found)
+        return tuple(self._line(identity, row, calendar) for identity in found)
 
-    def _effect(self, event: Event, effect: Effect, number: int) -> Rich:
+    def _effect(self, event: Event, effect: Effect, number: int,
+                calendar: LocalCalendar | None) -> Rich:
         values: dict[str, Filling] = {}
         if isinstance(effect.target, Identity):
             values["target"] = (effect.target,)
@@ -560,9 +641,10 @@ class Book:
             variant = relation if isinstance(relation, str) else ""
         tiers = tiers_of(EFFECTS, f"{effect.lever}/{variant}", effect.lever.value)
         text = self._sentence(tiers, values, event.id, _EFFECT + number)
-        return self._rich(text, self._event_dates(event), event.id)
+        return self._rich(text, self._event_dates(event), event.id, calendar)
 
-    def _change(self, event: Event, fact: Fact, number: int) -> Rich:
+    def _change(self, event: Event, fact: Fact, number: int,
+                calendar: LocalCalendar | None) -> Rich:
         values: dict[str, Filling] = {"s": (fact.s,), "date:at": str(DateToken("at"))}
         keys = [f"{fact.p}/{fact.op}"]
         if fact.o is not None:
@@ -571,7 +653,7 @@ class Book:
             values["v"] = _value_text(fact)
             keys.insert(0, f"{fact.p}/{fact.op}/{fact.v}")
         text = self._sentence(tiers_of(CHANGE, *keys), values, event.id, _CHANGE + number)
-        return self._rich(text, {"at": fact.at}, event.id)
+        return self._rich(text, {"at": fact.at}, event.id, calendar)
 
     def _place_rows(self, place: Place, row: Identity, year: int) -> list[BoxRow]:
         rows: list[BoxRow] = []
@@ -584,27 +666,29 @@ class Book:
 
     def event_page(self, identity: Identity) -> EventPage:
         event, century = self._events[identity]
+        calendar = self.calendar_of(identity)
         dates = self._event_dates(event)
         box = [BoxRow("Kind", ((words(event.kind),),)),
-               BoxRow("When", ((date_words(event.start),),))]
+               BoxRow("When", ((when(event.start, calendar),),))]
         if event.lasts is not None:
             box.append(BoxRow("Lasted", ((duration_words(event.lasts),),)))
-            box.append(BoxRow("Until", ((date_words(dates["end"]),),)))
+            box.append(BoxRow("Until", ((when(dates["end"], calendar),),)))
         box += self._place_rows(event.where, identity, event.start.year)
         if event.part_of is not None:
             box.append(BoxRow("Part of", ((self._ref(event.part_of, identity),),)))
         if event.origin is not Origin.GENERATED:
             box.append(BoxRow("Origin", ((event.origin.value,),)))
-        effects = [self._effect(event, effect, n) for n, effect in enumerate(event.effects)]
-        effects += [self._change(event, fact, n)
+        effects = [self._effect(event, effect, n, calendar)
+                   for n, effect in enumerate(event.effects)]
+        effects += [self._change(event, fact, n, calendar)
                     for n, fact in enumerate(self._changed.get(identity, ()))]
         return EventPage(
             identity, event.kind.value, self.name(identity), event.start, dates.get("end"),
-            century, self.event_text(identity), tuple(box),
+            century, self.event_text(identity, calendar), tuple(box),
             tuple((_role(p.role), self._ref(p.id, identity)) for p in event.who),
-            self._lines(event.caused_by, identity), tuple(effects),
-            self._lines(self._led_to.get(identity, ()), identity),
-            self._lines(self._parts.get(identity, ()), identity),
+            self._lines(event.caused_by, identity, calendar), tuple(effects),
+            self._lines(self._led_to.get(identity, ()), identity, calendar),
+            self._lines(self._parts.get(identity, ()), identity, calendar),
         )
 
     def event_pages(self) -> Iterator[EventPage]:
@@ -629,11 +713,12 @@ class Book:
     def _sorted(self, identities: Iterable[Identity], row: Identity) -> list[Identity]:
         return sorted(set(identities), key=lambda i: (self.name(i, row).casefold(), str(i)))
 
-    def _entity_text(self, entity: Entity, ended: StandardDate | None) -> Rich:
+    def _entity_text(self, entity: Entity, ended: StandardDate | None,
+                     calendar: LocalCalendar | None) -> Rich:
         identity = entity.id
         if identity in self._texts:
             dates = {"born": entity.born} | ({} if ended is None else {"ended": ended})
-            return self._rich(self._texts[identity], dates, identity)
+            return self._rich(self._texts[identity], dates, identity, calendar)
         values: dict[str, Filling] = {"self": (identity,), "date:born": str(DateToken("born"))}
         dates = {"born": entity.born}
         if ended is not None:
@@ -644,7 +729,7 @@ class Book:
             if isinstance(value, str) and value:
                 values[slot] = with_article(words(value))
         opening = self._sentence(ENTITY_SENTENCES[entity.kind], values, identity, _OPENING)
-        spans = list(self._rich(opening, dates, identity))
+        spans = list(self._rich(opening, dates, identity, calendar))
         held = self._holding.of.get(identity, {})
         for number, predicate in enumerate(_PREDICATES):
             facts = held.get(predicate)
@@ -665,7 +750,7 @@ class Book:
                 fact_dates["at"] = facts[0].at
             text = self._sentence(tiers_of(PRESENT, *keys), values, identity,
                                   _PRESENT + number)
-            spans += [" ", *self._rich(text, fact_dates, identity)]
+            spans += [" ", *self._rich(text, fact_dates, identity, calendar)]
         about = self._holding.about.get(identity, {})
         for number, predicate in enumerate(_PREDICATES):
             subjects = self._sorted((f.s for f in about.get(predicate, ())), identity)
@@ -678,29 +763,31 @@ class Book:
             spans += [" ", *self._rich(text, {}, identity)]
         return tuple(spans)
 
-    def _fact_value(self, fact: Fact, row: Identity) -> Rich:
-        since = f" (since {short_date(fact.at)})"
+    def _fact_value(self, fact: Fact, row: Identity, calendar: LocalCalendar | None) -> Rich:
+        since = f" (since {short_when(fact.at, calendar)})"
         if fact.o is not None:
             return (self._ref(fact.o, row), since)
         return (*self._rich(_value_text(fact), {}, row), since)
 
-    def _box(self, entity: Entity, ended: StandardDate | None) -> tuple[BoxRow, ...]:
+    def _box(self, entity: Entity, ended: StandardDate | None,
+             calendar: LocalCalendar | None) -> tuple[BoxRow, ...]:
         identity = entity.id
         kind = words(entity.kind)
         for name in ("family", "sub_kind"):
             value = entity.attrs.get(name)
             if isinstance(value, str) and value:
                 kind += f", {words(value)}"
-        rows = [BoxRow("Kind", ((kind,),)), BoxRow("Since", ((date_words(entity.born),),))]
+        rows = [BoxRow("Kind", ((kind,),)), BoxRow("Since", ((when(entity.born, calendar),),))]
         if ended is not None:
-            rows.append(BoxRow("Until", ((date_words(ended),),)))
+            rows.append(BoxRow("Until", ((when(ended, calendar),),)))
         rows += self._place_rows(entity.where, identity, self.year)
         held = self._holding.of.get(identity, {})
         for predicate in _PREDICATES:
             facts = sorted(held.get(predicate, ()), key=lambda f: (f.at.sort_key(), str(f.o)))
             if facts:
                 rows.append(BoxRow(SUBJECT_LABELS[predicate],
-                                   tuple(self._fact_value(f, identity) for f in facts)))
+                                   tuple(self._fact_value(f, identity, calendar)
+                                         for f in facts)))
         about = self._holding.about.get(identity, {})
         for predicate in _PREDICATES:
             subjects = self._sorted((f.s for f in about.get(predicate, ())), identity)
@@ -725,13 +812,14 @@ class Book:
     def entity_page(self, identity: Identity) -> EntityPage:
         entity, century = self._entities[identity]
         ended = self.ended(identity)
+        calendar = self.calendar_of(identity)
         timeline = sorted((i for i in self._touches.get(identity, ())
                            if self._events[i][0].importance >= self._least),
                           key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
         return EntityPage(
             identity, entity.kind.value, self.name(identity), entity.born, ended, century,
-            self._entity_text(entity, ended), self._box(entity, ended),
-            tuple(self._line(i, identity, text=True) for i in timeline),
+            self._entity_text(entity, ended, calendar), self._box(entity, ended, calendar),
+            tuple(self._line(i, identity, calendar, text=True) for i in timeline),
         )
 
     def entity_pages(self) -> Iterator[EntityPage]:

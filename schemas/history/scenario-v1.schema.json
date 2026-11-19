@@ -3439,7 +3439,7 @@
       ]
     },
     "local_calendar": {
-      "description": "A local calendar; its months fill one standard year.",
+      "description": "A local calendar, a way of showing standard dates: its year 1 begins on day new_year_day of the standard year epoch_year, its months fill one standard year, its week's first day is the era's first day, and a month of one day is a day of its own shown by its name.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -3453,6 +3453,7 @@
           "$ref": "#/$defs/identity"
         },
         "used_by": {
+          "description": "Peoples of this scenario and kingdoms (generated or set by hand) whose pages show dates in this calendar; each uses one calendar at most.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/identity"
@@ -3464,6 +3465,17 @@
         "new_year_day": {
           "type": "integer",
           "minimum": 1
+        },
+        "era": {
+          "description": "The name of the era, shown after a local year; null: the year alone.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ]
         },
         "months": {
           "type": "array",

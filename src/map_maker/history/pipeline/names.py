@@ -192,6 +192,11 @@ class Names:
         game master, who reads the name of the people that named it)."""
         return self._name(identity, reader, year, ())
 
+    def people_of(self, identity: Identity) -> Identity | None:
+        """The people that named a thing (None: a thing the formula does not know)."""
+        entry = self._named.get(identity)
+        return None if entry is None else entry.people
+
     def _name(self, identity: Identity, reader: Identity | None, year: int,
               path: tuple[Identity, ...]) -> str:
         if identity in path:

@@ -2,8 +2,10 @@
 
 The record is read from the build's century folders, each file checked against the
 manifest; names come from the resolved scenario's sound sets and name rows, and the
-owner's text rows replace the generated text of their rows. Names told apart by
-distance need the planet's radius, which is read from the planet build unless given.
+owner's text rows replace the generated text of their rows, and the scenario's local
+calendars show dates beside the standard ones for the peoples and kingdoms that use
+them. Names told apart by distance need the planet's radius, which is read from the
+planet build unless given.
 Pages go to ``pages/`` in the build; nothing else in the build changes.
 """
 
@@ -57,6 +59,6 @@ def write_build_pages(path: Path, *, radius_km: float | None = None,
                 texts={row.id: row.text for row in scenario.text},
                 seed=stage_seed(build.seed, PAGES_STAGE),
                 days_per_year=scenario.calendar.days_per_year, radius_km=radius_km,
-                least_importance=least_importance)
+                least_importance=least_importance, calendars=scenario.calendar.by_user)
     files = write_pages(build.path, book)
     return Written(build.path / PAGES, files, book.unused_texts)
