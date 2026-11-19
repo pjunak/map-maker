@@ -121,23 +121,31 @@ def compare_self(first: Path, second: Path, year: int) -> list[Difference]:
 def compare_stage(
     name: str, history: Path, year: int, run: StageRun | None = None
 ) -> list[Difference]:
-    """A ported stage against the prototype's arrays after that stage."""
+    """A ported stage against the prototype's arrays after that stage.
+
+    A case module may narrow what its stage owns with ``OWNS`` and list the sums of
+    floats with ``CLOSE`` (both sets of array names); they replace the stage table's.
+    """
     stage = STAGES[name]
     dump = open_dump(history, year)
     reads: dict[str, Arrays] = {boundary: dump.boundary(boundary) for boundary in stage.reads}
-    case: StageRun = (
-        run
-        if run is not None
-        else importlib.import_module(f"benchmarks.history_reference.cases.{name}").run
-    )
+    owns: frozenset[str] | None = stage.owns
+    close: frozenset[str] = stage.close
+    if run is None:
+        module = importlib.import_module(f"benchmarks.history_reference.cases.{name}")
+        case: StageRun = module.run
+        owns = getattr(module, "OWNS", owns)
+        close = getattr(module, "CLOSE", close)
+    else:
+        case = run
     got = case(reads, dump.settings(), year)
-    expected = dump.boundary(stage.writes)
+    expected: Arrays = dump.boundary(stage.writes)
     found: list[Difference] = []
-    if stage.owns is not None:
-        absent = sorted(stage.owns - set(expected))
+    if owns is not None:
+        absent = sorted(owns - set(expected))
         found = [Difference(key, "owned, but not in the prototype's dump") for key in absent]
-        expected = {key: expected[key] for key in stage.owns if key in expected}
-    rules = {key: Rule.CLOSE for key in stage.close}
+        expected = {key: expected[key] for key in sorted(owns) if key in expected}
+    rules = {key: Rule.CLOSE for key in close}
     return found + compare_arrays(expected, got, rules, tolerance=stage.tolerance)
 
 

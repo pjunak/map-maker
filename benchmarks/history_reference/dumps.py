@@ -2,10 +2,12 @@
 
 A history folder of the prototype holds one ``dump-YYYY`` folder per dumped century.
 In it every boundary is one ``NN-name.npz`` archive of named arrays, in the order the
-prototype reached them, and ``settings.json`` holds the settings of the run.
+prototype reached them, with lists that are not arrays in ``NN-name.json`` beside it,
+and ``settings.json`` holds the settings of the run.
 """
 
 import json
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,12 +15,39 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-Arrays = dict[str, NDArray[Any]]
+Arrays = Mapping[str, NDArray[Any]]
 
 
 def _name(archive: Path) -> str:
     """The boundary of an archive ``NN-name.npz``."""
     return archive.stem.split("-", 1)[1]
+
+
+class LazyArrays(Mapping[str, NDArray[Any]]):
+    """The arrays of one archive, each read when it is first asked for.
+
+    A boundary such as ``start`` holds gigabytes; a stage reads a few of its arrays.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        with np.load(path, allow_pickle=False) as archive:
+            self._keys = tuple(archive.files)
+        self._read: dict[str, NDArray[Any]] = {}
+
+    def __getitem__(self, key: str) -> NDArray[Any]:
+        if key not in self._read:
+            if key not in self._keys:
+                raise KeyError(key)
+            with np.load(self._path, allow_pickle=False) as archive:
+                self._read[key] = archive[key]
+        return self._read[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._keys)
+
+    def __len__(self) -> int:
+        return len(self._keys)
 
 
 @dataclass(frozen=True)
@@ -35,16 +64,26 @@ class Dump:
         """Boundary names in the order the prototype reached them."""
         return tuple(_name(path) for path in sorted(self.folder.glob("*.npz")))
 
-    def boundary(self, name: str) -> Arrays:
-        """The arrays of one boundary."""
+    def _archive(self, name: str) -> Path:
         matches = [path for path in sorted(self.folder.glob("*.npz")) if _name(path) == name]
         if not matches and name == "start":
             # Written once a run, into the folder of the first dumped century.
             matches = sorted(self.folder.parent.glob("dump-*/*-start.npz"))[:1]
         if len(matches) != 1:
             raise FileNotFoundError(f"{self.folder} has {len(matches)} archives of {name!r}")
-        with np.load(matches[0], allow_pickle=False) as archive:
-            return {key: archive[key] for key in archive.files}
+        return matches[0]
+
+    def boundary(self, name: str) -> Arrays:
+        """The arrays of one boundary, read as they are asked for."""
+        return LazyArrays(self._archive(name))
+
+    def lists(self, name: str) -> dict[str, Any]:
+        """What a boundary holds that is not an array (wars, marches, houses), by name."""
+        path = self._archive(name).with_suffix(".json")
+        if not path.is_file():
+            return {}
+        loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+        return loaded
 
     def settings(self) -> dict[str, str]:
         """The settings the prototype ran with, by name."""

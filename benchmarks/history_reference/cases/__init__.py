@@ -9,4 +9,9 @@ A module named after its stage defines::
 ``settings`` the prototype's settings by name. The function builds the product stage's
 typed inputs from them, runs it, and returns the arrays the stage owns under the names
 the prototype's dump gives them.
+
+A module may also define ``OWNS`` (the arrays of its boundary the stage owns, where the
+boundary holds other stages' arrays too) and ``CLOSE`` (owned arrays that are sums of
+floats, compared within the tolerance); the commit that sets them says why. Lists that
+are not arrays lie beside each archive: ``open_dump(history, year).lists(boundary)``.
 """

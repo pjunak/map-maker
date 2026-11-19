@@ -51,6 +51,19 @@ def test_the_start_of_a_run_is_found_in_the_first_dumped_century(tmp_path: Path)
     assert open_dump(tmp_path, 300).boundary("start")["hours"].tolist() == [1.0, 2.0]
 
 
+def test_a_boundary_reads_its_arrays_when_asked_and_gives_its_lists(tmp_path: Path) -> None:
+    _write(tmp_path, 300, _century())
+    folder = tmp_path / "dump-0300"
+    (folder / "00-people.json").write_text(json.dumps({"wars": [{"by": 3}]}), encoding="utf-8")
+    dump = open_dump(tmp_path, 300)
+    people = dump.boundary("people")
+    assert sorted(people) == ["people"]
+    assert len(people) == 1
+    assert people["people"].tolist() == [10.0, 20.0, 30.0]
+    assert dump.lists("people") == {"wars": [{"by": 3}]}
+    assert dump.lists("division") == {}
+
+
 def test_two_runs_of_the_prototype_are_held_against_each_other(tmp_path: Path) -> None:
     _write(tmp_path / "a", 300, _century())
     _write(tmp_path / "b", 300, _century())

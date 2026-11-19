@@ -18,8 +18,10 @@ test suite except the comparison logic itself.
    stage owns under the prototype's names.
 4. `compare stage` feeds it the prototype's arrays and compares: flags, indices and
    counts exactly; sums of floats (listed as `close` in `stages.py`) within the
-   stage's tolerance. Where a boundary holds arrays of more than one stage, `owns`
-   lists the stage's own; the commit that narrows it says why.
+   stage's tolerance. Where a boundary holds arrays of more than one stage, the case
+   module's `OWNS` lists the stage's own, and its `CLOSE` the sums of floats; the
+   commit that sets them says why. Arrays are read as they are asked for, since the
+   boundary `start` alone holds gigabytes.
 
 ## Make a dump
 
@@ -33,7 +35,9 @@ mkdir -p .frozen-src && git -C ../../.. archive HEAD src benchmarks | tar -x -C 
 SRC=.frozen-src bash reference.sh siteport 1.0 UNTIL=1500 DUMP_YEARS=1400,1500
 ```
 
-A history takes about 10 minutes and 4 GB up to the year 3000.
+A history takes about 10 minutes and 4 GB up to the year 3000. `.frozen-src/COMMIT`
+names the commit a dump was made at; one dump serves every stage until the mesh code
+of terrain changes.
 
 ## Commands
 

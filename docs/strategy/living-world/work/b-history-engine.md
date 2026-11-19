@@ -36,11 +36,18 @@ Common to B1 to B8:
   reference history in every century file up to 1100; the figures tool gives every
   value of the rules page for the three reference histories.
 - **For B1 to B8:** add `cases/<stage>.py` for each stage of your package (the table
-  in the harness page says which). Make the dump at your own commit. Where the
-  boundary you own holds arrays another stage makes, narrow `owns` in `stages.py` and
-  say why in the commit. List sums of floats under `close`; everything else is
-  compared exactly. Lists that are not arrays (wars, marches, raids, houses) lie beside
-  each archive as JSON and are not compared by the tool: assert on them in your case.
+  in the harness page says which). Where the boundary you own holds arrays another
+  stage makes, list your own in the case module's `OWNS`, and sums of floats in its
+  `CLOSE`; say why in the commit. Do not edit `stages.py`. Lists that are not arrays
+  (wars, marches, raids, houses) lie beside each archive as JSON, read with
+  `Dump.lists`; the tool does not compare them, so assert on them in your case. A
+  shared dump of the years 300, 1000 and 2000 is in the prototype's
+  `out/t/towns-siteport-quick-100`; make your own only if terrain's mesh code has
+  changed since the commit named in `.frozen-src/COMMIT`.
+- **Settings and state:** read settings from `history/domain/settings.py` and do not
+  edit it; a number that is missing there is a constant in your module, listed in
+  your report. Declare your snapshot columns beside your rule (`Column`), and date
+  every event with `history/domain/placement.py`.
 - **Not covered:** the dump was run to the year 1100 only; later centuries use the
   same hooks but were not run with it.
 
