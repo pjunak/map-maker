@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from map_maker.history.adapters.scenario_files import encode_scenario, scenario_from_bytes
 from map_maker.history.domain.chance import Salt
 from map_maker.history.domain.ids import authored
+from map_maker.history.domain.overrides import Override
 from map_maker.history.domain.record import EntityKind, EventKind, FactOp, Predicate
 from map_maker.history.domain.scenario import FaithEntry, Scenario, faith_defaults
 from map_maker.history.domain.selectors import Point
@@ -22,6 +23,7 @@ from map_maker.history.domain.state import Snapshot
 from map_maker.history.pipeline import faith
 from map_maker.history.pipeline.draws import HashDraws
 from map_maker.history.pipeline.potential import RuleGraph
+from map_maker.history.pipeline.world import check_overrides, settings_at
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
@@ -127,6 +129,36 @@ def test_a_faith_is_founded_in_the_century_of_its_year_at_the_nearest_town() -> 
     assert twice == () and np.array_equal(again.belief, after.belief)
 
 
+def test_a_faith_planned_before_the_first_kingdoms_is_founded_with_them() -> None:
+    # Centuries 100 and 200 settled no kingdom, so no faith stage ran in them.
+    ground = world(40)
+    book = faith.FaithBook.of([
+        entry("ash", 250, at(20), parent="lamp"),  # a schism listed before its parent
+        entry("lamp", 150, at(4), found_h=25.0),
+        entry("oak", 380, at(30), parent="lamp"),
+    ])
+    towns, served = np.array([3, 20, 30], dtype=np.int64), np.array([5e4, 9e4, 2e4])
+    start = faith.FaithState.start(40, book)
+    first, founded = faith.found(300, SETTINGS, book, ALWAYS, ground, start, towns, served)
+    assert founded == ((2, 3),)  # late, in this century; the schism waits for its parent
+    assert first.holy.tolist() == [-1, -1, 3, -1] and first.high.held() == {3: (2, 300)}
+    after, founded = faith.found(400, SETTINGS, book, ALWAYS, ground, first, towns, served)
+    assert founded == ((1, 20), (3, 30)) and after.parent[[1, 3]].tolist() == [2, 2]
+    assert book.founded.tolist() == [0, 250, 150, 380]  # the scenario's years stand
+
+
+def test_an_override_of_a_setting_the_faiths_read_once_is_refused() -> None:
+    own = Scenario("planet", overrides=(Override({"FAITH_ZEAL": 3.0}, start=500),))
+    with pytest.raises(ValueError, match="a faith's own numbers are set on the faith"):
+        check_overrides(own)
+    plan = Scenario("planet", overrides=(Override({"FAITH_COUNT": 2}, until=900),))
+    with pytest.raises(ValueError, match="once for a build"):
+        settings_at(plan, 500)
+    each = Scenario("planet", overrides=(Override({"FAITH_ADOPT": 0.9}, start=500),))
+    assert [settings_at(each, y).faith.faith_adopt for y in (400, 500)] == [
+        SETTINGS.faith.faith_adopt, 0.9]
+
+
 def test_a_faith_with_no_place_is_founded_in_land_of_its_own() -> None:
     ground = world(60)
     book = faith.FaithBook.of([entry("lamp", 500, at(5)), entry("wheel", 800, None)])
@@ -149,9 +181,11 @@ def test_a_schism_of_its_place_splits_from_the_faith_held_there() -> None:
     after, founded = faith.found(900, SETTINGS, book, ALWAYS, ground, held,
                                  np.array([10], dtype=np.int64), np.array([1e4]))
     assert founded == ((2, 10),) and after.parent[2] == 1
-    bare = faith.FaithState.start(30, book)
-    after, _ = faith.found(900, SETTINGS, book, ALWAYS, ground, bare,
-                           np.array([10], dtype=np.int64), np.array([1e4]))
+    # The first faith was founded far away and nobody near holds it.
+    bare = replace(faith.FaithState.start(30, book), holy=np.array([-1, 29, -1]))
+    after, founded = faith.found(900, SETTINGS, book, ALWAYS, ground, bare,
+                                 np.array([10], dtype=np.int64), np.array([1e4]))
+    assert founded == ((2, 10),)
     assert after.parent[2] == 0  # among the old ways it splits from nothing
 
 

@@ -19,7 +19,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.overrides import ScopeKind
-from map_maker.history.domain.scenario import Scenario
+from map_maker.history.domain.scenario import FAITH_OWN, Scenario
 from map_maker.history.domain.settings import SETTINGS, TRAITS, Settings
 from map_maker.history.domain.state import CENTURY_YEARS
 from map_maker.history.pipeline import capacity as cap
@@ -43,14 +43,25 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
+FAITH_OWN_SETTINGS: frozenset[str] = frozenset(f"FAITH_{name.upper()}" for name in FAITH_OWN)
+"""The defaults of a faith's own numbers, filled in once when the scenario is read or the
+faiths are planned: the world's book of faiths holds them for the build."""
+FAITH_PLAN_SETTINGS: frozenset[str] = frozenset({
+    "FAITH_COUNT", "FAITH_SCHISMS", "FAITH_FIRST", "FAITH_LAST", "FAITH_SCHISM_FIRST",
+    "FAITH_SCHISM_LAST",
+})
+"""What ``faith.resolve`` reads once to plan the faiths of a scenario that lists none."""
 WORLD_SETTINGS: frozenset[str] = frozenset({
     *(name for name, spec in SETTINGS.items() if spec.group == "people"),
     "PORT_RULE_H",  # potential.rule_graph
     "PART_H", "PASS_H",  # strongholds.barriers
     "DRY", "COLD_C", "SEA_H_PER_KM",  # troubles.prepare
     "FAITH",  # the faiths of the world and their ground
+    *FAITH_OWN_SETTINGS, *FAITH_PLAN_SETTINGS,
 })
 """Settings the world reads once for a build; no override may change them."""
+if WORLD_SETTINGS - set(SETTINGS):
+    raise RuntimeError(f"Unknown world settings: {sorted(WORLD_SETTINGS - set(SETTINGS))}")
 
 UNIT_TOLERANCE = 1e-12  # the mesh's ``xyz`` are unit vectors within this
 KEPT_SCHEDULES = 4  # schedules of troubles the world keeps; others are drawn again
@@ -69,6 +80,11 @@ def check_overrides(scenario: Scenario) -> None:
         if traits:
             raise ValueError(f"Override {number} sets the traits {traits}; the step applies "
                              "no traits (LW-H1).")
+        own = sorted(set(override.values) & FAITH_OWN_SETTINGS)
+        if own:
+            raise ValueError(f"Override {number} sets {own}: a faith's own numbers are set on "
+                             "the faith in the scenario; these settings are only their "
+                             "defaults, filled in when the scenario is read.")
         fixed = sorted(set(override.values) & WORLD_SETTINGS)
         if fixed:
             raise ValueError(f"Override {number} sets {fixed}, which the world reads once for a "

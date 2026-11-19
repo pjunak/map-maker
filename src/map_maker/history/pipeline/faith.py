@@ -18,10 +18,12 @@ nothing; faith ``k`` is the ``k``-th faith of the scenario.
   ``resolve`` writes them into the scenario before the build, so the resolved scenario
   lists them; a place left open is chosen at the founding.
 - **Founding** (stage ``faith-court``). A faith is founded in the century of its year,
-  in the town nearest its place, or with no place in one of the greatest towns: far
-  from the people of every other faith if it can, a schism among the people of its
-  parent. The people within ``found_h`` hours take it at once; its town is a high seat.
-  A schism of ``auto`` parentage splits from the faith held at its place.
+  or, when that century settles no kingdom, in the first after it that does (a schism of
+  a given parent once its parent is founded), in the town nearest its place, or with no
+  place in one of the greatest towns: far from the people of every other faith if it
+  can, a schism among the people of its parent. The people within ``found_h`` hours
+  take it at once; its town is a high seat. A schism of ``auto`` parentage splits from
+  the faith held at its place.
 - **Courts.** A kingdom that goes on keeps its court's faith; one that begins takes the
   faith most of its people hold. A court takes the faith ``FAITH_COURT_TURNS`` of its
   people hold; a client court may take its crown's faith (``lord_turns`` a century); the
@@ -90,7 +92,7 @@ type F64 = NDArray[np.float64]
 PLAN_STAGE = "history.faiths"
 PLAN_ALGORITHM = "faiths@2"
 COURT_STAGE = "history.faith-court"
-COURT_ALGORITHM = "faith-court@1"
+COURT_ALGORITHM = "faith-court@2"
 LAND_STAGE = "history.faith-land"
 LAND_ALGORITHM = "faith-land@1"
 
@@ -411,13 +413,18 @@ def found(
     state: FaithState, towns: I64, served: F64,
 ) -> tuple[FaithState, tuple[tuple[int, int], ...]]:
     """The faiths founded in the century that ends at ``year``, and the state after
-    them. ``towns`` are the century's towns and ``served`` the people each serves."""
+    them: every faith whose year has come and that is not founded yet, in the scenario's
+    order, so that one whose century settled no kingdom is founded in this one; a schism
+    of a given parent waits until its parent is founded. ``towns`` are the century's
+    towns and ``served`` the people each serves."""
     belief, holy, parent = state.belief.copy(), state.holy.copy(), state.parent.copy()
     seats, high = state.seats.held(), state.high.held()
     out: list[tuple[int, int]] = []
     for faith in range(1, book.count + 1):
-        if not (year - 100 < int(book.founded[faith]) <= year) or holy[faith] >= 0:
-            continue
+        if int(book.founded[faith]) > year or holy[faith] >= 0:
+            continue  # its year has not come, or it is founded
+        if book.parent[faith] > 0 and holy[book.parent[faith]] < 0:
+            continue  # a schism waits for its parent
         schism = book.parent[faith] > 0 or bool(book.auto[faith])
         point = book.places[faith - 1]
         if point is not None:
