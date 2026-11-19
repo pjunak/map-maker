@@ -1,6 +1,6 @@
 # ADR-0169: Instances stand on nested world-fixed cells
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: `pipeline/planet_instances.py`, package LW-I2)
 - Date: 2026-11-18
 - Evidence: [land cover and tree instances](../research/2026-11-10-land-cover-and-tree-instances.md),
   [open decisions](../research/2026-11-10-living-world-open-decisions.md) (tree edges),
@@ -36,3 +36,23 @@ identical points, coarser zooms exact subsets, at 200,000 trees a second.
 
 - Gates: identical points in overlapping windows, the subset property, density error.
 - Natural clumping needs tuning by eye.
+
+## Implementation references
+
+- `instances` in `pipeline/planet_instances.py` finds a stream's points in a cap or
+  on the whole sphere. A cell keeps its parent's point when that lies inside it and
+  otherwise places a new one by a hash of the cell, so points are carried down from
+  their cell of birth and nothing beyond the cell is needed.
+- The rank is 4^(f - 1) (1 + 3 mark) for first level f: the points ranked under t
+  number t per level-0 cell, so any budget, not only powers of four, keeps a coarser
+  zoom a part of a finer one. Shown points: rank under density x budget x the area
+  of a level-0 cell at the point.
+- Trees (level 21, 3 m gap) drop a candidate with one of smaller order within the
+  gap; the share the gap keeps is measured once on square cells against gap squared
+  over cell area (`gap_survival`) and divides the density.
+- `adapters/map_instances.py` gives each parchment symbol kind its own stream at a
+  budget of one symbol per spacing squared of the map's pixels (on the world map by
+  pixel area up to 60 degrees of latitude). Local maps with pixels of 5 m or finer
+  draw single trees at the density whose crowns (3-6 m radius) cover the local
+  level's tree cover; the crown share replaces tree cover in the atlas colours.
+

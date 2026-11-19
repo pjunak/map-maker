@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from map_maker.terrain.adapters.map_parchment import ParchmentInputs
+from map_maker.terrain.adapters.map_instances import window_places
+from map_maker.terrain.adapters.map_parchment import ParchmentInputs, Places, SymbolPoints
 from map_maker.terrain.adapters.map_projection import (
     MAX_GLOBE_ZOOM,
     SPACE,
@@ -424,12 +425,29 @@ def test_theme_registry_names_files_labels_and_legends_uniquely() -> None:
     assert all(theme.legend for theme in THEMES)
 
 
-def _parchment_inputs(z: np.ndarray, land: np.ndarray) -> ParchmentInputs:
+def _parchment_inputs(
+    z: np.ndarray, land: np.ndarray, forest: np.ndarray | None = None
+) -> ParchmentInputs:
     zeros = np.zeros(z.shape)
     false = np.zeros(z.shape, dtype=bool)
+    trees = zeros if forest is None else forest
     return ParchmentInputs(
-        z, land, false, zeros, np.ones(z.shape), zeros, false, zeros, zeros, false, false
+        z, land, false, zeros, np.ones(z.shape), trees, false, zeros, zeros, false, false
     )
+
+
+def _sheet_places(rows: int, columns: int) -> Places:
+    """Instance points for a sheet of ``rows`` x ``columns``: a window's disc around it."""
+    size = 2 * max(rows, columns)
+    window = window_places(7, (10.0, 5.0), 40e3, size, 6.0e6)
+
+    def places(kind: str, spacing: float) -> SymbolPoints:
+        found = window(kind, spacing)
+        return SymbolPoints(
+            found.column - (size - columns) / 2, found.row - (size - rows) / 2, found.share
+        )
+
+    return places
 
 
 def test_parchment_maps_draw_mountains_on_rugged_ground_and_repeat_exactly() -> None:
@@ -441,8 +459,9 @@ def test_parchment_maps_draw_mountains_on_rugged_ground_and_repeat_exactly() -> 
     # Left half rugged mountains, right half a high flat plateau.
     rugged = 1500 + 1200 * np.sin(x / 4.0) * np.cos(y / 5.0)
     z = np.where(land, np.where(x < columns // 2, rugged, 2500.0), -3000.0)
-    image = parchment_image(_parchment_inputs(z, land), 7, 18.0)
-    again = parchment_image(_parchment_inputs(z, land), 7, 18.0)
+    places = _sheet_places(rows, columns)
+    image = parchment_image(_parchment_inputs(z, land), places, 7, 18.0)
+    again = parchment_image(_parchment_inputs(z, land), places, 7, 18.0)
     assert image.tobytes() == again.tobytes()
     ink = np.asarray(image, dtype=np.float64).sum(axis=-1) < 300
     left, right = ink[20:-20, 30 : columns // 2 - 20], ink[20:-20, columns // 2 + 20 : -30]
@@ -450,5 +469,33 @@ def test_parchment_maps_draw_mountains_on_rugged_ground_and_repeat_exactly() -> 
     # Beyond a round window nothing is drawn but plain paper.
     outside = z.astype(np.float64).copy()
     outside[:, :40] = np.nan
-    blank = np.asarray(parchment_image(_parchment_inputs(outside, land), 7, 18.0))
+    blank = np.asarray(parchment_image(_parchment_inputs(outside, land), places, 7, 18.0))
     assert np.allclose(blank[60:100, 15:30].mean(axis=(0, 1)), np.array(PAPER) * 0.93, atol=25)
+
+
+def test_parchment_trees_stand_on_the_places_of_the_world_in_every_window() -> None:
+    from map_maker.terrain.adapters.map_parchment import parchment_image
+    from map_maker.terrain.pipeline.planet_patch import inverse_aeqd
+
+    radius_m, pixels, shift, planet_m = 30e3, 300, 60, 6.0e6
+    lon, lat = 10.0, 5.0
+    x, y, z = inverse_aeqd(np.zeros(1), np.array([shift * 2 * radius_m / pixels]), lon, lat,
+                           planet_m)[0]
+    north = (float(np.degrees(np.arctan2(y, x))), float(np.degrees(np.arcsin(z))))
+    flat = np.full((pixels, pixels), 200.0)
+    land = np.ones((pixels, pixels), dtype=bool)
+    # Woods over the west of the shared ground, so the same trees fall on both maps.
+    forest = np.zeros((pixels, pixels))
+    forest[:, : pixels // 2] = 1.0
+
+    def ink(centre: tuple[float, float], woods: np.ndarray) -> np.ndarray:
+        places = window_places(3, centre, radius_m, pixels, planet_m)
+        image = parchment_image(_parchment_inputs(flat, land, woods), places, 1, 14.0,
+                                framed=False)
+        return np.asarray(image, dtype=np.float64).sum(axis=-1) < 330
+
+    a, b = ink((lon, lat), forest), ink(north, forest)
+    # B is A moved 60 rows north: A's rows 40-140 are B's rows 100-200.
+    first, second = a[40:140, 30 : pixels // 2 - 30], b[100:200, 30 : pixels // 2 - 30]
+    assert first.mean() > 0.05
+    assert np.mean(first == second) > 0.99

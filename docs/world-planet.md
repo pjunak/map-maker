@@ -462,14 +462,14 @@ overlapping tiles agree and a local map's snowline follows its province's
 
 | File | Contents |
 |---|---|
-| `atlas.png` | Natural-colour shaded relief: land cover (see below), rock, snow, ice sheets, depth-tinted sea, lakes and rivers (needs climate). |
+| `atlas.png` | Natural-colour shaded relief: land cover (see below), rock, snow, ice sheets, depth-tinted sea, lakes and rivers (needs climate). Local maps with pixels of 5 m or finer draw single trees. |
 | `cover.png` | Land-cover classes in flat colours on soft relief, wetlands tinted, with lakes and rivers (needs climate). |
 | `relief.png` | Hypsometric shaded relief with rivers. |
 | `precipitation.png`, `temperature.png` | Annual climate previews. |
 | `koppen.png` | Köppen–Geiger climate zones in their standard colours. |
 | `volcanoes.png` | The atlas with land volcanoes marked: red for active, dark for extinct. |
 | `topographic.png` | Hypsometric tints, contour lines (every fifth bold), isobaths, soft hillshade and water. |
-| `parchment.png` | A hand-drawn fantasy map: inked coasts, mountain, hill, tree, marsh and dune symbols, and rivers on aged paper (needs climate). |
+| `parchment.png` | A hand-drawn fantasy map: inked coasts, mountain, hill, tree, marsh and dune symbols at points fixed to the world, and rivers on aged paper (needs climate). |
 | `plates.png`, `seafloor.png` | Tectonic plates with boundary types and motion; ocean-crust age. |
 | `basins.png`, `geology.png` | Drainage basins with divides; geological provinces. |
 | `elevation.tif` | Float32 elevation in metres (land, and an ocean floor with mid-ocean ridges, sea-floor ageing and trenches), on a geographic CRS for your world's sphere radius. |
@@ -615,6 +615,19 @@ SVG's size and it lies under your coastline drawing.
    classes from taiga to savanna and desert, picked by the cover within thermal
    zones. Overlapping maps of a level draw the same cover at the same place, and
    nested maps keep its share.
+7. **Symbols and trees** stand on points fixed to the world, of which none is
+   stored ([ADR-0169](adr/0169-instances-stand-on-nested-world-fixed-cells.md)).
+   Each face of a cube around the planet splits into nested cells, and each cell
+   holds one point. A map shows a point where its rank is under the density of the
+   place times the map's budget, so overlapping maps of one zoom draw the same
+   symbols and trees, and a coarser map draws a part of a finer one's.
+   - Parchment maps place their mountain, hill, tree, marsh and dune symbols on these
+     points, about one per symbol spacing where the ground calls for them.
+   - Local maps whose pixels are 5 m or finer draw single trees in the atlas: as
+     many as the local level's tree cover needs for their crowns (6–12 m across,
+     trunks at least 3 m apart, at most 300 a hectare) to cover that share of the
+     ground, which shows between them. A 900-pixel local map 2 km in radius shows
+     them as a fine stipple; finer pixels show each crown.
 
 ## Limits
 
@@ -635,6 +648,11 @@ SVG's size and it lies under your coastline drawing.
 - **Land cover.** It follows the annual climate and has no soils, fire or grazing,
   and no clearance by people. Wetlands need finer relief than the planet mesh: the
   planet's maps draw few, and floodplain marshes and tidal flats are not drawn yet.
+- **Trees and symbols.** Single trees have one kind of crown, no species or
+  clumping, and closed canopy covers about 94 % of the ground. Symbols repeat
+  between maps where the ground calls for them alike: mountains and hills follow
+  each map's own ruggedness, and tree symbols each level's cover, so these differ
+  between zooms at forest edges and in mountains.
 - **Ocean floor.** It is display only and does not yet use the separate
   bathymetry product. Past the shelf its slope is a wall on some coasts and a
   broad borderland on others, and a rise deepens to the plate's floor, as Earth's

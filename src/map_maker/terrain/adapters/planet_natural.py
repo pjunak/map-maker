@@ -33,6 +33,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filt
 from scipy.spatial import KDTree
 from scipy.special import jv, ndtr
 
+from map_maker.terrain.adapters.map_instances import world_places
 from map_maker.terrain.adapters.map_parchment import ParchmentInputs, parchment_image
 from map_maker.terrain.adapters.planet_render import (
     FrameRaster,
@@ -447,6 +448,7 @@ def land_colour(
     basalt: F64 | None = None,
     overlay: WonderCover | None = None,
     ice: IcePixels | None = None,
+    canopy: F64 | None = None,
 ) -> F64:
     """Continuous natural land colour (desert to forest, tundra, rock, snow, ice), shaded.
 
@@ -454,12 +456,14 @@ def land_colour(
     (-1 valley floor .. +1 ridge crest) places sand seas and snow in hollows.
     ``slope_scale`` raises the slope thresholds for bare rock: slopes measured on
     fine pixels are steeper than the same terrain averaged over coarse ones.
+    ``canopy``, the share of each pixel under drawn tree crowns, replaces the tree
+    cover where single trees are drawn.
     """
     shape = slope.shape
     zeros = np.zeros(len(points))
     temperature = climate.temperature_c
     patch, fine, veg, summer = cover.patch, cover.fine, cover.vegetated, cover.summer
-    forest = cover.tree
+    forest = cover.tree if canopy is None else canopy
     desert = _mix(_fill(shape, DESERT_COLD), DESERT_HOT, _smooth(temperature, 5, 18))
     hue = eroded_fbm(points, zeros, 43, 4, radius_m / 450e3, 0.5, 0.0).reshape(shape)
     hue = hue + 0.6 * fine
@@ -1479,7 +1483,9 @@ def planet_parchment(
         fields.light, ice, tuple(marks),
     )
     symbol_px = float(np.clip(columns / 170, 10, 30))
-    return parchment_image(inputs, result.settings.seed, symbol_px)
+    seed = result.settings.seed
+    places = world_places(seed, result.mesh.radius_m, raster.shape, frame.central_meridian_deg)
+    return parchment_image(inputs, places, seed, symbol_px)
 
 
 def volcano_markers(atlas: Image.Image, result: PlanetResult, raster: FrameRaster) -> Image.Image:

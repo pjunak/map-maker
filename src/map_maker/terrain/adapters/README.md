@@ -26,6 +26,8 @@ Planet and map adapters:
   `globe_spin.py` a view turning once as an animated WebP (ADR-0110);
 - `map_topographic.py`, `map_parchment.py`, `map_cover.py` and `map_thematic.py`
   render themes;
+- `map_instances.py` puts instance points in map pixels for parchment symbols and
+  draws single trees on local maps (ADR-0169);
 - `planet_region.py` composes and exports regional windows.
 
 See the [planet guide](../../../../docs/world-planet.md) and ADR-0087.

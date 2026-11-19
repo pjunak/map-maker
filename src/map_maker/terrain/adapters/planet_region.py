@@ -28,6 +28,7 @@ from scipy.spatial import KDTree
 
 from map_maker.terrain.adapters.build import canonical_json, file_sha256
 from map_maker.terrain.adapters.map_cover import cover_colour
+from map_maker.terrain.adapters.map_instances import draws_trees, window_places, window_trees
 from map_maker.terrain.adapters.map_parchment import parchment_image
 from map_maker.terrain.adapters.map_topographic import topographic_image
 from map_maker.terrain.adapters.planet_natural import (
@@ -62,7 +63,7 @@ from map_maker.terrain.adapters.planet_natural import (
 )
 from map_maker.terrain.adapters.planet_oxbows import draw_oxbows, wet_share
 from map_maker.terrain.adapters.planet_render import edge_coverage
-from map_maker.terrain.domain.planet import REGIONAL_ALGORITHM, RegionalSettings
+from map_maker.terrain.domain.planet import REGION_LEVELS, REGIONAL_ALGORITHM, RegionalSettings
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.planet_climate import (
     budyko_runoff,
@@ -163,6 +164,8 @@ POND_LAKE_ARIDITY = 0.65  # ponds hold standing water above this P/PET
 LAKE_SHORE_M = 2.0  # lake pixels lie at most this far above the lake level
 # Pixel slopes at ~0.5 km are ~4x those of the same terrain on ~7 km world pixels.
 REGION_SLOPE_SCALE = 3.5
+LOCAL_SPACING_M = REGION_LEVELS[-1].spacing_km * 1e3  # single trees belong to the local level
+CROWN_TINT = 0.25  # shade spread between single tree crowns
 # Finer levels resolve steeper slopes. Colour thresholds were set on level-1
 # windows, so colour and hillshade see every window's slopes scaled to that 5 km
 # mesh by ``slope_factor``, and the same ground keeps its rock, vegetation and
@@ -2006,6 +2009,11 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
             window.points, window.planet_m, shown, slope, light, position
         )
         rivers, perennial = rivers * open_ground, perennial * open_ground
+        canopy = (
+            window_trees(window.seed, window.centre, window.radius_m, cover.tree, window.planet_m)
+            if draws_trees(window.pixel_m, window.detail_spacing_m <= LOCAL_SPACING_M)
+            else None
+        )
         land_rgb = land_colour(
             window.points, window.planet_m, shown, cover, slope, light, position,
             window.volcanic,
@@ -2017,7 +2025,11 @@ def window_image(window: RegionWindow, *, atlas: bool) -> Image.Image:
                 if window.ice_balance_m is None
                 else IcePixels(window_ice_cover(window, z), window.ice_balance_m)
             ),
+            None if canopy is None else canopy.crown,
         )
+        if canopy is not None:
+            # Neighbouring crowns differ a little in shade, so a closed canopy shows its trees.
+            land_rgb *= (1 + CROWN_TINT * canopy.tint * canopy.crown)[..., None]
     else:
         land_rgb = ramp(height, HYPSOMETRIC) * (0.30 + 0.70 * np.clip(light, 0, 1.5))[..., None]
     rgb = blend_coast(land_rgb, sea_depth_colour(-z, light), land, window.land_cover)
@@ -2068,7 +2080,11 @@ def window_parchment(window: RegionWindow, seed: int = 0) -> Image.Image | None:
         window.lakes | window.playa, window.drawn_rivers(), light,
         window_ice_cover(window, z) > 0.5,
     )
-    return parchment_image(inputs, seed, float(np.clip(window.pixels / 45, 12, 30)), framed=False)
+    places = window_places(
+        window.seed, window.centre, window.radius_m, window.pixels, window.planet_m
+    )
+    symbol_px = float(np.clip(window.pixels / 45, 12, 30))
+    return parchment_image(inputs, places, seed, symbol_px, framed=False)
 
 
 def window_cover(window: RegionWindow) -> Image.Image | None:

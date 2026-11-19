@@ -11,6 +11,8 @@ The whole-planet path lives in `planet*.py`:
 - `planet_evolution.py` erodes, with Numba kernels in `planet_kernels.py`;
 - `planet_climate.py` and `planet_koppen.py` model climate, and `planet_cover.py`
   derives land cover from it at any world position (ADR-0168);
+- `planet_instances.py` places trees and map symbols at world-fixed points of
+  nested cells (ADR-0169);
 - `planet_volcanism.py` and `planet_wonders.py` add young landforms; wonders are a
   separate pass on the base planet (`finish_planet`, ADR-0097), and
   `planet_suggestions.py` suggests sites for them (ADR-0099);

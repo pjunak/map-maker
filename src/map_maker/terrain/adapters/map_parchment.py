@@ -3,12 +3,15 @@
 """Fantasy / parchment map: inked coasts, mountain and tree symbols on old paper.
 
 The same terrain drawn the way hand-made world maps draw it: symbols where the
-relief, vegetation and water are, not shaded pixels. Symbol placement uses a
-seeded jittered grid, so a map is identical every time it is drawn.
+relief, vegetation and water are, not shaded pixels. Symbols stand on world-fixed
+instance points (ADR-0169) that the map's projection supplies (``Places``), so a
+place has the same symbols on every map of one zoom; the paper's grain and stains
+belong to the sheet and follow its seed.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -36,6 +39,10 @@ MOUNTAIN_MIN_ROUGH_M = 150.0
 HILL_MIN_ROUGH_M = 60.0
 MOUNTAIN_SHARE_ABOVE = 0.85  # roughness quantile from which land is mountainous
 HILL_SHARE_ABOVE = 0.55
+# Instance points lie anywhere in their cells, so some fall in the room of a symbol
+# already placed and are left out; candidates this share of a symbol spacing apart
+# leave about one symbol per spacing.
+CANDIDATE_SPACING = 0.85
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,8 +63,23 @@ class ParchmentInputs:
     volcanoes: tuple[tuple[float, float, bool], ...] = ()  # (column, row, active)
 
 
+@dataclass(frozen=True, slots=True)
+class SymbolPoints:
+    """Points a symbol kind may stand on, in pixels: pixel (r, c) spans [c, c + 1)."""
+
+    column: F64
+    row: F64
+    # Rank over the map's budget: a point shows where this is under the kind's
+    # density there (0..1), so coarser maps show a part of what finer ones show.
+    share: F64
+
+
+# A kind's points for symbols about ``spacing`` pixels apart where its density is 1.
+type Places = Callable[[str, float], SymbolPoints]
+
+
 def parchment_image(
-    inputs: ParchmentInputs, seed: int, symbol_px: float, *, framed: bool = True
+    inputs: ParchmentInputs, places: Places, seed: int, symbol_px: float, *, framed: bool = True
 ) -> Image.Image:
     """The map; ``symbol_px`` is the width of a large mountain symbol in pixels.
 
@@ -94,7 +116,7 @@ def parchment_image(
     rgb = rgb * (1 - alpha) + np.array(RIVER_INK, dtype=np.float64) * alpha
     rgb = np.where(inside[..., None], rgb, np.array(PAPER, dtype=np.float64) * 0.93)
     image = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
-    symbols = _symbols(inputs, zz, land & ~inputs.lakes & ~inputs.ice, rng, symbol_px)
+    symbols = _symbols(inputs, zz, land & ~inputs.lakes & ~inputs.ice, places, symbol_px)
     image = _stamp(image, symbols)
     return _frame(image) if framed else image
 
@@ -109,7 +131,7 @@ class _Symbol:
 
 
 def _symbols(
-    inputs: ParchmentInputs, z: F64, ground: B, rng: np.random.Generator, symbol_px: float
+    inputs: ParchmentInputs, z: F64, ground: B, places: Places, symbol_px: float
 ) -> list[_Symbol]:
     rows, columns = z.shape
     # Mapmakers draw mountains where the ground is rugged, not merely high: a
@@ -136,25 +158,29 @@ def _symbols(
     taken = np.zeros((rows, columns), dtype=bool)
 
     def place(kind: str, score: F64, step: float, threshold: float, size: float) -> None:
-        for y0 in np.arange(0, rows, step):
-            for x0 in np.arange(0, columns, step):
-                x = x0 + rng.uniform(0.15, 0.85) * step
-                y = y0 + rng.uniform(0.15, 0.85) * step
-                c, r = int(x), int(y)
-                if not (0 <= r < rows and 0 <= c < columns) or not ground[r, c] or taken[r, c]:
-                    continue
-                s = float(score[r, c])
-                if s < threshold or rng.random() > min(1.0, s * 1.4):
-                    continue
-                flag = (
-                    bool(inputs.snow[r, c])
-                    if kind == "mountain"
-                    else (bool(inputs.cold[r, c]) if kind == "tree" else False)
-                )
-                scale = size * (0.75 + 0.5 * min(s, 1.0))
-                out.append(_Symbol(kind, x, y, scale, flag))
-                half = max(1, int(scale * 0.45))
-                taken[max(r - half, 0) : r + half, max(c - half, 0) : c + half] = True
+        points = places(kind, step * CANDIDATE_SPACING)
+        c, r = np.floor(points.column).astype(np.int64), np.floor(points.row).astype(np.int64)
+        on_map = (r >= 0) & (r < rows) & (c >= 0) & (c < columns)
+        found = np.flatnonzero(on_map)
+        c, r = c[found], r[found]
+        s = score[r, c]
+        # Density of the place: none below the threshold, full from a score of 1 / 1.4.
+        show = ground[r, c] & (s >= threshold) & (points.share[found] < np.minimum(s * 1.4, 1))
+        # The lowest shares claim their room first: they show on coarser maps too.
+        for k in np.flatnonzero(show)[np.argsort(points.share[found][show], kind="stable")]:
+            ck, rk = int(c[k]), int(r[k])
+            if taken[rk, ck]:
+                continue
+            flag = (
+                bool(inputs.snow[rk, ck])
+                if kind == "mountain"
+                else (bool(inputs.cold[rk, ck]) if kind == "tree" else False)
+            )
+            scale = size * (0.75 + 0.5 * min(float(s[k]), 1.0))
+            x, y = float(points.column[found[k]]), float(points.row[found[k]])
+            out.append(_Symbol(kind, x, y, scale, flag))
+            half = max(1, int(scale * 0.45))
+            taken[max(rk - half, 0) : rk + half, max(ck - half, 0) : ck + half] = True
 
     for column, row, active in inputs.volcanoes:
         c, r = int(column), int(row)
