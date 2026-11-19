@@ -10,6 +10,9 @@ It joins the pipeline and the adapters, and interfaces call only this layer.
 and trades (`map-maker history people`).
 `pages.py` writes the pages of a build, a wiki of its history for the game master
 (`map-maker history pages`).
+`find.py` finds the entities, events and facts of a build by words, kind, years,
+place, link or date, writing its search index first when needed
+(`map-maker history find`).
 `build.py` runs a step function century by century and continues a build from one of
 its centuries; the step and the other use cases come from later
 [work packages](../../../../docs/strategy/living-world/work/README.md).

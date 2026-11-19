@@ -9,6 +9,10 @@ for equal arrays, and the manifest written last with the hash of every file.
 `scenario_files.py` reads a scenario with bounds, naming the entry at fault, and
 writes the resolved scenario in canonical form. `pages.py` writes a build's pages as
 Markdown with front matter, relative links and indexes, replacing the pages before them
-whole. Readers verify what they load; writers never overwrite a file of the record.
+whole. `index.py` writes a build's search index, `index.sqlite` in the build folder
+(SQLite with FTS5), from its record read one century at a time and its resolved
+scenario, and answers questions from it; the index is a cache that the manifest does
+not name, records the build it was made from and is written again for another. Readers
+verify what they load; writers never overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).

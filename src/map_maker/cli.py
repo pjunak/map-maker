@@ -259,6 +259,22 @@ def create_parser() -> argparse.ArgumentParser:
     pages.add_argument("--least-importance", type=float, default=0.0,
                        help="Leave events below this importance (0-1) out of timelines.")
     pages.set_defaults(_handler=_run_history_pages)
+    find = history_commands.add_parser(
+        "find", help="Find things, events and facts in a history build by words, kind, time, "
+                     "place or link; the search index is written first when needed.")
+    find.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    find.add_argument("words", nargs="?", default="",
+                      help="Words a name or text must hold, each as the start of a word.")
+    find.add_argument("--kind", help="An entity kind, an event kind, or 'event' for every event.")
+    find.add_argument("--from", dest="since", type=int, help="Rows that last into this year "
+                                                             "or later.")
+    find.add_argument("--until", type=int, help="Rows that began by this year.")
+    find.add_argument("--near", help="Rows within KM of a place: lon,lat,km.")
+    find.add_argument("--linked", help="Rows linked to this identity, either way.")
+    find.add_argument("--at", type=int,
+                      help="The facts that held at any time in this year, instead of rows; "
+                           "the other options choose their subject.")
+    find.set_defaults(_handler=_run_history_find)
     return parser
 
 
@@ -327,6 +343,29 @@ def _run_history_pages(arguments: argparse.Namespace) -> int:
     for identity in written.unused_texts:
         print(f"The scenario's text for {identity} names no row of the build.", file=sys.stderr)
     print(f"Pages written: {written.folder} ({written.files:,} files)")
+    return 0
+
+
+def _run_history_find(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.find import fact_line, find, parse_near, row_line
+    from map_maker.history.domain.ids import Identity
+
+    try:
+        found = find(arguments.build, arguments.words, kind=arguments.kind,
+                     since=arguments.since, until=arguments.until,
+                     near=None if arguments.near is None else parse_near(arguments.near),
+                     linked=None if arguments.linked is None else Identity.parse(arguments.linked),
+                     at=arguments.at)
+    except (OSError, ValueError) as error:
+        print(f"Search failed: {error}", file=sys.stderr)
+        return 1
+    if found.written:
+        print(f"Search index written: {found.index}", file=sys.stderr)
+    for hit in found.rows:
+        print(row_line(hit))
+    for held in found.facts:
+        print(fact_line(held))
+    print(f"{len(found.rows) + len(found.facts):,} found.")
     return 0
 
 
