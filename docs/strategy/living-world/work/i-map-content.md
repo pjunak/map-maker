@@ -253,8 +253,9 @@ and the largest angle from it), so a regional map tests only the features whose 
 meets the window. Extents serve membership and labels; a map's outlines come from its
 own coast and lake masks. Per node and family the file keeps the deepest feature that
 holds it, so a history, a continued build or a map never finds the features again. On
-the prototype at 800,000 nodes: 2,712 features, 117,000 ranges, 0.46 MB of extents and
-caps and 0.36 MB of memberships, compressed.
+the prototype, compressed: at 800,000 nodes 2,712 features, 117,000 ranges, 0.46 MB of
+extents and caps and 0.36 MB of memberships; at 3.2 million nodes 4,894 features,
+286,000 ranges, 1.1 MB and 1.4 MB.
 
 **Scales.** A feature is decided at the coarsest level that resolves it. The planet
 keeps what the table keeps; smaller ones belong to the levels below, found by the same
