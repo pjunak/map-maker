@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Great rivers — 2026-11-19](2026-11-19-great-rivers.md) finds Aethelara's drainage
+  gathered about as Earth's is (HydroRIVERS), apart from an Amazon, but its
+  million-km² basins dry. With Earth-like rain the same drainage would carry two rivers
+  over 20,000 m³/s.
 - [Rain inland and at high latitudes — 2026-11-19](2026-11-19-rain-inland-and-at-high-latitudes.md)
   runs the planet's climate on Earth's own relief against WorldClim 2.1. Mid-latitudes
   are right, but tropical and high-latitude interiors get a third to two thirds of

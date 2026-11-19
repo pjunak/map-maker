@@ -515,9 +515,15 @@ terrain work; the limit of one experiment applies to terrain.
      deserts. Moisture-transport constants, seasonal capacity, Budyko recycling, rain by
      relative humidity and monsoons driven by high ground each mended one region and
      broke another ([report](../research/2026-11-19-rain-inland-and-at-high-latitudes.md)).
+   - Great rivers were researched without a change. Aethelara's basins gather drainage
+     about as Earth's do, apart from one like the Amazon, but its million-km² basins are
+     dry: 3 % of the sea-bound water passes through them, against Earth's 35 %. With the
+     climate's Earth error divided out of its rain, the same drainage would carry two
+     rivers over 20,000 m³/s and pass as much water through basins over 100,000 km² as
+     Earth's ([report](../research/2026-11-19-great-rivers.md)).
    - **Next,** from the 2026-11-18 review: where rain falls, with a summer rain belt
      carried by moist onshore monsoon air and dry heat lows, then interiors that keep
-     their rain; great rivers depend on it; then dry-land drawing.
+     their rain; great rivers follow from it; then dry-land drawing.
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
