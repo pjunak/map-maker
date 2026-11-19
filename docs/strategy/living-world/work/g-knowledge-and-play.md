@@ -7,11 +7,11 @@ What people know, what players get, and what stays once shown
 
 ## LW-G1: Knowledge and the player export
 
-- **After:** LW-B9, LW-C2, LW-C3, LW-I3.
+- **After:** LW-B9, LW-C2, LW-C3, LW-C4, LW-I3.
 - **Read:** [ADR-0166](../../../adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md);
-  [data model](../data-model.md) (the record, names, knowledge);
-  [scenario](../scenario.md#top-level) (`knowledge`); the sections of LW-C2, LW-C3 and
-  LW-I3; `pipeline/planet_grid.py`.
+  [data model](../data-model.md) (the record, kinds, names, text, knowledge);
+  [scenario](../scenario.md#top-level) (`knowledge`, `text`); the sections of LW-A3,
+  LW-C2, LW-C3, LW-C4 and LW-I3; `pipeline/planet_grid.py`.
 
 ### The formula
 
@@ -33,8 +33,7 @@ A point is one doubling of reach: one more point carries a row twice as many hou
 away, or keeps it twice as many years.
 
 - **I**, importance from 0 to 1 ([tables](#importance-and-secrecy)).
-- **h**, travel hours from the nearest home to the row's place, over the roads of the
-  snapshot at or before the date.
+- **h**, travel hours from the homes to the row's place (below).
 - **a**, age in years at the date: an event since its end, 0 while under way; a fact
   since it ended, 0 while it holds; an entity as below.
 - **bonds**: shared kingdom 1, people 1, faith 1, order 2; 2 at most.
@@ -46,19 +45,27 @@ Rules:
 
 - A row dated after the observer's date is unknown: an event not begun, an entity not
   born, a fact not yet set.
-- With the other inputs fixed, the score falls as h or a grows. Bonds, sources and
-  secrecy never depend on h or a, so a level never rises with distance or age alone.
-- Several homes: the highest level among them.
+- At one observer date, with the other inputs fixed, the score falls as h or a grows:
+  bonds, sources and secrecy never depend on h or a, so a level never rises with
+  distance or age alone. As the date advances a level may rise for other reasons: a
+  `knowledge` effect, a new greatest weight.
+- Bonds are worked out per home, and the level is the highest among the homes.
 - **An entity counts twice:** as it is now (its weight at the snapshot at or before the
   date and age 0 while it stands; once ended, its weight at its end and the years
   since), and at its greatest weight up to the date (age since that snapshot). The
   higher level wins, so a fallen empire is remembered by its height. Kinds without a
   weight (sites, features, persons) count only as they are now.
+- **No road, no news:** a place in a part of the road and sea network that holds no
+  home is at most a rumour for `common` and `tavern`. On the reference history 19 of
+  the 288 kingdoms on such landmasses reach rumour from the home below (their nearest
+  towns lie 6,000 to 18,500 km away), none known; no town does.
 
-**Hours to a row's place.** One shortest-path search from the homes over the roads of
-the snapshot gives the hours of every town. Another point takes its nearest town's
-hours plus the great-circle distance at 5 km/h. A place no road joins to a home takes
-the great-circle distance at 2 km/h. The place of a row:
+**Hours.** One shortest-path search from the homes over the roads and sea lanes of the
+snapshot at or before the date gives the hours of every town it reaches. A point p in a
+part of the network that holds a home takes the least, over the 8 nearest towns of
+that part, of the town's hours plus the great-circle distance to p at 5 km/h. A point
+in any other part takes the great-circle distance from the nearest home at 2 km/h. The
+part of a point is the part of its nearest town. The point of a row:
 
 - an event: its point, the place of its `at` entity at its start, or the nearest point
   of its extent;
@@ -82,8 +89,8 @@ the great-circle distance at 2 km/h. The place of a row:
   creed of the kingdom holding the row's place at its date;
 - order: one of the observer's orders is named by the row.
 
-A home gives its kingdom, its largest people and its kingdom's creed at the date; the
-campaign's party values replace them (LW-G3).
+A home gives its own kingdom, largest people and its kingdom's creed at the date. The
+campaign's party values, when set, replace those of every home (LW-G3).
 
 **Secrecy.**
 
@@ -92,17 +99,20 @@ campaign's party values replace them (LW-G3).
 - For any other observer, S of 0.5 or more caps the level at rumour, and 0.8 or more
   makes the row unknown.
 - S = 1 is unknown to every observer; only a reveal shows it (LW-G3).
-- A fact's secrecy is the greatest of its own, its subject's and its object's.
 - An effect `{"lever": "knowledge", "target": ID, "secrecy": x}` sets the target's
   secrecy from the event's date on: a burned archive, a published secret. The latest
-  such effect at or before the observer's date wins.
+  such effect at or before the observer's date wins, over `knowledge.rows` too.
+
+**Facts.** A fact's score is the lower of its subject's and its object's, less its own
+secrecy's penalty; its own secrecy's caps then apply. A fact's own importance is not
+used.
 
 ### Importance and secrecy
 
 Importance from a number of people W:
 
 ```text
-I(W) = clamp((log10 W − 2) / 6, 0, 1)
+I(W) = clamp((log10 W − 2) / 6, 0, 1);  I(W) = 0 for W ≤ 0
 ```
 
 100 people give 0, 1,000 give 0.17, 10,000 give 0.33, 100,000 give 0.5, a million 0.67,
@@ -110,10 +120,16 @@ ten million 0.83. On the reference history in 3000, 78 % of its 142,627 towns ha
 fewer than 500 people (up to 0.12), 1,160 have 10,000 or more, three a million
 (0.67–0.71); its 553 kingdoms hold 0.3 to 24.5 million people (0.59–0.90).
 
-A generated row takes the greater of its written value and these tables, so the rules
-of track B may write 0. An authored or stored row, or one named in `knowledge.rows`,
-keeps its value as set. Weights are read from the snapshot at or before the date in
-question.
+- Every importance and secrecy is clamped to 0..1 after the tables' additions.
+- A generated row takes the greater of its written value and the tables, so the rules
+  of track B may write 0. An authored or stored row, or one named in `knowledge.rows`,
+  keeps its value as set; an authored row without one takes the tables.
+- Weights are read from the snapshot at or before the date in question.
+- A sub-kind is the entity's attribute `sub_kind`. A key of the tables is a kind, or a
+  kind and sub-kind, which wins over the kind alone.
+- A kind not in the tables takes I(W): for an event its W below; for an entity the
+  people of the town it stands at (`where.at`), else 0. Kinds of packages not yet
+  built (villages, features, sites, orders, items, persons) apply when they exist.
 
 | Entity | Importance |
 |---|---|
@@ -125,12 +141,12 @@ question.
 | deity | I of the believers of the faiths that hold it |
 | race, people | I of its people |
 | stronghold | I of its town's people; 0.2 with no town |
-| site | ruin: its town's greatest; battlefield: its battle's − 0.1; tomb: its person's − 0.1; shrine 0.2; crater 0.3; lair 0.15 |
+| site | ruin: its town's greatest; battlefield: its battle's − 0.1; tomb: its person's − 0.1; shrine 0.2; crater 0.3; lair 0.15; other sub-kinds 0.2 |
 | feature | (log10 of its area in km² − 2) / 5, a river by its catchment; a pass 0.25 |
 | region | 0.5 |
 | person | ruler: the kingdom's − 0.1; office holder: the town's − 0.15; notable: the town's − 0.2; resident 0 |
 | family | its most important person's |
-| order | 0.3; a knightly order 0.4 |
+| order | 0.3; sub-kind `knightly` 0.4 |
 | item, creature, field | 0.3 |
 
 An event's W is the people of the target of its first effect (a town's size, a
@@ -144,41 +160,44 @@ snapshot at or before its start.
 | `became_client`, `left_overlord`, `province_rose`, `client_rose`, `fell_into_chaos`, `raid`, `pestilence`, `drought`, `cold_spell`, `flood` | I(W) |
 | `raid_turned_back`, `unrest`, `court_moved`, `court_converted` | I(W) − 0.05 |
 | `eruption`, `earthquake`, `sea_wave` | I(W) + 0.1 |
-| `campaign`; `battle`, `siege`; `reign` | the event it is `part_of`, − 0.1; − 0.15; the kingdom's, − 0.1 |
+| `campaign`; `battle`, `siege`; `reign` | the event it is `part_of`, − 0.1; − 0.15 (I(W) with no `part_of`); the kingdom's, − 0.1 |
 | `custom` | 0.5 |
-
-A fact's own importance is not used: a fact is shown at the lower level of its subject
-and object.
 
 | Row | Secrecy |
 |---|---|
 | everything not listed | 0 |
-| an order of sub-kind `cult` | 0.8 |
+| an order of sub-kind `cult`; a `member_of` fact naming one | 0.8 |
 | an event whose cause is `divine` or `unexplained` | 0.5 |
 | a site of sub-kind `lair` or `tomb` | 0.3 |
 | an item | 0.5 |
 
 ### What each level shows
 
+The cut of a row to its level; anything not listed is left out.
+
 | Of a row | rumour | known | detailed |
 |---|---|---|---|
-| identity, kind | yes | yes | yes |
+| identity (opaque, below), kind | yes | yes | yes |
 | name | the observer's people's | the observer's people's | every people's, with renames |
-| sub-kind and tags | no | yes | yes |
-| place | the centre of its cell of level 8 (about 37 km) | true | true |
-| dates | the year to the century | to the decade; to the century past 100 years | as written |
+| `sub_kind`, tags | no | yes | yes |
+| place | the centre of its cell of level 8 (about 37 km), as `lon`, `lat` and that `cell` only | true; `at` only when that entity is exported | true |
+| dates | the year floored to its century, `century` | floored to its decade, `decade`; past 100 years to its century | as written |
 | an event's length | no | no | yes |
 | participants | the most important exported one | every exported one, with roles | the same |
 | causes, `part_of` | no | no | the exported ones |
 | effects | no | levers and exported targets, no numbers | in full |
 | an entity's facts | none | those holding at the date | all up to the date, with `by` when that event is exported |
-| attributes, the owner's text | no | no | yes |
+| other attributes | no | no | no |
+| the owner's text | no | if marked for players | if marked for players |
 
-- A fact is exported only when its subject and its object are, at the lower of their
-  levels.
+- Flooring drops the day. A row is filed in the century folder of its shown date.
+- A fact is exported only when its subject and its object are.
 - Every identity in an exported row names an exported row. Any other reference is
   dropped: a participant keeps its role without an identity; a cause, a fact or an
   effect's target is left out.
+- Attributes other than `sub_kind` and the owner's text are for the game master. A
+  scenario `text` row with `"players": true` is shown to players (default false); its
+  tokens of rows that are not exported are written as their kind's word ("a kingdom").
 
 ### Common knowledge of a home
 
@@ -199,8 +218,8 @@ hears rumours of 738:
 | 50,000 to 200,000 | all (62 h) | 562 / 198 h |
 | 200,000 and more | all (55 h) | all 8 of its landmass / 6 of them, to 769 h |
 
-Nothing on the other landmasses, which no road joins, is known. Travel averages
-8.5 km an hour over far towns, with sea links; the home's landmass spans 1,031 hours.
+Travel averages 8.5 km an hour over far towns, with sea lanes; the home's landmass
+spans 1,031 hours.
 
 ### Settings
 
@@ -212,16 +231,18 @@ The scenario's `knowledge` key; every entry may be left out.
   "levels": {"rumour": 0.5, "known": 2, "detailed": 6},
   "bonds": {"kingdom": 1, "people": 1, "faith": 1, "order": 2, "most": 2},
   "secrecy": {"points": 12, "insider_points": 6, "rumour_from": 0.5, "unknown_from": 0.8},
-  "walk_kmh": 5, "unlinked_kmh": 2,
+  "walk_kmh": 5, "unjoined_kmh": 2, "nearest_towns": 8,
   "map": {"home_km": 300, "known_km": 50},
-  "kinds": {"site/lair": {"importance": 0.15, "secrecy": 0.3}, "event/raid": {"change": 0}},
+  "kinds": {"site": {"importance": 0.2}, "site/lair": {"importance": 0.15, "secrecy": 0.3},
+            "event/raid": {"change": 0}},
   "rows": [{"id": "event-the-quiet-ward", "importance": 0.7, "secrecy": 0.9}],
   "sources": {}}}
 ```
 
-`kinds` replaces entries of the tables: `importance` and `secrecy` of an entity's
-`kind/sub-kind`, and `change` (what is added to I(W)) and `secrecy` of an `event/kind`.
-`rows` sets importance and secrecy of any row by identity. `sources` belongs to LW-G2.
+`kinds` replaces entries of the tables: `importance` and `secrecy` of an entity's kind
+or `kind/sub_kind`, and `change` (what is added to I(W)) and `secrecy` of an
+`event/kind`. `rows` sets importance and secrecy of any row by identity. `sources`
+belongs to LW-G2.
 
 ### The player export
 
@@ -239,55 +260,78 @@ The scenario's `knowledge` key; every entry may be left out.
   index.sqlite         search index; a cache, not in the manifest
 ```
 
-- An exported row is the build's row, or the scenario's or campaign's stored row, cut
-  to its level, with `"level"`. LW-G2 replaces rumour rows by tellings.
+- An exported row is the build's row, or the campaign's stored row, cut to its level,
+  with `"level"`. LW-G2 replaces rumour rows by tellings.
+- **Opaque identities.** Every identity in the export is `kind-<key>`, the key being 12
+  Crockford base32 characters of an HMAC-SHA256 of the true identity under a secret.
+  Generated keys hash kind, year and cell, so true keys would let a player with the code
+  find a row's year and place. A campaign holds the secret (LW-G3); an export without
+  one takes `--secret`, or for a preview the build manifest's hash. The game master's
+  tools map keys back by hashing the identities they hold.
 - `names.jsonl`: name rows of exported rows, the observer's people's at rumour and
   known, every people's and the renames at detailed.
 - `present/state.npz`: `kingdom` per planet mesh node (an index into `kingdoms`, −1
-  where the land is unknown or its kingdom is not exported); `kingdoms` (identities);
-  `towns`, `town_node` and `town_band` (0 under 500 people, 1 under 2,000, 2 under
-  10,000, 3 under 50,000, 4 under 200,000, 5 more) for exported towns at known or
-  above. The overlays of LW-I3 read it in place of a snapshot.
-- `pages/`: LW-C2's writer over the exported rows and names. A token of a row that is
-  not exported is written as its kind's word ("a kingdom").
+  where the land is unknown or its kingdom is not exported); `kingdoms`; `towns`,
+  `town_node` and `town_band` (0 under 500 people, 1 under 2,000, 2 under 10,000, 3
+  under 50,000, 4 under 200,000, 5 more) for exported towns at known or above. The
+  overlays of LW-I3 read it in place of a snapshot.
+- `pages/`: LW-C2's writer over the exported rows and names, at
+  `pages/<kind>/<opaque key>.md`.
+- Archives are written with LW-A3's writer (fixed zip dates and order of arrays).
 - The manifest holds: schema `history-player-v1`; the hash of the build's manifest; the
-  observer (homes, date, people, faith, kingdom, orders); the hash of the resolved
-  `knowledge` settings; the campaign's hash when one is given (LW-G3); the algorithm
-  `history-knowledge-v1`; the hash of every file but `index.sqlite`. No times and no
-  absolute paths, so the same inputs give the same bytes.
-- **Leak check,** run before the manifest is written. Hidden rows are those of the
-  build, the resolved scenario and the campaign that are not exported, including every
-  row dated after the date. Every file of the export is searched as text, ignoring
-  case, for each hidden row's identity and for each of its names as a whole word: every
-  people's name, renames and formula names. A name an exported row also bears is
-  skipped. Any hit stops the export without a manifest and names the file and the row.
+  observer (homes, date, people, faith, kingdom, orders, as opaque keys); the hash of
+  the resolved `knowledge` settings; the campaign's hash when one is given (LW-G3); the
+  algorithm `history-knowledge-v1`; the hash of every file but `index.sqlite`. No times
+  and no absolute paths, so the same inputs give the same bytes.
+
+**Leak check,** run after `index.sqlite` is built and before the manifest is written.
+Any failure stops the export without a manifest and names the file and the row.
+
+- Every file is loaded by its type: JSON and JSON Lines parsed to every key and
+  string, every array of every `.npz`, every text column of `index.sqlite`, Markdown as
+  text. A file of any other type fails the check.
+- Nothing may contain: the true identity of any row; the identity or opaque key of a
+  hidden row (rows of the build, the resolved scenario and the campaign that are not
+  exported, every row dated after the date included); any name of a hidden row as a
+  whole word, ignoring case (every people's name, renames, formula names), unless an
+  exported row bears it too; a name row of a hidden row; a `{token}` left in text.
+- Every exported row obeys its cut: dates no finer than its level allows, rumour
+  places at level-8 centres only, no fact dated after the date, no row past the secrecy
+  caps unless revealed, no attribute but `sub_kind`, owner's text only from rows marked
+  for players, every identity resolving inside the export.
 
 ### Unknown land
 
-`map/known.npz` holds the finest map level the party may see:
+`map/known.npz` holds what the party may see of the map, by terrain's map levels
+(0 planet, 1 region, 2 province, 3 local):
 
 - `planet`: one byte per cell of the cubed sphere at level 10 (6 × 1,024 × 1,024 cells,
-  about 9 km): 0 unknown, 1 the planet map;
-- `areas`: rows of longitude, latitude, radius in km and level (2 region, 3 province,
-  4 local) for areas revealed in the campaign (LW-G3).
+  about 9 km): 1 known on the planet map, 0 not;
+- `areas`: rows of longitude, latitude, radius in km and map level (1 to 3).
 
-Planet cells are known within `home_km` (300 km) of a home; within `known_km` (50 km)
-of every exported town, village, stronghold and site at known or above; over the land
-of every exported kingdom at known or above at the date; and over the extent of every
-exported feature. Regional detail is known only in revealed areas.
+The **known level** at a position is the highest of: 0 where its planet cell is 1, and
+the level of every area whose disc holds it; −1 where neither applies. The planet map
+draws where it is 0 or more; a regional window of level L draws where it is L or more.
+
+- Planet cells are 1 within `known_km` (50 km) of every exported town, village,
+  stronghold and site at known or above; over the land of every exported kingdom at
+  known or above at the date; over the extent of every exported feature.
+- The home's region is known from the start: an area of level 1 and radius `home_km`
+  (300 km) around each home. With a campaign this area is revealed when the campaign
+  is made, so its map data is kept (LW-G3); without one it is written as an area.
+- Finer regional detail is known only in revealed areas.
 
 The terrain side reads the file without importing history:
-`terrain/adapters/known_mask.py` loads a mask and samples it at positions. An overlay
-`unknown` in LW-I3's registry paints its fill (blank paper on the parchment theme, flat
-grey on the others) where the planet value is 0, and on a regional window of level L
-where the sample is below L + 1. `map-maker world view` and `map-maker world region`
-take `--mask FILE`.
+`terrain/adapters/known_mask.py` loads a mask and gives the known level at positions.
+An overlay `unknown` in LW-I3's registry paints its fill (blank paper on the parchment
+theme, flat grey on the others) where a map may not draw. `map-maker world view` and
+`map-maker world region` take `--mask FILE`.
 
 - **Build:**
   - `history/domain/knowledge.py`: the levels; `KnowledgeSettings` from the `knowledge`
     key with the defaults above; the importance and secrecy tables; `score()` and
     `level()` as pure functions of importance, secrecy, hours, age, bonds and a
-    source's terms; the cut of a row to a level and the coarsening of its dates.
+    source's terms; the cut of a row to a level; opaque keys.
   - `history/pipeline/knowledge.py`: an observer from homes and a date; hours over a
     snapshot's roads; weights per entity and century kept as `knowledge.npz` in the
     build (a cache like the search index: not in the manifest, rebuilt when missing);
@@ -296,45 +340,49 @@ take `--mask FILE`.
     manifest last.
   - `terrain/adapters/known_mask.py`, the `unknown` overlay and `--mask`.
   - `map-maker history export BUILD --home TOWN [--home TOWN] --date D --output DIR
-    [--people ID] [--faith ID] [--kingdom ID] [--order ID]`; LW-G3 adds `--campaign`.
+    [--secret HEX] [--people ID] [--faith ID] [--kingdom ID] [--order ID]`; it writes
+    no campaign. LW-G3 adds `campaign export`.
   - `map-maker history know BUILD --home TOWN --date D ID` prints a row's level and
     each term of its score.
-  - The `knowledge` key in `schemas/history/scenario-v1.schema.json`;
-    `schemas/history/player-v1.schema.json` (the manifest and the rows cut to each
-    level).
+  - The `knowledge` key and the `players` field of `text` rows in
+    `schemas/history/scenario-v1.schema.json`; `schemas/history/player-v1.schema.json`
+    (the manifest and the rows cut to each level).
   - Algorithm identifier `history-knowledge-v1`.
 - **Gate:**
   - the reference history exported from three homes passes the leak check, and the
-    check finds a hidden row's name planted in a page;
-  - `level()` never rises when only hours or age grows, over hours 0 to 10,000, ages
-    0 to 3,000, importance and secrecy 0 to 1 in steps of 0.05, every bond total and
-    insider state;
+    check catches each of: a hidden row's name planted in a page, in a JSON string, in
+    an `.npz` string array and in the index; a true identity; an exact year in a known
+    row; an `at` in a rumour row; a fact dated after the date;
+  - `level()` never rises when only hours or age grows at one date, over hours 0 to
+    10,000, ages 0 to 3,000, importance and secrecy 0 to 1 in steps of 0.05, every bond
+    total and insider state;
   - two exports with the same inputs are byte-identical in every file the manifest
-    lists; nothing dated after the date is exported; every identity in the export
-    resolves inside it;
+    lists; every identity in the export resolves inside it;
   - the worked cases give these levels at the source `common` with the defaults:
 
     | Case | I | h | a | Bonds, secrecy | Score | Level |
     |---|---|---|---|---|---|---|
-    | a client's rising of 6.1 million people in 1200, seen in 3000 | 0.80 | 783 | 1,800 | none | −2.9 | unknown |
-    | the kingdom such a rising made, standing, 9.4 million people | 0.83 | 696 | 0 | none | 3.8 | known |
+    | a client's rising of 6.08 million people in 1200, seen in 3000 | 0.797 | 783 | 1,800 | none | −2.9 | unknown |
+    | the kingdom such a rising made, standing, 9.41 million people | 0.829 | 696 | 0 | none | 3.8 | known |
     | the plunder of a town of 372 people in the same kingdom | 0.145 | 24 | 12 | 2 | 1.4 | rumour |
     | the same plunder 150 years later | 0.145 | 24 | 162 | 2 | −0.9 | unknown |
     | a cult seated nearby | 0.3 | 20 | 0 | S 0.8 | −7.6 | unknown |
     | the same cult to its members | 0.3 | 20 | 0 | order 2, S waived | 4.0 | known |
     | a secret pact of the home's kingdom | 0.75 | 0 | 5 | 2, S 0.5 | 4.7 | rumour (capped) |
+    | a kingdom of 13.7 million on a landmass no road joins, 6,877 km | 0.856 | 3,439 | 0 | none | 1.8 | rumour |
 
   - from a town of about 6,000 people on the reference history, common knowledge holds
     50 to 300 towns at known and fewer than 2,000 at rumour; the counts by size and
     hours from three homes go into the commit message;
-  - `world view` with a mask paints exactly the cells whose sample is 0.
+  - `world view` with a mask paints exactly where the known level is −1.
 - **Leave out:** tellings and sources (LW-G2); campaigns and reveals (LW-G3); persons by
   formula (they enter when revealed); languages.
 
 ## LW-G2: Rumours and sources
 
 - **After:** LW-G1.
-- **Read:** the LW-G1 section; `history/domain/chance.py`; `history/domain/ids.py`.
+- **Read:** the LW-G1 section; `history/domain/chance.py`; `history/domain/ids.py`;
+  [scenario](../scenario.md#top-level) (`facts`).
 
 ### Sources
 
@@ -353,63 +401,67 @@ date with the source's terms in the formula of LW-G1.
 Rows a library or temple does not favour count there as `common`. A great road is a
 road of the highest class. Every library keeps `kingdoms` and `towns`; a high seat adds
 `faith`; a capital adds `wars` and `persons`; each library adds `nature` or `lore` by
-hash of its town.
+hash of its town. Sub-kinds are `attrs.sub_kind`.
 
 | Subject | Rows |
 |---|---|
 | kingdoms | kingdom, league, house, race, people; `kingdom_began`, `kingdom_ended`, `fell_into_chaos`, `partitioned`, `became_client`, `left_overlord`, `league_formed`, `house_began`, `house_fell`, `court_moved`, `union`, `union_broke`, `absorbed`, `reign` |
-| wars | stronghold, battlefield; `conquest`, `yielded`, `sack`, `raid`, `raid_turned_back`, `unrest`, `province_rose`, `client_rose`, `campaign`, `battle`, `siege` |
-| faith | faith, deity, shrine; `faith_founded`, `schism`, `court_converted`, `war_of_faith` |
+| wars | stronghold, site `battlefield`; `conquest`, `yielded`, `sack`, `raid`, `raid_turned_back`, `unrest`, `province_rose`, `client_rose`, `campaign`, `battle`, `siege` |
+| faith | faith, deity, site `shrine`; `faith_founded`, `schism`, `court_converted`, `war_of_faith` |
 | towns | town, village; `founded`, `abandoned`, `resettled` |
 | persons | person, family |
-| nature | feature, crater; `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave`, `died_out` |
-| lore | order, item, creature, field, region; ruin, tomb, lair; `spared`, `custom` |
+| nature | feature, site `crater`; `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave`, `died_out` |
+| lore | order, item, creature, field, region, other sites; `spared`, `custom` |
 
-A source set by hand is a fact with the new many predicate `source`, set in the
-scenario's `entities`, with a value such as
+A source set by hand is an authored fact in the scenario's `facts`, with the new many
+predicate `source` and a value such as
 `{"kind": "library", "level": 4, "subjects": ["faith", "lore"]}`. It adds a source or
 replaces the derived one of that kind; level 0 removes it.
 
 ### Tellings
 
-A rumour is a telling: the row with one or two fields changed.
+A rumour is a telling: the row with one or two fields changed. A telling is fixed by
+its row, town and source; the hearing date only decides whether it is heard at all.
 
 - **Identity** `telling-<key>`: 12 Crockford base32 characters of a hash of the row's
   identity, the town's identity and the source's name. One source tells one story of a
   row whenever it is heard; another town tells another.
-- **Draws:** `chance` with the telling's identity, year 0 and the salts
-  `telling.count`, `telling.field`, `telling.place`, `telling.date`, `telling.actor`,
-  `telling.size`, `telling.kind` and `telling.name`.
-- **Haze:** z = (known − score) / (known − rumour) with the level thresholds, 1.5 apart
-  by default: 0 at the edge of known, 1 at the edge of unknown. Distance and age lower
-  the score, so they raise the haze.
+- **Draws:** `chance` with the telling's identity, year 0, the stage seed of the stage
+  identifier `history.knowledge`, and the salts `telling.count`, `telling.field`,
+  `telling.place`, `telling.date`, `telling.actor`, `telling.kind` and `telling.name`.
+- **Haze:** z = (known − score) / (known − rumour), clamped to 0..1, with the level
+  thresholds (1.5 apart by default) and the score at the source town for age 0 at the
+  row's date (its weights, roads and bonds then). Distance and importance set the haze;
+  age decides whether a row is heard and how coarsely its date is shown.
 - **How many fields:** one, and a second when a draw falls below z.
 - **Which fields:** drawn by weight without repeating; a field with nothing to change
-  to is passed over.
+  to is passed over. Candidates are all towns or entities standing at the row's date,
+  whoever hears it.
 
   | Row | Field (weight) | Change |
   |---|---|---|
-  | event, entity | place (3) | another exported town within max(25 km, z × half the great-circle distance from the source to the true place) of the true place, drawn by people |
-  | event | date (3) | the year moved by z × (2 + age / 4) × a normal draw, never past the date; shown to the century |
-  | event | actor (2) | its first participant that is a kingdom, house, faith, people or person becomes one of the three exported entities of that kind nearest to it |
-  | event | size (2) | the effects' numbers × exp(0.7·z·N + 0.3·z), so rumours swell |
+  | event, entity | place (3) | another town standing at the row's date within max(25 km, z × half the great-circle distance from the source town to the true place) of the true place, drawn by people |
+  | event | date (3) | the year made earlier by 30·z·\|N\| years, N a normal draw, so never after the true year |
+  | event | actor (2) | its first participant that is a kingdom, house, faith, people or person becomes one of the three entities of that kind standing at the row's date nearest to it |
   | event | kind (1) | another of its family: raid and sack; conquest, yielded and became_client; province_rose, client_rose and unrest; battle and siege; flood and sea_wave; pestilence and drought |
-  | entity | size (2) | its size band one up (a draw below 0.6) or one down |
   | entity | name (1) | another people's name for it |
 
-- A telling names only rows the observer knows at rumour or above, so it leaks
-  nothing.
+- **Shown:** a telling is cut to rumour like any row. A changed place is shown as the
+  centre of that town's level-8 cell, never as the town. A changed actor the observer
+  does not know is shown as its role only. The row is filed by its shown date.
 - Shape, with `row` shortened here; it is the true row cut to rumour, with the changes
-  made:
+  made. Only the game master's side and the campaign keep `of`, `at`, `source` and
+  `changed`:
 
   ```json
   {"id": "telling-3f9a0c2k7m1q", "of": "event-b81t0c5rwe2k", "at": "town-7k2m9qx4hd3f",
-   "source": "tavern", "changed": ["place", "size"],
-   "row": {"id": "event-b81t0c5rwe2k", "kind": "sack", "where": {"at": "town-9h4d2k7m1xqa"}}}
+   "source": "tavern", "changed": ["place", "kind"],
+   "row": {"id": "event-b81t0c5rwe2k", "kind": "raid",
+           "where": {"lon": 58.6, "lat": 25.1, "cell": "8/2/38/209"}}}
   ```
 
 - In the player export, a rumour row is the telling heard at the home with the source
-  `common`: its `row`, with `"level": "rumour"` and `"telling"`.
+  `common`: its `row`, with `"level": "rumour"`.
 
 ### What can be learned
 
@@ -420,8 +472,7 @@ lists entities and events:
   that town (with LW-G3's `--campaign`, higher than what the party knows);
 - at a tavern, the 12 with the largest score·ln 2 plus a Gumbel draw (salt
   `tavern.list`) keyed by the telling's identity and the year: the list holds for a year
-  and changes the next; at
-  other sources, the highest scores, ties by identity;
+  and changes the next; at other sources, the highest scores, ties by identity;
 - each with its level, what the party hears (the telling, or the row cut to its
   level) and, for the game master, the true row beside it.
 
@@ -437,6 +488,8 @@ The worked cases of LW-G1 at sources, with the defaults:
 | the secret pact | the kingdom's own court (insider) | 10.9 | detailed |
 | the cult | every source | under −3 | unknown |
 
+With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
+
 - **Build:**
   - `history/domain/sources.py`: source kinds and their terms as `knowledge.sources`
     settings with the defaults above; the subjects of kinds; the predicate `source` in
@@ -446,26 +499,30 @@ The worked cases of LW-G1 at sources, with the defaults:
     `telling` as an identity kind that is not an entity kind and a key from a hash of
     parts in `domain/ids.py`.
   - `history/application/learn.py` and the `learn` command.
-  - The export of LW-G1 writes tellings; `player-v1` gains the telling.
+  - The export of LW-G1 writes tellings; `player-v1` gains the telling's row.
 - **Gate:**
   - a tavern's list is the same on every call for one date, and over 20 towns differs
     in at least half of them a year later;
   - over 20 towns of the reference history with both, the median age and the median
     hours of a level-3 library's list exceed the tavern's;
-  - every telling names its true row, changes one or two fields, names only rows the
-    observer knows and dates nothing after the date; the same row, town and source give
-    the same telling;
+  - every telling names its true row and changes one or two fields; the same row,
+    town and source give the same telling at any hearing date; an export with tellings
+    passes LW-G1's leak check;
   - the cases above give their levels.
 - **Leave out:** who tells it (persons of track D can be attached later); handouts
   (LW-J11); several tellings of one row at one source.
 
 ## LW-G3: Campaign, reveal and freeze
 
-- **After:** LW-G1, LW-G2, LW-D3, LW-F3.
+- **After:** LW-G1, LW-G2, LW-D3, LW-E1, LW-F3.
 - **Read:** [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md),
   [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md);
-  [data model](../data-model.md) (campaign, persons, names); the sections of LW-C2,
-  LW-D2, LW-D3 and LW-F3; LW-G1 and LW-G2 above.
+  [data model](../data-model.md) (dates, campaign, persons, names); the sections of
+  LW-A3, LW-C2, LW-D2, LW-D3, LW-E1 and LW-F3; LW-G1 and LW-G2 above.
+
+The principle: **nothing dated at or before the present changes.** What was shown is
+stored; what the party did is logged; a continued build imposes both and adds rows only
+after the present.
 
 ### The campaign folder
 
@@ -483,65 +540,82 @@ Only the `campaign` commands write it; every other command opens it for reading.
 ```json
 {"schema": "history-campaign-v1",
  "build": "../aethelara.history", "build_sha256": "…",
- "builds": [{"build": "../aethelara.history", "sha256": "…", "since": {"year": 2950, "precision": "year"}}],
+ "builds": [{"build": "../aethelara.history", "sha256": "…", "since": {"year": 2950, "day": 121, "precision": "day"}}],
  "present": {"year": 2950, "day": 121, "precision": "day"},
  "home": ["town-7k2m9qx4hd3f"],
  "party": {"people": null, "faith": null, "kingdom": null, "orders": []},
- "calendar": "calendar-of-the-rivers"}
+ "calendar": "calendar-of-the-rivers",
+ "secret": "…"}
 ```
 
 - `build` is relative to the folder, `build_sha256` the hash of its manifest; `builds`
-  lists every build played on, newest last.
-- `party` values left null are the first home's at the present.
+  lists every build played on, newest last, with the present when it was taken up.
+- `party` values, when set, replace those of every home (LW-G1's bonds).
 - `calendar` is the local calendar the table reads (null: standard dates). Every stored
   date is standard.
+- `secret`: 64 hexadecimal characters for the player export's opaque keys, drawn at
+  random by `new` or given with `--secret`.
+- **The campaign's hash** is the SHA-256 of the hashes of `campaign.json`,
+  `revealed.jsonl`, `frozen.jsonl` and `log.jsonl`, in that order; `tiles/` is not in
+  it.
 
-`revealed.jsonl`, one line per reveal:
+`revealed.jsonl`, one line per reveal; `via` says what revealed it (a telling, `export`,
+`new`), absent for the game master's own reveals:
 
 ```json
 {"id": "town-7k2m9qx4hd3f", "level": "known", "date": {"year": 2950, "day": 121, "precision": "day"}}
 {"id": "kingdom-2c9v5m1x8qpa", "level": "rumour", "date": {"year": 2950, "day": 121, "precision": "day"}, "via": "telling-3f9a0c2k7m1q"}
-{"area": {"lon": 58.38, "lat": 24.98, "km": 12}, "map": "local", "date": {"year": 2950, "day": 122, "precision": "day"}}
+{"area": {"lon": 58.38, "lat": 24.98, "km": 12}, "map": 3, "date": {"year": 2950, "day": 122, "precision": "day"}}
 ```
+
+`map` is terrain's map level: 1 region, 2 province, 3 local.
 
 `frozen.jsonl`, one stored row per line, `row` naming its shape (`entity`, `event`,
 `fact`, `name`, `detail` or `telling`):
 
 ```json
 {"frozen": {"year": 2950, "day": 121, "precision": "day"}, "row": "detail",
- "value": {"id": "town-7k2m9qx4hd3f", "date": {"year": 2950, "precision": "year"},
-           "size": 8123, "band": 2, "level": 2, "kingdom": "kingdom-2c9v5m1x8qpa",
-           "state": "standing", "flags": ["port"]}}
+ "value": {"id": "town-7k2m9qx4hd3f", "date": {"year": 2950, "day": 121, "precision": "day"},
+           "snapshot": 2900, "size": 8123, "band": 2, "level": 2,
+           "kingdom": "kingdom-2c9v5m1x8qpa", "state": "standing", "flags": ["port"]}}
 ```
 
-A `detail` is the values of a town's page box at the date, from the snapshot at or
-before it. A stored entity, event or fact has `origin: "stored"`.
+- A `detail` holds the values of a town's page box at the freeze date (`date`), taken
+  from the snapshot at or before it (`snapshot`).
+- Entities, events and facts are stored as the build has them, in full, with
+  `origin: "stored"`; the export cuts them.
 
-`log.jsonl` holds authored events in the scenario's event shape with
-`strength: "must"` and the identities `event-log0001`, `event-log0002`, and so on
+`log.jsonl` holds the party's acts as authored events in the scenario's event shape,
+with `strength: "must"` and the identities `event-log0001`, `event-log0002`, and so on
 (authored keys, so they cannot collide with generated ones).
 
 ### Commands
 
 ```text
-map-maker history campaign new BUILD --home TOWN --present DATE --output DIR
+map-maker history campaign new BUILD --home TOWN [--home TOWN] --present DATE --output DIR [--secret HEX]
 map-maker history campaign reveal DIR ID [--level known] [--heard-at TOWN --source S] [--date DATE]
-map-maker history campaign reveal DIR --area LON,LAT,KM --map region|province|local [--date DATE]
+map-maker history campaign reveal DIR --area LON,LAT,KM --map 1|2|3 [--date DATE]
 map-maker history campaign freeze DIR ID [--heard-at TOWN --source S] [--date DATE]
 map-maker history campaign log DIR EVENT.json
 map-maker history campaign advance DIR DATE
+map-maker history campaign export DIR --output OUT
 map-maker history campaign use DIR BUILD
 map-maker history campaign check DIR
 ```
 
 DATE is `YEAR` or `YEAR/DAY` in the standard calendar; `--date` defaults to the present.
+ID may be a true identity or an opaque key of the player export.
 
-- `new` refuses an existing folder and a home that does not stand at the present.
-- `reveal ID` freezes the row as `freeze` does and appends a revealed line. With
-  `--heard-at` and `--source` it reveals what that source gives: the telling at rumour,
-  with each row the telling names at rumour (`via`), or the row at its level there.
-  Levels only rise: a reveal at or below the stored level appends nothing.
-- `reveal --area` appends an area line; LW-G5 stores its map data.
+- `new` refuses an existing folder and a home that does not stand at the present. It
+  reveals the home's region (`--area` of radius `home_km` at map level 1 around each
+  home, `via: "new"`).
+- `reveal ID` freezes the row as `freeze` does and appends a revealed line, at `known`
+  unless `--level` says otherwise. With `--heard-at` and `--source` it reveals what that
+  source gives: the telling at rumour, with each row the telling shows by name at
+  rumour (`via`), or the row at its level there. Levels only rise: a reveal at or below
+  the stored level appends nothing.
+- `reveal --area` appends an area line; LW-G5 keeps its map data. A region area is at
+  most 1,200 km in radius, a province area 300 km, a local area 60 km.
 - `freeze ID` stores without revealing:
   - the rows of its page at the date (LW-C2): its row, its facts up to the date, the
     events the page lists, and a name row per people for every identity the page names;
@@ -554,16 +628,20 @@ DATE is `YEAR` or `YEAR/DAY` in the standard calendar; `--date` defaults to the 
   A row already stored is not stored again: the first copy wins. A later freeze of the
   same identity adds what is dated after its last freeze.
 - `log` checks the event as the scenario loader does and gives it the next identity.
-  Its start defaults to the present and must lie from the last snapshot at or before the
-  present to the present.
+  Its start defaults to the present and lies from the present at the last `use` (or at
+  `new`) to the present. Its effects reach only rows after the present.
 - `advance` moves the present forward, never past the build's last year. It prints the
   rows that entered the party's common knowledge between the two dates, and warns when
   log events are not yet in the build.
-- `use` points the campaign at a build continued from its build (LW-F3's manifest names
-  it as the parent, from a year at or before the present), adds it to `builds`, and runs
-  `check`.
+- `export` writes the player export of LW-G1 for the homes and party at the present,
+  with the campaign's secret. Every row it gives that is not yet revealed at that level
+  is recorded: a revealed line with `via: "export"`, and the row, its names and its
+  telling stored. A later change of settings or build therefore takes nothing back.
+- `use` points the campaign at a build continued from its build with this campaign
+  (below), adds it to `builds`, and runs `check`.
 - `check` lists the build's rows that stored wins leaves out (rule 2 below), revealed
-  identities the build lacks (kept from the store), and log events not in the build.
+  identities the build lacks (kept from the store), log events not in the build, and
+  rows dated at or before the present that differ from the store.
 
 ### Stored wins
 
@@ -578,7 +656,7 @@ The campaign wins over the scenario, which wins over the build and the formulas.
    is left out wherever the campaign is read, and `check` lists it.
 3. **Residents:** a town's list at a date is the formula's list with each stored person
    in place of its formula twin, plus the stored persons whose `stays_in` covers the
-   date, even when the town has shrunk below their rank.
+   date, even when the town has shrunk below their position.
 4. **Offices:** a stored `holds` fact wins for its span. Formula tenures overlapping it
    end at its start and resume at its end with the formula's next holder.
 5. **Names:** stored name, then the scenario's, then a renaming inside history, then
@@ -588,84 +666,131 @@ The campaign wins over the scenario, which wins over the build and the formulas.
 7. **Town details:** a page's box of current values at a date up to the last freeze
    reads the stored detail at or before that date.
 8. **Knowledge:** a revealed row is at least at its revealed level for the party,
-   whatever the formula gives, and the export writes it from its stored copy.
+   whatever the formula gives; the export cuts its stored copy to the higher of the
+   revealed level and the formula's.
 
-### The log in a continued build
+### Continuing with a campaign
 
 `map-maker history continue BUILD --scenario FILE --campaign DIR --output NEW` (LW-F3's
-command with a new option):
+command with a new option). Let S be the last snapshot at or before the present P, and
+S′ the next.
 
-- the scenario is FILE with the log's events and every stored event dated after the
-  last snapshot at or before the present added as authored events with
-  `strength: "must"`;
-- the build continues from that snapshot, so earlier centuries are copied as data and
-  what was shown since the snapshot happens again;
-- the new manifest records the campaign's hash beside the parent.
+- The build continues from S: centuries up to S are copied as data.
+- A change of the scenario that takes effect before S is refused. A setting changed for
+  the rest of the history is written as an override from the present. A change
+  dated from S to P acts only after P, because everything up to P is imposed.
+- **Imposed rows:** every row of BUILD dated after S and at or before P, frozen or not;
+  the campaign's stored rows dated there (a stored copy replaces BUILD's); and the log's
+  events. They are written to `imposed.jsonl` in NEW, hashed in its manifest beside the
+  parent and the campaign's hash, and keep their own identities.
 
-An event that cannot be honoured stops the build, as any authored entry does. Then
-`campaign use DIR NEW`.
+What this asks of the step of the century from S to S′:
+
+1. Each rule first applies the imposed rows of its kinds through their levers, as LW-E1
+   applies authored events with a forced outcome, keyed by their own identities.
+2. A row a rule generates with the identity of an imposed row is that imposed row,
+   never a second one.
+3. Every row the step adds is dated after P: the placement of LW-A3 takes P as a lower
+   bound, and a new event whose drawn year falls at or before P is drawn again by hash
+   inside the years after P. An event whose drawn year is already after P keeps it.
+4. The snapshot at S′ is worked out as usual. Values at dates from S to P read the
+   snapshot at or before the date, which is S, so they do not change.
+
+Then `campaign use DIR NEW`.
 
 ### Map data kept with a campaign
 
 The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 - **What is kept:** for an area revealed at map level L, the composed map of every
-  level from region to L over the area's disc: the fields a theme draws, on
-  world-fixed cells of the cubed sphere, never tiles or window pixels.
+  level from 1 to L over the area's disc: the fields a theme draws, on world-fixed cells
+  of the cubed sphere, never tiles or window pixels.
 
-  | Map level | Mesh spacing | Cell level | Cell (6,000 km planet) |
-  |---|---|---|---|
-  | region | 5 km | 12 | 2.3 km |
-  | province | 1 km | 15 | 288 m |
-  | local | 200 m | 17 | 72 m |
+  | Map level | Mesh spacing | Cell level | Cell (6,000 km planet) | Largest area radius |
+  |---|---|---|---|---|
+  | 1 region | 5 km | 12 | 2.3 km | 1,200 km |
+  | 2 province | 1 km | 15 | 288 m | 300 km |
+  | 3 local | 200 m | 17 | 72 m | 60 km |
 
-  Each cell holds the elevation with display valleys and their depth, the land share,
-  the water class (lake, salt lake, playa, ice), the ice surface, volcanic and basalt
-  cover, annual temperature and precipitation, the uplift rate, and the four cover
-  fields of LW-I1. Rivers are kept as lines on the sphere with discharge, main stem and
-  whether they run dry.
+- **Fields of a cell, 20 bytes before compression:**
+
+  | Field | Type |
+  |---|---|
+  | elevation with display valleys | float32, m |
+  | display valley depth | float16, m |
+  | land share | uint8, /255 |
+  | water class: none, lake, salt lake, playa, ice | uint8 |
+  | volcanic cover, basalt cover | uint8 each, /255 |
+  | annual mean temperature | float16, °C |
+  | annual precipitation | uint16, mm |
+  | rock uplift rate | uint16, µm a year |
+  | tree, grass, bare and wetland cover (LW-I1) | uint8 each, /255 |
+  | ice surface, in blocks that hold ice | float32, m |
+
+  Rivers are kept as lines on the sphere (unit vectors, float32) with discharge, main
+  stem and whether they run dry.
 - **Form:** blocks of 256 × 256 cells, `tiles/<level>/<face>/<bi>-<bj>.npz`, each with a
   mask of the cells inside revealed areas; `tiles/index.json` with the planet build's
   hashes, the regional algorithm and level settings at freeze time, and the blocks.
+  Where reveals overlap, the first kept cell wins.
 - **How a map reads it:** a regional window takes the kept fields of its level's cells
   instead of composing them. Tiles are made only for pixels outside kept cells, and the
   seam is feathered over three cells. Inside, rivers are the kept lines; outside, the
   window's own, cut at the edge. A change of the regional algorithm or the tile
   settings therefore changes nothing in a revealed area. Display shading finer than a
   cell is drawn anew. The planet map comes from the planet build, which never changes.
-- **Size,** at an estimated 10 bytes a cell compressed: a town's surroundings of 10 km
-  at local level about 1 MB, a province map of 100 km radius 4 to 5 MB, a region map of
-  600 km about 2.5 MB. Fifty towns, twenty provinces and five regions take about
-  150 MB.
+- **Size,** at an estimated 10 bytes a cell after compression (LW-G5 measures it):
+
+  | Revealed area | Cells | Compressed |
+  |---|---|---|
+  | a town's surroundings, 10 km, local | 76,000 | about 1 MB |
+  | the home's region, 300 km, region | 63,000 | about 0.6 MB |
+  | a province map, 100 km | 454,000 | about 4.5 MB |
+  | a region map, 600 km | 252,000 | about 2.5 MB |
+  | a region map at the cap, 1,200 km | 1,010,000 | about 10 MB |
+
+  Fifty towns, twenty provinces and five 600 km regions take about 150 MB.
 - **Terrain modules that change:** `terrain/adapters/frozen_terrain.py` (new: blocks,
   writing, reading, sampling); `terrain/pipeline/planet_grid.py` (a position's cell and
   block at a level); `terrain/application/planet_region.py` (`region_window` and
   `build_region` take kept data); `terrain/adapters/planet_region.py` (`compose_window`
   pastes kept fields and lines); `terrain/planet_ui.py` (the zoom reads a campaign's
-  map data); `cli.py` (`world region --frozen DIR`).
+  map data); `cli.py` (`world region --frozen DIR`, DIR being the campaign folder).
 
 - **Build:**
-  - `history/domain/campaign.py`: the campaign, reveal lines, stored rows, details and
-    the precedence of stored wins.
-  - `history/adapters/campaign_files.py`: reading and appending the files, sorted
-    keys, a refusal to write from anything but the commands.
+  - `history/domain/campaign.py`: the campaign, reveal lines, stored rows, details, the
+    campaign's hash and the precedence of stored wins.
+  - `history/adapters/campaign_files.py`: reading and appending the files, sorted keys.
   - `history/application/campaign.py` and the commands above.
   - Stored wins in names (LW-C1), pages (LW-C2), residents (LW-D2), offices (LW-D3),
-    tellings and `learn --campaign` (LW-G2), `export --campaign` (LW-G1), and
-    `continue --campaign` (LW-F3).
-  - `schemas/history/campaign-v1.schema.json`.
+    tellings and `learn --campaign` (LW-G2), and the export (LW-G1).
+  - `continue --campaign` (LW-F3), the imposed rows in the step (LW-B9's loop and
+    LW-E1's forcing) and P as a lower bound of LW-A3's placement.
+  - `schemas/history/campaign-v1.schema.json`; `imposed.jsonl` in
+    `schemas/history/build-v1.schema.json`.
 - **Gate:**
   - a frozen person is the same after the trades table, lifespans and knowledge
     settings change, and stays in its town's list after the town shrinks below its
-    rank;
-  - a revealed town's page, for the game master and in the player export, is
-    byte-identical after logging an event at the present, continuing with the campaign
-    and `use`;
-  - the campaign's file hashes are unchanged by `history build`, `continue`, `export`,
-    `learn` and `pages`;
-  - a reveal at a lower level changes nothing; a revealed telling and the rows it names
-    are in the export; a revealed row the continued build no longer has is still in it;
-  - the same commands on the same build give byte-identical campaign files.
+    position;
+  - continuing with the campaign and an empty log and the same scenario gives the
+    parent's hashes;
+  - after logging an event at a present inside a century and continuing: every row of
+    the parent dated at or before the present is in the child unchanged, the child has
+    no other row dated at or before the present but the log's, and every row it adds is
+    dated after the present;
+  - a scenario change taking effect before S is refused;
+  - a revealed town's page, for the game master and in the export, is byte-identical
+    after that continue and `use` when the log event does not name the town; when it
+    does, the page gains that event's line and nothing else;
+  - `campaign export` twice gives the same files, and after a change of the knowledge
+    settings gives every row it gave before, at no lower level;
+  - the campaign's file hashes are unchanged by `history build`, `continue`,
+    `history export`, `learn` and `pages`;
+  - a reveal at a lower level changes nothing; a revealed telling and the rows it shows
+    by name are in the export; a revealed row the continued build no longer has is
+    still in it;
+  - the same commands on the same build, with `--secret`, give byte-identical campaign
+    files.
 - **Leave out:** the map data (LW-G5); editing stored rows by command; several parties;
   merging campaigns; amending the root `AGENTS.md` for formats, which happens with the
   first real freeze.
@@ -689,19 +814,23 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
   [ADR-0112](../../../adr/0112-regional-waters-on-sphere-cells.md),
   [ADR-0113](../../../adr/0113-regional-tiles-on-world-fixed-nodes.md); the terrain
   `AGENTS.md`; `application/planet_region.py`, `adapters/planet_region.py`
-  (`RegionWindow`, `compose_window`, `TileStore`), `pipeline/planet_grid.py`.
+  (`RegionWindow`, `compose_window`, `TileStore`), `pipeline/planet_grid.py`,
+  `pipeline/planet_cover.py`.
 - **Build:** the terrain modules of the contract; a freezer in terrain's application
   layer that composes the windows of an area level by level, at about one pixel per
-  cell, and writes their fields and river lines into blocks; `campaign reveal --area`
-  calls it with the campaign's `tiles/`; `world region --frozen DIR`; the World tab's
-  zoom with a campaign's map data; the planet guide.
+  cell, and writes their fields, quantised as in the contract, and river lines into
+  blocks, leaving cells already kept as they are; `campaign reveal --area` and
+  `campaign new` call it with the campaign's `tiles/`; `world region --frozen DIR`;
+  the World tab's zoom with a campaign's map data; the planet guide.
 - **Gate:**
   - with the regional algorithm identifier changed in a test, a window over a revealed
-    area gives the kept fields and river lines exactly;
-  - with unchanged algorithms, a window half over a revealed area matches a fresh one:
-    elevation within 0.5 m RMS away from the seam, 99 % of river pixels within 1.5
-    pixels;
+    area gives the kept fields at cell centres and the kept river lines exactly;
+  - with unchanged algorithms, a window half over a revealed area matches a fresh one
+    at cell centres away from the seam: elevation within 0.5 m RMS, and drawn at a
+    pixel of at least a cell, 99 % of river pixels within 1.5 pixels;
   - a window wholly inside a revealed area makes no tile;
+  - a second reveal over a kept area, after an algorithm change, leaves the kept cells
+    unchanged;
   - blocks of another planet build are refused;
   - the size of a local, a province and a region reveal on Aethelara is measured and
     written into the data model;
