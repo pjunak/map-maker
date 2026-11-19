@@ -74,26 +74,44 @@ I1 and I2 are terrain work and need nothing from history.
 
 - **Status:** ready for every kind but rivers. **Rivers wait for river identity:**
   terrain must first give every river one identity from source to mouth on the planet
-  and at every regional level (see [Rivers](#rivers-later)).
-- **After:** LW-A3, LW-B9, LW-C1, LW-I3.
-- **Read:** [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md),
-  [ADR-0170](../../../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md),
-  [ADR-0171](../../../adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md);
-  [data model](../data-model.md) (identities, places, kinds, names);
-  `pipeline/planet_cover.py`, `pipeline/planet_grid.py`; the knowledge tables of
-  [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export).
-  Prototype (untracked): `artifacts/research-notes/living-world-features/`
-  (`tree.py`, `ladder.py`, `pipeline.py`, `geometry.py`).
+  and at every regional level (see [Rivers](#rivers-later)). Names, rows and labels are
+  [LW-I11](#lw-i11-names-of-natural-features).
+- **After:** LW-I1.
+- **Read:** [ADR-0170](../../../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md)
+  (decision 4: outlines come from a window's own masks);
+  [ADR-0112](../../../adr/0112-regional-waters-on-sphere-cells.md) (cells);
+  `pipeline/planet_cover.py`, `pipeline/planet_grid.py`; `encode_archive` in
+  `history/adapters/build_files.py`. Prototype (untracked):
+  `artifacts/research-notes/living-world-features/` (`pipeline2.py`, `tree.py`,
+  `geometry.py`; `t15` to `t22` measure).
 
-Natural features are found once per planet build on the planet mesh, written into the
-history build as entities of kind `feature`, named by the people that first settles
-them, and labelled through LW-I3.
+The finder is terrain work. It reads a planet build only and writes the features
+beside it; the same planet build always gives the same bytes. Its rules and limits
+are fixed and versioned by the algorithm identifier `planet-features-v1`, bumped
+whenever outputs change. No scenario setting changes them: a scenario may only hide
+or rename a feature (LW-I11).
+
+### Inputs
+
+The planet mesh as a graph: nodes (`xyz`), neighbours from `triangles`, node areas
+(a third of each triangle's area to each corner), and distances as shortest paths
+along edges in metres. Fields from `planet.npz`: `land`, `elevation_m`,
+`water_surface_m`, `lake`, `lake_endorheic`, `coast_distance_m`, `receiver`,
+`contributing_area_m2`, `basin_depth_m`, `flood_basalt`, `ice_m`, the climate fields
+and the volcano arrays. Heights are the water surface on lakes.
+
+Land cover is the natural cover before any clearing by people (LW-I4 never feeds
+back): `land_cover(xyz, radius, LocalClimate(temperature_c, warm_season_c,
+precipitation_mm, potential_evapotranspiration_mm, precipitation_warm_half_mm),
+slope)` with no terrain position and no river belts, where a node's slope is its
+largest height difference to a neighbour over their distance; classes from
+`cover_classes(cover, climate, land, ice_m > 0, elevation_m, lapse_c_per_km)` with the
+build's lapse rate. A build without climate fields has no forests or deserts; one
+without drainage no passes; one without volcanoes no volcanoes.
 
 ### How features are found
 
-Everything works on the mesh as a graph: nodes, neighbours from the triangles, node
-areas, and distances as shortest paths along edges in metres. Three tools find every
-kind:
+Three tools:
 
 - **Merge tree** of a field over a domain. Nodes are taken by falling value; ties
   break by a hash of the node's position, never its number. A node that joins several
@@ -102,248 +120,250 @@ kind:
   when it closed (the area above its saddle). Its persistence is peak minus saddle.
 - **Cut.** Given the branches to keep, flood from their peaks in falling order:
   components with a kept peak never merge; a component without one joins the first
-  kept one it meets (the eldest where several meet). This gives a partition. Stricter
-  limits keep a subset of the branches, so the partitions nearly nest; the parent rule
-  below makes them nest.
-- **Thin parts** of a region (the sea, or the land) at half-widths R of 25, 50, 100,
-  200 and 400 km: the region less the union of discs of radius R that fit inside it.
-  That union, the thick part, is every node within R (along the region) of a node at
-  least R from the region's edge (`coast_distance_m`). Thin parts are split by a merge
-  tree of their distance from the thick part and kept when they reach at least R/2
-  beyond it and pass the kind's area. Going up the ladder of
-  R, a part that holds exactly one kept part of the step below and less than 2.5 times
-  its area is that part grown; otherwise it is a new feature and the parent of the
-  parts it holds. A thin part that touches one thick part is an embayment or a
-  protrusion, two or more a strait or an isthmus, none a whole thin island or water
+  kept one it meets (the eldest where several meet). This gives a partition; the
+  parent rule below makes nested partitions nest exactly.
+- **Thin parts** of the sea or the land at half-widths R of 25, 50, 100, 200 and
+  400 km, of which only the rungs of at least three mesh spacings are used (on 3.2
+  million nodes 50 to 400 km, on 800,000 100 to 400, on 200,000 200 and 400). The
+  thick part is every node within R (along the region) of a node at least R from the
+  region's edge (`coast_distance_m`); the rest is thin. On each rung the thin nodes are
+  split by a merge tree of their distance from the thick part: a branch is a part of
+  its own when its persistence is at least R/2, and a part is kept when its greatest
+  distance from the thick part (its reach) is at least R/2 and its area at least R²
+  (and four nodes). Going up the rungs, a part that holds exactly one kept part of the
+  rung below and less than 2.5 times that part's first area is that part grown: its
+  extent becomes the larger one and its anchor stays. Otherwise it is a new feature,
+  the parent of the parts it holds. The final extent is the one of the highest rung at
+  which the part is still the same. A part touching one thick part is an embayment or
+  a protrusion, two or more a strait or an isthmus, none a whole thin island or water
   body, which is dropped (it is an island or a sea already).
 
-No feature is decided by whether nodes connect at a threshold. A feature exists when
-its persistence and its area at closing pass the kind's limits, and a change of the
-field by ε moves a persistence by at most ε. On the prototype a height change of ±1 m
-kept every identity, and relief v47 against v45 of the same planet kept 97 %.
+Every feature needs at least four nodes. Seas, ranges, peaks, passes and the splits
+of regions and of thin parts exist by persistence and area, which a change of the
+field by ε moves by at most ε. Other decisions rest on masks or limits and can split,
+merge, make or lose a feature when a single node changes: islands and separate water
+bodies (the land mask), what is thin on a rung and whether it touches one thick part
+or two (the distance R), lakes (the build's lakes), forests, deserts and ice (the cover
+and ice limits) and the landform classes (the largest membership). Measured on the
+prototype: ±1 m of height noise kept 100 % of identities; relief v47 against v45 of
+the same planet kept 99 % (lakes 82 %, landforms 97 %, passes 96 %, all others 100 %),
+and 99.8 % of areas pair again by matching (below). A finer mesh resolves more small
+features (on one world from 200,000 to 3.2 million nodes: lakes 40 to 336, peaks 162
+to 812), but above a common size the counts agree (lakes of 9,000 km² 39 and 38, bays
+and peninsulas of 40,000 km² 75 and 72, 76 and 74, landforms 188 and 163); ranges and
+peaks differ (168 and 378 ranges of 20,000 km²) because each mesh erodes its own
+relief.
 
 **Landform classes.** The relief r of a node is the highest minus the lowest height
-within 50 km, taken as round(50 km / spacing) rings of neighbours and at least one
-(lakes at their level); h is the height. Memberships, with ss the
-smoothstep: mountains m = max(ss(r, 600, 1000), ss(h, 2000, 3000)); hills
-ss(r, 200, 400)(1 − m); plateau ss(h, 450, 750)(1 − ss(r, 200, 400))(1 − m); plain
-(1 − ss(h, 450, 750))(1 − ss(r, 200, 400))(1 − m). Each is smoothed on land by
-(60 km / spacing)² diffusion steps, at most 40, each moving a node halfway to its
-neighbours' mean; the class is the largest. Ice at least 50 m thick is class ice.
-Mountain ground is class mountains. On Earth's ice-free land north of 60° S (ETOPO on
-3.6 million nodes) the limits' midpoints give 25 % mountains (Kapos et al. 2000: 24 %),
-26 % hills, 5 % plateaus and 44 % plains; on the prototype world at 800,000 nodes the
-classes give 23, 31, 5 and 41 %.
+within round(50 km / spacing) rings of neighbours, at least one; h is the height.
+Memberships, with ss the smoothstep and f = 1 − ss(r, 200, 400) the flatness:
+mountains m = max(ss(r, 600, 1000), ss(h, 2000, 3000)); hills ss(r, 200, 400)(1 − m);
+plateau ss(h, 450, 750) f (1 − m); plain (1 − ss(h, 450, 750)) f (1 − m). Each is
+smoothed on land by round((100 km / spacing)²) diffusion steps, each moving a
+node halfway to its neighbours' mean, and the class is the largest. Ice at least 50 m
+thick is class ice; mountain ground is class mountains. On Earth's ice-free land north
+of 60° S (ETOPO on 3.6 million nodes) the limits' midpoints give 25 % mountains (Kapos
+et al. 2000: 24 %), 26 % hills, 5 % plateaus and 44 % plains; on the prototype world
+at 800,000 nodes the classes give 23, 31, 5 and 42 %.
 
 ### Kinds
 
-Every feature has a family (fixed list, grown by addition: `sea`, `bay`, `strait`,
+A feature has a family (fixed list, grown by addition: `sea`, `bay`, `strait`,
 `island`, `archipelago`, `peninsula`, `isthmus`, `range`, `peak`, `pass`, `landform`,
-`forest`, `desert`, `ice`, `lake`, `river`) and a sub-kind.
+`forest`, `desert`, `ice`, `lake`, `river`) and a sub-kind. Its **anchor** is the most
+stable point of its kind and fixes its identity; its **label point** is the core, the
+node farthest from the extent's edge.
 
-| Family | Sub-kinds | Found by | Kept on the planet | Anchor | Parent |
+| Family | Sub-kinds | Found by | Kept | Anchor | Parent families |
 |---|---|---|---|---|---|
-| sea | ocean, sea | merge tree of the distance from land over the sea | a neck at most half as wide as the sea (relative persistence ≥ 0.5) and 20,000 km² at closing; or persistence ≥ 500 km and 1 million km²; or a separate water body of 20,000 km². An ocean has its centre ≥ 1,000 km from land | its peak, the point farthest from land | the sea it closes into |
-| bay | gulf, bay, inlet | thin parts of the sea | 1,000 km²; a gulf from 100,000 km²; an inlet touches no thick sea. A bay sharing half its nodes both ways with a sea is that sea | core | the bay or sea holding most of it |
-| strait | strait | the neck of every kept sea; thin sea touching two thick parts | every sea's neck; thin sea up to 200 km wide | the neck node; the core | the smaller water it joins |
-| island | continent, island | components of land, lakes counted as land | every one; a continent from 5 million km² | the point farthest from the sea | archipelago |
-| archipelago | archipelago | islands joined by single linkage over sea gaps | 3 islands and no continent; its gap to other land at least twice its largest gap inside | the node nearest its islands' area-weighted centre | the archipelago holding it |
-| peninsula | peninsula, cape | thin land touching one thick part | 1,000 km²; under 5,000 km² it is a cape | core; a cape its tip, farthest from the thick land | the peninsula or island holding it |
-| isthmus | isthmus | thin land touching two thick parts | 1,000 km² | core | island |
-| range | system, range | merge tree of height over land (lakes at their level); extent is the branch's mountain ground | system: persistence (prominence) 1,500 m and 100,000 km² at closing; range: 500 m and 5,000 km². A range that is its system's own branch and covers 80 % of it is not kept apart | core | system |
-| peak | peak, volcano | leaves of the height tree; the build's volcano list | peak: prominence 300 m on mountain ground; volcano: on land and 500 m high. A peak within one mesh step of a volcano is the volcano | the summit; the volcano's position | the range, else the system, holding it |
-| pass | pass | saddles of the height tree on mountain or hill ground | depth (the lower peak over the saddle) 300 m; the steepest descents on its two sides reach different valleys, a valley being a river segment between confluences of rivers draining 2,000 km²; the lowest saddle per pair of valleys | the saddle | the range holding it |
-| landform | hills, plateau, trap plateau, plain, basin; mountains (below) | regions of the hills, plateau and plain classes, split at necks (relative persistence 0.5 of the distance from the class's edge) | 20,000 km² | core | none |
-| forest | the commonest cover class in it | the closed-forest classes of LW-I1, split at necks | 10,000 km² | core | none |
-| desert | hot desert, cold desert | land bare for want of water (`LandCover.dry` ≥ 0.5), split at necks; hot when its median annual temperature is 18 °C or more | 10,000 km² | core | none |
-| ice | ice sheet, ice cap | land under ice at least 50 m thick, split at necks | 10,000 km²; a sheet from 100,000 km² | core | none |
-| lake | lake, salt lake | the build's lakes; salt when closed | every one | the point farthest from its shore | none |
+| sea | ocean, sea | merge tree of the distance from land over the sea | the root of the world ocean, always an ocean; a branch whose neck is at most half as wide as itself (relative persistence ≥ 0.5) with 20,000 km² at closing; a branch of persistence ≥ 500 km with 1 million km²; another separate water body of 20,000 km². An ocean has its centre ≥ 1,000 km from land | its peak, farthest from land | the sea it closes into |
+| bay | gulf, bay, inlet | thin parts of the sea touching one thick part (inlet: none) | as thin parts; a gulf from 100,000 km². A bay that shares half its nodes both ways with a sea's own region is that sea | its reach maximum (the head) when first found | bay, strait, sea |
+| strait | strait | the neck of every kept sea but an ocean; thin sea touching two thick parts, at most 200 km wide | every such neck; thin straits as thin parts. A thin strait that holds a sea's neck is that neck's strait, with the thin part as its extent | the neck node; a thin strait's reach maximum | sea |
+| island | continent, island | components of land, lakes counted as land | four nodes; a continent from 5 million km² | min-hash (below) | archipelago |
+| archipelago | archipelago | single linkage of the components of land over sea gaps | three components and no continent, four nodes of land, and a gap to other land at least twice its largest gap inside. Extent: its land and the sea within half that largest gap | min-hash of its land | archipelago |
+| peninsula | peninsula | thin land touching one thick part | as thin parts. Its tip (the reach maximum) is kept as the point a cape label uses | its tip when first found | peninsula, island |
+| isthmus | isthmus | thin land touching two thick parts | as thin parts | its reach maximum when first found | peninsula, island |
+| range | system, range | merge tree of height over land; extent: the nodes of its cut region on mountain ground | system: persistence (prominence) 1,500 m and 100,000 km² at closing; range: 500 m and 5,000 km²; either needs 5,000 km² of extent. A range that is its system's own branch and holds 80 % of it is not kept apart | its peak (the summit) | range |
+| peak | peak, volcano | leaves of the height tree; the build's volcano list | peak: prominence 300 m and four nodes above its saddle, on mountain ground; volcano: on land, active or 1,500 m high. A peak within a volcano's base radius (or one mesh spacing) is the volcano | the summit; the volcano's listed position | range |
+| pass | pass | saddles of kept peaks on mountain or hill ground | the steepest descents on the saddle's two sides reach different valleys (a valley is a river segment between confluences of rivers draining 2,000 km²); the lowest saddle per pair of valleys | the saddle | range |
+| landform | hills, plateau, trap plateau, plain, basin, mountains | regions of the hills, plateau and plain classes, split at necks (relative persistence 0.3 of the distance from the class's edge) | 50,000 km² | min-hash of its class region | none |
+| forest | taiga, temperate rainforest, temperate broadleaf forest, cold-temperate mixed forest, tropical rainforest, tropical seasonal forest (the commonest in it) | the land of those classes (the closed forest of `COVER_GROUPS`), split at necks (0.5) | 10,000 km² | min-hash | none |
+| desert | hot desert, cold desert | land bare for want of water (`LandCover.dry` ≥ 0.5) and not ice, split at necks (0.5); hot when its median annual temperature is 18 °C or more | 10,000 km² | min-hash | none |
+| ice | ice sheet, ice cap | land under ice of 50 m or more, split at necks (0.5) | 10,000 km²; a sheet from 100,000 km² | min-hash | none |
+| lake | lake, salt lake | the build's lakes; salt when closed | four nodes | min-hash | none |
 
-The core of an area is its node farthest from the extent's edge, ties by the position
-hash. A range is anchored at its core, not at its summit, which anchors its highest
-peak.
+**Min-hash anchor:** among the nodes at least half the deepest distance from the
+extent's edge (the coast for islands, the shore for lakes, the class's edge for
+regions, as found before any cut), the node with the smallest position hash. A small
+change of the extent leaves it in place unless the change takes in a node of smaller
+hash; between relief v45 and v47 it kept 82 % of lakes and 97 % of landforms, where the
+farthest point kept 72 % and 91 %.
 
-**Parents.** A parent that is dropped hands its children to its own parent. Going down
-the hierarchy from the top, a child's extent is cut to its parent's; a point, or a
-child left with nothing inside its parent, takes as parent the smallest feature of the
-table's parent families that holds its anchor. So every feature lies inside its
-parent, except a sea or a strait, whose parent is the water it opens into.
+**Seas.** The cut's own regions tile the sea; a sea's extent is its own region and the
+extents of the seas that close into it, so a sea made of basins (the Mediterranean on
+Earth) is one feature over all of them, and its basins are its children.
 
-**Landforms tile the land.** Mountain ground under a system belongs to that system;
-hills, plateaus and plains are found as above; nodes of an ice feature belong to it.
-Any other land node takes the nearest of these over land (ice excluded), and a land
-mass of at least `landform_km2` that holds none becomes one region of its commonest
+**Landforms tile the land.** Mountain ground in a system's cut region belongs to that
+system; hills, plateau and plain regions as above; nodes of an ice feature belong to
+it. Any other land node takes the nearest of these over land (ice excluded), and a
+land mass of at least 50,000 km² that holds none becomes one region of its commonest
 class (sub-kind `mountains` when that class is mountains). A plain with half its
-extent on basin sediment of 100 m or more (`basin_depth_m`) is a basin; a plateau with
-half on flood basalt of 0.5 or more is a trap plateau. So every land node of a land
-mass of at least `landform_km2` belongs to exactly one system, landform region or ice
-feature, and every sea node of a water body of at least `sea_km2` to exactly one sea
-or ocean.
+extent on basin sediment of 100 m or more is a basin; a plateau with half on flood
+basalt of 0.5 or more a trap plateau.
 
-**Scales.** A feature is decided at the coarsest level that resolves it: at least four
-cells of the level, which on the planet are four mesh nodes (560 km² on 3.2 million
-nodes), or the kind's own limit when larger. Smallest kept:
-
-| | Planet (this package) | Province (1 km cells) | Local (200 m cells) |
-|---|---|---|---|
-| areas (bay, peninsula, cape, isthmus, forest or wood, desert) | the table's limit, at least 4 nodes | 4 km² | 0.16 km² |
-| islands and lakes | every one the mesh holds | 4 km² | 0.16 km² |
-| peaks and passes | 300 m | 100 m | 30 m |
-| seas, ranges, landforms, ice | the table's limits | none | none |
-
-Features of the province and local levels are found by the same tools on the level's
-world-fixed cells (ADR-0112), in world-fixed blocks with a halo of one block; a
-feature belongs to the block that holds its anchor, and one that reaches the halo's
-outer edge belongs to the coarser level. They are found when a window of that level is
-built, and become entity rows only when shown, frozen or renamed, as persons do
-(ADR-0164). A later package builds them.
+**Parents.** Anchors are taken on the uncut extents. A feature's parent is the
+smallest feature of its parent families whose uncut extent holds its anchor and is
+larger (a range keeps the system it was cut from; an archipelago the smallest
+archipelago holding all its islands). A parent that is not kept hands its children to
+its own parent. Then, going down the hierarchy from the top, a child's extent is cut
+to its parent's, and a point whose anchor is no longer inside its parent takes the
+smallest cut feature of its parent families that holds it. So every feature lies
+inside its parent, except a sea or a strait, whose parent is the water it opens into.
 
 **Identity.** `feature-<key>`, where the key is the data model's generated key of
 `feature_<family>` (the family is hashed so that families anchored in one cell never
-share a counter), year 0, the level-12 cell of the anchor, and a counter that rises
-for the second feature of a family anchored in one cell, the larger first. `born` is
-year 0 at precision `century`. The same planet build gives the same features. A
-scenario entry (a name, a text) that names a feature the build does not have is listed
-as a warning with the nearest feature of its family, so a rebuilt planet never stops a
-history build.
+share a counter), year 0, the level-12 cell of the anchor, and a counter for features
+of one family anchored in one cell: by depth in the hierarchy, parent first, then by
+the anchor's position hash. Identities depend on the mesh: a different mesh size gives
+other identities, which LW-I11 carries over by matching.
 
-**Extent.** A list of cells at level 10 (9 km at a face's centre, finer than the nodes
-of every planet build): the cells whose centre's nearest node belongs to the feature;
-a point feature has its anchor's cell. Extents are stored as sorted ranges of the cells'
-Morton order on each face, so a block of cells is one range. On the prototype at
-800,000 nodes all extents take 293,000 ranges (4.7 MB).
+**Matching.** `match_features(old, new)` pairs features of one family. Two areas may
+pair when each holds at least a third of the other's cells, both taken at the coarser
+of the two extent levels; an old feature takes the new one it shares most cells with,
+and a new feature claimed twice keeps the old one sharing more. Two points may pair
+when they lie within two spacings of the coarser mesh, the nearest first. It returns
+every pair with its shares and every feature left unpaired on either side. On the
+prototype, between relief v45 and v47 on one mesh it paired every area of
+100,000 km² and 1,027 of 1,029 areas. From 200,000 to 3.2 million nodes of one world,
+whose relief and climate differ because each mesh erodes its own valleys, it paired
+332 of 400 areas of 100,000 km² (ranges 73 of 86, landforms 86 of 117, forests 44 of
+48, islands 17 of 17), 90 % of peaks and 72 % of passes; with the 3.2 million fields
+sampled onto the coarse mesh, 355 of 415. Intersection over union of at least a half
+paired only 213 of the 400.
 
-### Names and importance
+**Extent.** The cells of one level whose centres' nearest node belongs to the feature;
+a point feature has its anchor's cell. The level is the coarsest whose cells at a
+face's centre are at most 0.8 of the mesh spacing: 8 on 200,000 nodes, 9 on 800,000,
+10 on 3.2 million. A cell's index is face × 4^level + its Morton number, the faces in
+the order of `planet_grid.FACE_AXES` (+X, −X, +Y, −Y, +Z, −Z) and the angles i, j as
+`ids.cell_of` takes them; bit 2k + 1 of the Morton number is bit k of i, bit 2k is bit
+k of j. An extent is stored as sorted half-open ranges of indices, so a quadtree block
+is one range. Each feature also has a bounding cap (the normalised mean of its nodes
+and the largest angle from it), so a regional map tests only the features whose cap
+meets the window. Extents serve membership and labels; a map's outlines come from its
+own coast and lake masks. Per node and family the file keeps the deepest feature that
+holds it, so a history, a continued build or a map never finds the features again. On
+the prototype at 800,000 nodes: 2,712 features, 117,000 ranges, 0.46 MB of extents and
+caps and 0.36 MB of memberships, compressed.
 
-- **Who names it.** After each century step, for every feature with no namer: its
-  people are those on land within `near_km` of its extent (its own land included; for
-  water, its shores), counted per people from the snapshot. When they first reach
-  `named_at`, the people holding most of them names the feature: fact `named_by`
-  (single) at the century's year, `by` empty. Each other people that later holds
-  `own_name_share` of the feature's people in a century gets fact `called_by` (many)
-  from that century; LW-C1's `lookup` shows each reader the name of their people, else
-  the namer's. A feature never settled by the last century is named by the people with
-  most people within `reach_km` of it, else by the most numerous people.
-- **Names** come from LW-C1's `generate` with endings per sub-kind ("{name}
-  Mountains", "Mount {name}", "Gulf of {name}", "{name} Pass", "Cape {name}", "Lake
-  {name}", "the {name} Isles"), added to the default sound sets.
-- **Importance** of the entity row is LW-G1's: (log10 S − 2) / 5 within 0 and 1, where
-  S in km² is the feature's size: its area; for a range or system its extent; for a peak
-  the area above its saddle (a volcano not in the tree: its base disc); for a pass the
-  smaller drainage of its two valleys; for a strait the smaller water it joins; for an
-  isthmus the smaller land mass; for a cape its peninsula's area; for an archipelago its
-  islands' land; for a river its catchment.
-- **Label rank** in a view's year, for LW-I3: importance + 0.1 × ss(summit, 2000, 6000)
-  for peaks, volcanoes, ranges and systems + 0.15 × min(1, log10(people near) / 6),
-  with people near from the snapshot of the view's year; within 0 and 1.
+**Scales.** A feature is decided at the coarsest level that resolves it. The planet
+keeps what the table keeps; smaller ones belong to the levels below, found by the same
+tools on the level's world-fixed cells (ADR-0112) in world-fixed blocks with a halo of
+one block (a feature belongs to the block holding its anchor; one that reaches the
+halo's outer edge belongs to the coarser level), when a window of that level is built.
+A later package builds them.
+
+| | Planet | Province (1 km cells) | Local (200 m cells) |
+|---|---|---|---|
+| islands, lakes, bays, peninsulas, isthmuses, woods | the table's limits | 4 km² | 0.16 km² |
+| capes, coves, points | none | 4 km² | 0.16 km² |
+| peaks and passes | 300 m and four nodes | 100 m | 30 m |
+| seas, ranges, landforms, ice, forests, deserts | the table's limits | none | none |
 
 ### What a label needs
 
-For every feature, in `features.npz` beside its extent:
+For every feature: the anchor and the **label point** (the core of an area; the summit,
+saddle or neck of a point); the **spine**, from the core to the farthest node by a path
+that keeps to deep ground (each edge costs its length over (1 + depth/spacing)², depth
+being the distance from the extent's edge), from there to the farthest again, the path
+between smoothed over five nodes and resampled to at most 32 points, with its length;
+the **depth** (largest distance from the edge); **elongation** (spine length² / area);
+the **size** S in km²: the area; for a range or system its extent; for a peak the land
+above its saddle; for a volcano its base disc; for a pass the smaller drainage of its
+two valleys; for a strait the smaller water it joins; for an isthmus the smaller land
+mass; for an archipelago its land; for a river its catchment. A peninsula also keeps
+its tip.
 
-- the anchor and the **label point**: the core of an area; the summit, saddle, tip or
-  neck of a point feature;
-- the **spine**: from the core, the farthest node by a path that keeps to deep ground
-  (each edge costs its length over (1 + depth/spacing)², depth being the distance from
-  the extent's edge); from there the farthest again; the path between, smoothed over
-  five nodes and resampled to at most 32 points, and its length;
-- the **depth** (largest distance from the edge) and **elongation** (spine length² /
-  area).
-
-LW-I3 draws a feature with elongation 4 or more (most ranges, straits, long lakes,
-islands and peninsulas) along its spine, other areas centred on the label point and
-spaced to their width, and points with a symbol. A label shows at map scales where its
-spine, or twice its depth for compact areas, spans at least 60 pixels, ranked by label
-rank.
+LW-I3 draws a feature with elongation 4 or more along its spine, other areas centred
+on the label point and spaced to their width, and points with a symbol. A label shows
+at map scales where its spine, twice its depth for a compact area, or √S for a point
+spans at least 60 pixels, so a peak with 2,000 km² above its saddle appears where 45 km
+spans 60 pixels; volcanoes, with small S, follow peaks.
 
 ### Rivers (later)
 
 A river becomes a feature of family `river` once terrain provides:
 
-1. **Planet rivers:** for the planet mesh, every river whose catchment reaches the
-   planet maps' drawing threshold, with its main stem from source to mouth by the rule
-   of ADR-0112 (through each junction along the largest donor, ties by world-fixed
-   order), its mouth (sea, lake or sink), the river it joins and where, its catchment,
-   mean discharge and length, worked out from `receiver`, `contributing_area_m2` and
-   `discharge_m3_s`.
+1. **Planet rivers:** every river the world maps draw: discharge at least
+   `river_threshold_m3_s(result, DEFAULT_RIVER_KM2)` (the water of 25,000 km² of land
+   at the mean runoff, `application/planet.py`), or drying in part of the year
+   (`runs_dry`) with 25,000 km² of drainage, as `river_layer` decides; each with its
+   main stem from source to mouth by the rule of ADR-0112 (through each junction along
+   the largest donor, ties by world-fixed order), its mouth (sea, lake or sink), the
+   river it joins and where, its catchment, mean discharge and length, from `receiver`,
+   `contributing_area_m2` and `discharge_m3_s`.
 2. **Regional identity:** at every regional level, every river line a window draws
    carries the identity of its river: the planet river it continues (from the inflow
-   it takes from its parent, ADR-0149), else, for a stream only that level draws, its
-   mouth's cell at that level, the same in every window that draws any part of it. A
-   stream's mouth may lie outside the window, so it must come from the level's
-   world-fixed cells, not from the window.
+   it takes from its parent, ADR-0149), else, for a stream only that level draws
+   (`LEVEL_RIVER_KM2`), its mouth's cell at that level, the same in every window that
+   draws any part of it. A stream's mouth may lie outside the window, so it must come
+   from the level's world-fixed cells, not from the window.
 3. **One course:** where a level draws a planet river, its main stem through each
    junction is the planet's.
 
 Then a river is anchored at its mouth; its extent is the cells of its main stem; its
-spine is the main stem (up to 64 points); its size its catchment; its parent the river
-it joins, and the sea or lake it enters an attribute. Passes then name their valleys
-by river. No other kind changes.
+spine the main stem (up to 64 points); its size its catchment; its parent the river it
+joins, and the sea or lake it enters an attribute. Passes then name their valleys by
+river. No other kind changes.
 
-### Settings
+### Output
 
-Group `features` of the scenario (validated by LW-A2), with these defaults:
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `sea_km2`, `sea_neck` | 20,000; 0.5 | smallest sea; widest neck as a share of the sea's width |
-| `ocean_width_km`, `ocean_km2`, `ocean_centre_km` | 500; 1,000,000; 1,000 | open-water branch; ocean when its centre is this far from land |
-| `widths_km` | 25, 50, 100, 200, 400 | half-widths of thin parts |
-| `reach`, `growth` | 0.5; 2.5 | reach beyond the thick part, in R; area growth that is still the same part |
-| `bay_km2`, `gulf_km2`, `peninsula_km2`, `cape_km2`, `strait_km` | 1,000; 100,000; 1,000; 5,000; 200 | |
-| `continent_km2`, `archipelago_islands`, `archipelago_gap` | 5,000,000; 3; 2 | |
-| `system_m`, `system_km2`, `range_m`, `range_km2` | 1,500; 100,000; 500; 5,000 | prominence and area at closing |
-| `peak_m`, `volcano_m`, `pass_m`, `valley_km2` | 300; 500; 300; 2,000 | |
-| `relief_km`, `landform_km2`, `landform_neck` | 50; 20,000; 0.5 | |
-| `forest_km2`, `desert_km2`, `ice_km2`, `ice_m` | 10,000; 10,000; 10,000; 50 | |
-| `near_km`, `named_at`, `own_name_share`, `reach_km` | 50; 500; 0.25; 1,000 | naming |
+`<build>.features/` beside the planet build, like its `.tiles` folder:
+`features.npz` and a `manifest.json` written last with the planet's `build_sha256`,
+the algorithm identifier and the file's hash. The archive is written by the
+equal-bytes writer of LW-A3 (`encode_archive`: sorted members, fixed zip dates), which
+this package moves to terrain. Tables: per feature its family, sub-kind, anchor
+(node, position and level-12 cell), counter, parent, label point, size, measures
+(summit, prominence, depth, width, centre distance, active), cap, tip, spine offsets
+and points, extent offsets and ranges; per node and family the deepest feature.
 
 - **Build:**
-  - `terrain/domain/features.py`: `FeatureSettings` with the defaults above; the
-    families; `Feature` (family, sub-kind, anchor node, nodes, parent, size in km²,
-    measures such as summit, prominence, depth, width).
+  - `terrain/domain/features.py`: the families, sub-kinds, fixed limits (the tables
+    above), `ALGORITHM = "planet-features-v1"`, `Feature`.
   - `terrain/pipeline/planet_features.py`, Numba kernels where loops are long:
-    `merge_tree`, `cut`, `thin_parts`, `relief_within`, `landform_classes`; one finder
-    per family (`seas`, `bays`, `straits`, `islands`, `archipelagos`, `peninsulas`,
-    `ranges`, `peaks`, `passes`, `landforms`, `cover_regions` for forests, deserts and
-    ice, `lakes`); `label_geometry`; `find_features(graph, fields, settings)`.
-  - `terrain/adapters/planet_features.py`: the graph and fields read from a planet
-    build (`xyz`, `triangles`, `land`, `elevation_m`, `water_surface_m`, `lake`,
-    `lake_endorheic`, `coast_distance_m`, `receiver`, `contributing_area_m2`,
-    `basin_depth_m`, `flood_basalt`, `ice_m`, the climate fields and the volcano
-    arrays), land cover at the nodes through `planet_cover`, and the level-10 extents.
-  - `history/pipeline/features.py`: identities, entity rows (`where` the anchor;
-    attrs `family`, `sub_kind`, `parent`, `size_km2` and the measures), importance,
-    written in the first century's folder; `name_features` called by the century loop,
-    writing `named_by` and `called_by`.
-  - `history/adapters/feature_files.py`: `features.npz` at the build's root, written
-    once before the first century and hashed in the manifest: per feature its identity,
-    anchor, label point, spine and extent ranges, with verified reading.
-  - A `features` overlay in `history/adapters/overlays.py` (LW-I3): area outlines,
-    point symbols and labels.
-  - The endings per feature sub-kind in LW-C1's default sound sets; `features.npz` in
-    the build schema.
+    `merge_tree`, `cut`, `thin_parts`, `relief_within`, `landform_classes`,
+    `minhash_anchor`; a finder per family; `parents`; `label_geometry`;
+    `find_features(graph, fields)`; `match_features(old, new)`.
+  - `terrain/pipeline/feature_extents.py`: cell index and Morton number both ways,
+    extents as ranges, caps, membership.
+  - `terrain/adapters/archives.py`: `encode_archive` and `decode_archive` moved from
+    `history/adapters/build_files.py`, which imports them from there (LW-A3's module,
+    behaviour unchanged).
+  - `terrain/adapters/planet_features.py`: read the graph and fields from a planet
+    build, write and verify `<build>.features/`.
+  - `terrain/application/features.py` and `map-maker world features BUILD`.
+  - `docs/world-planet.md`: the features folder in Outputs.
 - **Gate:**
-  - Two runs on one planet build give byte-identical `features.npz` and feature rows.
-  - Every land node of a land mass of at least `landform_km2` belongs to exactly one
-    system, landform region or ice feature; every sea node of a water body of at least
-    `sea_km2` to exactly one sea or ocean; every child but a sea or a strait lies
-    inside its parent.
-  - Synthetic ground with known answers: a cone gives one peak; two cones give two
-    peaks and a pass at the saddle whose depth is the lower cone's height over it; a
-    sea with a narrow-necked lobe gives a sea and a strait at the neck; a land block with
-    a narrow tongue gives a peninsula and with a narrow bridge an isthmus; three islets
-    far from a continent give an archipelago; ±1 m of noise on the synthetic relief
-    keeps every identity.
-  - A toy history with two peoples: the people holding most of a feature's people when
-    it is first settled names it; a later majority gets `called_by`; each people reads
-    its own name.
-  - Cost on a planet of 3.2 million nodes written into the commit (the untuned
-    prototype: 4 s on 200,000 nodes, 12.5 s and 0.7 GB on 800,000; about 40 s and 3 GB
-    expected on 3.2 million).
-- **Leave out:** rivers (above); features of the province and local levels (a later
-  package, by the rule above); embayments wider than 800 km, which stay part of their
-  ocean; drawing features by hand (an authored `region` serves).
+  - A synthetic sphere of radius 1,000 km and 20,000 nodes (spacing 25 km, rungs 100,
+    200 and 400 km) whose fields are formulas: a continent with a narrow tongue, a
+    narrow bridge to a second land mass and a bay, three islets in a row, a sea joined
+    by a narrow neck, two cones joined by a saddle on mountain ground, one lake; drainage
+    by steepest descent on the formula heights. It gives
+    the root ocean, the necked sea and its strait at the neck, a bay, a peninsula, an
+    isthmus, an archipelago, two peaks and a pass whose depth is the lower cone over the
+    saddle, the lake; every land node of the continent in one landform-level feature;
+    every child inside its parent.
+  - The same world at 20,000 and 80,000 nodes: every area of at least 50 nodes of the
+    coarser mesh pairs by `match_features`.
+  - ±1 m of height noise keeps every identity; two features of one family in one cell
+    take counters parent first, then by hash; the root ocean is kept on a world of one
+    ocean; an extent survives its encoding both ways; two runs give equal bytes.
+  - Time and peak memory on a planet of 3.2 million nodes, in the commit (the untuned
+    prototype: 77 s, 3.1 GB and 4,894 features on 3.2 million nodes; 12 s on 800,000;
+    2 s on 200,000).
+- **Leave out:** names, entity rows and labels (LW-I11); rivers (above); features of
+  the province and local levels (a later package, by the rule above); clearing by
+  people; embayments wider than 800 km, which stay part of their ocean.
 
 ## LW-I7: Sites
 
@@ -377,3 +397,84 @@ Group `features` of the scenario (validated by LW-A2), with these defaults:
 - **After:** LW-I2.
 - **Settle:** a map of any spot on a five-foot grid: which level it is cut from, what
   instances below the local level are needed (bushes, rocks), and its size.
+
+## LW-I11: Names of natural features
+
+- **After:** LW-I6, LW-C1, LW-B9, LW-I3.
+- **Read:** [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md),
+  [ADR-0159](../../../adr/0159-one-scenario-document-with-overrides-and-authored-events.md);
+  [data model](../data-model.md) (identities, names, predicates); the knowledge tables
+  of [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export);
+  [LW-I6](#lw-i6-natural-features).
+
+The features of [LW-I6](#lw-i6-natural-features) become entities of the record, are
+named by the people that first settles them, and are labelled on the map.
+
+- **Rows.** Before the first century, every feature of the planet's features folder
+  (made by LW-I6 when missing; the history manifest names its hash) becomes an entity
+  row of kind `feature` in the first century's folder: LW-I6's identity; `born` year 0
+  at precision `century`; `where` its anchor; attributes `family`, `sub_kind`, `parent`
+  (an identity), `size_km2` and its measures; importance from LW-G1's table by its size;
+  secrecy 0. Extents stay in the features folder.
+- **Whose people.** For a land feature: the people on its land and within `near_km` of
+  it. For a water feature (sea, bay, strait, lake): the people on shores within
+  `near_km` of its extent and within d + `shore_km` of its anchor, d being the anchor's
+  distance from land, so a people names a sea from the coasts nearest its centre and
+  never from a far shore of an ocean. Counted per people from the snapshot.
+- **Who names it.** After each century step, for every feature without a namer: when
+  its people first reach `named_at`, the people holding most of them names it: fact
+  `named_by` (single, never ended), dated the century's snapshot year at precision
+  `century`, `by` empty.
+- **Before it is named** a feature has no name: maps of earlier years draw no label
+  for it and pages call it by its sub-kind ("an unnamed range").
+- **Other peoples.** Each other people that holds `own_name_share` of the feature's
+  people in a century gets fact `called_by` (many), dated alike. It never ends: a
+  people keeps the name it gave. `lookup(identity, reader's people, date)` shows the
+  name of the reader's people when it has `called_by` by the date, else the namer's.
+- **Never reached.** A feature still unnamed after the last century is named at that
+  century's year from its snapshot: by the people with most people within `reach_km`
+  of its anchor, else by the most numerous people of that snapshot.
+- **Names** come from `generate(identity, sound set, sub-kind)` with endings per
+  sub-kind ("{name} Mountains", "Mount {name}", "Gulf of {name}", "{name} Pass", "Lake
+  {name}", "the {name} Isles"; a peninsula's tip "Cape {name}").
+- **Hide and rename only.** A scenario may hide a feature (`features: [{id, hidden}]`)
+  or name it with the data model's name rows; nothing else about a feature can be set.
+  A hidden feature has no label and no page and is never exported to players.
+- **A rebuilt planet.** `map-maker history carry-features SCENARIO PLANET -o NEW`
+  pairs the features of the planet the scenario names with those of the new planet by
+  `match_features` (LW-I6), writes a new scenario in which every entry about a feature
+  (hidden, names, the owner's texts) names its paired identity, and reports every pair
+  (old identity, new identity, shares) and every entry left unpaired. The old scenario
+  is never changed.
+- **Labels.** A `features` overlay of LW-I3: names by `lookup`, placed from LW-I6's
+  label data, by label rank = importance + 0.1 × ss(summit, 2000, 6000) for peaks,
+  volcanoes, ranges and systems + 0.15 × min(1, log10(people near) / 6), people near
+  from the snapshot of the view's year, within 0 and 1.
+
+| Setting (history group `features`) | Default |
+|---|---|
+| `near_km`, `shore_km` | 50; 500 |
+| `named_at`, `own_name_share` | 500 people; 0.25 |
+| `reach_km` | 1,000 |
+
+- **Changes to finished packages:**
+  - LW-A2: the scenario schema gains `features` entries (`id`, `hidden`) and the
+    settings above.
+  - LW-C1: sound sets gain endings per feature sub-kind; `generate` takes the
+    sub-kind; `lookup` reads `called_by`.
+  - Data model: predicates `named_by` (single) and `called_by` (many); the `feature`
+    sub-kinds with the attribute `family`; the features folder as an input the history
+    manifest names.
+- **Build:** `history/pipeline/features.py` (rows, importance, `name_features` after
+  each century, the fallback after the last); `history/application/carry_features.py`
+  and `map-maker history carry-features`; the `features` overlay in
+  `history/adapters/overlays.py`; the endings in the default sound sets.
+- **Gate:** on LW-I6's synthetic sphere with a toy history of two peoples: the people
+  holding most of a feature's people when it first holds `named_at` names it; a later
+  people with a quarter gets `called_by` and reads its own name; a sea is not named from
+  a shore beyond d + `shore_km` of its anchor; a feature nobody reaches is named by the
+  fallback at the last century; a hidden feature has no label; `carry-features` from
+  the 20,000-node to the 80,000-node world moves every entry of an area of at least 50
+  nodes of the coarser mesh and reports the rest; rows are byte-identical on a second
+  run.
+- **Leave out:** languages and exonym rules (LW-J9); features below the planet mesh.
