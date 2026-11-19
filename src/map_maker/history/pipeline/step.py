@@ -6,10 +6,11 @@ snapshot of the century before (``Previous`` reads it by name) in the order of t
 research prototype's ``run()`` and keeps every result in a ``Work``. Then it links the
 rows of one stage to the rows of another that caused them (``causes``): the results of
 the century's wars, the houses that begin and fall with their kingdoms, the kingdoms a
-union took; it records which rows share a date and which years the rules drew. The rules
-write their rows undated, at the century's year with precision ``century`` (only the
-schedule of troubles dates its own); the last stage, ``dating``, dates them all in causal
-order and keeps the plan of each war (LW-B9b).
+union took; it records which rows share a date and which years the rules drew. It makes
+the snapshot, and writes the facts of state (who holds what) from the snapshot before and
+the snapshot after (LW-B10). The rules write their rows undated, at the century's year
+with precision ``century`` (only the schedule of troubles dates its own); the last stage,
+``dating``, dates them all in causal order and keeps the plan of each war (LW-B9b).
 
 A century in which no town site is placed or no kingdom settled keeps the state it
 received: its snapshot is the one before with the century's people, and nothing that
@@ -28,7 +29,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
-from map_maker.history.domain.record import EntityKind, Event, EventKind
+from map_maker.history.domain.record import EntityKind, Event, EventKind, Fact
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
@@ -54,6 +55,7 @@ from map_maker.history.pipeline import (
     raids,
     relations,
     risings,
+    state_facts,
     strongholds,
     towns,
     travel,
@@ -93,7 +95,7 @@ ALGORITHMS: Mapping[str, str] = {
     strongholds.STAGE: strongholds.ALGORITHM, plunder.STAGE: plunder.ALGORITHM,
     towns.TOWNS_STAGE: towns.TOWNS_ALGORITHM, towns.ROADS_STAGE: towns.ROADS_ALGORITHM,
     faiths.LAND_STAGE: faiths.LAND_ALGORITHM, STAGE: ALGORITHM,
-    dating.STAGE: dating.ALGORITHM,
+    state_facts.STAGE: state_facts.ALGORITHM, dating.STAGE: dating.ALGORITHM,
 }
 # The stages of a century without kingdoms: people and the schedule of troubles.
 EMPTY_STAGES = (capacity.STAGE, travel.STAGE, people.STAGE, troubles.STAGE, STAGE)
@@ -399,13 +401,15 @@ def century(
                                                             reached))
     clock(STAGE)
     causes(work, world, year)
+    work.columns = _columns(work, with_faith)
+    work.snapshot = Snapshot.of(year, work.columns)
+    clock(state_facts.STAGE)
+    work.rows[state_facts.STAGE] = Rows(facts=_state_facts(work, world, previous, year))
     clock(dating.STAGE)
     dated = dating.date(dating.Undated(
         year, scenario.seed, work.rows, work.drafts, work.results, work.same_date, work.fixed,
         world.march, SpanSettings(settings, scenario.calendar.days_per_year)))
     work.rows, work.plans = dated.rows, dated.plans
-    work.columns = _columns(work, with_faith)
-    work.snapshot = Snapshot.of(year, work.columns)
     clock.done()
     return work
 
@@ -875,6 +879,21 @@ def _faiths(work: Work, world: World, year: int) -> None:
         if event.kind in (EventKind.FAITH_FOUNDED, EventKind.SCHISM):
             k = number[event.who[0].id]
             work.fixed[event.id] = _clamp(year, int(world.book.founded[k]))
+
+
+# -- facts of state ---------------------------------------------------------------------------
+
+
+def _state_facts(work: Work, world: World, previous: Snapshot, year: int) -> tuple[Fact, ...]:
+    """Who holds what, from the snapshot before and the snapshot after, with the wars and
+    risings of the century that took land."""
+    assert work.wars is not None and work.link is not None and work.merger is not None
+    assert work.provinces is not None and work.snapshot is not None
+    before = state_facts.State.of(previous, world.lon, world.lat)
+    after = state_facts.State.of(work.snapshot, world.lon, world.lat)
+    taken = state_facts.takings(work.wars.armies, work.link.succ, before.kingdoms,
+                                after.kingdoms, work.merger.provinces, work.provinces.events)
+    return state_facts.facts(year, before, after, work.events(), taken)
 
 
 # -- the snapshot ---------------------------------------------------------------------------

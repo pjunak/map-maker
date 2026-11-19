@@ -13,7 +13,10 @@ Every rule group of a century is ported (track B of the
 travel, people and troubles; markets and town sites; division; potentials, kingdoms,
 falls and lineage; relations; faith; houses and courts; risings and unions; wars
 (`marches.py`), raids, strongholds and plunder; towns and their records. `step.py` runs
-them in order over what `world.py` makes once for a build, and `dating.py`, its last
-stage, dates the century's rows in causal order (LW-B9). `names.py`, `residents.py`,
-`spans.py` and `pages.py` work out names, the people of a town, the plan of a war and
-what the pages of a build say about each entity and event.
+them in order over what `world.py` makes once for a build; `state_facts.py` writes who
+holds what (the kingdom of each town and stronghold, each kingdom's capital and house,
+the towns and strongholds that stand) as changes from the snapshot before to the one
+after (LW-B10); and `dating.py`, its last stage, dates the century's rows in causal
+order (LW-B9). `names.py`, `residents.py`, `spans.py` and `pages.py` work out names, the
+people of a town, the plan of a war and what the pages of a build say about each entity
+and event.
