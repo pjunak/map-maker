@@ -13,6 +13,7 @@ from test_history_dating import violations
 
 from map_maker.history.adapters.build_files import read_build, read_century, read_snapshot
 from map_maker.history.application.build import run
+from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
 from map_maker.history.domain.record import (
@@ -133,6 +134,21 @@ def expected(snapshot: Snapshot, lon: NDArray[np.float64], lat: NDArray[np.float
     return held
 
 
+def before_birth(facts: Iterable[Fact], born: dict[Identity, StandardDate]) -> list[str]:
+    """Facts of state dated before their subject or object began (``born``: the
+    beginning of every entity of the record so far)."""
+    found: list[str] = []
+    for fact in facts:
+        if fact.p not in PREDICATES:
+            continue
+        for who in (fact.s, fact.o):
+            began = born.get(who) if who is not None else None
+            if began is not None and fact.at.sort_key()[:2] < began.sort_key()[:2]:
+                found.append(f"{fact.s} {fact.p} {fact.o or fact.v} at {fact.at} before {who} "
+                             f"began ({began})")
+    return found
+
+
 def mismatches(held: Held, snapshot: Snapshot, lon: NDArray[np.float64],
                lat: NDArray[np.float64]) -> list[str]:
     """Where the replayed facts differ from the snapshot. A ruined stronghold stays in
@@ -247,12 +263,13 @@ def test_a_town_founded_taken_in_a_conquest_then_abandoned() -> None:
     made = state_facts.facts(YEAR, state(), first, events)
     by_events(made, events)
     assert said(made) == [
+        # A town founded under a kingdom begun in the same century, and a new kingdom's
+        # court in a town of the century, name no event: the fact is dated at the later
+        # of the two beginnings, and the kingdom's beginning need not wait for the town.
         (SET, town(T), STATE, "standing", founded.id),
-        (SET, town(T), BELONGS, kingdom(A), founded.id),
+        (SET, town(T), BELONGS, kingdom(A), None),
         (SET, town(U), STATE, "standing", born_u.id),
-        (SET, town(U), BELONGS, kingdom(B), born_u.id),
-        # A new kingdom's court in a town of the century names no event, so the kingdom's
-        # beginning need not wait for the town; it is dated at the later of the two.
+        (SET, town(U), BELONGS, kingdom(B), None),
         (SET, town(T), CAPITAL, kingdom(A), None),
         (SET, town(U), CAPITAL, kingdom(B), None),
         (SET, kingdom(A), RULED, house(HA), house_a.id),
@@ -313,15 +330,18 @@ def test_a_province_that_broke_away_takes_its_land_and_no_more() -> None:
     events = (rose, began, house_c)
     made = state_facts.facts(YEAR, before, after, events, taking)
     by_events(made, events)
+    # A kingdom begun in the century: its beginning, never earlier than it, explains it.
     assert said(made) == [
-        (SET, town(U), BELONGS, kingdom(C), rose.id),
+        (SET, town(U), BELONGS, kingdom(C), began.id),
         (SET, town(U), CAPITAL, kingdom(C), began.id),
         (SET, kingdom(C), RULED, house(HC), house_c.id),
     ]
-    # Outside the province's land a town that went to it names the new kingdom's beginning.
+    # Into a kingdom that goes on, the rising explains the towns of its land only.
+    made = state_facts.facts(YEAR, before, after, (rose,), taking)
+    assert said(made)[0] == (SET, town(U), BELONGS, kingdom(C), rose.id)
     far = (Taking(None, C, frozenset({8}), rose.id),)
-    made = state_facts.facts(YEAR, before, after, events, far)
-    assert said(made)[0] == (SET, town(U), BELONGS, kingdom(C), began.id)
+    made = state_facts.facts(YEAR, before, after, (rose,), far)
+    assert said(made)[0] == (SET, town(U), BELONGS, kingdom(C), None)
 
 
 def test_a_court_that_moves() -> None:
@@ -477,8 +497,11 @@ def test_replaying_the_facts_gives_the_state_of_every_century(
     lon, lat = World.of(ground, SCENARIO).lon, World.of(ground, SCENARIO).lat
     held = Held()
     seen: dict[str, int] = {}
+    born: dict[Identity, StandardDate] = {}
     for record in made.centuries:
         century = read_century(made, record.year)
+        born |= {e.id: e.born for e in century.entities}
+        assert before_birth(century.facts, born) == []
         assert record.algorithms[state_facts.STAGE] == state_facts.ALGORITHM
         events = {e.id: e for e in century.events}
         mine = [f for f in century.facts if f.p in PREDICATES]

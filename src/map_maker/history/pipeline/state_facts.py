@@ -18,13 +18,18 @@ written as changes and kept few: a fact is written only when something changed.
 
 Each fact names in ``by`` the event of the century that explains the change, where one
 exists, and none otherwise; the dating stage dates it (LW-B9b, rule 5). A town or
-stronghold that changed hands names the war or rising that took its old kingdom or its
-land (``Taking``), else its old kingdom's end, else its new kingdom's beginning.
+stronghold that came under a kingdom begun in the century names that beginning; one that
+changed hands otherwise names the war or rising that took its old kingdom or its land
+(``Taking``), else its old kingdom's end.
 
-The dating stage puts an event that sets a fact on a town founded in the century after
-the founding. So the first capital of a new kingdom in a town founded in the same
-century names no event: the kingdom's beginning, and the houses dated from it, would
-otherwise wait for the town. The fact is dated at the later of the two beginnings.
+A fact is dated at its event and never before its subject's beginning, but nothing keeps
+it after its object's: so a fact whose object began in the century names an event no
+earlier than that beginning. And the dating stage puts an event that sets a fact on a
+town founded in the century after the founding. So a town or stronghold founded or
+resettled in the century under a kingdom begun in it, and the first capital of a new
+kingdom in a town founded in the same century, name no event: the kingdom's beginning,
+and the houses dated from it, would otherwise wait for the town. Such a fact is dated at
+the later of the two beginnings.
 """
 
 from collections.abc import Iterable, Sequence
@@ -53,7 +58,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.state-facts"
-ALGORITHM = "state-facts@1"
+ALGORITHM = "state-facts@2"
 
 STANDING = "standing"
 DESERTED = "deserted"  # a town no longer stands
@@ -261,7 +266,9 @@ def _sites(
                                  "century founded or resettled it.")
             out.write(FactOp.SET, subject, Predicate.STATE, began, v=STANDING)
             if holds >= 0:
-                out.write(FactOp.SET, subject, Predicate.BELONGS_TO, began, o=_kingdom(holds))
+                new = index.find((EventKind.KINGDOM_BEGAN, _kingdom(holds))) is not None
+                out.write(FactOp.SET, subject, Predicate.BELONGS_TO, None if new else began,
+                          o=_kingdom(holds))
             continue
         node, had = int(now.node[i]), int(held[i])
         by = _changed_hands(node, had, holds, index, taken)
@@ -285,17 +292,16 @@ def _sites(
 def _changed_hands(node: int, was: int, now: int, index: _Index,
                    taken: Sequence[Taking]) -> Identity | None:
     """The event that explains why the place ``node`` went from the kingdom ``was`` to
-    ``now`` (key numbers, -1 nobody): the war or rising that took it, else the end of its
-    old kingdom, else the beginning of its new one."""
+    ``now`` (key numbers, -1 nobody): the beginning of its new kingdom in the century,
+    else the war or rising that took it, else the end of its old kingdom."""
+    if now >= 0:
+        began = index.find((EventKind.KINGDOM_BEGAN, _kingdom(now)))
+        if began is not None:
+            return began
     for taking in taken:
         if taking.took(node, was, now):
             return taking.by
-    wanted: list[tuple[EventKind, Identity]] = []
-    if was >= 0:
-        wanted.append((EventKind.KINGDOM_ENDED, _kingdom(was)))
-    if now >= 0:
-        wanted.append((EventKind.KINGDOM_BEGAN, _kingdom(now)))
-    return index.find(*wanted)
+    return index.find((EventKind.KINGDOM_ENDED, _kingdom(was))) if was >= 0 else None
 
 
 def _courts(state: State, year: int) -> dict[tuple[int, int], None]:
