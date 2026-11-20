@@ -34,7 +34,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import Duration, Precision, StandardDate
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import (
     _FACE_AXES,  # pyright: ignore[reportPrivateUsage]
     BASE32,
@@ -628,7 +628,8 @@ class CutContext:
     one not exported), the position of an entity, the observer's year and the owner's
     text shown to players by row, tokens already resolved; whether a row's place must be
     shown as a rumour's coarse cell (it is the position of something hidden or only
-    rumoured, see ``pipeline/player.py``) and whether an event ends after the date."""
+    rumoured, see ``pipeline/player.py``), whether an event ends after the date, and
+    whether a length from a start reaches past the date."""
 
     exported: Callable[[Identity], Identity | None]
     position: Callable[[Identity], tuple[float, float] | None]
@@ -637,6 +638,8 @@ class CutContext:
     importance: Callable[[Identity], float] = field(default=lambda _: 0.0)
     coarse: Callable[[Identity, Place], bool] = field(default=lambda _row, _place: False)
     ends_after: Callable[[Event], bool] = field(default=lambda _: False)
+    lasts_past: Callable[[StandardDate, Duration], bool] = field(
+        default=lambda _start, _length: False)
 
 
 def _date_json(date: StandardDate) -> dict[str, object]:
@@ -725,8 +728,14 @@ def cut_scenario_row(identity: Identity, shown: Level, context: CutContext) -> d
     return value
 
 
-def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identity
-                 ) -> dict[str, object]:
+LENGTH_NUMBERS: Mapping[str, DurationUnit] = _frozen({
+    "years": DurationUnit.YEARS, "days": DurationUnit.DAYS})
+"""An effect's numbers that are lengths from the event's start: shown only when they end
+by the date, so an effect tells no more of the future than its event does."""
+
+
+def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identity,
+                 start: StandardDate) -> dict[str, object]:
     value: dict[str, object] = {"lever": effect.lever.value}
     if isinstance(effect.target, Identity):
         target = context.exported(effect.target)
@@ -738,6 +747,10 @@ def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identit
             value["target"] = place
     if shown is Level.DETAILED:
         for name, number in effect.numbers.items():
+            unit = LENGTH_NUMBERS.get(name)
+            if unit is not None and isinstance(number, int) and not isinstance(number, bool) \
+                    and number >= 1 and context.lasts_past(start, Duration(number, unit)):
+                continue  # a length past the date is the future
             found = _number_json(number, context)
             if found is not None:
                 value[name] = found
@@ -773,7 +786,7 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
                        else {"id": str(found), "role": participant.role})
     value["who"] = who
     if shown >= Level.KNOWN:
-        value["effects"] = [_effect_json(effect, shown, context, event.id)
+        value["effects"] = [_effect_json(effect, shown, context, event.id, event.start)
                             for effect in event.effects]
         if event.id in context.texts:
             value["text"] = context.texts[event.id]

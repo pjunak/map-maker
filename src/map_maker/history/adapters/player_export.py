@@ -45,6 +45,7 @@ from map_maker.history.domain.dates import Duration, DurationUnit, Precision, St
 from map_maker.history.domain.ids import BASE32, IDENTITY_LEVEL, KEY_LENGTH, Cell, cell_of
 from map_maker.history.domain.knowledge import (
     ALGORITHM,
+    LENGTH_NUMBERS,
     PLACED,
     RUMOUR_CELL_LEVEL,
     Level,
@@ -414,6 +415,13 @@ class _Check:
         for n, effect in enumerate(cast(list[dict[str, object]], row.get("effects", []))):
             if isinstance(effect.get("target"), dict):
                 self._place(effect["target"], level, f"{where}.effects[{n}].target")
+            for name, unit in LENGTH_NUMBERS.items():
+                length = effect.get(name)
+                if isinstance(length, int) and not isinstance(length, bool) and length >= 1 \
+                        and after(date_plus(start, Duration(length, unit),
+                                            self.secrets.days_per_year), self.secrets.date):
+                    raise self.fail(f"{where}.effects[{n}]", f"shows a length ({name}) that "
+                                                             "reaches past the date.")
         who = row.get("who", [])
         if level is Level.RUMOUR and isinstance(who, list) and len(cast(list[object], who)) > 1:
             raise self.fail(where, f"a rumour names {len(cast(list[object], who))} "

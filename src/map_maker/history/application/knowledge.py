@@ -86,7 +86,8 @@ from map_maker.terrain.adapters.build import canonical_json
 from map_maker.terrain.domain.seeds import stage_seed
 
 SECRET_BYTES = 32  # a secret drawn for an export: 64 hexadecimal digits
-SECRET_SUFFIX = ".secret"  # the file beside an export that keeps a secret drawn for it
+SECRETS = "player-secrets"  # the folder in a build that keeps the secrets drawn for exports
+SECRET_SUFFIX = ".secret"  # <export folder name>.secret in that folder
 ENDINGS = ENDS | AGAIN  # events that end their subject or take it back
 
 _DATE = re.compile(r"(-?[0-9]+)(?:/([0-9]+))?")
@@ -211,7 +212,8 @@ def know(path: Path, homes: list[str], date: str, row: str, *,
 class Exported:
     """A player export: its folder, how many rows, facts and names it holds, how many
     files it has and how many of them are pages, what its leak check looked for, and the
-    file beside it that keeps a secret drawn for it."""
+    file in the build that keeps the secret of its keys when none was given, with whether
+    that secret was drawn before for an export of the same name."""
 
     folder: Path
     rows: int
@@ -221,6 +223,7 @@ class Exported:
     pages: int
     secrets: Secrets = field(repr=False)
     secret_file: Path | None = None
+    secret_reused: bool = False
 
 
 def _scenario_identities(scenario: Scenario) -> list[Identity]:
@@ -246,8 +249,9 @@ def _calendars(resolved: bytes, scenario: Scenario, selection: Selection, secret
                           dict[Identity, LocalCalendar]]:
     """The standard year and every local calendar an exported people or kingdom uses,
     under opaque identities, with its users that are exported, its names that name
-    something hidden made neutral (``player_calendar``); and those calendars by the
-    opaque identity of each user, for the pages."""
+    something hidden made neutral and none whose era names something hidden
+    (``player_calendar``); and those calendars by the opaque identity of each user, for the
+    pages."""
     calendar = json.loads(resolved.decode("utf-8"))["calendar"]
     by_id = {local.id: local.calendar for local in scenario.calendar.local}
     shown: dict[Identity, Identity] = {}
@@ -260,8 +264,11 @@ def _calendars(resolved: bytes, scenario: Scenario, selection: Selection, secret
         if not users:
             continue
         identity = Identity.parse(entry["id"])
+        cut = player_calendar(entry, by_id[identity], named)
+        if cut is None:  # its era counts from something hidden: left out, pages show
+            continue     # standard dates for its users
+        value, neutral = cut
         shown[identity] = opaque(identity, secret)
-        value, neutral = player_calendar(entry, by_id[identity], named)
         local.append({**value, "id": str(shown[identity]),
                       "used_by": sorted(str(user) for user in users)})
         users_of.update(dict.fromkeys(users, neutral))
@@ -360,17 +367,20 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                   planet: KnowledgePlanet | None = None) -> Exported:
     """Write the player version of the build at ``path`` for the people of ``homes`` at
     ``date`` into the new folder ``output``: every row they know cut to its level, under
-    opaque keys made with ``secret`` (hexadecimal). Without one a secret is drawn at
-    random and kept in a new file beside the folder, ``<output>.secret``, never inside it,
-    so that the export can be repeated with the same keys. The leak check runs before the
-    manifest is written; a refused export has no manifest."""
-    secret_file = None if secret is not None else output.with_name(output.name + SECRET_SUFFIX)
-    if secret_file is not None and (secret_file.exists() or secret_file.is_symlink()):
-        raise FileExistsError(f"{secret_file} exists; give its secret with --secret, or "
-                              "export to another folder.")
+    opaque keys made with ``secret`` (hexadecimal). Without one the secret is kept with
+    the game master's build, which players never get: ``player-secrets/<output
+    name>.secret`` in the build folder (outside its manifest, like its caches), drawn at
+    random for the first export of that name and used again by the next, so the same
+    players keep the same keys. The leak check runs before the manifest is written; a
+    refused export has no manifest."""
     opened = open_knowledge(path, planet=planet)
     observer = observer_of(opened, homes, date, people=people, faith=faith, kingdom=kingdom,
                            orders=orders)
+    secret_file = None if secret is not None \
+        else opened.build.path / SECRETS / (output.name + SECRET_SUFFIX)
+    reused = secret_file is not None and secret_file.is_file()
+    if secret_file is not None and reused:
+        secret = secret_file.read_text(encoding="ascii").strip()
     secret_bytes = parse_secret(secret) if secret is not None else token_bytes(SECRET_BYTES)
     build, scenario, record = opened.build, opened.scenario, opened.record
     radius = opened.planet.radius_km
@@ -442,8 +452,9 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                        secret_bytes)
     check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
-    if secret_file is not None:
+    if secret_file is not None and not reused:
+        secret_file.parent.mkdir(exist_ok=True)
         with secret_file.open("x", encoding="ascii", newline="\n") as stream:
             stream.write(secret_bytes.hex() + "\n")
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
-                    len(listed_files(output)) + 1, pages, secrets, secret_file)
+                    len(listed_files(output)) + 1, pages, secrets, secret_file, reused)

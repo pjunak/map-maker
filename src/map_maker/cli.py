@@ -307,8 +307,8 @@ def create_parser() -> argparse.ArgumentParser:
                         help="New folder of the player version, such as party.player.")
     export.add_argument("--secret",
                         help="The secret of the opaque keys, in hexadecimal (at least 32 digits); "
-                             "without it one is drawn at random and kept in OUTPUT.secret "
-                             "beside the export, never inside it.")
+                             "without it the one kept with the build for an export of this "
+                             "folder name, drawn at random the first time.")
     export.add_argument("--people", help="The party's people, in place of each home's.")
     export.add_argument("--faith", help="The party's faith, in place of each home's.")
     export.add_argument("--kingdom", help="The party's kingdom, in place of each home's.")
@@ -352,9 +352,12 @@ def _run_history_export(arguments: argparse.Namespace) -> int:
         return 1
     print(f"Player export complete: {found.folder} ({found.rows:,} rows, {found.facts:,} facts, "
           f"{found.pages:,} pages); the leak check passed.")
-    if found.secret_file is not None:
-        print(f"The secret of its keys is kept in {found.secret_file}; give it with --secret "
-              "to export again with the same keys. Do not hand it to the players.")
+    if found.secret_file is not None and found.secret_reused:
+        print(f"Its keys are those of the earlier export of this name: the secret kept in "
+              f"{found.secret_file}.")
+    elif found.secret_file is not None:
+        print(f"The secret of its keys is kept with the build in {found.secret_file}; an "
+              "export of the same folder name uses it again. Never hand it to the players.")
     return 0
 
 

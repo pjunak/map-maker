@@ -131,7 +131,9 @@ def test_what_hidden_things_would_give_away_is_held_back(world: World,
     # A drought still under way in 200 shows no end, in the row, the index and the page.
     drought = rows[_shown(world, "drought")]
     assert drought["level"] == "detailed" and drought["under_way"] is True
-    assert "lasts" not in drought
+    assert "lasts" not in drought  # nor its effect's length, which would end in 230
+    assert drought["effects"] == [{"lever": "harvest", "target": _shown(world, "a"),
+                                   "factor": 0.8}]
     with closing(sqlite3.connect(folder / INDEX)) as db:
         assert db.execute('SELECT "end" FROM event WHERE id = ?',
                           (_shown(world, "drought"),)).fetchone() == (None,)
@@ -148,11 +150,20 @@ def test_what_hidden_things_would_give_away_is_held_back(world: World,
     names = [json.loads(line) for line in
              (folder / "names.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {"id": _shown(world, "a"), "name": "Asterland", "from": 150} in names
+    # The people's calendar counts from a hidden town: it is left out, and the pages of
+    # its users show standard dates. The crown's names that town only in a feast.
     calendar = json.loads((folder / "calendars.json").read_text(encoding="utf-8"))
     (local,) = calendar["local"]
+    assert local["used_by"] == [_shown(world, "a")] and local["epoch_year"] == 20
     assert [m["name"] for m in local["months"]] == ["Month 1", "Harvest"]
     assert local["festivals"] == [{"name": "Feast of 1 Harvest", "month": 2, "day": 1}]
-    assert "era" not in local and local["week"] == ["First", "Second"]
+    assert local["era"] == "AR" and local["week"] == ["First", "Second"]
+    assert " AR" in kingdom_page.read_text(encoding="utf-8")
+    town_page = (folder / "pages/town" / f"{_shown(world, 'n1').partition('-')[2]}.md")
+    assert " AR" in town_page.read_text(encoding="utf-8")  # a town of A: the crown's
+    people_page = (folder / "pages/kingdom" / f"{_shown(world, 'b').partition('-')[2]}.md")
+    text = people_page.read_text(encoding="utf-8")
+    assert "Spring" not in text and "Autumn" not in text and " AR" not in text
     # The map's kingdoms and towns are listed by their keys, never by their age.
     with np.load(folder / "present/state.npz") as present:
         for name in ("kingdom.id.npy", "town.id.npy"):
@@ -337,20 +348,25 @@ def test_a_refused_export_has_no_manifest(world: World, build: Path, tmp_path: P
     assert (tmp_path / "leaky.player" / "pages").is_dir()  # left for the game master to see
 
 
-def test_a_secret_drawn_for_an_export_stays_beside_it(world: World, build: Path,
-                                                      tmp_path: Path) -> None:
-    drawn = export_player(build, [str(world.ids["h"])], "200", tmp_path / "party.player",
+def test_a_secret_drawn_for_an_export_is_kept_with_the_build(world: World, build: Path,
+                                                              tmp_path: Path) -> None:
+    drawn = export_player(build, [str(world.ids["h"])], "200", tmp_path / "keyed.player",
                           planet=world.planet)
-    assert drawn.secret_file == tmp_path / "party.player.secret"
-    secret = (tmp_path / "party.player.secret").read_text(encoding="ascii").strip()
+    kept = build / "player-secrets" / "keyed.player.secret"
+    assert drawn.secret_file == kept and not drawn.secret_reused
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["keyed.player"]  # nothing beside
+    secret = kept.read_text(encoding="ascii").strip()
     assert len(secret) == 64 and secret != _manifest(drawn.folder)["build_sha256"]
     for path in drawn.folder.rglob("*"):
         assert not path.is_file() or secret.encode() not in path.read_bytes().lower(), path
-    again = _export(world, build, tmp_path / "again.player", secret=secret)
+    # An export of the same name uses the kept secret again: the same keys, the same files.
+    again = export_player(build, [str(world.ids["h"])], "200",
+                          tmp_path / "later" / "keyed.player", planet=world.planet)
+    assert again.secret_reused and again.secret_file == kept
     assert _manifest(again.folder)["files"] == _manifest(drawn.folder)["files"]
-    with pytest.raises(FileExistsError, match="secret"):  # a secret file is never replaced
-        export_player(build, [str(world.ids["h"])], "200", tmp_path / "party.player",
-                      planet=world.planet)
+    given = _export(world, build, tmp_path / "given" / "keyed.player")  # --secret wins
+    assert given.secret_file is None
+    assert _manifest(given.folder)["files"] != _manifest(drawn.folder)["files"]
     # Keys made with anything an export holds would undo themselves: the build's hash.
     with pytest.raises(LeakError, match="secret of the export's keys"):
         _export(world, build, tmp_path / "preview.player",
@@ -392,6 +408,16 @@ def test_an_exact_place_on_a_hidden_town(world: World, home: Exported, tmp_path:
 
 def test_the_end_of_an_event_under_way(world: World, home: Exported, tmp_path: Path) -> None:
     copy = _planted(home, tmp_path)
+
+    def effect_length(row: dict[str, Any]) -> bool:
+        if row["id"] != _shown(world, "drought"):
+            return False
+        row["effects"][0]["years"] = 50
+        return True
+
+    _rewrite(copy, "events.jsonl", effect_length)
+    _refused(home, copy, r"shows a length \(years\) that reaches past the date")
+    copy = _planted(home, tmp_path / "lasts")
 
     def ending(row: dict[str, Any]) -> bool:
         if row["id"] != _shown(world, "drought"):
@@ -466,7 +492,7 @@ def test_export_writes_a_player_version(world: World, build: Path, tmp_path: Pat
     assert _manifest(output)["observer"]["homes"] == [_shown(world, "h")]
     assert main(["history", "export", str(build), "--home", home, "--date", "200",
                  "--output", str(tmp_path / "drawn.player")]) == 0
-    assert f"{tmp_path / 'drawn.player.secret'}" in capsys.readouterr().out
+    assert f"{build / 'player-secrets' / 'drawn.player.secret'}" in capsys.readouterr().out
     for words, problem in (
             (["--home", str(world.ids["a"])], "A home is a town"),
             (["--home", home, "--secret", "abc"], "hexadecimal"),

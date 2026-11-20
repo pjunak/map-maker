@@ -8,8 +8,9 @@ kingdoms and a house begin in the first; in the second B raids A, A sacks a town
 cult is seated at the home, the owner's quiet ward is told of the capital, and an archive
 burns and hides the sack from 195. A raids B's small town at its gate in 190; a drought
 on A begins in 180 and lasts fifty years; a secret kingdom D, which the scenario hides,
-ends in 150 at A's hands. The people keep a calendar with a feast and an era named after
-a town they do not know, and the island city is called Thaw, as their first month is.
+ends in 150 at A's hands. The people count their years from a town they do not know;
+A's crown keeps a calendar with a feast named after that town, and the island city is
+called Thaw, as the crown's first month is.
 """
 
 from dataclasses import dataclass, field
@@ -190,7 +191,8 @@ def make_world() -> World:
     world.event("gate", EventKind.RAID, _date(190, 30), "f1",
                 (("a", "attacker"), ("b", "defender")), lasts=Duration(5, DurationUnit.DAYS))
     world.event("drought", EventKind.DROUGHT, _date(180), "n1", (("a", "kingdom"),),
-                lasts=Duration(50, DurationUnit.YEARS))
+                lasts=Duration(50, DurationUnit.YEARS),
+                effects=(Effect(Lever.HARVEST, world.ids["a"], {"factor": 0.8, "years": 50}),))
     world.thing("d", EntityKind.KINGDOM, 110, "c1", attrs={"began": "founded"})
     world.event("end_d", EventKind.KINGDOM_ENDED, _date(150), "n2",
                 (("d", "kingdom"), ("a", "taker")))
@@ -253,9 +255,13 @@ def make_world() -> World:
         names=(NameRow(ids["c1"], "Silverford"), NameRow(ids["f3"], "Ashgrove"),
                NameRow(ids["i1"], "Thaw"), NameRow(ids["a"], "Asterland", start=150, until=300),
                NameRow(ids["n2"], "Old Mill", start=40, until=150)),
-        calendar=Calendar(360, (Local(Identity("calendar", "of-the-lowlands"), LocalCalendar(
-            12, 1, (Month("Thaw", 180), Month("Harvest", 180)), ("First", "Second"),
-            (Festival("Feast of Ashgrove", 2, 1),), "Ashgrove"), (PEOPLE,)),)),
+        calendar=Calendar(360, (
+            Local(Identity("calendar", "of-the-lowlands"), LocalCalendar(
+                12, 1, (Month("Spring", 180), Month("Autumn", 180)), era="Ashgrove"),
+                (PEOPLE,)),
+            Local(Identity("calendar", "of-the-crown"), LocalCalendar(
+                20, 1, (Month("Thaw", 180), Month("Harvest", 180)), ("First", "Second"),
+                (Festival("Feast of Ashgrove", 2, 1),), "AR"), (ids["a"],)))),
         knowledge={"rows": ({"id": str(ids["d"]), "importance": 0.7, "secrecy": 0.9},)},
         text=(TextRow(ids["c1"], f"{{{ids['c1']}}} keeps the river tolls; the toll road runs "
                                  f"to {{{ids['f3']}}}.", players=True),

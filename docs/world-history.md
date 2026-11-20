@@ -148,10 +148,10 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   party knows at the date, player pages and a search index. The owner's text reaches the
   players only from a scenario `text` row marked `"players": true`.
 - **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a
-  row's year or place. Without `--secret` a secret is drawn at random and kept in a file
-  beside the export folder (`party.player.secret`), never inside it; give it with
-  `--secret` (hexadecimal, at least 32 digits) for every export of one campaign to keep
-  its keys, and keep the file from the players.
+  row's year or place. Without `--secret` the secret of the keys is kept with the build,
+  in `player-secrets/party.player.secret`, drawn the first time and used again by every
+  export of that folder name, so the same players keep the same keys; `--secret`
+  (hexadecimal, at least 32 digits) overrides it.
 - `--home` may be repeated for a party from several towns; `--people`, `--faith`,
   `--kingdom` and `--order` give the party's own in place of the homes'.
 - **Leak check.** Before its manifest is written, every file of the export is read back
@@ -176,7 +176,9 @@ The players' maps show only the land they know: `--mask` takes a player export (
 parchment theme and flat grey on the others. The planet map shows the land within
 50 km of the towns and strongholds the party knows and the land of the kingdoms it knows;
 a regional map shows only the home's region (300 km around each home) until finer areas
-are revealed in a campaign (LW-G3).
+are revealed in a campaign (LW-G3). An export dated inside a century draws the political
+map of the century before (its last snapshot): towns founded since are missing from the
+map, though their rows are in the export.
 
 ```powershell
 map-maker world view my-planet --theme parchment --mask party.player --output party-map.png

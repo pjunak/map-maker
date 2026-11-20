@@ -36,6 +36,7 @@ from map_maker.history.domain.knowledge import (
     cut_event,
     cut_fact,
     cut_scenario_row,
+    date_plus,
     event_end,
     holds_at,
     opaque,
@@ -341,7 +342,8 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
 
     context = CutContext(selection.exported, position, year, MappingProxyType(texts),
                          lambda identity: importance.get(identity, 0.0), coarse,
-                         lambda event: after(event_end(event, days), date))
+                         lambda event: after(event_end(event, days), date),
+                         lambda start, length: after(date_plus(start, length, days), date))
     who: dict[Identity, tuple[Participant, ...]] = {}
     entities: dict[int, list[Json]] = {}
     events: dict[int, list[Json]] = {}
@@ -501,10 +503,14 @@ def book_names(names: PlayerNames, rows: PlayerRows) -> tuple[NameRow, ...]:
 
 
 def player_calendar(entry: Mapping[str, object], calendar: LocalCalendar,
-                    named: Callable[[str], bool]) -> tuple[dict[str, object], LocalCalendar]:
+                    named: Callable[[str], bool]
+                    ) -> tuple[dict[str, object], LocalCalendar] | None:
     """A local calendar as players get it: a month, week day or festival whose name names
     something hidden (``named``) is kept under a neutral name by its place in the year
-    ("Month 3", "Day 2", "Feast of 1 Month 3"); such an era is left out."""
+    ("Month 3", "Day 2", "Feast of 1 Month 3"). A calendar whose era names something
+    hidden is not given at all (None): its epoch would date that thing to the day."""
+    if calendar.era is not None and named(calendar.era):
+        return None
     months = tuple(Month(f"Month {n}", month.days) if named(month.name) else month
                    for n, month in enumerate(calendar.months, start=1))
     week = tuple(f"Day {n}" if named(day) else day for n, day in enumerate(calendar.week,
@@ -513,17 +519,14 @@ def player_calendar(entry: Mapping[str, object], calendar: LocalCalendar,
         Festival(f"Feast of {feast.day} {months[feast.month - 1].name}", feast.month,
                  feast.day) if named(feast.name) else feast
         for feast in calendar.festivals)
-    era = None if calendar.era is None or named(calendar.era) else calendar.era
-    shown = replace(calendar, months=months, week=week, festivals=festivals, era=era)
-    value = {key: item for key, item in entry.items() if key != "era"}
+    shown = replace(calendar, months=months, week=week, festivals=festivals)
+    value = dict(entry)
     value["months"] = [{"name": m.name, "days": m.days} for m in months]
     if "week" in entry:
         value["week"] = list(week)
     if "festivals" in entry:
         value["festivals"] = [{"name": f.name, "month": f.month, "day": f.day}
                               for f in festivals]
-    if era is not None:
-        value["era"] = era
     return value, shown
 
 
