@@ -92,6 +92,55 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
 
 Pages and the search index are views of the build and can always be written again.
 
+## Give the players what they know
+
+The game master reads the whole build; the players get a separate **player version**
+that holds only what the people of their home town know at a date
+([ADR-0166](adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md)).
+What anyone knows is worked out when asked, never stored in the build.
+
+```powershell
+map-maker history know my-planet.history kingdom-2c9v5m1x8qpa --home town-7k2m9qx4hd3f --date 1450
+map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 --output party.player --secret 3f9a…
+```
+
+- **`know`** prints what the people of the homes know of one row: `unknown`, `rumour`,
+  `known` or `detailed`, with each term of its score: its importance (from the people it
+  concerns), the travel hours from the home over the roads and sea lanes of the time,
+  its age in years, the bonds the home shares with it (kingdom, people, faith, an order)
+  and its secrecy.
+- **`export`** writes a new folder with every row the party knows, cut to its level: a
+  rumour gives the century and a place to about 37 km and names one participant; known
+  rows give the decade, the true place and every participant, and the facts that hold;
+  detailed rows give everything up to the date. Beside the rows are their names as the
+  party's people says them, the local calendars, the political map and the land the
+  party knows at the date, player pages and a search index. The owner's text reaches the
+  players only from a scenario `text` row marked `"players": true`.
+- **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a
+  row's year or place. Give the same `--secret` (hexadecimal, at least 32 digits) for
+  every export of one campaign to keep its keys; without it the keys come from the
+  build's hash, which is enough for a preview but lets anyone holding the build map them
+  back.
+- `--home` may be repeated for a party from several towns; `--people`, `--faith`,
+  `--kingdom` and `--order` give the party's own in place of the homes'.
+- **Leak check.** Before its manifest is written, every file of the export is read back
+  by its type and the export is refused, naming the file and the row, if anything holds
+  a true identity, the key or the name of a row the players do not get, or a row finer
+  than its level allows. A folder without `manifest.json` is not an export.
+
+How far news travels follows from the formula of
+[LW-G1](strategy/living-world/work/g-knowledge-and-play.md#the-formula): with the
+defaults, the people of a town of 6,000 know the villages of their own kingdom about
+ten hours around, its towns some tens of hours away and great cities a few hundred
+hours away, and hear rumours of more. What happened long ago fades unless it was great;
+cults and divine wards stay hidden from all but their members. The numbers are the
+scenario's `knowledge` key ([schema](../schemas/history/scenario-v1.schema.json)).
+
+Opening a build on a world of 3.2 million mesh nodes takes a few seconds; the first time
+it writes `knowledge.npz` into the build, a cache like the search index. Then each
+answer takes about a second and an export of a build up to 600 about 7 seconds, holding
+about 1.2 GB.
+
 ## See a build on the map
 
 In the desktop app (`map-maker terrain gui`), generate or show the planet the history

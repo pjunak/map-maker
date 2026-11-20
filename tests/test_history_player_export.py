@@ -14,6 +14,7 @@ import pytest
 from history_knowledge_world import World, make_world, write_planet, write_world
 from jsonschema import Draft202012Validator
 
+from map_maker.cli import main
 from map_maker.history.adapters.player_export import (
     INDEX,
     MANIFEST,
@@ -294,3 +295,49 @@ def test_a_refused_export_has_no_manifest(world: World, build: Path, tmp_path: P
         _export(world, build, tmp_path / "leaky.player")
     assert not (tmp_path / "leaky.player" / MANIFEST).exists()
     assert (tmp_path / "leaky.player" / "pages").is_dir()  # left for the game master to see
+
+
+# The commands
+
+
+def test_know_prints_a_level_and_its_terms(world: World, build: Path,
+                                           capsys: pytest.CaptureFixture[str]) -> None:
+    home = str(world.ids["h"])
+    assert main(["history", "know", str(build), str(world.ids["n1"]), "--home", home,
+                 "--date", "200"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith(f"{world.ids['n1']}: known (score 2.7")
+    assert out[1:5] == ["  importance 0.097, as it is now", f"  hours 3 from {home}",
+                        "  age 0 years", "  bonds 2 (2 count at most)"]
+    assert main(["history", "know", str(build), str(world.ids["i1"]), "--home", home,
+                 "--date", "200"]) == 0
+    assert "no road joins it to a home" in capsys.readouterr().out
+    assert main(["history", "know", str(build), "town-nowhere", "--home", home,
+                 "--date", "200"]) == 1
+    assert "is not a row" in capsys.readouterr().err
+
+
+def test_export_writes_a_player_version(world: World, build: Path, tmp_path: Path,
+                                        capsys: pytest.CaptureFixture[str]) -> None:
+    home = str(world.ids["h"])
+    output = tmp_path / "party.player"
+    assert main(["history", "export", str(build), "--home", home, "--date", "200",
+                 "--output", str(output), "--secret", SECRET]) == 0
+    captured = capsys.readouterr()
+    assert captured.out.startswith(f"Player export complete: {output} (19 rows, 13 facts")
+    assert "preview" not in captured.err
+    assert _manifest(output)["observer"]["homes"] == [_shown(world, "h")]
+    assert main(["history", "export", str(build), "--home", home, "--date", "200",
+                 "--output", str(tmp_path / "preview.player")]) == 0
+    assert "a preview" in capsys.readouterr().err
+    for words, problem in (
+            (["--home", str(world.ids["a"])], "A home is a town"),
+            (["--home", home, "--secret", "abc"], "hexadecimal"),
+            (["--home", str(world.ids["f3"]), "--date", "20"], "does not stand")):
+        args = ["history", "export", str(build), "--date", "200",
+                "--output", str(tmp_path / "refused.player"), *words]
+        assert main(args) == 1, words
+        assert problem in capsys.readouterr().err
+    assert main(["history", "export", str(build), "--home", home, "--date", "200",
+                 "--output", str(output)]) == 1
+    assert "exists" in capsys.readouterr().err

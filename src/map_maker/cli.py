@@ -292,7 +292,87 @@ def create_parser() -> argparse.ArgumentParser:
                       help="The facts that held at any time in this year, instead of rows; "
                            "the other options choose their subject.")
     find.set_defaults(_handler=_run_history_find)
+    export = history_commands.add_parser(
+        "export", help="Write the player version of a history build: what the people of home "
+                       "towns know at a date, under opaque keys, into a new folder.")
+    export.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    _observer_arguments(export)
+    export.add_argument("--output", type=Path, required=True,
+                        help="New folder of the player version, such as party.player.")
+    export.add_argument("--secret",
+                        help="The secret of the opaque keys, in hexadecimal (at least 32 digits); "
+                             "without it the build's hash, which makes a preview only.")
+    export.add_argument("--people", help="The party's people, in place of each home's.")
+    export.add_argument("--faith", help="The party's faith, in place of each home's.")
+    export.add_argument("--kingdom", help="The party's kingdom, in place of each home's.")
+    export.add_argument("--order", action="append", default=[],
+                        help="An order the party belongs to; repeat for several.")
+    export.set_defaults(_handler=_run_history_export)
+    know = history_commands.add_parser(
+        "know", help="Print what the people of home towns know of a row at a date, with each "
+                     "term of its score.")
+    know.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    know.add_argument("row", help="The row's identity, such as kingdom-2c9v5m1x8qpa.")
+    _observer_arguments(know)
+    know.set_defaults(_handler=_run_history_know)
     return parser
+
+
+def _observer_arguments(command: argparse.ArgumentParser) -> None:
+    """The homes and date of an observer, shared by ``history export`` and ``know``."""
+    command.add_argument("--home", action="append", required=True,
+                         help="A home town's identity, such as town-7k2m9qx4hd3f; repeat for "
+                              "a party from several towns.")
+    command.add_argument("--date", required=True,
+                         help="The date, YEAR or YEAR/DAY in the standard calendar.")
+
+
+def _run_history_export(arguments: argparse.Namespace) -> int:
+    from map_maker.history.adapters.player_export import MANIFEST
+    from map_maker.history.application.knowledge import export_player
+
+    output: Path = arguments.output
+    try:
+        found = export_player(arguments.build, arguments.home, arguments.date, output,
+                              secret=arguments.secret, people=arguments.people,
+                              faith=arguments.faith, kingdom=arguments.kingdom,
+                              orders=arguments.order)
+    except (OSError, ValueError) as error:
+        print(f"Player export failed: {error}", file=sys.stderr)
+        if output.is_dir() and not (output / MANIFEST).exists():
+            print(f"{output} has no manifest, so it is not a player export and may be deleted.",
+                  file=sys.stderr)
+        return 1
+    print(f"Player export complete: {found.folder} ({found.rows:,} rows, {found.facts:,} facts, "
+          f"{found.pages:,} pages); the leak check passed.")
+    if arguments.secret is None:
+        print("Its keys come from the build's hash: a preview. Give --secret for the players.",
+              file=sys.stderr)
+    return 0
+
+
+def _run_history_know(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.knowledge import know
+    from map_maker.history.domain.knowledge import Level
+
+    try:
+        found = know(arguments.build, arguments.home, arguments.date, arguments.row)
+    except (OSError, ValueError, KeyError) as error:
+        message = error.args[0] if isinstance(error, KeyError) and error.args else error
+        print(f"Knowledge not worked out: {message}", file=sys.stderr)
+        return 1
+    print(f"{found.id}: {found.level.word} (score {found.score:.2f})")
+    count = "at its greatest" if found.greatest else "as it is now"
+    print(f"  importance {found.importance:.3f}, {count}")
+    joined = "; no road joins it to a home, so at most a rumour" if found.unjoined else ""
+    print(f"  hours {found.hours:,.0f} from {found.home}{joined}")
+    print(f"  age {found.age:,.0f} years")
+    print(f"  bonds {found.bonds:.0f} (2 count at most)")
+    cap = "" if found.cap is Level.DETAILED else f"; it allows {found.cap.word} at most"
+    print(f"  secrecy {found.secrecy:.2f}{cap}")
+    if found.forced:
+        print("  common knowledge of the home: its town, its facts, its kingdom, house and capital")
+    return 0
 
 
 def _run_history_people(arguments: argparse.Namespace) -> int:
