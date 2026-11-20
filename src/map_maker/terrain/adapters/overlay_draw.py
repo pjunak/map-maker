@@ -376,7 +376,8 @@ def place_labels(frame: ScreenFrame, labels: Sequence[Labels], shown: set[str],
     """Labels placed by rank, highest first: each at the first of its places (centred for
     an area; right, left, above or below its point) that lies inside the frame and
     overlaps no label placed before nor an obstacle. A label of a hidden layer, of a
-    point not drawn, or of an area spanning under ``LABEL_SPAN_PX`` is left out."""
+    point not drawn, or of an area spanning under ``LABEL_SPAN_PX`` is left out, and a
+    thing is named once: a label whose identity was placed already is skipped."""
     entries: list[tuple[float, int, int, Labels]] = []
     projected = {s: frame.project(group.lon, group.lat) for s, group in enumerate(labels)}
     for s, group in enumerate(labels):
@@ -397,7 +398,10 @@ def place_labels(frame: ScreenFrame, labels: Sequence[Labels], shown: set[str],
     for box in obstacles:
         taken.add(box)
     placed: list[Placed] = []
+    named: set[str] = set()
     for _, s, k, group in entries:
+        if group.ids[k] and group.ids[k] in named:
+            continue
         x, y = float(projected[s][0][k]), float(projected[s][1][k])
         size = max(6, round(float(group.size[k])))
         font = _font(size)
@@ -415,6 +419,8 @@ def place_labels(frame: ScreenFrame, labels: Sequence[Labels], shown: set[str],
             if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height or taken.hits(box):
                 continue
             taken.add(box)
+            if group.ids[k]:
+                named.add(group.ids[k])
             placed.append(Placed(text, left - x0, top - y0, box, size,
                                  tuple(int(c) for c in group.colour[k]),
                                  tuple(int(c) for c in group.halo[k])))

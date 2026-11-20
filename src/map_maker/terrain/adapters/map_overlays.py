@@ -15,9 +15,10 @@ may run past ±180° there) instead of being cut.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Literal, Protocol, cast
 
@@ -45,14 +46,99 @@ class OverlayLayer:
     shown: bool = True  # on when its source is first opened
 
 
+HISTORY = "history"
+
 # History's layers (fed by ``history.adapters.overlays``), in drawing order: areas
 # first, then lines, points and the names on top.
-OVERLAYS: tuple[OverlayLayer, ...] = ()
+OVERLAYS: tuple[OverlayLayer, ...] = (
+    OverlayLayer(
+        "kingdoms", "Kingdoms", "areas",
+        "Each kingdom tinted, neighbours in different colours, with its borders.", HISTORY,
+    ),
+    OverlayLayer(
+        "empires", "Empires", "areas",
+        "A crown with its clients: a broad band in the crown's colour around an empire, a "
+        "thin one around a smaller bloc.", HISTORY,
+    ),
+    OverlayLayer(
+        "leagues", "Leagues", "areas",
+        "Small kingdoms standing together in a league, outlined in teal dashes.", HISTORY,
+        shown=False,
+    ),
+    OverlayLayer(
+        "faiths", "Faiths", "areas",
+        "The faith of the people of each place, a colour per faith; the old ways untinted.",
+        HISTORY, shown=False,
+    ),
+    OverlayLayer(
+        "divided", "Land disposed to division", "areas",
+        "Violet: land that its river towns dispose to division.", HISTORY, shown=False,
+    ),
+    OverlayLayer(
+        "relations", "Relations", "lines",
+        "Between capitals: red = rival blocs, green = allied blocs, grey = a client to its "
+        "overlord.", HISTORY, shown=False,
+    ),
+    OverlayLayer(
+        "roads", "Roads", "lines",
+        "Freight roads, wider for higher orders of trade; dashed blue = sea lanes. Lesser "
+        "roads show as you zoom in.", HISTORY,
+    ),
+    OverlayLayer(
+        "strongholds", "Strongholds", "points",
+        "Strongholds by the barrier they hold: grey square = an open town's walls, brown "
+        "triangle = a divide, blue diamond = a landing, teal square = a river.", HISTORY,
+        shown=False,
+    ),
+    OverlayLayer(
+        "towns", "Towns", "points",
+        "Towns by size; smaller towns show as you zoom in.", HISTORY,
+    ),
+    OverlayLayer(
+        "capitals", "Capitals", "points",
+        "Seats of kingdoms (red stars), larger for an imperial seat.", HISTORY,
+    ),
+    OverlayLayer(
+        "marches", "Wars", "points",
+        "Where the wars of the century up to the year were decided: red star = a conquest, "
+        "orange = a kingdom yielded, violet = a war of faith, black = a rising. The ways of "
+        "armies are not stored in a build yet.", HISTORY, shown=False,
+    ),
+    OverlayLayer(
+        "raids", "Raids", "points",
+        "Raids of the century up to the year: red = raided, dark red = sacked, grey = "
+        "turned back by a stronghold. Raid routes are not stored in a build yet.", HISTORY,
+        shown=False,
+    ),
+    OverlayLayer(
+        "names", "Names", "labels",
+        "Names of the things of the layers shown, the more important first; no name covers "
+        "another.", HISTORY,
+    ),
+)
 OVERLAY_BY_ID = {layer.id: layer for layer in OVERLAYS}
 
 
 def layers_of(source: str) -> tuple[OverlayLayer, ...]:
     return tuple(layer for layer in OVERLAYS if layer.source == source)
+
+
+def great_circle(lon: tuple[float, float], lat: tuple[float, float],
+                 step_deg: float = 1.0) -> tuple[F64, F64]:
+    """Points along the shorter great circle between two places, about ``step_deg``
+    apart, so a line between them is drawn alike in every projection."""
+    lam, phi = np.radians(lon), np.radians(lat)
+    a, b = (np.array([np.cos(p) * np.cos(m), np.cos(p) * np.sin(m), np.sin(p)])
+            for m, p in zip(lam, phi, strict=True))
+    angle = float(np.arccos(np.clip(a @ b, -1.0, 1.0)))
+    steps = max(1, int(np.ceil(np.degrees(angle) / step_deg)))
+    t = np.linspace(0.0, 1.0, steps + 1)[:, None]
+    if angle < 1e-12:
+        points = np.repeat(a[None, :], steps + 1, axis=0)
+    else:
+        points = (np.sin((1 - t) * angle) * a + np.sin(t * angle) * b) / np.sin(angle)
+    return (np.degrees(np.arctan2(points[:, 1], points[:, 0])),
+            np.degrees(np.arcsin(np.clip(points[:, 2], -1.0, 1.0))))
 
 
 class Shape(IntEnum):
@@ -294,14 +380,15 @@ class Rings:
 @dataclass(frozen=True, eq=False)
 class Areas:
     """Regions as a value per mesh node (``region``, -1 for none), filled with ``fill``
-    and outlined by ``outline``; ``rings`` are their outlines for export."""
+    and outlined by ``outline``. ``rings`` are their outlines for export, worked out by
+    ``make_rings`` when first asked for."""
 
     region: I32
     fill: U8  # (regions, 4) RGBA; alpha 0 leaves a region unfilled
     outline: Lines
-    rings: Rings
     ids: tuple[str, ...]
     names: tuple[str, ...]
+    make_rings: Callable[[], Rings] = field(repr=False)
 
     def __post_init__(self) -> None:
         count = len(self.fill)
@@ -309,9 +396,13 @@ class Areas:
             raise ValueError("Areas need one fill, identity and name per region.")
         if len(self.region) and (self.region.min() < -1 or self.region.max() >= count):
             raise ValueError("A node's region must be -1 or a region of the set.")
-        if self.rings.count and (self.rings.region.min() < 0
-                                 or self.rings.region.max() >= count):
+
+    @cached_property
+    def rings(self) -> Rings:
+        rings = self.make_rings()
+        if rings.count and (rings.region.min() < 0 or rings.region.max() >= self.count):
             raise ValueError("Every ring must belong to a region of the set.")
+        return rings
 
     @property
     def count(self) -> int:

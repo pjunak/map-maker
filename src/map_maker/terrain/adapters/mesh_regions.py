@@ -207,7 +207,7 @@ def ring_set(rings: RegionRings) -> Rings:
 def outline_lines(
     rings: RegionRings, drawn: Callable[[NDArray[np.int64], I32, I32], B],
     colour: NDArray[np.uint8], *, width: float, rank: NDArray[np.float64] | float = 0.5,
-    ids: Sequence[str] = (),
+    ids: Sequence[str] = (), dashed: bool = False,
 ) -> Lines:
     """The runs of ring edges for which ``drawn(region, other, across)`` holds, as lines
     in their region's ``colour`` (one RGBA row per region); ``ids`` name regions."""
@@ -249,7 +249,7 @@ def outline_lines(
     ranks = np.broadcast_to(np.asarray(rank, dtype=np.float64), (max(len(colour), 1),))
     return Lines.of(
         parts, colour=colour[owner_array] if len(parts) else np.zeros((0, 4), np.uint8),
-        width=width, rank=ranks[owner_array] if len(parts) else np.zeros(0),
+        width=width, rank=ranks[owner_array] if len(parts) else np.zeros(0), dashed=dashed,
         ids=[ids[o] for o in owners] if ids else None,
     )
 
@@ -290,20 +290,49 @@ def area_overlay(
     edges: MeshEdges, region: NDArray[np.integer], fill: NDArray[np.uint8], *,
     outline: Callable[[NDArray[np.int64], I32, I32], B] | None,
     outline_colour: NDArray[np.uint8] | None = None, outline_width: float = 1.0,
-    ids: Sequence[str] | None = None, names: Sequence[str] | None = None,
+    dashed: bool = False, ids: Sequence[str] | None = None,
+    names: Sequence[str] | None = None,
 ) -> Areas:
     """``Areas`` of a value per node: filled with ``fill`` (one RGBA row per region) and
-    outlined where ``outline(region, other, across)`` holds (none if None)."""
+    outlined where ``outline(region, other, across)`` holds (none if None). Its rings
+    for export are worked out when first asked for."""
     count = len(fill)
-    rings = region_rings(edges, region)
+    region = np.asarray(region, dtype=np.int32).copy()
+    region.setflags(write=False)
     id_list = list(ids) if ids is not None else [""] * count
+    found: list[RegionRings] = []
+
+    def rings() -> RegionRings:
+        if not found:
+            found.append(region_rings(edges, region))
+        return found[0]
+
     lines = outline_lines(
-        rings, outline, outline_colour if outline_colour is not None else fill,
-        width=outline_width, ids=id_list,
+        rings(), outline, outline_colour if outline_colour is not None else fill,
+        width=outline_width, ids=id_list, dashed=dashed,
     ) if outline is not None else Lines.of([], colour=np.zeros((0, 4), np.uint8))
-    return Areas(np.asarray(region, dtype=np.int32), np.asarray(fill, dtype=np.uint8), lines,
-                 ring_set(rings), tuple(id_list),
-                 tuple(names) if names is not None else ("",) * count)
+    return Areas(region, np.asarray(fill, dtype=np.uint8), lines, tuple(id_list),
+                 tuple(names) if names is not None else ("",) * count,
+                 lambda: ring_set(rings()))
+
+
+def distinct_colours(count: int, pairs: NDArray[np.integer], order: Sequence[int],
+                     preferred: Sequence[int], palette: int) -> NDArray[np.int64]:
+    """A colour (0 to ``palette`` - 1) for each region so that touching regions (``pairs``)
+    differ where the palette allows: regions in ``order`` each take the first colour from
+    their ``preferred`` one on that no coloured neighbour has (their preferred one if all
+    are taken), so a region keeps its colour while its neighbours stay alike."""
+    neighbours: list[set[int]] = [set() for _ in range(count)]
+    for a, b in np.asarray(pairs, dtype=np.int64).reshape(-1, 2).tolist():
+        neighbours[a].add(b)
+        neighbours[b].add(a)
+    colour = np.full(count, -1, dtype=np.int64)
+    for k in order:
+        used = {int(colour[n]) for n in neighbours[k]}
+        start = int(preferred[k]) % palette
+        colour[k] = next(((start + step) % palette for step in range(palette)
+                          if (start + step) % palette not in used), start)
+    return colour
 
 
 class NodeLookup:

@@ -12,7 +12,11 @@ Markdown with front matter, relative links and indexes, replacing the pages befo
 whole. `index.py` writes a build's search index, `index.sqlite` in the build folder
 (SQLite with FTS5), from its record read one century at a time and its resolved
 scenario, and answers questions from it; the index is a cache that the manifest does
-not name, records the build it was made from and is written again for another. Readers
-verify what they load; writers never overwrite a file of the record.
+not name, records the build it was made from and is written again for another.
+`overlays.py` reads a build as map overlays for a year (LW-I3): kingdoms, empires,
+leagues, faiths and land disposed to division as areas, relations and roads as lines,
+towns, capitals, strongholds, wars and raids as points, and their names as labels, for
+terrain's overlay registry to draw. Readers verify what they load; writers never
+overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).
