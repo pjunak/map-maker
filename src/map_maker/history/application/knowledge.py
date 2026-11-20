@@ -8,7 +8,8 @@ build are kept beside it in ``knowledge.npz``, written first when missing.
 
 import json
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
@@ -29,14 +30,20 @@ from map_maker.history.adapters.pages import write_pages
 from map_maker.history.adapters.player_export import SCHEMA as PLAYER_SCHEMA
 from map_maker.history.adapters.player_export import (
     PlayerFiles,
+    RowRule,
+    Secrets,
+    check_leaks,
+    fixed_words,
     listed_files,
+    normalized,
     start_export,
+    true_strings,
     write_files,
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
 from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
@@ -192,7 +199,7 @@ def know(path: Path, homes: list[str], date: str, row: str, *,
 @dataclass(frozen=True)
 class Exported:
     """A player export: its folder, how many rows, facts and names it holds, how many
-    files it has and how many of them are pages."""
+    files it has and how many of them are pages, and what its leak check looked for."""
 
     folder: Path
     rows: int
@@ -200,6 +207,24 @@ class Exported:
     names: int
     files: int
     pages: int
+    secrets: Secrets = field(repr=False)
+
+
+def _scenario_identities(scenario: Scenario) -> list[Identity]:
+    """Every identity of a row of the scenario."""
+    found: list[Identity] = []
+    for race in scenario.races:
+        found.append(race.id)
+        found += [people.id for people in race.peoples]
+    found += [faith.id for faith in scenario.faiths]
+    found += [deity.id for deity in scenario.deities]
+    found += [entity.id for entity in scenario.entities]
+    found += [event.id for event in scenario.events]
+    found += [local.id for local in scenario.calendar.local]
+    found += [office.id for office in scenario.offices]
+    found += [row.id for row in scenario.fields]
+    found += [sounds.id for sounds in scenario.sounds]
+    return found
 
 
 def _calendars(resolved: bytes, selection: Selection, secret: bytes
@@ -222,6 +247,70 @@ def _calendars(resolved: bytes, selection: Selection, secret: bytes
              "local": sorted(local, key=lambda c: str(c["id"]))}, shown)
 
 
+def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names: Names,
+             calendars: Mapping[Identity, Identity], calendars_json: object,
+             secret: bytes) -> Secrets:
+    """What no file of the export may hold: true identities, the identities and names of
+    rows not exported, and the rules of the exported rows."""
+    scenario, record = opened.scenario, opened.record
+    year = assessment.observer.date.year
+    every = [*record.entities, *record.events, *_scenario_identities(scenario)]
+    true_ids, true_keys, true_numbers = true_strings(every)
+    exported = set(selection.opaque) | set(calendars)
+    hidden = [i for i in dict.fromkeys(every) if i not in exported]
+    readers: list[Identity | None] = [p.id for race in scenario.races for p in race.peoples]
+    readers.append(None)
+    owner_named = {row.id for row in scenario.names}
+
+    def all_names(identity: Identity) -> set[tuple[str, ...]]:
+        found: set[tuple[str, ...]] = set()
+        if identity.kind == EVENT_KIND and identity not in owner_named:
+            return found  # an event without a name row has a title, not a name
+        for reader in readers:
+            try:
+                found.add(normalized(names.lookup(identity, reader, year)))
+            except (LookupError, ValueError):
+                continue
+        return found
+
+    hidden_names: set[tuple[str, ...]] = set()
+    for identity in hidden:
+        hidden_names |= all_names(identity)
+    # A name an exported row bears, or a part of one, is no leak; nor is a one-word name
+    # that is a word every export may hold (the templates, the kinds, the record's roles,
+    # sub-kinds and tags, the calendars' words).
+    borne: set[tuple[str, ...]] = set()
+    for identity in selection.opaque:
+        for name in all_names(identity):
+            borne.update(name[a:b] for a in range(len(name))
+                         for b in range(a + 1, len(name) + 1))
+    words = set(fixed_words())
+    for entity in record.entities.values():
+        words.update(normalized(" ".join((*map(str, entity.attrs.values()), *entity.tags))))
+    for event in record.events.values():
+        words.update(normalized(" ".join(p.role for p in event.who)))
+        for effect in event.effects:
+            words.update(normalized(" ".join((*effect.numbers, *(
+                str(v) for v in effect.numbers.values() if isinstance(v, str)
+                and "-" not in v)))))
+    words.update(normalized(json.dumps(calendars_json)))
+    hidden_names = {name for name in hidden_names if name and name not in borne
+                    and not (len(name) == 1 and name[0] in words)}
+    for_players = {row.id for row in scenario.text if row.players}
+    rules: dict[str, RowRule] = {}
+    for identity, level in selection.levels.items():
+        k = assessment.of(identity)
+        cap = int(assessment.capped[k])
+        allowed = max(cap, int(level)) if bool(assessment.forced[k]) else cap
+        rules[str(selection.opaque[identity])] = RowRule(level, Level(allowed),
+                                                         identity in for_players)
+    for shown in calendars.values():
+        rules[str(shown)] = RowRule(Level.DETAILED, Level.DETAILED, False)
+    return Secrets(true_ids, true_keys, true_numbers,
+                   frozenset(str(opaque(i, secret)) for i in hidden),
+                   frozenset(hidden_names), rules, assessment.observer.date)
+
+
 def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                   secret: str | None = None, people: str | None = None,
                   faith: str | None = None, kingdom: str | None = None,
@@ -230,7 +319,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     """Write the player version of the build at ``path`` for the people of ``homes`` at
     ``date`` into the new folder ``output``: every row they know cut to its level, under
     opaque keys made with ``secret`` (hexadecimal; for a preview, the build's hash). The
-    manifest is written last."""
+    leak check runs before the manifest is written; a refused export has no manifest."""
     opened = open_knowledge(path, planet=planet)
     observer = observer_of(opened, homes, date, people=people, faith=faith, kingdom=kingdom,
                            orders=orders)
@@ -246,7 +335,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     reader = assessment.homes[0].people
     shown = player_names(selection, names, scenario, reader, year)
     rows = player_rows(selection, assessment, record, scenario, shown)
-    calendars, _ = _calendars(read_resolved(build), selection, secret_bytes)
+    calendars, calendar_ids = _calendars(read_resolved(build), selection, secret_bytes)
     found_map = player_map(selection, assessment, record,
                            read_snapshot(build, assessment.snapshot), opened.planet,
                            opened.settings)
@@ -298,6 +387,9 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
         "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest(),
         "campaign_sha256": None,
     }
+    secrets = _secrets(opened, assessment, selection, names, calendar_ids, calendars,
+                       secret_bytes)
+    check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
-                    len(listed_files(output)) + 1, pages)
+                    len(listed_files(output)) + 1, pages, secrets)

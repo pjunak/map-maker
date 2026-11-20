@@ -1,7 +1,11 @@
-"""The player export (LW-G1), on the small written history of the knowledge tests."""
+"""The player export and its leak check (LW-G1), on the small written history of the
+knowledge tests."""
 
 import json
 import re
+import shutil
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any, cast
 
@@ -10,7 +14,13 @@ import pytest
 from history_knowledge_world import World, make_world, write_planet, write_world
 from jsonschema import Draft202012Validator
 
-from map_maker.history.adapters.player_export import INDEX, MANIFEST, read_manifest
+from map_maker.history.adapters.player_export import (
+    INDEX,
+    MANIFEST,
+    LeakError,
+    check_leaks,
+    read_manifest,
+)
 from map_maker.history.application.knowledge import Exported, export_player
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import opaque
@@ -149,3 +159,138 @@ def test_every_identity_resolves_inside_the_export(home: Exported) -> None:
 def test_an_existing_folder_is_refused(world: World, build: Path, home: Exported) -> None:
     with pytest.raises(FileExistsError):
         _export(world, build, home.folder)
+
+
+# The leak check
+
+
+def _planted(home: Exported, tmp_path: Path) -> Path:
+    copy = tmp_path / "planted.player"
+    shutil.copytree(home.folder, copy)
+    (copy / MANIFEST).unlink()
+    return copy
+
+
+def _refused(home: Exported, folder: Path, problem: str) -> None:
+    with pytest.raises(LeakError, match=problem):
+        check_leaks(folder, home.secrets)
+
+
+def test_the_check_passes_a_correct_export(home: Exported, tmp_path: Path) -> None:
+    # Every file but the manifest, the index in its place.
+    assert check_leaks(_planted(home, tmp_path), home.secrets) == home.files
+
+
+def test_a_hidden_name_in_a_page(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    page = next((copy / "pages" / "town").glob("*.md"))
+    page.write_text(page.read_text(encoding="utf-8") + "\nThey trade with Ashgrove.\n",
+                    encoding="utf-8")
+    _refused(home, copy, "name of a hidden row: 'ashgrove'")
+
+
+def test_a_hidden_name_in_a_json_string(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    with (copy / "names.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps({"id": _shown(world, "h"), "name": "Ashgrove"}) + "\n")
+    _refused(home, copy, "names.jsonl line .*'ashgrove'")
+
+
+def test_a_hidden_name_in_an_archive(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    path = copy / "present/state.npz"
+    with np.load(path) as data:
+        arrays = {name.removesuffix(".npy"): data[name] for name in data.files}
+    arrays["kingdom.id"] = np.append(arrays["kingdom.id"], "the road to Ashgrove")
+    path.unlink()
+    with path.open("xb") as stream:
+        np.savez(stream, allow_pickle=False, **arrays)
+    _refused(home, copy, "state.npz:kingdom.id.*'ashgrove'")
+
+
+def test_a_hidden_name_in_the_index(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    with closing(sqlite3.connect(copy / INDEX)) as db:
+        db.execute("UPDATE text SET body = body || ' Ashgrove' WHERE n = 1")
+        db.commit()
+    _refused(home, copy, "index.sqlite:text row 1.*'ashgrove'")
+    copy = _planted(home, tmp_path / "fts")
+    with closing(sqlite3.connect(copy / INDEX)) as db:  # in the full-text index alone
+        db.execute("INSERT INTO text_fts (rowid, name, body) VALUES (9999, 'x', 'Ashgrove')")
+        db.commit()
+    _refused(home, copy, "full-text index text_fts holds words its text does not have")
+
+
+def test_a_true_identity(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    page = copy / "pages" / "index.md"
+    page.write_text(page.read_text(encoding="utf-8") + f"\nSee {world.ids['n1']}.\n",
+                    encoding="utf-8")
+    _refused(home, copy, f"true identity {world.ids['n1']}")
+
+
+def _rewrite(copy: Path, name: str, change: Any) -> None:
+    for path in sorted((copy / "centuries").glob(f"*/{name}")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        rows = [json.loads(line) for line in lines]
+        for row in rows:
+            if change(row):
+                path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows),
+                                encoding="utf-8")
+                return
+    raise AssertionError("no row to change")
+
+
+def test_an_exact_year_in_a_known_row(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+
+    def exact(row: dict[str, Any]) -> bool:
+        if row["level"] != "known":
+            return False
+        row["born"] = {"year": 33, "precision": "year"}
+        return True
+
+    _rewrite(copy, "entities.jsonl", exact)
+    _refused(home, copy, "finer than known allows")
+
+
+def test_an_at_in_a_rumour_row(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+
+    def located(row: dict[str, Any]) -> bool:
+        if row["level"] != "rumour" or "where" not in row:
+            return False
+        row["where"]["at"] = _shown(world, "h")
+        return True
+
+    _rewrite(copy, "entities.jsonl", located)
+    _refused(home, copy, "a rumour's place shows")
+
+
+def test_a_fact_dated_after_the_date(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+
+    def later(row: dict[str, Any]) -> bool:
+        row["at"] = {"year": 250, "precision": "decade"} if row["level"] == "known" \
+            else {"year": 250, "precision": "year"}
+        return True
+
+    _rewrite(copy, "facts.jsonl", later)
+    _refused(home, copy, "dated after the date of the export")
+
+
+def test_a_refused_export_has_no_manifest(world: World, build: Path, tmp_path: Path,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    from map_maker.history.application import knowledge
+
+    real = knowledge.write_files
+
+    def leaky(folder: Path, files: Any) -> None:
+        real(folder, files)
+        (folder / "pages.md").write_text(str(world.ids["f3"]), encoding="utf-8")
+
+    monkeypatch.setattr(knowledge, "write_files", leaky)
+    with pytest.raises(LeakError, match=r"pages.md"):
+        _export(world, build, tmp_path / "leaky.player")
+    assert not (tmp_path / "leaky.player" / MANIFEST).exists()
+    assert (tmp_path / "leaky.player" / "pages").is_dir()  # left for the game master to see
