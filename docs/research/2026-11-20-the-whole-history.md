@@ -41,6 +41,11 @@ session to act on.
   century against 7.5 at least, 1.5 to 2.5 standard errors under), in the rules of
   risings. A band of three such histories is narrow: a fourth of the same process
   leaves it up to 31 % of the time for a figure.
+- **Against three new reference histories** made at the current source with the
+  product's homelands and seeds of their own (section 11), A and H lie within two
+  combined errors on every figure, the figures of the last year taken over three
+  centuries; A2's risings of provinces lie 2.5 errors under. The old references were
+  the weak part: the new ones leave the old band on the same figures.
 - **Every century still equals the prototype** at 300, 500, 1000, 1800 and 2000, with the
   dump's and with the product's potentials; the product's solve moves at most one place
   of 3.2 million into another kingdom.
@@ -513,6 +518,93 @@ So the gate of the facts of state holds from `d854eff` on, and the figures to ke
 the rows other than facts stand for `9c229da` too: the files they read are the same.
 The century comparisons, search and pages were not run again there.
 
+## 11. Three new reference histories
+
+The old band rested on stale homelands, the people of an older mesh and one stream of
+the prototype's seeds. Three new prototype histories replace it (orchestrator's
+decision: the product's homelands stand). They were run from a copy of the port's
+prototype at a frozen source of `50e14ee`, whose numerical modules are those of
+`9eac114`, with the reference settings (`reference-settings.env`,
+`reference-scenario.json`) and, for each, the people run, the steps (potentials) and the
+history (`run_refs.sh`):
+
+- **Homelands computed afresh:** each history starts from an empty output folder, so
+  `s2_sizes.py base` applies the homelands rule to today's capacity instead of reusing
+  `base-100.npz`. All three got the product's eight nodes in the product's order.
+- **Seeds of their own** (the prototype's seed constants, read from the environment;
+  the old values in brackets): `troubles.SEED` (20261111), `t2_towns.SEED` (20261111),
+  `unions.SEED` (20261115) and `FAITH_SEED` (20261114) set to 20261211, 20261212,
+  20261213 and 20261214 for r1, 2026122x for r2 and 2026123x for r3. The field of land
+  disposed to division (`p1_realms.prone`, a fixed generator) is unused with division by
+  rivers and was left.
+- Each took 26 to 27 minutes of work (the steps 1,305 to 1,355 s, the history 195 to
+  226 s); r1 also waited 16 minutes for memory. Their
+  schedules hold 108 to 134 droughts, 78 to 98 cold spells and 55 to 65 pestilences;
+  their people in 3000 are 972, 954 and 957 million (without troubles 1,003.7, as the
+  product's).
+
+**The new references themselves leave the old band** on four or five values each,
+the same four figures as A among them: large kingdoms that lost half (10.6 to 11.3 %)
+and the leagues' share of people (18.5 to 21.2 %) in all three, risings of provinces
+(7.4) in r1 and r3, and "grew" (19.9 and 23.1) in r1 and r2. So the old band's verdicts
+on those figures were about the old references, not about the product.
+
+The figures of A, A2 and H with the three new references, with the bootstrap standard
+error of each value (`figures_se.py`), the new band (their range widened by a tenth, as
+`figures.py` makes it) and each product history's distance from the references' mean
+in combined errors, sqrt(SE² of the history + the variance between the three
+references). H has A's figures to the last digit (its snapshots and events are A's).
+
+| Figure | New band | r1 / r2 / r3 (their SE) | A (SE) | A2 (SE) | A in errors | A2 in errors |
+|---|---|---|---|---|---|---|
+| Towns plundered, % | 4.3 to 5.6 | 4.8 / 5.0 / 5.1 (0.2) | 5.0 (0.1) | 4.6 (0.2) | +0.1 | −1.3 |
+| Cost of a plunder after 1; 2; 3 centuries | 0.71 to 0.92; 0.55 to 0.73; 0.47 to 0.64 | 0.83 / 0.79 / 0.81 (0.02); 0.67 / 0.61 / 0.65 (0.03); 0.55 / 0.53 / 0.58 (0.02) | 0.81 (0.02); 0.64 (0.01); 0.58 (0.01) | 0.82 (0.02); 0.70 (0.05); 0.57 (0.05) | +0.1; −0.1; +0.9 | +0.2; +0.9; +0.4 |
+| Plundered under a large state; under another, % | 4.5 to 5.8; 3.8 to 5.2 | 5.0 / 5.2 / 5.3 (0.3); 4.3 / 4.5 / 4.7 (0.4) | 5.0 (0.3); 4.8 (0.5) | 4.5 (0.3); 4.7 (0.3) | −0.3; +0.5 | −2.0; +0.6 |
+| Towns under a large state, % | 62.8 to 78.7 | 70.1 / 71.5 / 69.8 (1.5) | 71.3 (1.3) | 69.5 (1.4) | +0.5 | −0.6 |
+| No longer under a large state a century later, % | 11.2 to 14.0 | 12.7 / 12.4 / 12.4 (1.3) | 13.1 (1.5) | 11.7 (1.6) | +0.4 | −0.5 |
+| Capitals that lose the court, % | 18.1 to 23.7 | 20.1 / 20.2 / 21.5 (1.1) | 21.8 (1.0) | 20.8 (0.9) | +0.9 | +0.2 |
+| A kingdom of 10 million and more grew, % | 17.9 to 29.6 | 23.1 / 19.9 / 26.9 (5.3) | 22.5 (5.1) | 21.7 (3.4) | −0.1 | −0.3 |
+| It lost a half to four fifths, % | 9.6 to 12.4 | 10.8 / 10.6 / 11.3 (2.8) | 14.3 (2.5) out | 11.4 (2.2) | +1.3 | +0.2 |
+| Unions that break up, % | 10.3 to 15.0 | 11.4 / 13.7 / 13.1 (1.7) | 14.0 (2.0) | 12.4 (1.8) | +0.6 | −0.2 |
+| Rule changes faith, % | 3.3 to 4.5 | 3.7 / 4.1 / 4.0 (0.7) | 4.2 (1.1) | 3.6 (0.8) | +0.3 | −0.4 |
+| Towns within 300 km of a frontier of faith, % | 6.4 to 10.9 | 9.9 / 8.9 / 7.1 (1.0) | 9.1 (1.2) | 7.0 (0.7) | +0.3 | −1.0 |
+| Kingdoms in the last year | 426 to 573 | 500 / 521 / 473 | 485 | 498 | −0.5 | +0.0 |
+| Raids a century | 94.9 to 130.1 | 105.4 / 114.7 / 118.3 (6.0) | 118.8 (7.6) | 114.6 (7.2) | +0.6 | +0.2 |
+| Leagues; their share of people, % | 37 to 55; 16.6 to 23.3 | 43 / 50 / 41; 19.7 / 21.2 / 18.5 | 38; 15.3 out | 35 out; 18.0 | −1.4; −3.3 | −2.0; −1.3 |
+| Risings of provinces; that break away, a century | 6.7 to 9.3; 3.5 to 4.7 | 7.4 / 8.5 / 7.4 (0.9); 4.1 / 3.9 / 4.3 (0.6) | 6.6 (0.8) out; 3.6 (0.6) | 5.5 (0.7) out; 3.0 (0.4) out | −1.1; −0.8 | −2.5; −2.6 |
+
+Against the new band A is out on three values (lost half 14.3, the leagues' share 15.3,
+risings 6.6 against 6.66) and A2 on three (the number of leagues 35, risings 5.5 and
+those that break away 3.0). In combined errors A lies within 1.4 of the references on
+every value but the leagues' share of the last year (−3.3); A2 lies within 2.0 on all
+but the risings (−2.5), those that break away (−2.6) and the number of leagues of the
+last year (−2.05). The figures of the last year
+move with one century: as means over 2800, 2900 and 3000, the leagues' share is 16.7 %
+for A and 17.7 % for A2 against 17.1 to 19.7 % in the references (A −1.4 errors), and
+the kingdoms 465 and 476 against 440 to 494. A band of three histories widened by a
+tenth stays narrow: drawing four histories from one process with the references'
+errors, the fourth leaves the band of the other three up to 33 % of the time for a
+value (lost half 33 %, grew 30 %).
+
+**Proposal for the bands (for the orchestrator to decide; `figures.py` unchanged):**
+
+1. **References:** these three histories at the current source, with the product's
+   homelands and seeds of their own; made again (about an hour each) whenever the
+   numerics of the mesh or a rule's settings change, and at least three.
+2. **Rule:** a value is kept when it lies within **two combined errors** of the
+   references' mean, the error being the history's bootstrap standard error over the
+   window and the spread (standard deviation) of the references, added in quadrature.
+   The range widened by a tenth stays in the table for reading, not as the gate.
+3. **Figures of the last year** (kingdoms, leagues and their share) become means over
+   the last three ends of centuries, so that one century's recovery from pestilence
+   does not decide them; their error is the references' spread.
+4. **A history passes** when no value lies beyond three errors and at most one of its
+   twenty-odd values beyond two (about one in twenty lies beyond two by chance).
+
+By that rule A and H pass (the leagues' share −1.4 as a three-century mean; nothing else
+beyond 1.4), and A2 does not: its risings of provinces and those that break away lie 2.5
+and 2.6 errors under, the question already with the unions and risings session.
+
 ## Findings
 
 1. **Five figures to keep lie outside their band in A** (section 2), and no rule or band
@@ -530,7 +622,10 @@ The century comparisons, search and pages were not run again there.
    least) lies within chance (0.7 to 0.9 standard errors), and **provinces of a union
    rose** too seldom (5.5 to 6.6 a century against 7.5 at least, 1.5 to 2.5 errors under;
    0.32 to 0.40 risings per union-century after 2000 against the prototype's 0.47 to
-   0.51). That is the risings group (LW-B7).
+   0.51). That is the risings group (LW-B7). With three new references at the current
+   source (section 11) A and H keep every figure within two combined errors once the
+   figures of the last year are taken over three centuries; A2's risings stay 2.5 errors
+   under.
 2. **The facts of state disagreed with the snapshot five times** (section 6): two
    `ruled_by` sets of one kingdom on one date, which the record orders by bytes, not by
    cause. Fixed after this run in `d854eff` (state-facts@3); build H at `9c229da`
@@ -588,7 +683,11 @@ time of every stage, memory and the dating gate per century), `run_given_people.
 towns, crowns and faiths per century), `series.py` and `lost_half.py` (the figures
 outside their band by century and by cause), `people_schedules.py` and `homelands.py`
 (the people stage alone), `watched.py` (search and pages under limits of time and
-memory), `compare.sh` (the ten century comparisons), `pictures.py`. The facts of state
+memory), `compare.sh` (the ten century comparisons), `pictures.py`, `figures_se.py`
+(the figures with bootstrap errors). The new reference histories: the prototype copy
+`artifacts/research-notes/living-world-refs/` with `run_refs.sh`, histories in
+`out-r1/t/towns-siteref1-quick-100` to `out-r3/t/towns-siteref3-quick-100`. The facts
+of state
 were replayed with `state-facts/gate.py check`. Builds and logs in `out/whole/`:
 `reference.scenario.json` and `seed2.scenario.json`, the builds `A`, `B`, `C`, `A2`,
 `Ap` and `H` with a `.log` and a `.run.jsonl` each, `figures-*.txt`, `series*.json`,
