@@ -348,20 +348,22 @@ class Book:
     ``names`` looks names up, ``named`` lists the identities with name rows (an event
     without one is called by its title), ``texts`` holds the owner's text by row,
     ``seed`` is the pages stage seed, ``radius_km`` the planet's radius,
-    ``least_importance`` the bound of a timeline and ``calendars`` the local calendar of
-    each people and kingdom that has one.
+    ``least_importance`` the bound of a timeline, ``calendars`` the local calendar of
+    each people and kingdom that has one and ``year`` the page's date (default: the year of
+    the last century).
     """
 
     def __init__(self, centuries: Sequence[CenturyRows], names: Names, *,
                  named: Iterable[Identity], texts: Mapping[Identity, str], seed: int,
                  days_per_year: int, radius_km: float, least_importance: float = 0.0,
-                 calendars: Mapping[Identity, LocalCalendar] | None = None) -> None:
+                 calendars: Mapping[Identity, LocalCalendar] | None = None,
+                 year: int | None = None) -> None:
         if not centuries:
             raise PageError("A record without centuries has no pages.")
         if days_per_year < 1 or not radius_km > 0 or not 0 <= least_importance <= 1:
             raise ValueError("A year has days, a planet a radius, and an importance lies "
                              "from 0 to 1.")
-        self.year = centuries[-1].year
+        self.year = centuries[-1].year if year is None else year
         self._names = names
         self._named = frozenset(named)
         self._seed = seed

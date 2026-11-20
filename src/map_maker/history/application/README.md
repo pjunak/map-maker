@@ -14,7 +14,8 @@ and trades (`map-maker history people`).
 place, link or date, writing its search index first when needed
 (`map-maker history find`).
 `knowledge.py` opens a build for knowledge and tells what the people of a home town
-know of a row at a date, with each term of its score.
+know of a row at a date, with each term of its score, and writes the player version of
+a build for an observer.
 `overlays.py` opens a build as map overlays of the planet the desktop app shows
 (LW-I3); the command line hands it to the app, which knows nothing of history.
 `build.py` builds the history of a scenario file (`map-maker history build`): it refuses

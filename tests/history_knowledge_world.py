@@ -10,6 +10,7 @@ burns and hides the sack from 195.
 """
 
 from dataclasses import dataclass, field
+from hashlib import sha256
 from math import asin, atan2, degrees
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,8 @@ from map_maker.history.domain.scenario import (
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.state import Century, Snapshot, Table
 from map_maker.history.pipeline.knowledge import KnowledgePlanet, landmasses
+from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
 RADIUS_KM = 6000.0
@@ -86,6 +89,7 @@ class World:
     """The planet, the rows by century, the snapshots and the scenario."""
 
     planet: KnowledgePlanet
+    triangles: NDArray[np.int64]
     ids: dict[str, Identity] = field(default_factory=lambda: {})
     nodes: dict[str, int] = field(default_factory=lambda: {})
     rows: dict[int, tuple[list[Entity], list[Event], list[Fact]]] = field(
@@ -133,7 +137,7 @@ def make_world() -> World:
     z = mesh.xyz[:, 2]
     land = (z > -0.2) | (z < -0.95)
     planet = KnowledgePlanet(RADIUS_KM, mesh.xyz, land, landmasses(mesh.triangles, land))
-    world = World(planet)
+    world = World(planet, mesh.triangles)
     used: set[int] = set()
     for name, (lon, lat, *_rest) in TOWNS.items():
         phi, lam = np.radians(lat), np.radians(lon)
@@ -241,10 +245,28 @@ def make_world() -> World:
     return world
 
 
-def write_world(world: World, folder: Path) -> Path:
-    """The world as a history build in the new folder ``folder``."""
+def write_planet(world: World, folder: Path) -> str:
+    """The world's nodes and land as a planet build in the new folder ``folder``, as
+    knowledge reads it; its build hash."""
+    folder.mkdir()
+    with (folder / "planet.npz").open("xb") as stream:
+        np.savez_compressed(stream, allow_pickle=False, xyz=world.planet.xyz.astype("<f8"),
+                            triangles=world.triangles.astype("<i4"), land=world.planet.land)
+    manifest: dict[str, object] = {
+        "schema": PLANET_BUILD_SCHEMA, "version": PLANET_BUILD_VERSION,
+        "world_frame": {"radius_km": RADIUS_KM},
+        "outputs": {"planet.npz": {"sha256": file_sha256(folder / "planet.npz")}},
+    }
+    manifest["build_sha256"] = sha256(canonical_json(manifest)).hexdigest()
+    (folder / "manifest.json").write_bytes(canonical_json(manifest))
+    return str(manifest["build_sha256"])
+
+
+def write_world(world: World, folder: Path, planet_sha256: str = "0" * 64) -> Path:
+    """The world as a history build in the new folder ``folder``; its scenario names the
+    planet build ``../planet`` beside it."""
     assert world.scenario is not None
-    writer = BuildWriter(folder, planet_sha256="0" * 64, seed=world.scenario.seed,
+    writer = BuildWriter(folder, planet_sha256=planet_sha256, seed=world.scenario.seed,
                          resolved=encode_scenario(world.scenario), parent=None,
                          runtime={"test": "knowledge"})
     for year in (100, 200):

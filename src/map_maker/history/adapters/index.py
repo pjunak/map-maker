@@ -40,7 +40,7 @@ Tables:
 import json
 import os
 import sqlite3
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 from math import asin, cos, degrees, radians, sin, sqrt
@@ -286,17 +286,18 @@ class _Towns:
 class _Loader:
     """Puts the rows of a record into an index, century by century."""
 
-    def __init__(self, db: sqlite3.Connection, scenario: Scenario, names: Names, *,
-                 year: int, seed: int, radius_km: float) -> None:
+    def __init__(self, db: sqlite3.Connection, names: Names, *, name_rows: Iterable[NameRow],
+                 texts: Mapping[Identity, str], days_per_year: int, year: int, seed: int,
+                 radius_km: float) -> None:
         self._db = db
         self._names = names
         self._year = year
         self._seed = seed
-        self._days = scenario.calendar.days_per_year
+        self._days = days_per_year
         self._name_rows: dict[Identity, list[NameRow]] = {}
-        for row in scenario.names:
+        for row in name_rows:
             self._name_rows.setdefault(row.id, []).append(row)
-        self._texts = {row.id: row.text for row in scenario.text}
+        self._texts = dict(texts)
         self._towns = _Towns(radius_km)
         self._open: dict[tuple[Identity, Predicate], dict[str, Fact]] = {}
         self._ended: dict[Identity, tuple[tuple[int, int, int], str, StandardDate | None]] = {}
@@ -506,33 +507,53 @@ def write_index(build: HistoryBuild, scenario: Scenario, radius_km: float) -> Pa
     radius."""
     if not radius_km > 0:
         raise ValueError(f"A planet's radius must be positive, not {radius_km}.")
-    target, pending = build.path / INDEX, build.path / PENDING
-    pending.unlink(missing_ok=True)
     year = build.centuries[-1].year
     names = naming(scenario, _all_entities(build), _all_facts(build),
                    stage_seed(build.seed, NAMES_STAGE), radius_km)
+    centuries = ((record.year,
+                  _checked_rows(build, record.year, ENTITIES, read_entities),
+                  _checked_rows(build, record.year, EVENTS, read_events),
+                  _checked_rows(build, record.year, FACTS, read_facts))
+                 for record in build.centuries)
+    return write_rows_index(
+        build.path, centuries, names, name_rows=scenario.names,
+        texts={row.id: row.text for row in scenario.text},
+        days_per_year=scenario.calendar.days_per_year, year=year,
+        seed=stage_seed(build.seed, PAGES_STAGE), radius_km=radius_km,
+        meta={"build_sha256": build.build_sha256}, where=str(build.path))
+
+
+def write_rows_index(folder: Path, centuries: Iterable[tuple[int, Sequence[Entity],
+                                                              Sequence[Event], Sequence[Fact]]],
+                     names: Names, *, name_rows: Iterable[NameRow], texts: Mapping[Identity, str],
+                     days_per_year: int, year: int, seed: int, radius_km: float,
+                     meta: Mapping[str, str], where: str) -> Path:
+    """Write ``index.sqlite`` into ``folder`` from rows given century by century, in the
+    place of any there before; its path. Names come from ``names`` and ``name_rows`` at
+    ``year``, titles from the pages stage ``seed``; ``meta`` adds rows to the meta table."""
+    if not radius_km > 0:
+        raise ValueError(f"A planet's radius must be positive, not {radius_km}.")
+    target, pending = folder / INDEX, folder / PENDING
+    pending.unlink(missing_ok=True)
     db = sqlite3.connect(pending)
     try:
         db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + _TABLES)
-        loader = _Loader(db, scenario, names, year=year,
-                         seed=stage_seed(build.seed, PAGES_STAGE), radius_km=radius_km)
-        for record in build.centuries:
-            loader.century(record.year,
-                           _checked_rows(build, record.year, ENTITIES, read_entities),
-                           _checked_rows(build, record.year, EVENTS, read_events),
-                           _checked_rows(build, record.year, FACTS, read_facts))
+        loader = _Loader(db, names, name_rows=name_rows, texts=texts,
+                         days_per_year=days_per_year, year=year, seed=seed, radius_km=radius_km)
+        for century, entities, events, facts in centuries:
+            loader.century(century, entities, events, facts)
         loader.finish()
         db.commit()
         db.executescript(_INDEXES)
         db.executemany("INSERT INTO meta VALUES (?, ?)", sorted({
-            "version": str(INDEX_VERSION), "build_sha256": build.build_sha256,
-            "radius_km": repr(float(radius_km)), "year": str(year),
+            **meta, "version": str(INDEX_VERSION), "radius_km": repr(float(radius_km)),
+            "year": str(year),
         }.items()))
         db.commit()
     except sqlite3.Error as error:
         db.close()
         pending.unlink(missing_ok=True)
-        raise SearchIndexError(f"The index of {build.path} cannot be written ({error}).") from None
+        raise SearchIndexError(f"The index of {where} cannot be written ({error}).") from None
     except BaseException:
         db.close()
         pending.unlink(missing_ok=True)

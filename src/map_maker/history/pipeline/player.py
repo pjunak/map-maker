@@ -1,0 +1,555 @@
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# pyright: reportUnknownArgumentType=false, reportMissingTypeStubs=false
+"""The player version of a history for one observer (ADR-0166; LW-G1).
+
+From the levels of every row (``pipeline/knowledge.py``) it chooses what the players get
+and cuts it: entities and events at rumour or above; a fact when its subject and object
+are exported and its subject shows it (known: the facts holding at the date; detailed:
+every fact up to the date); every identity an opaque key; names as the observer's people
+says them (every exported people's at detailed); the owner's text marked for players, its
+tokens written out; the political map at the date and the land the party knows.
+
+What players get is made here as values; ``adapters/player_export.py`` writes and checks
+it.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from math import pi
+from types import MappingProxyType
+from typing import Any, cast
+
+import numpy as np
+from numpy.typing import NDArray
+
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity
+from map_maker.history.domain.knowledge import (
+    CutContext,
+    KnowledgeSettings,
+    Level,
+    century_of,
+    cut_entity,
+    cut_event,
+    cut_fact,
+    cut_scenario_row,
+    holds_at,
+    opaque,
+    shown_date,
+)
+from map_maker.history.domain.names import NameRow
+from map_maker.history.domain.record import (
+    Effect,
+    Entity,
+    EntityKind,
+    Event,
+    EventKind,
+    Fact,
+    FactOp,
+    Lever,
+    Origin,
+    Participant,
+    Place,
+    Predicate,
+    Value,
+)
+from map_maker.history.domain.scenario import Scenario
+from map_maker.history.domain.state import Snapshot
+from map_maker.history.domain.text import DateToken, date_words, parse_text, with_article, words
+from map_maker.history.pipeline.knowledge import (
+    Assessment,
+    KnowledgePlanet,
+    Points,
+    Record,
+)
+from map_maker.history.pipeline.names import Names
+from map_maker.terrain.pipeline.planet_grid import face_angles
+
+type F64 = NDArray[np.float64]
+type I64 = NDArray[np.int64]
+type Json = dict[str, object]
+
+MASK_LEVEL = 10  # planet cells of the known land: 6 x 1,024 x 1,024, about 9 km
+REGION_MAP = 1  # terrain's map level of a region
+TOWN_BANDS = (500.0, 2_000.0, 10_000.0, 50_000.0, 200_000.0)
+SAMPLE_KM = 3.0  # spacing of the points that mark the cells of a disc
+LEFT_OUT = frozenset({Predicate.NAMED})  # renamings reach players as name rows
+
+
+@dataclass(frozen=True, eq=False)
+class Selection:
+    """What players get: the level of every exported entity and event (scenario rows
+    included), the exported facts with theirs, and the opaque identity of each row."""
+
+    levels: Mapping[Identity, Level]
+    facts: tuple[tuple[Fact, Level], ...]
+    opaque: Mapping[Identity, Identity]
+    hidden: frozenset[Identity]
+
+    def exported(self, identity: Identity) -> Identity | None:
+        return self.opaque.get(identity)
+
+
+def select(assessment: Assessment, secret: bytes) -> Selection:
+    """The rows at rumour or above, and the facts their subjects show."""
+    levels: dict[Identity, Level] = {}
+    for k, identity in enumerate((*assessment.entity_ids, *assessment.event_ids)):
+        level = Level(int(assessment.level[k]))
+        if level >= Level.RUMOUR:
+            levels[identity] = level
+    date = assessment.observer.date
+    holding = {id(f) for f in holds_at(assessment.facts, date)}
+    first_fact = assessment.entities + assessment.events
+    facts: list[tuple[Fact, Level]] = []
+    for k, fact in enumerate(assessment.facts):
+        level = Level(int(assessment.level[first_fact + k]))
+        if fact.p in LEFT_OUT or level < Level.KNOWN:
+            continue
+        subject = levels.get(fact.s)
+        target = None if fact.o is None else levels.get(fact.o)
+        if subject is None or (fact.o is not None and target is None):
+            continue
+        forced = bool(assessment.forced[first_fact + k])
+        if subject is Level.DETAILED or forced \
+                or (subject is Level.KNOWN and id(fact) in holding and fact.op is FactOp.SET):
+            facts.append((fact, level))
+    every = {*assessment.entity_ids, *assessment.event_ids}
+    return Selection(MappingProxyType(levels), tuple(facts),
+                     MappingProxyType({i: opaque(i, secret) for i in levels}),
+                     frozenset(every - set(levels)))
+
+
+# Names
+
+
+def _name(names: Names, identity: Identity, reader: Identity | None, year: int) -> str | None:
+    try:
+        return names.lookup(identity, reader, year)
+    except (LookupError, ValueError):
+        return None
+
+
+@dataclass(frozen=True, eq=False)
+class PlayerNames:
+    """The names players get: rows of ``names.jsonl``, and the observer's name of every
+    exported row by its opaque identity."""
+
+    rows: tuple[Json, ...]
+    shown: Mapping[Identity, str]
+
+
+def player_names(selection: Selection, names: Names, scenario: Scenario,
+                 people: Identity | None, year: int) -> PlayerNames:
+    """The observer's people's name of every exported row; at detailed every exported
+    people's name and the renamings up to the year."""
+    peoples = [p.id for race in scenario.races for p in race.peoples
+               if p.id in selection.opaque]
+    by_reader = None if people is None else selection.exported(people)
+    owner_rows: dict[Identity, list[NameRow]] = {}
+    for row in scenario.names:
+        owner_rows.setdefault(row.id, []).append(row)
+    rows: list[Json] = []
+    shown: dict[Identity, str] = {}
+    for identity, level in selection.levels.items():
+        me = selection.opaque[identity]
+        if identity.kind == EVENT_KIND and identity not in owner_rows:
+            continue  # an event without a name row is called by its title
+        own = _name(names, identity, people, year)
+        if own is None:
+            continue
+        shown[me] = own
+        entry: Json = {"id": str(me), "name": own}
+        if by_reader is not None:
+            entry["by"] = str(by_reader)
+        rows.append(entry)
+        if level is not Level.DETAILED:
+            continue
+        for other in peoples:
+            if other == people:
+                continue
+            found = _name(names, identity, other, year)
+            if found is not None and found != own:
+                rows.append({"id": str(me), "name": found, "by": str(selection.opaque[other])})
+        for row in owner_rows.get(identity, ()):
+            if row.start is None and row.until is None:
+                continue
+            if row.start is not None and row.start > year:
+                continue
+            reader = row.by if row.by is None or row.by in selection.opaque else None
+            if row.by is not None and reader is None:
+                continue
+            filled = _name(names, identity, reader, row.start if row.start is not None
+                           else year)
+            if filled is None:
+                continue
+            renamed: Json = {"id": str(me), "name": filled}
+            if reader is not None:
+                renamed["by"] = str(selection.opaque[reader])
+            if row.start is not None:
+                renamed["from"] = row.start
+            if row.until is not None:
+                renamed["until"] = row.until
+            rows.append(renamed)
+    unique = {tuple(sorted((k, str(v)) for k, v in row.items())): row for row in rows}
+    ordered = sorted(unique.values(), key=lambda r: (str(r["id"]), str(r.get("by", "")),
+                                                     str(r.get("from", "")), str(r["name"])))
+    return PlayerNames(tuple(ordered), MappingProxyType(shown))
+
+
+# Text marked for players
+
+
+def player_texts(selection: Selection, scenario: Scenario, shown_names: Mapping[Identity, str],
+                 dates: Mapping[Identity, Mapping[str, StandardDate]]) -> dict[Identity, str]:
+    """The owner's text of every exported row marked for players, its tokens written out:
+    the observer's name of an exported row, the kind's word for any other ("a kingdom"),
+    a date of the row as its level shows it."""
+    found: dict[Identity, str] = {}
+    for row in scenario.text:
+        if not row.players or row.id not in selection.opaque:
+            continue
+        parts: list[str] = []
+        for part in parse_text(row.text):
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, DateToken):
+                date = dates.get(row.id, {}).get(part.name)
+                parts.append("at a time unknown" if date is None else date_words(date))
+            else:
+                me = selection.exported(part.id)
+                name = None if me is None else shown_names.get(me)
+                parts.append(with_article(words(part.id.kind)) if name is None else name)
+        found[row.id] = "".join(parts).replace("{", "(").replace("}", ")")
+    return found
+
+
+# The rows players get
+
+
+@dataclass(frozen=True, eq=False)
+class PlayerRows:
+    """The exported rows cut to their levels, filed by the century of their shown date."""
+
+    entities: Mapping[int, tuple[Json, ...]]
+    events: Mapping[int, tuple[Json, ...]]
+    facts: Mapping[int, tuple[Json, ...]]
+    texts: Mapping[Identity, str]
+
+
+def _shown_year(row: Json, key: str) -> int:
+    date = row[key]
+    assert isinstance(date, dict)
+    year = date["year"]  # pyright: ignore[reportUnknownVariableType]
+    assert isinstance(year, int)
+    return year
+
+
+def player_rows(selection: Selection, assessment: Assessment, record: Record,
+                scenario: Scenario, names: PlayerNames) -> PlayerRows:
+    """Every exported row cut to its level."""
+    year = assessment.observer.date.year
+    importance = {identity: float(assessment.importance[assessment.of(identity)])
+                  for identity in selection.levels}
+    shown_dates: dict[Identity, dict[str, StandardDate]] = {}
+    for identity, level in selection.levels.items():
+        entity = record.entities.get(identity)
+        if entity is not None:
+            shown_dates[identity] = {"born": shown_date(entity.born, level, year)}
+        event = record.events.get(identity)
+        if event is not None:
+            shown_dates[identity] = {"start": shown_date(event.start, level, year)}
+    texts = player_texts(selection, scenario, names.shown, shown_dates)
+
+    def position(identity: Identity) -> tuple[float, float] | None:
+        entity = record.entities.get(identity)
+        if entity is None or entity.where.lon is None or entity.where.lat is None:
+            return None
+        return entity.where.lon, entity.where.lat
+
+    context = CutContext(selection.exported, position, year, MappingProxyType(texts),
+                         lambda identity: importance.get(identity, 0.0))
+    entities: dict[int, list[Json]] = {}
+    events: dict[int, list[Json]] = {}
+    facts: dict[int, list[Json]] = {}
+    for identity, level in selection.levels.items():
+        entity = record.entities.get(identity)
+        if entity is not None:
+            row = cut_entity(entity, level, context)
+            entities.setdefault(century_of(_shown_year(row, "born")), []).append(row)
+        elif identity.kind == EVENT_KIND:
+            row = cut_event(record.events[identity], level, context)
+            events.setdefault(century_of(_shown_year(row, "start")), []).append(row)
+        else:
+            row = cut_scenario_row(identity, level, context)
+            entities.setdefault(century_of(0), []).append(row)
+    for fact, level in selection.facts:
+        row = cut_fact(fact, level, context)
+        facts.setdefault(century_of(_shown_year(row, "at")), []).append(row)
+
+    def frozen(rows: dict[int, list[Json]]) -> Mapping[int, tuple[Json, ...]]:
+        return MappingProxyType({year: tuple(found) for year, found in sorted(rows.items())})
+
+    return PlayerRows(frozen(entities), frozen(events), frozen(facts), MappingProxyType(texts))
+
+
+# The rows as the pages and the index read them
+
+
+def _date(value: object) -> StandardDate:
+    assert isinstance(value, dict)
+    found: dict[str, Any] = value  # pyright: ignore[reportUnknownVariableType]
+    return StandardDate(int(found["year"]), found.get("day"), Precision(found["precision"]))
+
+
+def _place(value: object) -> Place | None:
+    if not isinstance(value, dict):
+        return None
+    found: dict[str, Any] = value  # pyright: ignore[reportUnknownVariableType]
+    cell = found.get("cell")
+    at = found.get("at")
+    if "lon" not in found and at is None:
+        return None
+    return Place(found.get("lon"), found.get("lat"),
+                 None if cell is None else Cell.parse(cell),
+                 None if at is None else Identity.parse(at), found.get("km"),
+                 tuple(Cell.parse(c) for c in found.get("cells", ())))
+
+
+def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], list[Fact]]]:
+    """The exported rows as rows of a record in opaque identities, for the pages and the
+    index: what the cut left out is not there; a participant shown by its role alone and
+    an effect without a target are left out; importance and secrecy are 0."""
+    centuries = sorted({*rows.entities, *rows.events, *rows.facts})
+    found: list[tuple[int, list[Entity], list[Event], list[Fact]]] = []
+    for year in centuries:
+        entities: list[Entity] = []
+        for row in rows.entities.get(year, ()):
+            where = _place(row.get("where"))
+            if "born" not in row or where is None:
+                continue
+            sub_kind = row.get("sub_kind")
+            attrs: dict[str, Value] = {} if not isinstance(sub_kind, str) \
+                else {"sub_kind": sub_kind}
+            tags = row.get("tags", [])
+            assert isinstance(tags, list)
+            entities.append(Entity(Identity.parse(str(row["id"])), EntityKind(row["kind"]),
+                                   _date(row["born"]), where, Origin.DERIVED, 0.0, 0.0, attrs,
+                                   tuple(str(t) for t in tags)))  # pyright: ignore[reportUnknownVariableType]
+        events: list[Event] = []
+        for row in rows.events.get(year, ()):
+            where = _place(row.get("where"))
+            if where is None:
+                continue
+            who_rows = cast(list[dict[str, str]], row.get("who", []))
+            who = tuple(Participant(Identity.parse(p["id"]), p["role"])
+                        for p in who_rows if "id" in p)
+            effects: list[Effect] = []
+            for values in cast(list[dict[str, Any]], row.get("effects", [])):
+                target_value = values.get("target")
+                target: Identity | Place | None
+                target = Identity.parse(target_value) if isinstance(target_value, str) \
+                    else _place(target_value)
+                if target is None:
+                    continue
+                numbers = {k: v for k, v in values.items() if k not in ("lever", "target")}
+                effects.append(Effect(Lever(values["lever"]), target, numbers))
+            lasts_value = row.get("lasts")
+            lasts = None
+            if isinstance(lasts_value, dict):
+                (unit_name, amount), = cast(dict[str, int], lasts_value).items()
+                lasts = Duration(int(amount), DurationUnit(unit_name))
+            causes = row.get("caused_by", [])
+            assert isinstance(causes, list)
+            part_of = row.get("part_of")
+            events.append(Event(Identity.parse(str(row["id"])), EventKind(row["kind"]),
+                                _date(row["start"]), lasts, where, who,
+                                tuple(Identity.parse(str(c)) for c in causes),  # pyright: ignore[reportUnknownVariableType]
+                                None if part_of is None else Identity.parse(str(part_of)),
+                                tuple(effects), Origin.DERIVED, 0.0, 0.0))
+        facts: list[Fact] = []
+        for row in rows.facts.get(year, ()):
+            by = row.get("by")
+            o = row.get("o")
+            v = row.get("v")
+            facts.append(Fact(FactOp(row["op"]), Identity.parse(str(row["s"])),
+                              Predicate(row["p"]), None if o is None else Identity.parse(str(o)),
+                              None if o is not None else v,  # pyright: ignore[reportArgumentType]
+                              _date(row["at"]), None if by is None else Identity.parse(str(by)),
+                              Origin.DERIVED, 0.0, 0.0))
+        found.append((year, entities, events, facts))
+    return found
+
+
+def book_names(names: PlayerNames) -> tuple[NameRow, ...]:
+    """The observer's name of every exported row as a name row for every reader, in
+    opaque identities, for the pages and the index."""
+    return tuple(NameRow(identity, name) for identity, name in sorted(
+        names.shown.items(), key=lambda item: str(item[0])))
+
+
+# The map players get
+
+
+def cells_of(xyz: F64, level: int) -> tuple[I64, I64, I64]:
+    """The cube face and the cell indices at ``level`` of unit vectors."""
+    face, a, b = face_angles(xyz)
+    edge = 2**level
+    width = pi / 2 / edge
+    i = np.clip(np.floor((a + pi / 4) / width), 0, edge - 1).astype(np.int64)
+    j = np.clip(np.floor((b + pi / 4) / width), 0, edge - 1).astype(np.int64)
+    return face, i, j
+
+
+def _disc_offsets(km: float, radius_km: float) -> F64:
+    """Offsets (east, north, in radians) of points that fill a disc of ``km``."""
+    steps = int(np.ceil(km / SAMPLE_KM))
+    grid = np.arange(-steps, steps + 1) * (km / max(steps, 1))
+    east, north = np.meshgrid(grid, grid)
+    inside = east**2 + north**2 <= km**2
+    return np.asarray(np.stack((east[inside], north[inside]), axis=1) / radius_km,
+                      dtype=np.float64)
+
+
+def mark_discs(known: NDArray[np.uint8], centres: F64, km: float, radius_km: float) -> None:
+    """Mark the planet cells within ``km`` of every centre."""
+    if not len(centres):
+        return
+    offsets = _disc_offsets(km, radius_km)
+    pole = np.array([0.0, 0.0, 1.0])
+    for start in range(0, len(centres), 2048):
+        chunk = centres[start:start + 2048]
+        east = np.cross(pole, chunk)
+        norm = np.linalg.norm(east, axis=1, keepdims=True)
+        east = np.where(norm > 1e-9, east / np.maximum(norm, 1e-12), [1.0, 0.0, 0.0])
+        north = np.cross(chunk, east)
+        dx, dy = offsets[:, 0], offsets[:, 1]
+        angle = np.hypot(dx, dy)
+        points = (chunk[:, None, :] * np.cos(angle)[None, :, None]
+                  + (east[:, None, :] * dx[None, :, None] + north[:, None, :] * dy[None, :, None])
+                  * np.sinc(angle / pi)[None, :, None])
+        points = points.reshape(-1, 3)
+        points /= np.linalg.norm(points, axis=1, keepdims=True)
+        face, i, j = cells_of(points, MASK_LEVEL)
+        known[face, i, j] = 1
+
+
+def mark_nodes(known: NDArray[np.uint8], planet: KnowledgePlanet, nodes: I64) -> None:
+    """Mark the planet cells whose centre lies nearest one of ``nodes``: the cells of the
+    nodes and of points about them, kept where their centre's nearest node is one of
+    them."""
+    if not len(nodes):
+        return
+    from scipy.spatial import KDTree
+
+    spacing = float(np.sqrt(4 * pi / len(planet.xyz))) * planet.radius_km
+    tree = KDTree(planet.xyz)
+    chosen = np.zeros(len(planet.xyz), dtype=bool)
+    chosen[nodes] = True
+    candidates: set[tuple[int, int, int]] = set()
+    offsets = _disc_offsets(spacing, planet.radius_km)
+    pole = np.array([0.0, 0.0, 1.0])
+    for start in range(0, len(nodes), 4096):
+        chunk = planet.xyz[nodes[start:start + 4096]]
+        east = np.cross(pole, chunk)
+        norm = np.linalg.norm(east, axis=1, keepdims=True)
+        east = np.where(norm > 1e-9, east / np.maximum(norm, 1e-12), [1.0, 0.0, 0.0])
+        north = np.cross(chunk, east)
+        points = (chunk[:, None, :] + east[:, None, :] * offsets[None, :, 0, None]
+                  + north[:, None, :] * offsets[None, :, 1, None]).reshape(-1, 3)
+        points /= np.linalg.norm(points, axis=1, keepdims=True)
+        face, i, j = cells_of(points, MASK_LEVEL)
+        candidates.update(zip(face.tolist(), i.tolist(), j.tolist(), strict=True))
+    if not candidates:
+        return
+    cells = np.array(sorted(candidates), dtype=np.int64)
+    width = pi / 2 / 2**MASK_LEVEL
+    from map_maker.terrain.pipeline.planet_grid import face_points
+
+    centres = face_points(cells[:, 0],
+                          np.asarray(-pi / 4 + (cells[:, 1] + 0.5) * width, dtype=np.float64),
+                          np.asarray(-pi / 4 + (cells[:, 2] + 0.5) * width, dtype=np.float64))
+    nearest = np.asarray(tree.query(centres)[1], dtype=np.int64)
+    keep = chosen[nearest]
+    known[cells[keep, 0], cells[keep, 1], cells[keep, 2]] = 1
+
+
+@dataclass(frozen=True, eq=False)
+class PlayerMap:
+    """The known land (``planet`` cells, ``areas`` of lon, lat, km and map level) and the
+    political map at the date cut to it."""
+
+    planet: NDArray[np.uint8]
+    areas: F64
+    node_kingdom: NDArray[np.int32]
+    kingdoms: tuple[Identity, ...]
+    towns: tuple[Identity, ...]
+    town_node: I64
+    town_band: NDArray[np.int8]
+
+
+def player_map(selection: Selection, assessment: Assessment, record: Record,
+               snapshot: Snapshot, planet: KnowledgePlanet, settings: KnowledgeSettings
+               ) -> PlayerMap:
+    """The land the party knows and the kingdoms and towns on it at the date."""
+    known = np.zeros((6, 2**MASK_LEVEL, 2**MASK_LEVEL), dtype=np.uint8)
+    points = Points(record)
+    placed: list[F64] = []
+    for identity, level in selection.levels.items():
+        if level < Level.KNOWN or identity.kind not in (
+                EntityKind.TOWN, EntityKind.VILLAGE, EntityKind.STRONGHOLD, EntityKind.SITE):
+            continue
+        point = points(identity)
+        if point is not None:
+            placed.append(point)
+    mark_discs(known, np.array(placed).reshape(-1, 3), settings.known_km, planet.radius_km)
+    place = snapshot.tables.get("place")
+    kingdom_table = snapshot.tables.get("kingdom")
+    node_kingdom = np.full(len(planet.xyz), -1, dtype=np.int32)
+    kingdoms: list[Identity] = []
+    if place is not None and kingdom_table is not None and "kingdom" in place.columns:
+        from map_maker.history.domain.ids import generated_of
+
+        held = np.asarray(place.columns["kingdom"], dtype=np.int64)
+        numbers = np.asarray(kingdom_table.columns["identity"], dtype=np.uint64).tolist()
+        snapshot_ids = [generated_of(EntityKind.KINGDOM, int(n)) for n in numbers]
+        shown_index = np.full(len(snapshot_ids) + 1, -1, dtype=np.int32)
+        known_nodes: list[I64] = []
+        for k, identity in enumerate(snapshot_ids):
+            level = selection.levels.get(identity)
+            if level is None:
+                continue
+            shown_index[k] = len(kingdoms)
+            kingdoms.append(selection.opaque[identity])
+            if level >= Level.KNOWN:
+                known_nodes.append(np.flatnonzero((held == k) & planet.land))
+        mark_nodes(known, planet, np.concatenate(known_nodes) if known_nodes
+                   else np.zeros(0, np.int64))
+        face, i, j = cells_of(planet.xyz, MASK_LEVEL)
+        land_known = known[face, i, j] == 1
+        safe = np.where(held >= 0, held, len(snapshot_ids))
+        node_kingdom = np.where(land_known, shown_index[safe], -1).astype(np.int32)
+    towns: list[Identity] = []
+    town_node: list[int] = []
+    town_band: list[int] = []
+    table = snapshot.tables.get("town")
+    if table is not None and "identity" in table.columns:
+        from map_maker.history.domain.ids import generated_of
+
+        for number, node, size in zip(np.asarray(table.columns["identity"]).tolist(),
+                                      np.asarray(table.columns["node"]).tolist(),
+                                      np.asarray(table.columns["size"]).tolist(), strict=True):
+            identity = generated_of(EntityKind.TOWN, int(number))
+            level = selection.levels.get(identity)
+            if level is None or level < Level.KNOWN:
+                continue
+            towns.append(selection.opaque[identity])
+            town_node.append(int(node))
+            town_band.append(int(np.searchsorted(TOWN_BANDS, size, side="right")))
+    homes = np.array([points(home.town) for home in assessment.homes]).reshape(-1, 3)
+    lon = np.degrees(np.arctan2(homes[:, 1], homes[:, 0]))
+    lat = np.degrees(np.arcsin(np.clip(homes[:, 2], -1, 1)))
+    areas = np.stack((lon, lat, np.full(len(homes), settings.home_km),
+                      np.full(len(homes), float(REGION_MAP))), axis=1)
+    return PlayerMap(known, areas.astype(np.float64), node_kingdom, tuple(kingdoms),
+                     tuple(towns), np.array(town_node, dtype=np.int64),
+                     np.array(town_band, dtype=np.int8))

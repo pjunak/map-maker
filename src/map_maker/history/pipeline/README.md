@@ -21,4 +21,5 @@ order (LW-B9). `names.py`, `residents.py`, `spans.py` and `pages.py` work out na
 people of a town, the plan of a war and what the pages of a build say about each entity
 and event. `knowledge.py` works out what an observer (home towns and a date) knows of
 every row: travel hours over a snapshot's roads, the weights of entities per snapshot,
-bonds and secrecy, and the level of each row (LW-G1).
+bonds and secrecy, and the level of each row (LW-G1); `player.py` chooses what players
+get, cuts it under opaque keys and works out their names, text and map.

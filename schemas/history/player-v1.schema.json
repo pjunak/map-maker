@@ -1,0 +1,907 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/player-v1.schema.json",
+  "title": "Map Maker history player export v1",
+  "description": "The player version of a history build for one observer (ADR-0166, LW-G1): its manifest, and the rows of its JSON Lines files cut to their level. Every identity is an opaque key, kind-<12 Crockford base32 characters of an HMAC-SHA256 of the true identity under a secret>; every identity names a row of the export. Rows are filed in the century folder of their shown date. present/state.npz holds place.kingdom (an index into kingdom.id per planet mesh node, -1 where the land is unknown or its kingdom is not exported), kingdom.id, and town.id, town.node and town.band (0 under 500 people, 1 under 2,000, 2 under 10,000, 3 under 50,000, 4 under 200,000, 5 more) for exported towns at known or above; map/known.npz holds planet.known (uint8, 6 x 1,024 x 1,024 cells of the cubed sphere at level 10: 1 known on the planet map) and area.lon, area.lat, area.km, area.map (terrain's map level, 1 region). index.sqlite is a cache that the manifest does not name.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/manifest"
+    },
+    {
+      "$ref": "#/$defs/entity"
+    },
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/fact"
+    },
+    {
+      "$ref": "#/$defs/name"
+    },
+    {
+      "$ref": "#/$defs/calendars"
+    }
+  ],
+  "$defs": {
+    "opaque": {
+      "type": "string",
+      "pattern": "^(?:race|people|kingdom|league|house|town|stronghold|faith|deity|site|village|feature|region|person|family|order|item|creature|field|event)-[0-9a-hjkmnp-tv-z]{12}$"
+    },
+    "calendar_identity": {
+      "type": "string",
+      "pattern": "^calendar-[0-9a-hjkmnp-tv-z]{12}$"
+    },
+    "cell": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)/[0-5]/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "date": {
+      "type": "object",
+      "required": [
+        "year",
+        "precision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "year": {
+          "type": "integer"
+        },
+        "precision": {
+          "enum": [
+            "century",
+            "decade",
+            "year",
+            "day"
+          ]
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "manifest": {
+      "description": "manifest.json, written last. No times and no absolute paths, so the same inputs give the same bytes.",
+      "type": "object",
+      "required": [
+        "schema",
+        "algorithm",
+        "build_sha256",
+        "observer",
+        "knowledge_sha256",
+        "campaign_sha256",
+        "files"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "history-player-v1"
+        },
+        "algorithm": {
+          "const": "history-knowledge-v1"
+        },
+        "build_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "knowledge_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "The hash of the resolved knowledge settings."
+        },
+        "campaign_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/sha256"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The campaign's hash when one is given (LW-G3)."
+        },
+        "observer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "homes",
+            "date",
+            "people",
+            "faith",
+            "kingdom",
+            "orders"
+          ],
+          "properties": {
+            "homes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/opaque"
+              }
+            },
+            "date": {
+              "$ref": "#/$defs/date"
+            },
+            "people": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/opaque"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "faith": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/opaque"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "kingdom": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/opaque"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "orders": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/opaque"
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "sha256",
+              "bytes"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "entity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "rumour"
+            },
+            "born": {
+              "type": "object",
+              "required": [
+                "year",
+                "precision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "precision": {
+                  "enum": [
+                    "century"
+                  ]
+                }
+              },
+              "description": "The year floored to its century."
+            },
+            "where": {
+              "description": "The centre of the row's cell of level 8 (about 37 km), with that cell.",
+              "type": "object",
+              "required": [
+                "lon",
+                "lat",
+                "cell"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "type": "string",
+                  "pattern": "^8/[0-5]/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "known"
+            },
+            "born": {
+              "type": "object",
+              "required": [
+                "year",
+                "precision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "precision": {
+                  "enum": [
+                    "decade",
+                    "century"
+                  ]
+                }
+              },
+              "description": "The year floored to its decade (to its century when more than 100 years old at the date); never finer than the row's own precision."
+            },
+            "where": {
+              "description": "The true place; 'at' only when that entity is exported.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "$ref": "#/$defs/cell"
+                },
+                "at": {
+                  "$ref": "#/$defs/opaque"
+                },
+                "km": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/cell"
+                  }
+                }
+              }
+            },
+            "sub_kind": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string",
+              "description": "The owner's text marked for players, its names written out."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "detailed"
+            },
+            "born": {
+              "$ref": "#/$defs/date"
+            },
+            "where": {
+              "description": "The true place; 'at' only when that entity is exported.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "$ref": "#/$defs/cell"
+                },
+                "at": {
+                  "$ref": "#/$defs/opaque"
+                },
+                "km": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/cell"
+                  }
+                }
+              }
+            },
+            "sub_kind": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "text": {
+              "type": "string",
+              "description": "The owner's text marked for players, its names written out."
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level",
+            "start",
+            "who"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "rumour"
+            },
+            "start": {
+              "type": "object",
+              "required": [
+                "year",
+                "precision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "precision": {
+                  "enum": [
+                    "century"
+                  ]
+                }
+              },
+              "description": "The year floored to its century."
+            },
+            "where": {
+              "description": "The centre of the row's cell of level 8 (about 37 km), with that cell.",
+              "type": "object",
+              "required": [
+                "lon",
+                "lat",
+                "cell"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "type": "string",
+                  "pattern": "^8/[0-5]/(0|[1-9][0-9]*)/(0|[1-9][0-9]*)$"
+                }
+              }
+            },
+            "who": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "role"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/opaque"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "maxItems": 1,
+              "description": "Its most important exported participant."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level",
+            "start",
+            "who"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "known"
+            },
+            "start": {
+              "type": "object",
+              "required": [
+                "year",
+                "precision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "precision": {
+                  "enum": [
+                    "decade",
+                    "century"
+                  ]
+                }
+              },
+              "description": "The year floored to its decade (to its century when more than 100 years old at the date); never finer than the row's own precision."
+            },
+            "where": {
+              "description": "The true place; 'at' only when that entity is exported.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "$ref": "#/$defs/cell"
+                },
+                "at": {
+                  "$ref": "#/$defs/opaque"
+                },
+                "km": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/cell"
+                  }
+                }
+              }
+            },
+            "who": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/opaque"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "description": "Every participant; one not exported keeps its role alone."
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "lever"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "lever": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "$ref": "#/$defs/opaque"
+                  }
+                }
+              },
+              "description": "Levers and exported targets, no numbers."
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "kind",
+            "level",
+            "start",
+            "who"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/opaque"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "level": {
+              "const": "detailed"
+            },
+            "start": {
+              "$ref": "#/$defs/date"
+            },
+            "where": {
+              "description": "The true place; 'at' only when that entity is exported.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lon": {
+                  "type": "number"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "cell": {
+                  "$ref": "#/$defs/cell"
+                },
+                "at": {
+                  "$ref": "#/$defs/opaque"
+                },
+                "km": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/cell"
+                  }
+                }
+              }
+            },
+            "who": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "role"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/opaque"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "description": "Every participant; one not exported keeps its role alone."
+            },
+            "effects": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "lever"
+                ],
+                "properties": {
+                  "lever": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/opaque"
+                      },
+                      {
+                        "description": "The true place; 'at' only when that entity is exported.",
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "lon": {
+                            "type": "number"
+                          },
+                          "lat": {
+                            "type": "number"
+                          },
+                          "cell": {
+                            "$ref": "#/$defs/cell"
+                          },
+                          "at": {
+                            "$ref": "#/$defs/opaque"
+                          },
+                          "km": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "cells": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/$defs/cell"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "description": "In full; a number that names a row not exported is left out."
+            },
+            "lasts": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "years": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "days": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "caused_by": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/opaque"
+              }
+            },
+            "part_of": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/opaque"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "fact": {
+      "description": "A fact whose subject and object are exported: those holding at the date for a subject at known, every fact up to the date at detailed, with 'by' when that event is exported.",
+      "type": "object",
+      "required": [
+        "op",
+        "s",
+        "p",
+        "at",
+        "level"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "set",
+            "end"
+          ]
+        },
+        "s": {
+          "$ref": "#/$defs/opaque"
+        },
+        "p": {
+          "type": "string"
+        },
+        "o": {
+          "$ref": "#/$defs/opaque"
+        },
+        "v": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "year",
+                "precision"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "year": {
+                  "type": "integer"
+                },
+                "precision": {
+                  "enum": [
+                    "decade",
+                    "century"
+                  ]
+                }
+              },
+              "description": "The year floored to its decade (to its century when more than 100 years old at the date); never finer than the row's own precision."
+            },
+            {
+              "$ref": "#/$defs/date"
+            }
+          ]
+        },
+        "by": {
+          "$ref": "#/$defs/opaque"
+        },
+        "level": {
+          "enum": [
+            "known",
+            "detailed"
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "o"
+          ]
+        },
+        {
+          "required": [
+            "v"
+          ]
+        }
+      ]
+    },
+    "name": {
+      "description": "A line of names.jsonl: the observer's people's name of an exported row; at detailed every exported people's name and the renamings up to the date.",
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/opaque"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "by": {
+          "$ref": "#/$defs/opaque"
+        },
+        "from": {
+          "type": "integer"
+        },
+        "until": {
+          "type": "integer"
+        }
+      }
+    },
+    "calendars": {
+      "description": "calendars.json: the standard year and the local calendars of exported peoples and kingdoms, as the scenario writes them, with opaque identities and only exported users.",
+      "type": "object",
+      "required": [
+        "days_per_year",
+        "local"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "days_per_year": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "used_by"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/calendar_identity"
+              },
+              "used_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/opaque"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

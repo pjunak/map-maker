@@ -18,7 +18,10 @@ leagues, faiths and land disposed to division as areas, relations and roads as l
 towns, capitals, strongholds, wars and raids as points, and their names as labels, for
 terrain's overlay registry to draw. `knowledge_files.py` reads the nodes, land and
 landmasses of a planet build for knowledge and keeps the weights of a build in
-`knowledge.npz` beside it, a cache like the index. Readers verify what they load; writers never
+`knowledge.npz` beside it, a cache like the index. `player_export.py` writes the player
+version of a build for an observer into a new folder (rows cut to their level, names,
+calendars, the political map and the known land, pages and an index) with its manifest
+last. Readers verify what they load; writers never
 overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).
