@@ -4,15 +4,21 @@ kingdom's capital and ruling house, and whether each town and stronghold stands.
 These facts follow from the state of a century, which no rule writes as rows, so the
 step writes them from the snapshot of the century before and the snapshot of the century
 after (``docs/strategy/living-world/work/b-history-engine.md``, LW-B10). They are
-written as changes and kept few: a fact is written only when something changed.
+written as changes and kept few: a fact is written only when something changed, and a
+century writes at most one change of each thing (one per town and kingdom for
+``capital_of``), the state at its end. The dating stage may give rows of one century one
+date, and the record keeps rows of one date in no causal order, so the order of a
+century's facts must never matter.
 
 - ``belongs_to`` (single): a town or stronghold to the kingdom of its place; set when that
   kingdom's identity differs from last century's or the town or stronghold is new or
   resettled; ended when its place falls to nobody or it is abandoned.
 - ``capital_of`` (many): a town to the kingdom whose court sits in it; set when a kingdom's
   court town is not the one it had; ended when the court leaves it or the kingdom ends.
-- ``ruled_by`` (single): a kingdom to its house; set at every ``house_began`` (a new set
-  ends the one before); ended when the kingdom ends.
+- ``ruled_by`` (single): a kingdom to its house; set when the house that rules it at the
+  century's end is not the one that ruled it before, by that house's ``house_began`` (a
+  new set ends the one before); ended when the kingdom ends. A house that begins and
+  falls inside one century is told by its events and writes no fact.
 - ``state`` (single, a value): a town ``standing`` or ``deserted``, a stronghold
   ``standing`` or ``ruin``; set at its founding or resettling, and at its abandoning.
 
@@ -58,7 +64,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.state-facts"
-ALGORITHM = "state-facts@2"
+ALGORITHM = "state-facts@3"
 
 STANDING = "standing"
 DESERTED = "deserted"  # a town no longer stands
@@ -183,12 +189,10 @@ def takings(
 
 @dataclass
 class _Index:
-    """The century's events by kind and first participant, and the houses that began in
-    the order the rule wrote them."""
+    """The century's events by kind and first participant."""
 
     first: dict[tuple[EventKind, Identity], Event] = field(
         default_factory=dict[tuple[EventKind, Identity], Event])
-    began: list[Event] = field(default_factory=list[Event])
 
     @classmethod
     def of(cls, events: Iterable[Event]) -> _Index:
@@ -196,8 +200,6 @@ class _Index:
         for event in events:
             if event.who:
                 index.first.setdefault((event.kind, event.who[0].id), event)
-            if event.kind is EventKind.HOUSE_BEGAN:
-                index.began.append(event)
         return index
 
     def find(self, *wanted: tuple[EventKind, Identity]) -> Identity | None:
@@ -341,12 +343,16 @@ def _capitals(out: _Facts, before: State, after: State, index: _Index) -> None:
 
 
 def _houses(out: _Facts, before: State, after: State, index: _Index) -> None:
-    """``ruled_by``: every house that began, then the rule of every kingdom that ended."""
-    for began in index.began:
-        kingdom = next((p.id for p in began.who if p.role == "kingdom"), None)
-        if kingdom is None:
-            raise ValueError(f"House {began.who[0].id} began in {out.at.year} in no kingdom.")
-        out.write(FactOp.SET, kingdom, Predicate.RULED_BY, began.id, o=began.who[0].id)
+    """``ruled_by``: the house of every kingdom whose house is not the one it had, then the
+    rule of every kingdom that ended."""
+    had = dict(zip(before.kingdoms.tolist(), before.house.tolist(), strict=True))
+    for kingdom_key, house_key in zip(after.kingdoms.tolist(), after.house.tolist(),
+                                      strict=True):
+        if had.get(kingdom_key) == house_key:
+            continue
+        house = generated_of(EntityKind.HOUSE, house_key)
+        out.write(FactOp.SET, _kingdom(kingdom_key), Predicate.RULED_BY,
+                  index.find((EventKind.HOUSE_BEGAN, house)), o=house)
     going = set(after.kingdoms.tolist())
     for kingdom_key, house_key in zip(before.kingdoms.tolist(), before.house.tolist(),
                                       strict=True):

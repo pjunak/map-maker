@@ -134,6 +134,17 @@ def expected(snapshot: Snapshot, lon: NDArray[np.float64], lat: NDArray[np.float
     return held
 
 
+def repeated(facts: Iterable[Fact]) -> list[str]:
+    """Things a century changes twice: the order of one date is not kept, so a century
+    holds one fact per subject and predicate (and object, for ``capital_of``)."""
+    seen: dict[tuple[Identity, Predicate, Identity | None], int] = {}
+    for fact in facts:
+        if fact.p in PREDICATES:
+            key = (fact.s, fact.p, fact.o if fact.p is Predicate.CAPITAL_OF else None)
+            seen[key] = seen.get(key, 0) + 1
+    return [f"{s} {p} {o or ''} changes {n} times" for (s, p, o), n in seen.items() if n > 1]
+
+
 def before_birth(facts: Iterable[Fact], born: dict[Identity, StandardDate]) -> list[str]:
     """Facts of state dated before their subject or object began (``born``: the
     beginning of every entity of the record so far)."""
@@ -378,11 +389,28 @@ def test_a_house_that_falls_and_the_next() -> None:
     events = (fell, second, fell_2, third)
     made = state_facts.facts(YEAR, before, after, events)
     by_events(made, events)
-    # Every house that began rules in turn; a new set ends the one before.
-    assert said(made) == [
-        (SET, kingdom(A), RULED, house(H2), second.id),
-        (SET, kingdom(A), RULED, house(H3), third.id),
-    ]
+    # The house that rules at the century's end; the one between is told by its events.
+    assert said(made) == [(SET, kingdom(A), RULED, house(H3), third.id)]
+
+
+def test_one_change_per_thing_a_century_so_their_order_never_matters() -> None:
+    """A new kingdom whose first house falls and is followed in the same century: the
+    dating stage may give every row one date, and the record keeps rows of one date in
+    no causal order. So a century writes one change per thing: the house that holds at
+    its end."""
+    began = event(EventKind.KINGDOM_BEGAN, (kingdom(A), "kingdom"))
+    first = event(EventKind.HOUSE_BEGAN, (house(HA), "house"), (kingdom(A), "kingdom"))
+    fell = event(EventKind.HOUSE_FELL, (house(HA), "house"), (kingdom(A), "kingdom"),
+                 caused_by=(first.id,))
+    second = event(EventKind.HOUSE_BEGAN, (house(H2), "house"), (kingdom(A), "kingdom"),
+                   caused_by=(fell.id,))
+    after = state((A,), halves(0, 0), (-1,), (H2,))
+    made = state_facts.facts(YEAR, state(), after, (began, first, fell, second))
+    assert said(made) == [(SET, kingdom(A), RULED, house(H2), second.id)]
+    for order in (made, made[::-1]):
+        held = Held()
+        assert replay(held, order) == []
+        assert held.single[RULED] == {kingdom(A): house(H2)}
 
 
 def test_a_kingdom_that_ends_with_its_capital_and_house() -> None:
@@ -502,6 +530,7 @@ def test_replaying_the_facts_gives_the_state_of_every_century(
         century = read_century(made, record.year)
         born |= {e.id: e.born for e in century.entities}
         assert before_birth(century.facts, born) == []
+        assert repeated(century.facts) == []
         assert record.algorithms[state_facts.STAGE] == state_facts.ALGORITHM
         events = {e.id: e for e in century.events}
         mine = [f for f in century.facts if f.p in PREDICATES]
