@@ -10,8 +10,16 @@ from typing import Any
 
 import pytest
 from jsonschema import Draft202012Validator
-from test_history_pages import PEOPLE, Record, fixture_record, fixture_scenario, write_fixture
+from test_history_pages import (
+    PEOPLE,
+    Record,
+    fixture_record,
+    fixture_scenario,
+    small_planet,
+    write_fixture,
+)
 
+from map_maker.history.adapters.knowledge_files import CACHE
 from map_maker.history.adapters.pages import PAGES, page_path
 from map_maker.history.adapters.scenario_files import (
     ScenarioFileError,
@@ -258,9 +266,11 @@ def _unlinked(text: str) -> str:
 
 
 def _hashes(build: Path) -> dict[str, str]:
+    """The build's files but its pages and the knowledge cache the pages read."""
     return {path.relative_to(build).as_posix(): sha256(path.read_bytes()).hexdigest()
             for path in sorted(build.rglob("*"))
-            if path.is_file() and PAGES not in path.relative_to(build).parts}
+            if path.is_file() and PAGES not in path.relative_to(build).parts
+            and path.name != CACHE}
 
 
 @pytest.fixture(scope="module")
@@ -271,7 +281,7 @@ def crowned(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Record]:
                                              (record.ids["a"],)))
     build, record = write_fixture(tmp_path_factory.mktemp("calendars") / "a.history", scenario)
     before = _hashes(build)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     assert _hashes(build) == before  # local dates go into pages only
     return build, record
 
@@ -313,7 +323,7 @@ def test_a_kingdom_calendar_comes_before_that_of_the_people(tmp_path: Path) -> N
         record, Local(Identity("calendar", "of-the-crown"), CROWN, (record.ids["a"],)),
         Local(Identity("calendar", "of-the-rivers"), RIVERS, (PEOPLE,)))
     build, record = write_fixture(tmp_path / "a.history", scenario)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     assert " AC)" in _page(build, record.ids["t2"]) and " AR" not in _page(build, record.ids["t2"])
     other = _unlinked(_page(build, record.ids["t5"]))  # the other kingdom's: the people's
     assert "| Since | in the 3rd century, about 250 (about -162/-161 AR) |" in other

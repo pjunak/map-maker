@@ -3,8 +3,9 @@ LW-C5).
 
 Pages lie under ``pages/`` in the build: one per entity and per event at
 ``<kind>/<key>.md``; the list pages of an entity whose box names only the greatest of a
-row's things (``_list/<kind>/<key>-<predicate>.md``) and of an event whose page tells only
-some of its effects (``_list/event/<key>-effects.md``); an index per kind of entity
+row's things (``_list/<kind>/<key>-<predicate>.md``) or whose timeline keeps only the most
+important events (``_list/<kind>/<key>-timeline.md``), and of an event whose page tells
+only some of its effects (``_list/event/<key>-effects.md``); an index per kind of entity
 (``_kind/<kind>.md``), per kind of event (``_event/<kind>.md``, listed in
 ``_kind/event.md``) and per century (``_century/<year>.md``); and ``index.md``. An index
 folder starts with an underscore, which no kind or key of an identity can, so a page and
@@ -20,6 +21,11 @@ over a build whose pages are already there writes again only the pages that diff
 whole run removes ``index.md`` first, removes the pages of rows the record no longer
 holds and writes ``index.md`` last, so pages without ``index.md`` are unfinished; a run
 for a part writes only the pages of its rows and their list pages, never the indexes.
+
+A folder of pages is known by the file ``.history-pages`` a run puts there first. A run
+into a folder that holds files but no such file is refused before anything is written or
+removed, so pages never replace or remove someone's own notes; only the build's own
+``pages/`` is the pages' whatever it holds.
 """
 
 import json
@@ -53,7 +59,11 @@ EVENT_KINDS = "_event"
 CENTURIES = "_century"
 LISTS = "_list"
 EFFECTS = "effects"  # the list page of an event's effects
+TIMELINE = "timeline"  # the list page of an entity's whole timeline
 REPORT_EVERY = 25_000  # pages between reports of progress
+MARKER = ".history-pages"  # the file that makes a folder one of pages
+MARKER_TEXT = ("Pages of a history build, written by `map-maker history pages`; a run "
+               "rewrites and removes the pages here.\n")
 
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
 
@@ -69,7 +79,8 @@ def century_path(year: int) -> str:
 
 def list_path(identity: Identity, key: str) -> str:
     """The path of a list page: of a row of an entity's box (``key`` a predicate's
-    value) or of an event's effects (``EFFECTS``)."""
+    value), of an entity's whole timeline (``TIMELINE``) or of an event's effects
+    (``EFFECTS``)."""
     return f"{LISTS}/{identity.kind}/{identity.key}-{key}.md"
 
 
@@ -208,12 +219,28 @@ def _trail(*links: tuple[str, str], up: str = "../") -> str:
     return " / ".join(f"[{_escape(label)}]({up}{path})" for label, path in links) + "\n"
 
 
-def _more(more: tuple[tuple[int, int], ...]) -> str:
-    """The events left out of a timeline, counted by century, each linked to its index."""
-    total = sum(count for _, count in more)
-    by_century = ", ".join(f"[{_years(century)}](../{century_path(century)}) ({count:,})"
-                           for century, count in more)
-    return f"\nAnd {total:,} more events, listed by century: {by_century}.\n"
+def _more(page: EntityPage) -> str:
+    """The events left out of a timeline, linked to the list of the whole timeline and
+    counted by century."""
+    total = sum(count for _, count in page.more)
+    by_century = ", ".join(f"{_years(century)} ({count:,})" for century, count in page.more)
+    return (f"\nAnd [{total:,} more events](../{list_path(page.id, TIMELINE)}), by century: "
+            f"{by_century}.\n")
+
+
+def _timeline(writer: _Writer, page: EntityPage) -> None:
+    kind = EntityKind(page.kind)
+    text = _front((("kind", "list"), ("of", str(page.id)), ("list", TIMELINE)))
+    text += _trail(("History", INDEX), (KIND_PLURALS[kind], f"{KINDS}/{page.kind}.md"),
+                   (page.name, page_path(page.id)), up="../../")
+    text += f"\n# {_escape(page.name)}: timeline\n"
+    century = None
+    for found, line in page.every_event:
+        if found != century:
+            century = found
+            text += f"\n## {_years(century)}\n\n"
+        text += f"- {line.date} · {writer.ref(line.event, '../../')}\n"
+    writer.write(list_path(page.id, TIMELINE), text)
 
 
 def _list(writer: _Writer, page: EntityPage, found: ThingList) -> None:
@@ -249,10 +276,12 @@ def _entity(writer: _Writer, page: EntityPage) -> _Entry:
     if page.timeline:
         text += writer.section("Timeline", writer.lines(page.timeline, page.id))
     if page.more:
-        text += _more(page.more)
+        text += _more(page)
     writer.write(path, text)
     for found in page.lists:
         _list(writer, page, found)
+    if page.every_event:
+        _timeline(writer, page)
     return _Entry(path, page.name, page.kind, page.born, page.ended, page.century)
 
 
@@ -367,18 +396,28 @@ def _remove_others(folder: Path, kept: set[str]) -> int:
 
 
 def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = None, *,
-                progress: ProgressCallback | None = None) -> PagesWritten:
-    """Write the pages of ``book`` into ``folder`` (a build's ``pages/``, or any other):
-    every page with the indexes, or only the pages of the rows ``among`` a set with their
-    list pages. A file is written only when its text differs from the one there; a whole
-    run removes the pages of rows the book does not hold and writes ``index.md`` last.
-    ``progress`` hears of every ``REPORT_EVERY`` pages."""
+                owned: bool = False, progress: ProgressCallback | None = None
+                ) -> PagesWritten:
+    """Write the pages of ``book`` into ``folder``: every page with the indexes, or only
+    the pages of the rows ``among`` a set with their list pages. ``folder`` is new, empty,
+    marked as one of pages (``MARKER``) or, when ``owned``, the build's own ``pages/``;
+    any other is refused before anything changes. A file is written only when its text
+    differs from the one there; a whole run removes the pages of rows the book does not
+    hold and writes ``index.md`` last. ``progress`` hears of every ``REPORT_EVERY``
+    pages."""
     if among is not None and not among <= book.pages:
         missing = sorted(among - book.pages, key=str)[:3]
         raise ValueError(f"Rows that are not in the record have no pages: "
                          f"{', '.join(map(str, missing))}.")
     fresh = not folder.exists() or not any(folder.iterdir())
+    marked = (folder / MARKER).is_file()
+    if not (fresh or marked or owned):
+        raise ValueError(f"{folder} holds files but is not a folder of pages (it has no "
+                         f"{MARKER} file), so nothing was written: give a new or empty "
+                         "folder, or one an earlier pages run wrote.")
     folder.mkdir(parents=True, exist_ok=True)
+    if not marked:
+        (folder / MARKER).write_text(MARKER_TEXT, encoding="utf-8", newline="\n")
     if among is None:
         (folder / INDEX).unlink(missing_ok=True)
     writer = _Writer(folder, book.pages, fresh=fresh)

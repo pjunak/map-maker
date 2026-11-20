@@ -8,7 +8,7 @@ build are kept beside it in ``knowledge.npz``, written first when missing.
 
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 from hashlib import sha256
@@ -126,16 +126,25 @@ def open_knowledge(path: Path, *, planet: KnowledgePlanet | None = None) -> Open
     """The build at ``path`` (its folder or manifest) opened for knowledge. The planet is
     read from the planet build the scenario names unless given."""
     build = read_build(path)
-    scenario_file = build.path / SCENARIO
-    scenario = scenario_from_bytes(read_resolved(build), str(scenario_file))
-    settings = knowledge_settings(scenario.knowledge)
+    scenario = scenario_from_bytes(read_resolved(build), str(build.path / SCENARIO))
     centuries: list[tuple[int, tuple[Entity, ...], tuple[Event, ...], tuple[Fact, ...]]] = []
     for record in build.centuries:
         century = read_century(build, record.year)
         centuries.append((record.year, century.entities, century.events, century.facts))
+    return opened_from(build, scenario, centuries, planet=planet)
+
+
+def opened_from(build: HistoryBuild, scenario: Scenario,
+                centuries: Iterable[tuple[int, Sequence[Entity], Sequence[Event],
+                                          Sequence[Fact]]], *,
+                planet: KnowledgePlanet | None = None) -> Opened:
+    """A build opened for knowledge from its rows, read already by century (see
+    ``open_knowledge``)."""
+    settings = knowledge_settings(scenario.knowledge)
     record = Record.of(centuries)
     if planet is None:
-        planet = read_planet(planet_path(scenario, scenario_file), build.planet_sha256)
+        planet = read_planet(planet_path(scenario, build.path / SCENARIO),
+                             build.planet_sha256)
 
     @lru_cache(maxsize=2)
     def snapshots(year: int) -> Snapshot:
@@ -424,9 +433,15 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     days = scenario.calendar.days_per_year
     pages = 0
     if centuries:
+        # The pages cut their lists by what the export itself holds, never by the record:
+        # a row's level, and a town's size band on the export's map below it.
+        band = dict(zip(found_map.towns, found_map.town_band.tolist(), strict=True))
+        held = {selection.opaque[i]: int(level) + band.get(selection.opaque[i], 0) / 10
+                for i, level in selection.levels.items()}
         book = Book([CenturyRows(y, tuple(e), tuple(v), tuple(f)) for y, e, v, f in centuries],
                     lookup, named=(row.id for row in name_rows), texts=texts, seed=seed,
-                    days_per_year=days, radius_km=radius, calendars=calendars_of, year=year)
+                    days_per_year=days, radius_km=radius, importance=held,
+                    calendars=calendars_of, year=year)
         pages = write_pages(output / PAGE_FOLDER, book).written
     write_rows_index(output, centuries, lookup, name_rows=name_rows, texts=texts,
                      days_per_year=days, year=year, seed=seed, radius_km=radius,

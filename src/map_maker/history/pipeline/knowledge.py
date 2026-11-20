@@ -640,6 +640,27 @@ class Assessment:
         return len(self.event_ids)
 
 
+@dataclass(frozen=True, eq=False)
+class Importance:
+    """The importance of every row up to a date, as the formula takes it (data model: a
+    generated row's is that of the knowledge tables): an entity's as it is at the date
+    and at its greatest up to it (where it has a weight), with the years since each; an
+    event's. ``year`` is the snapshot it reads."""
+
+    year: int
+    now: Mapping[Identity, float]
+    best: Mapping[Identity, float]
+    age_now: Mapping[Identity, float]
+    age_best: Mapping[Identity, float]
+    event: Mapping[Identity, float]
+
+    def of(self, identity: Identity) -> float:
+        """A row's importance at the date: an entity's as it is then, an event's; 0 for a
+        row after the date."""
+        found = self.now.get(identity)
+        return self.event.get(identity, 0.0) if found is None else found
+
+
 def _ends(record: Record) -> dict[Identity, list[tuple[StandardDate, bool]]]:
     """For each entity the dates of the events that end it (True) or take it back."""
     found: dict[Identity, list[tuple[StandardDate, bool]]] = {}
@@ -754,6 +775,110 @@ class Knowledge:
         greatest = self._importance_of_weight(identity, (float(row[best]),
                                                          bool(self.weights.clients[n, best])))
         return (now, years[now_y]), (greatest, years[best])
+
+    def importance(self, date: StandardDate, snap: _Snap | None = None) -> Importance:
+        """The importance of every entity, scenario row and event up to ``date``, as the
+        formula takes it (``snap``: the snapshot of the date when already read)."""
+        s = self.settings
+        year = snapshot_year(date.year, self.record.centuries)
+        if snap is None:
+            snap = _Snap(self._snapshots(year))
+        node_town = {node: t for t, node in enumerate(snap.town_node.tolist())}
+        rows_set = s.rows
+        importance_cache: dict[Identity, float] = {}
+        greatest_cache: dict[Identity, float] = {}
+
+        def entity_values(identity: Identity) -> tuple[float, float | None, float, float]:
+            """Importance now, at its greatest, and the ages of both."""
+            entity = self.record.entities.get(identity)
+            sub_kind = None if entity is None else entity.attrs.get("sub_kind")
+            written = 0.0 if entity is None else entity.importance
+            origin = Origin.AUTHORED if entity is None else entity.origin
+            ended = _ended(self._ends.get(identity), date)
+            age = 0.0 if ended is None else years_between(ended, date, self.days)
+            fixed = fixed_importance(identity.kind, sub_kind, s)
+            best: float | None = None
+            age_of_best = 0.0
+            if fixed is not None:
+                now = fixed
+            elif identity.kind in WEIGHTED_KINDS:
+                current, greatest = self.counts(identity, date, year)
+                now = 0.0 if current is None else current[0]
+                if greatest is not None:
+                    best = greatest[0]
+                    age_of_best = max(float(date.year - greatest[1]), 0.0)
+            elif identity.kind == EntityKind.STRONGHOLD:
+                town = None if entity is None else self._town_at(entity, snap, node_town)
+                now = STRONGHOLD_ALONE if town is None else people_importance(town)
+            else:
+                at = None if entity is None else entity.where.at
+                found = None if at is None else self._weight(at, year)
+                now = 0.0 if found is None else people_importance(found[0])
+            now = settled(written, now, origin)
+            if best is not None:
+                best = settled(written, best, origin)
+            given = rows_set.get(identity)
+            if given is not None and given.importance is not None:
+                now, best = given.importance, None
+            return now, best, age, age_of_best
+
+        now_of: dict[Identity, float] = {}
+        best_of: dict[Identity, float] = {}
+        age_now: dict[Identity, float] = {}
+        age_best: dict[Identity, float] = {}
+        entity_ids = [*(e.id for e in self.record.entities.values() if not after(e.born, date)),
+                      *self.scenario_rows]
+        for identity in entity_ids:
+            now, best, age, age_of_best = entity_values(identity)
+            now_of[identity] = now
+            importance_cache[identity] = now
+            greatest_cache[identity] = now if best is None else max(now, best)
+            age_now[identity] = age
+            if best is not None:
+                best_of[identity] = best
+                age_best[identity] = age_of_best
+
+        events = [e for e in self.record.events.values() if not after(e.start, date)]
+        event_index = {e.id: k for k, e in enumerate(events)}
+        event_importance: dict[Identity, float] = {}
+
+        def event_value(event: Event, path: tuple[Identity, ...] = ()) -> float:
+            if event.id in event_importance:
+                return event_importance[event.id]
+            rule, change = event_rule(event.kind, s)
+            row = self.weights.row_index.get(event.id)
+            w = 0.0 if row is None else float(self.weights.row_weight[row])
+            w = 0.0 if np.isnan(w) else w
+            if rule == BEGINS_ENDS and event.who:
+                first = event.who[0].id
+                base = greatest_cache.get(first)
+                if base is None:
+                    base, _, _, _ = entity_values(first)
+                value = base + change
+            elif rule == PART_OF and event.part_of is not None \
+                    and event.part_of in event_index and event.part_of not in path:
+                value = event_value(events[event_index[event.part_of]],
+                                    (*path, event.id)) + change
+            elif rule == REIGN:
+                kingdom = next((p.id for p in event.who if p.id.kind == EntityKind.KINGDOM),
+                               None)
+                value = (0.0 if kingdom is None else importance_cache.get(kingdom, 0.0)) + change
+            elif rule == FIXED:
+                value = change
+            else:  # weight, and a refinement with no event it refines
+                value = people_importance(w) + (change if rule == WEIGHT else 0.0)
+            value = settled(event.importance, clamp_share(value), event.origin)
+            given = rows_set.get(event.id)
+            if given is not None and given.importance is not None:
+                value = given.importance
+            event_importance[event.id] = value
+            return value
+
+        for event in events:
+            event_value(event)
+        return Importance(year, MappingProxyType(now_of), MappingProxyType(best_of),
+                          MappingProxyType(age_now), MappingProxyType(age_best),
+                          MappingProxyType(event_importance))
 
     # The assessment
 
@@ -884,58 +1009,19 @@ class Knowledge:
                 unjoined[h, k] = bool(found.unjoined[towns_in].all())
 
         # Importance, age and secrecy: as it is now and at its greatest.
+        values = self.importance(date, snap)
         importance_now = np.zeros(n)
         importance_best = np.full(n, np.nan)
         age_now = np.zeros(n)
         age_best = np.zeros(n)
         secrecy = np.zeros(n)
         rows_set = s.rows
-        importance_cache: dict[Identity, float] = {}
-        greatest_cache: dict[Identity, float] = {}
-
-        def entity_values(identity: Identity) -> tuple[float, float | None, float, float]:
-            """Importance now, at its greatest, and the ages of both."""
-            entity = self.record.entities.get(identity)
-            sub_kind = None if entity is None else entity.attrs.get("sub_kind")
-            written = 0.0 if entity is None else entity.importance
-            origin = Origin.AUTHORED if entity is None else entity.origin
-            ended = _ended(self._ends.get(identity), date)
-            age = 0.0 if ended is None else years_between(ended, date, self.days)
-            fixed = fixed_importance(identity.kind, sub_kind, s)
-            best: float | None = None
-            age_of_best = 0.0
-            if fixed is not None:
-                now = fixed
-            elif identity.kind in WEIGHTED_KINDS:
-                current, greatest = self.counts(identity, date, year)
-                now = 0.0 if current is None else current[0]
-                if greatest is not None:
-                    best = greatest[0]
-                    age_of_best = max(float(date.year - greatest[1]), 0.0)
-            elif identity.kind == EntityKind.STRONGHOLD:
-                town = None if entity is None else self._town_at(entity, snap, node_town)
-                now = STRONGHOLD_ALONE if town is None else people_importance(town)
-            else:
-                at = None if entity is None else entity.where.at
-                found = None if at is None else self._weight(at, year)
-                now = 0.0 if found is None else people_importance(found[0])
-            now = settled(written, now, origin)
-            if best is not None:
-                best = settled(written, best, origin)
-            given = rows_set.get(identity)
-            if given is not None and given.importance is not None:
-                now, best = given.importance, None
-            return now, best, age, age_of_best
-
         for k, identity in enumerate(entity_ids):
-            now, best, age, age_of_best = entity_values(identity)
-            importance_now[k] = now
-            importance_cache[identity] = now
-            greatest_cache[identity] = now if best is None else max(now, best)
-            if best is not None:
-                importance_best[k] = best
-                age_best[k] = age_of_best
-            age_now[k] = age
+            importance_now[k] = values.now[identity]
+            if identity in values.best:
+                importance_best[k] = values.best[identity]
+                age_best[k] = values.age_best[identity]
+            age_now[k] = values.age_now[identity]
             entity = self.record.entities.get(identity)
             written = 0.0 if entity is None else entity.secrecy
             origin = Origin.AUTHORED if entity is None else entity.origin
@@ -946,44 +1032,9 @@ class Knowledge:
                 value = given.secrecy
             secrecy[k] = secrecy_set.get(identity, value)
 
-        event_index = {e.id: k for k, e in enumerate(events)}
-        event_importance: dict[Identity, float] = {}
-
-        def event_value(event: Event, path: tuple[Identity, ...] = ()) -> float:
-            if event.id in event_importance:
-                return event_importance[event.id]
-            rule, change = event_rule(event.kind, s)
-            row = self.weights.row_index.get(event.id)
-            w = 0.0 if row is None else float(self.weights.row_weight[row])
-            w = 0.0 if np.isnan(w) else w
-            if rule == BEGINS_ENDS and event.who:
-                first = event.who[0].id
-                base = greatest_cache.get(first)
-                if base is None:
-                    base, _, _, _ = entity_values(first)
-                value = base + change
-            elif rule == PART_OF and event.part_of is not None \
-                    and event.part_of in event_index and event.part_of not in path:
-                value = event_value(events[event_index[event.part_of]],
-                                    (*path, event.id)) + change
-            elif rule == REIGN:
-                kingdom = next((p.id for p in event.who if p.id.kind == EntityKind.KINGDOM),
-                               None)
-                value = (0.0 if kingdom is None else importance_cache.get(kingdom, 0.0)) + change
-            elif rule == FIXED:
-                value = change
-            else:  # weight, and a refinement with no event it refines
-                value = people_importance(w) + (change if rule == WEIGHT else 0.0)
-            value = settled(event.importance, clamp_share(value), event.origin)
-            given = rows_set.get(event.id)
-            if given is not None and given.importance is not None:
-                value = given.importance
-            event_importance[event.id] = value
-            return value
-
         for k, event in enumerate(events):
             r = n_ent + k
-            importance_now[r] = event_value(event)
+            importance_now[r] = values.event[event.id]
             end = event_end(event, self.days)
             age_now[r] = 0.0 if after(end, date) else years_between(end, date, self.days)
             value = settled(event.secrecy, event_secrecy(event.kind,

@@ -210,8 +210,27 @@ def test_bounded_lists_count_only_what_the_players_get(
     touching |= {fact["by"] for fact in facts if "by" in fact and a_id in (fact["s"],
                                                                             fact.get("o"))}
     assert _shown(world, "sack") not in rows
-    more = re.search(r"\nAnd (\d+) more events, listed by century", a)
+    more = re.search(r"\nAnd \[(\d+) more events\]\(\.\./(_list/[^)]+)\), by century", a)
     assert more is not None and int(more[1]) == len(touching) - 2
+    whole = (folder / "pages" / more[2]).read_text(encoding="utf-8")
+    assert set(re.findall(r"\(\.\./\.\./(event-[^)]+)\.md\)",
+                          whole.replace("event/", "event-"))) == touching
+    # The order is the export's own: a row's level, then a town's size band on its map,
+    # then the events it holds of the town, then the opaque key.
+    with np.load(folder / "present/state.npz") as present:
+        band = dict(zip((str(k) for k in present["town.id.npy"]),
+                        present["town.band.npy"].tolist(), strict=True))
+    level = {"rumour": 1, "known": 2, "detailed": 3}
+
+    def held(town: str) -> int:
+        return sum(town in {w.get("id") for w in row.get("who", [])}
+                   or row["where"].get("at") == town for row in rows.values()
+                   if row["id"].startswith("event-")) + sum(
+            "by" in fact and town in (fact["s"], fact.get("o")) for fact in facts)
+
+    greatest = min((f"town-{t}" for t in a_towns), key=lambda t: (
+        -(level[rows[t]["level"]] + band.get(t, 0) / 10), -held(t), t))
+    assert f"(../town/{greatest.partition('-')[2]}.md)" in holds(a)
 
 
 def test_two_observers_know_different_rows(world: World, build: Path, home: Exported,

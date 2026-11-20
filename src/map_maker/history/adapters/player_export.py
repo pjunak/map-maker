@@ -41,6 +41,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.history.adapters.pages import MARKER as PAGES_MARKER
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import BASE32, IDENTITY_LEVEL, KEY_LENGTH, Cell, cell_of
 from map_maker.history.domain.knowledge import (
@@ -630,6 +631,8 @@ class _Check:
             self.npz_file(path, rel)
         elif path.suffix == ".sqlite":
             self.sqlite_file(path, rel)
+        elif path.name == PAGES_MARKER:  # the line that marks the folder of pages
+            self.text(path.read_text(encoding="utf-8"), rel)
         elif path.suffix == ".md":
             try:
                 text = path.read_text(encoding="utf-8")

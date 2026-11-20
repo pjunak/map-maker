@@ -283,7 +283,8 @@ def create_parser() -> argparse.ArgumentParser:
     pages.add_argument("--least-importance", type=float, default=0.0,
                        help="Leave events below this importance (0-1) out of timelines.")
     pages.add_argument("--output", type=Path,
-                       help="Folder of the pages (default: pages/ in the build).")
+                       help="Folder of the pages: new, empty or one of pages (default: "
+                            "pages/ in the build).")
     pages.add_argument("--only", action="append", default=[], metavar="KIND|ID",
                        help="Write only the pages of this kind (an entity kind, an event kind "
                             "or 'event') or of this row; repeat for more. No indexes.")

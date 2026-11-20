@@ -113,14 +113,16 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
 ```
 
 - **`pages`** writes a wiki of the history for the game master: linked Markdown pages
-  under `pages/` in the build, or in the folder `--output` names. A run writes again
+  under `pages/` in the build, or in the folder `--output` names: a new or empty one,
+  or one an earlier pages run wrote (it holds the file `.history-pages`); a folder of
+  other files is refused, so pages never touch your own notes. A run writes again
   only the pages whose text changed and removes the pages of rows no longer in the
   build; `index.md` comes last, so pages without it are unfinished. `--only` (a kind,
   `event` for every event, or a row's identity; repeat it for more) and `--near
   LON,LAT,KM` or `--near ID,KM` (around a row's place) write a part without the
   indexes; with both, the rows of `--only` near the place. A page reads the same in a
-  part as in a whole run. `--least-importance` leaves minor events out of the
-  timelines.
+  part as in a whole run. `--least-importance` leaves events less important than this
+  (0 to 1) out of the timelines.
 - **`people`** lists the residents of a town in a year, with their families and
   trades; `--count` lists the first of them.
 - **`find`** finds things, events and facts by words, kind (`--kind`), years
@@ -130,20 +132,24 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
 
 Pages and the search index are views of the build and can always be written again.
 
-Long lists are cut so that a page stays short however long the history. A row of a box
-names the 20 greatest things (by importance, then by the events they took part in) and
-links to a list page of them all. A timeline keeps 50 events: first those that begin or
-end the thing, then those it led, then the others it took part in, then those that only
-changed something about it; it counts the rest by century, with links to the centuries'
-pages. A line of a timeline tells five of the changes its event made and counts the
-rest, and an event's page tells 50 of its effects and links to a list of them all.
+Long lists are cut so that a page stays short however long the history, by the
+importance `know` reckons at the build's last year: a town by its people, a kingdom by
+the people of its land, an event by its kind and the people it touched. A row of a box
+names the 20 greatest things (then those in the most events) and links to a list page of
+them all. A timeline keeps 50 events: first those that begin or end the thing, then
+those it led, then the others it took part in, then those that only changed something
+about it, each the most important first; it counts the rest by century and links to a
+list of the whole timeline. A line of a timeline tells five of the changes its event
+made and counts the rest, and an event's page tells 50 of its effects and links to a
+list of them all. Reckoning the importance reads the planet build and the knowledge
+cache `knowledge.npz`, written into the build the first time as `know` writes it.
 
 The pages of a whole history of 3,000 years (150,000 things and 233,000 events) take
-about 6 minutes and up to 2.4 GB: 384,600 files and 560 MB, the largest page of a thing
+about 8 minutes and up to 2.7 GB: 385,100 files and 580 MB, the largest page of a thing
 17 KB. The indexes are the longest files: every founding is listed on one page (9 MB),
 every town on another (8 MB). Writing them again when nothing changed takes as long,
-since every page is made again to compare. A part reads the whole record first: about a
-minute.
+since every page is made again to compare. A part reads the whole record and reckons
+the importance first: about a minute and a half.
 
 ## Give the players what they know
 
@@ -168,7 +174,8 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   detailed rows give everything up to the date. Beside the rows are their names as the
   party's people says them, the local calendars, the political map and the land the
   party knows at the date, player pages and a search index. The lists of player pages
-  are cut as the game master's are, and they name and count only what the party knows.
+  are cut as the game master's are, but by what the export holds (a row's level, then a
+  town's size band on its map), and they name and count only what the party knows.
   The owner's text reaches the players only from a scenario `text` row marked
   `"players": true`.
 - **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a

@@ -13,13 +13,16 @@ century, for the game master: names are those the people that named a thing uses
   the events it is made of.
 
 Lists are bounded so that a page costs the rows it shows, never the whole record
-(LW-C5). A row of a box names at most ``MAX_LISTED`` things, the greatest: of the highest
-importance, then with the most events, then by identity; all of them go to a list page.
-A timeline holds at most ``MAX_TIMELINE`` events, the most important: those that begin
-or end the thing, then the others of which it is the first participant, then those it
-takes part in otherwise, then those that only changed a fact about it, each by
-importance and then identity; the others are counted by century and found on the
-century's index page. A line of a timeline tells at most ``MAX_CHANGES`` of the changes
+(LW-C5), by an importance the Book is given: for the game master that of the knowledge
+formula at the page's date (a town by its people, a kingdom by the people of its land, an
+event by its table row), for the players a weight of what their export holds. A row of a
+box names at most ``MAX_LISTED`` things, the greatest: of the highest importance, then
+with the most events, then by identity; all of them go to a list page. A timeline holds
+at most ``MAX_TIMELINE`` events, the most important: those that begin or end the thing,
+then the others of which it is the first participant, then those it takes part in
+otherwise, then those that only changed a fact about it, each by importance and then
+identity; the others are counted by century, and every event of the timeline goes to a
+list page. A line of a timeline tells at most ``MAX_CHANGES`` of the changes
 its event made to the thing, those to or by the greatest things, and counts the rest. An
 event's page tells at most ``MAX_EFFECTS`` effects and changes, those on a place first,
 then on the greatest things; all of them go to a list page. A page's content depends on
@@ -188,6 +191,7 @@ class EntityPage:
     timeline: tuple[Line, ...]
     more: tuple[tuple[int, int], ...] = ()  # events left out of the timeline: century, count
     lists: tuple[ThingList, ...] = ()
+    every_event: tuple[tuple[int, Line], ...] = ()  # the whole timeline by date, when cut
 
 
 @dataclass(frozen=True)
@@ -388,14 +392,17 @@ class Book:
     ``names`` looks names up, ``named`` lists the identities with name rows (an event
     without one is called by its title), ``texts`` holds the owner's text by row,
     ``seed`` is the pages stage seed, ``radius_km`` the planet's radius,
-    ``least_importance`` the bound of a timeline, ``calendars`` the local calendar of
-    each people and kingdom that has one and ``year`` the page's date (default: the year of
-    the last century).
+    ``importance`` the weight of each row by which lists are cut (a row it does not name
+    weighs 0), ``least_importance`` the least weight of an event in a timeline,
+    ``calendars`` the local calendar of each people and kingdom that has one and ``year``
+    the page's date (default: the year of the last century).
     """
 
     def __init__(self, centuries: Sequence[CenturyRows], names: Names, *,
                  named: Iterable[Identity], texts: Mapping[Identity, str], seed: int,
-                 days_per_year: int, radius_km: float, least_importance: float = 0.0,
+                 days_per_year: int, radius_km: float,
+                 importance: Mapping[Identity, float] | None = None,
+                 least_importance: float = 0.0,
                  calendars: Mapping[Identity, LocalCalendar] | None = None,
                  year: int | None = None) -> None:
         if not centuries:
@@ -410,6 +417,7 @@ class Book:
         self._days = days_per_year
         self._near_angle = NEAR_KM / radius_km
         self._least = least_importance
+        self._importance: Mapping[Identity, float] = importance or {}
         self._calendars = MappingProxyType(dict(calendars or {}))
         for user, calendar in self._calendars.items():
             if calendar.days_per_year != days_per_year:
@@ -892,9 +900,8 @@ class Book:
     def _greatest(self, identity: Identity) -> tuple[float, int, str]:
         """The order of the things of a box's row, the greatest first: importance, then
         the number of events that touch it, then identity."""
-        row = self._entities.get(identity)
-        importance = row[0].importance if row is not None else 0.0
-        return -importance, -len(self._touches.get(identity, ())), str(identity)
+        return (-self._importance.get(identity, 0.0), -len(self._touches.get(identity, ())),
+                str(identity))
 
     def _rank(self, event_id: Identity, thing: Identity) -> tuple[int, float, str]:
         """The order of a timeline's events, the most important first: those that begin,
@@ -910,7 +917,7 @@ class Book:
             part = 2
         else:
             part = 3
-        return part, -event.importance, str(event_id)
+        return part, -self._importance.get(event_id, 0.0), str(event_id)
 
     def _box(self, entity: Entity, ended: StandardDate | None,
              calendar: LocalCalendar | None) -> tuple[tuple[BoxRow, ...], tuple[ThingList, ...]]:
@@ -966,9 +973,12 @@ class Book:
         ended = self.ended(identity)
         calendar = self.calendar_of(identity)
         events = [i for i in self._touches.get(identity, ())
-                  if self._events[i][0].importance >= self._least]
+                  if self._importance.get(i, 0.0) >= self._least]
         more: tuple[tuple[int, int], ...] = ()
+        every: tuple[tuple[int, Line], ...] = ()
         if len(events) > MAX_TIMELINE:
+            every = tuple((self._events[line.event.id][1], line)
+                          for line in self._lines(events, identity, calendar))
             events.sort(key=lambda i: self._rank(i, identity))
             left = Counter(self._events[i][1] for i in events[MAX_TIMELINE:])
             more = tuple(sorted(left.items()))
@@ -979,6 +989,7 @@ class Book:
             identity, entity.kind.value, self.name(identity), entity.born, ended, century,
             self._entity_text(entity, ended, calendar), box,
             tuple(self._line(i, identity, calendar, text=True) for i in timeline), more, lists,
+            every,
         )
 
     def entity_pages(self, among: frozenset[Identity] | None = None) -> Iterator[EntityPage]:

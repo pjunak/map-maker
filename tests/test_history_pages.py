@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 import numpy as np
@@ -9,7 +10,7 @@ import pytest
 
 from map_maker.cli import main
 from map_maker.history.adapters.build_files import BuildWriter
-from map_maker.history.adapters.pages import PAGES, list_path, page_path
+from map_maker.history.adapters.pages import MARKER, PAGES, list_path, page_path
 from map_maker.history.adapters.scenario_files import encode_scenario
 from map_maker.history.application.pages import write_build_pages
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
@@ -52,6 +53,7 @@ from map_maker.history.domain.text import (
     parse_text,
     short_date,
 )
+from map_maker.history.pipeline.knowledge import KnowledgePlanet, landmasses
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import (
     MAX_CHANGES,
@@ -62,9 +64,19 @@ from map_maker.history.pipeline.pages import (
     CenturyRows,
     PageError,
 )
+from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
 PEOPLE = Identity("people", "lowlanders")
 LINK = re.compile(r"\]\(([^)]+)\)")
+
+
+@cache
+def small_planet() -> KnowledgePlanet:
+    """A small planet of land: the pages read its radius and the knowledge formula its
+    nodes (the fixtures' snapshots are empty, so their weights are none)."""
+    mesh = build_mesh(2_000, 6_000_000.0, seed=3)
+    land = np.ones(len(mesh.xyz), dtype=bool)
+    return KnowledgePlanet(6000.0, mesh.xyz, land, landmasses(mesh.triangles, land))
 
 
 def _at(year: int, day: int | None = None, precision: Precision | None = None) -> StandardDate:
@@ -243,7 +255,7 @@ def write_fixture(folder: Path, scenario: Scenario | None = None,
 def _pages(build: Path) -> dict[str, bytes]:
     root = build / PAGES
     return {path.relative_to(root).as_posix(): path.read_bytes()
-            for path in sorted(root.rglob("*")) if path.is_file()}
+            for path in sorted(root.rglob("*.md"))}
 
 
 def _body(text: str) -> str:
@@ -269,7 +281,7 @@ def _heading(build: Path, identity: Identity) -> str:
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Record]:
     build, record = write_fixture(tmp_path_factory.mktemp("pages") / "fixture.history")
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     return build, record
 
 
@@ -351,7 +363,7 @@ def test_a_stronghold_is_built_and_falls_into_ruin_in_its_own_words(tmp_path: Pa
     scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
         PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
     build, _ = write_fixture(tmp_path / "strongholds.history", scenario, record)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     ids = record.ids
     kingdom, stronghold = _heading(build, ids["a"]), _heading(build, ids["s1"])
     founding = _unlinked(_page(build, ids["fs"]))
@@ -408,7 +420,7 @@ def test_wars_read_the_roles_their_rules_write(tmp_path: Path) -> None:
     scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
         PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
     build, _ = write_fixture(tmp_path / "wars.history", scenario, record)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     ids = record.ids
     town, a, b = (_heading(build, ids[n]) for n in ("t", "a", "b"))
     sack = _unlinked(_body(_page(build, ids["sk"])))
@@ -453,7 +465,7 @@ def test_pages_of_the_same_build_are_byte_identical_on_a_second_run(
         built: tuple[Path, Record]) -> None:
     build, _ = built
     first = _pages(build)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     assert _pages(build) == first
     assert not (build / f"{PAGES}.pending").exists() and not (build / f"{PAGES}.old").exists()
 
@@ -487,7 +499,9 @@ def test_front_matter_and_indexes(built: tuple[Path, Record]) -> None:
 
 def test_timelines_keep_events_above_the_bound(tmp_path: Path) -> None:
     build, record = write_fixture(tmp_path / "fixture.history")
-    write_build_pages(build, radius_km=6000.0, least_importance=0.5)
+    # The formula's importance: on the fixture's empty snapshots only the conquest and
+    # the sack weigh anything (0.05).
+    write_build_pages(build, planet=small_planet(), least_importance=0.01)
     timeline = _page(build, record.ids["t2"]).split("## Timeline", 1)[1]
     assert timeline.count("\n- ") == 2
     assert page_path(record.ids["sk"]) in timeline and page_path(record.ids["f2"]) not in timeline
@@ -528,7 +542,7 @@ def great(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Record]:
         PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
     build, _ = write_fixture(tmp_path_factory.mktemp("great") / "great.history", scenario,
                              record)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     return build, record
 
 
@@ -575,11 +589,20 @@ def test_a_timeline_keeps_the_most_important_and_counts_the_rest(
         n = next(n for n in range(40) if ids[f"f{n}"] == identity)
         century = (20 + 10 * n + 99) // 100 * 100
         by_century[century] = by_century.get(century, 0) + 1
-    counted = ", ".join(f"[Years {c - 99} to {c}](../_century/{c:04d}.md) ({by_century[c]})"
-                        for c in sorted(by_century))
-    assert f"\nAnd {len(left)} more events, listed by century: {counted}.\n" in timeline
+    counted = ", ".join(f"Years {c - 99} to {c} ({by_century[c]})" for c in sorted(by_century))
+    every = list_path(ids["g"], "timeline")
+    assert f"\nAnd [{len(left)} more events](../{every}), by century: {counted}.\n" in timeline
     dates = [line.split(" · ", 1)[0] for line in timeline.splitlines() if line.startswith("- ")]
     assert len(dates) == MAX_TIMELINE  # in the order of their dates
+    # The list page holds the whole timeline by date, under its centuries.
+    whole = (build / PAGES / every).read_text(encoding="utf-8")
+    assert whole.startswith(f'---\nkind: "list"\nof: "{ids["g"]}"\nlist: "timeline"\n---\n')
+    listed = re.findall(r"^- .*?\]\(\.\./\.\./(event/[^)]+)\)", whole, re.MULTILINE)
+    assert len(listed) == MAX_TIMELINE + len(left) and set(shown) < set(listed)
+    headings = re.findall(r"^## Years \d+ to (\d+)$", whole, re.MULTILINE)
+    assert headings == sorted(headings, key=int) and len(headings) == len(set(headings))
+    for target in LINK.findall(whole):
+        assert (build / PAGES / every).parent.joinpath(target).resolve().is_file(), target
     # A town's short timeline is whole.
     assert "more events" not in _page(build, ids["t0"])
 
@@ -599,14 +622,14 @@ def test_a_timeline_keeps_the_beginning_and_end_of_a_thing(tmp_path: Path) -> No
     scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
         PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
     build, _ = write_fixture(tmp_path / "raids.history", scenario, r)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     timeline = _page(build, r.ids["k"]).split("## Timeline", 1)[1]
     raids = sorted((r.ids[f"r{n}"] for n in range(60)), key=str)
     for identity in (r.ids["kb"], r.ids["ke"], *raids[:MAX_TIMELINE - 2]):
         assert page_path(identity) in timeline
     assert not any(page_path(identity) in timeline for identity in raids[MAX_TIMELINE - 2:])
-    assert "\nAnd 12 more events, listed by century: [Years 1 to 100](../_century/0100.md) " \
-           "(12).\n" in timeline
+    assert f"\nAnd [12 more events](../{list_path(r.ids['k'], 'timeline')}), by century: " \
+           "Years 1 to 100 (12).\n" in timeline
 
 
 def test_an_event_tells_its_greatest_effects_and_lists_them_all(tmp_path: Path) -> None:
@@ -633,7 +656,7 @@ def test_an_event_tells_its_greatest_effects_and_lists_them_all(tmp_path: Path) 
     scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
         PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
     build, _ = write_fixture(tmp_path / "plague.history", scenario, r)
-    write_build_pages(build, radius_km=6000.0)
+    write_build_pages(build, planet=small_planet())
     ids = r.ids
     effects = _page(build, ids["pe"]).split("## Effects", 1)[1]
     lines = [line for line in effects.splitlines() if line.startswith("- ")]
@@ -657,49 +680,107 @@ def test_a_part_reads_as_in_the_whole_run(great: tuple[Path, Record], tmp_path: 
     ids = record.ids
     whole = _pages(build)
     part = tmp_path / "part"
-    written = write_build_pages(build, radius_km=6000.0, output=part,
+    written = write_build_pages(build, planet=small_planet(), output=part,
                                 only=[str(ids["g"]), "sack"])
-    found = {p.relative_to(part).as_posix(): p.read_bytes()
-             for p in part.rglob("*") if p.is_file()}
+    found = {p.relative_to(part).as_posix(): p.read_bytes() for p in part.rglob("*.md")}
     expected = {page_path(ids["g"]), list_path(ids["g"], "belongs_to"),
-                *(page_path(ids[f"s{n}"]) for n in range(35, 40))}
+                list_path(ids["g"], "timeline"), *(page_path(ids[f"s{n}"]) for n in range(35, 40))}
     assert set(found) == expected and written.files == len(expected)
     assert all(found[name] == whole[name] for name in found)
     near = tmp_path / "near"
-    write_build_pages(build, radius_km=6000.0, output=near, only=["town"],
+    write_build_pages(build, planet=small_planet(), output=near, only=["town"],
                       near=f"{ids['t0']},50")
     found = {p.relative_to(near).as_posix(): p.read_bytes()
-             for p in near.rglob("*") if p.is_file()}
+             for p in near.rglob("*.md")}
     assert set(found) == {page_path(ids["t0"]), page_path(ids["t1"])}  # 46 km apart
     assert all(found[name] == whole[name] for name in found)
     around = tmp_path / "around"
-    write_build_pages(build, radius_km=6000.0, output=around, near="40.0,10.0,1")
+    write_build_pages(build, planet=small_planet(), output=around, near="40.0,10.0,1")
     assert {p.relative_to(around).as_posix() for p in around.rglob("*.md")} == {
         *(page_path(ids[n]) for n in ("g", "kb", "hg", "hb", "t0", "f0")),
-        list_path(ids["g"], "belongs_to")}  # a thing's list pages come with it
+        list_path(ids["g"], "belongs_to"), list_path(ids["g"], "timeline")}  # its lists too
     with pytest.raises(ValueError, match="neither an identity nor a kind"):
-        write_build_pages(build, radius_km=6000.0, output=tmp_path / "x", only=["towns"])
+        write_build_pages(build, planet=small_planet(), output=tmp_path / "x", only=["towns"])
     with pytest.raises(ValueError, match="not a row of the build"):
-        write_build_pages(build, radius_km=6000.0, output=tmp_path / "x",
+        write_build_pages(build, planet=small_planet(), output=tmp_path / "x",
                           only=["town-000000000000"])
 
 
 def test_pages_are_written_again_only_where_they_changed(tmp_path: Path) -> None:
     build, record = write_fixture(tmp_path / "fixture.history")
-    first = write_build_pages(build, radius_km=6000.0)
+    first = write_build_pages(build, planet=small_planet())
     pages = _pages(build)
     assert first.files == len(pages) and first.unchanged == first.removed == 0
-    again = write_build_pages(build, radius_km=6000.0)
+    again = write_build_pages(build, planet=small_planet())
     assert (again.files, again.unchanged, again.removed) == (1, len(pages) - 1, 0)  # index.md
     town = build / PAGES / page_path(record.ids["t2"])
     town.write_text("an old page", encoding="utf-8")
     stale = build / PAGES / "town" / "gone.md"
     stale.write_text("a town no longer in the record", encoding="utf-8")
-    third = write_build_pages(build, radius_km=6000.0)
+    third = write_build_pages(build, planet=small_planet())
     assert (third.files, third.removed) == (2, 1)
     assert _pages(build) == pages
-    part = write_build_pages(build, radius_km=6000.0, only=[str(record.ids["t2"])])
+    part = write_build_pages(build, planet=small_planet(), only=[str(record.ids["t2"])])
     assert (part.files, part.unchanged) == (0, 1)
+
+
+def test_pages_never_replace_what_is_not_theirs(tmp_path: Path) -> None:
+    """A folder that holds files but no marker is refused before anything changes; a
+    folder of pages (marked) is written as the build's own; the build is no folder of
+    pages."""
+    build, record = write_fixture(tmp_path / "fixture.history")
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    (notes / "my-notes.md").write_text("The owner's notes.", encoding="utf-8")
+    for only in ((), [str(record.ids["t2"])]):
+        with pytest.raises(ValueError, match="is not a folder of pages"):
+            write_build_pages(build, planet=small_planet(), output=notes, only=only)
+        assert [p.name for p in notes.iterdir()] == ["my-notes.md"]
+    with pytest.raises(ValueError, match="is the build itself"):
+        write_build_pages(build, planet=small_planet(), output=build)
+    assert not (build / PAGES).exists()
+    pages = tmp_path / "pages"
+    first = write_build_pages(build, planet=small_planet(), output=pages)
+    assert (pages / MARKER).is_file() and first.unchanged == 0
+    (pages / "town" / "gone.md").write_text("a town no longer in the record", encoding="utf-8")
+    again = write_build_pages(build, planet=small_planet(), output=pages)
+    assert (again.files, again.unchanged, again.removed) == (1, first.files - 1, 1)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert write_build_pages(build, planet=small_planet(), output=empty,
+                             only=[str(record.ids["t2"])]).files == 1
+    assert sorted(p.name for p in empty.rglob("*") if p.is_file()) == [
+        MARKER, f"{record.ids['t2'].key}.md"]
+    # The build's own pages/ is the pages', marker or not.
+    own = build / PAGES
+    own.mkdir()
+    (own / "old-page.md").write_text("left by an earlier run", encoding="utf-8")
+    write_build_pages(build, planet=small_planet())
+    assert (own / MARKER).is_file() and not (own / "old-page.md").exists()
+
+
+def test_a_box_follows_the_people_of_the_formula(tmp_path: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    """The greatest towns of a kingdom are those of the most people in the snapshot of
+    the page's date (the knowledge formula's importance), not the most eventful, and the
+    timeline's bound compares the same value."""
+    from history_knowledge_world import TOWNS, make_world, write_planet, write_world
+
+    from map_maker.history.pipeline import pages
+
+    world = make_world()
+    build = write_world(world, tmp_path / "world.history",
+                        write_planet(world, tmp_path / "planet"))
+    monkeypatch.setattr(pages, "MAX_LISTED", 2)
+    write_build_pages(build, planet=world.planet)
+    holds = next(line for line in _page(build, world.ids["a"]).splitlines()
+                 if line.startswith("| Holds |"))
+    mine = [t for t, row in TOWNS.items() if row[4] == "a"]
+    greatest = sorted(mine, key=lambda t: -TOWNS[t][3])[:2]  # people at 200
+    assert {f"../{page_path(world.ids[t])}" for t in greatest} | {
+        f"../{list_path(world.ids['a'], 'belongs_to')}"} == set(LINK.findall(holds))
+    write_build_pages(build, planet=world.planet, least_importance=0.99)
+    assert "## Timeline" not in _page(build, world.ids["n1"])
 
 
 def test_the_nearest_town_is_found_among_the_near_ones() -> None:
@@ -745,12 +826,12 @@ def test_a_token_that_does_not_resolve_stops_the_pages(tmp_path: Path) -> None:
     scenario = fixture_scenario(record, text=(TextRow(record.ids["sk"], f"{{{nowhere}}} fell."),))
     build, _ = write_fixture(tmp_path / "a.history", scenario)
     with pytest.raises(PageError, match=f"{record.ids['sk']}: {nowhere} has no name"):
-        write_build_pages(build, radius_km=6000.0)
+        write_build_pages(build, planet=small_planet())
     assert not (build / PAGES / "index.md").exists()  # unfinished pages have no index
     scenario = fixture_scenario(record, text=(TextRow(record.ids["b"], "{date:start}"),))
     build, _ = write_fixture(tmp_path / "b.history", scenario)
     with pytest.raises(PageError, match="names no date of this row"):
-        write_build_pages(build, radius_km=6000.0)
+        write_build_pages(build, planet=small_planet())
 
 
 def test_text_for_no_row_is_reported(tmp_path: Path) -> None:
@@ -758,7 +839,7 @@ def test_text_for_no_row_is_reported(tmp_path: Path) -> None:
     elsewhere = Identity("town", "elsewhere")
     build, _ = write_fixture(tmp_path / "a.history",
                              fixture_scenario(record, text=(TextRow(elsewhere, "Gone."),)))
-    assert write_build_pages(build, radius_km=6000.0).unused_texts == (elsewhere,)
+    assert write_build_pages(build, planet=small_planet()).unused_texts == (elsewhere,)
 
 
 def test_the_command_reports_what_it_cannot_do(tmp_path: Path,
