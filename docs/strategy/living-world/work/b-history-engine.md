@@ -642,7 +642,12 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
     (participants and the targets of its effects), unless the event causes that
     beginning or shares its date. An entity named by a row a schedule dated (a
     pestilence that reached a town) begins no later than that row's year when its own
-    causes allow.
+    causes allow;
+  - `dating@3` (LW-E1): an authored row keeps its date and bounds the rows it causes by
+    its start;
+  - `dating@4` (0a3f1bf): a sack of a planned war is dated by its war's plan alone and
+    always lies inside the war's span; a row the sack would wait for and its war does
+    not (the founding of a town it names) comes no later than the sack.
 - **After:** LW-B9a.
 - **Read:** LW-B9 above; LW-F0 in [time](f-time.md) ("Dating the war's rows", "Causes
   precede effects"); [data model, dates](../data-model.md#dates);
