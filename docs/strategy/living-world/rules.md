@@ -24,8 +24,8 @@ example, about 20,800 lines steered by 139 settings read from the environment. I
   changed in commit `5771c41`, the same settings give another history from the first
   century on: 9 kingdoms in the year 100 instead of 10.
 - **So a port is compared at one source.** Stage comparisons (LW-B0) run the
-  prototype against the port's own commit. The figures below are given for three
-  histories to show how far a history moves when nothing but numerics change.
+  prototype against the port's own commit, and the figures below come from three
+  histories of the prototype at one source that differ only in their seeds.
 
 ## One century, in order
 
@@ -173,30 +173,38 @@ Found during the research; each cost a round.
 ## Figures to keep
 
 Per century unless said otherwise. Earth's figures come from the city table of
-Bosker, Buringh and van Zanden and from Seshat, as the reports cite them. The third
-history is the first world run on the product source of 2026-11-18.
+Bosker, Buringh and van Zanden and from Seshat, as the reports cite them. The reference
+histories r1, r2 and r3 are the prototype at the source of 2026-11-20 with the
+recommended settings, the homelands computed afresh (the product's eight) and seeds of
+their own for the troubles, towns, unions and faith (made with `run_refs.sh` in
+`artifacts/research-notes/living-world-refs/`; the
+[whole-history report](../../research/2026-11-20-the-whole-history.md#11-three-new-reference-histories)
+says how). The error of a value is `s · √(1 + 1/3)`, where `s` is the larger of the three
+histories' standard deviation and their root-mean-square bootstrap error over the last
+1,000 years (for the means of the last three centuries, the standard deviation alone).
 
-| Figure | Earth | First world | Second world | First world, source of 2026-11-18 |
-|---|---:|---:|---:|---:|
-| Towns plundered, % | 4.8 | 4.6 | 4.8 | 5.0 |
-| Cost of a plunder after 1, 2, 3 centuries | 0.79, 0.64, 0.56 | 0.80, 0.66, 0.57 | 0.79, 0.65, 0.58 | 0.78, 0.66, 0.60 |
-| Plundered under a large state; under another, % | 5.2; 4.0 | 4.8; 4.1 | 4.9; 4.3 | 5.4; 4.4 |
-| Towns under a large state, % | 64.9 | 71.3 | 69.5 | 60.2 |
-| No longer under a large state a century later, % | 11.3 | 10.9 | 12.5 | 13.2 |
-| Capitals that lose the court, % | 17.0 | 21.1 | 19.6 | 21.1 |
-| A kingdom of 10 million and more grew, % | 26.1 | 26.0 | 26.6 | 33.8 |
-| It lost a half to four fifths, % | 6.5 | 8.1 | 8.3 | 6.5 |
-| Unions that break up, % | 15.0 | 13.0 | 13.0 | 11.0 |
-| Rule changes faith, % | 2.7 | 3.7 | 4.0 | 3.2 |
-| Towns within 300 km of a frontier of faith, % | 12.5 | 9.3 | 10.1 | 8.5 |
-| Kingdoms in the year 3000 | | 553 | 585 | 558 |
-| Raids | | 106.2 | 114.9 | 132.7 |
-| Leagues; their share of people, % | | 39; 23.9 | 34; 24.4 | 44; 25.6 |
-| Risings of provinces; that break away | | 8.3; 4.0 | 8.7; 3.6 | 9.1; 3.8 |
+| Figure | Earth | r1 | r2 | r3 | Error |
+|---|---:|---:|---:|---:|---:|
+| Towns plundered, % | 4.8 | 4.8 | 5.0 | 5.1 | 0.26 |
+| Cost of a plunder after 1, 2, 3 centuries | 0.79; 0.64; 0.56 | 0.83; 0.67; 0.55 | 0.79; 0.61; 0.53 | 0.81; 0.66; 0.58 | 0.025; 0.035; 0.030 |
+| Plundered under a large state; under another, % | 5.2; 4.0 | 5.0; 4.3 | 5.2; 4.5 | 5.3; 4.7 | 0.32; 0.41 |
+| Towns under a large state, % | 64.9 | 70.1 | 71.5 | 69.8 | 1.73 |
+| No longer under a large state a century later, % | 11.3 | 12.7 | 12.4 | 12.4 | 1.53 |
+| Capitals that lose the court, % | 17.0 | 20.1 | 20.2 | 21.5 | 1.24 |
+| A kingdom of 10 million and more grew, % | 26.1 | 23.1 | 19.9 | 26.9 | 6.12 |
+| It lost a half to four fifths, % | 6.5 | 10.8 | 10.6 | 11.3 | 3.24 |
+| Unions that break up, % | 15.0 | 11.4 | 13.7 | 13.1 | 1.94 |
+| Rule changes faith, % | 2.7 | 3.7 | 4.1 | 4.0 | 0.76 |
+| Towns within 300 km of a frontier of faith, % | 12.5 | 9.9 | 8.9 | 7.1 | 1.64 |
+| Kingdoms, mean of the last three centuries |  | 475 | 494 | 440 | 31.3 |
+| Raids a century |  | 105.4 | 114.7 | 118.3 | 7.69 |
+| Leagues; their share of people, %, mean of the last three centuries |  | 41.0; 19.0 | 42.7; 19.7 | 35.7; 17.1 | 4.22; 1.54 |
+| Risings of provinces; that break away, a century |  | 7.4; 4.1 | 8.5; 3.9 | 7.4; 4.3 | 1.03; 0.72 |
 
-The band for the whole-history gate (LW-B9) is the range of the three histories,
-widened by a tenth of the value on each side. `sum_annex.py` in the prototype prints
-these and some sixty more.
+A history is one of the references' process when no value lies more than three errors
+from the references' mean; a value beyond two errors is marked for reading and does
+not fail. `figures.py` applies the rule (status 1 when a history fails), and
+`sum_annex.py` in the prototype prints these figures and some sixty more.
 
 ## Known gaps
 

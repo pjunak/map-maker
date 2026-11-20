@@ -6,10 +6,12 @@ Each ``FOLDER`` is a product history build (a folder with a ``manifest.json``, r
 ``product_history`` on the planet build its scenario names) or a history of the
 prototype (``out/t/towns-NAME``) on the planet build ``BUILD`` (default
 ``artifacts/aethelara/planet-3200k-v32``). The command prints every figure beside
-Earth's and says whether it lies in the band: the range of the three reference
-histories in ``docs/strategy/living-world/rules.md``, its low end lowered and its high
-end raised by a tenth of their own value. It ends with
-status 1 when a figure lies outside. ``--json`` also writes the figures to a new file.
+Earth's and the mean and error of the three reference histories in
+``docs/strategy/living-world/rules.md``, and each value's distance from that mean in
+errors when it lies beyond ``MARK``. A history is one of the references' process when no
+value lies beyond ``FAIL`` errors (marked ``OUT``) and every value can be measured; the
+command ends with status 1 when a history is not. ``--json`` also writes the figures and
+the distances to a new file.
 
 Every figure follows the prototype's measure script named in its function, with the same
 rule of inclusion. Figures of towns count, as Earth's city table does, the towns that
@@ -40,6 +42,11 @@ SMALL = 2500.0  # people a town under FLOOR counts as when the cost of a plunder
 COST_CASES = 5  # plundered towns needed for a cost after a given number of centuries
 FRONTIER_KM = 300.0  # a town this near a town under a court of another faith is at a frontier
 LAST = 10  # centuries averaged for raids and risings
+LATE = 3  # ends of centuries averaged for the kingdoms and leagues of the end
+MARK = 2.0  # errors beyond which a value's distance is printed
+FAIL = 3.0  # errors beyond which a value is out and the history fails
+# A new history against the mean of the three references: its own scatter and the mean's.
+ERROR_FACTOR = math.sqrt(1.0 + 1.0 / 3.0)
 PLANET = Path("artifacts/aethelara/planet-3200k-v32")
 
 
@@ -226,9 +233,10 @@ def _nearest_km(points: Floats, targets: Floats, radius_km: float) -> Floats:
     return 2 * radius_km * np.arcsin(np.clip(chord / (2 * radius_km), 0.0, 1.0))
 
 
-def kingdoms_at_end(view: HistoryView) -> tuple[float]:
-    """Kingdoms in the last year of the history (``sum_annex.py``, the log)."""
-    return (float(len(view.centuries[-1].kingdom_people)),)
+def kingdoms_late(view: HistoryView) -> tuple[float]:
+    """Kingdoms at the last ``LATE`` ends of centuries, mean (``sum_annex.py``, the log)."""
+    late = view.centuries[-LATE:]
+    return (sum(len(century.kingdom_people) for century in late) / len(late),)
 
 
 def raids(view: HistoryView) -> tuple[float]:
@@ -238,13 +246,16 @@ def raids(view: HistoryView) -> tuple[float]:
 
 
 def leagues(view: HistoryView) -> tuple[float, float]:
-    """Leagues in the last year, and the share of the world's people in their kingdoms,
-    % (``t30_notes.py``). Kingdoms with people only."""
-    century = view.centuries[-1]
-    member = (century.kingdom_people > 0) & (century.kingdom_league >= 0)
-    count = len(np.unique(century.kingdom_league[member]))
-    share = 100.0 * float(century.kingdom_people[member].sum()) / century.people
-    return float(count), share
+    """Leagues, and the share of the world's people in their kingdoms, %, at the last
+    ``LATE`` ends of centuries, mean (``t30_notes.py``). Kingdoms with people only."""
+    late = view.centuries[-LATE:]
+    counts: list[float] = []
+    shares: list[float] = []
+    for century in late:
+        member = (century.kingdom_people > 0) & (century.kingdom_league >= 0)
+        counts.append(float(len(np.unique(century.kingdom_league[member]))))
+        shares.append(100.0 * float(century.kingdom_people[member].sum()) / century.people)
+    return sum(counts) / len(late), sum(shares) / len(late)
 
 
 def provinces(view: HistoryView) -> tuple[float, float]:
@@ -258,61 +269,93 @@ def provinces(view: HistoryView) -> tuple[float, float]:
 
 @dataclass(frozen=True)
 class Figure:
-    """One figure to keep, with Earth's value and the three reference histories'."""
+    """One figure to keep, with Earth's value, the three reference histories' and their
+    spread per value: the larger of the sample standard deviation of the three and their
+    root-mean-square bootstrap error over the window (for the means of the last
+    centuries, the standard deviation alone)."""
 
     label: str
     measure: Callable[[HistoryView], tuple[float, ...]]
     digits: tuple[int, ...]  # decimals each value is given with
     earth: tuple[float, ...] | None
     reference: tuple[tuple[float, ...], tuple[float, ...], tuple[float, ...]]
+    spread: tuple[float, ...]
 
-    def band(self) -> tuple[tuple[float, float], ...]:
-        """Per value: the range of the reference histories widened by a tenth on each side."""
-        out: list[tuple[float, float]] = []
-        for values in zip(*self.reference, strict=True):
-            low, high = min(values), max(values)
-            out.append((low - 0.1 * abs(low), high + 0.1 * abs(high)))
-        return tuple(out)
+    def mean(self) -> tuple[float, ...]:
+        """Per value: the mean of the three references."""
+        return tuple(sum(values) / len(values) for values in zip(*self.reference, strict=True))
 
-    def in_band(self, values: Sequence[float]) -> bool:
-        return all(low <= v <= high for v, (low, high) in zip(values, self.band(), strict=True))
+    def error(self) -> tuple[float, ...]:
+        """Per value: the error of a history of the references' process about their mean."""
+        return tuple(s * ERROR_FACTOR for s in self.spread)
+
+    def distance(self, values: Sequence[float]) -> tuple[float, ...]:
+        """Per value: how many errors it lies from the references' mean (NaN unmeasured)."""
+        return tuple((v - m) / e for v, m, e in zip(values, self.mean(), self.error(),
+                                                    strict=True))
+
+    def kept(self, values: Sequence[float]) -> bool:
+        """Every value measured and within ``FAIL`` errors."""
+        return all(abs(d) <= FAIL for d in self.distance(values))
 
 
-# The table "Figures to keep" in docs/strategy/living-world/rules.md: Earth, then the first
-# world, the second world and the first world on the product source of 2026-11-18.
+# The table "Figures to keep" in docs/strategy/living-world/rules.md: Earth, then the three
+# reference histories r1, r2 and r3 of the prototype at the source of 2026-11-20 (the
+# product's homelands, seeds of their own), then the spread of each value. The spreads were
+# worked out once from a bootstrap of the window's centuries
+# (docs/research/2026-11-20-the-whole-history.md, section 11).
 FIGURES = (
-    Figure("Towns plundered, %", plundered, (1,), (4.8,), ((4.6,), (4.8,), (5.0,))),
+    Figure("Towns plundered, %", plundered, (1,), (4.8,),
+           ((4.757,), (4.962,), (5.126,)), (0.223,)),
     Figure("Cost of a plunder after 1, 2, 3 centuries", plunder_cost, (2, 2, 2),
-           (0.79, 0.64, 0.56), ((0.80, 0.66, 0.57), (0.79, 0.65, 0.58), (0.78, 0.66, 0.60))),
+           (0.79, 0.64, 0.56),
+           ((0.832, 0.665, 0.549), (0.789, 0.61, 0.528), (0.808, 0.655, 0.58)),
+           (0.022, 0.03, 0.026)),
     Figure("Plundered under a large state; under another, %", plundered_by_state, (1, 1),
-           (5.2, 4.0), ((4.8, 4.1), (4.9, 4.3), (5.4, 4.4))),
+           (5.2, 4.0), ((4.967, 4.263), (5.162, 4.458), (5.296, 4.734)), (0.275, 0.354)),
     Figure("Towns under a large state, %", under_large_state, (1,), (64.9,),
-           ((71.3,), (69.5,), (60.2,))),
+           ((70.123,), (71.515,), (69.757,)), (1.498,)),
     Figure("No longer under a large state a century later, %", left_large_state, (1,),
-           (11.3,), ((10.9,), (12.5,), (13.2,))),
+           (11.3,), ((12.707,), (12.41,), (12.418,)), (1.326,)),
     Figure("Capitals that lose the court, %", capitals_lose_court, (1,), (17.0,),
-           ((21.1,), (19.6,), (21.1,))),
+           ((20.074,), (20.23,), (21.545,)), (1.073,)),
     Figure("A kingdom of 10 million and more grew, %", large_kingdoms_grew, (1,), (26.1,),
-           ((26.0,), (26.6,), (33.8,))),
+           ((23.133,), (19.889,), (26.879,)), (5.3,)),
     Figure("It lost a half to four fifths, %", large_kingdoms_lost_half, (1,), (6.5,),
-           ((8.1,), (8.3,), (6.5,))),
+           ((10.792,), (10.647,), (11.253,)), (2.807,)),
     Figure("Unions that break up, %", unions_break_up, (1,), (15.0,),
-           ((13.0,), (13.0,), (11.0,))),
-    Figure("Rule changes faith, %", rule_changes_faith, (1,), (2.7,), ((3.7,), (4.0,), (3.2,))),
+           ((11.438,), (13.665,), (13.125,)), (1.68,)),
+    Figure("Rule changes faith, %", rule_changes_faith, (1,), (2.7,),
+           ((3.679,), (4.067,), (3.973,)), (0.654,)),
     Figure("Towns within 300 km of a frontier of faith, %", near_faith_frontier, (1,), (12.5,),
-           ((9.3,), (10.1,), (8.5,))),
-    Figure("Kingdoms in the last year", kingdoms_at_end, (0,), None,
-           ((553,), (585,), (558,))),
-    Figure("Raids a century", raids, (1,), None, ((106.2,), (114.9,), (132.7,))),
-    Figure("Leagues; their share of people, %", leagues, (0, 1), None,
-           ((39, 23.9), (34, 24.4), (44, 25.6))),
+           ((9.901,), (8.886,), (7.091,)), (1.423,)),
+    Figure("Kingdoms, mean of the last three centuries", kingdoms_late, (0,), None,
+           ((475.333,), (493.667,), (440.333,)), (27.097,)),
+    Figure("Raids a century", raids, (1,), None, ((105.4,), (114.7,), (118.3,)), (6.657,)),
+    Figure("Leagues; their share of people, %, mean of the last three centuries", leagues,
+           (1, 1), None, ((41.0, 19.037), (42.667, 19.659), (35.667, 17.103)),
+           (3.657, 1.333)),
     Figure("Risings of provinces; that break away, a century", provinces, (1, 1), None,
-           ((8.3, 4.0), (8.7, 3.6), (9.1, 3.8))),
+           ((7.4, 4.1), (8.5, 3.9), (7.4, 4.3)), (0.893, 0.626)),
 )
 
 
 def _text(values: Sequence[float], digits: Sequence[int]) -> str:
     return "; ".join(f"{v:.{d}f}" for v, d in zip(values, digits, strict=True))
+
+
+def _marked(values: Sequence[float], distances: Sequence[float], digits: Sequence[int]) -> str:
+    """The values, each with its distance in errors beyond ``MARK`` and ``OUT`` beyond
+    ``FAIL`` or when it cannot be measured."""
+    cells: list[str] = []
+    for v, d, n in zip(values, distances, digits, strict=True):
+        cell = f"{v:.{n}f}"
+        if math.isnan(d):
+            cell += "  OUT"
+        elif abs(d) > MARK:
+            cell += f" ({d:+.1f})" + ("  OUT" if abs(d) > FAIL else "")
+        cells.append(cell)
+    return "; ".join(cells)
 
 
 def read(folder: Path, planet: Path) -> HistoryView:
@@ -340,33 +383,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         view = read(folder, args.planet)
         measured[folder.name] = [figure.measure(view) for figure in FIGURES]
         del view
-    rows = [["Figure", "Earth", "Band", *measured]]
-    outside = False
+    rows = [["Figure", "Earth", "References: mean ± error", *measured]]
+    failed: set[str] = set()
     for i, figure in enumerate(FIGURES):
-        band = "; ".join(f"{low:.{d}f} to {high:.{d}f}"
-                         for (low, high), d in zip(figure.band(), figure.digits, strict=True))
+        reference = "; ".join(f"{m:.{d}f} ± {e:.{d}f}" for m, e, d in zip(
+            figure.mean(), figure.error(), figure.digits, strict=True))
         earth = _text(figure.earth, figure.digits) if figure.earth else ""
-        cells = [figure.label, earth, band]
-        for values in measured.values():
-            fits = figure.in_band(values[i])
-            outside |= not fits
-            cells.append(_text(values[i], figure.digits) + ("" if fits else "  OUT"))
+        cells = [figure.label, earth, reference]
+        for name, values in measured.items():
+            if not figure.kept(values[i]):
+                failed.add(name)
+            cells.append(_marked(values[i], figure.distance(values[i]), figure.digits))
         rows.append(cells)
     widths = [max(len(row[c]) for row in rows) for c in range(len(rows[0]))]
     for row in rows:
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
+    for name in measured:
+        verdict = "is not" if name in failed else "is"
+        print(f"{name} {verdict} a history of the references' process")
     if json_path is not None:
+        def finite(values: Sequence[float]) -> list[float | None]:
+            return [None if math.isnan(v) else v for v in values]
+
         report = {
             "figures": [{"label": f.label, "key": f.measure.__name__, "earth": f.earth,
-                         "band": f.band()} for f in FIGURES],
-            "histories": {name: {f.measure.__name__: {
-                "values": [None if math.isnan(v) else v for v in values[i]],
-                "in_band": f.in_band(values[i])} for i, f in enumerate(FIGURES)}
+                         "mean": f.mean(), "error": f.error()} for f in FIGURES],
+            "histories": {name: {
+                "passes": name not in failed,
+                "figures": {f.measure.__name__: {
+                    "values": finite(values[i]), "distance": finite(f.distance(values[i])),
+                    "kept": f.kept(values[i])} for i, f in enumerate(FIGURES)}}
                 for name, values in measured.items()},
         }
         with json_path.open("x", encoding="utf-8") as out:
             json.dump(report, out, indent=1)
-    return 1 if outside else 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

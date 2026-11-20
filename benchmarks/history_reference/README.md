@@ -80,9 +80,14 @@ All print every array that differs and end with status 1 when any does.
 ```
 
 Works out the [figures to keep](../../docs/strategy/living-world/rules.md#figures-to-keep)
-from a history's arrays and says whether each lies in the band of the three reference
-histories. [`history_view.py`](history_view.py) is the view of a history the figures
-read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
+from a history's arrays and gives each value's distance from the mean of the three
+reference histories in their errors. A history is one of the references' process when
+no value lies beyond three errors (status 1 otherwise); values beyond two are marked.
+The references' values and spreads are constants in `FIGURES`, made once from three
+prototype histories at one source. When a rule is changed on purpose, the prototype no
+longer follows it: the references then become product builds of three seeds at the
+commit before the change, with the bootstrap of their errors in the harness.
+[`history_view.py`](history_view.py) is the view of a history the figures read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
 build`, which [`product_history.py`](product_history.py) reads one century at a time on
 the planet build its resolved scenario names; any other is a prototype folder, which
 [`prototype_history.py`](prototype_history.py) reads on `--planet` (the reference

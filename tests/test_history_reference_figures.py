@@ -173,10 +173,12 @@ def test_towns_near_a_frontier_of_faith() -> None:
 
 
 def test_counts_of_the_last_centuries() -> None:
-    years = [century(100 * i, raids=i, provinces=(i, i // 2)) for i in range(1, 12)]
-    years.append(century(1200, kingdoms=alone(3), raids=12, provinces=(12, 6)))
+    years = [century(100 * i, raids=i, provinces=(i, i // 2)) for i in range(1, 10)]
+    years += [century(1000, kingdoms=alone(2), raids=10, provinces=(10, 5)),
+              century(1100, kingdoms=alone(6), raids=11, provinces=(11, 5)),
+              century(1200, kingdoms=alone(4), raids=12, provinces=(12, 6))]
     view = history(years)
-    assert figures.kingdoms_at_end(view) == (3.0,)
+    assert figures.kingdoms_late(view) == (4.0,)  # the last three ends of centuries
     assert figures.raids(view) == (7.5,)
     assert figures.provinces(view) == (7.5, 3.5)
 
@@ -188,20 +190,69 @@ def test_leagues_and_their_share_of_people() -> None:
     assert figures.leagues(view) == (2.0, 45.0)
 
 
-def test_band_is_the_reference_range_widened_by_a_tenth() -> None:
-    figure = figures.FIGURES[0]
-    assert figure.measure is figures.plundered
-    (band,) = figure.band()
-    assert band == pytest.approx((4.14, 5.5))
-    assert [figure.in_band((v,)) for v in (4.1, 4.2, 5.5, 5.6, math.nan)] == [
-        False, True, True, False, False]
+def test_leagues_are_a_mean_of_the_last_three_centuries() -> None:
+    one: list[Kingdom] = [(4e6, 0, 0, 0), (1e6, 1, 0, -1)]  # one league, 40 %
+    two: list[Kingdom] = [(2e6, 0, 0, 0), (2e6, 1, 0, 1), (1e6, 2, 0, 2)]  # three, 50 %
+    years = [century(100, kingdoms=alone(9), people=10e6),  # before the last three
+             century(200, kingdoms=one, people=10e6),
+             century(300, kingdoms=two, people=10e6),
+             century(400, kingdoms=alone(2), people=10e6)]  # none, 0 %
+    assert figures.leagues(history(years)) == pytest.approx((4 / 3, 30.0))
 
 
-def test_every_figure_has_three_references_of_its_width() -> None:
+def test_distance_in_errors_of_the_references() -> None:
+    figure = figures.Figure("x", figures.plundered, (1, 1), None,
+                            ((1.0, 10.0), (2.0, 20.0), (3.0, 30.0)), (0.75, 3.0))
+    assert figure.mean() == pytest.approx((2.0, 20.0))
+    assert figure.error() == pytest.approx((0.75 * math.sqrt(4 / 3), 3.0 * math.sqrt(4 / 3)))
+    assert figure.distance((4.0, 20.0)) == pytest.approx((2 / (0.75 * math.sqrt(4 / 3)), 0.0))
+    assert figure.kept((2.0 + 2.9 * figure.error()[0], 20.0))
+    assert not figure.kept((2.0 - 3.1 * figure.error()[0], 20.0))
+    assert not figure.kept((math.nan, 20.0))  # a value that cannot be measured
+
+
+@pytest.mark.parametrize(("errors", "status", "mark"), [
+    (1.9, 0, None), (2.9, 0, "(+2.9)"), (-2.9, 0, "(-2.9)"), (3.1, 1, "(+3.1)  OUT")])
+def test_a_history_fails_only_beyond_three_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    errors: float, status: int, mark: str | None,
+) -> None:
+    error = 0.5 * figures.ERROR_FACTOR
+    value = 2.0 + errors * error
+
+    def measure(view: HistoryView) -> tuple[float]:
+        return (value,)
+
+    def read(folder: Path, planet: Path) -> HistoryView:
+        return history([century(100)])
+
+    figure = figures.Figure("Test figure", measure, (1,), None, ((1.5,), (2.0,), (2.5,)), (0.5,))
+    monkeypatch.setattr(figures, "FIGURES", (figure,))
+    monkeypatch.setattr(figures, "read", read)
+    out = tmp_path / "figures.json"
+    assert figures.main([str(tmp_path / "h"), "--json", str(out)]) == status
+    line = next(row for row in capsys.readouterr().out.splitlines() if row.startswith("Test"))
+    assert ("(" in line) == (mark is not None) and (mark is None or mark in line)
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["figures"][0]["mean"] == [2.0]
+    assert report["figures"][0]["error"] == [pytest.approx(error)]
+    result = report["histories"]["h"]
+    assert result["figures"]["measure"]["distance"] == [pytest.approx(errors)]
+    assert result["passes"] == (status == 0)
+
+
+def test_every_figure_has_three_references_and_spreads_of_its_width() -> None:
     assert len(figures.FIGURES) == 15
     for figure in figures.FIGURES:
         assert all(len(r) == len(figure.digits) for r in figure.reference)
+        assert len(figure.spread) == len(figure.digits) and min(figure.spread) > 0
         assert figure.earth is None or len(figure.earth) == len(figure.digits)
+
+
+def test_the_references_lie_within_their_own_errors() -> None:
+    for figure in figures.FIGURES:
+        for reference in figure.reference:
+            assert figure.kept(reference) and max(map(abs, figure.distance(reference))) < 2
 
 
 def _archive(path: Path, **arrays: NDArray[Any]) -> None:
@@ -320,7 +371,7 @@ def test_a_history_build_reads_into_a_view(tmp_path: Path) -> None:
     assert (two.raids, two.unions_standing, two.provinces_risen) == (0, 0, 0)
     assert figures.read(build, tmp_path / "no planet").centuries[1].town_people.tolist() == [
         6000.0, 7000.0, 8000.0]
-    assert figures.main([str(build)]) == 1  # two centuries lie outside every band
+    assert figures.main([str(build)]) == 1  # two centuries: most values cannot be measured
 
     other = BuildWriter(tmp_path / "other.history", planet_sha256="c" * 64, seed=1,
                         resolved=encode_scenario(Scenario("../planet")), parent=None,
