@@ -68,11 +68,12 @@ REFUSED: Mapping[Lever, str] = {
 """Levers no built rule reads yet, with the reason an effect through one is refused."""
 
 RELATIONS: Mapping[str, Forcing] = {
-    "hostile": Forcing.HOSTILE, "allied": Forcing.ALLIED, "neutral": Forcing.NEUTRAL,
+    "hostile": Forcing.WAR, "allied": Forcing.ALLIED, "neutral": Forcing.NEUTRAL,
     "client": Forcing.CLIENT, "free": Forcing.CROWN,
 }
-"""What the ``relation`` lever sets: ``client`` makes the target the client of ``with``;
-``free`` gives the target no overlord."""
+"""What the ``relation`` lever sets: ``hostile`` is a war, which also keeps the two out of
+one bloc; ``client`` makes the target the client of ``with``; ``free`` gives the target no
+overlord."""
 
 
 class LeverError(ValueError):

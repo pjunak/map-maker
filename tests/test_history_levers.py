@@ -9,7 +9,8 @@ from map_maker.history.domain.overrides import Area, Circle
 from map_maker.history.domain.record import Lever
 from map_maker.history.domain.scenario import AuthoredEffect, Where
 from map_maker.history.domain.selectors import Point, Role, Selector
-from map_maker.history.pipeline import levers
+from map_maker.history.domain.settings import Settings
+from map_maker.history.pipeline import levers, relations
 from map_maker.history.pipeline.levers import Cut, Harvest, LeverError, PeopleLevers, Relation
 from map_maker.history.pipeline.relations import Forcing
 
@@ -99,7 +100,7 @@ def test_relations_are_forced_as_the_lever_says() -> None:
     pins = levers.forced([Relation(3, 5, "client"), Relation(3, 5, "hostile"),
                           Relation(4, -1, "free")], None)
     assert [(p.a, p.b, p.what) for p in pins] == [
-        (5, 3, Forcing.CLIENT), (3, 5, Forcing.HOSTILE), (4, 4, Forcing.CROWN)]
+        (5, 3, Forcing.CLIENT), (3, 5, Forcing.WAR), (4, 4, Forcing.CROWN)]
 
 
 def test_strength_multiplies_and_none_is_none() -> None:
@@ -118,3 +119,18 @@ def test_belief_takes_a_share_of_places_by_hash() -> None:
     assert 250 < int((half == 2).sum()) < 350 and (half[600:] == 0).all()
     assert np.array_equal(half, levers.believe(belief, places, 2, 0.5, 400, 7))
     assert (belief == 0).all()
+
+
+def test_a_war_set_by_hand_keeps_the_two_out_of_one_bloc() -> None:
+    a, b, ones = np.array([0, 0, 1]), np.array([1, 2, 2]), np.ones(3)
+    borders = relations.Borders(a, b, ones * 100, ones * 100, ones * 2000, ones * 0, ones * 0,
+                                ones * 0, ones * 0, ones * 10)
+    power = np.array([1e8, 2e6, 2e6])
+    assert relations.relate(power, borders, Settings()).crown.tolist() == [0, 0, 0]
+    enmity = relations.relate(power, borders, Settings(),
+                              forced=[relations.Forced(1, 2, Forcing.HOSTILE)])
+    assert enmity.crown[1] == enmity.crown[2]  # the rule's own enmity is no war
+    war = relations.relate(power, borders, Settings(),
+                           forced=[relations.Forced(1, 2, Forcing.WAR)])
+    assert war.crown[1] != war.crown[2]
+    assert war.code[war.crown[1], war.crown[2]] == relations.Code.HOSTILE

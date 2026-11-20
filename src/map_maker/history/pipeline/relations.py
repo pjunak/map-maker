@@ -114,6 +114,7 @@ class Forcing(StrEnum):
     NEUTRAL = "neutral"
     CLIENT = "client"  # ``b`` is the client of ``a``
     CROWN = "crown"  # ``a`` has no overlord; ``b`` is ``a``
+    WAR = "war"  # hostile, and never in one bloc: a war set by hand (LW-E1)
 
 
 @dataclass(frozen=True)
@@ -425,7 +426,8 @@ def relate(
             lord[x] = -1
         elif lord[y] == x:
             lord[y] = -1
-    crown = crowns(lord)
+    wars = [(pin.a, pin.b) for pin in forced if pin.what is Forcing.WAR]
+    crown = _apart(lord, wars)
     free = np.ones(n, dtype=bool)  # kingdoms a forced relation has not settled
     for pin in forced:
         free[pin.a] = free[pin.b] = False
@@ -455,6 +457,7 @@ def relate(
         heads = np.flatnonzero(far & ~far[np.maximum(lord, 0)])
         lord[heads] = -1
         crown = crowns(lord)
+    crown = _apart(lord, wars)
     bloc_power = np.bincount(crown, weights=power, minlength=n)
     members = np.bincount(crown, minlength=n)
     empire = (members >= rules.empire_realms) & (bloc_power >= rules.empire_people)
@@ -472,6 +475,24 @@ def relate(
         empire=empire, code=code, league=league, friction=friction, pair_code=pair_code,
         blocs=blocs, apart=apart,
     )
+
+
+def _apart(lord: I64, wars: Sequence[tuple[int, int]]) -> I64:
+    """The crowns once every pair at war set by hand stands in two blocs: where the two
+    share a crown, the first leaves its overlord, else the second (``lord`` is changed in
+    place)."""
+    crown = crowns(lord)
+    for _ in range(2 * len(wars) + 1):
+        joined = [(x, y) for x, y in wars if crown[x] == crown[y]]
+        if not joined:
+            return crown
+        for x, y in joined:
+            if lord[x] >= 0:
+                lord[x] = -1
+            elif lord[y] >= 0:
+                lord[y] = -1
+        crown = crowns(lord)
+    raise ValueError("Kingdoms at war set by hand stay in one bloc.")
 
 
 def _leagues(
@@ -573,8 +594,8 @@ def _codes(
     pa, pb, rival = blocs.a, blocs.b, blocs.rival
     code[pa[rival], pb[rival]] = Code.HOSTILE
     code[pb[rival], pa[rival]] = Code.HOSTILE
-    given = {Forcing.HOSTILE: Code.HOSTILE, Forcing.ALLIED: Code.ALLIED,
-             Forcing.NEUTRAL: Code.NEUTRAL}
+    given = {Forcing.HOSTILE: Code.HOSTILE, Forcing.WAR: Code.HOSTILE,
+             Forcing.ALLIED: Code.ALLIED, Forcing.NEUTRAL: Code.NEUTRAL}
     for (x, y), what in pinned.items():
         cx, cy = crown[x], crown[y]
         if cx != cy and what in given:
@@ -761,6 +782,7 @@ def record(
             if pin.by is not None and (
                 (pin.a == y and pin.b in others) or (pin.b == y and pin.a in others)
                 or (pin.what is Forcing.CROWN and pin.a == y)
+                or (pin.what is Forcing.WAR and y in (pin.a, pin.b))
             ) and pin.by not in causes:
                 causes.append(pin.by)
         client = kingdoms[y]

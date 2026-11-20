@@ -540,6 +540,9 @@ def resolve(entry: Entry, year: int, kingdoms: Kingdoms) -> Resolved:
                 else:
                     raise entry.fail(year, f"'with' names {partner!r}, which is no role of "
                                            "the event.")
+            if other is not None and other == target:
+                raise entry.fail(year, f"its {effect.lever} lever names {target} on both sides: "
+                                       "the selectors find one kingdom.")
             effects.append((effect, target, other))
     except SelectorError as error:
         raise entry.fail(year, str(error)) from None
