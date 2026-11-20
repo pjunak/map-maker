@@ -596,7 +596,8 @@ def test_no_event_of_a_real_history_is_told_without_its_names() -> None:
     ground = synthetic_ground()
     scenario = resolved_scenario(Scenario("synthetic"))
     world = World.of(ground, scenario)
-    snapshot, centuries = Snapshot.empty(0), []
+    snapshot = Snapshot.empty(0)
+    centuries: list[pages.CenturyRows] = []
     for year in range(100, 1600, 100):
         work = step.century(snapshot, world, scenario, year)
         assert work.snapshot is not None
