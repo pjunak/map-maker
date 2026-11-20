@@ -47,8 +47,10 @@ from benchmarks.history_reference.compare import Difference, Rule, compare_array
 from benchmarks.history_reference.dumps import Boundary, open_dump
 from benchmarks.history_reference.stages import STAGES
 from map_maker.history.adapters.ground import read_ground
-from map_maker.history.domain.scenario import Scenario
+from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.scenario import PeopleEntry, Race, Scenario
 from map_maker.history.domain.settings import SETTINGS, Settings, SettingValue
+from map_maker.history.domain.sounds import DEFAULT_SOUND_SETS
 from map_maker.history.domain.state import CENTURY_YEARS, Column, Snapshot, Table
 from map_maker.history.pipeline import faith as faiths
 from map_maker.history.pipeline import (
@@ -97,12 +99,19 @@ def reference_settings(given: Mapping[str, str], people: Boundary) -> Settings:
     return base.with_values(values)
 
 
+# The one people of the reference scenario: the fitted behaviour (every trait 1), no
+# habitat and no homelands set, named with the first default sound set. The stages read
+# no people (LW-H1, LW-H2); names and pages do.
+REFERENCE_RACE = Race(Identity("race", "reference"), peoples=(
+    PeopleEntry(Identity("people", "reference"), sounds=DEFAULT_SOUND_SETS[0].id),))
+
+
 def reference_scenario(given: Mapping[str, str], people: Boundary) -> Scenario:
-    """The dumped run as a product scenario: its settings and the faiths of its faith
-    document, in their order."""
+    """The dumped run as a product scenario: its settings, the faiths of its faith
+    document in their order, and one people that names things."""
     doc = faith_common.document(people)
     return Scenario(PLANET.name, settings=reference_settings(given, people),
-                    faiths=faith_common.faiths_of(doc))
+                    races=(REFERENCE_RACE,), faiths=faith_common.faiths_of(doc))
 
 
 # -- the world --------------------------------------------------------------------------------
@@ -391,7 +400,8 @@ def compare_century(history: Path, year: int, *, draws: str = "prototype",
     report.add("world", world_differences(world, dump.boundary("start")))
     start = dump.boundary("start")  # read again: only the unit vectors are wanted now
     reads = {name: dump.boundary(name) for name in dump.boundaries() if name != "start"}
-    previous = carried_case.snapshot_of(people_b, start, year - CENTURY_YEARS)
+    previous = carried_case.snapshot_of(people_b, start, year - CENTURY_YEARS,
+                                         (world.lon, world.lat))
     made = reads["kingdoms"]
     theirs = Potentials(made["k.u_p"].astype(np.float64), made["k.u_k"].astype(np.float64))
     handed = step.Given(people_b["people"].astype(np.float64),
@@ -429,7 +439,7 @@ def compare_century(history: Path, year: int, *, draws: str = "prototype",
     compare_stages(report, work, reads, given, book)
     assert work.roads is not None and work.snapshot is not None
     report.add("roads", roads_differences(work.roads, history, year))
-    carried = carried_case.snapshot_of(reads["carry"], start, year)
+    carried = carried_case.snapshot_of(reads["carry"], start, year, (world.lon, world.lat))
     report.add("snapshot", compare_snapshot(work.snapshot, carried))
     return report
 

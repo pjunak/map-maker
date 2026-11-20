@@ -8,7 +8,9 @@ it hands it on), and writes it as the product's snapshot of ``year``. What the p
 does not carry the product's way is made up:
 
 - kingdom identities from the hearts and the year, town identities from the places and
-  founding years; they only name participants of rows;
+  founding years; they name participants of rows, and the facts of state hold last
+  century's towns by them, so the century comparison hands in the world's positions
+  (the dump's float32 unit vectors put a town near a cell's edge in another cell);
 - a house's identity is its number in the prototype's list of houses, as the houses
   case numbers them;
 - the land of a union is the kingdoms whose land its mask covers (``unions.live_land.*``);
@@ -59,10 +61,12 @@ def kingdom_ids(hearts: I64, year: int, lon: F64, lat: F64) -> tuple[Identity, .
                  for i, h in enumerate(hearts.tolist()))
 
 
-def snapshot_of(boundary: Boundary, start: Boundary, year: int) -> Snapshot:
+def snapshot_of(boundary: Boundary, start: Boundary, year: int,
+                lonlat: tuple[F64, F64] | None = None) -> Snapshot:
     """The prototype's carried state at ``boundary`` as the product's snapshot of
-    ``year``."""
-    lon, lat = common.lonlat(start)
+    ``year``. ``lonlat`` are the positions the identities are made from: the world's,
+    as the product makes them; by default the dump's."""
+    lon, lat = common.lonlat(start) if lonlat is None else lonlat
     own = boundary["prev_step.own"].astype(np.int64)
     hearts = boundary["prev_step.hearts"].astype(np.int64)
     count = int(boundary["prev_step.n"])
