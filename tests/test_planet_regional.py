@@ -499,6 +499,25 @@ def test_region_build_reuses_cached_tiles_and_publishes_a_manifest(
         planet, tmp_path / "b", (lon, lat), 400, settings, cache=cache, pixels=128, workers=1
     )
     assert [p.stat().st_mtime_ns for p in sorted(cache.rglob("tile-*.npz"))] == stamps
+    # A party that knows only 200 km about the centre at the region's level sees that disc.
+    import rasterio
+    from PIL import Image
+
+    from map_maker.terrain.adapters.known_mask import UNKNOWN_GREY, KnownMask
+
+    mask = KnownMask(np.zeros((6, 64, 64), dtype=np.uint8), np.array([[lon, lat, 200.0, 1.0]]))
+    masked = build_region(planet, tmp_path / "masked", (lon, lat), 400, settings, cache=cache,
+                          pixels=128, workers=1, mask=mask)
+    with Image.open(first.parent / "relief.png") as image:
+        plain_relief = np.asarray(image.convert("RGB"))
+    with Image.open(masked.parent / "relief.png") as image:
+        masked_relief = np.asarray(image.convert("RGB"))
+    grey = (masked_relief == UNKNOWN_GREY).all(axis=2)
+    assert grey[0, 64] and grey[64, 0] and not grey[60:68, 60:68].any()
+    assert np.array_equal(masked_relief[60:68, 60:68], plain_relief[60:68, 60:68])
+    with rasterio.open(masked.parent / "elevation.tif") as dataset:
+        elevation = dataset.read(1)
+    assert np.isnan(elevation[grey]).all() and np.isfinite(elevation[60:68, 60:68]).all()
     a = json.loads(first.read_text(encoding="utf-8"))
     b = json.loads(second.read_text(encoding="utf-8"))
     assert a["region_sha256"] == b["region_sha256"]

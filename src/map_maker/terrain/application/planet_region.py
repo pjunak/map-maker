@@ -15,6 +15,10 @@ from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wai
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+from numpy.typing import NDArray
+
+from map_maker.terrain.adapters.known_mask import KnownMask, known_level
 from map_maker.terrain.adapters.planet_load import LoadedPlanet, read_planet_parent
 from map_maker.terrain.adapters.planet_region import (
     ROUTE_PAD,
@@ -360,7 +364,11 @@ def build_region(
     workers: int | None = None,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
+    mask: KnownMask | None = None,
 ) -> Path:
+    """Build a regional window of the planet and write it to ``destination``. With
+    ``mask`` (a party's known land), the window shows only where its known level is the
+    window's level or more."""
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Region destination already exists: {destination}")
     loaded: LoadedPlanet = read_planet_parent(planet)
@@ -370,11 +378,19 @@ def build_region(
         level=level, pixels=pixels, river_km2=river_km2, workers=workers, progress=progress,
         cancellation=cancellation,
     )
-    return export_region(run, destination)
+    unknown = None
+    if mask is not None:
+        points = run.window.points
+        lon = np.degrees(np.arctan2(points[:, 1], points[:, 0]))
+        lat = np.degrees(np.arcsin(np.clip(points[:, 2], -1.0, 1.0)))
+        known = known_level(mask, lon, lat, run.planet_m / 1000)
+        unknown = (known < run.level).reshape(run.window.pixels, run.window.pixels)
+    return export_region(run, destination, unknown)
 
 
-def export_region(run: RegionRun, destination: Path) -> Path:
+def export_region(run: RegionRun, destination: Path,
+                  unknown: NDArray[np.bool_] | None = None) -> Path:
     return write_region(
         run.window, run.parent_sha256, run.settings, run.store_key, destination, run.planet_m,
-        run.level,
+        run.level, unknown,
     )

@@ -282,6 +282,21 @@ def render(
     texel of ``texture``, fading into it at their rims.
     """
     width, height = size
+    lon, lat, cover, light, glow = _view_points(projection, size)
+    out = np.empty((height, width, 3), dtype=np.uint8)
+    colours = np.array((SPACE, HALO, GRATICULE), dtype=np.float64)
+    sample_view(lon, lat, cover, light, glow, texture.data, texture.offsets, texture.widths,
+                texture.heights, texture.west_deg, drapes.data, drapes.offsets, drapes.sizes,
+                drapes.levels, drapes.frames, GRATICULE_STEP_DEG if graticule else 0.0,
+                colours, out)
+    return Image.fromarray(out)
+
+
+def _view_points(projection: MapProjection, size: Size
+                 ) -> tuple[F64, F64, NDArray[np.float32], NDArray[np.float32],
+                            NDArray[np.float32]]:
+    """Longitude, latitude, cover (0 off the map), light and glow of every pixel."""
+    width, height = size
     if width < 1 or height < 1:
         raise ValueError("Views need at least one pixel.")
     lon = np.empty((height, width))
@@ -298,13 +313,14 @@ def render(
     else:
         lon[:] = projection.lon_deg + (np.arange(width) + 0.5) / width * 360 - 180
         lat[:] = (90 - (np.arange(height) + 0.5) / height * 180)[:, None]
-    out = np.empty((height, width, 3), dtype=np.uint8)
-    colours = np.array((SPACE, HALO, GRATICULE), dtype=np.float64)
-    sample_view(lon, lat, cover, light, glow, texture.data, texture.offsets, texture.widths,
-                texture.heights, texture.west_deg, drapes.data, drapes.offsets, drapes.sizes,
-                drapes.levels, drapes.frames, GRATICULE_STEP_DEG if graticule else 0.0,
-                colours, out)
-    return Image.fromarray(out)
+    return lon, lat, cover, light, glow
+
+
+def view_lonlat(projection: MapProjection, size: Size) -> tuple[F64, F64, NDArray[np.bool_]]:
+    """The longitude and latitude (degrees) of every pixel of a view of ``size`` and
+    whether the pixel shows the planet, as ``render`` draws it."""
+    lon, lat, cover, _, _ = _view_points(projection, size)
+    return lon, lat, cover > 0
 
 
 def reproject(

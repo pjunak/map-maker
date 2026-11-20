@@ -14,6 +14,7 @@ from map_maker.terrain.adapters.globe_spin import (
     spin_frames,
     write_spin,
 )
+from map_maker.terrain.adapters.known_mask import KnownMask, known_level, paint_unknown
 from map_maker.terrain.adapters.map_projection import (
     MAX_GLOBE_ZOOM,
     Drape,
@@ -21,6 +22,7 @@ from map_maker.terrain.adapters.map_projection import (
     MapTexture,
     Size,
     render,
+    view_lonlat,
 )
 from map_maker.terrain.adapters.map_views import THEMES, MapTheme, theme_file
 from map_maker.terrain.adapters.planet_load import verified_build
@@ -38,15 +40,24 @@ def render_view(
     *,
     width: int | None = None,
     graticule: bool = False,
+    mask: KnownMask | None = None,
 ) -> Image.Image:
     """The build's ``theme_id`` image shown in ``projection``, ``pixels`` high.
 
     ``width`` defaults to a square globe or polar view and to a flat world twice as
     wide as high. A globe or polar view fits its shorter side. The view shows the
-    world map alone, so a globe zooms at most ``MAX_GLOBE_ZOOM`` times.
+    world map alone, so a globe zooms at most ``MAX_GLOBE_ZOOM`` times. With ``mask``
+    (a party's known land) the unknown overlay paints over the planet where its known
+    level is -1.
     """
     texture, size = _view_texture(build, theme_id, projection, pixels, width)
-    return render(texture, projection, size, graticule=graticule)
+    image = render(texture, projection, size, graticule=graticule)
+    if mask is None:
+        return image
+    _, manifest = verified_build(build, ())
+    lon, lat, on = view_lonlat(projection, size)
+    level = known_level(mask, lon, lat, float(manifest["world_frame"]["radius_km"]))
+    return paint_unknown(image, on & (level < 0), theme_id)
 
 
 def export_view(
@@ -58,13 +69,15 @@ def export_view(
     *,
     width: int | None = None,
     graticule: bool = False,
+    mask: KnownMask | None = None,
 ) -> Path:
     """Write a view as a new PNG; existing files are never replaced."""
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"View destination already exists: {destination}")
     if destination.suffix.lower() != ".png":
         raise ValueError("Views are written as .png images.")
-    image = render_view(build, theme_id, projection, pixels, width=width, graticule=graticule)
+    image = render_view(build, theme_id, projection, pixels, width=width, graticule=graticule,
+                        mask=mask)
     with destination.open("xb") as stream:
         image.save(stream, format="PNG")
     return destination

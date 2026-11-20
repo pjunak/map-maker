@@ -199,12 +199,18 @@ def create_parser() -> argparse.ArgumentParser:
     region.add_argument("--cache", type=Path, help="Tile cache (default: beside the planet).")
     region.add_argument("--pixels", type=int, default=1024)
     region.add_argument("--workers", type=int, default=0, help="Tile processes (0 = auto).")
+    region.add_argument("--mask", type=Path,
+                        help="A player export (or its map/known.npz): draw only the land the "
+                             "party knows at the window's level.")
     region.set_defaults(_handler=_run_world_region)
     view = world_commands.add_parser(
         "view", help="Show a saved planet build's map as a globe, polar or flat view."
     )
     _view_arguments(view, ("globe", "north-polar", "south-polar", "equirectangular"), 1600)
     view.add_argument("--output", type=Path, required=True, help="New .png file.")
+    view.add_argument("--mask", type=Path,
+                      help="A player export (or its map/known.npz): paint the land the party "
+                           "does not know with the unknown overlay.")
     view.set_defaults(_handler=_run_world_view)
     spin = world_commands.add_parser(
         "spin", help="Save a saved planet build's globe or polar view turning once, as an "
@@ -570,6 +576,7 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
 
 
 def _run_world_region(arguments: argparse.Namespace) -> int:
+    from map_maker.terrain.adapters.known_mask import read_mask
     from map_maker.terrain.application.planet_region import build_region
     from map_maker.terrain.domain.planet import RegionalSettings
 
@@ -584,6 +591,7 @@ def _run_world_region(arguments: argparse.Namespace) -> int:
             arguments.radius_km, settings, level=arguments.level, cache=arguments.cache,
             pixels=arguments.pixels,
             workers=arguments.workers or None, progress=progress,
+            mask=None if arguments.mask is None else read_mask(arguments.mask),
         )
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Region generation failed: {error}", file=sys.stderr)
@@ -619,6 +627,7 @@ def _view_arguments(
 
 
 def _run_world_view(arguments: argparse.Namespace) -> int:
+    from map_maker.terrain.adapters.known_mask import read_mask
     from map_maker.terrain.adapters.map_projection import MapProjection
     from map_maker.terrain.application.planet_views import export_view
 
@@ -629,6 +638,7 @@ def _run_world_view(arguments: argparse.Namespace) -> int:
         path = export_view(
             arguments.planet, arguments.output, arguments.theme, projection,
             arguments.pixels, width=arguments.width, graticule=arguments.graticule,
+            mask=None if arguments.mask is None else read_mask(arguments.mask),
         )
     except (OSError, ValueError) as error:
         print(f"View failed: {error}", file=sys.stderr)

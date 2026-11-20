@@ -32,7 +32,10 @@ Planet and map adapters:
 - `map_overlays.py` is the overlay registry (lines, points, areas and labels in
   world coordinates, with GeoJSON export), `mesh_regions.py` outlines a value per
   mesh node as areas, and `overlay_draw.py` draws overlays above any theme in
-  every projection and on regional maps (ADR-0171).
+  every projection and on regional maps (ADR-0171);
+- `known_mask.py` reads the land a party knows from a history's player export
+  (`map/known.npz`) and paints the `unknown` overlay over the rest of a view or a
+  regional map (ADR-0166); it imports nothing of history.
 
 See the [planet guide](../../../../docs/world-planet.md) and ADR-0087.
 

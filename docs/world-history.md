@@ -136,10 +136,23 @@ hours away, and hear rumours of more. What happened long ago fades unless it was
 cults and divine wards stay hidden from all but their members. The numbers are the
 scenario's `knowledge` key ([schema](../schemas/history/scenario-v1.schema.json)).
 
+The players' maps show only the land they know: `--mask` takes a player export (or its
+`map/known.npz`) and paints the rest with the unknown overlay, blank paper on the
+parchment theme and flat grey on the others. The planet map shows the land within
+50 km of the towns and strongholds the party knows and the land of the kingdoms it knows;
+a regional map shows only the home's region (300 km around each home) until finer areas
+are revealed in a campaign (LW-G3).
+
+```powershell
+map-maker world view my-planet --theme parchment --mask party.player --output party-map.png
+map-maker world region my-planet --lon 58.4 --lat 25.0 --radius-km 250 --mask party.player --output party-region
+```
+
 Opening a build on a world of 3.2 million mesh nodes takes a few seconds; the first time
 it writes `knowledge.npz` into the build, a cache like the search index. Then each
 answer takes about a second and an export of a build up to 600 about 7 seconds, holding
-about 1.2 GB.
+about 1.2 GB. A whole history of 3,000 years takes about a minute to open, half a minute
+for each answer and two minutes for an export, holding up to about 4 GB.
 
 ## See a build on the map
 

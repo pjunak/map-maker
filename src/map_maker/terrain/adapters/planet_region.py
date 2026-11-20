@@ -27,6 +27,7 @@ from scipy.ndimage import (
 from scipy.spatial import KDTree
 
 from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.known_mask import paint_unknown
 from map_maker.terrain.adapters.map_cover import cover_colour
 from map_maker.terrain.adapters.map_instances import draws_trees, window_places, window_trees
 from map_maker.terrain.adapters.map_parchment import parchment_image
@@ -2128,13 +2129,26 @@ def write_region(
     destination: Path,
     planet_m: float,
     level: int = 1,
+    unknown: B | None = None,
 ) -> Path:
+    """Write a region's data and images into the new folder ``destination``, its manifest
+    last. ``unknown`` (one value per pixel) is land a party does not know at this level:
+    the images show the unknown overlay there and the elevation is left empty."""
     target = destination.absolute()
     if target.exists() or target.is_symlink():
         raise FileExistsError(f"Region destination already exists: {target}")
+    if unknown is not None and unknown.shape != (window.pixels, window.pixels):
+        raise ValueError("The unknown land needs one value per pixel of the window.")
     target.mkdir(parents=True)
     names = []
     lon0, lat0 = window.centre
+
+    def save(image: Image.Image, name: str) -> None:
+        if unknown is not None:
+            image = paint_unknown(image, unknown, name.removesuffix(".png"))
+        image.save(target / name)
+        names.append(name)
+
     transform = Affine(window.pixel_m, 0, -window.radius_m, 0, -window.pixel_m, window.radius_m)
     with (target / "elevation.tif").open("xb"):
         pass
@@ -2155,24 +2169,22 @@ def write_region(
             predictor=3,
         ) as dataset,
     ):
-        dataset.write(window.elevation_m.astype(np.float32), 1)
+        elevation = window.elevation_m.astype(np.float32)
+        if unknown is not None:
+            elevation[unknown] = np.nan
+        dataset.write(elevation, 1)
         dataset.set_band_unit(1, "m")
     names.append("elevation.tif")
-    window_image(window, atlas=False).save(target / "relief.png")
-    names.append("relief.png")
+    save(window_image(window, atlas=False), "relief.png")
     if window.climate is not None:
-        window_image(window, atlas=True).save(target / "atlas.png")
-        names.append("atlas.png")
-    window_topographic(window).save(target / "topographic.png")
-    names.append("topographic.png")
+        save(window_image(window, atlas=True), "atlas.png")
+    save(window_topographic(window), "topographic.png")
     parchment = window_parchment(window)
     if parchment is not None:
-        parchment.save(target / "parchment.png")
-        names.append("parchment.png")
+        save(parchment, "parchment.png")
     cover = window_cover(window)
     if cover is not None:
-        cover.save(target / "cover.png")
-        names.append("cover.png")
+        save(cover, "cover.png")
     manifest: dict[str, object] = {
         "schema": REGION_SCHEMA,
         "version": REGION_VERSION,

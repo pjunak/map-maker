@@ -47,6 +47,7 @@ class OverlayLayer:
 
 
 HISTORY = "history"
+PLAYER = "player"  # a party's known land from a history's player export (``known_mask``)
 
 # History's layers (fed by ``history.adapters.overlays``), in drawing order: areas
 # first, then lines, points and the names on top.
@@ -114,6 +115,12 @@ OVERLAYS: tuple[OverlayLayer, ...] = (
         "names", "Names", "labels",
         "Names of the things of the layers shown, the more important first; no name covers "
         "another.", HISTORY,
+    ),
+    OverlayLayer(
+        "unknown", "Unknown land", "areas",
+        "Land the party does not know: blank paper on the parchment theme, flat grey on the "
+        "others, where a map may not draw (the known level of a player export's map/known.npz "
+        "is below the map's level).", PLAYER,
     ),
 )
 OVERLAY_BY_ID = {layer.id: layer for layer in OVERLAYS}
