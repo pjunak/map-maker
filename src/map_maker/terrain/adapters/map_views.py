@@ -1,8 +1,11 @@
 """Registry of map themes: what each view shows and how it is labelled.
 
 A theme is rendered once on the world frame (``<id>.png`` in a planet build)
-and shown in any projection (``map_projection``). New views, such as political
-or civilization maps, are added here with their renderer.
+and shown in any projection (``map_projection``). New views are added here with
+their renderer. ``THEMES`` are drawn from the planet; ``SOURCE_THEMES`` from an
+overlay source (``map_overlays``): a planet theme, ``base``, made quiet and filled
+with the source's area layer ``areas`` (``overlay_draw.political``). The app offers
+them while such a source is open (ADR-0171).
 """
 
 from __future__ import annotations
@@ -16,6 +19,9 @@ class MapTheme:
     label: str  # name in the app's layer selector
     legend: str
     needs_climate: bool = False
+    source: str | None = None  # an overlay source it is drawn from, None: the planet
+    base: str | None = None  # the planet theme a source theme quiets as its ground
+    areas: str | None = None  # the source's area layer that fills it
 
 
 THEMES: tuple[MapTheme, ...] = (
@@ -89,9 +95,23 @@ THEMES: tuple[MapTheme, ...] = (
         "yellow = sedimentary basin, olive = rift, purple = flood basalt, red = volcanic.",
     ),
 )
-THEME_BY_ID = {theme.id: theme for theme in THEMES}
-THEME_BY_LABEL = {theme.label: theme for theme in THEMES}
+# Themes drawn from an overlay source; the app offers them while one is open.
+SOURCE_THEMES: tuple[MapTheme, ...] = (
+    MapTheme(
+        "political", "Political",
+        "Kingdoms of the history's year over quiet relief, neighbours in different "
+        "colours; switch on borders, empires and names among the history layers.",
+        source="history", base="relief", areas="kingdoms",
+    ),
+)
+THEME_BY_ID = {theme.id: theme for theme in (*THEMES, *SOURCE_THEMES)}
+THEME_BY_LABEL = {theme.label: theme for theme in (*THEMES, *SOURCE_THEMES)}
 PREVIEW_LAYERS = tuple(theme.label for theme in THEMES)
+
+
+def source_themes(source: str) -> tuple[MapTheme, ...]:
+    """Themes drawn from an overlay source, in registry order."""
+    return tuple(theme for theme in SOURCE_THEMES if theme.source == source)
 
 
 def theme_file(theme: MapTheme) -> str:

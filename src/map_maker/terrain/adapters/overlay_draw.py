@@ -45,6 +45,7 @@ DASH_PX = (7.0, 5.0)  # on, off
 PAPER = (244, 239, 226)
 QUIET_COLOUR = 0.3  # share of a theme's own colour a quiet base keeps
 QUIET_PAPER = 0.4  # share of paper in a quiet base
+POLITICAL_ALPHA = 175  # strength of the political theme's colours over its quiet base
 GRID_PX = 48.0  # bucket size for label overlap tests
 
 
@@ -139,6 +140,15 @@ def quiet(image: Image.Image) -> Image.Image:
     toned = QUIET_COLOUR * rgb + (1 - QUIET_COLOUR) * grey
     out = (1 - QUIET_PAPER) * toned + QUIET_PAPER * np.array(PAPER, dtype=np.float32)
     return Image.fromarray(np.clip(np.round(out), 0, 255).astype(np.uint8))
+
+
+def political(base: Image.Image, regions: NDArray[np.integer], fill: NDArray[np.uint8],
+              *, mask: B | None = None) -> Image.Image:
+    """A political map: ``base`` made quiet, each region in its fill colour at
+    ``POLITICAL_ALPHA``, multiplied so the relief still shows."""
+    strong = np.array(fill, dtype=np.uint8, copy=True).reshape(-1, 4)
+    strong[:, 3] = POLITICAL_ALPHA
+    return compose_areas(quiet(base), regions, strong, mask=mask, multiply=True)
 
 
 # Drawing

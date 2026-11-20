@@ -22,7 +22,7 @@ from map_maker.terrain.adapters.map_projection import (
     Size,
     render,
 )
-from map_maker.terrain.adapters.map_views import THEME_BY_ID, THEMES, MapTheme, theme_file
+from map_maker.terrain.adapters.map_views import THEMES, MapTheme, theme_file
 from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.domain.world import WorldFrame
 
@@ -181,7 +181,7 @@ def _globe_extras(
 
 
 def _theme(theme_id: str) -> MapTheme:
-    theme = THEME_BY_ID.get(theme_id)
+    theme = next((t for t in THEMES if t.id == theme_id), None)
     if theme is None:
         raise ValueError(
             f"Unknown view {theme_id!r}; choose one of {', '.join(t.id for t in THEMES)}."
