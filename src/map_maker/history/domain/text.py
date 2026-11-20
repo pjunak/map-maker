@@ -530,22 +530,31 @@ EVENT_SENTENCES = _table({
         ("{attacker} made war on {defender} over faith {date:start}.",
          "A war of faith set {attacker} against {defender} {date:start}."),
         ("A war of faith broke out {date:start}.",)),
-    EventKind.UNION: (
+    EventKind.UNION: (  # the rule names the union's kingdom
         ("{member} joined {crown} in a union {date:start}.",),
+        ("A union was made under {kingdom} {date:start}.",
+         "{kingdom} gathered a union under its crown {date:start}."),
         ("A union joined {all} {date:start}.", "{all} came together in a union {date:start}."),
         ("A union was made {date:start}.",)),
     EventKind.UNION_BROKE: (
         ("The union of {all} broke apart {date:start}.", "The union of {all} ended {date:start}."),
         ("A union broke apart {date:start}.",)),
-    EventKind.ABSORBED: (
+    EventKind.ABSORBED: (  # the rule names the client and its crown
+        ("{crown} absorbed {client} {date:start}.",
+         "{client} was absorbed into {crown} {date:start}."),
         ("{overlord} absorbed {client} {date:start}.",
          "{client} was absorbed into {overlord} {date:start}."),
         ("{kingdom} was absorbed {date:start}.",),
         ("A kingdom was absorbed into another {date:start}.",)),
-    EventKind.PROVINCE_ROSE: (
-        ("{defender} rose against {attacker} {date:start}.",
-         "The province of {defender} took up arms against {attacker} {date:start}."),
-        ("{town} rose against its rulers {date:start}.",),
+    EventKind.PROVINCE_ROSE: (  # the rule names the crown, the seat town as ``province``
+        # and, when it broke away, its new kingdom; a province has no identity of its own
+        ("{province} rose against {crown} and broke away as {kingdom} {date:start}.",
+         "The province of {province} threw off {crown} and became {kingdom} {date:start}."),
+        ("{province} rose against {crown} {date:start}.",
+         "The province of {province} took up arms against {crown} {date:start}."),
+        ("A province of {crown} broke away as {kingdom} {date:start}.",),
+        ("A province {place} rose against {crown} {date:start}.",),
+        ("A province rose against {crown} {date:start}.",),
         ("A province rose {place} {date:start}.",),
         ("A province rose {date:start}.",)),
     EventKind.CLIENT_ROSE: (
@@ -679,12 +688,14 @@ EVENT_TITLES = _table({
                                 ("Conversion of {court:plain}",), ("A conversion",)),
     EventKind.WAR_OF_FAITH: (("War of faith of {attacker:plain} against {defender:plain}",),
                              ("A war of faith",)),
-    EventKind.UNION: (("Union of {all:plain}",), ("A union",)),
+    EventKind.UNION: (("Union under {kingdom:plain}",), ("Union of {all:plain}",),
+                      ("A union",)),
     EventKind.UNION_BROKE: (("Break of the union of {all:plain}",), ("A union broke",)),
-    EventKind.ABSORBED: (("Absorption of {client:plain} into {overlord:plain}",),
+    EventKind.ABSORBED: (("Absorption of {client:plain} into {crown:plain}",
+                          "Absorption of {client:plain} into {overlord:plain}"),
                          ("Absorption of {all:plain}",), ("An absorption",)),
-    EventKind.PROVINCE_ROSE: (("Rising of {defender:plain} against {attacker:plain}",),
-                              ("Rising of {town:plain}",), ("A province rose",)),
+    EventKind.PROVINCE_ROSE: (("Rising of {province:plain} against {crown:plain}",),
+                              ("Rising against {crown:plain}",), ("A province rose",)),
     EventKind.CLIENT_ROSE: (("Rising of {client:plain} against {overlord:plain}",),
                             ("Rising of {defender:plain} against {attacker:plain}",),
                             ("A client rose",)),

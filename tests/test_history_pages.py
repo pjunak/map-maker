@@ -577,3 +577,52 @@ def test_dates_in_words_show_their_precision() -> None:
     assert date_words(_at(1340, 187)) == "on day 187 of 1340"
     assert short_date(_at(1340, 187)) == "1340, day 187"
     assert short_date(_at(1340)) == "about 1340"
+
+
+def test_no_event_of_a_real_history_is_told_without_its_names() -> None:
+    """Every event the real step writes on the synthetic world (100 to 1500, its faiths
+    resolved as a build resolves them) is titled and told by a template that reads one of
+    the roles its row names: the rules' roles and the templates agree."""
+    from history_ground import synthetic_ground
+
+    from map_maker.history.application.build import resolved_scenario
+    from map_maker.history.domain.names import NAMES_STAGE
+    from map_maker.history.domain.state import Snapshot
+    from map_maker.history.domain.text import EVENT_SENTENCES, EVENT_TITLES, PAGES_STAGE, choose
+    from map_maker.history.pipeline import pages, step
+    from map_maker.history.pipeline.world import World
+    from map_maker.terrain.domain.seeds import stage_seed
+
+    ground = synthetic_ground()
+    scenario = resolved_scenario(Scenario("synthetic"))
+    world = World.of(ground, scenario)
+    snapshot, centuries = Snapshot.empty(0), []
+    for year in range(100, 1600, 100):
+        work = step.century(snapshot, world, scenario, year)
+        assert work.snapshot is not None
+        snapshot, century = work.snapshot, work.century()
+        centuries.append(pages.CenturyRows(year, century.entities, century.events,
+                                           century.facts))
+    radius = ground.mesh.radius_m / 1000
+    names = pages.naming(scenario, (e for c in centuries for e in c.entities),
+                         (f for c in centuries for f in c.facts),
+                         stage_seed(scenario.seed, NAMES_STAGE), radius)
+    book = pages.Book(centuries, names, named=(), texts={},
+                      seed=stage_seed(scenario.seed, PAGES_STAGE),
+                      days_per_year=scenario.calendar.days_per_year, radius_km=radius)
+    kinds: set[EventKind] = set()
+    unnamed: list[str] = []
+    for century in centuries:
+        for event in century.events:
+            kinds.add(event.kind)
+            roles = {p.role for p in event.who}
+            if not roles:
+                continue
+            values = book._event_values(event)  # pyright: ignore[reportPrivateUsage]
+            for table, number in ((EVENT_TITLES, 4000), (EVENT_SENTENCES, 0)):
+                template = choose(table[event.kind], values, event.id, number, book._seed)  # pyright: ignore[reportPrivateUsage]
+                if not set(template.needs) & (roles | {"all"}):
+                    unnamed.append(f"{event.kind} {sorted(roles)}: {template.text}")
+    assert unnamed == []
+    assert {EventKind.SACK, EventKind.PROVINCE_ROSE, EventKind.ABSORBED, EventKind.UNION,
+            EventKind.COURT_CONVERTED, EventKind.RAID, EventKind.LEAGUE_FORMED} <= kinds
