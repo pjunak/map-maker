@@ -263,8 +263,14 @@ def merge(
     merged_own = np.where(ruled, relabel[np.maximum(own, 0)], -1)
     for i, head in heads:
         kingdom[i] = index[head]
-    founders = [int(previous_own[int(unions.place[i])]) if previous_own is not None else -1
-                for i, _ in heads]
+    founders: list[int] = []
+    for i, head in heads:
+        founder = int(previous_own[int(unions.place[i])]) if previous_own is not None else -1
+        if founder < 0 and i in by_pin and previous_own is not None:
+            # A union set by hand whose place was nobody's goes on from the kingdom that
+            # held its head's heart.
+            founder = int(previous_own[int(hearts[head])])
+        founders.append(founder)
     merged = Merged(
         np.array([index[head] for _, head in heads], dtype=np.int64),
         np.array(founders, dtype=np.int64),

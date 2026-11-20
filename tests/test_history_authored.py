@@ -36,9 +36,12 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
-from map_maker.history.pipeline import authored, dating, relations, step
+from map_maker.history.pipeline import authored, dating, relations, step, unions
 from map_maker.history.pipeline.authored import AuthoredError, Entry, Overrides
+from map_maker.history.pipeline.draws import HashDraws
+from map_maker.history.pipeline.unions import UnionTable
 from map_maker.history.pipeline.world import World
 
 RADIUS_KM = 6000.0
@@ -491,3 +494,22 @@ def test_an_authored_row_keeps_what_was_authored_through_a_file(tmp_path: Path) 
     with pytest.raises(ValueError, match="only an authored event"):
         Event(row.id, row.kind, row.start, None, row.where, (), (), None, (),
               Origin.GENERATED, 0.0, 0.0, row.authored)
+
+
+def test_a_union_set_by_hand_whose_place_was_nobodys_goes_on_from_its_head() -> None:
+    radius = 6000.0
+    lon = np.radians(np.arange(6) * 100.0 / (radius * np.pi / 180.0))
+    unit = np.stack((np.cos(lon), np.sin(lon), np.zeros(6)), axis=1)
+    own = np.array([0, 0, 1, 1, 2, 2], dtype=np.int64)
+    hearts = np.array([0, 2, 4], dtype=np.int64)
+    previous = np.array([0, -1, 1, 1, 2, 2], dtype=np.int64)  # the place, node 1, was nobody's
+    pin = unions.Pin(1, 750, np.array([True] * 4 + [False] * 2), 900.0, True,
+                     Identity.parse("event-the-unification"))
+    merger = unions.merge(800, Settings(), HashDraws(1), UnionTable.none(), own, hearts,
+                          np.ones(6) * 1e6, previous_own=previous, courts_before=None,
+                          unit=unit, radius_km=radius, pins=(pin,))
+    assert merger.own.tolist() == [0, 0, 0, 0, 1, 1]
+    assert merger.merged is not None and merger.merged.by_arms.tolist() == [True]
+    assert merger.merged.founders.tolist() == [0]
+    assert merger.pinned_by == (Identity.parse("event-the-unification"),)
+    assert merger.unions.since.tolist() == [750]
