@@ -362,6 +362,66 @@ def test_a_stronghold_is_built_and_falls_into_ruin_in_its_own_words(tmp_path: Pa
     assert "\n# Founding of " in _page(build, ids["ft"])
 
 
+def war_record() -> Record:
+    """Rows of wars with the roles their rules write: a conquest and a yield
+    (``marches.py``: attacker, defender), a sack and unrest (``plunder.py``: town,
+    attacker; town, kingdom), raids (``raids.py``: attacker, defender, stronghold)."""
+    r = Record()
+    k = EntityKind
+    r.thing("t", k.TOWN, 10, 58.1, 25.1)
+    r.thing("a", k.KINGDOM, 20, 58.0, 25.0, began="founded")
+    r.thing("b", k.KINGDOM, 25, 60.0, 26.0, began="founded")
+    r.thing("s", k.STRONGHOLD, 30, 59.0, 25.5, sub_kind="river")
+    town = _place(58.1, 25.1)
+    for name, kind, year, where, who in (
+        ("ft", EventKind.FOUNDED, 10, town, (("t", "town"),)),
+        ("ka", EventKind.KINGDOM_BEGAN, 20, _place(58.0, 25.0), (("a", "kingdom"),)),
+        ("kb", EventKind.KINGDOM_BEGAN, 25, _place(60.0, 26.0), (("b", "kingdom"),)),
+        ("fs", EventKind.FOUNDED, 30, _place(59.0, 25.5), (("s", "stronghold"), ("b", "kingdom"))),
+        ("cq", EventKind.CONQUEST, 60, _place(60.0, 26.0), (("a", "attacker"), ("b", "defender"))),
+        ("yd", EventKind.YIELDED, 65, _place(60.0, 26.0), (("a", "attacker"), ("b", "defender"))),
+        ("rd", EventKind.RAID, 40, _place(59.0, 25.5),
+         (("a", "attacker"), ("b", "defender"), ("s", "stronghold"))),
+        ("rt", EventKind.RAID_TURNED_BACK, 45, _place(59.1, 25.5),
+         (("a", "attacker"), ("b", "defender"), ("s", "stronghold"))),
+        ("un", EventKind.UNREST, 80, town, (("t", "town"), ("b", "kingdom"))),
+    ):
+        r.event(name, kind, _at(year), where, who)
+    r.event("sk", EventKind.SACK, _at(61), town, (("t", "town"), ("a", "attacker")),
+            causes=("cq",),
+            effects=(Effect(Lever.TOWN_DAMAGE, r.ids["t"], {"share": 0.4, "lasting": True}),))
+    return r
+
+
+def test_wars_read_the_roles_their_rules_write(tmp_path: Path) -> None:
+    record = war_record()
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path / "wars.history", scenario, record)
+    write_build_pages(build, radius_km=6000.0)
+    ids = record.ids
+    town, a, b = (_heading(build, ids[n]) for n in ("t", "a", "b"))
+    sack = _unlinked(_body(_page(build, ids["sk"])))
+    assert f"\n# Sack of {town}\n" in sack
+    told = sack.split(f"# Sack of {town}\n", 1)[1].split("\n|", 1)[0]
+    assert any(f"{s} in the 1st century, about 61." in told for s in (
+        f"{a} sacked {town}", f"{town} was sacked by {a}", f"The army of {a} plundered {town}"))
+    assert "A town" not in sack and "A sack" not in sack
+    own = _unlinked(_page(build, ids["t"])).split("## Timeline", 1)[1]
+    assert f"**{town}**" in own.split("Sack of", 1)[1].split("\n", 1)[0]
+    unrest = _unlinked(_body(_page(build, ids["un"])))
+    assert f"\n# Unrest in {town}\n" in unrest
+    assert (f"Unrest broke out in {town}, shaking the rule of {b}," in unrest
+            or f"{town} was troubled by unrest against {b}" in unrest)
+    assert f"\n# Raid on {b}\n" in _unlinked(_page(build, ids["rd"]))
+    assert f"{a} raided {b} in the 1st century, about 40." in _unlinked(_page(build, ids["rd"]))
+    turned = _unlinked(_page(build, ids["rt"]))
+    assert f"\n# Raid on {b} turned back\n" in turned
+    assert f"{b} turned back a raid of {a}" in turned
+    assert f"\n# Conquest of {b} by {a}\n" in _unlinked(_page(build, ids["cq"]))
+    assert f"\n# Yielding of {b} to {a}\n" in _unlinked(_page(build, ids["yd"]))
+
+
 def test_owner_text_replaces_the_generated_text_of_its_row(built: tuple[Path, Record]) -> None:
     build, record = built
     ids = record.ids
@@ -483,7 +543,8 @@ def test_variants_are_drawn_by_hash_from_the_first_tier_that_fits() -> None:
             "date:start": "{date:start}"}
     drawn = {choose(tiers, full, generated("event", 1, cell_of(n, 0)), 0, 7).text
              for n in range(60)}
-    assert drawn == {template.text for template in tiers[0]}
+    assert drawn == {template.text for template in tiers[0] if template.needs <= set(full)}
+    assert len(drawn) == 3
     alone = {"target": (Identity("town", "b"),), "date:start": "{date:start}"}
     chosen = choose(tiers, alone, Identity("event", "x"), 0, 7)
     assert chosen.text == "{target} was sacked {date:start}."

@@ -478,11 +478,14 @@ EVENT_SENTENCES = _table({
          "{defender} gave way to {attacker} {date:start}."),
         ("{defender} yielded {date:start}.",),
         ("A kingdom yielded {date:start}.",)),
-    EventKind.SACK: (
-        ("{attacker} sacked {target} {date:start}.",
+    EventKind.SACK: (  # the rule names the town ``town``; a row may name it ``target``
+        ("{attacker} sacked {town} {date:start}.",
+         "{town} was sacked by {attacker} {date:start}.",
+         "The army of {attacker} plundered {town} {date:start}.",
+         "{attacker} sacked {target} {date:start}.",
          "{target} was sacked by {attacker} {date:start}.",
          "The army of {attacker} plundered {target} {date:start}."),
-        ("{target} was sacked {date:start}.",),
+        ("{town} was sacked {date:start}.", "{target} was sacked {date:start}."),
         ("A town {place} was sacked {date:start}.",),
         ("A town was sacked {date:start}.",)),
     EventKind.RAID: (
@@ -498,9 +501,11 @@ EVENT_SENTENCES = _table({
         ("{defender} turned back a raid of {attacker} {date:start}.",),
         ("A raid {place} was turned back {date:start}.",),
         ("A raid was turned back {date:start}.",)),
-    EventKind.UNREST: (
-        ("Unrest shook {kingdom} {date:start}.", "{kingdom} was troubled by unrest {date:start}."),
+    EventKind.UNREST: (  # the rule names the town and, when it has one, its kingdom
+        ("Unrest broke out in {town}, shaking the rule of {kingdom}, {date:start}.",
+         "{town} was troubled by unrest against {kingdom} {date:start}."),
         ("Unrest broke out in {town} {date:start}.",),
+        ("Unrest shook {kingdom} {date:start}.", "{kingdom} was troubled by unrest {date:start}."),
         ("Unrest broke out {place} {date:start}.",),
         ("Unrest broke out {date:start}.",)),
     EventKind.FAITH_FOUNDED: (
@@ -658,13 +663,14 @@ EVENT_TITLES = _table({
                          ("Conquest by {attacker:plain}",), ("A conquest",)),
     EventKind.YIELDED: (("Yielding of {defender:plain} to {attacker:plain}",),
                         ("Yielding of {defender:plain}",), ("A kingdom yielded",)),
-    EventKind.SACK: (("Sack of {target:plain}",), ("A sack",)),
+    EventKind.SACK: (("Sack of {town:plain}", "Sack of {target:plain}"), ("A sack",)),
     EventKind.RAID: (("Raid on {target:plain}",), ("Raid on {defender:plain}",),
                      ("Raid by {attacker:plain}",), ("A raid",)),
     EventKind.RAID_TURNED_BACK: (("Raid on {target:plain} turned back",),
+                                 ("Raid on {defender:plain} turned back",),
                                  ("Raid by {attacker:plain} turned back",),
                                  ("A raid turned back",)),
-    EventKind.UNREST: (("Unrest in {kingdom:plain}",), ("Unrest in {town:plain}",),
+    EventKind.UNREST: (("Unrest in {town:plain}",), ("Unrest in {kingdom:plain}",),
                        ("Unrest",)),
     EventKind.FAITH_FOUNDED: (("Founding of {faith:plain}",), ("A faith founded",)),
     EventKind.SCHISM: (("Schism of {faith:plain} from {parent:plain}",),
