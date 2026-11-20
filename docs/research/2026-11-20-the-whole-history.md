@@ -32,14 +32,15 @@ session to act on.
   75).
 - **Ten of the fifteen figures to keep lie in their band; five do not**, and no rule or
   band was changed. Three of the five (the leagues' share of people, the kingdoms of the
-  last year, large kingdoms that lost half) follow the people: the build places its
-  homelands on today's capacity, the reference histories read homelands and people from
-  files made before (2026-11-10 and 11). With the prototype's homelands' people handed
-  in, the product's rules put all three back in their band. Two stay out with any people
-  and seed: large kingdoms grow by a tenth less often (21 to 23 % against 23.4 at least)
-  and provinces of unions rise less often (5.5 to 6.6 a century against 7.5 at least).
-  They lie in the product's draws over a whole history in the rules of risings and of
-  the growth of large kingdoms.
+  last year, large kingdoms that lost half) follow the people: the reference histories
+  read stale homelands, the people of an older mesh and one schedule of troubles that
+  they share. With the people of those homelands and that schedule handed in, the
+  product's rules put all three back in their band; no run separates homelands from
+  schedule. Of the other two, large kingdoms that grow by a tenth (21 to 23 % against
+  23.4 at least) lie within chance; provinces of unions rise too seldom (5.5 to 6.6 a
+  century against 7.5 at least, 1.5 to 2.5 standard errors under), in the rules of
+  risings. A band of three such histories is narrow: a fourth of the same process
+  leaves it up to 31 % of the time for a figure.
 - **Every century still equals the prototype** at 300, 500, 1000, 1800 and 2000, with the
   dump's and with the product's potentials; the product's solve moves at most one place
   of 3.2 million into another kingdom.
@@ -135,8 +136,7 @@ Seconds by stage (A; the dating stage includes the gate's own check, 0.09 s at 3
 The two sparse solves of the potentials take **85 %** of the time (45 s a century on
 average). Everything else grows with the towns and the record, from 7 s a century at
 100 to 16 s at 3000. C and B ran 6 and 19 % slower over the same centuries than A while
-other sessions loaded the machine (available memory fell from 14.4 to 10.2 GB); A's
-times are the measure.
+other sessions loaded the machine; A's times are the measure.
 
 ## 2. The figures to keep
 
@@ -183,17 +183,26 @@ equals the prototype with the prototype's draws, and the product's potentials mo
 most one place (section 4). What differs over a whole history is what those comparisons
 hand in: the draws, and the people, which `compare century` takes from the dump.
 
-**Not chance of the draws alone.** A2, the same scenario with another seed, falls out on
-the same side for four of the five (grew 21.7, lost half 11.4, the leagues' share 18.0,
-risings 5.5). Its other figures move by chance: it is in for the kingdoms of the last year
-(498, the band's low end) and out for the frontier of faith (7.0), where A is in.
+**What the histories are.** The comparison is of two product streams against one
+prototype stream perturbed three ways. A and Ap share the seed 20261118 (Ap differs only
+in its people); A2 has 20261119. The three reference histories share the prototype's
+fixed seeds (`troubles.SEED` and `t2_towns.SEED` 20261111, `unions.SEED` 20261115,
+`FAITH_SEED` 20261114) and its schedule of troubles; two of them (the first world and
+the first world on the source of 2026-11-18) read the same people file. A band of three
+such histories, widened by a tenth, says less than it seems.
+
+**Not chance of the draws alone, at first sight.** A2 falls out on the same side as A
+for four of the five (grew 21.7, lost half 11.4, the leagues' share 18.0, risings 5.5).
+Its other figures move by chance: it is in for the kingdoms of the last year (498, the
+band's low end) and out for the frontier of faith (7.0), where A is in.
 
 **The people.** Both product histories hold fewer people than all three reference
 histories in every century but 2800 and 2900, after the references' two great
 pestilences of 2777 and 2871: 162 and 165 million in 1000 against 184 to 189, 559 and 525
 in 2000 against 618 to 636, 967 and 964 in 3000 against 1,023 to 1,052. The people stage
 alone, stepped from the year 0 to 3000 on the build's world (`people_schedules.py`,
-`homelands.py`), says where that comes from (people in millions):
+`homelands.py`), gives the world's people (in millions; only these totals were
+compared):
 
 | People stage run with | 1000 | 2000 | 3000 |
 |---|---:|---:|---:|
@@ -205,46 +214,70 @@ alone, stepped from the year 0 to 3000 on the build's world (`people_schedules.p
 | the people file of the port's reference dump (`people-quick-100`, 2026-11-19) | 178.8 | 609.7 | 1,021.2 |
 
 The product's schedule of troubles by hash is as harsh as the prototype's generator:
-the two spreads over six seeds overlap. The capacity of every place is the same. What
-differs is the homelands: `people.homelands` on today's capacity picks eight nodes, of
-which four lie 13 to 59 km from the prototype's, two 133 and 354 km, one 378 km, and one
-1,302 km (131.4° E, 1.7° S against 143.0° E, 6.1° S). The prototype read its homelands
-from a file made on 2026-11-10 and its people from a people file made with them: the
-reference histories from one of 2026-11-11, the port's reference dump from one made
-again on the current source on 2026-11-19 (LW-B1 noted that the dumps mix such files
-with the current world). With the prototype's homelands the
-product's people stage gives the prototype's people to a tenth of a million in every
-year shown. With its own, the settlement front reaches places at other times, and under
-the same schedule the world holds 16 % fewer people in 1000, 11 % in 2000 and 5 % in
-3000.
+the two spreads over six seeds overlap. The homelands differ: `people.homelands` on
+today's capacity picks eight nodes, of which four lie 13 to 59 km from the prototype's,
+two 133 and 354 km, one 378 km, and one 1,302 km (131.4° E, 1.7° S against 143.0° E,
+6.1° S). The rule is the same in both (`e5_growth.homelands` in the prototype); the
+prototype never applies it again, because `s2_sizes.build_base` reuses the `seeds` of
+`out/s/base-100.npz`, written on 2026-11-10, whenever that file exists. By the product's
+contract the product's homelands are right and the stored file is stale. With the
+prototype's homelands and schedule, the product's people stage gives the people file of
+the port's dump: the world's totals agree to a tenth of a million in the seven years
+compared (100, 500, 1000, 1500, 2000, 2500, 3000); places were not compared. With its
+own homelands, under the same schedule, the world holds 16 % fewer people in 1000, 11 %
+in 2000 and 5 % in 3000.
 
-**Three of the five follow the people.** Ap is the reference scenario built with the
-people of that file handed to every century (`run_given_people.py`, the step's `Given`):
-the prototype's homelands and schedule on the current source;
-every other stage, the potentials included, is the product's own. In Ap the share of
-leagues is 24.4 %, the kingdoms of the last year 586 and the large kingdoms that lost half
-8.2 %: all in their band. Kingdoms are settled anew each century from that century's
-people, so fewer people most likely mean fewer kingdoms and fewer small neighbours to
-league together; Ap shows the effect, not the way. In A, 79 % of the towns behind the
-lost half (253 of 320) went with a kingdom that was partitioned in the next century.
-These three are the **people** group's: the build's homelands against the
-reference's stale ones, not a rule.
+The reference histories' people differ from today's world for a second reason. Their
+people file (2026-11-11) and the port's (2026-11-19) have the same homelands and
+schedule, but 210.4 against 205.3 million people without troubles in 1000, and they
+agree place by place almost nowhere: the mesh changed between them (commit `5771c41`,
+[rules](../strategy/living-world/rules.md#the-reference)). (The check "capacity equal"
+of `homelands.py` compared the product's capacity with itself and shows nothing.)
 
-**Two do not.** In all three product histories, A, A2 and Ap:
+**Three of the five follow the people, homelands and schedule together.** Ap is the
+reference scenario built with the port's people file handed to every century
+(`run_given_people.py`, the step's `Given`): the prototype's homelands and its schedule
+of troubles (seed 20261111), the one the three references share. Every other stage, the
+potentials included, is the product's own. In Ap the share of leagues is 24.4 %, the
+kingdoms of the last year 586 and the large kingdoms that lost half 8.2 %: all in their
+band. No run separates the homelands from the schedule. The schedule matters most at
+the end: after the pestilences of 2777 and 2871 people grow 10.6 % from 2900 to 3000 in
+the references (925 to 1,023 million) and 10.5 % in Ap, against 2.7 % in A and 1.5 % in
+A2, and the kingdoms jump with them (references 485 to 507 in 2900 and 553 to 585 in
+3000, Ap 505 to 586, A 462 to 485, A2 485 to 498). So the kingdoms of the last year are
+mostly a figure of one year taken just after a recovery only the references and Ap
+share; in 2900 A2 lies inside the references' range. The leagues' share is a figure of
+the last year too. In A, 68 % of the towns behind the lost half (217 of 320) went with
+a kingdom that was itself partitioned in the next century.
+
+**Two do not follow the people.** In all three product histories, A, A2 and Ap:
 
 - **A large kingdom grew by a tenth in 21.3 to 22.5 % of its town-centuries,** 0.9 to 2.1
   points under the band (the reference histories: 26.0 to 33.8).
 - **Provinces of a union rose 5.5 to 6.6 times a century,** 0.9 to 2.0 under the band
   (8.3 to 9.1). There are as many unions (167 to 178 union-centuries in the last thousand
   years in every history), but per union-century the product's provinces rose 0.32 to
-  0.40 times and the prototype's 0.47 to 0.51. That is the **risings** group (LW-B7, a
-  far province of a union rises).
+  0.40 times and the prototype's 0.47 to 0.51.
 
-Ap has the prototype's people and the product's draws, and both stay out. So they come
-from how the product's draws act over a whole history in these rules, which the five
-comparisons with the prototype's draws cannot see: a draw that repeats or correlates
-over centuries, or a state the comparison of the snapshot leaves out (identities and
-leagues). Ap also has one figure out by chance (no longer under a large state, 15.6 %).
+**How far that is from chance.** A bootstrap over the window (`figures_se.py`: 2,000
+resamples of its ten pairs of centuries, or of its last ten centuries for counts) gives
+each figure a standard error. Measured from the references' mean in units of
+sqrt(SE² of the history + the references' mean SE²):
+
+| Figure | A | A2 | Ap |
+|---|---:|---:|---:|
+| A large kingdom grew, % (SE 3.4 to 6.7) | −0.7 | −0.9 | −0.9 |
+| Lost a half to four fifths, % | +2.3 | +1.5 | +0.2 |
+| Risings of provinces a century | −1.5 | −2.5 | −1.6 |
+
+"Grew" is within chance: its standard error is large and the references spread from 26
+to 34. The risings lie 1.5 to 2.5 errors under in every product history (an independent
+reviewer, combining the errors otherwise, put them about 3 under and "grew" about 1.8):
+more than chance, the **risings** group (LW-B7, a far province of a union rises). The
+band itself is narrow for its purpose: drawing four histories from one process with the
+references' errors, the fourth leaves the band of the other three, widened by a tenth,
+up to 31 % of the time for a figure (lost half 26 %, faith changes 28 %, break-away 30 %,
+grew 31 %). Ap also has one figure out by chance (no longer under a large state, 15.6 %).
 This is finding 1.
 
 ## 4. The century comparisons
@@ -294,8 +327,8 @@ setback. The longest chain of wars caused by wars is one deep.
 **The facts of state replay to every snapshot but five times.** Replayed century by
 century, no fact of state comes before its subject or object began, and every fact's
 `by` names an event of its century. But the replay differs from the snapshot in five
-kingdom-centuries, and the stale value then lasts until that kingdom ends (50 lines of
-difference in all):
+kingdom-centuries, and the stale value then lasts to 3000, past the kingdoms' ends (50
+lines of difference in all):
 
 | Century | Kingdom | The record leaves | The snapshot holds |
 |---:|---|---|---|
@@ -313,7 +346,7 @@ So the kingdom gets two `ruled_by` sets of one date. Readers apply the facts of 
 date in the record's order (the replay and the pages alike), and a record file orders
 them by subject, predicate, operation and then their bytes, not by cause. A gets eight
 such pairs: three happen to sort right, five sort the fallen house last. Pages and
-`find --at` then name the fallen house as ruling the kingdom until it ends. No other
+`find --at` then name the fallen house as ruling the kingdom. No other
 fact of state has two sets of one date. This is finding 2; another session fixed it
 after this run in `d854eff` (state-facts@3: at most one change of each thing a century,
 the state at its end), and build H shows the fix holds (section 10).
@@ -396,7 +429,7 @@ faith and its capital.
 
 **Pages do not finish in 30 minutes, so the run was stopped there** (finding 5).
 `map-maker history pages` read the record in 58 s and then held 2.07 to 2.26 GB, well
-under the limit. In 30 minutes it wrote 70,490 files (351 MB) into `pages.pending`: all
+under the limit. In 30 minutes it wrote 70,490 files (181.7 MB) into `pages.pending`: all
 10 faiths, 3,606 houses, 1,528 kingdoms, 190 leagues and 4,323 strongholds, and 60,833
 of the 140,082 towns; none of the 232,736 events, nor the lists. A kingdom page took
 0.11 s (they are long: Huthold's is 2.0 MB, Oll's 1.7 MB, Theamria's 1.5 MB, each listing
@@ -434,7 +467,7 @@ of clients: 3 in 600, 6 in 1000, 20 in 3000.
 
 **The great empire.** Theamria rose about 64 under House Wan; its capital of 2000 stood
 at 9.6° W, 20.0° S. It was the largest crown in sixteen of the twenty centuries from 500
-to 2400, with 14 to 17 % of the world's people. At its height in 2300 it held 31
+to 2400, with 11.2 to 16.8 % of the world's people. At its height in 2300 it held 31
 kingdoms and 95 million people. Its house fell in 2309 and again in 2391; the union
 broke in 2394, two provinces rose, and in 2461, when its last house fell, it ended and
 fourteen kingdoms took its land. After it no crown held a tenth of the world's people.
@@ -483,24 +516,21 @@ The century comparisons, search and pages were not run again there.
 ## Findings
 
 1. **Five figures to keep lie outside their band in A** (section 2), and no rule or band
-   was changed for them. Three follow the people: the leagues' share of people (15.3 %
-   against 21.5 at least), the kingdoms of the last year (485 against 498) and large
-   kingdoms that lost a half to four fifths (14.3 % against 9.1 at most). The build
-   places its homelands with `people.homelands` on today's capacity, while the three
-   reference histories read homelands and people from files of 2026-11-10 and 11; with
-   the people of the prototype's homelands handed in (Ap) all three return to their
-   band. The band and the build should stand on the same homelands: either the reference
-   histories are made again on the current source with `people.homelands` (LW-B1
-   proposed it), or the owner accepts the build's homelands and the band is taken from
-   histories made with them. Two do not follow the people and stay out in A, A2 and Ap
-   alike: **a large kingdom grew by a tenth**
-   (21.3 to 22.5 % against 23.4 at least) and **provinces of a union rose** (5.5 to 6.6 a
-   century against 7.5 at least; 0.32 to 0.40 risings per union-century against the
-   prototype's 0.47 to 0.51). They come from the product's draws over a whole history in
-   the rules of risings (LW-B7) and of the growth of large kingdoms, which the five
-   comparisons with the prototype's draws cannot see. A check for later: the chance of a
-   province's rising, and the candidates for it, century by century in Ap against the
-   prototype's history on the same people.
+   was changed for them. Three follow the people, homelands and schedule of troubles
+   together: the leagues' share of people (15.3 % against 21.5 at least), the kingdoms
+   of the last year (485 against 498) and large kingdoms that lost a half to four fifths
+   (14.3 % against 9.1 at most). With the people of the prototype's stale homelands and
+   its schedule handed in (Ap) all three return to their band; no run separates the two.
+   The kingdoms and the leagues are figures of the year 3000 alone, just after a
+   recovery from pestilence that only the references share. The references themselves
+   are weak: one prototype stream with stale homelands, the people of an older mesh and
+   one schedule, perturbed three ways. They should be made again on the current source,
+   with the homelands computed afresh and seeds of their own. Of the two that do not
+   follow the people, **a large kingdom grew by a tenth** (21.3 to 22.5 % against 23.4 at
+   least) lies within chance (0.7 to 0.9 standard errors), and **provinces of a union
+   rose** too seldom (5.5 to 6.6 a century against 7.5 at least, 1.5 to 2.5 errors under;
+   0.32 to 0.40 risings per union-century after 2000 against the prototype's 0.47 to
+   0.51). That is the risings group (LW-B7).
 2. **The facts of state disagreed with the snapshot five times** (section 6): two
    `ruled_by` sets of one kingdom on one date, which the record orders by bytes, not by
    cause. Fixed after this run in `d854eff` (state-facts@3); build H at `9c229da`
@@ -509,7 +539,7 @@ The century comparisons, search and pages were not run again there.
    `event-r07rhykh663q` of the conquest `event-cbyrvhtjqq97` (1212, day 259, 38 days)
    is dated 1292 at precision `century`, with the court the conqueror moved
    (`event-zpgz4jcg7mme`, also 1292). A, A2, B and C have no violation, but Ap's
-   century is one the step can reach. For the owner of dating (LW-B9b).
+   century is one the step can reach. Fixed since in `0a3f1bf` (dating@4).
 4. **The build is about 30 % larger than the data model expects:** 648 MB for thirty
    centuries and 42.7 MB in 3000, against 0.3 to 0.5 GB and 20 to 34 MB. Half is the
    snapshot, a quarter the facts of state.
@@ -519,20 +549,25 @@ The century comparisons, search and pages were not run again there.
    pages): find what a page reads from the whole record, and keep a great kingdom's page
    from listing every town founded in its land (2.0 MB for Huthold).
 6. **Every sack is told without its town:** "A sack", "A town near Thiby was sacked"
-   (section 8). The role `town` of `plunder.py` against `{target}` in `text.py`.
-7. **One long-lived house:** House Uth has ruled since about 1790, 1,210 years by 3000,
-   against a median of 170 for a house (rules, Houses). Two more ruled over a thousand
-   years (Breley about 1391 to 2435, Obear about 1325 to 2348). Not checked against the
-   prototype's houses; noted for the owner.
+   (section 8). The role `town` of `plunder.py` against `{target}` in `text.py`. Fixed
+   since in `bf34726`.
+7. **Houses that rule a thousand years come from the rule:** House Uth has ruled since
+   about 1790, 1,210 years by 3000, and three more ruled over a thousand years (Breley
+   about 1391 to 2435, Obear about 1325 to 2348, Elosh since about 1986, 1,014 years). A
+   house's life is lognormal with a median of 170 years and a spread of 0.65, which
+   draws 1,200 years or more once in about 760 lives: about 4.8 among the 3,606 houses
+   of A. The reviewer found the drawn lives' median at 178 and the same tail in the
+   reference histories. A known property of the rule, not a defect.
 
 ## Limits
 
 - One world, Aethelara, and one scenario: the reference people, the prototype's ten
   faiths, no authored rows. A2 and Ap are single runs; how far the figures of the product
   move by chance rests on two seeds.
-- The figures' band comes from three histories that share one schedule of troubles and
-  one set of homelands, so it is narrower than the spread of the product's own draws
-  (A2 moved the frontier of faith out and the kingdoms of the last year in).
+- The figures' band comes from three histories that share the prototype's seeds, one
+  schedule of troubles and one set of homelands, two of them the same people, so it is
+  narrower than the spread of a history's own draws (A2 moved the frontier of faith out
+  and the kingdoms of the last year in).
 - Times are those of a machine shared with other sessions; A's are the measure, C and B
   ran 6 and 19 % slower.
 - Every build but H ran at commit `9eac114`. H, at `9c229da`, differs from A only in
