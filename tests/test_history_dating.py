@@ -17,12 +17,14 @@ from map_maker.history.domain import placement
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, cell_of, generated
 from map_maker.history.domain.record import (
+    Effect,
     Entity,
     EntityKind,
     Event,
     EventKind,
     Fact,
     FactOp,
+    Lever,
     Origin,
     Participant,
     Place,
@@ -146,12 +148,16 @@ def violations(undated: Undated, dated: Dated, counts: Counts | None = None) -> 
         if event.who:
             beginning.setdefault((event.kind, event.who[0].id), []).append(event)
     births: dict[Identity, StandardDate] = {}
+    begin_of: dict[Identity, Identity] = {}
     for entity in entities:
         began = [e for kind in dating.BEGINS[entity.kind]
                  for e in beginning.get((kind, entity.id), [])]
         if len(began) != 1 or entity.born != began[0].start:
             found.append(f"{entity.kind} {entity.id} is not born at its beginning")
+        else:
+            begin_of[entity.id] = began[0].id
         births[entity.id] = entity.born
+    found += named_too_early(undated, events, facts, begin_of)
     for fact in facts:
         if not first <= fact.at.year <= year:
             found.append(f"fact {fact.s} {fact.p} dated in {fact.at.year}")
@@ -164,6 +170,51 @@ def violations(undated: Undated, dated: Dated, counts: Counts | None = None) -> 
         if birth is not None and not not_before(
                 fact.at, (day_of(birth, days), birth.day is not None), days):
             found.append(f"fact {fact.s} {fact.p} at {fact.at} before its subject's birth")
+    return found
+
+
+def named_too_early(undated: Undated, events: dict[Identity, Event], facts: list[Fact],
+                    begin_of: dict[Identity, Identity]) -> list[str]:
+    """Events dated before an entity of the century they name (a participant or the target
+    of an effect) began, unless the event caused that beginning: through the causes of the
+    century, rows of one date, or a fact it sets on an entity of the century."""
+    days = undated.spans.days_per_year
+    preds = {e.id: {c for c in e.caused_by if c in events} for e in events.values()}
+    for row, partner in undated.same_date.items():
+        preds[row].add(partner)
+        preds[partner] |= preds[row] - {partner}
+    for fact in facts:
+        began = begin_of.get(fact.s)
+        if fact.by in events and began is not None and began != fact.by:
+            preds[fact.by].add(began)
+    above: dict[Identity, set[Identity]] = {}
+
+    def causes_of(began: Identity) -> set[Identity]:
+        if began not in above:
+            seen: set[Identity] = set()
+            stack = [began]
+            while stack:
+                for cause in preds[stack.pop()]:
+                    if cause not in seen:
+                        seen.add(cause)
+                        stack.append(cause)
+            above[began] = seen
+        return above[began]
+
+    found: list[str] = []
+    for event in events.values():
+        named = {who.id for who in event.who} | {
+            e.target for e in event.effects if isinstance(e.target, Identity)}
+        for entity in named:
+            began = begin_of.get(entity)
+            if began is None or began == event.id or event.id in causes_of(began):
+                continue
+            if began in (undated.same_date.get(event.id), event.id) or \
+                    undated.same_date.get(began) == event.id:
+                continue
+            if not not_before(event.start, end_of(events[began], days), days):
+                found.append(f"{event.kind} {event.id} at {event.start} names {entity}, which "
+                             f"began at {events[began].start}")
     return found
 
 
@@ -535,3 +586,75 @@ def test_the_same_rows_give_the_same_dates_in_any_order() -> None:
     assert one.plans == two.plans == three.plans
     assert one.wars[chained.id].depth == 1
     assert violations(undated(rows, drafts), one) == []
+
+
+def test_a_raid_on_a_kingdom_begun_in_the_century_waits_for_its_beginning() -> None:
+    elm = Identity.parse("house-of-the-elm")
+    began = event("east-began", EventKind.KINGDOM_BEGAN, ((EAST, "kingdom"),), node=4)
+    house = event("elm-began", EventKind.HOUSE_BEGAN, ((elm, "house"), (EAST, "kingdom")))
+    raid = event("a-raid-on-a-new-kingdom", EventKind.RAID,
+                 ((NORTH, "attacker"), (EAST, "defender")))
+    drafted = WarDraft(raid.id, March.RAID, NORTH, EAST, Y, (0, 1, 2, 3),
+                       np.array([2, 3], dtype=np.int64))
+    rows = {LINEAGE: Rows((entity(EAST, EntityKind.KINGDOM),), (began,)),
+            HOUSES: Rows((entity(elm, EntityKind.HOUSE),), (house,)),
+            "history.raids": Rows(events=(raid,))}
+    u = undated(rows, (drafted,), same_date={house.id: began.id}, fixed={began.id: 580})
+    d = dating.date(u)
+    events = dated_events(d)
+    # Placed alone, the raid would fall in 541, before the kingdom it raids began.
+    assert placement.place(raid.id, Y, stage_seed(SEED, "history.raids")).year < 580
+    assert events[began.id].start == events[house.id].start == century(580)
+    assert d.wars[raid.id].after == 580 * D and d.plans[raid.id].start >= 580 * D
+    assert violations(u, d) == []
+
+
+def test_an_end_names_an_heir_that_began_before_it() -> None:
+    began = event("east-began", EventKind.KINGDOM_BEGAN, ((EAST, "kingdom"),), node=4)
+    ended = event("south-merged", EventKind.KINGDOM_ENDED, ((SOUTH, "kingdom"), (EAST, "heir")))
+    u = undated({LINEAGE: Rows((entity(EAST, EntityKind.KINGDOM),), (began, ended))},
+                fixed={began.id: 570})
+    d = dating.date(u)
+    events = dated_events(d)
+    alone = placement.place(ended.id, Y, stage_seed(SEED, LINEAGE))
+    assert alone.year < 570  # the heir took the land of a kingdom that had ended before it
+    assert events[ended.id].start == placement.place(ended.id, Y, stage_seed(SEED, LINEAGE),
+                                                     (century(570),))
+    assert events[ended.id].start.year >= 570
+    assert violations(u, d) == []
+
+
+def test_an_heir_born_of_an_end_begins_after_it() -> None:
+    parted = event("south-partitioned", EventKind.PARTITIONED,
+                   ((SOUTH, "kingdom"), (EAST, "taker"), (WEST, "taker")))
+    ended = event("south-ended", EventKind.KINGDOM_ENDED, ((SOUTH, "kingdom"), (EAST, "heir")),
+                  (parted,))
+    began = event("east-began", EventKind.KINGDOM_BEGAN, ((EAST, "kingdom"), (SOUTH, "parent")),
+                  (ended,), 4)
+    u = undated({LINEAGE: Rows((entity(EAST, EntityKind.KINGDOM),), (parted, ended, began))},
+                fixed={began.id: 501})
+    d = dating.date(u)
+    events = dated_events(d)
+    # The partition and the end name the new kingdom that rose out of them: no cycle, and
+    # the kingdom begins after the end that made it.
+    assert events[parted.id].start <= events[ended.id].start <= events[began.id].start
+    assert events[began.id].start == century(events[ended.id].start.year)
+    assert violations(u, d) == []
+
+
+def test_a_town_named_by_a_row_of_the_schedule_stands_by_then() -> None:
+    ford = town(5)
+    founded = event("ford-founded", EventKind.FOUNDED, ((ford, "town"),), node=5)
+    struck = Event(Identity.parse("event-a-pestilence"), EventKind.PESTILENCE,
+                   StandardDate(530, None, Precision.YEAR), Duration(2, DurationUnit.YEARS),
+                   where(5), (), (), None, (Effect(Lever.PEOPLE, ford, {"share": 0.1}),),
+                   Origin.GENERATED, 0.0, 0.0)
+    u = undated({SITES: Rows((entity(ford, EntityKind.TOWN, 5),), (founded,)),
+                 "history.troubles": Rows(events=(struck,))})
+    d = dating.date(u)
+    events = dated_events(d)
+    # Placed alone the town would be founded in 579; the pestilence of 530 keeps its year.
+    assert placement.place(founded.id, Y, stage_seed(SEED, SITES)).year == 579
+    assert events[struck.id] == struck and events[founded.id].start == century(530)
+    assert d.rows[SITES].entities[0].born == century(530)
+    assert violations(u, d) == []

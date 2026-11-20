@@ -15,8 +15,12 @@ date no earlier than the end of every cause:
   day decides it;
 * any other row is placed by a hash inside the century (``placement.place``).
 
-Entities are born when the event that begins them starts, and facts are dated by the
-event that set them. Nothing is dated again afterwards. The plans stay with the dated
+An event is also no earlier than the beginning of every entity of the century it names,
+unless that beginning follows from the event (it causes it, or shares its date); a row a
+schedule dated cannot wait, so an entity it names that a hash places begins no later than
+that row's year when its causes allow. Entities
+are born when the event that begins them starts, and facts are dated by the event that
+set them. Nothing is dated again afterwards. The plans stay with the dated
 rows for the refinement of wars (LW-F1).
 """
 
@@ -42,7 +46,7 @@ from map_maker.history.pipeline.spans import March, MarchGround, Plan, Sack, Sac
 from map_maker.terrain.domain.seeds import stage_seed
 
 STAGE = "history.dating"
-ALGORITHM = "dating@1"
+ALGORITHM = "dating@2"
 
 # The events that begin an entity of each kind written by the century step.
 BEGINS: Mapping[EntityKind, frozenset[EventKind]] = {
@@ -158,6 +162,7 @@ class _Century:
     sacks: dict[Identity, tuple[WarDraft, Sack, SackKind]]
     begins: dict[Identity, Identity]  # entity -> the event that begins it
     preds: dict[Identity, set[Identity]]
+    latest: dict[Identity, int]  # beginning -> the first year of a dated row naming its entity
 
 
 def _gather(undated: Undated) -> _Century:
@@ -215,7 +220,58 @@ def _gather(undated: Undated) -> _Century:
                     began != fact.by:
                 # An event that sets a fact on an entity of the century follows its birth.
                 preds[fact.by].add(began)
-    return _Century(year, days, events, stage, drafts, sacks, begins, preds)
+    _after_named(undated.same_date, events, begins, preds)
+    latest: dict[Identity, int] = {}
+    for event in events.values():
+        if event.start.precision is not Precision.CENTURY:  # dated by a schedule
+            for entity in names(event):
+                began = begins.get(entity)
+                if began is not None and began != event.id:
+                    latest[began] = min(latest.get(began, event.start.year), event.start.year)
+    return _Century(year, days, events, stage, drafts, sacks, begins, preds, latest)
+
+
+def names(event: Event) -> set[Identity]:
+    """The entities an event names: its participants and the targets of its effects."""
+    named = {who.id for who in event.who}
+    named.update(effect.target for effect in event.effects if isinstance(effect.target, Identity))
+    return named
+
+
+def _after_named(same_date: Mapping[Identity, Identity], events: Mapping[Identity, Event],
+                 begins: Mapping[Identity, Identity], preds: dict[Identity, set[Identity]]
+                 ) -> None:
+    """An event follows the beginning of every entity of the century it names, unless that
+    beginning follows from the event: the event causes it, directly or through other rows
+    of the century, or shares its date. So an heir born of a kingdom's end begins after
+    the end, and a kingdom that only takes land from it has begun before."""
+    above: dict[Identity, set[Identity]] = {}
+
+    def causes_of(began: Identity) -> set[Identity]:
+        if began not in above:
+            seen: set[Identity] = set()
+            stack = [began]
+            while stack:
+                for cause in preds[stack.pop()]:
+                    if cause not in seen:
+                        seen.add(cause)
+                        stack.append(cause)
+            above[began] = seen
+        return above[began]
+
+    added: list[tuple[Identity, Identity]] = []
+    for event in events.values():
+        for entity in names(event):
+            began = begins.get(entity)
+            if began is None or began == event.id or event.id in causes_of(began):
+                continue
+            if same_date.get(event.id) == began or same_date.get(began) == event.id:
+                continue
+            added.append((began, event.id))
+    for began, event_id in added:
+        preds[event_id].add(began)
+    for row, partner in same_date.items():
+        preds[partner].update(c for c in preds[row] if c != partner)
 
 
 def _beginnings(undated: Undated, events: Mapping[Identity, Event]) -> dict[Identity, Identity]:
@@ -339,6 +395,9 @@ def _date_event(century: _Century, undated: Undated, dates: _Dates,
     else:
         seed = stage_seed(undated.seed, century.stage[identity])
         start = placement.place(identity, year, seed, (_year_of(e, days) for e in ends))
+        cap = century.latest.get(identity)
+        if cap is not None and start.year > cap and all(e.day // days <= cap for e in ends):
+            start = StandardDate(cap, None, Precision.CENTURY)  # a dated row names its entity
     if not year - CENTURY_YEARS < start.year <= year:
         raise DatingError(f"Event {identity} is dated in {start.year}, outside the century of "
                           f"{year}.")
