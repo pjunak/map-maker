@@ -11,7 +11,10 @@ date no earlier than the end of every cause:
 * a war a rule drafted is planned with ``spans.plan`` once its causes are dated: it
   starts when its first campaign sets out and lasts until its last act (LW-F0);
 * a row that shares a date with another (``same_date``) copies it;
-* a sack of a war is dated by the war's plan (``spans.sack_dates``);
+* a sack of a war is dated by the war's plan (``spans.sack_dates``) alone; a row it would
+  wait for and its war does not comes after it, no later than its year, where a hash
+  places it (the founding of a town it names), else the war waits for it (another
+  planned war that sacked the town);
 * a result of a war, or a row whose rule drew its year (``fixed``), takes the latest of
   that year and the ends of its causes; at precision ``day`` when a date known to the
   day decides it;
@@ -49,7 +52,7 @@ from map_maker.history.pipeline.spans import March, MarchGround, Plan, Sack, Sac
 from map_maker.terrain.domain.seeds import stage_seed
 
 STAGE = "history.dating"
-ALGORITHM = "dating@3"
+ALGORITHM = "dating@4"
 
 # The events that begin an entity of each kind written by the century step.
 BEGINS: Mapping[EntityKind, frozenset[EventKind]] = {
@@ -166,7 +169,8 @@ class _Century:
     sacks: dict[Identity, tuple[WarDraft, Sack, SackKind]]
     begins: dict[Identity, Identity]  # entity -> the event that begins it
     preds: dict[Identity, set[Identity]]
-    latest: dict[Identity, int]  # beginning -> the first year of a dated row naming its entity
+    latest: dict[Identity, int]  # row -> the latest year a hash may place it in
+    bounded: dict[Identity, set[Identity]]  # sack -> rows that come no later than it
 
 
 def _gather(undated: Undated) -> _Century:
@@ -225,6 +229,7 @@ def _gather(undated: Undated) -> _Century:
                 # An event that sets a fact on an entity of the century follows its birth.
                 preds[fact.by].add(began)
     _after_named(undated.same_date, events, begins, preds)
+    bounded = _sacks_first(undated, events, drafts, sacks, preds)
     latest: dict[Identity, int] = {}
     for event in events.values():
         if _kept(event):  # dated by a schedule or by its author
@@ -232,7 +237,7 @@ def _gather(undated: Undated) -> _Century:
                 began = begins.get(entity)
                 if began is not None and began != event.id:
                     latest[began] = min(latest.get(began, event.start.year), event.start.year)
-    return _Century(year, days, events, stage, drafts, sacks, begins, preds, latest)
+    return _Century(year, days, events, stage, drafts, sacks, begins, preds, latest, bounded)
 
 
 def _kept(event: Event) -> bool:
@@ -282,6 +287,51 @@ def _after_named(same_date: Mapping[Identity, Identity], events: Mapping[Identit
         preds[event_id].add(began)
     for row, partner in same_date.items():
         preds[partner].update(c for c in preds[row] if c != partner)
+
+
+def _sacks_first(undated: Undated, events: Mapping[Identity, Event],
+                 drafts: Mapping[Identity, WarDraft],
+                 sacks: Mapping[Identity, tuple[WarDraft, Sack, SackKind]],
+                 preds: dict[Identity, set[Identity]]) -> dict[Identity, set[Identity]]:
+    """A sack of a planned war is dated by the war's plan alone, inside its span. A row it
+    would otherwise wait for and its war does not (a war without a plan that stormed the
+    town, the founding of a town it names) comes after it instead and, as a hash places
+    it, no later than its year: the town a conqueror stormed stood by then. A row no hash
+    places (another planned war that sacked the town) is waited for by the sack's war."""
+
+    def placed(row: Identity) -> bool:  # dated by ``placement.place`` (``_date_event``)
+        settled = row in undated.fixed or (
+            row in undated.results and any(c in drafts for c in preds[row]))
+        return not (_kept(events[row]) or row in drafts or row in undated.same_date
+                    or row in sacks or settled)
+
+    above: dict[Identity, set[Identity]] = {}
+
+    def causes_of(row: Identity) -> set[Identity]:
+        if row not in above:
+            seen: set[Identity] = set()
+            stack = [row]
+            while stack:
+                for cause in preds[stack.pop()]:
+                    if cause not in seen:
+                        seen.add(cause)
+                        stack.append(cause)
+            above[row] = seen
+        return above[row]
+
+    moves = [(sack, draft.parent, {c for c in preds[sack] if c != draft.parent
+                                   and c not in causes_of(draft.parent)})
+             for sack, (draft, _, _) in sacks.items()]
+    bounded: dict[Identity, set[Identity]] = {}
+    for sack, war, rows in moves:
+        preds[sack] = {war}
+        for row in rows:
+            if placed(row):
+                preds[row].add(sack)
+                bounded.setdefault(sack, set()).add(row)
+            elif war not in causes_of(row):
+                preds[war].add(row)
+    return bounded
 
 
 def _beginnings(undated: Undated, events: Mapping[Identity, Event]) -> dict[Identity, Identity]:
@@ -407,7 +457,7 @@ def _date_event(century: _Century, undated: Undated, dates: _Dates,
         start = placement.place(identity, year, seed, (_year_of(e, days) for e in ends))
         cap = century.latest.get(identity)
         if cap is not None and start.year > cap and all(e.day // days <= cap for e in ends):
-            start = StandardDate(cap, None, Precision.CENTURY)  # a dated row names its entity
+            start = StandardDate(cap, None, Precision.CENTURY)  # a dated row or a sack names it
     if not year - CENTURY_YEARS < start.year <= year:
         raise DatingError(f"Event {identity} is dated in {start.year}, outside the century of "
                           f"{year}.")
@@ -433,17 +483,17 @@ def _war(century: _Century, undated: Undated, dates: _Dates, identity: Identity,
 
 def _sack(century: _Century, undated: Undated, dates: _Dates,
           identity: Identity) -> tuple[StandardDate, Duration]:
-    """A sack of a war: at its act, or on its day, in the war's plan; no earlier than the
-    end of its other causes (a town another war stormed), and then in the year that
-    cause decides when its day is not known."""
+    """A sack of a war: at its act, or on its day, in the war's plan. The rows it bounds
+    (``_sacks_first``) take no later year than it."""
     draft, sack, kind = century.sacks[identity]
     plan = dates.plans.get(draft.parent)
     if plan is None:
         raise DatingError(f"Sack {identity} belongs to war {draft.parent}, which has no plan.")
     span = spans.sack_dates(plan, sack, kind, stage_seed(undated.seed, rule_of(draft)))
-    others = [dates.ends[c] for c in century.preds[identity] if c != draft.parent]
-    begin = max([_End(span.start, True), *others], key=lambda end: (end.day, end.exact))
-    return _date(begin, century.days), Duration(span.end - span.start, DurationUnit.DAYS)
+    start = spans.date_of(span.start, century.days)
+    for row in century.bounded.get(identity, ()):
+        century.latest[row] = min(century.latest.get(row, start.year), start.year)
+    return start, Duration(span.end - span.start, DurationUnit.DAYS)
 
 
 def _settled(event: Event, fixed: int | None, ends: Iterable[_End], days: int) -> StandardDate:

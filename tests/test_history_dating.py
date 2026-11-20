@@ -81,7 +81,7 @@ class Counts:
     wars: int = 0
     results: int = 0
     sacks: int = 0
-    moved: int = 0  # sacks a later cause moved out of their war's span
+    moved: int = 0  # sacks outside their war's span, each a violation
     shortened: int = 0
 
 
@@ -105,22 +105,18 @@ def violations(undated: Undated, dated: Dated, counts: Counts | None = None) -> 
                 or event.origin is Origin.AUTHORED) and event.start != before[event.id].start:
             found.append(f"{event.kind} {event.id}: a dated row was dated again")
         for cause in event.caused_by:
-            if cause not in events:
-                continue
-            if own_war.get(event.id) == cause:
-                plan = dated.plans[cause]
-                start = day_of(event.start, days)
-                if plan.start <= start < plan.end:
-                    continue
-                others = [end_of(events[c], days) for c in event.caused_by
-                          if c in events and c != cause]
-                if not others or start != max(others)[0]:
-                    found.append(f"sack {event.id} outside the span of its war {cause}")
-                elif counts is not None:
-                    counts.moved += 1
-            elif not not_before(event.start, end_of(events[cause], days), days):
+            if cause not in events or own_war.get(event.id) == cause:
+                continue  # a sack lies inside its war (below)
+            if not not_before(event.start, end_of(events[cause], days), days):
                 found.append(f"{event.kind} {event.id} at {event.start} starts before "
                              f"{events[cause].kind} {cause} ends")
+    for sack, war in own_war.items():
+        plan, start = dated.plans.get(war), events[sack].start
+        if plan is not None and (start.day is None
+                                 or not plan.start <= day_of(start, days) < plan.end):
+            found.append(f"sack {sack} at {start} outside the span of its war {war}")
+            if counts is not None:
+                counts.moved += 1
     for row, partner in undated.same_date.items():
         if events[row].start != events[partner].start:
             found.append(f"{row} is not dated with {partner}")
@@ -500,7 +496,7 @@ def test_the_storm_of_a_target_and_a_sack_on_the_way_follow_the_plan() -> None:
     assert violations(u, d) == []
 
 
-def test_a_sack_stormed_by_a_war_without_a_plan_follows_that_war() -> None:
+def test_a_war_without_a_plan_that_stormed_a_sacked_town_took_it_by_the_sack() -> None:
     raid = event("a-raid", EventKind.RAID, ((NORTH, "attacker"),))
     taking = event("the-taking", EventKind.CONQUEST, ((WEST, "attacker"),))
     sack = event("sack-of-the-hold", EventKind.SACK, ((town(2), "town"),), (raid, taking), 2)
@@ -514,14 +510,64 @@ def test_a_sack_stormed_by_a_war_without_a_plan_follows_that_war() -> None:
     plan = d.plans[raid.id]
     prize = spans.sack_dates(plan, Sack(sack.id, Spot(town(2), 2)), SackKind.PRIZE,
                              stage_seed(SEED, "history.raids"))
-    # The raid took its prize years before the war that stormed the town.
-    taken = events[taking.id].start
-    assert taken == placement.place(taking.id, Y, stage_seed(SEED, WARS))
-    assert prize.end <= day_of(taken)
+    # Placed alone the taking would fall in 564, years after the raid took its prize: the
+    # sack stays inside the raid, and the taking comes no later than its year.
+    assert placement.place(taking.id, Y, stage_seed(SEED, WARS)).year == 564
     assert (events[sack.id].start, events[sack.id].lasts) == (
-        taken, Duration(prize.end - prize.start, DurationUnit.DAYS))
+        on(prize.start), Duration(prize.end - prize.start, DurationUnit.DAYS))
+    assert events[taking.id].start == century(events[sack.id].start.year)
     counts = Counts()
-    assert violations(u, d, counts) == [] and counts.moved == 1
+    assert violations(u, d, counts) == [] and counts.moved == 0
+
+
+def test_a_sack_another_planned_war_caused_too_lies_in_its_war_after_both() -> None:
+    raid = event("a-raid", EventKind.RAID, ((NORTH, "attacker"),))
+    taking = event("the-storm", EventKind.CONQUEST, ((WEST, "attacker"), (SOUTH, "defender")))
+    sack = event("sack-of-the-hold", EventKind.SACK, ((town(2), "town"),), (raid, taking), 2)
+    raided = WarDraft(raid.id, March.RAID, NORTH, SOUTH, Y, (0, 1, 2),
+                      np.array([2], dtype=np.int64))
+    stormed = draft(taking, way=(0, 1, 2), attacker=WEST, stormed=True,
+                    sacks=((Sack(sack.id, Spot(town(2), 2)), SackKind.TARGET),))
+    u = undated({"history.raids": Rows(events=(raid,)), WARS: Rows(events=(taking,)),
+                 PLUNDER: Rows(events=(sack,))}, (raided, stormed))
+    d = dating.date(u)
+    events = dated_events(d)
+    # Placed alone the storm (516) would come before the raid (557) that took the town
+    # too: the storm sets out when the raid has ended, and its sack lies inside it.
+    assert placement.place(taking.id, Y, stage_seed(SEED, WARS)).year == 516
+    assert placement.place(raid.id, Y, stage_seed(SEED, "history.raids")).year == 557
+    end = d.plans[raid.id].end
+    assert d.wars[taking.id].after == end and d.plans[taking.id].start >= end
+    assert events[sack.id].start == on(d.plans[taking.id].acts[-1].end)
+    assert violations(u, d) == []
+
+
+def test_the_storm_of_a_town_founded_in_the_century_finds_it_standing() -> None:
+    war = event("the-storm", EventKind.CONQUEST, ((NORTH, "attacker"), (SOUTH, "defender")))
+    founded = event("ford-founded", EventKind.FOUNDED, ((town(3), "town"),), node=3)
+    storm = event("sack-of-the-ford", EventKind.SACK, ((town(3), "town"), (NORTH, "attacker")),
+                  (war,), 3)
+    moved = event("north-moved", EventKind.COURT_MOVED,
+                  ((NORTH, "kingdom"), (town(3), "to")), (war,), 3)
+    drafted = draft(war, way=(0, 1, 2, 3), stormed=True,
+                    sacks=((Sack(storm.id, Spot(town(3), 3)), SackKind.TARGET),))
+    u = undated({WARS: Rows(events=(war,)),
+                 SITES: Rows((entity(town(3), EntityKind.TOWN, 3),), (founded,)),
+                 PLUNDER: Rows(events=(storm,)), TOWNS: Rows(events=(moved,))},
+                (drafted,), {moved.id: (war.id,)})
+    d = dating.date(u)
+    events = dated_events(d)
+    plan = d.plans[war.id]
+    siege = plan.acts[-1]
+    # The storm lies inside the war. Placed alone the town would be founded in 579, after
+    # the storm: it is founded no later than the storm's year, and the court moves in at
+    # the war's end.
+    assert siege.ground is spans.Ground.TARGET and events[storm.id].start == on(siege.end)
+    assert placement.place(founded.id, Y, stage_seed(SEED, SITES)).year == 579
+    assert events[storm.id].start.year < 579
+    assert events[founded.id].start == century(events[storm.id].start.year)
+    assert events[moved.id].start == on(plan.end)
+    assert violations(u, d) == []
 
 
 def test_league_facts_without_an_event_take_a_date_of_their_own() -> None:
