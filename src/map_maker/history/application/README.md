@@ -13,6 +13,8 @@ and trades (`map-maker history people`).
 `find.py` finds the entities, events and facts of a build by words, kind, years,
 place, link or date, writing its search index first when needed
 (`map-maker history find`).
+`overlays.py` opens a build as map overlays of the planet the desktop app shows
+(LW-I3); the command line hands it to the app, which knows nothing of history.
 `build.py` builds the history of a scenario file (`map-maker history build`): it refuses
 what the step does not do yet, writes the resolved scenario into the build and runs
 what it reads back, makes the world once and steps century by century; it also

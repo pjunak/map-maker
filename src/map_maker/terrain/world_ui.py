@@ -22,6 +22,7 @@ from shapely.geometry import Point, Polygon
 from map_maker.terrain.adapters.world_geology import world_fingerprint
 from map_maker.terrain.adapters.world_project import WORLD_EXTENSION
 from map_maker.terrain.adapters.world_svg import drawn_coast_detail_km, load_world_svg
+from map_maker.terrain.application.overlay_views import OverlayOpener
 from map_maker.terrain.application.planet import (
     PlanetRun,
     apply_wonders,
@@ -123,8 +124,10 @@ class WorldWorkspace(ttk.Frame):
     def __init__(
         self, parent: tk.Misc, on_change: Callable[[], None],
         on_terrain_ready: Callable[[WorldTerrainCreated], None] | None = None,
+        *, open_overlays: OverlayOpener | None = None,
     ) -> None:
         super().__init__(parent, style="Paper.TFrame", padding=(18, 12))
+        self._open_overlays = open_overlays
         self.on_change = on_change
         self.on_terrain_ready = on_terrain_ready
         self.source: WorldSource | None = None
@@ -155,6 +158,8 @@ class WorldWorkspace(ttk.Frame):
         self.renders = LatestWorker(self.pump, self._render_failed)
         # Each screen draws its missing planet maps on its own worker (``MapImages``).
         self.map_drawing = LatestWorker(self.pump, self._render_failed)
+        # Overlays of an opened history: years and filled maps, apart from both.
+        self.overlay_drawing = LatestWorker(self.pump, self._render_failed)
         self.values = {
             key: tk.StringVar(self, value=value)
             for key, value in (
@@ -292,6 +297,7 @@ class WorldWorkspace(ttk.Frame):
             pick_shape=self.pick_shape,
             request_region=self.zoom_region, export_region=self.export_region,
             status=self.status.set, show_excluded=self.map_view_show_excluded,
+            open_overlays=self._open_overlays, overlay_worker=self.overlay_drawing,
         )
         self.map_view.grid(row=0, column=0, sticky="nsew")
         self.status_bar = StatusBar(self, self.status, self.cancel_job)

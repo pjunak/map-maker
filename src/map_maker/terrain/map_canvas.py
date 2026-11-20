@@ -39,6 +39,8 @@ from map_maker.terrain.viewport import MapViewport
 type Point = tuple[float, float]
 type Rect = tuple[float, float, float, float]
 type Renderer = Callable[[MapViewport, tuple[int, int]], Image.Image]
+# Draws marks into a rendered globe or polar frame (overlays), off the Tk thread.
+type FramePainter = Callable[[Image.Image, MapProjection, tuple[int, int]], Image.Image]
 
 DRAG_THRESHOLD_PX = 4
 REDRAW_MS = 15
@@ -362,7 +364,8 @@ class GlobeCanvas(tk.Canvas):
     drape until its texels fill the pixels, and a polar view about its pole;
     arrow keys turn the view; ``fit`` shows the whole globe or hemisphere again.
     Clicks and hover report longitude and latitude in degrees, and ``overlay``
-    draws vector marks placed with ``to_canvas`` over each frame.
+    draws vector marks placed with ``to_canvas`` over each frame; ``painter`` draws
+    marks into each frame as it is rendered (and into saved views).
     """
 
     def __init__(
@@ -390,6 +393,7 @@ class GlobeCanvas(tk.Canvas):
         self.drapes: tuple[Drape, ...] = ()
         self.placeholder = ""  # shown while there is no image
         self.overlay: Callable[[GlobeCanvas], None] | None = None
+        self.painter: FramePainter | None = None
         self.frame: GlobeFrame | None = None
         self.photo: ImageTk.PhotoImage | None = None
         self._texture: tuple[Image.Image, float, MapTexture] | None = None
@@ -475,11 +479,14 @@ class GlobeCanvas(tk.Canvas):
             return
         size, projection = self.size(), self.projection()
         meridian, graticule, drapes = self.central_meridian_deg, self.graticule, self.drapes
+        painter = self.painter
 
         def work() -> GlobeFrame:
             texture = self._texture_of(image, meridian)
             drawn = render(texture, projection, size, graticule=graticule,
                            drapes=self._drape_textures_of(drapes))
+            if painter is not None:
+                drawn = painter(drawn, projection, size)
             return GlobeFrame(drawn, projection, size)
 
         self._worker.submit(work, self._present)
@@ -493,15 +500,16 @@ class GlobeCanvas(tk.Canvas):
         image = self.image
         assert image is not None
         projection, meridian = self.projection(), self.central_meridian_deg
-        graticule, drapes = self.graticule, self.drapes
+        graticule, drapes, painter = self.graticule, self.drapes, self.painter
         width, height = self.size()
         scale = pixels / min(width, height)
         size = (max(1, round(width * scale)), max(1, round(height * scale)))
 
         def draw() -> Image.Image:
             texture = self._texture_of(image, meridian)
-            return render(texture, projection, size, graticule=graticule,
-                          drapes=self._drape_textures_of(drapes))
+            drawn = render(texture, projection, size, graticule=graticule,
+                           drapes=self._drape_textures_of(drapes))
+            return drawn if painter is None else painter(drawn, projection, size)
 
         return draw
 

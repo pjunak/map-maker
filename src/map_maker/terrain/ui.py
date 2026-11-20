@@ -43,6 +43,7 @@ from map_maker.terrain.adapters.render import (
 )
 from map_maker.terrain.adapters.viewport import render_viewport
 from map_maker.terrain.adapters.water_display import WaterDisplay
+from map_maker.terrain.application.overlay_views import OverlayOpener
 from map_maker.terrain.application.world_terrain import WorldTerrainCreated
 from map_maker.terrain.domain import (
     BrushToolSettings,
@@ -174,8 +175,9 @@ class TerrainApp:
     """Small local workbench for importing, generating, previewing, and exporting."""
 
     def __init__(self, root: tk.Tk, project: Path | None = None,
-                 *, world: Path | None = None) -> None:
+                 *, world: Path | None = None, overlays: OverlayOpener | None = None) -> None:
         self.root = root
+        self._open_overlays = overlays
         self.root.title("Map Maker")
         self.root.geometry("1440x900")
         self.root.minsize(1160, 760)
@@ -292,6 +294,7 @@ class TerrainApp:
         self.root.columnconfigure(0, weight=1)
         self.world_workspace = WorldWorkspace(
             self.workspaces, self._refresh_document_state, self._accept_world_terrain,
+            open_overlays=self._open_overlays,
         )
         self.workspaces.add(self.world_workspace, text="  World  ")
         page = self.terrain_page = ttk.Frame(
@@ -3295,9 +3298,11 @@ class TerrainApp:
         self.status_label.configure(text=f"Exported {Path(selected).name}")
 
 
-def run(project: Path | None = None, *, world: Path | None = None) -> None:
-    """Launch the world-source and local-terrain workspaces."""
+def run(project: Path | None = None, *, world: Path | None = None,
+        overlays: OverlayOpener | None = None) -> None:
+    """Launch the world-source and local-terrain workspaces; ``overlays`` opens a history
+    build of the planet shown (given by the command line, which knows history)."""
 
     root = tk.Tk()
-    TerrainApp(root, project, world=world)
+    TerrainApp(root, project, world=world, overlays=overlays)
     root.mainloop()

@@ -105,8 +105,11 @@ def test_the_political_map_colours_kingdoms_over_quiet_relief(scene: OverlayScen
     base = relief()
     drawn = np.asarray(scene.world(base, 0.0, choice, POLITICAL, base))
     quiet_base = np.asarray(quiet(base))
-    # Sea (south of 40°S) keeps the quiet relief; each kingdom has its own colour.
-    assert np.array_equal(drawn[-10:], quiet_base[-10:])
+    # Sea (south of 40°S) is pale blue over the quiet relief; each kingdom has its own
+    # colour.
+    sea = drawn[-10:].astype(int)
+    assert (sea[..., 2] > sea[..., 0]).all() and (sea.mean(axis=(0, 1)) > quiet_base[-10:]
+                                                  .mean(axis=(0, 1))).all()
     row = 256 // 2 - 20  # about 14°N
     western, eastern = drawn[row, 40], drawn[row, 470]
     assert not np.allclose(hue(western), hue(eastern), atol=0.02)
@@ -168,3 +171,26 @@ def test_overlays_agree_in_flat_globe_polar_and_regional_views(scene: OverlaySce
     hits = np.nonzero((star[..., 0] > 240) & (star[..., 1] < 20))
     assert abs(hits[1].mean() + 0.5 - pixels / 2) <= 1
     assert abs(hits[0].mean() + 0.5 - pixels / 2) <= 1
+
+
+def test_regional_marks_stay_inside_the_map_disc() -> None:
+    from map_maker.terrain.adapters.overlay_draw import draw_overlays
+
+    rect = (50.0, 50.0, 250.0, 250.0)
+    frame = window_frame((0.0, 0.0), 300_000.0, RADIUS_KM * 1000, rect, (300, 300))
+    # One place at the window's centre, one in its square's corner beyond the disc.
+    corner = inverse_aeqd(np.array([280_000.0]), np.array([280_000.0]), 0.0, 0.0,
+                          RADIUS_KM * 1000)[0]
+    lon = [0.0, float(np.degrees(np.arctan2(corner[1], corner[0])))]
+    lat = [0.0, float(np.degrees(np.arcsin(corner[2])))]
+    marks = Points.of(lon, lat, radius=4.0, fill=(255, 0, 0, 255), outline=(255, 0, 0, 255),
+                      keep=True, ids=["in", "out"])
+    names = Labels.of(lon, lat, ["Inside", "Outside"], size=12, rank=1.0, offset=4.0,
+                      of_layer="p", ids=["in", "out"])
+    image, drawn = draw_overlays(Image.new("RGB", (300, 300)), frame,
+                                 [("p", marks), ("n", names)])
+    pixels = np.asarray(image)
+    hits = np.nonzero(pixels[..., 0] > 200)
+    assert hits[0].size and (np.hypot(hits[1] + 0.5 - 150, hits[0] + 0.5 - 150) <= 100).all()
+    for _, box in drawn.labels:
+        assert box[0] >= 50 and box[2] <= 250 and box[1] >= 50 and box[3] <= 250

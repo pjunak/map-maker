@@ -89,3 +89,31 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
   `index.sqlite` in the build the first time.
 
 Pages and the search index are views of the build and can always be written again.
+
+## See a build on the map
+
+In the desktop app (`map-maker terrain gui`), generate or show the planet the history
+was built on, choose the **Planet** maps and press **History…** to open the build's
+folder. A build made on another planet is refused: its places and first towns must
+stand on the mesh nodes of the planet shown (the same world, node count and seed).
+
+- **Year:** the box beside the layers sets the year shown. A year is drawn from the
+  century it falls in (401 to 500 show century 500): kingdoms, empires, leagues,
+  faiths, roads, relations and town sizes are those at the century's end, while towns
+  and strongholds appear from the year they were founded and the century's wars and
+  raids up to the year.
+- **Political:** a map of the planet's list while a history is open: kingdoms over
+  quiet relief, neighbours in different colours. It shows in every projection and on
+  regional maps.
+- **Layers:** kingdoms, empires (a crown with its clients), leagues, faiths, land
+  disposed to division, relations, roads, strongholds, towns, capitals, wars, raids and
+  names, each switched on or off alone, above any map. Areas are filled into the map
+  itself, so flat, globe and polar views and regional maps show them alike. Lesser
+  roads and smaller towns show as you zoom in; capitals always show; names are placed
+  by importance and never cover one another.
+- **GeoJSON…** writes the layers shown, for the year, as one GeoJSON file.
+
+A build does not store the ways of armies and raids, so wars and raids are marked
+where they were decided. A scenario that names no people (as `history new` writes)
+gives its things no names of its own; the map then names them with a stand-in people
+of the first sound set and says so in the legend.

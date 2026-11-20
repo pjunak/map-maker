@@ -1,6 +1,6 @@
 # ADR-0171: Overlays, labels and history themes above the map themes
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented 2026-11-20, LW-I3; the player version is LW-G1)
 - Date: 2026-11-18
 - Evidence: [troubles and falls](../research/2026-11-11-troubles-and-falls.md#6-layers)
   (every result as a layer),

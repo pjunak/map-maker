@@ -10,8 +10,10 @@ are worked out once and kept with the last few years.
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+import threading
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -34,11 +36,16 @@ from map_maker.terrain.adapters.overlay_draw import (
     draw_overlays,
     political,
 )
+from map_maker.terrain.pipeline.planet import PlanetResult
 
 type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 
 KEPT_YEARS = 4
+
+# Opens an overlay source (a history build) for the planet shown; the command line,
+# which may import history, gives the app one.
+type OverlayOpener = Callable[[Path, PlanetResult], OverlaySource]
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,7 @@ class OverlayScene:
         self.themes: tuple[MapTheme, ...] = source_themes(source.source)
         self._years: dict[int, OverlaySet] = {}
         self._windows: dict[Hashable, NDArray[np.int32]] = {}
+        self._lock = threading.Lock()
 
     def default_choice(self) -> OverlayChoice:
         """The last year with the layers that are on when a source is first opened."""
@@ -70,13 +78,18 @@ class OverlayScene:
                              frozenset(layer.id for layer in self.layers if layer.shown))
 
     def overlays(self, year: int) -> OverlaySet:
-        found = self._years.get(year)
-        if found is None:
-            found = self.source.overlays(year)
-            if len(self._years) >= KEPT_YEARS:
-                self._years.pop(next(iter(self._years)))
-            self._years[year] = found
-        return found
+        with self._lock:
+            found = self._years.get(year)
+            if found is None:
+                found = self.source.overlays(year)
+                if len(self._years) >= KEPT_YEARS:
+                    self._years.pop(next(iter(self._years)))
+                self._years[year] = found
+            return found
+
+    def ready(self, year: int) -> bool:
+        """Whether the overlays of ``year`` are worked out already."""
+        return year in self._years
 
     def shown(self, choice: OverlayChoice) -> list[tuple[str, Overlay]]:
         """The layers switched on, in registry (drawing) order."""
@@ -86,14 +99,15 @@ class OverlayScene:
 
     def _compose(self, image: Image.Image, nearest: NDArray[np.integer], land: B,
                  theme: MapTheme | None, choice: OverlayChoice,
-                 base: Image.Image | None) -> Image.Image:
+                 base: Image.Image | None, inside: B | None = None) -> Image.Image:
         areas = [(name, o) for name, o in self.shown(choice) if isinstance(o, Areas)]
         out = image
         if theme is not None and theme.source == self.source.source:
             filled = self.overlays(choice.year).layers.get(theme.areas or "")
             if base is None or not isinstance(filled, Areas):
                 raise ValueError(f"The {theme.label} map needs its base map and its areas.")
-            out = political(base, filled.region[nearest], filled.fill, mask=land)
+            out = political(base, filled.region[nearest], filled.fill, mask=land,
+                            inside=inside)
             areas = [(name, o) for name, o in areas if name != theme.areas]
         for _, overlay in areas:
             if (overlay.fill[:, 3] > 0).any():
@@ -110,15 +124,17 @@ class OverlayScene:
 
     def window(self, image: Image.Image, key: Hashable, points: F64, land: B,
                choice: OverlayChoice, theme: MapTheme | None = None,
-               base: Image.Image | None = None) -> Image.Image:
+               base: Image.Image | None = None, inside: B | None = None) -> Image.Image:
         """A regional map's image with the shown areas filled in. ``points`` are the unit
-        vectors of its pixels (rows first) and ``land`` its own land, which limits fills
-        to its coasts; ``key`` identifies the window for the nearest nodes kept."""
+        vectors of its pixels (rows first), ``land`` its own land, which limits fills to
+        its coasts, and ``inside`` the pixels it maps (its disc); ``key`` identifies the
+        window for the nearest nodes kept."""
         nearest = self._windows.get(key)
         if nearest is None:
             nearest = self.lookup.nearest(points).reshape(image.height, image.width)
             self._windows[key] = nearest
-        return self._compose(image, nearest, np.asarray(land, dtype=bool), theme, choice, base)
+        return self._compose(image, nearest, np.asarray(land, dtype=bool), theme, choice, base,
+                             inside)
 
     def paint(self, image: Image.Image, frame: ScreenFrame, choice: OverlayChoice
               ) -> tuple[Image.Image, Drawn]:

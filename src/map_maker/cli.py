@@ -744,12 +744,13 @@ def _run_world_inspect(arguments: argparse.Namespace) -> int:
 
 
 def _run_terrain_gui(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.overlays import open_overlays
     from map_maker.terrain.ui import run
 
     if arguments.world is not None:
-        run(world=arguments.world)
+        run(world=arguments.world, overlays=open_overlays)
     else:
-        run(arguments.project)
+        run(arguments.project, overlays=open_overlays)
     return 0
 
 

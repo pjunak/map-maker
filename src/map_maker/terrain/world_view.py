@@ -7,6 +7,11 @@ map not drawn yet is drawn in the background when it is first shown.
 Regional detail opens in the same view as a deeper level, with a breadcrumb back
 to the world. The view only presents results; the workspace owns the data and
 the jobs that make it.
+
+A history build of the planet shown opens as overlays (ADR-0171): its year and the
+layers switched on are settings of the view, its areas are filled into the world map
+and the regional maps, its lines, points and names are drawn over every frame, and
+its political theme joins the planet's maps (``overlay_views``).
 """
 
 from __future__ import annotations
@@ -20,13 +25,16 @@ from tkinter import filedialog, ttk
 from typing import Literal, cast
 from uuid import uuid4
 
+import numpy as np
 from PIL import Image
 
 from map_maker.terrain.adapters.globe_spin import SPIN_FRAMES, write_spin
+from map_maker.terrain.adapters.map_overlays import write_geojson
 from map_maker.terrain.adapters.map_projection import (
     PROJECTION_LABELS,
     PROJECTIONS,
     Drape,
+    MapProjection,
     drapes_in_full,
     view_radius,
 )
@@ -37,12 +45,24 @@ from map_maker.terrain.adapters.map_views import (
     THEMES,
     MapTheme,
 )
+from map_maker.terrain.adapters.mesh_regions import NodeLookup
+from map_maker.terrain.adapters.overlay_draw import (
+    ScreenFrame,
+    flat_frame,
+    projection_frame,
+    window_frame,
+)
 from map_maker.terrain.adapters.world_context_render import (
     CONTEXT_LAYERS,
     ContextLayer,
     render_world_context,
 )
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
+from map_maker.terrain.application.overlay_views import (
+    OverlayChoice,
+    OverlayOpener,
+    OverlayScene,
+)
 from map_maker.terrain.application.planet import PlanetRun
 from map_maker.terrain.application.planet_region import RegionRun
 from map_maker.terrain.application.planet_views import save_globe
@@ -53,10 +73,12 @@ from map_maker.terrain.domain.world import WorldAssignment, WorldFrame, WorldSou
 from map_maker.terrain.domain.world_context import EXPOSURE_BEARINGS
 from map_maker.terrain.map_canvas import (
     FlatMapCanvas,
+    FramePainter,
     GlobeCanvas,
     ImagePyramid,
     MapImages,
     Rect,
+    Renderer,
 )
 from map_maker.terrain.map_probes import (
     PlanetProbe,
@@ -89,6 +111,8 @@ AUTO_RADIUS = "Auto"
 REGION_RADII_KM = ((150, 300, 600, 1200), (30, 75, 150, 300), (6, 15, 30, 60))
 SAVE_PIXELS = 2048
 SPIN_PIXELS = 720  # a spinning globe's frames are this many pixels square
+KEPT_FILLED = 6  # maps with a history's areas filled in, kept for switching back
+YEAR_STEP = 10
 START = (
     "Start with your world",
     "Import an SVG or open a saved world.\n"
@@ -191,9 +215,18 @@ class WorldMapView(ttk.Frame):
         export_region: Callable[[RegionRun, Path], None],
         status: Callable[[str], None],
         show_excluded: tk.BooleanVar | None = None,
+        open_overlays: OverlayOpener | None = None,
+        overlay_worker: LatestWorker | None = None,
     ) -> None:
         super().__init__(parent, style="Panel.TFrame")
         self._worker = worker
+        self._open_overlays = open_overlays
+        self._overlay_worker = overlay_worker or drawing
+        # A history of the planet shown, its view settings and the maps filled from it.
+        self.overlay_scene: OverlayScene | None = None
+        self.overlay_choice: OverlayChoice | None = None
+        self._overlay_vars: dict[str, tk.BooleanVar] = {}
+        self._filled: dict[tuple[object, ...], ImagePyramid] = {}
         self._jobs = jobs
         self._pick_shape = pick_shape
         self._request_region = request_region
@@ -224,6 +257,7 @@ class WorldMapView(ttk.Frame):
         self.region_radius = tk.StringVar(self, value=AUTO_RADIUS)
         self.legend = tk.StringVar(self, value=SOURCE_LEGEND)
         self.inspection = tk.StringVar(self, value=HINTS["flat"])
+        self.year_text = tk.StringVar(self, value="")
         self._build()
         self._sync_controls()
 
@@ -272,6 +306,21 @@ class WorldMapView(ttk.Frame):
             state="readonly", width=4,
         )
         self.bearing_input.bind("<<ComboboxSelected>>", lambda _e: self.set_layer())
+        self.history_button = ttk.Button(
+            layers, text="History…", style="Small.TButton", command=self.choose_history
+        )
+        self.year_input = ttk.Spinbox(
+            layers, textvariable=self.year_text, width=6, increment=YEAR_STEP,
+            command=self._year_changed,
+        )
+        self.year_input.bind("<Return>", lambda _e: self._year_changed())
+        self.year_input.bind("<FocusOut>", lambda _e: self._year_changed())
+        self.overlay_button = ttk.Menubutton(layers, text="Layers", style="Small.TButton")
+        self.overlay_menu = tk.Menu(self.overlay_button, tearoff=False)
+        self.overlay_button.configure(menu=self.overlay_menu)
+        self.geojson_button = ttk.Button(
+            layers, text="GeoJSON…", style="Small.TButton", command=self.choose_overlay_export
+        )
         ttk.Button(layers, text="Fit", style="Small.TButton", command=self.fit, width=4).pack(
             side="right", padx=(GAP, 0)
         )
@@ -327,6 +376,7 @@ class WorldMapView(ttk.Frame):
     def set_planet(self, run: PlanetRun | None, probe: PlanetProbe | None) -> None:
         self.planet_run, self.probe = run, probe
         self.planet_maps.show(None if run is None else run.maps)
+        self._close_history()
         self._drop_levels()
         self.picking.set(False)
         if run is None:
@@ -366,11 +416,17 @@ class WorldMapView(ttk.Frame):
     # Layer choice
 
     def planet_layers(self) -> tuple[str, ...]:
-        return self.planet_maps.labels
+        return self.planet_maps.labels + self._history_themes()
+
+    def _history_themes(self) -> tuple[str, ...]:
+        """Labels of the maps drawn from the open history, if one is open."""
+        scene = self.overlay_scene
+        return () if scene is None else tuple(theme.label for theme in scene.themes)
 
     def layers_for(self, group: str) -> tuple[str, ...]:
         if self.level:
-            return tuple(t.label for t in self.levels[self.level - 1].themes)
+            return (*(t.label for t in self.levels[self.level - 1].themes),
+                    *self._history_themes())
         if group == CONTEXT:
             return CONTEXT_LAYERS if self.context_run is not None else ()
         if group == PLANET:
@@ -455,23 +511,26 @@ class WorldMapView(ttk.Frame):
             ).pack(side="left")
 
     def _show_region_theme(self, level: RegionLevel, theme_id: str) -> None:
-        if theme_id in level.images:
+        theme = THEME_BY_ID[theme_id]
+        # A history's map is drawn on a planet map of the window, its base.
+        drawn = theme.base if theme.source is not None and theme.base else theme_id
+        if drawn in level.images:
             level.theme_id = theme_id
             self._sync_controls()
             self.refresh()
             return
-        self.legend.set(f"Rendering {THEME_BY_ID[theme_id].label}…")
+        self.legend.set(f"Rendering {theme.label}…")
         window = level.run.window
 
         def shown(image: Image.Image) -> None:
-            level.images[theme_id] = ImagePyramid(image)
+            level.images[drawn] = ImagePyramid(image)
             if self.level and self.levels[self.level - 1] is level:
-                if THEME_BY_LABEL.get(self.display_layer.get()) is THEME_BY_ID[theme_id]:
+                if THEME_BY_LABEL.get(self.display_layer.get()) is theme:
                     level.theme_id = theme_id
                 self._sync_controls()
                 self.refresh()
 
-        self._worker.submit(lambda: render_region_theme(window, theme_id), shown)
+        self._worker.submit(lambda: render_region_theme(window, drawn), shown)
 
     # Controls
 
@@ -521,6 +580,7 @@ class WorldMapView(ttk.Frame):
         self.save_button.configure(
             state="normal" if self.scene is not None and not busy else "disabled"
         )
+        self._sync_history_controls(busy)
         if self.level:
             self.export_region_button.pack(side="right", padx=(GAP // 2, 0))
             self.export_region_button.configure(state="disabled" if busy else "normal")
@@ -544,11 +604,12 @@ class WorldMapView(ttk.Frame):
         theme = THEME_BY_LABEL.get(layer)
         if theme is not None:
             text = theme.legend
-            if self.level == 0 and self.planet_run is not None:
+            if self.level == 0 and self.planet_run is not None and theme.source is None:
                 missing = len(THEMES) - len(self.planet_maps.labels)
                 if missing:
                     text += (f"\n{missing} more maps need climate (or volcanoes); turn on "
                              "Climate in the Planet stage and generate again.")
+            text += self._history_legend()
             self.legend.set(text)
         elif layer in CONTEXT_LEGENDS:
             self.legend.set(CONTEXT_LEGENDS[layer])
@@ -626,8 +687,10 @@ class WorldMapView(ttk.Frame):
             assert run is not None
             self.globe.graticule = self.graticule.get()
             self.globe.set_kind(self.projection.get())
+            self.globe.painter = self._globe_painter()
+            world = self._world_pyramid(self.display_layer.get())
             self.globe.show(
-                self.planet_maps.image(self.display_layer.get()),
+                None if world is None else world.image,
                 run.result.world.project.frame.central_meridian_deg,
                 self._drapes(self.display_layer.get()),
             )
@@ -650,7 +713,7 @@ class WorldMapView(ttk.Frame):
     def _drape_image(self, level: RegionLevel, layer: str) -> Image.Image | None:
         """The level's image of the map ``layer``, if drawn: it lies over the globe."""
         theme = THEME_BY_LABEL.get(layer)
-        pyramid = None if theme is None else level.images.get(theme.id)
+        pyramid = None if theme is None else self._level_pyramid(level, theme.id)
         return None if pyramid is None else pyramid.image
 
     def _drapes(self, layer: str) -> tuple[Drape, ...]:
@@ -667,16 +730,32 @@ class WorldMapView(ttk.Frame):
     ) -> tuple[Callable[[MapViewport, tuple[int, int]], Image.Image] | None, tuple[float, float]]:
         if self.level:
             level = self.levels[self.level - 1]
-            return level.images[level.theme_id].renderer((1.0, 1.0), MAP_BACKGROUND), (1.0, 1.0)
+            pyramid = self._level_pyramid(level, level.theme_id)
+            if pyramid is None:
+                return None, (1.0, 1.0)
+            window = level.run.window
+            return self._painted(
+                pyramid.renderer((1.0, 1.0), MAP_BACKGROUND), (1.0, 1.0),
+                lambda rect, size: window_frame(window.centre, window.radius_m,
+                                                window.planet_m, rect, size),
+            ), (1.0, 1.0)
         scene = self.scene
         if scene is None:
             return None, (2.0, 1.0)
         x0, y0, x1, y1 = scene.bounds
         size = (x1 - x0, y1 - y0)
         layer = self.display_layer.get()
-        if self.group.get() == PLANET and layer in self.planet_maps.labels:
-            pyramid = self.planet_maps.pyramid(layer)
-            return None if pyramid is None else pyramid.renderer(size, OCEAN), size
+        if self.group.get() == PLANET and layer in self.planet_layers():
+            pyramid = self._world_pyramid(layer)
+            run = self.planet_run
+            if pyramid is None or run is None:
+                return None, size
+            frame = run.result.world.project.frame
+            return self._painted(
+                pyramid.renderer(size, OCEAN), size,
+                lambda rect, canvas: flat_frame(rect, canvas, frame.central_meridian_deg,
+                                                frame.radius_km),
+            ), size
         context = self.context_run
         if self.group.get() == CONTEXT and context is not None:
             bearing = EXPOSURE_BEARINGS.index(self.exposure_bearing.get())
@@ -706,7 +785,9 @@ class WorldMapView(ttk.Frame):
         return safe
 
     def _map_drawn(self, label: str) -> None:
-        if self.level == 0 and self.display_layer.get() == label:
+        shown = THEME_BY_LABEL.get(self.display_layer.get())
+        base = None if shown is None or shown.base is None else THEME_BY_ID[shown.base].label
+        if self.level == 0 and label in (self.display_layer.get(), base):
             self.refresh()
 
     def _overlay(self, canvas: FlatMapCanvas, rect: Rect) -> None:
@@ -949,13 +1030,23 @@ class WorldMapView(ttk.Frame):
         """A function that renders what is shown, for saving (run it off the Tk thread)."""
         if self.level:
             level = self.levels[self.level - 1]
-            image = level.images[level.theme_id].image
-            return image.copy
+            pyramid = self._level_pyramid(level, level.theme_id)
+            if pyramid is None:
+                return None
+            image, window = pyramid.image, level.run.window
+            scene, choice = self.overlay_scene, self.overlay_choice
+            if scene is None or choice is None:
+                return image.copy
+            whole = (0.0, 0.0, float(image.width), float(image.height))
+            frame = window_frame(window.centre, window.radius_m, window.planet_m, whole,
+                                 image.size)
+            return lambda: scene.paint(image, frame, choice)[0]
         if self._uses_globe():
             globe = self.globe
             return None if globe.image is None else globe.snapshot(SAVE_PIXELS)
         run, layer = self.planet_run, self.display_layer.get()
-        if self.group.get() == PLANET and run is not None and layer in run.maps.labels:
+        if (self.group.get() == PLANET and run is not None and layer in run.maps.labels
+                and self.overlay_scene is None):
             maps = run.maps
             return lambda: maps.draw(layer).copy()
         renderer, _ = self._flat_content()
@@ -1045,6 +1136,251 @@ class WorldMapView(ttk.Frame):
             "Saving the spinning globe…", work, lambda path: self._status(f"Saved {path.name}"),
             cancellable=False,
         )
+
+    # A history's overlays (ADR-0171)
+
+    def _sync_history_controls(self, busy: bool) -> None:
+        planet = self.group.get() == PLANET and self.planet_run is not None
+        if self._open_overlays is not None and planet:
+            self.history_button.pack(side="left", padx=(GAP, 0))
+            self.history_button.configure(state="disabled" if busy else "normal")
+        else:
+            self.history_button.pack_forget()
+        opened = planet and self.overlay_scene is not None
+        for widget in (self.year_input, self.overlay_button, self.geojson_button):
+            if opened:
+                widget.pack(side="left", padx=(GAP // 2, 0))
+            else:
+                widget.pack_forget()
+
+    def _history_legend(self) -> str:
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None or self.group.get() != PLANET:
+            return ""
+        source = scene.source
+        text = f"\nHistory {source.name}, year {choice.year}"
+        century = getattr(source, "century_of", None)
+        if callable(century):
+            text += f" (the state at the end of century {century(choice.year)})"
+        notes = [why for layer, why in scene.overlays(choice.year).missing.items()
+                 if layer in choice.shown] if scene.ready(choice.year) else []
+        return text + "." + "".join(f"\n{note}" for note in notes)
+
+    def choose_history(self) -> None:
+        if self.planet_run is None:
+            self._status("Generate the planet first: a history shows on the planet it was "
+                         "built on.")
+            return
+        selected = filedialog.askdirectory(
+            parent=self, title="Open a history build of this planet", mustexist=True
+        )
+        if selected:
+            self.open_history(Path(selected))
+
+    def open_history(self, path: Path) -> None:
+        """Open the history build at ``path`` over the planet shown (in the background)."""
+        opener, run, probe = self._open_overlays, self.planet_run, self.probe
+        if opener is None or run is None:
+            return
+
+        def work(_report: Report, _token: CancellationToken) -> OverlayScene:
+            source = opener(path, run.result)
+            lookup = NodeLookup(run.result.mesh.xyz, None if probe is None else probe.tree)
+            scene = OverlayScene(source, run.result.land, lookup)
+            scene.overlays(scene.default_choice().year)
+            return scene
+
+        def done(scene: OverlayScene) -> None:
+            if run is self.planet_run:
+                self._set_history(scene)
+
+        self._jobs.start(f"Opening the history {path.name}…", work, done, cancellable=False)
+
+    def _set_history(self, scene: OverlayScene) -> None:
+        self.overlay_scene = scene
+        choice = scene.default_choice()
+        self.overlay_choice = choice
+        self._filled.clear()
+        first, last = scene.source.years
+        self.year_input.configure(from_=first, to=last)
+        self.year_text.set(str(choice.year))
+        self.overlay_menu.delete(0, "end")
+        self._overlay_vars = {}
+        for layer in scene.layers:
+            variable = tk.BooleanVar(self, value=layer.id in choice.shown)
+            self._overlay_vars[layer.id] = variable
+            self.overlay_menu.add_checkbutton(label=layer.label, variable=variable,
+                                              command=self._layers_changed)
+        self._status(f"Opened the history {scene.source.name}: years {first} to {last}.")
+        self._sync_controls()
+        self.refresh()
+
+    def _close_history(self) -> None:
+        self.overlay_scene, self.overlay_choice = None, None
+        self._filled.clear()
+        self._overlay_worker.cancel()
+        self.globe.painter = None
+
+    def set_year(self, year: int) -> None:
+        """Show the open history at ``year`` (read in the background when new)."""
+        self.year_text.set(str(year))
+        self._year_changed()
+
+    def set_overlays(self, shown: frozenset[str]) -> None:
+        """Switch on exactly the history layers in ``shown``."""
+        for name, variable in self._overlay_vars.items():
+            variable.set(name in shown)
+        self._layers_changed()
+
+    def _year_changed(self) -> None:
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None:
+            return
+        first, last = scene.source.years
+        try:
+            year = min(last, max(first, int(self.year_text.get())))
+        except ValueError:
+            year = choice.year
+        self.year_text.set(str(year))
+        if year == choice.year:
+            return
+        chosen = OverlayChoice(year, choice.shown)
+        if scene.ready(year):
+            self._choose(chosen)
+            return
+        self.legend.set(f"Reading the history at {year}…")
+        self._overlay_worker.submit(
+            lambda: scene.overlays(year),
+            lambda _found: self._choose(chosen) if scene is self.overlay_scene else None,
+        )
+
+    def _layers_changed(self) -> None:
+        choice = self.overlay_choice
+        if choice is not None:
+            shown = frozenset(name for name, v in self._overlay_vars.items() if v.get())
+            self._choose(OverlayChoice(choice.year, shown))
+
+    def _choose(self, choice: OverlayChoice) -> None:
+        self.overlay_choice = choice
+        self._sync_controls()
+        self.refresh()
+
+    def _filled_key(self, *what: object) -> tuple[object, ...] | None:
+        """A key of a map filled from the history: the year and the area layers shown."""
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None:
+            return None
+        areas = frozenset(layer.id for layer in scene.layers
+                          if layer.kind == "areas" and layer.id in choice.shown)
+        return (*what, choice.year, areas)
+
+    def _fill(self, key: tuple[object, ...], work: Callable[[], Image.Image]) -> None:
+        """Fill a map in the background; the view is drawn again when it is ready."""
+        scene = self.overlay_scene
+
+        def done(image: Image.Image) -> None:
+            if scene is not self.overlay_scene:
+                return
+            if len(self._filled) >= KEPT_FILLED:
+                self._filled.pop(next(iter(self._filled)))
+            self._filled[key] = ImagePyramid(image)
+            self.refresh()
+
+        self._overlay_worker.submit(work, done)
+
+    def _world_pyramid(self, label: str) -> ImagePyramid | None:
+        """The world map ``label`` with the open history's areas filled in. Until that is
+        drawn (in the background), the bare map, or nothing for a history's own map."""
+        theme = THEME_BY_LABEL.get(label)
+        run, scene, choice = self.planet_run, self.overlay_scene, self.overlay_choice
+        if theme is None or run is None:
+            return None
+        base = THEME_BY_ID[theme.base].label if theme.source is not None and theme.base else None
+        bare = self.planet_maps.pyramid(base or label)
+        key = self._filled_key("world", label)
+        if scene is None or choice is None or key is None or bare is None:
+            return None if theme.source is not None else bare
+        if theme.source is None and not key[-1]:
+            return bare
+        if key in self._filled:
+            return self._filled[key]
+        image = bare.image
+        meridian = run.result.world.project.frame.central_meridian_deg
+        drawn_theme = theme if theme.source is not None else None
+        self._fill(key, lambda: scene.world(image, meridian, choice, drawn_theme,
+                                            image if drawn_theme else None))
+        return None if theme.source is not None else bare
+
+    def _level_pyramid(self, level: RegionLevel, theme_id: str) -> ImagePyramid | None:
+        """A regional map with the open history's areas filled in (as ``_world_pyramid``)."""
+        theme = THEME_BY_ID[theme_id]
+        base = theme.base if theme.source is not None and theme.base else theme_id
+        bare = level.images.get(base)
+        scene, choice = self.overlay_scene, self.overlay_choice
+        key = self._filled_key("level", id(level), theme_id)
+        if scene is None or choice is None or key is None or bare is None:
+            return None if theme.source is not None else bare
+        if theme.source is None and not key[-1]:
+            return bare
+        if key in self._filled:
+            return self._filled[key]
+        image, window = bare.image, level.run.window
+        drawn_theme = theme if theme.source is not None else None
+        inside = np.isfinite(window.elevation_m)
+        self._fill(key, lambda: scene.window(image, id(window), window.points, window.land,
+                                             choice, drawn_theme, image if drawn_theme else None,
+                                             inside))
+        return None if theme.source is not None else bare
+
+    def _painted(self, renderer: Renderer, world_size: tuple[float, float],
+                 frame_of: Callable[[Rect, tuple[int, int]], ScreenFrame]) -> Renderer:
+        """``renderer`` with the open history's lines, points and names drawn over it."""
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None or not choice.shown:
+            return renderer
+
+        def render(viewport: MapViewport, size: tuple[int, int]) -> Image.Image:
+            image = renderer(viewport, size)
+            rect = viewport.rect((float(size[0]), float(size[1])), world_size)
+            return scene.paint(image, frame_of(rect, size), choice)[0]
+
+        return render
+
+    def _globe_painter(self) -> FramePainter | None:
+        scene, choice, run = self.overlay_scene, self.overlay_choice, self.planet_run
+        if scene is None or choice is None or run is None or not choice.shown:
+            return None
+        radius_km = run.result.world.project.frame.radius_km
+
+        def paint(image: Image.Image, projection: MapProjection, size: tuple[int, int]
+                  ) -> Image.Image:
+            return scene.paint(image, projection_frame(projection, size, radius_km), choice)[0]
+
+        return paint
+
+    def choose_overlay_export(self) -> None:
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None:
+            return
+        selected = filedialog.asksaveasfilename(
+            parent=self, title="Save the shown history layers as GeoJSON",
+            defaultextension=".geojson", initialfile=f"history-{choice.year}.geojson",
+            filetypes=[("GeoJSON", "*.geojson")],
+        )
+        if selected:
+            self.export_overlays(Path(selected))
+
+    def export_overlays(self, destination: Path) -> None:
+        """Write the shown layers of the open history at its year as one GeoJSON file."""
+        scene, choice = self.overlay_scene, self.overlay_choice
+        if scene is None or choice is None:
+            return
+
+        def work(_report: Report, _token: CancellationToken) -> Path:
+            return write_geojson(destination, scene.shown(choice))
+
+        self._jobs.start("Saving the history layers…", work,
+                         lambda path: self._status(f"Saved {path.name}"), cancellable=False)
 
     def choose_region_export(self) -> None:
         if not self.level:

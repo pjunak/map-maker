@@ -26,10 +26,14 @@ def test_terrain_gui_help_is_available(capsys: pytest.CaptureFixture[str]) -> No
 
 
 def test_gui_accepts_a_startup_project(monkeypatch: pytest.MonkeyPatch) -> None:
+    from map_maker.history.application.overlays import open_overlays
     from map_maker.terrain import ui
     opened: list[Path | None] = []
-    def run(project: Path | None = None) -> None:
+    openers: list[object] = []
+    def run(project: Path | None = None, *, overlays: object = None) -> None:
         opened.append(project)
+        openers.append(overlays)
     monkeypatch.setattr(ui, "run", run)
     assert main(["terrain", "gui", "--project", "example.terrain.json"]) == 0
     assert opened == [Path("example.terrain.json")]
+    assert openers == [open_overlays]  # the app opens history builds through history

@@ -35,6 +35,10 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I3: Overlays, labels and the political theme
 
+- **Status:** built (2026-11-20, commits a6c3a98, c9a57c6, c1a809a and the app's; the
+  gate's numbers are in their messages). Marches and raids are marked where they were
+  decided: a build does not store their ways. User guide:
+  [world history, see a build on the map](../../../world-history.md#see-a-build-on-the-map).
 - **After:** LW-A3, LW-C1.
 - **Read:** [ADR-0171](../../../adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md);
   `adapters/map_views.py`, `adapters/map_projection.py`. Prototype: `t5_layers.py`.

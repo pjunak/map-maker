@@ -40,12 +40,15 @@ type Project = Callable[[F64, F64], tuple[F64, F64, B]]
 
 LABEL_SPAN_PX = 60.0  # an area label shows where its area spans this many pixels
 LABEL_HALO_PX = 2
-LABEL_GAP_PX = 2.0
+LABEL_GAP_PX = 2.0  # between a point and its label
+LABEL_SPACE_PX = 3.0  # kept clear around every label
 DASH_PX = (7.0, 5.0)  # on, off
 PAPER = (244, 239, 226)
 QUIET_COLOUR = 0.3  # share of a theme's own colour a quiet base keeps
-QUIET_PAPER = 0.4  # share of paper in a quiet base
+QUIET_PAPER = 0.45  # share of paper in a quiet base
 POLITICAL_ALPHA = 175  # strength of the political theme's colours over its quiet base
+POLITICAL_SEA = (198, 216, 228)  # a political map's water, pale blue
+POLITICAL_SEA_SHARE = 0.75  # how much of that blue covers the quiet base's own water
 GRID_PX = 48.0  # bucket size for label overlap tests
 
 
@@ -54,13 +57,40 @@ class ScreenFrame:
     """How a shown frame places world positions: ``project`` maps longitudes and
     latitudes (degrees) to pixels and says which it shows. ``px_per_km`` is the scale at
     the frame's centre; a step between neighbouring vertices longer than ``seam`` pixels
-    breaks a line (a flat world's edge); thinning cells are counted from ``origin``."""
+    breaks a line (a flat world's edge); thinning cells are counted from ``origin``.
+    Marks show only inside ``clip`` (left, top, right, bottom; None: the whole frame), and
+    only in the disc inscribed in it when ``disc`` (a regional map)."""
 
     size: tuple[int, int]
     project: Project
     px_per_km: float
     seam: float | None = None
     origin: tuple[float, float] = (0.0, 0.0)
+    clip: tuple[float, float, float, float] | None = None
+    disc: bool = False
+
+    def bounds(self) -> tuple[float, float, float, float]:
+        """Where marks may show: ``clip`` within the frame."""
+        width, height = self.size
+        if self.clip is None:
+            return 0.0, 0.0, float(width), float(height)
+        left, top, right, bottom = self.clip
+        return max(0.0, left), max(0.0, top), min(float(width), right), min(float(height),
+                                                                            bottom)
+
+    def mask(self) -> NDArray[np.bool_] | None:
+        """Pixels where marks may show, or None for every pixel."""
+        if self.clip is None:
+            return None
+        width, height = self.size
+        x = np.arange(width) + 0.5
+        y = (np.arange(height) + 0.5)[:, None]
+        left, top, right, bottom = self.clip
+        if self.disc:
+            cx, cy = (left + right) / 2, (top + bottom) / 2
+            r = min(right - left, bottom - top) / 2
+            return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
+        return (x >= left) & (x <= right) & (y >= top) & (y <= bottom)
 
 
 def projection_frame(projection: MapProjection, size: tuple[int, int],
@@ -85,7 +115,8 @@ def flat_frame(rect: tuple[float, float, float, float], size: tuple[int, int],
         x, y = left + u * width, top + (90 - np.asarray(lat)) / 180 * height
         return x, y, np.ones(np.shape(x), dtype=bool)
 
-    return ScreenFrame(size, project, height / (pi * radius_km), width / 2, (left, top))
+    return ScreenFrame(size, project, height / (pi * radius_km), width / 2, (left, top),
+                       rect)
 
 
 def window_frame(centre: tuple[float, float], radius_m: float, planet_m: float,
@@ -107,7 +138,8 @@ def window_frame(centre: tuple[float, float], radius_m: float, planet_m: float,
         return ((left + u * (right - left)).reshape(shape),
                 (top + v * (bottom - top)).reshape(shape), shown.reshape(shape))
 
-    return ScreenFrame(size, project, (right - left) / (2 * radius_m / 1000), None, (left, top))
+    return ScreenFrame(size, project, (right - left) / (2 * radius_m / 1000), None, (left, top),
+                       rect, disc=True)
 
 
 # Areas
@@ -143,12 +175,25 @@ def quiet(image: Image.Image) -> Image.Image:
 
 
 def political(base: Image.Image, regions: NDArray[np.integer], fill: NDArray[np.uint8],
-              *, mask: B | None = None) -> Image.Image:
-    """A political map: ``base`` made quiet, each region in its fill colour at
-    ``POLITICAL_ALPHA``, multiplied so the relief still shows."""
+              *, mask: B | None = None, inside: B | None = None) -> Image.Image:
+    """A political map: ``base`` made quiet with its water (off ``mask``, the frame's
+    land) pale blue, each region in its fill colour at ``POLITICAL_ALPHA``, multiplied
+    so the relief still shows. Pixels off ``inside`` (beyond a regional map's disc) are
+    left as ``base`` has them."""
     strong = np.array(fill, dtype=np.uint8, copy=True).reshape(-1, 4)
     strong[:, 3] = POLITICAL_ALPHA
-    return compose_areas(quiet(base), regions, strong, mask=mask, multiply=True)
+    ground = quiet(base)
+    if mask is not None:
+        rgb = np.asarray(ground, dtype=np.float32)
+        sea = np.array(POLITICAL_SEA, dtype=np.float32)
+        water = (~mask)[..., None]
+        rgb = np.where(water, POLITICAL_SEA_SHARE * sea + (1 - POLITICAL_SEA_SHARE) * rgb, rgb)
+        ground = Image.fromarray(np.clip(np.round(rgb), 0, 255).astype(np.uint8))
+    drawn = compose_areas(ground, regions, strong, mask=mask, multiply=True)
+    if inside is None:
+        return drawn
+    kept = np.where(inside[..., None], np.asarray(drawn), np.asarray(base.convert("RGB")))
+    return Image.fromarray(kept.astype(np.uint8))
 
 
 # Drawing
@@ -191,6 +236,10 @@ def draw_overlays(image: Image.Image, frame: ScreenFrame,
         draw.text((placed.x, placed.y), placed.text, font=_font(placed.size),
                   fill=placed.colour, stroke_width=LABEL_HALO_PX, stroke_fill=placed.halo)
         drawn.labels.append((placed.text, placed.box))
+    inside = frame.mask()
+    if inside is not None:
+        alpha = np.asarray(layer.getchannel("A"))
+        layer.putalpha(Image.fromarray(np.where(inside, alpha, 0).astype(np.uint8)))
     out = image.convert("RGBA")
     out.alpha_composite(layer)
     return out.convert("RGB"), drawn
@@ -403,7 +452,7 @@ def place_labels(frame: ScreenFrame, labels: Sequence[Labels], shown: set[str],
                 continue
             entries.append((-float(group.rank[k]), s, k, group))
     entries.sort(key=lambda e: (e[0], e[1], e[2]))
-    width, height = frame.size
+    low_x, low_y, high_x, high_y = frame.bounds()
     taken = _Buckets()
     for box in obstacles:
         taken.add(box)
@@ -426,9 +475,11 @@ def place_labels(frame: ScreenFrame, labels: Sequence[Labels], shown: set[str],
                      (x - w / 2, y - gap - h), (x - w / 2, y + gap)]
         for left, top in spots:
             box = (left, top, left + w, top + h)
-            if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height or taken.hits(box):
+            if (box[0] < low_x or box[1] < low_y or box[2] > high_x or box[3] > high_y
+                    or taken.hits(box)):
                 continue
-            taken.add(box)
+            pad = LABEL_SPACE_PX
+            taken.add((box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad))
             if group.ids[k]:
                 named.add(group.ids[k])
             placed.append(Placed(text, left - x0, top - y0, box, size,
