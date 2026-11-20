@@ -733,6 +733,10 @@
                 }
               }
             },
+            "under_way": {
+              "const": true,
+              "description": "Still under way at the date: its end is not shown."
+            },
             "caused_by": {
               "type": "array",
               "items": {

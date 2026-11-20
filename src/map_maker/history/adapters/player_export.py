@@ -18,8 +18,14 @@
 Every identity is an opaque key. Files are created in a new folder, never overwritten.
 Before the manifest is written, the **leak check** reads every file back by its type and
 refuses the export, naming the file and the row, when anything holds a true identity, an
-identity or a name of a row the players do not get, a token of text, or a row finer than
-its level allows. A folder without a manifest is not an export.
+identity or a name of a row the players do not get, the secret of its keys, a token of
+text, a row finer than its level allows (a date, a place on something hidden or only
+rumoured, the end of an event after the date, a renaming's future end), rows in an order
+that is not that of what they show, or an end of an entity that no event of its own gives.
+A folder without a manifest is not an export.
+
+The check takes each row's level and cap from the same assessment that chose the rows:
+it catches a writer that shows more than a row's level, not a level that is wrong.
 """
 
 import json
@@ -35,17 +41,19 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import BASE32, KEY_LENGTH, Cell
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.ids import BASE32, IDENTITY_LEVEL, KEY_LENGTH, Cell, cell_of
 from map_maker.history.domain.knowledge import (
     ALGORITHM,
+    PLACED,
     RUMOUR_CELL_LEVEL,
     Level,
     after,
     cell_centre,
     date_allowed,
+    date_plus,
 )
-from map_maker.history.domain.record import EntityKind
+from map_maker.history.domain.record import EntityKind, EventKind
 from map_maker.terrain.adapters.archives import encode_archive
 
 SCHEMA = "history-player-v1"
@@ -65,6 +73,12 @@ _OPAQUE = re.compile(rf"(?<![a-z0-9_-])((?:{_ROW_KINDS})-[{BASE32}]{{{KEY_LENGTH
 _TOKEN = re.compile(r"[a-z0-9_-]+")
 _WORD = re.compile(r"\w+")
 PHRASE_WORDS = 6  # the longest run of words a fixed phrase lends a name
+_FRONT_DATE = re.compile(r"^(born|ended): \{year: (-?[0-9]+)(?:, day: ([0-9]+))?, "
+                         r"precision: ([a-z]+)\}$", re.MULTILINE)
+_FRONT_ID = re.compile(r'^id: "([^"]+)"$', re.MULTILINE)
+_PRECISION_RANK = {precision: rank for rank, precision in enumerate(Precision)}
+ENDING_KINDS = frozenset({EventKind.KINGDOM_ENDED.value, EventKind.HOUSE_FELL.value,
+                          EventKind.ABANDONED.value, EventKind.DIED_OUT.value})
 _TEXT_TOKEN = re.compile(r"\{(?:date:[a-z_]+|[a-z][a-z0-9_]*-[a-z0-9_-]+(?::plain)?)\}")
 
 type Json = dict[str, object]
@@ -205,7 +219,11 @@ class Secrets:
     ``true_keys`` the generated keys among them and ``true_numbers`` their key numbers;
     ``hidden_ids`` the opaque identities of rows not exported; ``hidden_names`` the names
     of those rows as words, less any name an exported row bears; ``exported`` the opaque
-    identities of exported rows with their rules; ``date`` the observer's date."""
+    identities of exported rows with their rules; ``date`` the observer's date; ``key``
+    the secret of the opaque keys; ``hidden_cells`` the level-12 cells where something
+    hidden or only rumoured stands and nothing placed that players know; ``subjects`` the
+    opaque subject of every exported event that ends or takes back its subject (None:
+    one players do not get); ``days_per_year`` the standard year's."""
 
     true_ids: frozenset[str]
     true_keys: frozenset[str]
@@ -214,6 +232,10 @@ class Secrets:
     hidden_names: frozenset[tuple[str, ...]]
     exported: Mapping[str, RowRule]
     date: StandardDate
+    key: bytes
+    hidden_cells: frozenset[str]
+    subjects: Mapping[str, str | None]
+    days_per_year: int
     longest: int = field(init=False)
 
     def __post_init__(self) -> None:
@@ -226,6 +248,11 @@ class _Check:
         self.secrets = secrets
         self.folder = folder
         self.hidden_keys = frozenset(i.partition("-")[2] for i in secrets.hidden_ids)
+        self.key_hex = secrets.key.hex()
+        self.born: dict[str, tuple[int, int, int]] = {}  # entities by opaque id
+        self.events: dict[str, tuple[str, tuple[int, int, int]]] = {}  # kind, shown start
+        self.ended: list[tuple[str, str, tuple[int, int, int]]] = []  # where, entity, date
+        self.shown_born: list[tuple[str, str, tuple[int, int, int]]] = []
 
     def fail(self, where: str, problem: str) -> LeakError:
         return LeakError(f"Leak check: {where}: {problem}")
@@ -233,6 +260,8 @@ class _Check:
     def text(self, value: str, where: str) -> None:
         s = self.secrets
         lowered = value.lower()
+        if self.key_hex in lowered:
+            raise self.fail(where, "holds the secret of the export's keys.")
         for token in _TOKEN.findall(lowered):
             key = token.partition("-")[2]
             if token in s.true_ids:
@@ -246,8 +275,12 @@ class _Check:
                 raise self.fail(where, f"names {found}, which is not a row of the export.")
         if _TEXT_TOKEN.search(value):
             raise self.fail(where, f"holds a token of text: {_TEXT_TOKEN.search(value)[0]}.")  # pyright: ignore[reportOptionalSubscript]
-        if s.hidden_names:
-            words = _WORD.findall(lowered)
+        if not s.hidden_names:
+            return
+        # Names are looked for line by line: the lines of a text are separate values (the
+        # parts of an index's body), so a name never runs from one into the next.
+        for line in lowered.splitlines():
+            words = _WORD.findall(line)
             for size in range(1, min(s.longest, len(words)) + 1):
                 for start in range(len(words) - size + 1):
                     gram = tuple(words[start:start + size])
@@ -267,6 +300,8 @@ class _Check:
                 self.json_value(item, f"{where}[{n}]")
 
     def array(self, array: NDArray[Any], where: str) -> None:
+        if array.dtype.kind in "biuf" and self.secrets.key in array.tobytes():
+            raise self.fail(where, "holds the secret of the export's keys.")
         if array.dtype.kind in "US":
             for n, item in enumerate(array.ravel().tolist()):
                 self.text(item if isinstance(item, str) else item.decode("utf-8", "replace"),
@@ -293,7 +328,8 @@ class _Check:
             raise self.fail(where, f"row {identity} is past its secrecy's cap.")
         return rule
 
-    def _date(self, value: object, level: Level, where: str, *, latest: bool = False) -> None:
+    def _date(self, value: object, level: Level, where: str, *, latest: bool = False
+              ) -> StandardDate:
         if not isinstance(value, dict):
             raise self.fail(where, "has no date.")
         found = cast(dict[str, Any], value)
@@ -306,13 +342,25 @@ class _Check:
             raise self.fail(where, f"shows a date finer than {level.word} allows: {found}.")
         if latest and after(date, self.secrets.date):
             raise self.fail(where, "is dated after the date of the export.")
+        return date
 
-    def _place(self, value: object, level: Level, where: str) -> None:
+    def _place(self, value: object, level: Level, where: str, *, own: bool = False) -> None:
+        """A place no finer than its level, and an exact place (a level-12 cell) not on
+        something hidden or only rumoured unless it is the row's own."""
         if value is None:
             return
         if not isinstance(value, dict):
             raise self.fail(where, "has a place that is not an object.")
         place = cast(dict[str, Any], value)
+        lon, lat = place.get("lon"), place.get("lat")
+        if not own and level is not Level.RUMOUR and isinstance(lon, int | float) \
+                and isinstance(lat, int | float) and str(place.get("cell", "")).startswith(
+                    f"{IDENTITY_LEVEL}/") \
+                and str(cell_of(float(lon), float(lat))) in self.secrets.hidden_cells:
+            raise self.fail(where, "shows the exact place of something hidden or only "
+                                   "rumoured.")
+        if "cell" in place and str(place["cell"]).startswith(f"{RUMOUR_CELL_LEVEL}/"):
+            level = Level.RUMOUR  # a known row's place shown as a rumour's
         if level is Level.RUMOUR:
             if set(place) != {"lon", "lat", "cell"}:
                 raise self.fail(where, f"a rumour's place shows {sorted(place)}.")
@@ -335,8 +383,9 @@ class _Check:
         if "text" in row and not rule.players_text:
             raise self.fail(where, f"row {row['id']} shows text not marked for players.")
         if "born" in row:
-            self._date(row["born"], level, f"{where}.born", latest=True)
-        self._place(row.get("where"), level, f"{where}.where")
+            born = self._date(row["born"], level, f"{where}.born", latest=True)
+            self.born[str(row["id"])] = born.sort_key()
+        self._place(row.get("where"), level, f"{where}.where", own=row.get("kind") in PLACED)
 
     def event(self, row: Json, where: str) -> None:
         rule = self._rule(row, where)
@@ -345,14 +394,26 @@ class _Check:
         if level >= Level.KNOWN:
             allowed |= {"effects", "text"}
         if level is Level.DETAILED:
-            allowed |= {"lasts", "caused_by", "part_of"}
+            allowed |= {"lasts", "under_way", "caused_by", "part_of"}
         extra = set(row) - allowed
         if extra:
             raise self.fail(where, f"row {row['id']} at {level.word} shows {sorted(extra)}.")
         if "text" in row and not rule.players_text:
             raise self.fail(where, f"row {row['id']} shows text not marked for players.")
-        self._date(row.get("start"), level, f"{where}.start", latest=True)
+        start = self._date(row.get("start"), level, f"{where}.start", latest=True)
+        self.events[str(row["id"])] = (str(row.get("kind")), start.sort_key())
         self._place(row.get("where"), level, f"{where}.where")
+        lasts = row.get("lasts")
+        if isinstance(lasts, dict):
+            (unit, amount), = cast(dict[str, int], lasts).items()
+            end = date_plus(start, Duration(int(amount), DurationUnit(unit)),
+                            self.secrets.days_per_year)
+            if after(end, self.secrets.date):
+                raise self.fail(where, "shows the end of an event after the date of the "
+                                       "export.")
+        for n, effect in enumerate(cast(list[dict[str, object]], row.get("effects", []))):
+            if isinstance(effect.get("target"), dict):
+                self._place(effect["target"], level, f"{where}.effects[{n}].target")
         who = row.get("who", [])
         if level is Level.RUMOUR and isinstance(who, list) and len(cast(list[object], who)) > 1:
             raise self.fail(where, f"a rumour names {len(cast(list[object], who))} "
@@ -377,6 +438,84 @@ class _Check:
             if key in row and str(row[key]) not in self.secrets.exported:
                 raise self.fail(where, f"a fact's {key} is not an exported row.")
         self._date(row.get("at"), level, f"{where}.at", latest=True)
+
+    def names(self, path: Path, rel: str) -> None:
+        """A name row's years lie at or before the date: a renaming's later end is the
+        future."""
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            row = cast(dict[str, object], json.loads(line))
+            for key in ("from", "until"):
+                year = row.get(key)
+                if isinstance(year, int) and year > self.secrets.date.year:
+                    raise self.fail(f"{rel} line {n}", f"a name's {key!r} is after the date "
+                                                       "of the export.")
+
+    def present(self, data: Mapping[str, NDArray[Any]], rel: str) -> None:
+        """The kingdoms and towns of the political map in the order of their opaque
+        identities, never of their age."""
+        for name in ("kingdom.id", "town.id"):
+            if name in data:
+                listed = [str(item) for item in data[name].tolist()]
+                if listed != sorted(listed):
+                    raise self.fail(f"{rel}:{name}", "lists its rows in another order than "
+                                                     "their identities'.")
+
+    def index_order(self, db: sqlite3.Connection, rel: str) -> None:
+        """The index holds its rows in the order of what they show, never of the
+        record: entities and events by date and identity, the text by century, entities
+        before events, then date and identity; facts by subject, predicate and span."""
+        def rank(precision: object) -> int:
+            return _PRECISION_RANK.get(Precision(str(precision)), 0) if precision else 0
+
+        def ordered(table: str, keys: list[tuple[Any, ...]]) -> None:
+            if keys != sorted(keys):
+                raise self.fail(f"{rel}:{table}", "holds its rows in another order than "
+                                                  "that of what they show.")
+
+        found: dict[str, tuple[Any, ...]] = {}
+        for table, group in (("entity", 0), ("event", 1)):
+            date = "born" if table == "entity" else "start"
+            keys = [(century, group, year, day or 0, rank(precision), str(identity))
+                    for identity, year, day, precision, century in db.execute(
+                        f"SELECT id, {date}, {date}_day, {date}_precision, century FROM "
+                        f"{table} ORDER BY rowid")]
+            ordered(table, [key[2:] for key in keys])
+            found.update({key[5]: key for key in keys})
+        ordered("text", [found.get(str(identity), (0,)) for (identity,) in
+                         db.execute("SELECT id FROM text ORDER BY n")])
+        ordered("fact", [tuple((value is not None, value) for value in row) for row in
+                         db.execute("SELECT s, p, since, since_day, o, v FROM fact "
+                                    "ORDER BY rowid")])
+        for identity, year, day, precision in db.execute(
+                "SELECT id, ended, ended_day, ended_precision FROM entity "
+                "WHERE ended IS NOT NULL"):
+            self.ended.append((f"{rel}:entity", str(identity), (year, day or 0,
+                                                                 rank(precision))))
+        for identity, year, day, precision in db.execute(
+                "SELECT id, born, born_day, born_precision FROM entity"):
+            self.shown_born.append((f"{rel}:entity", str(identity),
+                                    (year, day or 0, rank(precision))))
+
+    def page(self, text: str, rel: str) -> None:
+        """An entity page's beginning and end, for the check that each comes from the
+        rows that show them."""
+        found = _FRONT_ID.search(text)
+        if found is None or "/_" in rel or rel.endswith("index.md"):
+            return
+        for key, year, day, precision in _FRONT_DATE.findall(text.split("\n---\n", 1)[0]):
+            date = (int(year), int(day or 0), _PRECISION_RANK[Precision(precision)])
+            (self.ended if key == "ended" else self.shown_born).append((rel, found[1], date))
+
+    def ends(self) -> None:
+        """No entity begins as its rows do not show, nor ends but by an exported event
+        that ends that entity itself."""
+        for where, identity, date in self.shown_born:
+            if identity in self.born and self.born[identity] != date:
+                raise self.fail(where, f"{identity} begins otherwise than its row shows.")
+        for where, identity, date in self.ended:
+            if not any(kind in ENDING_KINDS and self.secrets.subjects.get(event) == identity
+                       and start == date for event, (kind, start) in self.events.items()):
+                raise self.fail(where, f"{identity} ends by no event of its own.")
 
     def rows(self, path: Path, rel: str) -> None:
         check = {"entities.jsonl": self.entity, "events.jsonl": self.event,
@@ -408,6 +547,8 @@ class _Check:
             with np.load(path, allow_pickle=False) as data:
                 for name in data.files:
                     self.array(data[name], f"{rel}:{name}")
+                if rel == PRESENT:
+                    self.present({name: data[name] for name in data.files}, rel)
         except (OSError, ValueError) as error:
             if isinstance(error, LeakError):
                 raise
@@ -434,6 +575,8 @@ class _Check:
                             self.text(value.decode("utf-8", "replace"), where)
             for name in fts:
                 self._fts(db, name, rel)
+            if rel == INDEX:
+                self.index_order(db, rel)
 
     def _fts(self, db: sqlite3.Connection, name: str, rel: str) -> None:
         """An FTS5 index holds the words of its content table and nothing else: its terms
@@ -473,15 +616,20 @@ class _Check:
             self.rows(path, rel)
         elif path.suffix in (".json", ".jsonl"):
             self.json_file(path, rel)
+            if rel == NAMES:
+                self.names(path, rel)
         elif path.suffix == ".npz":
             self.npz_file(path, rel)
         elif path.suffix == ".sqlite":
             self.sqlite_file(path, rel)
         elif path.suffix == ".md":
             try:
-                self.text(path.read_text(encoding="utf-8"), rel)
+                text = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 raise self.fail(rel, "is not UTF-8 text.") from None
+            self.text(text, rel)
+            if parts[0] == PAGES:
+                self.page(text, rel)
         else:
             raise self.fail(rel, "is a file of a type the check cannot read.")
 
@@ -494,6 +642,7 @@ def check_leaks(folder: Path, secrets: Secrets, *, manifest: Json | None = None)
                    key=lambda p: p.relative_to(folder).as_posix())
     for path in files:
         check.file(path)
+    check.ends()
     if manifest is not None:
         check.json_value(manifest, MANIFEST)
     return len(files)
@@ -503,6 +652,7 @@ _FIELDS = frozenset({
     "id", "kind", "level", "born", "where", "lon", "lat", "cell", "at", "km", "cells",
     "sub_kind", "tags", "text", "start", "lasts", "who", "role", "caused_by", "part_of",
     "effects", "lever", "target", "op", "s", "p", "o", "v", "by", "name", "from", "until",
+    "under_way",
     "year", "day", "precision", "days", "years", "schema", "observer", "homes", "date",
     "people", "faith", "kingdom", "orders", "files", "sha256", "bytes", "algorithm",
     "knowledge_sha256", "campaign_sha256", "build_sha256", "days_per_year", "local",

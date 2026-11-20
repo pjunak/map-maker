@@ -54,6 +54,7 @@ from map_maker.history.domain.record import (
     FactOp,
     Lever,
     Origin,
+    Participant,
     Place,
     Predicate,
     Value,
@@ -68,6 +69,10 @@ RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this leve
 DECADE_YEARS = 10
 CENTURY_YEARS = 100
 COARSE_AFTER_YEARS = 100  # a known row older than this shows its century, not its decade
+PLACED = frozenset({"town", "village", "stronghold", "site", "feature"})
+"""Kinds whose place is their own: shown exactly from known on. Another row's place (an
+event's, a kingdom's at its capital) is shown exactly only where nothing hidden or only
+rumoured stands (``pipeline/player.py``)."""
 
 
 class Level(IntEnum):
@@ -294,10 +299,10 @@ def knowledge_settings(value: Mapping[str, Json]) -> KnowledgeSettings:
                           for key, item in kinds.items()}
     if "rows" in top:
         rows = top["rows"]
-        if not isinstance(rows, list):
+        if not isinstance(rows, list | tuple):
             raise KnowledgeError("rows", "expected a list of rows.")
         by_id: dict[Identity, RowValues] = {}
-        for n, entry in enumerate(cast(list[Json], rows)):
+        for n, entry in enumerate(cast(Sequence[Json], rows)):
             path = f"rows[{n}]"
             item = _object(entry, path, frozenset({"id", "importance", "secrecy"}))
             if "id" not in item or not isinstance(item["id"], str):
@@ -621,13 +626,17 @@ def century_of(year: int) -> int:
 class CutContext:
     """What the cut of a row needs: the opaque identity of every exported row (None for
     one not exported), the position of an entity, the observer's year and the owner's
-    text shown to players by row, tokens already resolved."""
+    text shown to players by row, tokens already resolved; whether a row's place must be
+    shown as a rumour's coarse cell (it is the position of something hidden or only
+    rumoured, see ``pipeline/player.py``) and whether an event ends after the date."""
 
     exported: Callable[[Identity], Identity | None]
     position: Callable[[Identity], tuple[float, float] | None]
     observer_year: int
     texts: Mapping[Identity, str] = field(default_factory=lambda: _frozen({}))
     importance: Callable[[Identity], float] = field(default=lambda _: 0.0)
+    coarse: Callable[[Identity, Place], bool] = field(default=lambda _row, _place: False)
+    ends_after: Callable[[Event], bool] = field(default=lambda _: False)
 
 
 def _date_json(date: StandardDate) -> dict[str, object]:
@@ -637,13 +646,17 @@ def _date_json(date: StandardDate) -> dict[str, object]:
     return value
 
 
-def _place_json(place: Place, shown: Level, context: CutContext) -> dict[str, object] | None:
+def _place_json(place: Place, shown: Level, context: CutContext, row: Identity
+                ) -> dict[str, object] | None:
+    """A place as ``shown``: a rumour's coarse cell, also for a known or detailed row
+    whose place is the position of something hidden or only rumoured; else true, with
+    ``at`` only when that entity is exported."""
     lon, lat = place.lon, place.lat
     if (lon is None or lat is None) and place.at is not None:
         found = context.position(place.at)
         if found is not None:
             lon, lat = found
-    if shown is Level.RUMOUR:
+    if shown is Level.RUMOUR or context.coarse(row, place):
         return None if lon is None or lat is None else rumour_place(lon, lat)
     value: dict[str, object] = {}
     if lon is not None and lat is not None:
@@ -686,7 +699,7 @@ def cut_entity(entity: Entity, shown: Level, context: CutContext) -> dict[str, o
     value: dict[str, object] = {"id": str(me), "kind": entity.kind.value, "level": shown.word,
                                 "born": _date_json(shown_date(entity.born, shown,
                                                               context.observer_year))}
-    where = _place_json(entity.where, shown, context)
+    where = _place_json(entity.where, shown, context, entity.id)
     if where is not None:
         value["where"] = where
     if shown >= Level.KNOWN:
@@ -712,14 +725,15 @@ def cut_scenario_row(identity: Identity, shown: Level, context: CutContext) -> d
     return value
 
 
-def _effect_json(effect: Effect, shown: Level, context: CutContext) -> dict[str, object]:
+def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identity
+                 ) -> dict[str, object]:
     value: dict[str, object] = {"lever": effect.lever.value}
     if isinstance(effect.target, Identity):
         target = context.exported(effect.target)
         if target is not None:
             value["target"] = str(target)
     elif shown is Level.DETAILED:
-        place = _place_json(effect.target, shown, context)
+        place = _place_json(effect.target, shown, context, row)
         if place is not None:
             value["target"] = place
     if shown is Level.DETAILED:
@@ -734,7 +748,8 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
     """An event cut to ``shown`` (see the table of LW-G1): a rumour names its most
     important exported participant; known names every participant, a role without an
     identity for one not exported, and its levers with exported targets; detailed adds
-    its length, causes, the event it refines and its effects in full."""
+    its length (or that it is still under way at the date), causes, the event it
+    refines and its effects in full."""
     if shown is Level.UNKNOWN:
         raise ValueError(f"{event.id} is unknown and is not cut.")
     me = context.exported(event.id)
@@ -743,15 +758,13 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
     value: dict[str, object] = {"id": str(me), "kind": event.kind.value, "level": shown.word,
                                 "start": _date_json(shown_date(event.start, shown,
                                                                context.observer_year))}
-    where = _place_json(event.where, shown, context)
+    where = _place_json(event.where, shown, context, event.id)
     if where is not None:
         value["where"] = where
     who: list[dict[str, object]] = []
     if shown is Level.RUMOUR:
-        exported = [(context.importance(p.id), n, p) for n, p in enumerate(event.who)
-                    if context.exported(p.id) is not None]
-        if exported:
-            _, _, first = max(exported, key=lambda item: (item[0], -item[1]))
+        first = rumoured_participant(event, context)
+        if first is not None:
             who.append({"id": str(context.exported(first.id)), "role": first.role})
     else:
         for participant in event.who:
@@ -760,17 +773,30 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
                        else {"id": str(found), "role": participant.role})
     value["who"] = who
     if shown >= Level.KNOWN:
-        value["effects"] = [_effect_json(effect, shown, context) for effect in event.effects]
+        value["effects"] = [_effect_json(effect, shown, context, event.id)
+                            for effect in event.effects]
         if event.id in context.texts:
             value["text"] = context.texts[event.id]
     if shown is Level.DETAILED:
-        if event.lasts is not None:
+        if context.ends_after(event):  # under way at the date: its end is not shown
+            value["under_way"] = True
+        elif event.lasts is not None:
             value["lasts"] = {event.lasts.unit.value: event.lasts.amount}
         value["caused_by"] = [str(found) for cause in event.caused_by
                               if (found := context.exported(cause)) is not None]
         part_of = None if event.part_of is None else context.exported(event.part_of)
         value["part_of"] = None if part_of is None else str(part_of)
     return value
+
+
+def rumoured_participant(event: Event, context: CutContext) -> Participant | None:
+    """The participant a rumour of an event names: its most important exported one, the
+    first of equals."""
+    exported = [(context.importance(p.id), n, p) for n, p in enumerate(event.who)
+                if context.exported(p.id) is not None]
+    if not exported:
+        return None
+    return max(exported, key=lambda item: (item[0], -item[1]))[2]
 
 
 def cut_fact(fact: Fact, shown: Level, context: CutContext) -> dict[str, object]:
@@ -802,10 +828,11 @@ def event_end(event: Event, days_per_year: int) -> StandardDate:
     start, lasts = event.start, event.lasts
     if lasts is None:
         return start
-    return _plus(start, lasts, days_per_year)
+    return date_plus(start, lasts, days_per_year)
 
 
-def _plus(start: StandardDate, lasts: Duration, days_per_year: int) -> StandardDate:
+def date_plus(start: StandardDate, lasts: Duration, days_per_year: int) -> StandardDate:
+    """A date and a duration after it: the first day after an event of that length."""
     if lasts.unit.value == "years":
         return StandardDate(start.year + lasts.amount, start.day, start.precision)
     if start.day is None:

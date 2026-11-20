@@ -6,7 +6,10 @@ far to the east with a great city, a small town on its roads and a town no road 
 kingdom C holds a city on the island; an empire E ended in 150. Two centuries: towns,
 kingdoms and a house begin in the first; in the second B raids A, A sacks a town of B, a
 cult is seated at the home, the owner's quiet ward is told of the capital, and an archive
-burns and hides the sack from 195.
+burns and hides the sack from 195. A raids B's small town at its gate in 190; a drought
+on A begins in 180 and lasts fifty years; a secret kingdom D, which the scenario hides,
+ends in 150 at A's hands. The people keep a calendar with a feast and an era named after
+a town they do not know, and the island city is called Thaw, as their first month is.
 """
 
 from dataclasses import dataclass, field
@@ -20,6 +23,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.adapters.build_files import BuildWriter
 from map_maker.history.adapters.scenario_files import encode_scenario
+from map_maker.history.domain.calendars import Festival, LocalCalendar, Month
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, authored, cell_of, generated, key_number
 from map_maker.history.domain.names import NameRow
@@ -40,9 +44,11 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.scenario import (
     AuthoredEvent,
+    Calendar,
     Cause,
     CauseKind,
     Deity,
+    Local,
     PeopleEntry,
     Race,
     Scenario,
@@ -181,6 +187,13 @@ def make_world() -> World:
     world.event("burned", EventKind.CUSTOM, _date(195), "c1", (("c1", "town"),),
                 effects=(Effect(Lever.KNOWLEDGE, world.ids["sack"], {"secrecy": 0.9}),),
                 origin=Origin.AUTHORED, identity=burned)
+    world.event("gate", EventKind.RAID, _date(190, 30), "f1",
+                (("a", "attacker"), ("b", "defender")), lasts=Duration(5, DurationUnit.DAYS))
+    world.event("drought", EventKind.DROUGHT, _date(180), "n1", (("a", "kingdom"),),
+                lasts=Duration(50, DurationUnit.YEARS))
+    world.thing("d", EntityKind.KINGDOM, 110, "c1", attrs={"began": "founded"})
+    world.event("end_d", EventKind.KINGDOM_ENDED, _date(150), "n2",
+                (("d", "kingdom"), ("a", "taker")))
 
     # Snapshots: people per land node by its nearest town's kingdom, within 900 km.
     kingdoms = ["a", "b", "c", "e"]
@@ -237,7 +250,13 @@ def make_world() -> World:
         events=(AuthoredEvent(ward, EventKind.CUSTOM, _date(170),
                               where=Where(Point(*_lonlat(planet.xyz[world.nodes["c1"]]))),
                               cause=Cause(CauseKind.DIVINE, by=Identity("deity", "the-lady"))),),
-        names=(NameRow(ids["c1"], "Silverford"), NameRow(ids["f3"], "Ashgrove")),
+        names=(NameRow(ids["c1"], "Silverford"), NameRow(ids["f3"], "Ashgrove"),
+               NameRow(ids["i1"], "Thaw"), NameRow(ids["a"], "Asterland", start=150, until=300),
+               NameRow(ids["n2"], "Old Mill", start=40, until=150)),
+        calendar=Calendar(360, (Local(Identity("calendar", "of-the-lowlands"), LocalCalendar(
+            12, 1, (Month("Thaw", 180), Month("Harvest", 180)), ("First", "Second"),
+            (Festival("Feast of Ashgrove", 2, 1),), "Ashgrove"), (PEOPLE,)),)),
+        knowledge={"rows": ({"id": str(ids["d"]), "importance": 0.7, "secrecy": 0.9},)},
         text=(TextRow(ids["c1"], f"{{{ids['c1']}}} keeps the river tolls; the toll road runs "
                                  f"to {{{ids['f3']}}}.", players=True),
               TextRow(ids["h"], "The game master's note on the home.")),

@@ -120,6 +120,46 @@ def test_the_export_holds_what_the_home_knows(world: World, home: Exported) -> N
     assert INDEX not in manifest["files"] and home.pages > 20
 
 
+def test_what_hidden_things_would_give_away_is_held_back(world: World,
+                                                         home: Exported) -> None:
+    folder = home.folder
+    rows = _by_id(folder)
+    # A known raid at the gate of a town the home does not know shows a coarse place.
+    gate = rows[_shown(world, "gate")]
+    assert gate["level"] == "known" and gate["where"]["cell"].startswith("8/")
+    assert rows[_shown(world, "n1")]["where"]["cell"].startswith("12/")  # its own place
+    # A drought still under way in 200 shows no end, in the row, the index and the page.
+    drought = rows[_shown(world, "drought")]
+    assert drought["level"] == "detailed" and drought["under_way"] is True
+    assert "lasts" not in drought
+    with closing(sqlite3.connect(folder / INDEX)) as db:
+        assert db.execute('SELECT "end" FROM event WHERE id = ?',
+                          (_shown(world, "drought"),)).fetchone() == (None,)
+        assert db.execute("SELECT ended FROM entity WHERE id = ?",
+                          (_shown(world, "a"),)).fetchone() == (None,)
+    # The end of a kingdom the home may not know is not told of the kingdom that took it.
+    ended = rows[_shown(world, "end_d")]
+    assert ended["who"] == [{"role": "kingdom"}, {"id": _shown(world, "a"), "role": "taker"}]
+    kingdom_page = (folder / "pages/kingdom" / f"{_shown(world, 'a').partition('-')[2]}.md")
+    assert "ended:" not in kingdom_page.read_text(encoding="utf-8").split("\n---\n")[0]
+    event_page = (folder / "pages/event" / f"{_shown(world, 'end_d').partition('-')[2]}.md")
+    assert "a kingdom" in event_page.read_text(encoding="utf-8").lower()
+    # A renaming's end after the date is not told; the calendar names no hidden town.
+    names = [json.loads(line) for line in
+             (folder / "names.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert {"id": _shown(world, "a"), "name": "Asterland", "from": 150} in names
+    calendar = json.loads((folder / "calendars.json").read_text(encoding="utf-8"))
+    (local,) = calendar["local"]
+    assert [m["name"] for m in local["months"]] == ["Month 1", "Harvest"]
+    assert local["festivals"] == [{"name": "Feast of 1 Harvest", "month": 2, "day": 1}]
+    assert "era" not in local and local["week"] == ["First", "Second"]
+    # The map's kingdoms and towns are listed by their keys, never by their age.
+    with np.load(folder / "present/state.npz") as present:
+        for name in ("kingdom.id.npy", "town.id.npy"):
+            listed = [str(k) for k in present[name]]
+            assert listed == sorted(listed)
+
+
 def test_two_observers_know_different_rows(world: World, build: Path, home: Exported,
                                            tmp_path: Path) -> None:
     east = _export(world, build, tmp_path / "east.player", home="f2")
@@ -297,6 +337,103 @@ def test_a_refused_export_has_no_manifest(world: World, build: Path, tmp_path: P
     assert (tmp_path / "leaky.player" / "pages").is_dir()  # left for the game master to see
 
 
+def test_a_secret_drawn_for_an_export_stays_beside_it(world: World, build: Path,
+                                                      tmp_path: Path) -> None:
+    drawn = export_player(build, [str(world.ids["h"])], "200", tmp_path / "party.player",
+                          planet=world.planet)
+    assert drawn.secret_file == tmp_path / "party.player.secret"
+    secret = (tmp_path / "party.player.secret").read_text(encoding="ascii").strip()
+    assert len(secret) == 64 and secret != _manifest(drawn.folder)["build_sha256"]
+    for path in drawn.folder.rglob("*"):
+        assert not path.is_file() or secret.encode() not in path.read_bytes().lower(), path
+    again = _export(world, build, tmp_path / "again.player", secret=secret)
+    assert _manifest(again.folder)["files"] == _manifest(drawn.folder)["files"]
+    with pytest.raises(FileExistsError, match="secret"):  # a secret file is never replaced
+        export_player(build, [str(world.ids["h"])], "200", tmp_path / "party.player",
+                      planet=world.planet)
+    # Keys made with anything an export holds would undo themselves: the build's hash.
+    with pytest.raises(LeakError, match="secret of the export's keys"):
+        _export(world, build, tmp_path / "preview.player",
+                secret=_manifest(drawn.folder)["build_sha256"])
+
+
+def test_rows_out_of_their_shown_order_in_the_index(home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    with closing(sqlite3.connect(copy / INDEX)) as db:
+        db.execute("CREATE TEMP TABLE moved AS SELECT * FROM entity WHERE rowid = 1")
+        db.execute("DELETE FROM entity WHERE rowid = 1")
+        db.execute("INSERT INTO entity SELECT * FROM moved")
+        db.commit()
+    _refused(home, copy, "index.sqlite:entity: holds its rows in another order")
+    copy = _planted(home, tmp_path / "map")
+    path = copy / "present/state.npz"
+    with np.load(path) as data:
+        arrays = {name.removesuffix(".npy"): data[name] for name in data.files}
+    arrays["town.id"] = arrays["town.id"][::-1]
+    path.unlink()
+    with path.open("xb") as stream:
+        np.savez(stream, allow_pickle=False, **arrays)
+    _refused(home, copy, "town.id: lists its rows in another order")
+
+
+def test_an_exact_place_on_a_hidden_town(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    town = next(e for e in world.rows[100][0] if e.id == world.ids["f1"]).where
+
+    def pinned(row: dict[str, Any]) -> bool:
+        if row["id"] != _shown(world, "gate"):
+            return False
+        row["where"] = {"lon": town.lon, "lat": town.lat, "cell": str(town.cell)}
+        return True
+
+    _rewrite(copy, "events.jsonl", pinned)
+    _refused(home, copy, "exact place of something hidden")
+
+
+def test_the_end_of_an_event_under_way(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+
+    def ending(row: dict[str, Any]) -> bool:
+        if row["id"] != _shown(world, "drought"):
+            return False
+        del row["under_way"]
+        row["lasts"] = {"years": 50}
+        return True
+
+    _rewrite(copy, "events.jsonl", ending)
+    _refused(home, copy, "end of an event after the date")
+
+
+def test_a_future_renaming_and_a_hidden_name_in_a_calendar(world: World, home: Exported,
+                                                           tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    path = copy / "names.jsonl"
+    path.write_text(path.read_text(encoding="utf-8").replace(
+        '"from":150,', '"from":150,"until":300,'), encoding="utf-8")
+    _refused(home, copy, "a name's 'until' is after the date")
+    copy = _planted(home, tmp_path / "calendar")
+    path = copy / "calendars.json"
+    calendar = json.loads(path.read_text(encoding="utf-8"))
+    calendar["local"][0]["era"] = "Ashgrove"
+    path.write_text(json.dumps(calendar), encoding="utf-8")
+    _refused(home, copy, "calendars.json.*'ashgrove'")
+
+
+def test_an_end_told_of_another_kingdom(world: World, home: Exported, tmp_path: Path) -> None:
+    copy = _planted(home, tmp_path)
+    page = copy / "pages/kingdom" / f"{_shown(world, 'a').partition('-')[2]}.md"
+    text = page.read_text(encoding="utf-8")
+    page.write_text(text.replace("\nborn:", "\nended: {year: 150, precision: year}\nborn:", 1),
+                    encoding="utf-8")
+    _refused(home, copy, f"{_shown(world, 'a')} ends by no event of its own")
+    copy = _planted(home, tmp_path / "index")
+    with closing(sqlite3.connect(copy / INDEX)) as db:
+        db.execute("UPDATE entity SET ended = 150, ended_precision = 'year' WHERE id = ?",
+                   (_shown(world, "a"),))
+        db.commit()
+    _refused(home, copy, f"{_shown(world, 'a')} ends by no event of its own")
+
+
 # The commands
 
 
@@ -324,12 +461,12 @@ def test_export_writes_a_player_version(world: World, build: Path, tmp_path: Pat
     assert main(["history", "export", str(build), "--home", home, "--date", "200",
                  "--output", str(output), "--secret", SECRET]) == 0
     captured = capsys.readouterr()
-    assert captured.out.startswith(f"Player export complete: {output} (19 rows, 13 facts")
-    assert "preview" not in captured.err
+    assert captured.out.startswith(f"Player export complete: {output} (22 rows, 13 facts")
+    assert "secret" not in captured.out
     assert _manifest(output)["observer"]["homes"] == [_shown(world, "h")]
     assert main(["history", "export", str(build), "--home", home, "--date", "200",
-                 "--output", str(tmp_path / "preview.player")]) == 0
-    assert "a preview" in capsys.readouterr().err
+                 "--output", str(tmp_path / "drawn.player")]) == 0
+    assert f"{tmp_path / 'drawn.player.secret'}" in capsys.readouterr().out
     for words, problem in (
             (["--home", str(world.ids["a"])], "A home is a town"),
             (["--home", home, "--secret", "abc"], "hexadecimal"),

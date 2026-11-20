@@ -489,6 +489,13 @@ class _Loader:
             for fact in held.values():
                 self._add("fact", self._fact_row(fact, None))
         self._flush("fact")
+        # Facts in the order of what they say, not of when the record closed them, so the
+        # order of rows tells nothing of the record (a player's index holds coarse dates).
+        self._db.executescript(
+            "CREATE TEMP TABLE fact_order AS SELECT * FROM fact "
+            "ORDER BY s, p, since, since_day, o, v, until, until_day, set_by, ended_by;"
+            "DELETE FROM fact; INSERT INTO fact SELECT * FROM fact_order ORDER BY rowid;"
+            "DROP TABLE fact_order;")
         self._db.executemany(
             "UPDATE entity SET ended = ?, ended_day = ?, ended_precision = ? WHERE id = ?",
             ((*_columns(date), str(identity)) for identity, (_, _, date) in self._ended.items()

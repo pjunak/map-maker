@@ -148,16 +148,20 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   party knows at the date, player pages and a search index. The owner's text reaches the
   players only from a scenario `text` row marked `"players": true`.
 - **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a
-  row's year or place. Give the same `--secret` (hexadecimal, at least 32 digits) for
-  every export of one campaign to keep its keys; without it the keys come from the
-  build's hash, which is enough for a preview but lets anyone holding the build map them
-  back.
+  row's year or place. Without `--secret` a secret is drawn at random and kept in a file
+  beside the export folder (`party.player.secret`), never inside it; give it with
+  `--secret` (hexadecimal, at least 32 digits) for every export of one campaign to keep
+  its keys, and keep the file from the players.
 - `--home` may be repeated for a party from several towns; `--people`, `--faith`,
   `--kingdom` and `--order` give the party's own in place of the homes'.
 - **Leak check.** Before its manifest is written, every file of the export is read back
   by its type and the export is refused, naming the file and the row, if anything holds
-  a true identity, the key or the name of a row the players do not get, or a row finer
-  than its level allows. A folder without `manifest.json` is not an export.
+  a true identity, the key or the name of a row the players do not get, the secret of
+  its keys, or a row finer than its level allows. A known row's place is shown coarsely
+  where it is the place of something hidden; an event still under way shows no end; rows
+  lie in the order of what they show. The check takes each row's level from the same
+  reckoning that chose the rows, so it catches what the export shows beyond a level, not
+  a level that is wrong. A folder without `manifest.json` is not an export.
 
 How far news travels follows from the formula of
 [LW-G1](strategy/living-world/work/g-knowledge-and-play.md#the-formula): with the

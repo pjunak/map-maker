@@ -8,12 +8,13 @@ build are kept beside it in ``knowledge.npz``, written first when missing.
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
-from typing import cast
+from secrets import token_bytes
+from types import MappingProxyType
 
 import numpy as np
 
@@ -44,6 +45,7 @@ from map_maker.history.adapters.player_export import (
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
+from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.knowledge import (
@@ -67,18 +69,25 @@ from map_maker.history.pipeline.knowledge import (
     make_weights,
 )
 from map_maker.history.pipeline.names import Names
-from map_maker.history.pipeline.pages import Book, CenturyRows, naming
+from map_maker.history.pipeline.pages import AGAIN, ENDS, Book, CenturyRows, naming
 from map_maker.history.pipeline.player import (
+    Positions,
     Selection,
     book_names,
     book_rows,
+    player_calendar,
     player_map,
     player_names,
     player_rows,
+    positions,
     select,
 )
 from map_maker.terrain.adapters.build import canonical_json
 from map_maker.terrain.domain.seeds import stage_seed
+
+SECRET_BYTES = 32  # a secret drawn for an export: 64 hexadecimal digits
+SECRET_SUFFIX = ".secret"  # the file beside an export that keeps a secret drawn for it
+ENDINGS = ENDS | AGAIN  # events that end their subject or take it back
 
 _DATE = re.compile(r"(-?[0-9]+)(?:/([0-9]+))?")
 
@@ -201,7 +210,8 @@ def know(path: Path, homes: list[str], date: str, row: str, *,
 @dataclass(frozen=True)
 class Exported:
     """A player export: its folder, how many rows, facts and names it holds, how many
-    files it has and how many of them are pages, and what its leak check looked for."""
+    files it has and how many of them are pages, what its leak check looked for, and the
+    file beside it that keeps a secret drawn for it."""
 
     folder: Path
     rows: int
@@ -210,6 +220,7 @@ class Exported:
     files: int
     pages: int
     secrets: Secrets = field(repr=False)
+    secret_file: Path | None = None
 
 
 def _scenario_identities(scenario: Scenario) -> list[Identity]:
@@ -229,48 +240,43 @@ def _scenario_identities(scenario: Scenario) -> list[Identity]:
     return found
 
 
-def _calendars(resolved: bytes, selection: Selection, secret: bytes
-               ) -> tuple[dict[str, object], dict[Identity, Identity]]:
+def _calendars(resolved: bytes, scenario: Scenario, selection: Selection, secret: bytes,
+               named: Callable[[str], bool]
+               ) -> tuple[dict[str, object], dict[Identity, Identity],
+                          dict[Identity, LocalCalendar]]:
     """The standard year and every local calendar an exported people or kingdom uses,
-    under opaque identities, with its users that are exported."""
+    under opaque identities, with its users that are exported, its names that name
+    something hidden made neutral (``player_calendar``); and those calendars by the
+    opaque identity of each user, for the pages."""
     calendar = json.loads(resolved.decode("utf-8"))["calendar"]
+    by_id = {local.id: local.calendar for local in scenario.calendar.local}
     shown: dict[Identity, Identity] = {}
+    users_of: dict[Identity, LocalCalendar] = {}
     local: list[dict[str, object]] = []
     for entry in calendar.get("local", []):
-        users = sorted(str(selection.opaque[Identity.parse(user)])
-                       for user in entry.get("used_by", [])
-                       if Identity.parse(user) in selection.opaque)
+        users = sorted((selection.opaque[Identity.parse(str(user))]
+                        for user in entry.get("used_by", [])
+                        if Identity.parse(str(user)) in selection.opaque), key=str)
         if not users:
             continue
         identity = Identity.parse(entry["id"])
         shown[identity] = opaque(identity, secret)
-        local.append({**entry, "id": str(shown[identity]), "used_by": users})
+        value, neutral = player_calendar(entry, by_id[identity], named)
+        local.append({**value, "id": str(shown[identity]),
+                      "used_by": sorted(str(user) for user in users)})
+        users_of.update(dict.fromkeys(users, neutral))
     return ({"days_per_year": calendar["days_per_year"],
-             "local": sorted(local, key=lambda c: str(c["id"]))}, shown)
+             "local": sorted(local, key=lambda c: str(c["id"]))}, shown, users_of)
 
 
-def _strings(value: object) -> list[str]:
-    """Every string of a JSON value."""
-    if isinstance(value, str):
-        return [value]
-    if isinstance(value, dict):
-        return [s for item in cast(dict[str, object], value).values() for s in _strings(item)]
-    if isinstance(value, list):
-        return [s for item in cast(list[object], value) for s in _strings(item)]
-    return []
-
-
-def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names: Names,
-             calendars: Mapping[Identity, Identity], calendars_json: object,
-             secret: bytes) -> Secrets:
-    """What no file of the export may hold: true identities, the identities and names of
-    rows not exported, and the rules of the exported rows."""
+def _hidden_names(opened: Opened, assessment: Assessment, selection: Selection,
+                  names: Names) -> frozenset[tuple[str, ...]]:
+    """The names of the rows players do not get, as words, but those an exported row
+    bears and the runs of words every export may hold."""
     scenario, record = opened.scenario, opened.record
     year = assessment.observer.date.year
     every = [*record.entities, *record.events, *_scenario_identities(scenario)]
-    true_ids, true_keys, true_numbers = true_strings(every)
-    exported = set(selection.opaque) | set(calendars)
-    hidden = [i for i in dict.fromkeys(every) if i not in exported]
+    hidden = [i for i in dict.fromkeys(every) if i not in selection.opaque]
     readers: list[Identity | None] = [p.id for race in scenario.races for p in race.peoples]
     readers.append(None)
     owner_named = {row.id for row in scenario.names}
@@ -291,7 +297,8 @@ def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names
         hidden_names |= all_names(identity)
     # A name an exported row bears, or a part of one, is no leak; nor is a name that is a
     # run of words every export may hold (the templates, the kinds, the record's roles,
-    # sub-kinds and tags, the calendars' words).
+    # sub-kinds and tags). A calendar's words are not among them: a calendar's name of a
+    # hidden thing is made neutral instead.
     borne: set[tuple[str, ...]] = set()
     for identity in selection.opaque:
         for name in all_names(identity):
@@ -307,11 +314,23 @@ def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names
             record_words.update(effect.numbers)
             record_words.update(v for v in effect.numbers.values()
                                 if isinstance(v, str) and "-" not in v)
-    record_words.update(value for value in _strings(calendars_json))
     for word in record_words:
         fixed.update(phrases(word.replace("_", " ")))
-    hidden_names = {name for name in hidden_names
-                    if name and name not in borne and name not in fixed}
+    return frozenset(name for name in hidden_names
+                     if name and name not in borne and name not in fixed)
+
+
+def _secrets(opened: Opened, assessment: Assessment, selection: Selection,
+             hidden_names: frozenset[tuple[str, ...]], calendars: Mapping[Identity, Identity],
+             places: Positions, secret: bytes) -> Secrets:
+    """What no file of the export may hold (true identities, the identities and names of
+    rows not exported, the secret of its keys, exact places on hidden things) and the
+    rules of the exported rows."""
+    scenario, record = opened.scenario, opened.record
+    every = [*record.entities, *record.events, *_scenario_identities(scenario)]
+    true_ids, true_keys, true_numbers = true_strings(every)
+    exported = set(selection.opaque) | set(calendars)
+    hidden = [i for i in dict.fromkeys(every) if i not in exported]
     for_players = {row.id for row in scenario.text if row.players}
     rules: dict[str, RowRule] = {}
     for identity, level in selection.levels.items():
@@ -322,9 +341,16 @@ def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names
                                                          identity in for_players)
     for shown in calendars.values():
         rules[str(shown)] = RowRule(Level.DETAILED, Level.DETAILED, False)
+    subjects: dict[str, str | None] = {}
+    for identity in selection.levels:
+        event = record.events.get(identity)
+        if event is not None and event.who and event.kind in ENDINGS:
+            found = selection.opaque.get(event.who[0].id)
+            subjects[str(selection.opaque[identity])] = None if found is None else str(found)
     return Secrets(true_ids, true_keys, true_numbers,
-                   frozenset(str(opaque(i, secret)) for i in hidden),
-                   frozenset(hidden_names), rules, assessment.observer.date)
+                   frozenset(str(opaque(i, secret)) for i in hidden), hidden_names, rules,
+                   assessment.observer.date, secret, places.hidden_cells,
+                   MappingProxyType(subjects), scenario.calendar.days_per_year)
 
 
 def export_player(path: Path, homes: list[str], date: str, output: Path, *,
@@ -334,13 +360,18 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                   planet: KnowledgePlanet | None = None) -> Exported:
     """Write the player version of the build at ``path`` for the people of ``homes`` at
     ``date`` into the new folder ``output``: every row they know cut to its level, under
-    opaque keys made with ``secret`` (hexadecimal; for a preview, the build's hash). The
-    leak check runs before the manifest is written; a refused export has no manifest."""
+    opaque keys made with ``secret`` (hexadecimal). Without one a secret is drawn at
+    random and kept in a new file beside the folder, ``<output>.secret``, never inside it,
+    so that the export can be repeated with the same keys. The leak check runs before the
+    manifest is written; a refused export has no manifest."""
+    secret_file = None if secret is not None else output.with_name(output.name + SECRET_SUFFIX)
+    if secret_file is not None and (secret_file.exists() or secret_file.is_symlink()):
+        raise FileExistsError(f"{secret_file} exists; give its secret with --secret, or "
+                              "export to another folder.")
     opened = open_knowledge(path, planet=planet)
     observer = observer_of(opened, homes, date, people=people, faith=faith, kingdom=kingdom,
                            orders=orders)
-    secret_bytes = parse_secret(secret) if secret is not None \
-        else bytes.fromhex(opened.build.build_sha256)
+    secret_bytes = parse_secret(secret) if secret is not None else token_bytes(SECRET_BYTES)
     build, scenario, record = opened.build, opened.scenario, opened.record
     radius = opened.planet.radius_km
     year = observer.date.year
@@ -350,8 +381,15 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                    stage_seed(build.seed, NAMES_STAGE), radius)
     reader = assessment.homes[0].people
     shown = player_names(selection, names, scenario, reader, year)
-    rows = player_rows(selection, assessment, record, scenario, shown)
-    calendars, calendar_ids = _calendars(read_resolved(build), selection, secret_bytes)
+    places = positions(selection, record)
+    rows = player_rows(selection, assessment, record, scenario, shown, places)
+    hidden_names = _hidden_names(opened, assessment, selection, names)
+
+    def named(text: str) -> bool:
+        return not hidden_names.isdisjoint(phrases(text))
+
+    calendars, calendar_ids, calendars_of = _calendars(read_resolved(build), scenario,
+                                                       selection, secret_bytes, named)
     found_map = player_map(selection, assessment, record,
                            read_snapshot(build, assessment.snapshot), opened.planet,
                            opened.settings)
@@ -368,12 +406,9 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     ))
 
     centuries = book_rows(rows)
-    name_rows = book_names(shown)
+    name_rows = book_names(shown, rows)
     lookup = Names({}, (), stage_seed(build.seed, NAMES_STAGE), radius, overrides=name_rows)
     texts = {selection.opaque[i]: text for i, text in rows.texts.items()}
-    calendars_of = {selection.opaque[user]: calendar
-                    for user, calendar in scenario.calendar.by_user.items()
-                    if user in selection.opaque}
     seed = stage_seed(build.seed, PAGES_STAGE)
     days = scenario.calendar.days_per_year
     pages = 0
@@ -403,9 +438,12 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
         "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest(),
         "campaign_sha256": None,
     }
-    secrets = _secrets(opened, assessment, selection, names, calendar_ids, calendars,
+    secrets = _secrets(opened, assessment, selection, hidden_names, calendar_ids, places,
                        secret_bytes)
     check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
+    if secret_file is not None:
+        with secret_file.open("x", encoding="ascii", newline="\n") as stream:
+            stream.write(secret_bytes.hex() + "\n")
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
-                    len(listed_files(output)) + 1, pages, secrets)
+                    len(listed_files(output)) + 1, pages, secrets, secret_file)

@@ -13,8 +13,8 @@ What players get is made here as values; ``adapters/player_export.py`` writes an
 it.
 """
 
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from math import pi
 from types import MappingProxyType
 from typing import Any, cast
@@ -22,19 +22,24 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.history.domain.calendars import Festival, LocalCalendar, Month
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
-from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity
+from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity, cell_of
 from map_maker.history.domain.knowledge import (
+    PLACED,
     CutContext,
     KnowledgeSettings,
     Level,
+    after,
     century_of,
     cut_entity,
     cut_event,
     cut_fact,
     cut_scenario_row,
+    event_end,
     holds_at,
     opaque,
+    rumoured_participant,
     shown_date,
 )
 from map_maker.history.domain.names import NameRow
@@ -74,6 +79,7 @@ REGION_MAP = 1  # terrain's map level of a region
 TOWN_BANDS = (500.0, 2_000.0, 10_000.0, 50_000.0, 200_000.0)
 SAMPLE_KM = 3.0  # spacing of the points that mark the cells of a disc
 LEFT_OUT = frozenset({Predicate.NAMED})  # renamings reach players as name rows
+UNNAMED = "unnamed"  # the key of a stand-in for a participant players do not get
 
 
 @dataclass(frozen=True, eq=False)
@@ -187,7 +193,7 @@ def player_names(selection: Selection, names: Names, scenario: Scenario,
                 renamed["by"] = str(selection.opaque[reader])
             if row.start is not None:
                 renamed["from"] = row.start
-            if row.until is not None:
+            if row.until is not None and row.until <= year:  # a later end is the future
                 renamed["until"] = row.until
             rows.append(renamed)
     unique = {tuple(sorted((k, str(v)) for k, v in row.items())): row for row in rows}
@@ -228,12 +234,61 @@ def player_texts(selection: Selection, scenario: Scenario, shown_names: Mapping[
 
 @dataclass(frozen=True, eq=False)
 class PlayerRows:
-    """The exported rows cut to their levels, filed by the century of their shown date."""
+    """The exported rows cut to their levels, filed by the century of their shown date;
+    for the pages, every exported event's participants in their order, a stand-in of its
+    kind (``kind-unnamed``) for one players do not get, so that an event is told of its
+    own subject."""
 
     entities: Mapping[int, tuple[Json, ...]]
     events: Mapping[int, tuple[Json, ...]]
     facts: Mapping[int, tuple[Json, ...]]
     texts: Mapping[Identity, str]
+    who: Mapping[Identity, tuple[Participant, ...]]
+
+
+@dataclass(frozen=True, eq=False)
+class Positions:
+    """The level-12 cells that hold the position of something hidden or only rumoured
+    and nothing placed that players know: a row's place there is shown as a rumour's."""
+
+    hidden_cells: frozenset[str]
+
+    def public(self, lon: float, lat: float) -> bool:
+        return str(cell_of(lon, lat)) not in self.hidden_cells
+
+
+def positions(selection: Selection, record: Record) -> Positions:
+    """Where something players do not know stands, as level-12 cells."""
+    hidden: set[str] = set()
+    known: set[str] = set()
+    for identity, entity in record.entities.items():
+        place = _position(record, identity)
+        if place is None:
+            continue
+        cell = str(cell_of(*place))
+        level = selection.levels.get(identity)
+        if level is not None and level >= Level.KNOWN and entity.kind in PLACED:
+            known.add(cell)
+        elif level is None or level is Level.RUMOUR:
+            hidden.add(cell)
+    return Positions(frozenset(hidden - known))
+
+
+def _position(record: Record, identity: Identity, path: tuple[Identity, ...] = ()
+              ) -> tuple[float, float] | None:
+    entity = record.entities.get(identity)
+    if entity is None or identity in path:
+        return None
+    if entity.where.lon is not None and entity.where.lat is not None:
+        return entity.where.lon, entity.where.lat
+    if entity.where.at is not None:
+        return _position(record, entity.where.at, (*path, identity))
+    return None
+
+
+def stand_in(kind: str) -> Identity:
+    """The stand-in of a participant of ``kind`` that players do not get."""
+    return Identity(kind, UNNAMED)
 
 
 def _shown_year(row: Json, key: str) -> int:
@@ -245,9 +300,14 @@ def _shown_year(row: Json, key: str) -> int:
 
 
 def player_rows(selection: Selection, assessment: Assessment, record: Record,
-                scenario: Scenario, names: PlayerNames) -> PlayerRows:
-    """Every exported row cut to its level."""
-    year = assessment.observer.date.year
+                scenario: Scenario, names: PlayerNames, places: Positions) -> PlayerRows:
+    """Every exported row cut to its level. A known or detailed row's place is shown as a
+    rumour's when it is the position of something hidden or only rumoured (its ``at``, or
+    whatever stands in its level-12 cell), unless it is the row's own place (a town's, a
+    stronghold's); a detailed event still under way at the date shows no end."""
+    date = assessment.observer.date
+    year = date.year
+    days = scenario.calendar.days_per_year
     importance = {identity: float(assessment.importance[assessment.of(identity)])
                   for identity in selection.levels}
     shown_dates: dict[Identity, dict[str, StandardDate]] = {}
@@ -266,8 +326,23 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
             return None
         return entity.where.lon, entity.where.lat
 
+    def coarse(row: Identity, place: Place) -> bool:
+        entity = record.entities.get(row)
+        if entity is not None and entity.kind in PLACED and place is entity.where:
+            return False  # its own place
+        found = (place.lon, place.lat) if place.lon is not None and place.lat is not None \
+            else (None if place.at is None else _position(record, place.at))
+        if found is None:
+            return False
+        if place.at is not None and place.at != row and \
+                selection.levels.get(place.at, Level.UNKNOWN) < Level.KNOWN:
+            return True
+        return not places.public(found[0], found[1])
+
     context = CutContext(selection.exported, position, year, MappingProxyType(texts),
-                         lambda identity: importance.get(identity, 0.0))
+                         lambda identity: importance.get(identity, 0.0), coarse,
+                         lambda event: after(event_end(event, days), date))
+    who: dict[Identity, tuple[Participant, ...]] = {}
     entities: dict[int, list[Json]] = {}
     events: dict[int, list[Json]] = {}
     facts: dict[int, list[Json]] = {}
@@ -277,8 +352,10 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
             row = cut_entity(entity, level, context)
             entities.setdefault(century_of(_shown_year(row, "born")), []).append(row)
         elif identity.kind == EVENT_KIND:
-            row = cut_event(record.events[identity], level, context)
+            event = record.events[identity]
+            row = cut_event(event, level, context)
             events.setdefault(century_of(_shown_year(row, "start")), []).append(row)
+            who[selection.opaque[identity]] = _told(event, level, context)
         else:
             row = cut_scenario_row(identity, level, context)
             entities.setdefault(century_of(0), []).append(row)
@@ -289,7 +366,32 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
     def frozen(rows: dict[int, list[Json]]) -> Mapping[int, tuple[Json, ...]]:
         return MappingProxyType({year: tuple(found) for year, found in sorted(rows.items())})
 
-    return PlayerRows(frozen(entities), frozen(events), frozen(facts), MappingProxyType(texts))
+    return PlayerRows(frozen(entities), frozen(events), frozen(facts), MappingProxyType(texts),
+                      MappingProxyType(who))
+
+
+def _told(event: Event, level: Level, context: CutContext) -> tuple[Participant, ...]:
+    """An event's participants as its pages tell them: those players get under their
+    opaque identities, any other by a stand-in of its kind and its role; a rumour only its
+    one participant, after its subject's stand-in when that is another."""
+    def shown(participant: Participant) -> Participant | None:
+        found = context.exported(participant.id)
+        if found is not None:
+            return Participant(found, participant.role)
+        if participant.id.kind == EVENT_KIND:
+            return None
+        return Participant(stand_in(participant.id.kind), participant.role)
+
+    if level is Level.RUMOUR:
+        named = rumoured_participant(event, context)
+        told: list[Participant | None] = []
+        subject = event.who[0] if event.who else None
+        if subject is not None and subject != named and subject.id.kind != EVENT_KIND:
+            told.append(Participant(stand_in(subject.id.kind), subject.role))
+        if named is not None:
+            told.append(shown(named))
+        return tuple(p for p in told if p is not None)
+    return tuple(p for p in map(shown, event.who) if p is not None)
 
 
 # The rows as the pages and the index read them
@@ -317,8 +419,10 @@ def _place(value: object) -> Place | None:
 
 def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], list[Fact]]]:
     """The exported rows as rows of a record in opaque identities, for the pages and the
-    index: what the cut left out is not there; a participant shown by its role alone and
-    an effect without a target are left out; importance and secrecy are 0."""
+    index, in the order of what is shown (date, then opaque identity), never of the
+    record: what the cut left out is not there; a participant players do not get is a
+    stand-in of its kind; an effect without a target is left out; importance and secrecy
+    are 0."""
     centuries = sorted({*rows.entities, *rows.events, *rows.facts})
     found: list[tuple[int, list[Entity], list[Event], list[Fact]]] = []
     for year in centuries:
@@ -340,9 +444,7 @@ def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], li
             where = _place(row.get("where"))
             if where is None:
                 continue
-            who_rows = cast(list[dict[str, str]], row.get("who", []))
-            who = tuple(Participant(Identity.parse(p["id"]), p["role"])
-                        for p in who_rows if "id" in p)
+            who = rows.who.get(Identity.parse(str(row["id"])), ())
             effects: list[Effect] = []
             for values in cast(list[dict[str, Any]], row.get("effects", [])):
                 target_value = values.get("target")
@@ -376,15 +478,53 @@ def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], li
                               None if o is not None else v,  # pyright: ignore[reportArgumentType]
                               _date(row["at"]), None if by is None else Identity.parse(str(by)),
                               Origin.DERIVED, 0.0, 0.0))
+        entities.sort(key=lambda e: (e.born.sort_key(), str(e.id)))
+        events.sort(key=lambda e: (e.start.sort_key(), str(e.id)))
+        facts.sort(key=lambda f: (f.at.sort_key(), str(f.s), f.p.value, f.op is FactOp.SET,
+                                  str(f.o) if f.o is not None else repr(f.v)))
         found.append((year, entities, events, facts))
     return found
 
 
-def book_names(names: PlayerNames) -> tuple[NameRow, ...]:
+def book_names(names: PlayerNames, rows: PlayerRows) -> tuple[NameRow, ...]:
     """The observer's name of every exported row as a name row for every reader, in
-    opaque identities, for the pages and the index."""
-    return tuple(NameRow(identity, name) for identity, name in sorted(
-        names.shown.items(), key=lambda item: str(item[0])))
+    opaque identities, and a stand-in's kind ("a kingdom"), for the pages and the
+    index."""
+    stand_ins = {p.id for told in rows.who.values() for p in told if p.id.key == UNNAMED}
+    return (*(NameRow(identity, name) for identity, name in sorted(
+        names.shown.items(), key=lambda item: str(item[0]))),
+        *(NameRow(identity, with_article(words(identity.kind)))
+          for identity in sorted(stand_ins, key=str)))
+
+
+# Calendars
+
+
+def player_calendar(entry: Mapping[str, object], calendar: LocalCalendar,
+                    named: Callable[[str], bool]) -> tuple[dict[str, object], LocalCalendar]:
+    """A local calendar as players get it: a month, week day or festival whose name names
+    something hidden (``named``) is kept under a neutral name by its place in the year
+    ("Month 3", "Day 2", "Feast of 1 Month 3"); such an era is left out."""
+    months = tuple(Month(f"Month {n}", month.days) if named(month.name) else month
+                   for n, month in enumerate(calendar.months, start=1))
+    week = tuple(f"Day {n}" if named(day) else day for n, day in enumerate(calendar.week,
+                                                                          start=1))
+    festivals = tuple(
+        Festival(f"Feast of {feast.day} {months[feast.month - 1].name}", feast.month,
+                 feast.day) if named(feast.name) else feast
+        for feast in calendar.festivals)
+    era = None if calendar.era is None or named(calendar.era) else calendar.era
+    shown = replace(calendar, months=months, week=week, festivals=festivals, era=era)
+    value = {key: item for key, item in entry.items() if key != "era"}
+    value["months"] = [{"name": m.name, "days": m.days} for m in months]
+    if "week" in entry:
+        value["week"] = list(week)
+    if "festivals" in entry:
+        value["festivals"] = [{"name": f.name, "month": f.month, "day": f.day}
+                              for f in festivals]
+    if era is not None:
+        value["era"] = era
+    return value, shown
 
 
 # The map players get
@@ -514,14 +654,17 @@ def player_map(selection: Selection, assessment: Assessment, record: Record,
         snapshot_ids = [generated_of(EntityKind.KINGDOM, int(n)) for n in numbers]
         shown_index = np.full(len(snapshot_ids) + 1, -1, dtype=np.int32)
         known_nodes: list[I64] = []
-        for k, identity in enumerate(snapshot_ids):
+        shown_kingdoms = sorted((str(selection.opaque[identity]), k)
+                                for k, identity in enumerate(snapshot_ids)
+                                if identity in selection.levels)
+        for k, identity in enumerate(snapshot_ids):  # by opaque identity, never by age
             level = selection.levels.get(identity)
             if level is None:
                 continue
-            shown_index[k] = len(kingdoms)
-            kingdoms.append(selection.opaque[identity])
+            shown_index[k] = shown_kingdoms.index((str(selection.opaque[identity]), k))
             if level >= Level.KNOWN:
                 known_nodes.append(np.flatnonzero((held == k) & planet.land))
+        kingdoms = [Identity.parse(name) for name, _ in shown_kingdoms]
         mark_nodes(known, planet, np.concatenate(known_nodes) if known_nodes
                    else np.zeros(0, np.int64))
         face, i, j = cells_of(planet.xyz, MASK_LEVEL)
@@ -545,6 +688,10 @@ def player_map(selection: Selection, assessment: Assessment, record: Record,
             towns.append(selection.opaque[identity])
             town_node.append(int(node))
             town_band.append(int(np.searchsorted(TOWN_BANDS, size, side="right")))
+    order = sorted(range(len(towns)), key=lambda n: str(towns[n]))  # never by age
+    towns = [towns[n] for n in order]
+    town_node = [town_node[n] for n in order]
+    town_band = [town_band[n] for n in order]
     homes = np.array([points(home.town) for home in assessment.homes]).reshape(-1, 3)
     lon = np.degrees(np.arctan2(homes[:, 1], homes[:, 0]))
     lat = np.degrees(np.arcsin(np.clip(homes[:, 2], -1, 1)))
