@@ -193,8 +193,9 @@ def test_after_a_century_without_kingdoms_every_cause_names_an_event_that_exists
 
 def test_a_world_refuses_what_the_step_cannot_apply(ground: Ground) -> None:
     near = Scope(ScopeKind.CIRCLE, circle=Circle(Point(10.0, 10.0), 300.0))
-    with pytest.raises(ValueError, match="world-wide"):
-        World.of(ground, Scenario("synthetic", overrides=(Override({"RISE": 0.5}, near),)))
+    with pytest.raises(ValueError, match="for the whole world only"):
+        World.of(ground, Scenario("synthetic", overrides=(Override({"WAR_RAID": 0.5}, near),)))
+    World.of(ground, Scenario("synthetic", overrides=(Override({"RISE": 0.5}, near),)))
     with pytest.raises(ValueError, match="once for a build"):
         World.of(ground, Scenario("synthetic", overrides=(Override({"PASS_H": 10.0}),)))
     timed = Scenario("synthetic", overrides=(

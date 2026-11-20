@@ -12,13 +12,23 @@ the snapshot after (LW-B10). The rules write their rows undated, at the century'
 with precision ``century`` (only the schedule of troubles dates its own); the last stage,
 ``dating``, dates them all in causal order and keeps the plan of each war (LW-B9b).
 
+Authored entries (LW-E1, ``authored.Century``) enter where the rules leave room: the
+people and harvest levers in the people step, overrides of ``DIVISION`` after the river
+towns, unions set by hand in the merge, the forced risings and relations and the strength
+of kingdoms in the final relations, belief and the courts converted by hand in the faith of
+courts, the wars of unification in the wars, the per-kingdom settings of yielding and
+absorbing. An authored event's row keeps its own date and is written in the century of its
+start; the rows it causes name it and are dated after its start.
+
 A century in which no town site is placed or no kingdom settled keeps the state it
 received: its snapshot is the one before with the century's people, and nothing that
-happened in a century is carried from the one before.
+happened in a century is carried from the one before; it honours only authored people and
+harvest.
 
 ``Step`` holds the world and is the step of ``application/build.py``.
 """
 
+import math
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -39,6 +49,7 @@ from map_maker.history.domain.state import (
     check_century,
 )
 from map_maker.history.pipeline import (
+    authored,
     capacity,
     courts,
     dating,
@@ -79,7 +90,7 @@ type F64 = NDArray[np.float64]
 type Timings = Callable[[str, float], None]
 
 STAGE = "history.step"
-ALGORITHM = "step@1"
+ALGORITHM = "step@2"
 
 # Every stage whose rule can change a century, with its algorithm.
 ALGORITHMS: Mapping[str, str] = {
@@ -96,6 +107,7 @@ ALGORITHMS: Mapping[str, str] = {
     towns.TOWNS_STAGE: towns.TOWNS_ALGORITHM, towns.ROADS_STAGE: towns.ROADS_ALGORITHM,
     faiths.LAND_STAGE: faiths.LAND_ALGORITHM, STAGE: ALGORITHM,
     state_facts.STAGE: state_facts.ALGORITHM, dating.STAGE: dating.ALGORITHM,
+    authored.STAGE: authored.ALGORITHM,
 }
 # The stages of a century without kingdoms: people and the schedule of troubles.
 EMPTY_STAGES = (capacity.STAGE, travel.STAGE, people.STAGE, troubles.STAGE, STAGE)
@@ -219,11 +231,13 @@ class Work:
     settings: Any
     previous: Previous
     people: people.Century
+    plan: authored.Century | None = None
     empty: bool = False
     sites: towns.Sites | None = None
     town_ids: tuple[Identity, ...] = ()
     old: B | None = None
-    divided: B | None = None
+    rivers: B | None = None  # land disposed to division by its river towns, carried
+    divided: B | None = None  # the same once authored overrides set land by hand
     potentials: potential.Potentials | None = None
     ruled: potential.RuleGraph | None = None
     settled: kingdoms.Settled | None = None
@@ -271,6 +285,15 @@ class Work:
     columns: dict[Column[Any], NDArray[Any]] = field(
         default_factory=dict[Column[Any], NDArray[Any]])
     snapshot: Snapshot | None = None
+    pins: tuple[unions.Pin, ...] = ()
+    authored_rows: dict[Identity, Event] = field(default_factory=dict[Identity, Event])
+    authored_causes: dict[Identity, list[Identity]] = field(
+        default_factory=dict[Identity, list[Identity]])
+    union_clients: list[tuple[int, list[int], authored.Entry]] = field(
+        default_factory=list[tuple[int, list[int], authored.Entry]])
+    unified: dict[int, Event] = field(default_factory=dict[int, Event])
+    unified_clients: dict[tuple[int, int], Event] = field(
+        default_factory=dict[tuple[int, int], Event])
 
     def events(self) -> tuple[Event, ...]:
         return tuple(e for rows in self.rows.values() for e in rows.events)
@@ -348,6 +371,8 @@ def century(
     with_faith = settings.faith.faith
     prev = Previous.of(previous, world)
     size = world.size
+    plan = (authored.Century.of(scenario, year, world.radius_km, previous)
+            if authored.applies(scenario) else None)
 
     clock(people.STAGE)
     if given is not None and given.people is not None:
@@ -357,8 +382,9 @@ def century(
         grown_people = people.Century(given.people, low, peak, {})
     else:
         grown_people = people.step(previous, world.settlement, world.acting(year), year,
-                                   settings.people)
-    work = Work(year, settings, prev, grown_people)
+                                   settings.people,
+                                   world.people_levers.acting(year - CENTURY_YEARS, year))
+    work = Work(year, settings, prev, grown_people, plan)
 
     clock(towns.SITES_STAGE)
     sites = towns.place_sites(year, grown_people.people, world.trade, prev.towns, prev.deserted)
@@ -366,11 +392,15 @@ def century(
     work.town_ids = towns.town_ids(world.trade, sites.node, sites.founded)
     work.old = (prev.towns.index(sites.node, size) >= 0 if prev.towns is not None
                 else np.zeros(len(sites.node), bool))
+    if plan is not None:
+        plan.towns = dict(zip(work.town_ids, sites.node.tolist(), strict=True))
 
     if len(sites.node):
         clock(division.STAGE)
-        work.divided = division.divided(year, world.river, sites.node, sites.markets.owner,
-                                        prev.towns, prev.divided, settings.division)
+        work.rivers = division.divided(year, world.river, sites.node, sites.markets.owner,
+                                       prev.towns, prev.divided, settings.division)
+        work.divided = work.rivers if plan is None else plan.overrides.divided(
+            work.rivers, world.xyz, prev.faith.belief if with_faith else None, world.book.ids)
         clock(potential.STAGE)
         work.potentials = (given.potentials if given is not None and given.potentials is not None
                            else potential.potentials(world.plain, grown_people.people,
@@ -400,6 +430,8 @@ def century(
     work.rows[troubles.STAGE] = Rows(events=troubles.events(schedule, grown_people.killed,
                                                             reached))
     clock(STAGE)
+    if plan is not None:
+        _authored_rows(work, world)
     causes(work, world, year)
     work.columns = _columns(work, with_faith)
     work.snapshot = Snapshot.of(year, work.columns)
@@ -424,6 +456,11 @@ def _empty(work: Work, world: World, year: int) -> None:
     work.town_ids = ()
     schedule = world.schedule(year)
     work.rows = {troubles.STAGE: Rows(events=troubles.events(schedule, work.people.killed))}
+    if work.plan is not None:
+        work.plan.check_empty()
+        work.rows[authored.STAGE] = Rows(events=tuple(
+            work.plan.row(entry, work.people.killed, world.lon, world.lat)
+            for entry in work.plan.begun()))
     values: dict[Column[Any], NDArray[Any]] = dict(work.people.columns())
     for column in HAPPENED:
         if previous.has(column):
@@ -441,16 +478,21 @@ def _kingdoms(
     prev, settled = work.previous, work.settled
     assert settled is not None and work.potentials is not None and work.ruled is not None
     grown_people = work.people
+    plan = work.plan
     clock(unions.STAGE)
+    steer: risings.Steer | None = None
+    if plan is not None:
+        work.pins = plan.pins(world.xyz, settled.own)
+        steer = plan.province_steer(settled.own, settled.hearts, world.xyz, world.lon,
+                                    world.lat, prev.faith.belief, world.book.ids)
     work.merger = merger = unions.merge(
         year, settings, stage_draws(unions.STAGE), prev.unions, settled.own, settled.hearts,
         grown_people.people, previous_own=prev.own if prev.count else None,
         courts_before=prev.capital if prev.count else None, unit=world.unit32,
-        radius_km=world.radius_km,
+        radius_km=world.radius_km, pins=work.pins, steer=steer,
     )
-    if merger.merged is not None and merger.merged.by_arms.any():
-        raise ValueError("A kingdom was taken into a union by arms, which only unions set by "
-                         "hand do (LW-E1).")
+    if plan is not None:
+        plan.check_provinces(merger.provinces)
     count = len(merger.hearts)
     clock(falls.STAGE)
     work.fallen = fallen = falls.fall(
@@ -476,6 +518,12 @@ def _kingdoms(
                                      world.border, settings)
     work.power = relations.kingdom_power(fallen.own, grown_people.people, count)
     work.plain = relations.relate(work.power, work.borders, settings)
+    if plan is not None:
+        plan.resolve(_kingdom_view(work, world))
+        for entry in plan.active:
+            work.authored_rows[entry.event.id] = plan.row(entry, grown_people.killed,
+                                                          world.lon, world.lat)
+        _fit_unions(work, world)
 
 
 def _middle(
@@ -489,19 +537,28 @@ def _middle(
     assert work.realm is not None and work.plain is not None and work.borders is not None
     assert work.power is not None and work.divided is not None
     ids, realm, grown_people = work.ids, work.realm, work.people
+    plan = work.plan
     creed: I64 | None = None
     if with_faith:
         clock(faiths.COURT_STAGE)
         frealm = faiths.Realm(fallen.own, merger.hearts, link.pred, work.plain.crown)
-        work.court = court = faiths.faith_court(
-            year, settings, world.book, stage_draws(faiths.COURT_STAGE), world.faith,
-            prev.faith, sites.node, sites.markets.served_all, frealm, grown_people.people,
-            prev.creed,
-        )
+        by_hand: dict[int, authored.Entry] = {}
+        if plan is None:
+            court = faiths.faith_court(
+                year, settings, world.book, stage_draws(faiths.COURT_STAGE), world.faith,
+                prev.faith, sites.node, sites.markets.served_all, frealm, grown_people.people,
+                prev.creed,
+            )
+        else:
+            court, by_hand = _court_by_hand(work, world, settings, year, stage_draws, frealm)
+        work.court = court
         work.court_record = faiths.court_record(
             year, world.book, world.faith, prev.faith, court, frealm, prev.creed, ids,
             sites.node, work.town_ids,
         )
+        if by_hand:
+            work.court_record = _converted_by_hand(work.court_record, by_hand,
+                                                   work.authored_rows, year)
         creed = court.creed
     clock(houses.STAGE)
     work.ruling = ruling = houses.rule_houses(
@@ -517,33 +574,51 @@ def _middle(
         work.bond = relations.bonds(link.pred, link.succ, prev.lord, ruling.fell, settings)
     elif settings.relations.loyal:  # nobody had an overlord to keep
         work.bond = np.full(len(merger.hearts), -1, dtype=np.int64)
+    steer = None
+    if plan is not None and prev.count:
+        steer = plan.client_steer(link.pred, link.succ, prev.crown, world.xyz, world.lon,
+                                  world.lat)
     work.risen = risen = risings.rise_clients(
         year, settings, stage_draws(risings.STAGE), bond=work.bond, pred=link.pred,
         succ=link.succ, crown_before=prev.crown, courts_before=prev.capital,
         hearts_before=prev.hearts, hearts=merger.hearts, creed=creed, disposed=work.divided,
-        unit=world.unit32, radius_km=world.radius_km,
+        unit=world.unit32, radius_km=world.radius_km, steer=steer,
     )
     clock(relations.STAGE)
     faith = None if creed is None else relations.CourtFaith(creed, world.book.zeal)
     power, borders = work.power, work.borders
     disposed = work.divided[merger.hearts]
+    before: tuple[relations.Forced, ...] = ()  # set by hand: relations, unions of clients
+    after: tuple[relations.Forced, ...] = ()  # set by hand: the outcome of risings
+    factor: F64 | None = None
+    if plan is not None:
+        before, after, factor = _forced_by_hand(work, world, risen)
+    rising = len(provinces.foes)
 
     def final(pins: Sequence[relations.Forced]) -> relations.Standing:
+        forced = (*before, *pins[:rising], *after, *pins[rising:])
         return relations.relate(power, borders, settings, bond=risen.bond,
                                 house_falls=ruling.fell, faith=faith, disposed=disposed,
-                                forced=pins)
+                                forced=forced, factor=factor)
 
     work.clients = clients = risings.settle_clients(risen.risings, final, provinces.foes,
                                                     settings)
+    if plan is not None:
+        natural = relations.relate(power, borders, settings, bond=risen.bond,
+                                   house_falls=ruling.fell, faith=faith, disposed=disposed,
+                                   forced=provinces.foes)
+        _fit_risings(work, natural, risen)
     clock(risings.STAGE)
     work.client_rows = client_rows = risings.record_clients(year, clients, ids, merger.hearts,
                                                             world.unit32)
     work.rows[risings.STAGE] = Rows(events=(*provinces.events, *client_rows.events))
+    if plan is not None:
+        _risings_by_hand(work)
     clock(relations.STAGE)
     work.relations = relations.record(
         clients.standing, ids, world.xyz[merger.hearts], prev.before, year,
-        forced=(*provinces.foes, *client_rows.foes), house_fell=_house_fell(ruling, ids),
-        rose=client_rows.rose,
+        forced=(*provinces.foes, *client_rows.foes, *before, *after),
+        house_fell=_house_fell(ruling, ids), rose=client_rows.rose,
     )
     work.rows[relations.STAGE] = Rows(work.relations.entities, work.relations.events,
                                       work.relations.facts)
@@ -582,11 +657,14 @@ def _end(
                                           work.seat, work.ruling)
     old, town_ids = work.old, work.town_ids
     court = work.court
+    plan = work.plan
     subjected: tuple[marches.Subjected, ...] = ()
+    united = _union_clients_taken(work, world) if plan is not None else {}
     if with_faith:
         assert court is not None and work.court_record is not None
         clock(faiths.COURT_STAGE)
-        work.holy = faiths.holy_wars(settings, standing.lord, link.pred, prev.lord, court.creed)
+        holy = faiths.holy_wars(settings, standing.lord, link.pred, prev.lord, court.creed)
+        work.holy = tuple(h for h in holy if (h.overlord, h.client) not in united)
         work.holy_record = faiths.war_record(year, world.faith, work.holy, merger.hearts, ids,
                                              work.court_record.converted)
         subjected = tuple(
@@ -596,8 +674,16 @@ def _end(
         record = work.court_record
         work.rows[faiths.COURT_STAGE] = Rows(
             record.entities, (*record.events, *work.holy_record.events), record.facts)
+    subjected += tuple(marches.Subjected(lord, client, courts.WarKind.UNION, event.id)
+                       for (lord, client), event in united.items())
     clock(marches.STAGE)
     work.others = others = _others(work, subjected)
+    yielding = None
+    if plan is not None and prev.count:
+        yielding = plan.overrides.local(
+            ("YIELD", "YIELD_FREE", "YIELD_FAITH"),
+            [authored.node_point(world.lon, world.lat, int(h)) for h in prev.hearts.tolist()],
+            list(prev.ids), _creeds(prev.creed, world.book.ids, prev.count))
     size_before = (np.zeros(len(sites.node)) if prev.towns is None else np.where(
         old, prev.towns.size[np.maximum(prev.towns.index(sites.node, world.size), 0)], 0.0))
     owner = sites.markets.owner.astype(np.int64)
@@ -605,6 +691,7 @@ def _end(
         year, settings, stage_draws(marches.STAGE), realm, prev.march_before, link.changes,
         marches.Towns(sites.node, town_ids, size_before, owner, sites.freight), prev.ever,
         others, prev.stronghold_spots, world.lon, world.lat, prone=work.divided,
+        local=yielding,
     )
     clock(raids.STAGE)
     work.cap_town = cap_town = raids.capital_towns(seat.court, sites.node, owner, merger.hearts)
@@ -657,11 +744,20 @@ def _end(
         year, settings, stage_draws(unions.STAGE), merger.unions, fallen.own, merger.hearts,
         standing.crown, ruling.fell, pred=link.pred, held_before=prev.held,
         crown_before=prev.crown if prev.count else None, disposed=work.divided,
-        unit=world.unit32, radius_km=world.radius_km,
+        unit=world.unit32, radius_km=world.radius_km, pins=work.pins,
+        local=None if plan is None else plan.kingdom_local(
+            ("ANNEX", "ANNEX_P", "ANNEX_KM", "ANNEX_FREE", "UNION_BREAKS"), world.lon,
+            world.lat),
     )
     work.rows[unions.STAGE] = Rows(events=unions.record_after(
         year, merger.unions, done, ids, merger.hearts, world.unit32,
         house_fell=_house_fell(ruling, ids)))
+    if done.ended_by:  # a union set by hand breaks up once its years end
+        ends = {pin.event: pin.until for pin in work.pins}
+        for event in work.rows[unions.STAGE].events:
+            if event.kind is EventKind.UNION_BROKE and event.caused_by and (
+                    event.caused_by[0] in ends):
+                work.fixed[event.id] = _clamp(year, math.ceil(ends[event.caused_by[0]]))
     if with_faith:
         assert court is not None
         clock(faiths.LAND_STAGE)
@@ -696,7 +792,222 @@ def _others(work: Work, subjected: tuple[marches.Subjected, ...]) -> marches.Oth
             x = first.get(event.who[0].id)
             if x is not None and x not in ended:
                 ended[x] = event.id
-    return marches.Others({}, subjected, clients, tuple(provinces), ended)
+    unified = {x: event.id for x, event in work.unified.items()}
+    return marches.Others(unified, subjected, clients, tuple(provinces), ended)
+
+
+# -- authored entries (LW-E1) ---------------------------------------------------------------
+
+
+def _creeds(creed: I64 | None, faith_ids: Sequence[Identity], count: int
+            ) -> list[Identity | None]:
+    """The faith of each court by identity (None: the old ways, or no faiths)."""
+    if creed is None or not len(creed):
+        return [None] * count
+    return [None if c <= 0 else faith_ids[c - 1] for c in creed.tolist()]
+
+
+def _kingdom_view(work: Work, world: World) -> authored.Kingdoms:
+    """The century's kingdoms as authored entries resolve them: settled and merged, with
+    the plain crowns, and the capital, house and creed they had at the century's start."""
+    prev, link, merger, fallen = work.previous, work.link, work.merger, work.fallen
+    assert link is not None and merger is not None and fallen is not None
+    assert work.plain is not None and work.power is not None and work.borders is not None
+    assert work.sites is not None
+    snapshot = prev.snapshot
+    town_of: dict[int, Identity] = {}
+    if prev.towns is not None and snapshot.has(towns.IDENTITY):
+        town_of = {int(n): generated_of(EntityKind.TOWN, int(k)) for n, k in zip(
+            prev.towns.node.tolist(), snapshot[towns.IDENTITY].tolist(), strict=True)}
+    before = _creeds(prev.creed, world.book.ids, prev.count)
+    capital: list[Identity | None] = []
+    house: list[Identity | None] = []
+    creed: list[Identity | None] = []
+    for y in range(len(merger.hearts)):
+        x = int(link.pred[y]) if len(link.pred) else -1
+        node = int(prev.capital[x]) if x >= 0 else -1
+        capital.append(town_of.get(node))
+        house.append(None if x < 0 or prev.houses is None
+                     else generated_of(EntityKind.HOUSE, int(prev.houses.identity[x])))
+        creed.append(None if x < 0 else before[x])
+    return authored.Kingdoms.of(
+        xyz=world.xyz, lon=world.lon, lat=world.lat, own=fallen.own, ids=work.ids,
+        hearts=merger.hearts, crown=work.plain.crown, power=work.power,
+        borders_a=work.borders.a, borders_b=work.borders.b, capital=capital, house=house,
+        creed=creed, town_nodes=work.sites.node, town_ids=work.town_ids)
+
+
+def _fit_unions(work: Work, world: World) -> None:
+    """The kingdoms a union set by hand took by arms, each in a war of unification; and in
+    its first century its fit: how much of the circle the unifier's crown held before."""
+    plan, merger, link, settled = work.plan, work.merger, work.link, work.settled
+    assert plan is not None and merger is not None and link is not None
+    assert settled is not None
+    prev = work.previous
+    merged = merger.merged
+    if merged is None:
+        return
+    by_event = {e.event.id: e for e in plan.active}
+    ruled = settled.own >= 0
+    people_of = np.bincount(settled.own[ruled], weights=work.people.people[ruled],
+                            minlength=len(settled.hearts))
+    for i, event in enumerate(merger.pinned_by):
+        if event is None:
+            continue
+        founder = int(merged.founders[i])
+        taken = [c.old for c in link.changes
+                 if c.kind is lineage.ChangeKind.TAKEN and c.union and c.by == founder]
+        work.unified.update(authored.unification_wars(
+            work.year, [(x, founder, event) for x in taken], prev.ids, prev.hearts,
+            world.lon, world.lat))
+        entry = by_event[event]
+        if not entry.begins(work.year):
+            continue
+        settled_head = int(merger.kept[int(merged.heads[i])])
+        members = np.flatnonzero(merger.into == merged.heads[i]).tolist()
+        head_crown = int(prev.crown[founder]) if founder >= 0 and prev.count else -1
+        joined: list[bool] = []
+        for y in members:
+            x = int(prev.own[int(settled.hearts[y])]) if prev.count else -1
+            joined.append(y == settled_head or (
+                x >= 0 and head_crown >= 0 and int(prev.crown[x]) == head_crown))
+        plan.fit_union(entry, members, people_of, joined, len(taken))
+
+
+def _court_by_hand(
+    work: Work, world: World, settings: Any, year: int, stage_draws: Callable[[str], Draws],
+    frealm: faiths.Realm,
+) -> tuple[faiths.CourtFaiths, dict[int, authored.Entry]]:
+    """The faith of courts with authored belief and courts converted by hand: the faiths
+    founded, then belief, then the courts, then the courts set by hand."""
+    plan, sites, fallen = work.plan, work.sites, work.fallen
+    assert plan is not None and sites is not None and fallen is not None
+    prev = work.previous
+    draws = stage_draws(faiths.COURT_STAGE)
+    state, founded = faiths.found(year, settings, world.book, draws, world.faith, prev.faith,
+                                  sites.node, sites.markets.served_all)
+    belief = plan.belief(state.belief, fallen.own, world.xyz, world.book.ids)
+    if belief is not state.belief:
+        state = replace(state, belief=belief)
+    court = faiths.courts(year, settings, world.book, draws, world.faith, state, frealm,
+                          work.people.people, prev.creed, founded)
+    creed, by = plan.creeds(court.creed, court.share, world.book.ids,
+                            settings.faith.faith_court_turns)
+    return (replace(court, creed=creed) if by else court), by
+
+
+def _converted_by_hand(record: faiths.Record, by: Mapping[int, authored.Entry],
+                       rows: Mapping[Identity, Event], year: int) -> faiths.Record:
+    """In the century a court is converted by hand, the rule's own ``court_converted`` row
+    gives way to the authored one, which sets the creed."""
+    dropped: dict[Identity, Identity] = {}
+    converted = dict(record.converted)
+    for court, entry in by.items():
+        row = rows.get(entry.event.id)
+        if row is None or not entry.begins(year):
+            continue
+        own = converted.get(court)
+        if own is not None:
+            dropped[own.id] = row.id
+        converted[court] = row
+    events = tuple(e for e in record.events if e.id not in dropped)
+    facts = tuple(replace(f, by=dropped[f.by]) if f.by is not None and f.by in dropped else f
+                  for f in record.facts)
+    return replace(record, events=events, facts=facts, converted=converted)
+
+
+def _forced_by_hand(work: Work, world: World, risen: risings.RisenClients
+                    ) -> tuple[tuple[relations.Forced, ...], tuple[relations.Forced, ...],
+                               F64 | None]:
+    """The relations set by hand: relation effects and unions of clients (before the
+    rule's own forced relations), the outcome of risings set by hand (after them), and
+    what each kingdom counts for."""
+    plan, link = work.plan, work.link
+    assert plan is not None and link is not None
+    prev = work.previous
+    work.union_clients = plan.client_unions(world.xyz)
+    union_pins: list[relations.Forced] = []
+    for head, members, entry in work.union_clients:
+        row = work.authored_rows.get(entry.event.id)
+        union_pins.append(relations.Forced(head, head, relations.Forcing.CROWN, by=row))
+        union_pins += (relations.Forced(head, y, relations.Forcing.CLIENT, by=row)
+                       for y in members)
+    before = (*plan.relation_pins(work.authored_rows), *union_pins)
+    free: list[int] = []
+    if prev.count:
+        free = plan.free_kingdoms(link.pred, link.succ, prev.crown, world.xyz)
+    rows = {r.kingdom: work.authored_rows[r.entry.event.id] for r in plan.clients
+            if r.entry.event.id in work.authored_rows}
+    after = plan.outcome_pins(risen.risings, prev.lord, link.succ, free, rows)
+    return before, after, plan.strengths()
+
+
+def _fit_risings(work: Work, natural: relations.Standing, risen: risings.RisenClients) -> None:
+    """The fit of relations and risings set by hand, in their first century."""
+    plan = work.plan
+    assert plan is not None and work.clients is not None
+    plan.fit_relations(natural)
+    chances = {r.client: r.far + r.faith + r.free for r in risen.risings}
+    freed = {r.client: bool(natural.crown[r.client] != natural.crown[r.crown])
+             for r in risen.risings}
+    plan.fit_risings(chances, freed, float(work.settings.unions.rise_wins))
+
+
+def _risings_by_hand(work: Work) -> None:
+    """A rising the rule wrote because an authored entry forced it is caused by that
+    entry."""
+    plan, merger = work.plan, work.merger
+    assert plan is not None and merger is not None and work.provinces is not None
+    assert work.client_rows is not None
+    for rising in plan.clients:
+        row = work.client_rows.rose.get(rising.kingdom)
+        if row is not None:
+            work.authored_causes.setdefault(row.id, []).append(rising.entry.event.id)
+    by_settled = {r.kingdom: r.entry for r in plan.provinces}
+    for province, row in zip(merger.provinces, work.provinces.events, strict=True):
+        entry = by_settled.get(province.settled)
+        if entry is not None:
+            work.authored_causes.setdefault(row.id, []).append(entry.event.id)
+
+
+def _union_clients_taken(work: Work, world: World) -> dict[tuple[int, int], Event]:
+    """The courts a union of clients set by hand made its clients this century, each by a
+    war of unification caused by the union."""
+    link, clients = work.link, work.clients
+    assert link is not None and clients is not None
+    prev = work.previous
+    lord = clients.standing.lord
+    out: dict[tuple[int, int], Event] = {}
+    for head, members, entry in work.union_clients:
+        by = int(link.pred[head]) if len(link.pred) else -1
+        for y in members:
+            x = int(link.pred[y]) if len(link.pred) else -1
+            if lord[y] != head or x < 0 or by < 0 or int(prev.lord[x]) == by:
+                continue
+            out[(head, y)] = authored.unification_wars(
+                work.year, [(x, by, entry.event.id)], prev.ids, prev.hearts, world.lon,
+                world.lat, clients=True)[x]
+    work.unified_clients = dict(out)
+    return out
+
+
+def _authored_rows(work: Work, world: World) -> None:
+    """The rows of the authored entries that begin in the century, with their fit, and
+    the wars of unification they caused."""
+    plan = work.plan
+    assert plan is not None
+    events: list[Event] = []
+    for entry in plan.begun():
+        row = work.authored_rows.get(entry.event.id)
+        if row is None:
+            row = plan.row(entry, work.people.killed, world.lon, world.lat)
+        plan.fit_levers(entry)
+        assert row.authored is not None
+        events.append(replace(row, authored=replace(row.authored,
+                                                    fit=plan.fits.get(entry.event.id))))
+    events += work.unified.values()
+    events += work.unified_clients.values()
+    work.rows[authored.STAGE] = Rows(events=tuple(events))
 
 
 # -- causes between stages ------------------------------------------------------------------
@@ -771,8 +1082,10 @@ def causes(work: Work, world: World, year: int) -> None:
                   else None)
         rows: tuple[Event | None, ...] = ()
         match army.kind:
-            case courts.WarKind.TAKEN | courts.WarKind.UNION:
+            case courts.WarKind.TAKEN:
                 rows = (loser,)
+            case courts.WarKind.UNION:  # taken into a union, or made its client
+                rows = (loser if loser is not None else became,)
             case courts.WarKind.PARTITIONED:
                 rows = (index.first(EventKind.PARTITIONED, prev.ids[army.on]), loser)
             case courts.WarKind.YIELDED:
@@ -805,6 +1118,8 @@ def causes(work: Work, world: World, year: int) -> None:
     _houses(work, edits, index, ended, year)
     _unions(work, world, edits, ended)
     _faiths(work, world, year)
+    for event, by in work.authored_causes.items():
+        edits.cause(event, *by)
     edits.apply()
 
 
@@ -907,7 +1222,8 @@ def _columns(work: Work, with_faith: bool) -> dict[Column[Any], NDArray[Any]]:
     assert work.sites is not None and work.after is not None and work.raided is not None
     assert work.roads is not None
     values: dict[Column[Any], NDArray[Any]] = {
-        **work.people.columns(), **division.columns(work.divided),
+        **work.people.columns(),
+        **division.columns(work.divided if work.rivers is None else work.rivers),
         kingdoms.KINGDOM_OF: work.fallen.own.astype(np.int32),
         lineage.EVER_RULED: work.ever.astype(bool),
         kingdoms.HEART: work.merger.hearts.astype(np.int64),
@@ -920,6 +1236,8 @@ def _columns(work: Work, with_faith: bool) -> dict[Column[Any], NDArray[Any]]:
         assert work.court is not None and work.land is not None
         values[faiths.CREED] = work.court.creed.astype(np.int16)
         values.update(work.land.state.columns())
+    if work.plan is not None and work.plan.found_scopes:
+        values.update(authored.scope_columns(work.plan.found_scopes))
     return values
 
 

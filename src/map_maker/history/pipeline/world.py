@@ -25,6 +25,7 @@ from map_maker.history.domain.state import CENTURY_YEARS
 from map_maker.history.pipeline import capacity as cap
 from map_maker.history.pipeline import (
     division,
+    levers,
     markets,
     people,
     potential,
@@ -90,14 +91,10 @@ def overrides_of(scenario: Scenario) -> tuple[Override, ...]:
 
 
 def check_overrides(scenario: Scenario) -> None:
-    """Refuse what the step cannot apply: an override with a scope other than the world
-    (LW-E1), of a trait (LW-H1), or of a setting of ``WORLD_SETTINGS``."""
-    for number, override in enumerate(scenario.overrides):
-        if override.scope.kind is not ScopeKind.WORLD:
-            raise ValueError(
-                f"Override {number} holds for a {override.scope.kind}; the step applies only "
-                "world-wide overrides (LW-E1 adds the others)."
-            )
+    """Refuse what the step cannot apply: an override of a trait (LW-H1), of a setting of
+    ``WORLD_SETTINGS``, or with a scope narrower than the world of a setting no rule
+    reads per place or per kingdom (``SCOPED_SETTINGS``)."""
+    for number, override in enumerate(overrides_of(scenario)):
         traits = sorted(set(override.values) & set(TRAITS))
         if traits:
             raise ValueError(f"Override {number} sets the traits {traits}; the step applies "
@@ -111,15 +108,30 @@ def check_overrides(scenario: Scenario) -> None:
         if fixed:
             raise ValueError(f"Override {number} sets {fixed}, which the world reads once for a "
                              "build; set them in the scenario's settings instead.")
+        kind = override.scope.kind
+        if kind is ScopeKind.WORLD:
+            continue
+        loose = sorted(set(override.values) - SCOPED_SETTINGS)
+        if loose:
+            raise ValueError(
+                f"Override {number} sets {loose} for a {kind}; a rule reads them for the whole "
+                f"world only. Settings a rule reads per place or kingdom: "
+                f"{sorted(SCOPED_SETTINGS)}.")
+        if kind is ScopeKind.KINGDOM and set(override.values) & PLACE_SETTINGS:
+            raise ValueError(
+                f"Override {number} sets {sorted(set(override.values) & PLACE_SETTINGS)} for a "
+                "kingdom; land is disposed to division before the century's kingdoms are "
+                "settled, so set it for a circle, a region, a people or a faith.")
 
 
 def settings_at(scenario: Scenario, year: int) -> Settings:
     """The scenario's settings with every world-wide override active in ``year``, the
-    later entry winning: the settings of the century ``year``."""
+    later entry winning: the settings of the century ``year``. Overrides of a narrower
+    scope reach the rules that read their settings per place or kingdom (``authored``)."""
     check_overrides(scenario)
     values: dict[str, Any] = {}
-    for override in scenario.overrides:
-        if override.active(year):
+    for override in overrides_of(scenario):
+        if override.scope.kind is ScopeKind.WORLD and override.active(year):
             values.update(override.values)
     return scenario.settings.with_values(values) if values else scenario.settings
 
@@ -167,6 +179,7 @@ class World:
     faith: faiths.FaithGround
     book: faiths.FaithBook
     troubles: tb.TroubleGround
+    people_levers: levers.PeopleLevers = field(default_factory=levers.PeopleLevers)
     _schedules: dict[int, tuple[tb.Trouble, ...]] = field(
         default_factory=dict[int, tuple[tb.Trouble, ...]])
 
@@ -231,6 +244,8 @@ class World:
             faith=faiths.FaithGround(plain, unit32, radius_km),
             book=faiths.FaithBook.of(scenario.faiths),
             troubles=tb.prepare(ground, fields, carrying, walk_h, habitat, settings),
+            people_levers=levers.people_levers(scenario.events, scenario.regions, xyz, radius_km,
+                                               scenario.calendar.days_per_year),
         )
 
     def schedule(self, year: int) -> tuple[tb.Trouble, ...]:

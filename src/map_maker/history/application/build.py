@@ -47,7 +47,7 @@ from map_maker.history.domain.state import (
     Snapshot,
     check_century,
 )
-from map_maker.history.pipeline import faith, trades
+from map_maker.history.pipeline import authored, faith, trades
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.world import World, check_overrides
 from map_maker.terrain.adapters.build import runtime_identity
@@ -195,13 +195,11 @@ class _Recorded:
 
 
 def check_scenario(scenario: Scenario) -> None:
-    """Refuse what the step does not do yet, naming the package that adds it."""
+    """Refuse what the step does not do yet, naming why or the package that adds it.
+    Authored events, overrides and entities are checked by ``authored.check``; what can be
+    known only during the build stops the build when it is met."""
     check_overrides(scenario)
-    for what, rows in (("events", scenario.events), ("entities", scenario.entities),
-                       ("facts", scenario.facts)):
-        if rows:
-            raise ValueError(f"The scenario authors {len(rows)} {what}; a build applies no "
-                             f"authored {what} yet (LW-E1).")
+    authored.check(scenario)
     peoples = [(race, people) for race in scenario.races for people in race.peoples]
     if len(peoples) > 1:
         raise ValueError(f"The scenario has {len(peoples)} peoples; a build has one people "

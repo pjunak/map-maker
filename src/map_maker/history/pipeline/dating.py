@@ -5,7 +5,9 @@ The rules write their rows undated, at the century's year with precision ``centu
 This stage takes the century's events in the order of their causes and gives each a
 date no earlier than the end of every cause:
 
-* a row a schedule dated already (troubles) keeps its date;
+* a row a schedule dated already (troubles) keeps its date, and so does an authored
+  row (LW-E1), which bounds the rows it causes by its start: it acts from its start on,
+  also when its years run past them;
 * a war a rule drafted is planned with ``spans.plan`` once its causes are dated: it
   starts when its first campaign sets out and lasts until its last act (LW-F0);
 * a row that shares a date with another (``same_date``) copies it;
@@ -37,6 +39,7 @@ from map_maker.history.domain.record import (
     Event,
     EventKind,
     Fact,
+    Origin,
     Predicate,
 )
 from map_maker.history.domain.state import CENTURY_YEARS, check_century
@@ -46,7 +49,7 @@ from map_maker.history.pipeline.spans import March, MarchGround, Plan, Sack, Sac
 from map_maker.terrain.domain.seeds import stage_seed
 
 STAGE = "history.dating"
-ALGORITHM = "dating@2"
+ALGORITHM = "dating@3"
 
 # The events that begin an entity of each kind written by the century step.
 BEGINS: Mapping[EntityKind, frozenset[EventKind]] = {
@@ -130,8 +133,9 @@ def _start_day(date: StandardDate, days: int) -> int:
 
 
 def _end(event: Event, days: int) -> _End:
+    """The first day after an event as a cause; an authored event acts from its start."""
     day = _start_day(event.start, days)
-    if event.lasts is not None:
+    if event.lasts is not None and event.origin is not Origin.AUTHORED:
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
     return _End(day, event.start.day is not None)
 
@@ -223,12 +227,18 @@ def _gather(undated: Undated) -> _Century:
     _after_named(undated.same_date, events, begins, preds)
     latest: dict[Identity, int] = {}
     for event in events.values():
-        if event.start.precision is not Precision.CENTURY:  # dated by a schedule
+        if _kept(event):  # dated by a schedule or by its author
             for entity in names(event):
                 began = begins.get(entity)
                 if began is not None and began != event.id:
                     latest[began] = min(latest.get(began, event.start.year), event.start.year)
     return _Century(year, days, events, stage, drafts, sacks, begins, preds, latest)
+
+
+def _kept(event: Event) -> bool:
+    """A row whose date is kept: dated by a schedule (not at precision ``century``), or
+    authored."""
+    return event.start.precision is not Precision.CENTURY or event.origin is Origin.AUTHORED
 
 
 def names(event: Event) -> set[Identity]:
@@ -381,7 +391,7 @@ def _date_event(century: _Century, undated: Undated, dates: _Dates,
         (dates.wars_before[c] + (c in century.drafts) for c in preds), default=0)
     start: StandardDate
     lasts = event.lasts
-    if event.start.precision is not Precision.CENTURY:  # dated by a schedule
+    if _kept(event):  # dated by a schedule or by its author
         start = event.start
     elif identity in century.drafts:
         start, lasts = _war(century, undated, dates, identity, ends)

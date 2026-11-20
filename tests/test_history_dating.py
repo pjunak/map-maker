@@ -59,9 +59,10 @@ def day_of(date: StandardDate, days: int = D) -> int:
 
 
 def end_of(event: Event, days: int = D) -> tuple[int, bool]:
-    """The first day after an event, and whether it is known to the day."""
+    """The first day after an event as a cause, and whether it is known to the day; an
+    authored event acts from its start."""
     day = day_of(event.start, days)
-    if event.lasts is not None:
+    if event.lasts is not None and event.origin is not Origin.AUTHORED:
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
     return day, event.start.day is not None
 
@@ -100,8 +101,8 @@ def violations(undated: Undated, dated: Dated, counts: Counts | None = None) -> 
     for event in events.values():
         if not first <= event.start.year <= year:
             found.append(f"{event.kind} {event.id} dated in {event.start.year}")
-        if before[event.id].start.precision is not Precision.CENTURY and \
-                event.start != before[event.id].start:
+        if (before[event.id].start.precision is not Precision.CENTURY
+                or event.origin is Origin.AUTHORED) and event.start != before[event.id].start:
             found.append(f"{event.kind} {event.id}: a dated row was dated again")
         for cause in event.caused_by:
             if cause not in events:
