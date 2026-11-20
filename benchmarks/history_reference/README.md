@@ -87,7 +87,8 @@ The references' values and spreads are constants in `FIGURES`, made once from th
 prototype histories at one source. When a rule is changed on purpose, the prototype no
 longer follows it: the references then become product builds of three seeds at the
 commit before the change, with the bootstrap of their errors in the harness.
-[`history_view.py`](history_view.py) is the view of a history the figures read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
+[`history_view.py`](history_view.py) is the view of a history the figures read. A
+`HISTORY` with a `manifest.json` is a product build of `map-maker history
 build`, which [`product_history.py`](product_history.py) reads one century at a time on
 the planet build its resolved scenario names; any other is a prototype folder, which
 [`prototype_history.py`](prototype_history.py) reads on `--planet` (the reference

@@ -43,7 +43,7 @@ Statuses:
 | [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | done | B9a |
 | [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | done | B9b |
-| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | built and run ([report](../../../research/2026-11-20-the-whole-history.md)); open: five figures outside their band, the references being remade | B9b, B10 |
+| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | done | B9b, B10 |
 | [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |

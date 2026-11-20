@@ -1,7 +1,8 @@
 # Living world: plan
 
-In progress: a history can be built with `map-maker history build`, read as pages,
-searched and seen on the map; the first whole history of 3,000 years follows (see the
+In progress: a history of 3,000 years is built with `map-maker history build` in half
+an hour, read as pages, searched and seen on the map; events can be set by hand and
+players get a filtered export. Persons, wards and time follow (see the
 [board](work/README.md#board)). The [history guide](../../world-history.md) says how to
 use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
@@ -91,7 +92,9 @@ History code lives in `src/map_maker/history/`, whose
   unions with risings, division by river towns (LW-B1 to LW-B8).
 - **A history:** the step that runs a century (LW-B9a), every row dated in causal order
   (LW-B9b), the facts of who holds what (LW-B10) and `map-maker history build`
-  (LW-B9c). The whole-history run of 3,000 years is next.
+  (LW-B9c). A whole history of 3,000 years of the reference world keeps the figures
+  of the research prototype
+  ([report](../../research/2026-11-20-the-whole-history.md)).
 - **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2),
   search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
   town (LW-D2), the plans that give a war its dates (LW-F0).

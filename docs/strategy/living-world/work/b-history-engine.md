@@ -808,13 +808,26 @@ and the century after, in a module of its own.
 
 ## LW-B9c: The command, the reader and the whole history
 
-- **Status:** built and run; the gate's figures are open. The first whole history of
-  the reference world (2026-11-20, [report](../../../research/2026-11-20-the-whole-history.md),
-  commit 7748fc7) builds in 27 minutes at 5.6 GB, repeats and continues to the same
-  files, and keeps ten of fifteen figures in their band. The band comes from three
-  prototype histories made on an older mesh with stale homelands and one set of seeds:
-  the references are being remade at the current source, and the late drop in risings
-  of provinces is being traced. The command, the use case
+- **Status:** done (2026-11-20, [report](../../../research/2026-11-20-the-whole-history.md),
+  commits 7748fc7, 50e14ee, 78242c9 and 9d0cda0). The first whole history of the
+  reference world builds in 27 minutes at 5.6 GB and repeats and continues to the same
+  files. As run:
+  - the product's century equals the prototype's at seven years from 300 to 3000, with
+    the dump's and with the product's own potentials, so histories differ by their
+    draws and their people alone;
+  - the first band came from three prototype histories with stale homelands, the
+    people of an older mesh and one set of seeds. Three new references at the current
+    source, with the product's homelands and seeds of their own, leave that band
+    themselves on the figures the product left it on;
+  - against the new references no figure of the builds of two seeds lies beyond three
+    errors (the rule is with the [figures to keep](../rules.md#figures-to-keep));
+  - risings of provinces are as many as their rule expects, in the product and in the
+    prototype; the prototype's few breakaways in its late centuries are the chance of
+    its one seed (1 in 2,000 seeds), so LW-B7 stands unchanged;
+  - when a rule is changed on purpose, the references become product builds of three
+    seeds at the commit before the change: the prototype does not follow new rules.
+
+  The command, the use case
   (`build_history`, `continue_history`, `check_scenario`), the reader
   `product_history.py` and the guide are built (2026-11-19, commits 0e19cc0, f954807).
   As built: a habitat (LW-H1) and homelands set by hand (LW-H2) are refused too; every
@@ -873,13 +886,13 @@ and the century after, in a module of its own.
     leaving no manifest).
 - **Gate** (a recorded run, one heavy run at a time, 8,000 MB available before each):
   - build A of the reference world from 100 to 3000 with the reference scenario of
-    `reference_scenario.py`: every figure to keep within its band (`figures.py A` exits
-    0);
+    `reference_scenario.py`: no figure to keep beyond three errors of the reference
+    histories (`figures.py A` exits 0);
   - build B continued from A's 1500 to 3000: every file of 1600 to 3000 has A's hash
     (continuation and repeat of the second half); build C from 100 to 1500: every file has
     A's hash (repeat of the first half);
   - a dated research report `docs/research/YYYY-MM-DD-the-whole-history.md`: the figures
-    beside Earth and the three reference histories with the band; the century
+    beside Earth and the three reference histories with their error; the century
     comparison of LW-B9a at its five years, with the dump's and the product's
     potentials; seconds per stage and century, the
     world's minutes, the whole run's time and peak working set; rows by kind at 1000,

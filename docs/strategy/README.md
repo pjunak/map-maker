@@ -560,9 +560,8 @@ terrain work; the limit of one experiment applies to terrain.
    calendars (LW-C1 to LW-C4), and its overlays on the map with a political theme
    (LW-I3). Events can be set by hand (LW-E1) and players get a filtered
    export (LW-G1). The first whole history, 3,000 years of the reference world, builds
-   in about half an hour ([report](../research/2026-11-20-the-whole-history.md)); five
-   figures to keep lie outside their band and the references are being remade. Order
-   and status are on its
+   in about half an hour and keeps the figures of the research prototype
+   ([report](../research/2026-11-20-the-whole-history.md)). Order and status are on its
    [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks

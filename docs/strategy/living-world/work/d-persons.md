@@ -165,8 +165,8 @@ years (standard deviation 13.2) as cited by Morris (2025, *Ex Historia*).
   within 0.02 of 1 (prototype 0.988 to 1.011) and the four draws are uncorrelated
   (|r| < 0.03; prototype 0.011).
 - **Default spread:** both worlds keep every [figure to keep](../rules.md#figures-to-keep)
-  within the band of LW-B9. If one leaves it, lower `TEMPER_SPREAD` in steps of 0.05
-  until all are in, and write the value here and as the default.
+  within three errors of the references. If one lies beyond, lower `TEMPER_SPREAD` in
+  steps of 0.05 until none does, and write the value here and as the default.
 - **Rulers in events:** every generated event with a kingdom participant that had a
   house in the event's year has exactly one `ruler`, of the house chosen above, whose
   reign covers the date or is the house's last; no other event has one.

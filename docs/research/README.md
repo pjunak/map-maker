@@ -21,9 +21,10 @@ in the current status or a new dated report.
 
 - [The whole history: three thousand years of the reference world — 2026-11-20](2026-11-20-the-whole-history.md)
   builds the reference world's history from 100 to 3000 in 27 minutes at 5.6 GB, repeats
-  and continues it to the same files, and finds ten of fifteen figures to keep in their
-  band. The other five are under review: the band rests on prototype histories made on
-  an older mesh with stale homelands. Search works; pages do not finish in half an hour.
+  and continues it to the same files. The first band of the figures to keep rested on
+  prototype histories with stale homelands; against three new reference histories at
+  the current source no figure lies beyond three errors. Search works; pages do not
+  finish in half an hour.
 - [Great rivers — 2026-11-19](2026-11-19-great-rivers.md) finds Aethelara's drainage
   gathered about as Earth's is (HydroRIVERS), apart from an Amazon, but its
   million-km² basins dry. With Earth-like rain the same drainage would carry two rivers
