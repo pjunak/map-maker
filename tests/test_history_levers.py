@@ -1,0 +1,120 @@
+"""Levers of authored events (LW-E1): checks, the people step's levers, forced relations,
+strength and belief."""
+
+import numpy as np
+import pytest
+
+from map_maker.history.domain.ids import Identity, cell_of
+from map_maker.history.domain.overrides import Area, Circle
+from map_maker.history.domain.record import Lever
+from map_maker.history.domain.scenario import AuthoredEffect, Where
+from map_maker.history.domain.selectors import Point, Role, Selector
+from map_maker.history.pipeline import levers
+from map_maker.history.pipeline.levers import Cut, Harvest, LeverError, PeopleLevers, Relation
+from map_maker.history.pipeline.relations import Forcing
+
+EVENT = Identity.parse("event-the-long-rains")
+KINGDOM = Identity.parse("kingdom-0000000000ab")
+PLACE = Where(Point(10.0, 5.0), km=300.0)
+
+
+def effect(lever: Lever, target: Identity | Where | Selector = PLACE,
+           **numbers: str | float | bool | tuple[str, ...]) -> AuthoredEffect:
+    return AuthoredEffect(lever, target, numbers)
+
+
+@pytest.mark.parametrize(("made", "match"), [
+    (effect(Lever.PROTECT, harms=("raid",)), "LW-E2"),
+    (effect(Lever.SIZE_BAND, least=1, most=2), "LW-E2"),
+    (effect(Lever.TOWN_DAMAGE, share=0.3), "LW-E3"),
+    (effect(Lever.SHARES, share=0.3), "LW-H2"),
+    (effect(Lever.KNOWLEDGE, secrecy=0.5), "LW-G1"),
+    (effect(Lever.ROUTE, closed=True), "route"),
+    (effect(Lever.RULE, to="kingdom-0000000000ac"), "union"),
+    (effect(Lever.SITE, found=True), "site"),
+    (effect(Lever.PEOPLE, share=0.2, to="town-x"), "moves no people"),
+    (effect(Lever.PEOPLE, Role("defender"), share=0.2), "area"),
+    (effect(Lever.HARVEST, factor=1.4, years=2), "never carries more"),
+    (effect(Lever.HARVEST, factor=0.4), "needs 'years'"),
+    (effect(Lever.RELATION, Role("a"), relation="hostile"), "'with'"),
+    (effect(Lever.RELATION, Role("a"), relation="free", **{"with": "b"}), "except 'free'"),
+    (effect(Lever.RELATION, Role("a"), relation="war", **{"with": "b"}), "one of"),
+    (effect(Lever.RELATION, Role("a"), relation="hostile", side="b"), "takes"),
+    (effect(Lever.RELATION, PLACE, relation="hostile", **{"with": "b"}), "kingdom"),
+    (effect(Lever.STRENGTH, Role("a"), factor=0.0), "positive"),
+    (effect(Lever.BELIEF, faith="faith-dawn", share=0.0), "above 0"),
+])
+def test_an_effect_no_rule_honours_is_refused_by_name(made: AuthoredEffect, match: str) -> None:
+    with pytest.raises(LeverError, match=match):
+        levers.check(made, {}, span_years=None)
+
+
+def test_honoured_effects_pass() -> None:
+    for made in (
+        effect(Lever.PEOPLE, share=0.2),
+        effect(Lever.HARVEST, factor=0.5, years=3),
+        effect(Lever.RELATION, Role("a"), relation="hostile", **{"with": "b"}),
+        effect(Lever.RELATION, Role("a"), relation="free"),
+        effect(Lever.STRENGTH, Role("a"), factor=1.5),
+        effect(Lever.BELIEF, faith="faith-dawn"),
+        effect(Lever.BELIEF, KINGDOM, faith="faith-dawn", share=0.5),
+    ):
+        levers.check(made, {}, span_years=4.0)
+
+
+def test_an_area_is_a_circle_cells_or_a_region() -> None:
+    region = Identity.parse("region-the-marches")
+    regions = {region: Area(Circle(Point(0.0, 0.0), 500.0))}
+    xyz = np.array([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [np.cos(0.05), np.sin(0.05), 0.0]])
+    assert levers.area_nodes(regions[region], xyz, 6000.0).tolist() == [True, False, True]
+    assert levers.area_of(Where(at=region), regions) == regions[region]
+    cells = levers.area_of(Where(cells=(cell_of(0.0, 0.0),)), {})
+    assert cells is not None and levers.area_nodes(cells, xyz, 6000.0).tolist() == [
+        True, False, False]
+
+
+def test_a_harvest_lowers_what_the_land_carries_for_its_share_of_a_decade() -> None:
+    harvest = Harvest(EVENT, 333.0, 337.0, np.array([0, 2]), 0.5)
+    made = PeopleLevers(harvests=(harvest,))
+    slot = np.array([0, -1, 1])
+    k = np.array([100.0, 100.0])
+    made.lower(k, slot, 330, 340)
+    assert k.tolist() == [80.0, 80.0]  # four years of ten at half
+    assert made.acting(300, 400).harvests == (harvest,)
+    assert not made.acting(400, 500)
+
+
+def test_a_cut_kills_its_share_in_the_decade_it_starts() -> None:
+    cut = Cut(EVENT, 334.5, np.array([1, 2]), 0.25)
+    made = PeopleLevers(cuts=(cut,))
+    people = np.array([10.0, 40.0, 80.0])
+    killed: dict[Identity, float] = {}
+    made.kill(people, np.array([0, 1, 2]), 320, 330, killed)
+    assert killed == {}
+    made.kill(people, np.array([0, 1, 2]), 330, 340, killed)
+    assert people.tolist() == [10.0, 30.0, 60.0] and killed == {EVENT: 30.0}
+
+
+def test_relations_are_forced_as_the_lever_says() -> None:
+    pins = levers.forced([Relation(3, 5, "client"), Relation(3, 5, "hostile"),
+                          Relation(4, -1, "free")], None)
+    assert [(p.a, p.b, p.what) for p in pins] == [
+        (5, 3, Forcing.CLIENT), (3, 5, Forcing.HOSTILE), (4, 4, Forcing.CROWN)]
+
+
+def test_strength_multiplies_and_none_is_none() -> None:
+    assert levers.strengths(3, []) is None
+    made = levers.strengths(3, [(1, 2.0), (1, 0.5), (2, 3.0)])
+    assert made is not None and made.tolist() == [1.0, 1.0, 3.0]
+
+
+def test_belief_takes_a_share_of_places_by_hash() -> None:
+    belief = np.zeros(1000, np.int16)
+    places = np.zeros(1000, bool)
+    places[:600] = True
+    whole = levers.believe(belief, places, 2, 1.0, 400, 7)
+    assert (whole[:600] == 2).all() and (whole[600:] == 0).all()
+    half = levers.believe(belief, places, 2, 0.5, 400, 7)
+    assert 250 < int((half == 2).sum()) < 350 and (half[600:] == 0).all()
+    assert np.array_equal(half, levers.believe(belief, places, 2, 0.5, 400, 7))
+    assert (belief == 0).all()

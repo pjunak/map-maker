@@ -37,6 +37,7 @@ from map_maker.history.domain.settings import People
 from map_maker.history.domain.state import CENTURY_YEARS, PLACE, Column, Snapshot, check_century
 from map_maker.history.pipeline.capacity import Capacity, Habitat, link_sources
 from map_maker.history.pipeline.graphs import least_cost
+from map_maker.history.pipeline.levers import PeopleLevers
 from map_maker.history.pipeline.troubles import Trouble, lean_now
 
 type B = NDArray[np.bool_]
@@ -44,7 +45,7 @@ type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
 STAGE = "history.people"
-ALGORITHM = "history-people-v1"
+ALGORITHM = "history-people-v2"
 
 STEP_YEARS = 10
 HOMELANDS = 8  # homelands of a world
@@ -190,11 +191,15 @@ def step(
     troubles: Sequence[Trouble],
     year: int,
     people: People,
+    levers: PeopleLevers | None = None,
 ) -> Century:
     """People at the end of the century ``year``, stepped by decades from ``previous``.
 
     ``troubles`` may hold any troubles; those that act in the century are applied, lean
-    spells in the order they begin. A snapshot without people is the year 0.
+    spells in the order they begin. ``levers`` are the ``people`` and ``harvest`` effects
+    of authored events (LW-E1): a harvest lowers what the land carries for the share of a
+    decade it lasts, after the lean spells; a cut kills its share in the decade it starts,
+    after the pestilences. A snapshot without people is the year 0.
     """
     check_century(year)
     carries, arrived, rate = settlement.carries, settlement.arrived, settlement.rate
@@ -228,6 +233,8 @@ def step(
             g = lean_now(trouble, first + STEP_YEARS / 2)
             if g > 0:
                 k[slots] *= np.clip(1 - g * cut, THIN, 1.0)
+        if levers:
+            levers.lower(k, slot, first, end)
         start = (arr > first) & (arr <= end)
         n[start] = people.start_share * k_on[start]
         dt = np.where(start, end - arr, float(STEP_YEARS))
@@ -249,6 +256,8 @@ def step(
                 dead = n[slots] * cut
                 n[slots] -= dead
                 killed[trouble.id] = float(dead.sum())
+        if levers:
+            levers.kill(n, slot, first, end, killed)
         # The fewest people of the century, from its first year on.
         low = n.copy() if end <= year - CENTURY_YEARS else np.minimum(low, n)
 
