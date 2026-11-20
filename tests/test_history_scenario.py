@@ -33,7 +33,7 @@ from map_maker.history.domain.overrides import (
     ScopeKind,
 )
 from map_maker.history.domain.record import EntityKind
-from map_maker.history.domain.scenario import SCHEMA, Scenario
+from map_maker.history.domain.scenario import DEFAULT_RACE, SCHEMA, Scenario
 from map_maker.history.domain.selectors import (
     CapitalOf,
     CrownOver,
@@ -208,6 +208,27 @@ def test_a_scenario_with_only_its_planet_resolves_to_a_full_document() -> None:
         expected = list(spec.default) if isinstance(spec.default, tuple) else spec.default
         assert written[name] == expected, name
     assert schema_errors(full) == []
+
+
+def test_a_scenario_without_races_has_the_default_people() -> None:
+    """Every scenario has a people: names and pages need one, and its first people is the
+    reference people."""
+    minimal = scenario_from_bytes(json.dumps(MINIMAL).encode())
+    assert minimal.races == (DEFAULT_RACE,) == Scenario("planet").races
+    (people,) = DEFAULT_RACE.peoples
+    assert str(DEFAULT_RACE.id) == "race-default" and str(people.id) == "people-default"
+    assert str(people.sounds) == "sounds-river" and not people.homelands
+    assert DEFAULT_RACE.habitat is None and people.habitat is None
+    assert set(minimal.peoples[people.id].values()) == {1.0}
+    # The resolved document writes it out, and reads back the same.
+    document = json.loads(resolved(json.dumps(MINIMAL).encode()))
+    assert [race["id"] for race in document["races"]] == ["race-default"]
+    assert scenario_from_bytes(resolved(json.dumps(MINIMAL).encode())) == minimal
+
+
+def test_a_scenario_with_its_own_peoples_keeps_them() -> None:
+    own = [race["id"] for race in FULL["races"]]
+    assert [str(race.id) for race in scenario_from_bytes(json.dumps(FULL).encode()).races] == own
 
 
 @pytest.mark.parametrize("source", [MINIMAL, WORKED_EXAMPLE, FULL],

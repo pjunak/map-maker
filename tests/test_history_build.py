@@ -42,6 +42,8 @@ from map_maker.history.application.build import (
     resolved_scenario,
     run,
 )
+from map_maker.history.application.pages import write_build_pages
+from map_maker.history.application.scenario import new_scenario
 from map_maker.history.domain import chance
 from map_maker.history.domain.ground import Climate, Ground, GroundMesh, Water
 from map_maker.history.domain.ids import cell_of, generated
@@ -507,6 +509,19 @@ def made(tmp_path_factory: pytest.TempPathFactory) -> Path:
     scenario_file(folder / "synthetic.scenario.json", "planet")
     build_history(folder / "synthetic.scenario.json", folder / "built.history")
     return folder
+
+
+def test_a_scenario_from_history_new_builds_and_gets_pages(tmp_path: Path) -> None:
+    """A scenario that names only its planet has the default people, so its build is
+    named and gets pages without edits."""
+    planet = write_planet(tmp_path / "planet", synthetic_ground())
+    path = new_scenario(planet, tmp_path / "new.scenario.json")
+    assert json.loads(path.read_bytes()).keys() == {"schema", "planet"}
+    built = build_history(path, tmp_path / "new.history", until=200)
+    written = write_build_pages(built)
+    towns = sorted((written.folder / "town").glob("*.md"))
+    assert written.files > 0 and towns
+    assert "| Belongs to |" in "".join(t.read_text(encoding="utf-8") for t in towns)
 
 
 def scenario_file(path: Path, planet: str, **entries: object) -> Path:

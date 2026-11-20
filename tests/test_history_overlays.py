@@ -196,9 +196,10 @@ class World:
 def scenario(*, people: bool) -> bytes:
     faith = FaithEntry(Identity("faith", "sun"), 100, Point(-90.0, 30.0), None, 1.0, 100.0,
                        0.2, 3, 0.3, 0.3, 40.0, 400.0, 0.5)
+    # Without people: a race with none (a scenario with no race gets the default people).
     races = (Race(Identity("race", "folk"),
                   peoples=(PeopleEntry(Identity("people", "folk"),
-                                       sounds=Identity("sounds", "river")),)),) if people else ()
+                                       sounds=Identity("sounds", "river")),) if people else ()),)
     return encode_scenario(Scenario(planet="planet", seed=SEED, races=races, faiths=(faith,)))
 
 

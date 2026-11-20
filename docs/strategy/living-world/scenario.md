@@ -150,7 +150,10 @@ sets their default stance (hostile to allied).
 Traits are positive; where a mean or a power reads one it is clipped to 0.01 to 100.
 The first people of a scenario is the reference people: its habitat shapes what the
 land carries and the hours of travel, and every other people is expressed against it
-(LW-H2).
+(LW-H2). A scenario that names no race has the default one, `race-default` with one
+people, `people-default`: every trait 1, no habitat, no homelands, the sound set
+`sounds-river`. So every scenario has a people to name its history, and the resolved
+scenario lists it.
 
 ## Faiths and deities
 

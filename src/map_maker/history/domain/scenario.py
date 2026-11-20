@@ -630,6 +630,12 @@ class FieldRow:
 
 # The scenario
 
+# The race and people of a scenario that names no race: the fitted behaviour (every
+# trait 1), no habitat and no homelands set, named with the first default sound set.
+# Its people is the reference people of a scenario left at its defaults.
+DEFAULT_RACE = Race(Identity(EntityKind.RACE, "default"), peoples=(
+    PeopleEntry(Identity(EntityKind.PEOPLE, "default"), sounds=DEFAULT_SOUND_SETS[0].id),))
+
 
 def _empty() -> Mapping[str, Json]:
     return MappingProxyType({})
@@ -645,7 +651,7 @@ class Scenario:
     calendar: Calendar = field(default_factory=Calendar)
     settings: Settings = field(default_factory=Settings)
     overrides: tuple[Override, ...] = ()
-    races: tuple[Race, ...] = ()
+    races: tuple[Race, ...] = ()  # none: the default race and people (``DEFAULT_RACE``)
     faiths: tuple[FaithEntry, ...] = ()
     deities: tuple[Deity, ...] = ()
     offices: tuple[Office, ...] = ()
@@ -667,7 +673,7 @@ class Scenario:
             validate_master_seed(self.seed)
         except ValueError as error:
             raise ScenarioError("seed", str(error)) from None
-        sounds, races = _resolved_sounds(self.sounds, self.races, self.seed)
+        sounds, races = _resolved_sounds(self.sounds, self.races or (DEFAULT_RACE,), self.seed)
         object.__setattr__(self, "sounds", sounds)
         object.__setattr__(self, "races", races)
         _check_references(self)
