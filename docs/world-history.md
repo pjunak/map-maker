@@ -54,10 +54,12 @@ of the [plan](strategy/living-world/work/README.md#board) that adds it:
 
 | In the scenario | Added by |
 |---|---|
-| overrides of a region, circle, people, faith or kingdom; authored events, entities and facts | LW-E1 |
 | traits other than 1 (in a race, a people or an override); a habitat | LW-H1 |
 | more than one people; homelands set by hand | LW-H2 |
 | `span.population`, `span.age` | LW-B11 |
+| disasters set by hand (events of kind `flood`, `eruption`, `earthquake`, ...) | LW-E3 |
+| wards: the `protect` and `size_band` levers | LW-E2 |
+| campaigns, battles, sieges and reigns set by hand | LW-F1 |
 
 An override of a setting the world reads once for a build is refused too: set it in
 the scenario's settings instead. They include the `people` group and `FAITH`; the
@@ -71,6 +73,35 @@ It holds up to about 6 GB; start it with 8 GB of memory free.
 A build is a folder of centuries, each with the snapshot of the world at its end and
 the rows of what happened in it; `manifest.json` is written last with the hash of
 every file ([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)).
+
+### Set events and overrides by hand
+
+Points that must happen, and ages that differ, are set in the scenario's `events` and
+`overrides` ([scenario: events](strategy/living-world/scenario.md#events)). An authored
+event is imposed forward: the centuries before the one it starts in are built as without
+it, and it acts in every century its years touch. Its participants are named by identity
+or by a selector, resolved against each century's kingdoms; an entry that cannot be
+honoured then (nobody holds the place, a kingdom that does not exist, a client without an
+overlord) stops the build with a message that names the entry and the reason. These work:
+
+| Kind | Does |
+|---|---|
+| `union` | every kingdom with its heart in the circle of `where` is merged by arms into the one that holds its place, for the event's years; `outcome.merge` false makes them clients instead, `outcome.outlasts` false ends the union with its years |
+| `client_rose`, `province_rose` | the client or province named, or every one with its heart in the area of `where`, rises; `outcome.winner` sets who wins, else the rule decides; `strength` `likely` with `odds`, or `never`, scales the chance instead |
+| `court_converted` | the `court` takes the `faith` and keeps it for the event's years |
+| `custom` | only its effects: `relation` (`hostile`, a war that also keeps the two out of one bloc; `allied`, `neutral`, `client`, `free`) between two kingdoms, `strength` of a kingdom, `belief` in an area or a kingdom, `people` killed and `harvest` lowered in an area |
+
+An override narrower than the world (a circle, a region, a people, a faith, a kingdom by
+identity or by a selector found in the first century it holds) may set `DIVISION`
+(`divided` or `united`, not for a kingdom) and the settings of risings (`RISE`, `REVOLT`
+and their bands and causes), absorbing (`ANNEX`, `UNION_BREAKS`, ...) and yielding
+(`YIELD`, ...); the list is `SCOPED_SETTINGS` in `pipeline/world.py`. Other settings,
+towns and facts set by hand, and the levers no rule reads yet are refused by name.
+
+Each authored event is a row of the record in the century of its start, with its own
+date and years, and a `fit`: what the rules would have done and what was imposed, with a
+score from 0 (imposed against the history) to 1 (it would have happened). The rows it
+causes (the wars of a union, the risings it forced) name it and are dated after its start.
 
 ## Read a build
 

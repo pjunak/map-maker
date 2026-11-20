@@ -1,8 +1,12 @@
 # Living world: the scenario document
 
-Planned. The scenario is the one authored input of a history build
+The scenario is the one authored input of a history build
 ([ADR-0159](../../adr/0159-one-scenario-document-with-overrides-and-authored-events.md)).
-Row shapes are in the [data model](data-model.md).
+Row shapes are in the [data model](data-model.md). The format is read and checked in
+full (LW-A2); what a build applies today, and what it still refuses by name, is in the
+[history guide](../../world-history.md#build-the-history). Authored events and scoped
+overrides are applied since LW-E1; races, disasters, wards, persons and the other parts
+marked with their package below are planned.
 
 ## What it is
 
@@ -77,10 +81,25 @@ setting or a trait for a scope and a period:
 ```
 
 - `scope` is `world`, a `circle`, a `region` entity, a `people`, a `faith`, or a
-  kingdom found by a selector.
+  kingdom by identity or found by a selector. A selector scope is resolved in the first
+  century the override holds, against that century's kingdoms, and the kingdom it found
+  is kept (by identity) for the rest of its period.
 - Where two overrides meet, the narrower scope wins (world, faith, people, kingdom,
   region, circle; of two circles the smaller), then the later entry.
 - An override of a rate to 0 forbids; there is no other way to say "never".
+- A world-wide override reaches every rule. A narrower one reaches the rules that read a
+  setting per place or per kingdom, and may set only those (`SCOPED_SETTINGS` in
+  `pipeline/world.py`; others are refused by name):
+  - per place: `DIVISION`, the land disposed to division: `rivers` (as its river towns
+    make it, the default), `divided` or `united`. It is applied to the century's land
+    after the river towns and never carried; it cannot hold for a kingdom, since land is
+    disposed before the century's kingdoms are settled;
+  - per kingdom, at its heart (a province by its place and faith only, having no
+    identity): the risings of provinces (`RISE`, `RISE_WINS`, `RISE_KM`) and of clients
+    (`REVOLT`, `REVOLT_KM`, `REVOLT_FAITH`, `REVOLT_FREE`), absorbing (`ANNEX`, `ANNEX_P`,
+    `ANNEX_KM`, `ANNEX_FREE`) and the break of a union (`UNION_BREAKS`, by its kingdom),
+    yielding (`YIELD`, `YIELD_FREE`, `YIELD_FAITH`, by the kingdom taken).
+- Overrides in an event's `lead_up` are overrides like these, after the scenario's own.
 
 ## Selectors
 
@@ -96,7 +115,12 @@ knows before the build which kingdom holds a place in the year 1800.
 | `{"nearest": kind, "to": place}` | the nearest entity of a kind |
 | `{"role": name}` | a participant of the same event |
 
-A selector that finds nothing stops the build.
+A selector that finds nothing stops the build. Selectors are resolved against the
+kingdoms of the century the event acts in, as they are settled and merged, before faith,
+houses and relations; the house, capital and creed they read are those the kingdom had at
+the century's start. An event that lasts several centuries is resolved anew in each: a
+war set between the holders of two places is a war between whoever holds them then. An
+identity of a kingdom is one a build gave it.
 
 ## Races and peoples
 
@@ -188,19 +212,51 @@ was founded at is in its entity in the record: copy it into the scenario to keep
 
 An authored event is an [event row](data-model.md#the-record) with three more fields:
 
-- `strength`: `must` (default) or `likely` with `odds` (a multiplier on the rule's
-  chance in the scope and period).
+- `strength`: `must` (default), `likely` with `odds` (a multiplier on the rule's
+  chance), or `never` (the chance 0). Only a rising (`client_rose`, `province_rose`) may
+  be `likely` or `never`; for the rest an override of the rule's rate does it.
 - `cause`: `{"kind": "divine", "by": deity}`, `natural`, `unexplained`, or
-  `caused_by` with events.
-- `lead_up`: overrides and events that prepare it.
+  `caused_by` with events (which, if authored, start no later).
+- `lead_up`: overrides and events that prepare it: the overrides hold as any other, the
+  events are its causes.
 
-After a build the event carries `fit`: what the rule would have needed and what was
-there, in words and a number from 0 (imposed against the history) to 1 (it would
-have happened).
+An authored event is imposed forward: the centuries before the one it starts in are
+built as without it. It acts in every century its years touch (an instant in the century
+of its start), keeps its own date and duration, and is written once, in the century of
+its start, as a row of origin `authored` with `strength`, `cause`, `outcome` and `fit`.
+The rows it causes name it in `caused_by` and are dated no earlier than its start: it acts
+from its start on, also when its years run past them. An entry that cannot be honoured
+in a century (nobody holds the union's place, a kingdom that does not exist then, a
+client without an overlord to rise against, a selector that finds nothing) stops the
+build with a message that names the entry and the reason.
 
-An event of a built-in kind (`union`, `conquest`, `faith_founded`, `client_rose`, ...)
-runs that rule with its participants and outcome forced. An event of kind `custom`
-does only what its `effects` list.
+The row carries `fit`: what the rules would have done and what was imposed, in words and
+a number from 0 (imposed against the history) to 1 (it would have happened), worked out
+in the century of its start. A union: the share of the circle's people the unifier's
+crown held before; a relation: whether the rules had it; a rising: the rule's chance,
+or 0 where strength alone would have decided otherwise; a court converted or belief: the
+share of its people that held the faith; an event that acts only through `people`,
+`harvest` or `strength`: 1, nothing in the history stood against it.
+
+An event of a built-in kind runs that rule with its participants and outcome forced.
+These kinds are built:
+
+| Kind | Participants and place | Outcome |
+|---|---|---|
+| `union` | `where`: the place (a position or a town) and the circle (`km`); the unifier is the kingdom that holds the place | every kingdom with its heart in the circle is merged into the unifier's by arms, a war of unification (a `conquest` caused by the union) for each kingdom of the century before it takes; no province rises by distance while it is set. `merge` false: the kingdoms of the circle become its clients instead. `outlasts` false: it breaks up in the century its years end (the `union_broke` at their end); else it lasts while its house stands |
+| `client_rose` | `client` (a selector or identity), or every client with its heart in the area of `where` | `winner`: `client` (it goes free; in an area, kingdoms without an overlord are given none) or `overlord` (it stays a client); none: strength decides |
+| `province_rose` | `province` named by `{"holds": position}` (a province has no identity), or every province with its heart in the area of `where` | `winner`: `province` or `crown`; none: the rule's chance |
+| `court_converted` | `court` (a kingdom) and `faith` (of the scenario) | the court takes the faith, and keeps it through the event's years; the rule writes no conversion of its own |
+
+The other kinds are refused by name: disasters (LW-E3), `spared` (LW-E2), campaigns,
+battles, sieges and reigns (LW-F1), `faith_founded` and `schism` (set the faith's founding
+in `faiths`); the rest (`conquest`, `raid`, ...) take a custom event with levers. An
+event of kind `custom` does only what its `effects` list, through the levers a rule reads
+(`relation`, `strength`, `belief`, `people`, `harvest`; [data model](data-model.md#levers)).
+A relation's other kingdom is named in `with` by a role of the event or an identity; a
+relation `free` names none and gives its target no overlord. A `hostile` relation set by
+hand is a war: the two are also kept out of one bloc (the one under an overlord leaves it),
+which the rules' own enmities are not.
 
 ## Wards
 
@@ -226,7 +282,11 @@ An event of kind `great_person` with a birth place, a lifetime, a `role`
 
 A row in `entities` with an authored identity. A town set by hand is settled in its
 year at its place and keeps its identity; a person set by hand is stored and wins over
-the formula; a region is a named area for scopes and pages.
+the formula; a region is a named area for scopes and pages. A build takes regions and
+deities today; a town, stronghold, site, village or person set by hand is refused by
+name until a package places it (none does yet: a town's identity is stored in the snapshot
+as a generated key). A generated entity is named by the identity a build gave it.
+Facts set by hand (`facts`) are refused too: no rule reads them yet.
 
 ## Names and text
 
@@ -245,10 +305,44 @@ A field is a named number over the world: generated from the seed, or painted as
 circles with a value. Habitats, disaster rates, site scores and overrides may read
 it. What a field means (magic, blight, blessing) is the owner's.
 
-## Worked example
+## Worked examples
 
-A city spared by a divine being, a battle that must happen, years of flood, and a
-rename:
+A war set by hand, a union for a span of years and a custom event with a duration; a
+build takes all three today (the places are of the reference world):
+
+```json
+{"schema": "history-scenario-v1", "planet": "../aethelara/planet-3200k-v32", "seed": 20261118,
+ "overrides": [
+  {"set": {"DIVISION": "united"}, "scope": {"circle": {"lon": 40.0, "lat": 12.0, "km": 600}},
+   "from": 1200, "note": "the plain stays one kingdom"}],
+ "events": [
+  {"id": "event-the-long-war", "kind": "custom", "start": {"year": 1410},
+   "lasts": {"years": 250},
+   "who": [{"role": "defender", "select": {"holds": {"lon": 61.2, "lat": 27.4}}},
+           {"role": "attacker", "select": {"strongest_neighbour_of": {"role": "defender"}}}],
+   "effects": [{"lever": "relation", "target": {"role": "attacker"},
+                "relation": "hostile", "with": "defender"},
+               {"lever": "strength", "target": {"role": "attacker"}, "factor": 1.3, "years": 50}]},
+  {"id": "event-the-unification", "kind": "union", "start": {"year": 1520},
+   "lasts": {"years": 200}, "where": {"lon": 58.38, "lat": 24.98, "km": 900},
+   "outcome": {"outlasts": false}},
+  {"id": "event-the-long-rains", "kind": "custom", "cause": {"kind": "natural"},
+   "start": {"year": 1630, "day": 90}, "lasts": {"years": 4},
+   "where": {"lon": 60.0, "lat": 26.5, "km": 400},
+   "effects": [{"lever": "harvest", "target": {"lon": 60.0, "lat": 26.5, "km": 400},
+                "factor": 0.5},
+               {"lever": "people", "target": {"lon": 60.0, "lat": 26.5, "km": 250},
+                "share": 0.05}]}]}
+```
+
+The war holds in every century from 1500 to 1700, between whoever holds the place then
+and its strongest neighbour; the union merges the circle's kingdoms by arms in 1520 and
+breaks up in 1720, the century after its years settled anew; the rains halve the harvest
+for four years and kill a twentieth of the people near their centre in the 1630s.
+
+The example of the plan, with parts that are not built yet (a town set by hand, a ward:
+LW-E2; a battle: LW-F1; a flood: LW-E3); a city spared by a divine being, a battle that
+must happen, years of flood, and a rename:
 
 ```json
 {"schema": "history-scenario-v1", "planet": "../aethelara/planet-3200k-v32", "seed": 20261118,
@@ -279,15 +373,15 @@ rename:
 
 ## From the prototype's pins
 
-| Prototype pin | Becomes |
-|---|---|
-| `region` (divided or united) | override of the disposition to division in a circle |
-| `annex` | override of the absorbing settings in a circle |
-| `secede`, `revolt` with a chance | override of the rising's chance; chance 0 forbids |
-| `secede`, `revolt` with `wins` | event `province_rose` or `client_rose` with a forced outcome |
-| `yield` | override: a kingdom there yields, or never does |
-| `union` | event `union` with `lasts`; `merge` and `lasts` as options |
-| `relation`, `crown` | event with the `relation` or `rule` lever between two selectors |
-| `court` | event `court_converted` |
-| `people` | event with the `belief` lever |
-| `seat` | fact `high_seat_of`, set in `entities` |
+| Prototype pin | Becomes | Built (LW-E1) |
+|---|---|---|
+| `region` (divided or united) | override of the disposition to division in a circle | `DIVISION` `divided` or `united` |
+| `annex` | override of the absorbing settings in a circle | `ANNEX`, `ANNEX_P`, `ANNEX_KM`, `ANNEX_FREE` by the client's heart |
+| `secede`, `revolt` with a chance | override of the rising's chance; chance 0 forbids | `RISE`, `RISE_KM`; `REVOLT`, `REVOLT_KM`, `REVOLT_FAITH`, `REVOLT_FREE` (all 0 holds the clients); a rising `likely` or `never` |
+| `secede`, `revolt` with `wins` | event `province_rose` or `client_rose` with a forced outcome | `outcome.winner` |
+| `yield` | override: a kingdom there yields, or never does | `YIELD` 0 with `YIELD_FREE` false: never; a small `YIELD` with `YIELD_FAITH` false: always |
+| `union` | event `union` with `lasts`; `merge` and `lasts` as options | `outcome.merge`, `outcome.outlasts` (the prototype's `lasts`, renamed beside the event's own `lasts`) |
+| `relation`, `crown` | event with the `relation` or `rule` lever between two selectors | the `relation` lever; `crown` is the relation `free`; the `rule` lever is refused (a union gives a kingdom to another) |
+| `court` | event `court_converted` | yes |
+| `people` | event with the `belief` lever | yes |
+| `seat` | fact `high_seat_of`, set in `entities` | not yet: facts set by hand are refused |
