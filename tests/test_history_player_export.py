@@ -171,6 +171,49 @@ def test_what_hidden_things_would_give_away_is_held_back(world: World,
             assert listed == sorted(listed)
 
 
+def test_bounded_lists_count_only_what_the_players_get(
+        world: World, build: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A bounded row of a box and a bounded timeline name and count the rows of the
+    export, never those of the record (bounds lowered so this small history meets them):
+    B holds three towns, of which the home knows one; the sack by A is hidden."""
+    from map_maker.history.pipeline import pages
+
+    monkeypatch.setattr(pages, "MAX_LISTED", 1)
+    monkeypatch.setattr(pages, "MAX_TIMELINE", 2)
+    folder = _export(world, build, tmp_path / "bounded.player").folder  # the check passed
+    rows = _by_id(folder)
+    facts = _rows(folder, "facts.jsonl")
+
+    def page(name: str) -> str:
+        key = _shown(world, name).partition("-")[2]
+        return (folder / "pages/kingdom" / f"{key}.md").read_text(encoding="utf-8")
+
+    def holds(text: str) -> str:
+        (line,) = [line for line in text.splitlines() if line.startswith("| Holds |")]
+        return line
+
+    assert sum(_shown(world, town) in rows for town in ("f1", "f2", "f3")) == 1
+    b = page("b")
+    assert "more" not in holds(b) and "It holds 1 town." in b
+    a_id = _shown(world, "a")
+    a_towns = {_shown(world, t).partition("-")[2] for t in ("h", "n1", "n2", "c1")
+               if _shown(world, t) in rows}
+    a = page("a")
+    listed = f"_list/kingdom/{a_id.partition('-')[2]}-belongs_to.md"
+    assert f"and [{len(a_towns) - 1} more](../{listed})" in holds(a)
+    every = (folder / "pages" / listed).read_text(encoding="utf-8")
+    assert set(re.findall(r"\(\.\./\.\./town/([^)]+)\.md\)", every)) == a_towns
+    touching = {row["id"] for row in rows.values() if row["id"].startswith("event-") and (
+        any(who.get("id") == a_id for who in row.get("who", []))
+        or row["where"].get("at") == a_id
+        or any(effect.get("target") == a_id for effect in row.get("effects", [])))}
+    touching |= {fact["by"] for fact in facts if "by" in fact and a_id in (fact["s"],
+                                                                            fact.get("o"))}
+    assert _shown(world, "sack") not in rows
+    more = re.search(r"\nAnd (\d+) more events, listed by century", a)
+    assert more is not None and int(more[1]) == len(touching) - 2
+
+
 def test_two_observers_know_different_rows(world: World, build: Path, home: Exported,
                                            tmp_path: Path) -> None:
     east = _export(world, build, tmp_path / "east.player", home="f2")

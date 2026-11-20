@@ -277,10 +277,19 @@ def create_parser() -> argparse.ArgumentParser:
                        help="Names per people and kind (1-1000).")
     names.set_defaults(_handler=_run_history_names)
     pages = history_commands.add_parser(
-        "pages", help="Write the Markdown pages of a history build under pages/ in it.")
+        "pages", help="Write the Markdown pages of a history build under pages/ in it; only "
+                      "pages whose text changed are written again.")
     pages.add_argument("build", type=Path, help="History build folder or its manifest.json.")
     pages.add_argument("--least-importance", type=float, default=0.0,
                        help="Leave events below this importance (0-1) out of timelines.")
+    pages.add_argument("--output", type=Path,
+                       help="Folder of the pages (default: pages/ in the build).")
+    pages.add_argument("--only", action="append", default=[], metavar="KIND|ID",
+                       help="Write only the pages of this kind (an entity kind, an event kind "
+                            "or 'event') or of this row; repeat for more. No indexes.")
+    pages.add_argument("--near", metavar="LON,LAT,KM|ID,KM",
+                       help="Write only the pages of rows within KM of a place or of a row's "
+                            "place (with --only: of those rows). No indexes.")
     pages.set_defaults(_handler=_run_history_pages)
     find = history_commands.add_parser(
         "find", help="Find things, events and facts in a history build by words, kind, time, "
@@ -469,15 +478,21 @@ def _run_history_names(arguments: argparse.Namespace) -> int:
 def _run_history_pages(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.pages import write_build_pages
 
+    def progress(fraction: float, message: str) -> None:
+        print(f"{int(fraction * 100):3d}% {message}", file=sys.stderr, flush=True)
+
     try:
         written = write_build_pages(arguments.build,
-                                    least_importance=arguments.least_importance)
+                                    least_importance=arguments.least_importance,
+                                    output=arguments.output, only=arguments.only,
+                                    near=arguments.near, progress=progress)
     except (OSError, ValueError) as error:
         print(f"Pages not written: {error}", file=sys.stderr)
         return 1
     for identity in written.unused_texts:
         print(f"The scenario's text for {identity} names no row of the build.", file=sys.stderr)
-    print(f"Pages written: {written.folder} ({written.files:,} files)")
+    print(f"Pages written: {written.folder} ({written.files:,} files written, "
+          f"{written.unchanged:,} unchanged, {written.removed:,} removed)")
     return 0
 
 

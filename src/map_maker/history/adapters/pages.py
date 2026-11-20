@@ -1,20 +1,30 @@
-"""The pages of a history build as Markdown files (data model, text and links; LW-C2).
+"""The pages of a history build as Markdown files (data model, text and links; LW-C2,
+LW-C5).
 
 Pages lie under ``pages/`` in the build: one per entity and per event at
-``<kind>/<key>.md``; an index per kind of entity (``_kind/<kind>.md``), per kind of
-event (``_event/<kind>.md``, listed in ``_kind/event.md``) and per century
-(``_century/<year>.md``); and ``index.md``. An index folder starts with an underscore,
-which no kind or key of an identity can, so a page and an index never share a path.
+``<kind>/<key>.md``; the list pages of an entity whose box names only the greatest of a
+row's things (``_list/<kind>/<key>-<predicate>.md``) and of an event whose page tells only
+some of its effects (``_list/event/<key>-effects.md``); an index per kind of entity
+(``_kind/<kind>.md``), per kind of event (``_event/<kind>.md``, listed in
+``_kind/event.md``) and per century (``_century/<year>.md``); and ``index.md``. An index
+folder starts with an underscore, which no kind or key of an identity can, so a page and
+an index never share a path.
 
 Every page starts with front matter (identity, kind, name or title, dates and its
 century) and links to other pages by relative paths; a thing without a page is named
-without a link. Pages are derived and rebuilt whole: a run writes a new folder and puts
-it in the place of the old one, so a failed run leaves the pages before it.
+without a link. A link goes to every row of the record, whichever pages a run writes, so
+a page reads the same written alone or with all the others.
+
+Pages are derived and written in place, each file only when its text changed: a run
+over a build whose pages are already there writes again only the pages that differ. A
+whole run removes ``index.md`` first, removes the pages of rows the record no longer
+holds and writes ``index.md`` last, so pages without ``index.md`` are unfinished; a run
+for a part writes only the pages of its rows and their list pages, never the indexes.
 """
 
 import json
 import re
-import shutil
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,13 +42,18 @@ from map_maker.history.pipeline.pages import (
     Name,
     Ref,
     Rich,
+    ThingList,
 )
+from map_maker.terrain.pipeline.control import ProgressCallback
 
 PAGES = "pages"
 INDEX = "index.md"
 KINDS = "_kind"
 EVENT_KINDS = "_event"
 CENTURIES = "_century"
+LISTS = "_list"
+EFFECTS = "effects"  # the list page of an event's effects
+REPORT_EVERY = 25_000  # pages between reports of progress
 
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
 
@@ -50,6 +65,12 @@ def page_path(identity: Identity) -> str:
 
 def century_path(year: int) -> str:
     return f"{CENTURIES}/{year:04d}.md"
+
+
+def list_path(identity: Identity, key: str) -> str:
+    """The path of a list page: of a row of an entity's box (``key`` a predicate's
+    value) or of an event's effects (``EFFECTS``)."""
+    return f"{LISTS}/{identity.kind}/{identity.key}-{key}.md"
 
 
 def _escape(text: str) -> str:
@@ -97,18 +118,44 @@ class _Entry:
     century: int
 
 
+@dataclass(frozen=True)
+class PagesWritten:
+    """What a run did: files written, files left as they were because their text was the
+    same, and pages of rows no longer in the record removed."""
+
+    written: int
+    unchanged: int
+    removed: int
+
+
 class _Writer:
-    def __init__(self, folder: Path, pages: frozenset[Identity]) -> None:
+    def __init__(self, folder: Path, pages: frozenset[Identity], *, fresh: bool) -> None:
         self.folder = folder
         self.pages = pages
-        self.count = 0
+        self.fresh = fresh  # an empty folder: nothing to compare with
+        self.written = 0
+        self.unchanged = 0
+        self.paths: set[str] = set()
+        self._folders: set[Path] = set()
 
     def write(self, path: str, text: str) -> None:
+        """Write a file unless one with the same text is there."""
+        data = text.encode("utf-8")
         target = self.folder / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("xb") as stream:
-            stream.write(text.encode("utf-8"))
-        self.count += 1
+        self.paths.add(path)
+        if not self.fresh:
+            try:
+                if target.stat().st_size == len(data) and target.read_bytes() == data:
+                    self.unchanged += 1
+                    return
+            except FileNotFoundError:
+                pass
+        if target.parent not in self._folders:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            self._folders.add(target.parent)
+        with target.open("wb") as stream:
+            stream.write(data)
+        self.written += 1
 
     def rich(self, spans: Rich, here: Identity | None, up: str) -> str:
         """Spans as Markdown; a reference links to its page from a page ``up`` below
@@ -137,7 +184,9 @@ class _Writer:
         lines = ["| | |", "|:--|:--|"]
         for row in rows:
             values = ", ".join(self.inline(value, here, "../") for value in row.values)
-            if row.more:
+            if row.more and row.listed is not None:
+                values += f" and [{row.more:,} more](../{list_path(here, row.listed)})"
+            elif row.more:
                 values += f" and {row.more:,} more"
             lines.append(f"| {row.label} | {values} |")
         return "\n".join(lines) + "\n"
@@ -155,8 +204,37 @@ class _Writer:
         return f"\n## {title}\n\n{body}"
 
 
-def _trail(*links: tuple[str, str]) -> str:
-    return " / ".join(f"[{_escape(label)}](../{path})" for label, path in links) + "\n"
+def _trail(*links: tuple[str, str], up: str = "../") -> str:
+    return " / ".join(f"[{_escape(label)}]({up}{path})" for label, path in links) + "\n"
+
+
+def _more(more: tuple[tuple[int, int], ...]) -> str:
+    """The events left out of a timeline, counted by century, each linked to its index."""
+    total = sum(count for _, count in more)
+    by_century = ", ".join(f"[{_years(century)}](../{century_path(century)}) ({count:,})"
+                           for century, count in more)
+    return f"\nAnd {total:,} more events, listed by century: {by_century}.\n"
+
+
+def _list(writer: _Writer, page: EntityPage, found: ThingList) -> None:
+    kind = EntityKind(page.kind)
+    text = _front((("kind", "list"), ("of", str(page.id)), ("list", found.key)))
+    text += _trail(("History", INDEX), (KIND_PLURALS[kind], f"{KINDS}/{page.kind}.md"),
+                   (page.name, page_path(page.id)), up="../../")
+    text += f"\n# {_escape(page.name)}: {_escape(found.label.lower())}\n\n"
+    text += "".join(f"- {writer.ref(ref, '../../')}\n" for ref in found.things)
+    writer.write(list_path(page.id, found.key), text)
+
+
+def _effects(writer: _Writer, page: EventPage) -> None:
+    text = _front((("kind", "list"), ("of", str(page.id)), ("list", EFFECTS)))
+    text += _trail(("History", INDEX),
+                   (words(page.kind).capitalize(), f"{EVENT_KINDS}/{page.kind}.md"),
+                   (page.title, page_path(page.id)), up="../../")
+    text += f"\n# {_escape(page.title)}: effects\n\n"
+    text += "".join(f"- {writer.inline(effect, page.id, '../../')}\n"
+                    for effect in page.every_effect)
+    writer.write(list_path(page.id, EFFECTS), text)
 
 
 def _entity(writer: _Writer, page: EntityPage) -> _Entry:
@@ -170,7 +248,11 @@ def _entity(writer: _Writer, page: EntityPage) -> _Entry:
     text += writer.box(page.box, page.id)
     if page.timeline:
         text += writer.section("Timeline", writer.lines(page.timeline, page.id))
+    if page.more:
+        text += _more(page.more)
     writer.write(path, text)
+    for found in page.lists:
+        _list(writer, page, found)
     return _Entry(path, page.name, page.kind, page.born, page.ended, page.century)
 
 
@@ -191,12 +273,17 @@ def _event(writer: _Writer, page: EventPage) -> _Entry:
         text += writer.section("Causes", writer.lines(page.causes, page.id))
     if page.effects:
         body = "".join(f"- {writer.inline(effect, page.id, '../')}\n" for effect in page.effects)
+        if page.more_effects:
+            body += (f"\nAnd [{page.more_effects:,} more effects]"
+                     f"(../{list_path(page.id, EFFECTS)}).\n")
         text += writer.section("Effects", body)
     if page.led_to:
         text += writer.section("Led to", writer.lines(page.led_to, page.id))
     if page.parts:
         text += writer.section("Parts", writer.lines(page.parts, page.id))
     writer.write(path, text)
+    if page.every_effect:
+        _effects(writer, page)
     return _Entry(path, page.title, page.kind, page.start, page.end, page.century)
 
 
@@ -208,23 +295,25 @@ def _by_date(entries: Iterable[_Entry]) -> list[_Entry]:
     return sorted(entries, key=lambda e: (e.start.sort_key(), e.path))
 
 
-def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], year: int) -> None:
-    kinds = sorted({entry.kind for entry in things}, key=lambda k: list(EntityKind).index(
-        EntityKind(k)))
-    event_kinds = sorted({entry.kind for entry in events})
-    centuries = sorted({entry.century for entry in (*things, *events)})
-    top = _front((("kind", "index"), ("year", year)))
-    top += f"# History\n\nThe record as it stands at the end of the year {year}.\n"
-    top += "\n## Things\n\n" + "".join(
-        f"- [{KIND_PLURALS[EntityKind(kind)]}]({KINDS}/{kind}.md): "
-        f"{sum(e.kind == kind for e in things):,}\n" for kind in kinds)
-    top += f"\n## Events\n\n- [Events by kind]({KINDS}/{EVENT_KIND}.md): {len(events):,}\n"
-    top += "\n## Centuries\n\n" + "".join(
-        f"- [{_years(century)}]({century_path(century)})\n" for century in centuries)
-    writer.write(INDEX, top)
+def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], year: int) -> str:
+    """Write the indexes by kind, by kind of event and by century; the text of
+    ``index.md``, which the run writes last."""
+    by_kind: dict[str, list[_Entry]] = defaultdict(list)
+    by_event_kind: dict[str, list[_Entry]] = defaultdict(list)
+    happened: dict[int, list[_Entry]] = defaultdict(list)
+    began: dict[int, list[_Entry]] = defaultdict(list)
+    for entry in things:
+        by_kind[entry.kind].append(entry)
+        began[entry.century].append(entry)
+    for entry in events:
+        by_event_kind[entry.kind].append(entry)
+        happened[entry.century].append(entry)
+    order = list(EntityKind)
+    kinds = sorted(by_kind, key=lambda k: order.index(EntityKind(k)))
+    event_kinds = sorted(by_event_kind)
+    centuries = sorted({*happened, *began})
     for kind in kinds:
-        listed = sorted((e for e in things if e.kind == kind),
-                        key=lambda e: (e.label.casefold(), e.path))
+        listed = sorted(by_kind[kind], key=lambda e: (e.label.casefold(), e.path))
         title = KIND_PLURALS[EntityKind(kind)]
         text = _front((("kind", "index"), ("of", kind))) + _trail(("History", INDEX))
         text += f"\n# {title}\n\n" + "".join(
@@ -235,51 +324,79 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], year: 
     text = _front((("kind", "index"), ("of", EVENT_KIND))) + _trail(("History", INDEX))
     text += "\n# Events by kind\n\n" + "".join(
         f"- [{words(kind).capitalize()}](../{EVENT_KINDS}/{kind}.md): "
-        f"{sum(e.kind == kind for e in events):,}\n" for kind in event_kinds)
+        f"{len(by_event_kind[kind]):,}\n" for kind in event_kinds)
     writer.write(f"{KINDS}/{EVENT_KIND}.md", text)
     for kind in event_kinds:
         text = _front((("kind", "index"), ("of", kind)))
         text += _trail(("History", INDEX), ("Events by kind", f"{KINDS}/{EVENT_KIND}.md"))
         text += f"\n# {words(kind).capitalize()}\n\n" + "".join(
             f"- {short_date(e.start)} · {_listed(e, '../')}\n"
-            for e in _by_date(e for e in events if e.kind == kind))
+            for e in _by_date(by_event_kind[kind]))
         writer.write(f"{EVENT_KINDS}/{kind}.md", text)
     for century in centuries:
         text = _front((("kind", "index"), ("century", century))) + _trail(("History", INDEX))
         text += f"\n# {_years(century)}\n"
-        happened = _by_date(e for e in events if e.century == century)
-        if happened:
+        if century in happened:
             text += "\n## Events\n\n" + "".join(
-                f"- {short_date(e.start)} · {_listed(e, '../')}\n" for e in happened)
-        began = _by_date(e for e in things if e.century == century)
-        if began:
+                f"- {short_date(e.start)} · {_listed(e, '../')}\n"
+                for e in _by_date(happened[century]))
+        if century in began:
             text += "\n## Began\n\n" + "".join(
                 f"- {short_date(e.start)} · {_listed(e, '../')} ({words(e.kind)})\n"
-                for e in began)
+                for e in _by_date(began[century]))
         writer.write(century_path(century), text)
+    top = _front((("kind", "index"), ("year", year)))
+    top += f"# History\n\nThe record as it stands at the end of the year {year}.\n"
+    top += "\n## Things\n\n" + "".join(
+        f"- [{KIND_PLURALS[EntityKind(kind)]}]({KINDS}/{kind}.md): "
+        f"{len(by_kind[kind]):,}\n" for kind in kinds)
+    top += f"\n## Events\n\n- [Events by kind]({KINDS}/{EVENT_KIND}.md): {len(events):,}\n"
+    top += "\n## Centuries\n\n" + "".join(
+        f"- [{_years(century)}]({century_path(century)})\n" for century in centuries)
+    return top
 
 
-def write_pages(build: Path, book: Book) -> int:
-    """Write the pages of ``book`` to ``pages/`` in the build folder, in the place of any
-    there before; the number of files written."""
-    folder = build / PAGES
-    pending = build / f"{PAGES}.pending"
-    old = build / f"{PAGES}.old"
-    for leftover in (pending, old):
-        if leftover.exists():
-            shutil.rmtree(leftover)
-    pending.mkdir()
-    writer = _Writer(pending, book.pages)
-    try:
-        things = [_entity(writer, page) for page in book.entity_pages()]
-        events = [_event(writer, page) for page in book.event_pages()]
-        _indexes(writer, things, events, book.year)
-    except BaseException:
-        shutil.rmtree(pending)
-        raise
-    if folder.exists():
-        folder.rename(old)
-    pending.rename(folder)
-    if old.exists():
-        shutil.rmtree(old)
-    return writer.count
+def _remove_others(folder: Path, kept: set[str]) -> int:
+    """Remove the pages in ``folder`` that a whole run did not write."""
+    removed = 0
+    for path in folder.rglob("*.md"):
+        if path.relative_to(folder).as_posix() not in kept:
+            path.unlink()
+            removed += 1
+    return removed
+
+
+def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = None, *,
+                progress: ProgressCallback | None = None) -> PagesWritten:
+    """Write the pages of ``book`` into ``folder`` (a build's ``pages/``, or any other):
+    every page with the indexes, or only the pages of the rows ``among`` a set with their
+    list pages. A file is written only when its text differs from the one there; a whole
+    run removes the pages of rows the book does not hold and writes ``index.md`` last.
+    ``progress`` hears of every ``REPORT_EVERY`` pages."""
+    if among is not None and not among <= book.pages:
+        missing = sorted(among - book.pages, key=str)[:3]
+        raise ValueError(f"Rows that are not in the record have no pages: "
+                         f"{', '.join(map(str, missing))}.")
+    fresh = not folder.exists() or not any(folder.iterdir())
+    folder.mkdir(parents=True, exist_ok=True)
+    if among is None:
+        (folder / INDEX).unlink(missing_ok=True)
+    writer = _Writer(folder, book.pages, fresh=fresh)
+    total = len(book.pages if among is None else among)
+    done = 0
+
+    def counted[E](entry: E) -> E:
+        nonlocal done
+        done += 1
+        if progress is not None and done % REPORT_EVERY == 0:
+            progress(done / total, f"{done:,} of {total:,} pages")
+        return entry
+
+    things = [counted(_entity(writer, page)) for page in book.entity_pages(among)]
+    events = [counted(_event(writer, page)) for page in book.event_pages(among)]
+    if among is not None:
+        return PagesWritten(writer.written, writer.unchanged, 0)
+    top = _indexes(writer, things, events, book.year)
+    removed = 0 if fresh else _remove_others(folder, writer.paths | {INDEX})
+    writer.write(INDEX, top)
+    return PagesWritten(writer.written, writer.unchanged, removed)

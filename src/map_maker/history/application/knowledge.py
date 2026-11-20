@@ -28,6 +28,7 @@ from map_maker.history.adapters.build_files import (
 )
 from map_maker.history.adapters.index import write_rows_index
 from map_maker.history.adapters.knowledge_files import read_cache, read_planet, write_cache
+from map_maker.history.adapters.pages import PAGES as PAGE_FOLDER
 from map_maker.history.adapters.pages import write_pages
 from map_maker.history.adapters.player_export import SCHEMA as PLAYER_SCHEMA
 from map_maker.history.adapters.player_export import (
@@ -426,7 +427,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
         book = Book([CenturyRows(y, tuple(e), tuple(v), tuple(f)) for y, e, v, f in centuries],
                     lookup, named=(row.id for row in name_rows), texts=texts, seed=seed,
                     days_per_year=days, radius_km=radius, calendars=calendars_of, year=year)
-        pages = write_pages(output, book)
+        pages = write_pages(output / PAGE_FOLDER, book).written
     write_rows_index(output, centuries, lookup, name_rows=name_rows, texts=texts,
                      days_per_year=days, year=year, seed=seed, radius_km=radius,
                      meta={"export": PLAYER_SCHEMA}, where=str(output))

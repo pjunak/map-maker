@@ -4,13 +4,26 @@ Pages are drawn from the record at the page's date, the year of the build's last
 century, for the game master: names are those the people that named a thing uses then.
 
 - **An entity** has an opening sentence and a sentence for each fact that holds then, or
-  the owner's text in their place; its facts as a box of values; and as a timeline every
-  event it takes part in whose importance is at least a bound: as a participant, at its
+  the owner's text in their place; its facts as a box of values; and as a timeline the
+  events it takes part in whose importance is at least a bound: as a participant, at its
   place, as the target of an effect, or as the subject or object of a fact the event set
   or ended.
 - **An event** has its sentence or the owner's text, a title, its participants by role,
   its causes, its effects and the facts it changed in words, the events it led to and
   the events it is made of.
+
+Lists are bounded so that a page costs the rows it shows, never the whole record
+(LW-C5). A row of a box names at most ``MAX_LISTED`` things, the greatest: of the highest
+importance, then with the most events, then by identity; all of them go to a list page.
+A timeline holds at most ``MAX_TIMELINE`` events, the most important: those that begin
+or end the thing, then the others of which it is the first participant, then those it
+takes part in otherwise, then those that only changed a fact about it, each by
+importance and then identity; the others are counted by century and found on the
+century's index page. A line of a timeline tells at most ``MAX_CHANGES`` of the changes
+its event made to the thing, those to or by the greatest things, and counts the rest. An
+event's page tells at most ``MAX_EFFECTS`` effects and changes, those on a place first,
+then on the greatest things; all of them go to a list page. A page's content depends on
+the record alone, never on which other pages are written.
 
 Text holds identities and is resolved here into spans: words, names and references to
 things that may have a page. Links are the adapter's. Until a rule records which people
@@ -25,10 +38,12 @@ people's, else none. Index pages and front matter show standard dates only.
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from math import cos, radians, sin
+from math import cos, pi, radians, sin
 from types import MappingProxyType
+from typing import cast
 
 import numpy as np
+from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
 
 from map_maker.history.domain.calendars import LocalCalendar, local_text
 from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
@@ -82,13 +97,19 @@ from map_maker.history.domain.text import (
 )
 from map_maker.history.pipeline.names import Named, Names
 
-MAX_LISTED = 40  # values of one row of a box; the rest are counted
+MAX_LISTED = 20  # things one row of a box names; the rest are on a list page
+MAX_TIMELINE = 50  # events of a timeline; the rest are counted by century
+MAX_EFFECTS = 50  # effects an event's page tells; all of them are on a list page
+MAX_CHANGES = 5  # changes to a thing a line of its timeline tells; the rest are counted
 MAX_NAMED = 5  # things a sentence names; more are counted
 NEAR_KM = 100.0  # a place that names no entity is told by a town this near
 ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
                   EventKind.DIED_OUT})
 """Events that end their first participant; ``resettled`` takes a town back."""
 AGAIN = frozenset({EventKind.RESETTLED})
+BEGINS = frozenset({EventKind.FOUNDED, EventKind.KINGDOM_BEGAN, EventKind.HOUSE_BEGAN,
+                    EventKind.LEAGUE_FORMED, EventKind.FAITH_FOUNDED})
+"""Events that begin their first participant."""
 
 # Sentence numbers of a row, which the choice of a variant hashes with its identity.
 _OPENING, _PRESENT, _ABOUT, _EVENT, _EFFECT, _CHANGE, _TITLE = 0, 1000, 1500, 0, 2000, 3000, 4000
@@ -126,11 +147,22 @@ type Rich = tuple[Span, ...]
 
 @dataclass(frozen=True)
 class BoxRow:
-    """A row of a page's box: a label and its values; ``more`` values were left out."""
+    """A row of a page's box: a label and its values; ``more`` values were left out, all
+    of them on the page's list ``listed`` (a predicate's value) when it names one."""
 
     label: str
     values: tuple[Rich, ...]
     more: int = 0
+    listed: str | None = None
+
+
+@dataclass(frozen=True)
+class ThingList:
+    """Every thing of a row of a box, by name, for the list page ``key`` of a page."""
+
+    key: str
+    label: str
+    things: tuple[Ref, ...]
 
 
 @dataclass(frozen=True)
@@ -154,6 +186,8 @@ class EntityPage:
     text: Rich
     box: tuple[BoxRow, ...]
     timeline: tuple[Line, ...]
+    more: tuple[tuple[int, int], ...] = ()  # events left out of the timeline: century, count
+    lists: tuple[ThingList, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -171,6 +205,8 @@ class EventPage:
     effects: tuple[Rich, ...]
     led_to: tuple[Line, ...]
     parts: tuple[Line, ...]
+    more_effects: int = 0  # effects left out of ``effects``
+    every_effect: tuple[Rich, ...] = ()  # all of them, for its list page, when some are
 
 
 @dataclass(frozen=True)
@@ -302,7 +338,11 @@ def _role(role: str) -> str:
 def _unit(place: Place) -> tuple[float, float, float]:
     if place.lon is None or place.lat is None:
         raise ValueError("A place without a position has no direction.")
-    phi, lam = radians(place.lat), radians(place.lon)
+    return _unit_of(place.lon, place.lat)
+
+
+def _unit_of(lon: float, lat: float) -> tuple[float, float, float]:
+    phi, lam = radians(lat), radians(lon)
     return cos(phi) * cos(lam), cos(phi) * sin(lam), sin(phi)
 
 
@@ -393,9 +433,12 @@ class Book:
                         if e.kind is EntityKind.TOWN and e.where.lon is not None
                         and e.where.lat is not None), key=lambda t: t[:2])
         self._towns = tuple(e.id for _, _, e in towns)
+        self._town_number = {identity: n for n, identity in enumerate(self._towns)}
         self._town_years = np.array([year for year, _, _ in towns], dtype=np.int64)
         self._town_xyz = np.array([_unit(e.where) for _, _, e in towns],
                                   dtype=np.float64).reshape(-1, 3)
+        self._town_tree = KDTree(self._town_xyz) if self._towns else None
+        self._radius_km = radius_km
         for identity, text in texts.items():
             try:
                 parse_text(text)
@@ -443,17 +486,59 @@ class Book:
     def _near(self, place: Place, year: int, other_than: Identity | None = None
               ) -> Identity | None:
         """The nearest town begun by ``year`` within ``NEAR_KM`` of a place that names no
-        entity; the first by year and identity of two as near."""
-        if place.at is not None or place.lon is None or place.lat is None or not self._towns:
+        entity; the first by year and identity of two as near. Only the towns within the
+        distance are looked at, so the cost does not grow with the record."""
+        if place.at is not None or place.lon is None or place.lat is None \
+                or self._town_tree is None:
             return None
-        dots = self._town_xyz @ np.array(_unit(place))
-        dots[self._town_years > year] = -2.0
-        if other_than is not None and other_than in self._towns:
-            dots[self._towns.index(other_than)] = -2.0
-        best = int(np.argmax(dots))
-        if dots[best] < -1.0 or np.arccos(min(1.0, float(dots[best]))) > self._near_angle:
+        here = np.array(_unit(place))
+        chord = 2 * sin(self._near_angle / 2) * (1 + 1e-9)  # a little more, then the angle
+        skip = self._town_number.get(other_than) if other_than is not None else None
+        ball = cast(list[int], self._town_tree.query_ball_point(  # pyright: ignore[reportUnknownMemberType]
+            here, chord))
+        found = sorted(n for n in ball if self._town_years[n] <= year and n != skip)
+        if not found:
             return None
-        return self._towns[best]
+        dots = self._town_xyz[found] @ here
+        best = int(np.argmax(dots))  # the first of the best in the order of year and identity
+        if np.arccos(min(1.0, float(dots[best]))) > self._near_angle:
+            return None
+        return self._towns[found[best]]
+
+    def position(self, identity: Identity) -> tuple[float, float] | None:
+        """Where a row stands, in degrees: its own position, else that of the entity it is
+        placed at; None for a row without a place."""
+        found = self._entities.get(identity) or self._events.get(identity)
+        if found is None:
+            return None
+        where = found[0].where
+        if where.lon is not None and where.lat is not None:
+            return where.lon, where.lat
+        at = self._entities.get(where.at) if where.at is not None else None
+        if at is None or at[0].where.lon is None or at[0].where.lat is None:
+            return None
+        return at[0].where.lon, at[0].where.lat
+
+    def within(self, lon: float, lat: float, km: float) -> frozenset[Identity]:
+        """The rows that stand within ``km`` of a place (see ``position``)."""
+        if not km > 0:
+            raise ValueError(f"A distance is positive, not {km}.")
+        placed = [(identity, point) for identity in self.pages
+                  if (point := self.position(identity)) is not None]
+        if not placed:
+            return frozenset()
+        xyz = np.array([_unit_of(*point) for _, point in placed], dtype=np.float64)
+        near = xyz @ np.array(_unit_of(lon, lat)) >= cos(min(km / self._radius_km, pi))
+        return frozenset(identity for (identity, _), inside in zip(placed, near, strict=True)
+                         if inside)
+
+    def of_kind(self, kind: str) -> frozenset[Identity]:
+        """The rows of an entity kind, of an event kind, or every event (``event``)."""
+        if kind == EVENT_KIND:
+            return frozenset(self._events)
+        if kind in _ENTITY_KINDS:
+            return frozenset(i for i in self._entities if i.kind == kind)
+        return frozenset(i for i, (event, _) in self._events.items() if event.kind == kind)
 
     # Calendars
 
@@ -616,9 +701,19 @@ class Book:
         spans: list[Span] = []
         if text:
             spans += self.event_text(identity, calendar)
-            for number, fact in enumerate(self._changed.get(identity, ())):
-                if row in (fact.s, fact.o):
-                    spans += [" ", *self._change(event, fact, number, calendar)]
+            mine = [(n, fact) for n, fact in enumerate(self._changed.get(identity, ()))
+                    if row in (fact.s, fact.o)]
+            left = max(0, len(mine) - MAX_CHANGES)
+            if left:
+                def other(fact: Fact) -> Identity:
+                    return fact.o if fact.s == row and fact.o is not None else fact.s
+
+                mine = sorted(sorted(mine, key=lambda item: (self._greatest(other(item[1])),
+                                                             item[0]))[:MAX_CHANGES])
+            for number, fact in mine:
+                spans += [" ", *self._change(event, fact, number, calendar)]
+            if left:
+                spans.append(f" ({left:,} more changes)")
         return Line(self._ref(identity, row), short_when(event.start, calendar), event.start,
                     tuple(spans))
 
@@ -689,21 +784,35 @@ class Book:
             box.append(BoxRow("Part of", ((self._ref(event.part_of, identity),),)))
         if event.origin is not Origin.GENERATED:
             box.append(BoxRow("Origin", ((event.origin.value,),)))
+        changed = self._changed.get(identity, ())
         effects = [self._effect(event, effect, n, calendar)
                    for n, effect in enumerate(event.effects)]
-        effects += [self._change(event, fact, n, calendar)
-                    for n, fact in enumerate(self._changed.get(identity, ()))]
+        effects += [self._change(event, fact, n, calendar) for n, fact in enumerate(changed)]
+        shown, every = tuple(effects), ()
+        if len(effects) > MAX_EFFECTS:
+            # What an effect is about: a place first, then the greatest things.
+            about = [_target(effect) for effect in event.effects] + [f.s for f in changed]
+
+            def weight(n: int) -> tuple[int, float, int, str, int]:
+                thing = about[n]
+                return (0, 0.0, 0, "", n) if thing is None else (1, *self._greatest(thing), n)
+
+            chosen = sorted(range(len(effects)), key=weight)[:MAX_EFFECTS]
+            shown, every = tuple(effects[n] for n in sorted(chosen)), shown
         return EventPage(
             identity, event.kind.value, self.name(identity), event.start, dates.get("end"),
             century, self.event_text(identity, calendar), tuple(box),
             tuple((_role(p.role), self._ref(p.id, identity)) for p in event.who),
-            self._lines(event.caused_by, identity, calendar), tuple(effects),
+            self._lines(event.caused_by, identity, calendar), shown,
             self._lines(self._led_to.get(identity, ()), identity, calendar),
             self._lines(self._parts.get(identity, ()), identity, calendar),
+            len(every) - len(shown) if every else 0, every,
         )
 
-    def event_pages(self) -> Iterator[EventPage]:
-        for identity in sorted(self._events, key=str):
+    def event_pages(self, among: frozenset[Identity] | None = None) -> Iterator[EventPage]:
+        """The pages of every event, or of those ``among`` a set of rows, by identity."""
+        for identity in sorted(self._events if among is None else among & self._events.keys(),
+                               key=str):
             yield self.event_page(identity)
 
     # Entities
@@ -780,8 +889,31 @@ class Book:
             return (self._ref(fact.o, row), since)
         return (*self._rich(_value_text(fact), {}, row), since)
 
+    def _greatest(self, identity: Identity) -> tuple[float, int, str]:
+        """The order of the things of a box's row, the greatest first: importance, then
+        the number of events that touch it, then identity."""
+        row = self._entities.get(identity)
+        importance = row[0].importance if row is not None else 0.0
+        return -importance, -len(self._touches.get(identity, ())), str(identity)
+
+    def _rank(self, event_id: Identity, thing: Identity) -> tuple[int, float, str]:
+        """The order of a timeline's events, the most important first: those that begin,
+        end or take back the thing, then the others of which it is the first participant,
+        then those it takes part in otherwise (as a participant, at its place or as a
+        target), then those that only changed a fact about it; each by importance, then
+        identity."""
+        event = self._events[event_id][0]
+        if event.who and event.who[0].id == thing:
+            part = 0 if event.kind in BEGINS | ENDS | AGAIN else 1
+        elif event.where.at == thing or any(p.id == thing for p in event.who) \
+                or any(_target(effect) == thing for effect in event.effects):
+            part = 2
+        else:
+            part = 3
+        return part, -event.importance, str(event_id)
+
     def _box(self, entity: Entity, ended: StandardDate | None,
-             calendar: LocalCalendar | None) -> tuple[BoxRow, ...]:
+             calendar: LocalCalendar | None) -> tuple[tuple[BoxRow, ...], tuple[ThingList, ...]]:
         identity = entity.id
         kind = words(entity.kind)
         for name in ("family", "sub_kind"):
@@ -800,12 +932,21 @@ class Book:
                                    tuple(self._fact_value(f, identity, calendar)
                                          for f in facts)))
         about = self._holding.about.get(identity, {})
+        lists: list[ThingList] = []
         for predicate in _PREDICATES:
-            subjects = self._sorted((f.s for f in about.get(predicate, ())), identity)
-            if subjects:
-                shown = tuple((self._ref(s, identity),) for s in subjects[:MAX_LISTED])
-                rows.append(BoxRow(OBJECT_LABELS[predicate], shown,
-                                   max(0, len(subjects) - MAX_LISTED)))
+            subjects = {f.s for f in about.get(predicate, ())}
+            if not subjects:
+                continue
+            label = OBJECT_LABELS[predicate]
+            if len(subjects) <= MAX_LISTED:
+                shown = tuple((self._ref(s, identity),) for s in self._sorted(subjects, identity))
+                rows.append(BoxRow(label, shown))
+                continue
+            greatest = sorted(subjects, key=self._greatest)[:MAX_LISTED]
+            shown = tuple((self._ref(s, identity),) for s in self._sorted(greatest, identity))
+            rows.append(BoxRow(label, shown, len(subjects) - MAX_LISTED, predicate.value))
+            lists.append(ThingList(predicate.value, label, tuple(
+                self._ref(s, identity) for s in self._sorted(subjects, identity))))
         if entity.tags:
             rows.append(BoxRow("Tags", tuple((words(tag),) for tag in entity.tags)))
         for name, value in entity.attrs.items():
@@ -818,21 +959,30 @@ class Book:
                 shown_value = (Name(words(str(value)) if isinstance(value, str)
                                     else number_words(name, value)),)
             rows.append(BoxRow(words(name).capitalize(), (shown_value,)))
-        return tuple(rows)
+        return tuple(rows), tuple(lists)
 
     def entity_page(self, identity: Identity) -> EntityPage:
         entity, century = self._entities[identity]
         ended = self.ended(identity)
         calendar = self.calendar_of(identity)
-        timeline = sorted((i for i in self._touches.get(identity, ())
-                           if self._events[i][0].importance >= self._least),
-                          key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
+        events = [i for i in self._touches.get(identity, ())
+                  if self._events[i][0].importance >= self._least]
+        more: tuple[tuple[int, int], ...] = ()
+        if len(events) > MAX_TIMELINE:
+            events.sort(key=lambda i: self._rank(i, identity))
+            left = Counter(self._events[i][1] for i in events[MAX_TIMELINE:])
+            more = tuple(sorted(left.items()))
+            events = events[:MAX_TIMELINE]
+        timeline = sorted(events, key=lambda i: (self._events[i][0].start.sort_key(), str(i)))
+        box, lists = self._box(entity, ended, calendar)
         return EntityPage(
             identity, entity.kind.value, self.name(identity), entity.born, ended, century,
-            self._entity_text(entity, ended, calendar), self._box(entity, ended, calendar),
-            tuple(self._line(i, identity, calendar, text=True) for i in timeline),
+            self._entity_text(entity, ended, calendar), box,
+            tuple(self._line(i, identity, calendar, text=True) for i in timeline), more, lists,
         )
 
-    def entity_pages(self) -> Iterator[EntityPage]:
-        for identity in sorted(self._entities, key=str):
+    def entity_pages(self, among: frozenset[Identity] | None = None) -> Iterator[EntityPage]:
+        """The pages of every entity, or of those ``among`` a set of rows, by identity."""
+        for identity in sorted(self._entities if among is None
+                               else among & self._entities.keys(), key=str):
             yield self.entity_page(identity)

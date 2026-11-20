@@ -1,4 +1,4 @@
-"""Write the pages of a history build (LW-C2).
+"""Write the pages of a history build, or a part of them (LW-C2, LW-C5).
 
 The record is read from the build's century folders, each file checked against the
 manifest; names come from the resolved scenario's sound sets and name rows, and the
@@ -6,37 +6,85 @@ owner's text rows replace the generated text of their rows, and the scenario's l
 calendars show dates beside the standard ones for the peoples and kingdoms that use
 them. Names told apart by distance need the planet's radius, which is read from the
 planet build unless given.
-Pages go to ``pages/`` in the build; nothing else in the build changes.
+
+Pages go to ``pages/`` in the build, or to another folder; nothing else in the build
+changes. A part is the pages of some kinds or rows (``only``), narrowed to the rows near
+a place (``near``); each page reads as it does in a whole run.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from map_maker.history.adapters.build_files import read_build, read_century, read_resolved
 from map_maker.history.adapters.pages import PAGES, write_pages
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
+from map_maker.history.application.find import KINDS, parse_near
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.text import PAGES_STAGE
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
 from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.domain.seeds import stage_seed
+from map_maker.terrain.pipeline.control import ProgressCallback
 
 
 @dataclass(frozen=True)
 class Written:
-    """Where the pages went, how many files were written and the owner's text rows that
-    name no row of the build."""
+    """Where the pages went, how many files were written, left as they were (the same
+    text) and removed (pages of rows no longer in the record), and the owner's text rows
+    that name no row of the build."""
 
     folder: Path
     files: int
+    unchanged: int
+    removed: int
     unused_texts: tuple[Identity, ...]
 
 
+def _only(book: Book, only: Sequence[str]) -> frozenset[Identity]:
+    """The rows of kinds and identities: a word without a hyphen is a kind."""
+    found: set[Identity] = set()
+    for item in only:
+        if "-" not in item:
+            if item not in KINDS:
+                raise ValueError(f"{item!r} is neither an identity nor a kind; a kind is an "
+                                 "entity kind, an event kind or 'event'.")
+            found |= book.of_kind(item)
+            continue
+        identity = Identity.parse(item)
+        if identity not in book.pages:
+            raise ValueError(f"{identity} is not a row of the build.")
+        found.add(identity)
+    return frozenset(found)
+
+
+def _near(book: Book, near: str) -> frozenset[Identity]:
+    """The rows near a place written ``lon,lat,km`` or ``ID,km`` (the place of a row)."""
+    parts = near.split(",")
+    if len(parts) == 2 and "-" in parts[0]:
+        identity = Identity.parse(parts[0].strip())
+        place = book.position(identity)
+        if place is None:
+            raise ValueError(f"{identity} is not a row of the build with a place.")
+        try:
+            km = float(parts[1])
+        except ValueError:
+            raise ValueError(f"A distance is a number of km, not {parts[1]!r}.") from None
+        return book.within(place[0], place[1], km)
+    found = parse_near(near)
+    return book.within(found.lon, found.lat, found.km)
+
+
 def write_build_pages(path: Path, *, radius_km: float | None = None,
-                      least_importance: float = 0.0) -> Written:
-    """Write the pages of the build at ``path`` (its folder or manifest). A timeline holds
-    the events whose importance is at least ``least_importance``."""
+                      least_importance: float = 0.0, output: Path | None = None,
+                      only: Sequence[str] = (), near: str | None = None,
+                      progress: ProgressCallback | None = None) -> Written:
+    """Write the pages of the build at ``path`` (its folder or manifest) into ``output``
+    (default: ``pages/`` in the build). A timeline holds the events whose importance is
+    at least ``least_importance``. Without ``only`` and ``near`` every page and the indexes
+    are written; ``only`` (kinds and identities) and ``near`` (``lon,lat,km`` or
+    ``ID,km``) choose a part, the rows of both when both are given."""
     build = read_build(path)
     scenario_file = build.path / "scenario.resolved.json"
     scenario = scenario_from_bytes(read_resolved(build), str(scenario_file))
@@ -52,6 +100,8 @@ def write_build_pages(path: Path, *, radius_km: float | None = None,
             raise ValueError(f"The planet build at {planet} is not the one this history was "
                              "built on.")
         radius_km = float(manifest["world_frame"]["radius_km"])
+    if progress is not None:
+        progress(0.0, f"read {len(centuries)} centuries")
     names = naming(scenario, (e for c in centuries for e in c.entities),
                    (f for c in centuries for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
                    radius_km)
@@ -60,5 +110,14 @@ def write_build_pages(path: Path, *, radius_km: float | None = None,
                 seed=stage_seed(build.seed, PAGES_STAGE),
                 days_per_year=scenario.calendar.days_per_year, radius_km=radius_km,
                 least_importance=least_importance, calendars=scenario.calendar.by_user)
-    files = write_pages(build.path, book)
-    return Written(build.path / PAGES, files, book.unused_texts)
+    del centuries
+    among: frozenset[Identity] | None = None
+    if only:
+        among = _only(book, only)
+    if near is not None:
+        around = _near(book, near)
+        among = around if among is None else among & around
+    folder = build.path / PAGES if output is None else output
+    written = write_pages(folder, book, among, progress=progress)
+    return Written(folder, written.written, written.unchanged, written.removed,
+                   book.unused_texts)

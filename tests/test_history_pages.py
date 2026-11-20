@@ -4,11 +4,12 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from map_maker.cli import main
 from map_maker.history.adapters.build_files import BuildWriter
-from map_maker.history.adapters.pages import PAGES, page_path
+from map_maker.history.adapters.pages import PAGES, list_path, page_path
 from map_maker.history.adapters.scenario_files import encode_scenario
 from map_maker.history.application.pages import write_build_pages
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
@@ -51,7 +52,16 @@ from map_maker.history.domain.text import (
     parse_text,
     short_date,
 )
-from map_maker.history.pipeline.pages import PageError
+from map_maker.history.pipeline.names import Names
+from map_maker.history.pipeline.pages import (
+    MAX_CHANGES,
+    MAX_EFFECTS,
+    MAX_LISTED,
+    MAX_TIMELINE,
+    Book,
+    CenturyRows,
+    PageError,
+)
 
 PEOPLE = Identity("people", "lowlanders")
 LINK = re.compile(r"\]\(([^)]+)\)")
@@ -483,6 +493,252 @@ def test_timelines_keep_events_above_the_bound(tmp_path: Path) -> None:
     assert page_path(record.ids["sk"]) in timeline and page_path(record.ids["f2"]) not in timeline
 
 
+def great_record() -> Record:
+    """A great kingdom: 40 towns founded on its land (each founding touches it only
+    through the fact it set), five of them sacked by it, raids it led, its house."""
+    r = Record()
+    k = EntityKind
+    r.thing("g", k.KINGDOM, 10, 40.0, 10.0, began="founded")
+    r.event("kb", EventKind.KINGDOM_BEGAN, _at(10), _place(40.0, 10.0, at=r.ids["g"]),
+            (("g", "kingdom"),), importance=0.0)
+    r.thing("hg", k.HOUSE, 11, 40.0, 10.0)
+    r.event("hb", EventKind.HOUSE_BEGAN, _at(11), _place(40.0, 10.0),
+            (("hg", "house"), ("g", "kingdom")), importance=0.5)
+    r.fact(FactOp.SET, "g", Predicate.RULED_BY, "hg", _at(11), "hb")
+    for n in range(40):
+        town, lon, lat, year = f"t{n}", 40.0 + 0.4 * n, 10.0 + 0.2 * n, 20 + 10 * n
+        r.thing(town, k.TOWN, year, lon, lat)
+        r.event(f"f{n}", EventKind.FOUNDED, _at(year), _place(lon, lat), ((town, "town"),),
+                effects=(Effect(Lever.SITE, r.ids[town], {"found": True}),))
+        r.fact(FactOp.SET, town, Predicate.STATE, None, _at(year), f"f{n}", "standing")
+        r.fact(FactOp.SET, town, Predicate.BELONGS_TO, "g", _at(year), f"f{n}")
+    for n in range(35, 40):  # the last towns founded are sacked: the most history
+        r.event(f"s{n}", EventKind.SACK, _at(415 + n, 40), _place(40.0 + 0.4 * n, 10.0 + 0.2 * n),
+                ((f"t{n}", "town"), ("g", "attacker")), importance=0.3)
+    for n in range(10):
+        r.event(f"r{n}", EventKind.RAID, _at(500 + n, 10), _place(45.0, 12.0),
+                (("g", "attacker"),), importance=0.2)
+    return r
+
+
+@pytest.fixture(scope="module")
+def great(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Record]:
+    record = great_record()
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path_factory.mktemp("great") / "great.history", scenario,
+                             record)
+    write_build_pages(build, radius_km=6000.0)
+    return build, record
+
+
+def test_a_box_names_the_greatest_and_lists_the_rest(great: tuple[Path, Record]) -> None:
+    build, record = great
+    ids = record.ids
+    page = _page(build, ids["g"])
+    (holds,) = [line for line in page.splitlines() if line.startswith("| Holds |")]
+    listed = LINK.findall(holds)
+    assert len(listed) == MAX_LISTED + 1  # the greatest, and the list of all
+    assert listed[-1] == f"../{list_path(ids['g'], 'belongs_to')}"
+    assert f"and [{40 - MAX_LISTED} more]" in holds
+    for n in range(35, 40):  # the sacked towns have the most events
+        assert f"../{page_path(ids[f't{n}'])}" in listed
+    assert "It holds 40 towns." in _unlinked(page)
+    every = (build / PAGES / list_path(ids["g"], "belongs_to")).read_text(encoding="utf-8")
+    assert every.startswith(f'---\nkind: "list"\nof: "{ids["g"]}"\nlist: "belongs_to"\n---\n')
+    lines = [line for line in every.splitlines() if line.startswith("- [")]
+    assert len(lines) == 40
+    names = [line.split("](", 1)[0][3:] for line in lines]
+    assert names == sorted(names, key=str.casefold)
+    for target in LINK.findall(every):
+        assert (build / PAGES / list_path(ids["g"], "belongs_to")).parent.joinpath(
+            target).resolve().is_file(), target
+
+
+def test_a_timeline_keeps_the_most_important_and_counts_the_rest(
+        great: tuple[Path, Record]) -> None:
+    build, record = great
+    ids = record.ids
+    timeline = _page(build, ids["g"]).split("## Timeline", 1)[1]
+    shown = re.findall(r"^- .*?\]\(\.\./(event/[^)]+)\)", timeline, re.MULTILINE)
+    assert len(shown) == MAX_TIMELINE
+    # 17 events of its own (its beginning, its house, 5 sacks and 10 raids) come first,
+    # whatever their importance; then the foundings on its land by identity.
+    for name in ("kb", "hb", *(f"s{n}" for n in range(35, 40)), *(f"r{n}" for n in range(10))):
+        assert page_path(ids[name]) in shown, name
+    foundings = sorted((ids[f"f{n}"] for n in range(40)), key=str)
+    assert {page_path(i) for i in foundings[:MAX_TIMELINE - 17]} <= set(shown)
+    assert not {page_path(i) for i in foundings[MAX_TIMELINE - 17:]} & set(shown)
+    left = foundings[MAX_TIMELINE - 17:]
+    by_century: dict[int, int] = {}
+    for identity in left:
+        n = next(n for n in range(40) if ids[f"f{n}"] == identity)
+        century = (20 + 10 * n + 99) // 100 * 100
+        by_century[century] = by_century.get(century, 0) + 1
+    counted = ", ".join(f"[Years {c - 99} to {c}](../_century/{c:04d}.md) ({by_century[c]})"
+                        for c in sorted(by_century))
+    assert f"\nAnd {len(left)} more events, listed by century: {counted}.\n" in timeline
+    dates = [line.split(" · ", 1)[0] for line in timeline.splitlines() if line.startswith("- ")]
+    assert len(dates) == MAX_TIMELINE  # in the order of their dates
+    # A town's short timeline is whole.
+    assert "more events" not in _page(build, ids["t0"])
+
+
+def test_a_timeline_keeps_the_beginning_and_end_of_a_thing(tmp_path: Path) -> None:
+    """A kingdom that led 60 raids keeps its beginning and its end, though they weigh
+    nothing in the record, and the raids by identity."""
+    r = Record()
+    r.thing("k", EntityKind.KINGDOM, 10, 40.0, 10.0, began="founded")
+    r.event("kb", EventKind.KINGDOM_BEGAN, _at(10), _place(40.0, 10.0, at=r.ids["k"]),
+            (("k", "kingdom"),), importance=0.0)
+    for n in range(60):
+        r.event(f"r{n}", EventKind.RAID, _at(20 + n, 10), _place(41.0, 11.0),
+                (("k", "attacker"),), importance=0.2)
+    r.event("ke", EventKind.KINGDOM_ENDED, _at(150), _place(40.0, 10.0), (("k", "kingdom"),),
+            importance=0.0)
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path / "raids.history", scenario, r)
+    write_build_pages(build, radius_km=6000.0)
+    timeline = _page(build, r.ids["k"]).split("## Timeline", 1)[1]
+    raids = sorted((r.ids[f"r{n}"] for n in range(60)), key=str)
+    for identity in (r.ids["kb"], r.ids["ke"], *raids[:MAX_TIMELINE - 2]):
+        assert page_path(identity) in timeline
+    assert not any(page_path(identity) in timeline for identity in raids[MAX_TIMELINE - 2:])
+    assert "\nAnd 12 more events, listed by century: [Years 1 to 100](../_century/0100.md) " \
+           "(12).\n" in timeline
+
+
+def test_an_event_tells_its_greatest_effects_and_lists_them_all(tmp_path: Path) -> None:
+    """A pestilence that struck 60 towns tells the place and the greatest towns and lists
+    every effect; a conquest of 8 towns tells 5 of them on the conqueror's timeline."""
+    r = Record()
+    r.thing("a", EntityKind.KINGDOM, 5, 30.0, 5.0, began="founded")
+    r.thing("b", EntityKind.KINGDOM, 6, 31.0, 6.0, began="founded")
+    for n in range(60):
+        lon, lat = 30.0 + 0.1 * (n % 10), 5.0 + 0.1 * (n // 10)
+        r.thing(f"t{n}", EntityKind.TOWN, 10 + n, lon, lat)
+        r.event(f"f{n}", EventKind.FOUNDED, _at(10 + n), _place(lon, lat), ((f"t{n}", "town"),))
+        r.fact(FactOp.SET, f"t{n}", Predicate.BELONGS_TO, "b", _at(10 + n), f"f{n}")
+    r.event("sk", EventKind.SACK, _at(75, 10), _place(30.9, 5.5), (("t59", "town"),
+                                                                     ("a", "attacker")))
+    area = _place(30.5, 5.3, km=300.0)
+    r.event("pe", EventKind.PESTILENCE, _at(80, precision=Precision.YEAR), area, (),
+            effects=(Effect(Lever.PEOPLE, area, {"share": 0.2}), *(
+                Effect(Lever.PEOPLE, r.ids[f"t{n}"], {"share": 0.1}) for n in range(60))))
+    r.event("cq", EventKind.CONQUEST, _at(90), _place(31.0, 6.0),
+            (("a", "attacker"), ("b", "defender")), importance=0.6)
+    for n in range(8):
+        r.fact(FactOp.SET, f"t{n}", Predicate.BELONGS_TO, "a", _at(90), "cq")
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path / "plague.history", scenario, r)
+    write_build_pages(build, radius_km=6000.0)
+    ids = r.ids
+    effects = _page(build, ids["pe"]).split("## Effects", 1)[1]
+    lines = [line for line in effects.splitlines() if line.startswith("- ")]
+    assert len(lines) == MAX_EFFECTS
+    assert "20%" in lines[0] and not any("20%" in line for line in lines[1:])  # the place first
+    assert f"](../{page_path(ids['t59'])})" in effects  # the sacked town has the most events
+    assert f"\nAnd [{61 - MAX_EFFECTS} more effects](../{list_path(ids['pe'], 'effects')}).\n" \
+        in effects
+    every = (build / PAGES / list_path(ids["pe"], "effects")).read_text(encoding="utf-8")
+    assert sum(line.startswith("- ") for line in every.splitlines()) == 61
+    assert every.startswith(f'---\nkind: "list"\nof: "{ids["pe"]}"\nlist: "effects"\n---\n')
+    conquest = next(line for line in _page(build, ids["a"]).splitlines()
+                    if page_path(ids["cq"]) in line)
+    assert conquest.count("passed to **") + conquest.count("came under **") == MAX_CHANGES
+    assert conquest.endswith(f" ({8 - MAX_CHANGES} more changes)")
+    assert "more changes" not in _page(build, ids["t0"])
+
+
+def test_a_part_reads_as_in_the_whole_run(great: tuple[Path, Record], tmp_path: Path) -> None:
+    build, record = great
+    ids = record.ids
+    whole = _pages(build)
+    part = tmp_path / "part"
+    written = write_build_pages(build, radius_km=6000.0, output=part,
+                                only=[str(ids["g"]), "sack"])
+    found = {p.relative_to(part).as_posix(): p.read_bytes()
+             for p in part.rglob("*") if p.is_file()}
+    expected = {page_path(ids["g"]), list_path(ids["g"], "belongs_to"),
+                *(page_path(ids[f"s{n}"]) for n in range(35, 40))}
+    assert set(found) == expected and written.files == len(expected)
+    assert all(found[name] == whole[name] for name in found)
+    near = tmp_path / "near"
+    write_build_pages(build, radius_km=6000.0, output=near, only=["town"],
+                      near=f"{ids['t0']},50")
+    found = {p.relative_to(near).as_posix(): p.read_bytes()
+             for p in near.rglob("*") if p.is_file()}
+    assert set(found) == {page_path(ids["t0"]), page_path(ids["t1"])}  # 46 km apart
+    assert all(found[name] == whole[name] for name in found)
+    around = tmp_path / "around"
+    write_build_pages(build, radius_km=6000.0, output=around, near="40.0,10.0,1")
+    assert {p.relative_to(around).as_posix() for p in around.rglob("*.md")} == {
+        *(page_path(ids[n]) for n in ("g", "kb", "hg", "hb", "t0", "f0")),
+        list_path(ids["g"], "belongs_to")}  # a thing's list pages come with it
+    with pytest.raises(ValueError, match="neither an identity nor a kind"):
+        write_build_pages(build, radius_km=6000.0, output=tmp_path / "x", only=["towns"])
+    with pytest.raises(ValueError, match="not a row of the build"):
+        write_build_pages(build, radius_km=6000.0, output=tmp_path / "x",
+                          only=["town-000000000000"])
+
+
+def test_pages_are_written_again_only_where_they_changed(tmp_path: Path) -> None:
+    build, record = write_fixture(tmp_path / "fixture.history")
+    first = write_build_pages(build, radius_km=6000.0)
+    pages = _pages(build)
+    assert first.files == len(pages) and first.unchanged == first.removed == 0
+    again = write_build_pages(build, radius_km=6000.0)
+    assert (again.files, again.unchanged, again.removed) == (1, len(pages) - 1, 0)  # index.md
+    town = build / PAGES / page_path(record.ids["t2"])
+    town.write_text("an old page", encoding="utf-8")
+    stale = build / PAGES / "town" / "gone.md"
+    stale.write_text("a town no longer in the record", encoding="utf-8")
+    third = write_build_pages(build, radius_km=6000.0)
+    assert (third.files, third.removed) == (2, 1)
+    assert _pages(build) == pages
+    part = write_build_pages(build, radius_km=6000.0, only=[str(record.ids["t2"])])
+    assert (part.files, part.unchanged) == (0, 1)
+
+
+def test_the_nearest_town_is_found_among_the_near_ones() -> None:
+    """The town an unnamed place is told by is that of a search over every town: the
+    nearest begun by the year within the distance, the first by year and identity of
+    two as near (towns on one spot)."""
+    rng = np.random.default_rng(5)
+    towns: list[Entity] = []
+    for n in range(400):
+        lon, lat = (float(rng.uniform(40, 44)), float(rng.uniform(10, 13))) if n % 50 \
+            else (42.0, 11.5)
+        towns.append(Entity(generated(EntityKind.TOWN, 100, cell_of(lon, lat), n),
+                            EntityKind.TOWN, _at(int(rng.integers(1, 100))), _place(lon, lat),
+                            Origin.GENERATED, 0.3, 0.0, {}, ()))
+    book = Book([CenturyRows(100, tuple(towns), (), ())], Names({}, (), 1, 6000.0),
+                named=(), texts={}, seed=1, days_per_year=360, radius_km=6000.0)
+    order = sorted(towns, key=lambda e: (e.born.year, str(e.id)))
+
+    def unit(lon: float, lat: float) -> np.ndarray:
+        phi, lam = np.radians(lat), np.radians(lon)
+        return np.array([np.cos(phi) * np.cos(lam), np.cos(phi) * np.sin(lam), np.sin(phi)])
+
+    xyz = np.array([unit(e.where.lon or 0.0, e.where.lat or 0.0) for e in order])
+    found = 0
+    for k in range(300):
+        lon, lat = (float(rng.uniform(39.5, 44.5)), float(rng.uniform(9.5, 13.5))) if k % 10 \
+            else (42.0, 11.5)
+        year = int(rng.integers(1, 101))
+        skip = order[int(rng.integers(len(order)))].id if rng.random() < 0.3 else None
+        dots = xyz @ unit(lon, lat)
+        dots[[e.born.year > year or e.id == skip for e in order]] = -2.0
+        best = int(np.argmax(dots))
+        expected = None if dots[best] < -1 or np.arccos(min(1.0, dots[best])) > 100 / 6000 \
+            else order[best].id
+        assert book._near(_place(lon, lat), year, skip) == expected  # pyright: ignore[reportPrivateUsage]
+        found += expected is not None
+    assert 100 < found < 300
+
+
 def test_a_token_that_does_not_resolve_stops_the_pages(tmp_path: Path) -> None:
     record = fixture_record()
     nowhere = Identity("town", "nowhere")
@@ -490,7 +746,7 @@ def test_a_token_that_does_not_resolve_stops_the_pages(tmp_path: Path) -> None:
     build, _ = write_fixture(tmp_path / "a.history", scenario)
     with pytest.raises(PageError, match=f"{record.ids['sk']}: {nowhere} has no name"):
         write_build_pages(build, radius_km=6000.0)
-    assert not (build / PAGES).exists()
+    assert not (build / PAGES / "index.md").exists()  # unfinished pages have no index
     scenario = fixture_scenario(record, text=(TextRow(record.ids["b"], "{date:start}"),))
     build, _ = write_fixture(tmp_path / "b.history", scenario)
     with pytest.raises(PageError, match="names no date of this row"):
@@ -512,6 +768,29 @@ def test_the_command_reports_what_it_cannot_do(tmp_path: Path,
     build, _ = write_fixture(tmp_path / "a.history")
     assert main(["history", "pages", str(build)]) == 1  # no planet build to read the radius
     assert "Pages not written" in capsys.readouterr().err
+
+
+def test_the_command_writes_a_part(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from history_knowledge_world import make_world, write_planet, write_world
+
+    world = make_world()
+    build = write_world(world, tmp_path / "world.history",
+                        write_planet(world, tmp_path / "planet"))
+    part = tmp_path / "part"
+    args = ["history", "pages", str(build), "--output", str(part)]
+    assert main([*args, "--only", "town", "--near", f"{world.ids['h']},50"]) == 0
+    assert capsys.readouterr().out == (f"Pages written: {part} (1 files written, 0 unchanged, "
+                                       "0 removed)\n")
+    assert [p.relative_to(part).as_posix() for p in part.rglob("*.md")] == [
+        page_path(world.ids["h"])]
+    assert main([*args, "--near", f"{world.ids['h']},50"]) == 0  # its founding, an order
+    assert "(2 files written, 1 unchanged, 0 removed)" in capsys.readouterr().out
+    for wrong, problem in ((["--only", "towns"], "neither an identity nor a kind"),
+                           (["--near", "10,30"], "lon,lat,km"),
+                           (["--near", f"{world.ids['h']},far"], "number of km")):
+        assert main([*args, *wrong]) == 1
+        assert problem in capsys.readouterr().err
+    assert not (part / "index.md").exists()
 
 
 # Templates and words
