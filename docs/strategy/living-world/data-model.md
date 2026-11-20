@@ -86,7 +86,11 @@ A standard date is a year and, where known, a day of the year
 - Years a rule draws (a house's, the founding of a planned faith) are clamped into
   their century and kept, giving way only to a later end of a cause. A new kingdom
   and its first house begin on one date.
-- An event that sets a fact on an entity begun in the century follows its beginning.
+- No event is dated before the beginning of an entity it names, unless the event
+  caused that beginning.
+- An event that sets a fact on an entity begun in the century follows its beginning,
+  and a fact is never earlier than its object's beginning when the object began in
+  the century.
 - A fact without an event takes the date of a fact of the same subject and predicate
   that has one (the earliest), else the later birth of its subject or object in the century, else a
   placement keyed by its subject; it is never earlier than its subject's birth.
@@ -216,7 +220,7 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `high_seat_of` | no | town to faith |
 | `holds` | no | person to an office in a town, or to a kingdom for its throne |
 | `stays_in` | no | person to town |
-| `state` | yes | value: `standing`, `ruin`, `deserted` |
+| `state` | yes | value: a town `standing` or `deserted`, a stronghold `standing` or `ruin`; each change is a set |
 | `named` | no | a renaming inside history ([names](#names)) |
 | `source` | no | value `{kind, level, subjects}`: a source of knowledge at a town (LW-G2) |
 | `named_by` | yes | feature to the people that named it when it was first settled; never ended (LW-I11) |

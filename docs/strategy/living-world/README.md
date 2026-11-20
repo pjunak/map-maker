@@ -1,7 +1,7 @@
 # Living world: plan
 
-In progress: a history can be built with `map-maker history build` and read as pages;
-the facts of state and the first whole history of 3,000 years follow (see the
+In progress: a history can be built with `map-maker history build`, read as pages,
+searched and seen on the map; the first whole history of 3,000 years follows (see the
 [board](work/README.md#board)). The [history guide](../../world-history.md) says how to
 use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
@@ -81,24 +81,23 @@ a limited version that holds only what they may know. It has three parts:
 | [Work packages](work/README.md) | the board, the order, and one file per track |
 
 History code lives in `src/map_maker/history/`, whose
-[`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules. So far it holds
-the identities, dates, rows, chance and record files of the [data model](data-model.md)
-(LW-A1), the scenario document with its settings, overrides and selectors and
-`map-maker history new` (LW-A2), and the build container with snapshots, the placement
-of an event's year and continuing from a century (LW-A3), names looked up by identity
-from sound sets (LW-C1), the residents, families and trades of a town (LW-D2) and the
-plans that give a war its dates (LW-F0) and the game master's pages of a build as
-linked Markdown, `map-maker history pages` (LW-C2). Every rule of a century is built
-and matches the research prototype stage by stage: people, kingdoms, relations, towns
-with courts and houses, wars with raids and strongholds, faith, unions with risings,
-and division by river towns (LW-B1 to LW-B8). The step that runs them in order as one
-century is built and equals the prototype at five centuries (LW-B9a), every row is
-dated in causal order (LW-B9b) and `map-maker history build` makes a build (LW-B9c);
-the facts of state and the whole-history run follow (LW-B10, LW-B9c). A build is
-searched with `map-maker history find` (LW-C3), and its pages show dates in the local
-calendars of peoples and kingdoms beside the standard date (LW-C4). Land cover (LW-I1), instances for symbols and
-trees (LW-I2) and the finder of natural features, `map-maker world features` (LW-I6),
-live in `src/map_maker/terrain/`, where regional units and overlays will follow.
+[`AGENTS.md`](../../../src/map_maker/history/AGENTS.md) adds its rules. Built so far:
+
+- **Foundations:** identities, dates, rows, chance and record files (LW-A1); the
+  scenario with settings, overrides, selectors and a default people (LW-A2); the build
+  container with snapshots (LW-A3).
+- **The rules of a century,** each equal to the research prototype: people, kingdoms,
+  relations, towns with courts and houses, wars with raids and strongholds, faith,
+  unions with risings, division by river towns (LW-B1 to LW-B8).
+- **A history:** the step that runs a century (LW-B9a), every row dated in causal order
+  (LW-B9b), the facts of who holds what (LW-B10) and `map-maker history build`
+  (LW-B9c). The whole-history run of 3,000 years is next.
+- **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2),
+  search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
+  town (LW-D2), the plans that give a war its dates (LW-F0).
+- **On the map,** in `src/map_maker/terrain/`: land cover (LW-I1), symbols and trees
+  (LW-I2), natural features (LW-I6), and the overlays of a history build with the
+  political theme (LW-I3).
 
 ## What is not decided
 

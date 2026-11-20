@@ -104,16 +104,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     basins scoured only where ice stood (ADR-0152), old and minor belts on the
     sutures of older plates, with nothing ending at a plate seam (ADR-0154), and old
     orogens worn low and broad (ADR-0155) are done.
-- [ ] **Map views (ADR-0087):** political and history views from overlays
+- [x] **Map views (ADR-0087):** political and history views from overlays
   (package LW-I3 of the living-world plan).
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
   ADR-0171): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
-  the history package's foundations (LW-A0 to LW-A3), every rule of a century held
-  against the research prototype (LW-B0 to LW-B8), names, pages and the residents of
-  a town (LW-C1, LW-C2, LW-D2), land cover and instances for symbols and trees
-  (LW-I1, LW-I2) exist. Next: the step that joins the rules into a whole history
-  (LW-B9a to LW-B9c, LW-B10). Packages and their status are on the
+  a history is built with `map-maker history build` (LW-A0 to LW-A3, LW-B0 to LW-B10),
+  read as pages with names, search and local calendars (LW-C1 to LW-C4) and drawn on
+  the map as overlays with a political theme (LW-I3); land cover, symbols and trees
+  and natural features exist (LW-I1, LW-I2, LW-I6). Next: the whole-history run of
+  3,000 years (LW-B9c), then authored events and persons. Packages and their status
+  are on the
   [board](docs/strategy/living-world/work/README.md#board):
   - [x] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.

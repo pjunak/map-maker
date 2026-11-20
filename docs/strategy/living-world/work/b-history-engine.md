@@ -620,7 +620,7 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 ## LW-B9b: Dating the century
 
 - **Status:** done (2026-11-19, commits efe6aae, 40120bc and 4bbbb23; the gate's numbers
-  are in 40120bc's message).
+  are in 40120bc's message); refined in eafc388 (`dating@2`).
 - **As built,** beyond the rule below:
   - the order also runs from a row's other causes to its `same_date` partner, and from
     the beginning event of an entity of the century to every event that sets a fact on
@@ -637,7 +637,12 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
   - no `reference_scenario.py`: `benchmarks/history_reference/century.reference_scenario`
     makes the reference scenario from a dump;
   - `Work.century` records the algorithms of the stages that ran (the faith stages only
-    with `FAITH`).
+    with `FAITH`);
+  - `dating@2`: an event follows the beginning of every entity of the century it names
+    (participants and the targets of its effects), unless the event causes that
+    beginning or shares its date. An entity named by a row a schedule dated (a
+    pestilence that reached a town) begins no later than that row's year when its own
+    causes allow.
 - **After:** LW-B9a.
 - **Read:** LW-B9 above; LW-F0 in [time](f-time.md) ("Dating the war's rows", "Causes
   precede effects"); [data model, dates](../data-model.md#dates);
@@ -728,7 +733,26 @@ The house years in the snapshot stay those the rule drew. The plans stay in
 
 ## LW-B10: Facts of state
 
-- **Status:** ready.
+- **Status:** done (2026-11-20, commits 7db0933, 49e5d88 and 32044d5; the gate's numbers
+  are in 32044d5's message).
+- **As built,** beyond the table below:
+  - `by` is the first listed event that concerns the fact: a town or stronghold new or
+    resettled in the century names its `founded` or `resettled`; a change of hands into
+    a kingdom begun in the century that kingdom's `kingdom_began`, into one that goes
+    on the war or rising that took the old kingdom or its land, else the old kingdom's
+    `kingdom_ended`, else none;
+  - `state-facts@2`: a fact is no earlier than its object's beginning when the object
+    began in the century. A town or stronghold founded or resettled in that century
+    under that kingdom, and a new kingdom's first capital in a town of the century,
+    name no event; dating puts them at the later of the two beginnings;
+  - the end of `state` is written as a set of `deserted` (a town) or `ruin` (a
+    stronghold); `ruled_by` is set at every `house_began`, the next set ending the one
+    before;
+  - wars of faith take no land and explain no change of hands; land absorbed into a
+    union names the old kingdom's `kingdom_ended`;
+  - two changes one century made apart can overlap in the record (a town the capital
+    of one kingdom until 396 and of another from 390): each century's end is right, a
+    finer order is LW-F1's.
 - **After:** LW-B9b. It touches `step.py`, so it is not built beside LW-B9b; LW-B9c's
   whole-history run waits for it.
 - **Read:** LW-B9 above; [data model, the record](../data-model.md#the-record) and its

@@ -42,8 +42,8 @@ Statuses:
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
 | [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | done | B9a |
-| [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | ready | B9b |
-| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | ready; the command and the reader are built | B9b, B10 |
+| [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | done | B9b |
+| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | ready for the whole-history run; the command and the reader are built | B9b, B10 |
 | [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
@@ -70,7 +70,7 @@ Statuses:
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | done | I1 |
-| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | ready | A3, C1 |
+| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | done | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
 | [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | done for every kind but rivers; rivers wait for river identity | I1 |

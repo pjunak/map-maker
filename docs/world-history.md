@@ -25,7 +25,9 @@ map-maker history new my-planet
 ```
 
 This writes `my-planet.scenario.json` beside the build (`--output` names another new
-file). A relative planet path is read from the scenario's folder.
+file). A relative planet path is read from the scenario's folder. A scenario that names
+no race has one default people (every trait 1, the sound set `sounds-river`), so its
+build is named and gets pages; add races to change it.
 `map-maker history names my-planet.scenario.json` prints sample names of each people
 and kind, to judge the sound sets.
 
