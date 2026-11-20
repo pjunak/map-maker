@@ -16,7 +16,9 @@ not name, records the build it was made from and is written again for another.
 `overlays.py` reads a build as map overlays for a year (LW-I3): kingdoms, empires,
 leagues, faiths and land disposed to division as areas, relations and roads as lines,
 towns, capitals, strongholds, wars and raids as points, and their names as labels, for
-terrain's overlay registry to draw. Readers verify what they load; writers never
+terrain's overlay registry to draw. `knowledge_files.py` reads the nodes, land and
+landmasses of a planet build for knowledge and keeps the weights of a build in
+`knowledge.npz` beside it, a cache like the index. Readers verify what they load; writers never
 overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).

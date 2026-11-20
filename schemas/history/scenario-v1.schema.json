@@ -1923,8 +1923,195 @@
       }
     },
     "knowledge": {
-      "description": "Numbers, tables and sources of the knowledge formula; shape in LW-G1.",
-      "type": "object"
+      "description": "Numbers, tables and sources of the knowledge formula (ADR-0166, LW-G1); every entry may be left out and takes its default. score = points_per_importance * I - log2(1 + h / hours_scale) - log2(1 + a / age_scale_years) + bonds (at most bonds.most) + source - secrecy.points * S.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "points_per_importance": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 12
+        },
+        "hours_scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 10
+        },
+        "age_scale_years": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 25
+        },
+        "levels": {
+          "description": "The least score of each level; they rise.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rumour": {
+              "type": "number",
+              "default": 0.5
+            },
+            "known": {
+              "type": "number",
+              "default": 2
+            },
+            "detailed": {
+              "type": "number",
+              "default": 6
+            }
+          }
+        },
+        "bonds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kingdom": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1
+            },
+            "people": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1
+            },
+            "faith": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1
+            },
+            "order": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2
+            },
+            "most": {
+              "type": "number",
+              "minimum": 0,
+              "default": 2
+            }
+          }
+        },
+        "secrecy": {
+          "description": "The penalty per unit of secrecy for any observer and for an insider, and the secrecy from which a row is at most a rumour and unknown to observers who are neither insiders nor members of an order it names.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "points": {
+              "type": "number",
+              "minimum": 0,
+              "default": 12
+            },
+            "insider_points": {
+              "type": "number",
+              "minimum": 0,
+              "default": 6
+            },
+            "rumour_from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.5
+            },
+            "unknown_from": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.8
+            }
+          }
+        },
+        "walk_kmh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 5,
+          "description": "Speed on foot from a town to a place, or between the nearest towns of a landmass."
+        },
+        "unjoined_kmh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 2,
+          "description": "Speed over the great circle to a place in a part of the network that holds no home."
+        },
+        "nearest_towns": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 8
+        },
+        "map": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "home_km": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 300
+            },
+            "known_km": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 50
+            }
+          }
+        },
+        "kinds": {
+          "description": "Entries of the importance and secrecy tables by kind or 'kind/sub_kind' (importance, secrecy), or by 'event/kind' (change, the number added to I(W); secrecy).",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*(/[a-z][a-z0-9_ ]*)?$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "importance": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "secrecy": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "change": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "rows": {
+          "description": "Importance and secrecy of rows by identity; a knowledge effect at or before the observer's date wins over secrecy set here.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identity"
+              },
+              "importance": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "secrecy": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        "sources": {
+          "description": "Sources other than 'common' (LW-G2); empty until then.",
+          "type": "object",
+          "maxProperties": 0
+        }
+      }
     },
     "sounds": {
       "description": "Sound sets of the peoples' names (ADR-0165). The six defaults are always present; a listed set with a default's identity takes its place. A people that names no set gets one drawn for it, 'sounds-people-<key>', which the resolved scenario lists.",

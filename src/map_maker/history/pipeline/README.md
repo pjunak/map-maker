@@ -19,4 +19,6 @@ the towns and strongholds that stand) as changes from the snapshot before to the
 after (LW-B10); and `dating.py`, its last stage, dates the century's rows in causal
 order (LW-B9). `names.py`, `residents.py`, `spans.py` and `pages.py` work out names, the
 people of a town, the plan of a war and what the pages of a build say about each entity
-and event.
+and event. `knowledge.py` works out what an observer (home towns and a date) knows of
+every row: travel hours over a snapshot's roads, the weights of entities per snapshot,
+bonds and secrecy, and the level of each row (LW-G1).
