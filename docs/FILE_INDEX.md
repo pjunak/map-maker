@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**432 Markdown files + 1 legal notice = 433 documentation files.**
+**433 Markdown files + 1 legal notice = 434 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
 | Architecture decision records | 170 |
-| Dated research reports | 191 |
+| Dated research reports | 192 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **433** |
+| **Total** | **434** |
 
 ## Project entry and guidance (5)
 
@@ -297,7 +297,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md](adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md) | Villages, road links, parcels and sites are built from the world, decided at one level and drawn at finer ones. |
 | [docs/adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md](adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md) | Lines, points, areas and labels as switchable overlays above any theme, read from a history build for a year. |
 
-## Dated research reports (191)
+## Dated research reports (192)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -385,6 +385,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-18-self-rule-by-river-towns.md](research/2026-11-18-self-rule-by-river-towns.md) | Where real cities governed themselves; land disposed to division by its river towns instead of a faith, in both worlds, against Earth; what that does to the wars of faith and the states; lands set by hand. |
 | [docs/research/2026-11-19-disasters-for-the-living-world.md](research/2026-11-19-disasters-for-the-living-world.md) | Earth's floods, eruptions, earthquakes and sea waves per century by size class, where the reference world places them, their lengths and effects through the levers, and a seeded schedule checked against Earth (LW-E3). |
 | [docs/research/2026-11-19-several-races-in-one-history.md](research/2026-11-19-several-races-in-one-history.md) | Shares of several peoples per place, a ruling people per kingdom, each trait measured alone, a coalition against an aggressor and the end of a people, on the reference world (LW-H0). |
+| [docs/research/2026-11-20-the-whole-history.md](research/2026-11-20-the-whole-history.md) | The first whole history of the reference world (LW-B9c): time and memory, the figures to keep against the reference histories and why five fall outside, repeat and continuation, dating and the facts of state, rows and disk, search and pages. |
 | [docs/research/2026-11-09-province-slopes-against-earth.md](research/2026-11-09-province-slopes-against-earth.md) | Province, region and local maps drawn beside Copernicus ranges through the app's own shading: province tiles carry Earth's relief at their mesh, region and province maps three quarters of Earth's slopes, local maps of threshold ranges more; Earth's slope growth and relief about each mesh spacing, and display detail calibrated to them (ADR-0122). |
 | [docs/research/2026-11-09-nested-map-tone.md](research/2026-11-09-nested-map-tone.md) | Why local maps of steep ranges read brighter (flattened broad flanks) and looked smooth (display detail easing with finer levels) beside their province, why finer pixels read darker (display valleys carved at the pixel size) why the relief theme tinted finer levels higher (display relief below the tiles) and why the atlas coloured them differently (terrain position over the window's disc alone, split slopes); tone and texture per level and pixel size at four Aethelara sites. |
 | [docs/research/2026-11-08-threshold-tile-calibration.md](research/2026-11-08-threshold-tile-calibration.md) | Why regional tiles in threshold terrain swung between calibration runs (rebuilt drainage networks), variants tried, and resumed runs measured at three Aethelara sites and the basin front. |

@@ -405,9 +405,9 @@ scenario's hash; the master seed; per century the algorithm identifiers and the 
 of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
 
-On the reference world a century takes about 1 MB at first and 20 to 34 MB by the year
-3000, and a history of 3,000 years 0.3 to 0.5 GB (estimated from the prototype's files,
-LW-A3). A continued build copies its parent's centuries.
+On the reference world a century takes about 2 MB at first and 43 MB by the year 3000,
+and a history of 3,000 years 0.65 GB, half of it snapshots (measured on the first whole
+history, LW-B9c). A continued build copies its parent's centuries.
 
 ## Campaign
 

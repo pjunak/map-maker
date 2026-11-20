@@ -558,8 +558,11 @@ terrain work; the limit of one experiment applies to terrain.
    `map-maker history build`, every rule held against the research prototype
    (LW-A0 to LW-A3, LW-B0 to LW-B10), its pages with names, search and local
    calendars (LW-C1 to LW-C4), and its overlays on the map with a political theme
-   (LW-I3). Next: the whole-history run of 3,000 years (LW-B9c), then authored
-   events and persons. Order and status are on its
+   (LW-I3). Events can be set by hand (LW-E1) and players get a filtered
+   export (LW-G1). The first whole history, 3,000 years of the reference world, builds
+   in about half an hour ([report](../research/2026-11-20-the-whole-history.md)); five
+   figures to keep lie outside their band and the references are being remade. Order
+   and status are on its
    [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks

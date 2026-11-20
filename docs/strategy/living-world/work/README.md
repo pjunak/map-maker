@@ -43,12 +43,13 @@ Statuses:
 | [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | done | B9a |
 | [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | done | B9b |
-| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | ready for the whole-history run; the command and the reader are built | B9b, B10 |
+| [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | built and run ([report](../../../research/2026-11-20-the-whole-history.md)); open: five figures outside their band, the references being remade | B9b, B10 |
 | [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | done | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | done | A2 |
+| [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history) | Pages of a whole history | ready | C2, B9c |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9c, D2 |
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |

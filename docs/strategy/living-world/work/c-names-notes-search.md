@@ -67,3 +67,34 @@ can be built on a small hand-written record before track B is done.
 - **Gate:** every day of a year maps to one local date and back; a festival falls on
   its day; pages show both forms.
 - **Leave out:** moons and weather (LW-J10).
+
+## LW-C5: Pages of a whole history
+
+- **Status:** ready.
+- **After:** LW-C2, LW-B9c.
+- **Read:** [the whole history](../../../research/2026-11-20-the-whole-history.md)
+  (search and pages); `history/pipeline/pages.py` (`Book`), `adapters/pages.py`,
+  `adapters/index.py` (how the index reads a build one century at a time).
+
+The pages of LW-C2 hold the whole record in memory and write a page for every row. On
+the first whole history (150,000 entities, 233,000 events, 807,000 facts) the run was
+stopped after half an hour with 70,490 of about 382,000 files written: a town's page
+took 24 ms against 1.4 ms on a build of six centuries, and a kingdom's page lists every
+town founded on its land and reaches 2 MB.
+
+- **Build:**
+  - pages written from a store that does not grow with the record per page: the record
+    read once into indexes by identity (or the search index of LW-C3 used as that
+    store), so that a page costs the rows it shows;
+  - lists on a page bounded: a kingdom's page names its capital, its greatest towns
+    and its counts, and links to a list page for the rest; a timeline shows the most
+    important events and links to the century's page; the bound goes by importance,
+    never by order in the file;
+  - `map-maker history pages BUILD --only KIND|ID|--near` for a part of the pages, and
+    pages written again only where the build changed (a continued build shares its
+    parent's centuries);
+  - the player export's pages (LW-G1) through the same writer.
+- **Gate:** the pages of the whole history of the reference world in under 15 minutes
+  and 3 GB, every link resolving; the pages of the fixture unchanged but for the bounded
+  lists; a page's content does not depend on which other pages were written.
+- **Leave out:** a web server; images on pages.

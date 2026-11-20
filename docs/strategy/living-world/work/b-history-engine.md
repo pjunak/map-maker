@@ -803,7 +803,13 @@ and the century after, in a module of its own.
 
 ## LW-B9c: The command, the reader and the whole history
 
-- **Status:** ready for the whole-history run. The command, the use case
+- **Status:** built and run; the gate's figures are open. The first whole history of
+  the reference world (2026-11-20, [report](../../../research/2026-11-20-the-whole-history.md),
+  commit 7748fc7) builds in 27 minutes at 5.6 GB, repeats and continues to the same
+  files, and keeps ten of fifteen figures in their band. The band comes from three
+  prototype histories made on an older mesh with stale homelands and one set of seeds:
+  the references are being remade at the current source, and the late drop in risings
+  of provinces is being traced. The command, the use case
   (`build_history`, `continue_history`, `check_scenario`), the reader
   `product_history.py` and the guide are built (2026-11-19, commits 0e19cc0, f954807).
   As built: a habitat (LW-H1) and homelands set by hand (LW-H2) are refused too; every
