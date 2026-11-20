@@ -337,6 +337,13 @@ def area_text(place: Place, near: Identity | None = None) -> str | None:
     return None
 
 
+STRONGHOLD_GUARDS = MappingProxyType({
+    "divide": "a pass", "river": "a river crossing", "landing": "a landing",
+    "open town": "an open approach",
+})
+"""What a stronghold holds, by the barrier it stands behind (its ``sub_kind``); an open
+town is the first town on a way where no barrier stands."""
+
 STATE_WORDS = MappingProxyType({"standing": "standing", "ruin": "in ruins",
                                 "deserted": "deserted"})
 """The values of the predicate ``state`` in words."""
@@ -373,15 +380,25 @@ OBJECT_LABELS = MappingProxyType({
 # Events: one sentence and one title per kind. Slots: the roles of the participants;
 # ``all`` (every participant), ``place`` (where, with its preposition: at its entity,
 # near a town or at its position), ``area`` (its extent), ``lasts``, ``war`` (the event
-# it is part of) and the dates.
+# it is part of), ``guards`` (what a stronghold among them holds) and the dates. The
+# founding and abandoning of a stronghold come first: a town's row names no stronghold.
 
 EVENT_SENTENCES = _table({
     EventKind.FOUNDED: (
+        ("{kingdom} built {stronghold} to hold {guards} {date:start}.",
+         "{kingdom} fortified {guards} with {stronghold} {date:start}."),
+        ("{stronghold} was built to hold {guards} {date:start}.",),
+        ("{kingdom} built the stronghold {stronghold} {date:start}.",),
+        ("The stronghold {stronghold} was built {date:start}.",),
         ("{town} was founded {date:start}.", "Settlers founded {town} {date:start}.",
          "{town} began as a market {date:start}."),
         ("A town was founded {place} {date:start}.",),
         ("A town was founded {date:start}.",)),
     EventKind.ABANDONED: (
+        ("{stronghold}, built to hold {guards}, was left to fall into ruin {date:start}.",
+         "With no war on its way, {stronghold} no longer held {guards} and fell into ruin "
+         "{date:start}."),
+        ("The stronghold {stronghold} was left to fall into ruin {date:start}.",),
         ("{town} was abandoned {date:start}.", "The last people left {town} {date:start}.",
          "{town} lost its market and emptied {date:start}."),
         ("A town {place} was abandoned {date:start}.",),
@@ -614,8 +631,11 @@ EVENT_SENTENCES = _table({
 })
 
 EVENT_TITLES = _table({
-    EventKind.FOUNDED: (("Founding of {town:plain}",), ("Founding of a town",)),
-    EventKind.ABANDONED: (("Abandonment of {town:plain}",), ("A town abandoned",)),
+    EventKind.FOUNDED: (("Building of {stronghold:plain} by {kingdom:plain}",),
+                        ("Building of {stronghold:plain}",), ("Founding of {town:plain}",),
+                        ("Founding of a town",)),
+    EventKind.ABANDONED: (("Ruin of {stronghold:plain}",), ("Abandonment of {town:plain}",),
+                          ("A town abandoned",)),
     EventKind.RESETTLED: (("Resettling of {town:plain}",), ("A town resettled",)),
     EventKind.KINGDOM_BEGAN: (("Rise of {kingdom:plain}",), ("A kingdom arose",)),
     EventKind.KINGDOM_ENDED: (("End of {kingdom:plain}",), ("A kingdom ended",)),
@@ -807,6 +827,7 @@ CHANGE = _table({
     "holds/end": (("{s} gave up {o}.",),),
     "stays_in/set": (("{s} came to live in {o}.",),),
     "stays_in/end": (("{s} left {o}.",),),
+    "state/set/standing/stronghold": (("{s} was manned.",),),
     "state/set/standing": (("{s} was inhabited.",),),
     "state/set/ruin": (("{s} fell into ruin.",),),
     "state/set/deserted": (("{s} was left deserted.",),),
@@ -834,6 +855,8 @@ EFFECTS = _table({
     Lever.TOWN_DAMAGE: (
         ("{target} lost {share} of its size.", "{share} of {target} was laid waste."),
         ("{target} was damaged.",)),
+    f"{Lever.SITE}/found/stronghold": (("{target} was built.", "{target} was raised."),),
+    f"{Lever.SITE}/abandon/stronghold": (("{target} was left to ruin.",),),
     f"{Lever.SITE}/found": (("{target} was settled.", "{target} was founded."),),
     f"{Lever.SITE}/abandon": (("{target} was abandoned.", "{target} was left empty."),),
     f"{Lever.SITE}/destroy": (("{target} was destroyed.",),),

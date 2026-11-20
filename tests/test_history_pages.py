@@ -216,8 +216,9 @@ def fixture_scenario(record: Record, *, text: tuple[TextRow, ...] | None = None)
     )
 
 
-def write_fixture(folder: Path, scenario: Scenario | None = None) -> tuple[Path, Record]:
-    record = fixture_record()
+def write_fixture(folder: Path, scenario: Scenario | None = None,
+                  record: Record | None = None) -> tuple[Path, Record]:
+    record = record or fixture_record()
     scenario = scenario or fixture_scenario(record)
     writer = BuildWriter(folder, planet_sha256="0" * 64, seed=scenario.seed,
                          resolved=encode_scenario(scenario), parent=None,
@@ -313,6 +314,52 @@ def test_a_town_page_lists_its_founding_courts_plunders_and_state(
     deserted = _page(build, ids["t4"])
     assert "| State | deserted (since about 450) |" in deserted
     assert "ended: {year: 450, precision: century}" in deserted
+
+
+def stronghold_record() -> Record:
+    """A kingdom builds a stronghold on a pass, which later falls into ruin; a town."""
+    r = Record()
+    r.thing("t", EntityKind.TOWN, 20, 58.1, 25.1)
+    r.thing("a", EntityKind.KINGDOM, 30, 58.0, 25.0, began="founded")
+    r.thing("s1", EntityKind.STRONGHOLD, 150, 58.8, 25.6, sub_kind="divide")
+    r.event("ft", EventKind.FOUNDED, _at(20), _place(58.1, 25.1), (("t", "town"),),
+            effects=(Effect(Lever.SITE, r.ids["t"], {"found": True}),))
+    r.event("kb", EventKind.KINGDOM_BEGAN, _at(30), _place(58.0, 25.0, at=r.ids["a"]),
+            (("a", "kingdom"),))
+    r.event("fs", EventKind.FOUNDED, _at(150), _place(58.8, 25.6),
+            (("s1", "stronghold"), ("a", "kingdom")),
+            effects=(Effect(Lever.SITE, r.ids["s1"], {"found": True}),))
+    r.fact(FactOp.SET, "s1", Predicate.STATE, None, _at(150), "fs", "standing")
+    r.event("as", EventKind.ABANDONED, _at(260), _place(58.8, 25.6), (("s1", "stronghold"),),
+            effects=(Effect(Lever.SITE, r.ids["s1"], {"abandon": True}),))
+    r.fact(FactOp.SET, "s1", Predicate.STATE, None, _at(260), "as", "ruin")
+    return r
+
+
+def test_a_stronghold_is_built_and_falls_into_ruin_in_its_own_words(tmp_path: Path) -> None:
+    record = stronghold_record()
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path / "strongholds.history", scenario, record)
+    write_build_pages(build, radius_km=6000.0)
+    ids = record.ids
+    kingdom, stronghold = _heading(build, ids["a"]), _heading(build, ids["s1"])
+    founding = _unlinked(_page(build, ids["fs"]))
+    assert f"\n# Building of {stronghold} by {kingdom}\n" in founding
+    assert (f"{kingdom} built {stronghold} to hold a pass in the 2nd century, about 150."
+            in founding or f"{kingdom} fortified a pass with {stronghold} in the 2nd century, "
+            "about 150." in founding)
+    assert " town " not in _body(founding)
+    ruin = _unlinked(_page(build, ids["as"]))
+    assert f"\n# Ruin of {stronghold}\n" in ruin
+    assert f"{stronghold}, built to hold a pass, was left to fall into ruin" in ruin or (
+        f"With no war on its way, {stronghold} no longer held a pass" in ruin)
+    assert f"{stronghold} was left to ruin." in ruin  # the effect
+    page = _unlinked(_page(build, ids["s1"]))
+    assert f"**{stronghold}** was manned." in page and f"**{stronghold}** fell into ruin." in page
+    assert "| State | in ruins (since about 260) |" in page
+    # A town's founding keeps its words.
+    assert "\n# Founding of " in _page(build, ids["ft"])
 
 
 def test_owner_text_replaces_the_generated_text_of_its_row(built: tuple[Path, Record]) -> None:

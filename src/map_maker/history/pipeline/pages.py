@@ -60,6 +60,7 @@ from map_maker.history.domain.text import (
     PRESENT,
     PRESENT_ABOUT,
     STATE_WORDS,
+    STRONGHOLD_GUARDS,
     SUBJECT_LABELS,
     DateToken,
     Filling,
@@ -557,6 +558,11 @@ class Book:
             if participant.id not in members:
                 members.append(participant.id)
         values.update({role: tuple(ids) for role, ids in roles.items()})
+        for stronghold in roles.get("stronghold", ())[:1]:
+            found = self._entities.get(stronghold)
+            kind = found[0].attrs.get("sub_kind") if found is not None else None
+            if isinstance(kind, str) and kind in STRONGHOLD_GUARDS:
+                values["guards"] = STRONGHOLD_GUARDS[kind]
         everyone = tuple(dict.fromkeys(p.id for p in event.who))
         generic: dict[str, Filling] = {"date:start": str(DateToken("start"))}
         if everyone:
@@ -639,7 +645,9 @@ class Book:
         elif effect.lever is Lever.RELATION:
             relation = effect.numbers.get("relation")
             variant = relation if isinstance(relation, str) else ""
-        tiers = tiers_of(EFFECTS, f"{effect.lever}/{variant}", effect.lever.value)
+        kind = f"/{effect.target.kind}" if isinstance(effect.target, Identity) else ""
+        tiers = tiers_of(EFFECTS, f"{effect.lever}/{variant}{kind}", f"{effect.lever}/{variant}",
+                         effect.lever.value)
         text = self._sentence(tiers, values, event.id, _EFFECT + number)
         return self._rich(text, self._event_dates(event), event.id, calendar)
 
@@ -651,7 +659,8 @@ class Book:
             values["o"] = (fact.o,)
         else:
             values["v"] = _value_text(fact)
-            keys.insert(0, f"{fact.p}/{fact.op}/{fact.v}")
+            value = f"{fact.p}/{fact.op}/{fact.v}"
+            keys[:0] = [f"{value}/{fact.s.kind}", value]  # the finest key first
         text = self._sentence(tiers_of(CHANGE, *keys), values, event.id, _CHANGE + number)
         return self._rich(text, {"at": fact.at}, event.id, calendar)
 
