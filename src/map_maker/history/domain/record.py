@@ -250,9 +250,57 @@ class Entity:
 
 
 @dataclass(frozen=True)
+class Fit:
+    """How far the history supported an authored event: words, and a number from 0
+    (imposed against the history) to 1 (it would have happened). Written by a build."""
+
+    text: str
+    score: float
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("A fit note needs words.")
+        if not (isfinite(self.score) and 0 <= self.score <= 1):
+            raise ValueError(f"A fit's score must be 0 to 1, not {self.score}.")
+
+
+STRENGTHS = ("must", "likely", "never")
+CAUSES = ("divine", "natural", "unexplained", "caused_by")
+
+
+@dataclass(frozen=True)
+class Authored:
+    """What an authored event carries beside the fields of every event: how strongly it
+    must happen (``must``, ``likely`` with ``odds``, ``never``), the kind of its cause
+    and who caused a divine one, its forced outcome and, after a build, its fit."""
+
+    strength: str = "must"
+    odds: float | None = None
+    cause: str | None = None
+    cause_by: Identity | None = None
+    outcome: Mapping[str, Value] = MappingProxyType({})
+    fit: Fit | None = None
+
+    def __post_init__(self) -> None:
+        if self.strength not in STRENGTHS:
+            raise ValueError(f"An event's strength is one of {list(STRENGTHS)}, not "
+                             f"{self.strength!r}.")
+        if (self.odds is not None) != (self.strength == "likely"):
+            raise ValueError("An event that is 'likely', and only it, gives odds.")
+        if self.odds is not None and not (isfinite(self.odds) and self.odds > 0):
+            raise ValueError(f"Odds must be positive, not {self.odds}.")
+        if self.cause is not None and self.cause not in CAUSES:
+            raise ValueError(f"An event's cause is one of {list(CAUSES)}, not {self.cause!r}.")
+        if self.cause_by is not None and self.cause != "divine":
+            raise ValueError("Only a divine cause names who caused it.")
+        object.__setattr__(self, "outcome", _frozen_values("Outcome", self.outcome))
+
+
+@dataclass(frozen=True)
 class Event:
     """Something that happens: a start, a duration unless it is an instant, a place,
-    participants with roles, causes, the event it refines and its effects."""
+    participants with roles, causes, the event it refines and its effects. An authored
+    event also carries ``authored``."""
 
     id: Identity
     kind: EventKind
@@ -266,8 +314,12 @@ class Event:
     origin: Origin
     importance: float
     secrecy: float
+    authored: Authored | None = None
 
     def __post_init__(self) -> None:
+        if self.authored is not None and self.origin is not Origin.AUTHORED:
+            raise ValueError(f"Event {self.id}: only an authored event carries what was "
+                             "authored.")
         if self.id.kind != EVENT_KIND:
             raise ValueError(f"Event {self.id} must have an identity of kind {EVENT_KIND!r}.")
         for cause in (*self.caused_by, *(() if self.part_of is None else (self.part_of,))):

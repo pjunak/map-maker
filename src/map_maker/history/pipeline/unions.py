@@ -27,7 +27,7 @@ hashes of a kingdom's heart, the year and the rule's salt.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -35,6 +35,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
 from map_maker.history.domain.ids import Identity, event_identity
+from map_maker.history.domain.overrides import Local
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import KINGDOM, Column, Snapshot
@@ -50,7 +51,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.unions"
-ALGORITHM = "unions@2"
+ALGORITHM = "unions@3"
 
 BREAKS = chance.salt("history.unions.breaks")  # a union breaks up when its house falls
 ABSORB = chance.salt("history.unions.absorb")  # a client held long enough is absorbed
@@ -138,8 +139,9 @@ class Merger:
     nobody's), the hearts, the settled kingdom each merged kingdom is (``kept``), the
     merged kingdom each settled kingdom became part of (``into``), the unions with
     their kingdom this century (-1: no heart of the century lies in their land), what
-    ``lineage`` and ``falls`` are told (None: nothing merged) and the provinces that
-    rose."""
+    ``lineage`` and ``falls`` are told (None: nothing merged), the provinces that rose,
+    and for each merged union (as ``merged`` lists them) the authored event that set it
+    this century, if one did."""
 
     own: I64
     hearts: I64
@@ -148,20 +150,61 @@ class Merger:
     unions: UnionTable
     merged: Merged | None
     provinces: tuple[ProvinceRising, ...]
+    pinned_by: tuple[Identity | None, ...] = ()
+
+
+@dataclass(frozen=True, eq=False)
+class Pin:
+    """A union set by hand (LW-E1) in a century of its years: the node of its place, the
+    year it began, the land of its circle (per node), the year its years end, whether it
+    ends with them (else it lasts while its house stands) and its event. While set it
+    takes every kingdom with its heart in the circle by arms, and no province of it rises
+    by the distance from its court."""
+
+    place: int
+    since: int
+    circle: B
+    until: float
+    ends: bool
+    event: Identity
+
+    def holds(self, unions: UnionTable, row: int) -> bool:
+        return int(unions.place[row]) == self.place and int(unions.since[row]) == self.since
+
+
+def _pinned(pins: Sequence[Pin], unions: UnionTable, row: int) -> Pin | None:
+    return next((pin for pin in pins if pin.holds(unions, row)), None)
+
+
+def with_pins(unions: UnionTable, pins: Sequence[Pin]) -> UnionTable:
+    """The unions with a row for every pin that has none yet, after the others."""
+    new = [pin for pin in pins
+           if not any(pin.holds(unions, row) for row in range(unions.count))]
+    if not new:
+        return unions
+    return UnionTable(
+        np.concatenate([unions.place, np.array([p.place for p in new], dtype=np.int64)]),
+        np.concatenate([unions.since, np.array([p.since for p in new], dtype=np.int32)]),
+        np.concatenate([unions.kingdom, np.full(len(new), -1, dtype=np.int64)]),
+        unions.land_union, unions.land_kingdom, unions.land_absorbed,
+    )
 
 
 def merge(
     year: int, settings: Settings, draws: Draws, unions: UnionTable, own: I64, hearts: I64,
     people: F64, *, previous_own: I64 | None, courts_before: I64 | None, unit: Units,
-    radius_km: float,
+    radius_km: float, pins: Sequence[Pin] = (), steer: risings.Steer | None = None,
 ) -> Merger:
     """Every union made one kingdom of the kingdoms settled in the century ``year``
     (``own``, ``hearts``). ``previous_own`` is the kingdom of each place a century ago,
     which gives each union's land, and ``courts_before`` the courts then (nodes, -1
     none): a province rises against its union's court, else against the head's heart.
-    Unions take their members in their order; a kingdom belongs to one union at most."""
+    Unions take their members in their order, unions set by hand (``pins``, which begin
+    a row when they have none) first; a kingdom belongs to one union at most. ``steer``
+    holds what authored entries set for the provinces' risings."""
     count = len(hearts)
-    if unions.count and previous_own is None:
+    unions = with_pins(unions, pins)
+    if unions.count and previous_own is None and not pins:
         raise ValueError("Unions hold land of a century before, which is not given.")
     ruled = own >= 0
     power = np.bincount(own[ruled], weights=people[ruled], minlength=count)
@@ -172,8 +215,14 @@ def merge(
     kingdom = np.full(unions.count, -1, dtype=np.int64)
     heads: list[tuple[int, int]] = []
     rose: list[tuple[int, int, bool]] = []  # (settled kingdom, head, won)
-    for i in range(unions.count):
+    by_pin = {row: pin for row in range(unions.count)
+              if (pin := _pinned(pins, unions, row)) is not None}
+    order = [*by_pin, *(row for row in range(unions.count) if row not in by_pin)]
+    for i in order:
+        pin = by_pin.get(i)
         inside = np.isin(old_of_heart, unions.holds(i))
+        if pin is not None:
+            inside |= pin.circle[hearts]
         place = int(unions.place[i])
         head = int(own[place])
         if head >= 0:
@@ -189,8 +238,11 @@ def merge(
             court = int(courts_before[before])
         if court < 0:
             court = int(hearts[head])
+        held = steer if pin is None else risings.Steer(
+            None if steer is None else steer.local, {} if steer is None else steer.odds,
+            {} if steer is None else steer.forced, pinned=True)
         risen = risings.provinces(year, settings, draws, members, head, hearts, court, unit,
-                                  radius_km)
+                                  radius_km, held)
         rose += [(y, head, won) for y, won in risen]
         gone = [y for y, won in risen if won]
         if gone:
@@ -199,6 +251,7 @@ def merge(
         into[members] = head
         taken[members] = True
         heads.append((i, head))
+    heads.sort()
     if not heads:
         identity = np.arange(count, dtype=np.int64)
         return Merger(own.copy(), hearts.copy(), identity, identity.copy(),
@@ -214,7 +267,8 @@ def merge(
                 for i, _ in heads]
     merged = Merged(
         np.array([index[head] for _, head in heads], dtype=np.int64),
-        np.array(founders, dtype=np.int64), np.zeros(len(heads), dtype=bool),
+        np.array(founders, dtype=np.int64),
+        np.array([i in by_pin for i, _ in heads], dtype=bool),
     )
     provinces = tuple(
         ProvinceRising(
@@ -224,7 +278,8 @@ def merge(
         ) for y, head, won in rose
     )
     return Merger(merged_own, hearts[kept], kept.astype(np.int64), relabel.astype(np.int64),
-                  _with_kingdoms(unions, kingdom), merged, provinces)
+                  _with_kingdoms(unions, kingdom), merged, provinces,
+                  tuple(by_pin[i].event if i in by_pin else None for i, _ in heads))
 
 
 def _with_kingdoms(unions: UnionTable, kingdom: I64) -> UnionTable:
@@ -247,6 +302,7 @@ class After:
     broke: tuple[tuple[int, int], ...]
     absorbed: tuple[tuple[int, int], ...]
     begun: tuple[int, ...]
+    ended_by: Mapping[int, Identity] = field(default_factory=dict[int, Identity])
 
     def columns(self) -> dict[Column[Any], NDArray[Any]]:
         return {**self.unions.columns(), HELD: self.held.astype(np.int32)}
@@ -256,6 +312,7 @@ def after(
     year: int, settings: Settings, draws: Draws, unions: UnionTable, own: I64, hearts: I64,
     crown: I64, house_falls: I64, *, pred: I64, held_before: I32 | None,
     crown_before: I64 | None, disposed: B | None, unit: Units, radius_km: float,
+    pins: Sequence[Pin] = (), local: Local | None = None,
 ) -> After:
     """The end of the century ``year``: unions whose house fell may break up, every
     other union holds the land of its kingdom, and clients long under one crown are
@@ -263,7 +320,10 @@ def after(
     the final crowns of the century, ``house_falls`` the houses fallen in each kingdom,
     ``pred`` each kingdom's predecessor, ``held_before`` and ``crown_before`` last
     century's (None before the first kingdoms) and ``disposed`` the land disposed to
-    division."""
+    division. A union set by hand (``pins``) holds while its years run past the century;
+    one that ends with its years breaks up in the century they end (``ended_by`` names
+    its event). ``local`` holds settings resolved per kingdom where scoped overrides set
+    them (the absorbing settings by client, ``UNION_BREAKS`` by the union's kingdom)."""
     rules = settings.unions
     count = len(hearts)
     places: list[int] = []
@@ -271,13 +331,24 @@ def after(
     heads: list[int] = []
     land: list[list[int]] = []
     broke: list[tuple[int, int]] = []
+    ended_by: dict[int, Identity] = {}
     fallen: set[int] = set()
     for i in range(unions.count):
         m = int(unions.kingdom[i])
         if m < 0:
             continue  # no heart of the century lay in its land
-        if house_falls[m] > 0 and float(
-                draws.uniform(hearts[m:m + 1], year, BREAKS)[0]) < rules.union_breaks:
+        pin = _pinned(pins, unions, i)
+        breaks = (rules.union_breaks if local is None
+                  else local.number("UNION_BREAKS", m, rules.union_breaks))
+        if pin is not None and pin.until > year + 1:
+            pass  # set by hand: it holds
+        elif pin is not None and pin.ends:
+            broke.append((i, m))
+            ended_by[i] = pin.event
+            fallen.add(m)
+            continue
+        elif house_falls[m] > 0 and float(
+                draws.uniform(hearts[m:m + 1], year, BREAKS)[0]) < breaks:
             broke.append((i, m))
             fallen.add(m)
             continue
@@ -288,20 +359,30 @@ def after(
     held = np.zeros(count, dtype=np.int64)
     absorbed: list[tuple[int, int]] = []
     begun: list[int] = []
-    if rules.annex > 0:
+    if rules.annex > 0 or (local is not None and local.any_above("ANNEX", 0.0)):
         held = _held(crown, pred, held_before, crown_before)
         by_head = {m: j for j, m in enumerate(heads)}
-        for y in np.flatnonzero(held >= rules.annex).tolist():
-            if rules.annex_free and disposed is not None and disposed[hearts[y]]:
+        if local is None:
+            due = held >= rules.annex
+        else:
+            due = np.array([(least := local.number("ANNEX", y, rules.annex)) > 0
+                            and held[y] >= least for y in range(count)], dtype=bool)
+        for y in np.flatnonzero(due).tolist():
+            free, chance_of, reach = rules.annex_free, rules.annex_p, rules.annex_km
+            if local is not None:
+                free = local.flag("ANNEX_FREE", y, free)
+                chance_of = local.number("ANNEX_P", y, chance_of)
+                reach = local.number("ANNEX_KM", y, reach)
+            if free and disposed is not None and disposed[hearts[y]]:
                 continue  # a people that governs itself is not absorbed
-            if rules.annex_p < 1.0 and float(
-                    draws.uniform(hearts[y:y + 1], year, ABSORB)[0]) >= rules.annex_p:
+            if chance_of < 1.0 and float(
+                    draws.uniform(hearts[y:y + 1], year, ABSORB)[0]) >= chance_of:
                 continue
             c = int(crown[y])
             if c in fallen:
                 continue
-            if rules.annex_km > 0 and km_between(
-                    unit, int(hearts[y]), int(hearts[c]), radius_km) > rules.annex_km:
+            if reach > 0 and km_between(
+                    unit, int(hearts[y]), int(hearts[c]), radius_km) > reach:
                 continue  # a court rules directly only what lies within its reach
             j = by_head.get(c)
             if j is None:
@@ -321,7 +402,8 @@ def after(
         np.array([y for _, y in pairs], dtype=np.int64),
         np.array([0 if y == heads[j] else year for j, y in pairs], dtype=np.int32),
     )
-    return After(table, held.astype(np.int32), tuple(broke), tuple(absorbed), tuple(begun))
+    return After(table, held.astype(np.int32), tuple(broke), tuple(absorbed), tuple(begun),
+                 ended_by)
 
 
 def _held(crown: I64, pred: I64, held_before: I32 | None, crown_before: I64 | None) -> I64:
@@ -355,17 +437,19 @@ def record_after(
     unit: Units, house_fell: Mapping[int, Event] | None = None,
 ) -> tuple[Event, ...]:
     """The rows of the century's end: ``union_broke`` for every union that broke up,
-    caused by the fall of its house (``house_fell`` by kingdom); ``absorbed`` for every
-    client absorbed; ``union`` for every union begun, caused by its absorptions.
-    ``merged`` are the unions of the merge, ``kingdoms`` and ``hearts`` the century's."""
+    caused by the fall of its house (``house_fell`` by kingdom) or by the authored union
+    whose years ended; ``absorbed`` for every client absorbed; ``union`` for every union
+    begun, caused by its absorptions. ``merged`` are the unions of the merge,
+    ``kingdoms`` and ``hearts`` the century's."""
     house_fell = house_fell or {}
     events: list[Event] = []
     for i, m in done.broke:
         fell = house_fell.get(m)
+        cause = (done.ended_by[i],) if i in done.ended_by else (
+            () if fell is None else (fell.id,))
         events.append(rows.event(
             EventKind.UNION_BROKE, year, place_at(unit, int(merged.place[i])),
-            ((kingdoms[m], "kingdom"),), caused_by=() if fell is None else (fell.id,),
-            importance=IMPORTANCE,
+            ((kingdoms[m], "kingdom"),), caused_by=cause, importance=IMPORTANCE,
         ))
     by_crown: dict[int, list[Identity]] = {}
     for y, c in done.absorbed:

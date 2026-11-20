@@ -42,6 +42,15 @@ class RaidShare(StrEnum):
     PEOPLE = "people"
 
 
+class Disposition(StrEnum):
+    """Whether land is disposed to division: as its river towns make it, or set by hand
+    (an override in a circle or a region, LW-E1)."""
+
+    RIVERS = "rivers"
+    DIVIDED = "divided"
+    UNITED = "united"
+
+
 class Kind(StrEnum):
     SHARE = "share"
     AMOUNT = "amount"
@@ -129,6 +138,8 @@ class Division:
     water_from: Annotated[Count, "year from which towns on the rivers govern themselves"] = 0
     free_need: Annotated[Times, "how many times harder an overlord presses on a kingdom whose "
                                  "heart lies in land disposed to division"] = 1.0
+    division: Annotated[Disposition, "land disposed to division as its river towns make it, or "
+                                     "set divided or united"] = Disposition.RIVERS
 
 
 @dataclass(frozen=True)

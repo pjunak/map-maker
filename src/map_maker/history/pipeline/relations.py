@@ -79,7 +79,7 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.relations"
-ALGORITHM = "history-relations@1"
+ALGORITHM = "history-relations@2"
 
 # Columns of the final relations, one row per kingdom of the century.
 POWER = Column(KINGDOM, "power", np.dtype(np.float64))  # people of the kingdom
@@ -352,6 +352,7 @@ def relate(
     faith: CourtFaith | None = None,
     disposed: B | None = None,
     forced: Sequence[Forced] = (),
+    factor: F64 | None = None,
 ) -> Standing:
     """The relations of kingdoms of ``power`` people with ``borders`` between them.
 
@@ -359,18 +360,21 @@ def relate(
     overlord who keeps each kingdom, -1 none: ``bonds``), ``house_falls`` (a kingdom
     whose house fell counts for ``STRIFE`` of its people), ``faith``, ``disposed``
     (kingdoms whose heart lies in land disposed to division, which an overlord must
-    press ``FREE_NEED`` times harder) and ``forced`` relations.
+    press ``FREE_NEED`` times harder), ``forced`` relations and ``factor``, what each
+    kingdom counts for beside its people (the ``strength`` lever of authored events).
     """
     rules = settings.relations
     n = len(power)
     _check_kingdoms(n, borders, bond=bond, house_falls=house_falls, disposed=disposed,
-                    creed=None if faith is None else faith.creed)
+                    creed=None if faith is None else faith.creed, factor=factor)
     for pin in forced:
         if not (0 <= pin.a < n and 0 <= pin.b < n):
             raise ValueError(f"A forced relation names kingdom {pin.a} or {pin.b} of {n}.")
     strength = None if house_falls is None else np.where(
         house_falls > 0, settings.towns.strife, 1.0)
     might = power if strength is None else power * strength
+    if factor is not None:
+        might = might * factor
     stiff = np.ones(n) if disposed is None else np.where(
         disposed, settings.division.free_need, 1.0)
     creed = None if faith is None else faith.creed

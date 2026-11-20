@@ -25,7 +25,7 @@ from map_maker.history.domain.names import (
     check_patterns,
 )
 from map_maker.history.domain.overrides import Area, Circle, Override, ScopeKind
-from map_maker.history.domain.record import EntityKind, EventKind, Fact, Lever, Value
+from map_maker.history.domain.record import EntityKind, EventKind, Fact, Fit, Lever, Value
 from map_maker.history.domain.selectors import Point, Role, Selector, roles_read
 from map_maker.history.domain.settings import TRAITS, Settings, check_trait
 from map_maker.history.domain.sounds import DEFAULT_SOUND_SETS, generated_sound_set
@@ -487,18 +487,6 @@ class LeadUp:
     def __post_init__(self) -> None:
         for event in self.events:
             _check_kind(event, "event")
-
-
-@dataclass(frozen=True)
-class Fit:
-    """How far the history supported an authored event: words and 0 (imposed against
-    it) to 1 (it would have happened). Written by a build."""
-
-    text: str
-    score: float
-
-    def __post_init__(self) -> None:
-        _check_share("A fit's score", self.score)
 
 
 @dataclass(frozen=True)

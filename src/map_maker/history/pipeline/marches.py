@@ -44,6 +44,7 @@ from scipy.sparse.csgraph import dijkstra
 
 from map_maker.history.domain import chance
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.overrides import Local
 from map_maker.history.domain.record import Event, EventKind
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import town_records as rows
@@ -61,7 +62,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.wars"
-ALGORITHM = "wars@1"
+ALGORITHM = "wars@2"
 
 SACK = chance.salt("history.wars.sack")  # the capital of a court taken in a holy or a union war
 
@@ -290,13 +291,15 @@ def weight(size_was: F64, power: float) -> F64:
 
 def _yielding(
     settings: Settings, before: Before, changes: Sequence[Change], others: Others, pred: I64,
-    prone: B | None,
+    prone: B | None, local: Local | None = None,
 ) -> tuple[set[int], set[int]]:
-    """Kingdoms taken without a fight, and kingdoms taken by a crown of another faith."""
+    """Kingdoms taken without a fight, and kingdoms taken by a crown of another faith.
+    ``local`` holds ``YIELD``, ``YIELD_FREE`` and ``YIELD_FAITH`` by last century's
+    kingdom where a scoped override sets them (LW-E1)."""
     cfg = settings.wars
     yielded: set[int] = set()
     crusade: set[int] = set()
-    if not (cfg.yield_ > 0 or cfg.yield_free or cfg.holy_land != 1.0):
+    if local is None and not (cfg.yield_ > 0 or cfg.yield_free or cfg.holy_land != 1.0):
         return yielded, crusade
     bloc = np.bincount(before.crown, weights=before.power, minlength=len(before.crown))
     for change in changes:
@@ -314,14 +317,19 @@ def _yielding(
             crown = int(before.crown[t])
             if top < 0 or bloc[crown] > bloc[top]:
                 top = crown
+        times, free, fought_out = cfg.yield_, cfg.yield_free, cfg.yield_faith
+        if local is not None:
+            times = local.number("YIELD", who, times)
+            free = local.flag("YIELD_FREE", who, free)
+            fought_out = local.flag("YIELD_FAITH", who, fought_out)
         faith = len(before.creed) > max(top, who) and before.creed[top] != before.creed[who]
         if top >= 0 and faith:
             crusade.add(who)
-            if cfg.yield_faith:
+            if fought_out:
                 continue
-        least = cfg.yield_ * max(float(before.power[who]), 1.0)
-        strong = cfg.yield_ > 0 and top >= 0 and float(bloc[top]) >= least
-        terms = cfg.yield_free and prone is not None and bool(prone[before.hearts[who]])
+        least = times * max(float(before.power[who]), 1.0)
+        strong = times > 0 and top >= 0 and float(bloc[top]) >= least
+        terms = free and prone is not None and bool(prone[before.hearts[who]])
         if strong or terms:
             yielded.add(who)
     return yielded, crusade
@@ -451,19 +459,21 @@ def wars(
     year: int, settings: Settings, draws: Draws, realm: Realm, before: Before,
     changes: Sequence[Change], towns: Towns, ever: B, others: Others,
     strongholds: tuple[Spot, ...], lon: F64, lat: F64, prone: B | None = None,
+    local: Local | None = None,
 ) -> Wars:
     """The wars of the century ending in ``year``.
 
     ``changes`` are the lineage's changes from last century's kingdoms to this
     century's (``realm``); ``ever`` the land under a kingdom up to last century;
     ``strongholds`` those standing at the century's start; ``lon``, ``lat`` the place of
-    every node; ``prone`` the land disposed to division.
+    every node; ``prone`` the land disposed to division; ``local`` the settings of
+    yielding by last century's kingdom where a scoped override sets them.
     """
     cfg, unions = settings.wars, settings.unions
     count = len(towns.node)
     slot = towns.slot(len(realm.own))
     pred, succ = realm.pred, realm.succ
-    yielded, crusade = _yielding(settings, before, changes, others, pred, prone)
+    yielded, crusade = _yielding(settings, before, changes, others, pred, prone, local)
     fought = _fought(before, changes, others, yielded, pred, cfg.part_force)
     events: list[Event] = []
     for f in fought:

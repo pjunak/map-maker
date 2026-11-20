@@ -430,6 +430,15 @@
               "type": "number",
               "minimum": 1.0,
               "default": 1.0
+            },
+            "DIVISION": {
+              "description": "land disposed to division as its river towns make it, or set divided or united",
+              "enum": [
+                "rivers",
+                "divided",
+                "united"
+              ],
+              "default": "rivers"
             }
           }
         },
@@ -2547,6 +2556,7 @@
               "WATER_KEEP",
               "WATER_FROM",
               "FREE_NEED",
+              "DIVISION",
               "THIN_BORDER",
               "ROUGH_M",
               "RIVER_M3_S",

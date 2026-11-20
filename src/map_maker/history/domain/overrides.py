@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from math import isfinite
 from types import MappingProxyType
+from typing import cast
 
 from map_maker.history.domain.ids import Cell, Identity, cell_of
 from map_maker.history.domain.record import EntityKind
@@ -125,6 +126,35 @@ class Override:
     def active(self, year: int) -> bool:
         return ((self.start is None or self.start <= year)
                 and (self.until is None or year < self.until))
+
+
+@dataclass(frozen=True)
+class Local:
+    """Settings resolved for each of a rule's kingdoms (or provinces) in a century, for
+    the settings a scoped override sets then; a rule reads every other setting from its
+    century's settings."""
+
+    values: Mapping[str, tuple[SettingValue, ...]]
+
+    def number(self, name: str, index: int, default: float) -> float:
+        value = self.values.get(name)
+        return default if value is None else float(cast(float, value[index]))
+
+    def flag(self, name: str, index: int, default: bool) -> bool:
+        value = self.values.get(name)
+        return default if value is None else bool(value[index])
+
+    def band(self, name: str, index: int, default: tuple[float, float]) -> tuple[float, float]:
+        value = self.values.get(name)
+        if value is None:
+            return default
+        low, high = cast(tuple[float, float], value[index])
+        return float(low), float(high)
+
+    def any_above(self, name: str, least: float) -> bool:
+        """Whether some kingdom has the setting ``name`` above ``least``."""
+        value = self.values.get(name)
+        return value is not None and any(float(cast(float, v)) > least for v in value)
 
 
 @dataclass(frozen=True)

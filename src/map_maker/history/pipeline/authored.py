@@ -1,0 +1,1149 @@
+# pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
+# pyright: reportUnknownArgumentType=false
+"""Authored events and overrides in the century step (ADR-0159, ADR-0162; LW-E1).
+
+An authored event is imposed forward: it acts in the centuries of its years and changes
+nothing before the century of its start. Each century the step asks this module, at the
+places where the rules leave room, what the scenario sets:
+
+- **Overrides** with a scope narrower than the world reach the rules that read their
+  settings per place (``DIVISION``: land kept united or divided) or per kingdom (the
+  chances of risings, absorbing, yielding), resolved with ``Resolver.resolve`` at each
+  place or kingdom's heart (``Overrides``). A kingdom scope named by a selector is
+  resolved in the first century it holds and carried in the snapshot.
+- **Selectors** of an event are resolved against the century's kingdoms as they are
+  settled and merged, before faith, houses and relations (``Kingdoms``): the house,
+  capital and creed a selector or a scope reads are those the kingdom had at the
+  century's start. An event that lasts several centuries is resolved anew in each.
+- **Built-in kinds** run their rule with participants and outcome forced: ``union``
+  (every kingdom with its heart in the circle merged by arms for the event's years,
+  ``unions.Pin``; ``outcome.merge`` false makes them clients instead, and
+  ``outcome.outlasts`` false ends the union with its years), ``client_rose`` and
+  ``province_rose`` (the kingdom named, or every client or province with its heart in
+  the event's area, rises; ``outcome.winner`` sets who wins, else the rule decides;
+  ``likely`` and ``never`` scale the rule's chance instead) and ``court_converted`` (the
+  court takes the faith, and keeps it through the event's years).
+- **Custom events** act only through their effects (``levers``).
+- **The fit note** says how far the history supported the event: what the rules would
+  have done and what was imposed, with a score from 0 (imposed against the history) to 1
+  (it would have happened). It is worked out in the century of the event's start and
+  written on its row, the only row of the event.
+
+An entry that cannot be honoured stops the build with ``AuthoredError``, naming the entry
+and why: a kingdom that does not exist then, a selector that finds nothing, a client that
+had no overlord to rise against, a union whose place nobody holds.
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from math import asin, atan2, degrees
+from typing import Any, cast
+
+import numpy as np
+from numpy.typing import NDArray
+
+from map_maker.history.domain.ids import Identity, cell_of, generated_of, key_number
+from map_maker.history.domain.overrides import Area, Circle, Local, Override, Resolver, ScopeKind
+from map_maker.history.domain.record import (
+    Authored,
+    Effect,
+    EntityKind,
+    Event,
+    EventKind,
+    Fit,
+    Lever,
+    Origin,
+    Participant,
+    Place,
+    Value,
+)
+from map_maker.history.domain.scenario import (
+    AuthoredEffect,
+    AuthoredEvent,
+    Scenario,
+    Strength,
+    Where,
+)
+from map_maker.history.domain.selectors import (
+    Holds,
+    KingdomArrays,
+    Point,
+    Selector,
+    SelectorError,
+    select,
+)
+from map_maker.history.domain.settings import Disposition, Settings, SettingValue
+from map_maker.history.domain.state import CENTURY_YEARS, Column, Snapshot
+from map_maker.history.pipeline import levers, relations, risings
+from map_maker.history.pipeline import town_records as rows
+from map_maker.history.pipeline.levers import LeverError, Relation
+from map_maker.history.pipeline.unions import Pin
+from map_maker.history.pipeline.world import (
+    KINGDOM_SETTINGS,
+    PLACE_SETTINGS,
+    overrides_of,
+)
+from map_maker.terrain.domain.seeds import stage_seed
+
+type B = NDArray[np.bool_]
+type I64 = NDArray[np.int64]
+type F64 = NDArray[np.float64]
+
+STAGE = "history.authored"
+ALGORITHM = "authored@1"
+
+IMPORTANCE = 0.0  # of the wars of unification it writes; the knowledge tables raise it
+
+# A kingdom scope found by a selector, resolved in the first century it holds: the
+# override's number among the scenario's overrides and the kingdom's key.
+SCOPE_TABLE = "authored_scope"
+SCOPE_OVERRIDE = Column(SCOPE_TABLE, "override", np.dtype(np.int32))
+SCOPE_KINGDOM = Column(SCOPE_TABLE, "kingdom", np.dtype(np.uint64))
+
+HONOURED: frozenset[EventKind] = frozenset({
+    EventKind.CUSTOM, EventKind.UNION, EventKind.CLIENT_ROSE, EventKind.PROVINCE_ROSE,
+    EventKind.COURT_CONVERTED,
+})
+"""Kinds of event a build takes set by hand."""
+
+_DISASTERS = frozenset({
+    EventKind.PESTILENCE, EventKind.DROUGHT, EventKind.COLD_SPELL, EventKind.FLOOD,
+    EventKind.ERUPTION, EventKind.EARTHQUAKE, EventKind.SEA_WAVE,
+})
+_REFINED = frozenset({EventKind.CAMPAIGN, EventKind.BATTLE, EventKind.SIEGE, EventKind.REIGN})
+
+OUTCOMES: Mapping[EventKind, tuple[str, ...]] = {
+    EventKind.UNION: ("merge", "outlasts"),
+    EventKind.CLIENT_ROSE: ("winner",),
+    EventKind.PROVINCE_ROSE: ("winner",),
+}
+"""What the outcome of a built-in kind may set."""
+WINNERS: Mapping[EventKind, tuple[str, str]] = {
+    EventKind.CLIENT_ROSE: ("client", "overlord"),
+    EventKind.PROVINCE_ROSE: ("province", "crown"),
+}
+"""For a rising: the winner when it breaks free, and when it is put down."""
+
+_CLIENT_SETTINGS = ("REVOLT", "REVOLT_KM", "REVOLT_FAITH", "REVOLT_FREE")
+_PROVINCE_SETTINGS = ("RISE", "RISE_WINS", "RISE_KM")
+
+
+class AuthoredError(ValueError):
+    """An authored entry that cannot be honoured: the build stops."""
+
+
+def refusal(kind: EventKind) -> str | None:
+    """Why an event of ``kind`` set by hand is not honoured; None when it is."""
+    if kind in HONOURED:
+        return None
+    if kind in _DISASTERS:
+        return ("disasters set by hand are LW-E3's; a custom event with the people or "
+                "harvest lever acts now")
+    if kind in _REFINED:
+        return "campaigns, battles, sieges and reigns are refinement (LW-F1)"
+    if kind is EventKind.SPARED:
+        return "a spared event is written by a ward (LW-E2)"
+    if kind in (EventKind.FAITH_FOUNDED, EventKind.SCHISM):
+        return "set a faith's founding in the scenario's faiths (founded, place, parent)"
+    if kind is EventKind.DIED_OUT:
+        return "a people that dies out comes with several peoples (LW-H2)"
+    return ("no rule takes it set by hand; set a custom event with levers instead (a war "
+            "is the relation lever 'hostile' between two kingdoms)")
+
+
+def applies(scenario: Scenario) -> bool:
+    """Whether a scenario authors anything the step applies beside world-wide
+    overrides."""
+    return bool(scenario.events) or any(
+        o.scope.kind is not ScopeKind.WORLD for o in overrides_of(scenario))
+
+
+# -- entries -------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Entry:
+    """An authored event with its place in the scenario: its start and end in years
+    from the start of the history (the day as a fraction; an instant ends where it
+    starts)."""
+
+    number: int
+    event: AuthoredEvent
+    start: float
+    end: float
+
+    @classmethod
+    def of(cls, number: int, event: AuthoredEvent, days_per_year: int) -> Entry:
+        start = levers.years_of(event.start, days_per_year)
+        span = levers.span_years(event, days_per_year)
+        return cls(number, event, start, start if span is None else start + span)
+
+    @property
+    def name(self) -> str:
+        return f"{self.event.id} (events[{self.number}])"
+
+    def fail(self, year: int, problem: str) -> AuthoredError:
+        return AuthoredError(f"{self.name} cannot be honoured in the century of {year}: "
+                             f"{problem}")
+
+    def begins(self, year: int) -> bool:
+        """Whether it starts in the century ``year``: the years ``year - 99`` to
+        ``year``."""
+        return year - CENTURY_YEARS < self.event.start.year <= year
+
+    def active(self, year: int) -> bool:
+        """Whether its years touch the century ``year``."""
+        if self.event.lasts is None:
+            return self.begins(year)
+        return self.event.start.year <= year and self.end > year - CENTURY_YEARS + 1
+
+    @property
+    def kingdoms(self) -> bool:
+        """Whether it acts on kingdoms (else only through ``people`` and ``harvest``)."""
+        return self.event.kind is not EventKind.CUSTOM or any(
+            e.lever not in (Lever.PEOPLE, Lever.HARVEST) for e in self.event.effects)
+
+
+def entries(scenario: Scenario) -> tuple[Entry, ...]:
+    days = scenario.calendar.days_per_year
+    return tuple(Entry.of(n, e, days) for n, e in enumerate(scenario.events))
+
+
+# -- the static check ----------------------------------------------------------------------------
+
+
+def check(scenario: Scenario) -> None:
+    """Refuse every authored entry no rule can honour, naming it and why. What can be
+    known only during the build (a kingdom that does not exist then, a selector that
+    finds nothing) stops the build when it is met."""
+    for number, entity in enumerate(scenario.entities):
+        if entity.kind not in (EntityKind.REGION, EntityKind.DEITY):
+            raise AuthoredError(
+                f"{entity.id} (entities[{number}]): a {entity.kind} set by hand is not placed "
+                "by any rule yet; regions (for scopes) and deities (for causes) are taken. A "
+                f"generated {entity.kind} is named by the identity a build gave it.")
+    for number, fact in enumerate(scenario.facts):
+        raise AuthoredError(f"facts[{number}] ({fact.s} {fact.p}): facts set by hand are not "
+                            "applied yet; no rule reads them.")
+    span = scenario.span
+    days = scenario.calendar.days_per_year
+    known = {e.id: Entry.of(n, e, days) for n, e in enumerate(scenario.events)}
+    faiths = {f.id for f in scenario.faiths}
+    for entry in known.values():
+        event = entry.event
+        why = refusal(event.kind)
+        if why is not None:
+            raise AuthoredError(f"{entry.name}: an event of kind {event.kind} is not honoured: "
+                                f"{why}.")
+        if not span.first - CENTURY_YEARS < event.start.year <= span.last:
+            raise AuthoredError(f"{entry.name} starts in {event.start.year}, outside the "
+                                f"history's years {span.first - CENTURY_YEARS + 1} to "
+                                f"{span.last}.")
+        if event.strength is not Strength.MUST:
+            if event.kind not in WINNERS:
+                raise AuthoredError(f"{entry.name}: only a rising may be '{event.strength}' "
+                                    "(a factor on its chance); an override of a rule's rate "
+                                    "does that for the rest.")
+            if event.outcome:
+                raise AuthoredError(f"{entry.name}: an event that is '{event.strength}' sets "
+                                    "no outcome.")
+        for cause in (*(() if event.cause is None else event.cause.events),
+                      *event.lead_up.events):
+            before = known.get(cause)
+            if before is not None and before.event.start > event.start:
+                raise AuthoredError(f"{entry.name} starts before its cause {cause}.")
+        _check_outcome(entry)
+        _check_roles(entry, faiths)
+        _check_place(entry, scenario)
+        span_years = levers.span_years(event, days)
+        for m, effect in enumerate(event.effects):
+            try:
+                levers.check(effect, scenario.regions, span_years=span_years)
+            except (LeverError, ValueError) as error:
+                raise AuthoredError(f"{entry.name}, effects[{m}]: {error}") from None
+            if effect.lever is Lever.BELIEF and Identity.parse(
+                    str(effect.numbers["faith"])) not in faiths:
+                raise AuthoredError(f"{entry.name}, effects[{m}]: {effect.numbers['faith']} is "
+                                    "not a faith of the scenario.")
+        if event.kind is EventKind.CUSTOM and not event.effects:
+            raise AuthoredError(f"{entry.name}: a custom event does only what its effects "
+                                "list, and lists none.")
+
+
+def _check_outcome(entry: Entry) -> None:
+    event = entry.event
+    allowed = OUTCOMES.get(event.kind, ())
+    extra = sorted(set(event.outcome) - set(allowed))
+    if extra:
+        raise AuthoredError(f"{entry.name}: an event of kind {event.kind} sets no outcome "
+                            f"{extra}" + (f"; it may set {list(allowed)}." if allowed else "."))
+    if event.kind is EventKind.UNION:
+        for name in allowed:
+            if name in event.outcome and not isinstance(event.outcome[name], bool):
+                raise AuthoredError(f"{entry.name}: outcome {name!r} is true or false.")
+    if event.kind in WINNERS and "winner" in event.outcome and \
+            event.outcome["winner"] not in WINNERS[event.kind]:
+        raise AuthoredError(f"{entry.name}: the winner is one of "
+                            f"{list(WINNERS[event.kind])}, not {event.outcome['winner']!r}.")
+
+
+def _check_roles(entry: Entry, faiths: set[Identity]) -> None:
+    event = entry.event
+    given = {actor.role: actor for actor in event.who}
+    if event.kind is EventKind.COURT_CONVERTED:
+        for role in ("court", "faith"):
+            if role not in given:
+                raise AuthoredError(f"{entry.name}: a court_converted names its '{role}'.")
+        faith = given["faith"]
+        if faith.id is None or faith.id not in faiths:
+            raise AuthoredError(f"{entry.name}: the 'faith' is a faith of the scenario, named "
+                                "by its identity.")
+    if event.kind is EventKind.UNION and "unifier" in given:
+        raise AuthoredError(f"{entry.name}: a union's unifier is the kingdom that holds its "
+                            "place; name the place in 'where'.")
+    if event.kind is EventKind.PROVINCE_ROSE and "province" in given:
+        named = given["province"]
+        if not (isinstance(named.select, Holds) and isinstance(named.select.place, Point)):
+            raise AuthoredError(f"{entry.name}: a province has no identity of its own; name "
+                                "it by the position it holds ({'holds': {lon, lat}}).")
+    for actor in event.who:
+        if actor.id is not None and actor.id.kind == EntityKind.KINGDOM and \
+                not actor.id.generated:
+            raise AuthoredError(f"{entry.name}: {actor.id} is no kingdom a build makes; name "
+                                "a kingdom by a selector or by a build's identity.")
+
+
+def _check_place(entry: Entry, scenario: Scenario) -> None:
+    event = entry.event
+    where = event.where
+    if where is not None and where.at is not None and where.point is None and \
+            where.at not in scenario.regions and not where.at.generated:
+        raise AuthoredError(f"{entry.name}: its place names {where.at}, which no build makes; "
+                            "name a position, a region or a generated entity.")
+    if event.kind is EventKind.UNION and (
+            where is None or where.km is None or (where.point is None and where.at is None)):
+        raise AuthoredError(f"{entry.name}: a union names its place and the circle it takes: "
+                            "a position (or a town) with 'km'.")
+    if event.kind in WINNERS:
+        role = WINNERS[event.kind][0]
+        named = any(actor.role == role for actor in event.who)
+        area = None if where is None else levers.area_of(where, scenario.regions)
+        if not named and area is None:
+            raise AuthoredError(f"{entry.name}: a rising names its '{role}', or an area (a "
+                                "position with 'km', cells or a region) whose kingdoms rise.")
+
+
+# -- overrides ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, eq=False)
+class Overrides:
+    """The scenario's overrides as the rules of one century read them per place or per
+    kingdom. ``kingdoms`` holds, by override number, the kingdom a selector scope found."""
+
+    scenario: Scenario
+    year: int
+    radius_km: float
+    kingdoms: Mapping[int, Identity] = field(default_factory=dict[int, Identity])
+
+    def scoped(self, names: Iterable[str]) -> list[tuple[int, Override]]:
+        """The overrides active this century with a scope narrower than the world that
+        set one of ``names``."""
+        wanted = set(names)
+        return [(n, o) for n, o in enumerate(overrides_of(self.scenario))
+                if o.active(self.year) and o.scope.kind is not ScopeKind.WORLD
+                and wanted & set(o.values)]
+
+    def local(self, names: Iterable[str], places: Sequence[Point],
+              kingdoms: Sequence[Identity | None], faiths: Sequence[Identity | None]
+              ) -> Local | None:
+        """The settings ``names`` for each kingdom (its heart's place, its identity and
+        creed) where a scoped override sets them this century; None when none does."""
+        wanted = [n for n in names if n in KINGDOM_SETTINGS]
+        found = self.scoped(wanted)
+        if not found:
+            return None
+        resolver = Resolver(self.scenario.settings, overrides_of(self.scenario),
+                            self.radius_km, self.scenario.peoples, self.scenario.regions,
+                            self.kingdoms)
+        people = _people(self.scenario)
+        values: dict[str, tuple[SettingValue, ...]] = {}
+        for name in sorted({n for _, o in found for n in o.values if n in wanted}):
+            values[name] = tuple(resolver.resolve(name, places[k], kingdoms[k], people,
+                                                  self.year, faiths[k])
+                                 for k in range(len(places)))
+        return Local(values)
+
+    def divided(self, rivers: B, xyz: F64, belief: NDArray[Any] | None,
+                faith_ids: Sequence[Identity]) -> B:
+        """The land disposed to division: as its river towns make it (``rivers``) where no
+        override sets ``DIVISION`` for it, else divided or united as set; the narrower
+        scope wins, then the later entry."""
+        world = Disposition(str(self._world().division.division))
+        found = self.scoped(PLACE_SETTINGS)
+        if world is Disposition.RIVERS and not found:
+            return rivers
+        order = list(Disposition)
+        value = np.full(len(rivers), order.index(world), dtype=np.int8)
+        ranked = sorted(found, key=lambda pair: (
+            list(ScopeKind).index(pair[1].scope.kind),
+            -(pair[1].scope.circle.km if pair[1].scope.circle else 0.0), pair[0]))
+        for _, override in ranked:  # the narrowest last, so that it wins
+            scope = override.scope
+            match scope.kind:
+                case ScopeKind.CIRCLE:
+                    assert scope.circle is not None
+                    mask = levers.area_nodes(Area(scope.circle), xyz, self.radius_km)
+                case ScopeKind.REGION:
+                    assert scope.target is not None
+                    mask = levers.area_nodes(self.scenario.regions[scope.target], xyz,
+                                             self.radius_km)
+                case ScopeKind.PEOPLE:
+                    mask = np.full(len(rivers), scope.target == _people(self.scenario))
+                case ScopeKind.FAITH:
+                    if belief is None or scope.target not in faith_ids:
+                        continue
+                    mask = np.asarray(belief) == faith_ids.index(scope.target) + 1
+                case _:
+                    continue
+            value[mask] = order.index(Disposition(str(override.values["DIVISION"])))
+        out = rivers.copy()
+        out[value == order.index(Disposition.DIVIDED)] = True
+        out[value == order.index(Disposition.UNITED)] = False
+        return out
+
+    def _world(self) -> Settings:
+        values: dict[str, Any] = {}
+        for override in overrides_of(self.scenario):
+            if override.scope.kind is ScopeKind.WORLD and override.active(self.year):
+                values.update(override.values)
+        return self.scenario.settings.with_values(values) if values else self.scenario.settings
+
+
+def _people(scenario: Scenario) -> Identity | None:
+    """The one people of a history (until LW-H2)."""
+    return next(iter(scenario.peoples), None)
+
+
+def carried_scopes(snapshot: Snapshot) -> dict[int, Identity]:
+    """The kingdom scopes found by selectors in earlier centuries."""
+    if not snapshot.has(SCOPE_OVERRIDE):
+        return {}
+    return {int(n): generated_of(EntityKind.KINGDOM, int(k)) for n, k in zip(
+        snapshot[SCOPE_OVERRIDE].tolist(), snapshot[SCOPE_KINGDOM].tolist(), strict=True)}
+
+
+def scope_columns(found: Mapping[int, Identity]) -> dict[Column[Any], NDArray[Any]]:
+    """The snapshot columns of the kingdom scopes found so far."""
+    numbers = sorted(found)
+    return {
+        SCOPE_OVERRIDE: np.array(numbers, dtype=np.int32),
+        SCOPE_KINGDOM: np.array([key_number(found[n]) for n in numbers], dtype=np.uint64),
+    }
+
+
+# -- the century's kingdoms as entries see them --------------------------------------------------
+
+
+def _point(lon: float, lat: float) -> Point:
+    return Point(max(-180.0, min(180.0, lon)), max(-90.0, min(90.0, lat)))
+
+
+def node_point(lon: F64, lat: F64, node: int) -> Point:
+    """The position of a mesh node."""
+    return _point(float(lon[node]), float(lat[node]))
+
+
+def _node_at(xyz: F64, point: Point) -> int:
+    return int(np.argmax(xyz @ np.asarray(point.unit())))
+
+
+@dataclass(frozen=True, eq=False)
+class Kingdoms:
+    """The century's kingdoms as authored entries see them: what selectors read, each
+    kingdom's index by identity, heart and creed at the century's start, and the node of
+    every town of the century."""
+
+    arrays: KingdomArrays
+    index: Mapping[Identity, int]
+    hearts: I64
+    creed: tuple[Identity | None, ...]
+    towns: Mapping[Identity, int]
+
+    @classmethod
+    def of(cls, *, xyz: F64, lon: F64, lat: F64, own: I64, ids: Sequence[Identity],
+           hearts: I64, crown: I64, power: F64, borders_a: I64, borders_b: I64,
+           capital: Sequence[Identity | None], house: Sequence[Identity | None],
+           creed: Sequence[Identity | None], town_nodes: I64,
+           town_ids: Sequence[Identity]) -> Kingdoms:
+        near: list[set[int]] = [set() for _ in ids]
+        for a, b in zip(borders_a.tolist(), borders_b.tolist(), strict=True):
+            if a != b:
+                near[a].add(b)
+                near[b].add(a)
+        towns = {town: int(node) for node, town in zip(town_nodes.tolist(), town_ids,
+                                                         strict=True)}
+        places = {town: node_point(lon, lat, node) for town, node in towns.items()}
+        places.update({k: node_point(lon, lat, int(hearts[y])) for y, k in enumerate(ids)})
+        arrays = KingdomArrays(
+            xyz, own.astype(np.int64), tuple(ids), crown.astype(np.int64),
+            power.astype(np.float64), tuple(capital), tuple(house),
+            tuple(tuple(sorted(n)) for n in near), places,
+        )
+        return cls(arrays, {k: y for y, k in enumerate(ids)}, hearts.astype(np.int64),
+                   tuple(creed), towns)
+
+
+@dataclass(frozen=True)
+class Resolved:
+    """An entry resolved against the century's kingdoms: its participants by role, and
+    each effect with its target (an identity or a place) and, for a relation, the other
+    kingdom."""
+
+    entry: Entry
+    roles: Mapping[str, Identity]
+    effects: tuple[tuple[AuthoredEffect, Identity | Where, Identity | None], ...]
+
+
+def _found(entry: Entry, year: int, identity: Identity, kingdoms: Kingdoms) -> Identity:
+    if identity.kind == EntityKind.KINGDOM and identity not in kingdoms.index:
+        raise entry.fail(year, f"{identity} is no kingdom of that century.")
+    if identity.kind == EntityKind.TOWN and identity not in kingdoms.towns:
+        raise entry.fail(year, f"{identity} is no town of that century.")
+    return identity
+
+
+def resolve(entry: Entry, year: int, kingdoms: Kingdoms) -> Resolved:
+    """An entry's participants and targets in the century ``year``."""
+    roles: dict[str, Identity] = {}
+    effects: list[tuple[AuthoredEffect, Identity | Where, Identity | None]] = []
+    try:
+        for actor in entry.event.who:
+            chosen = cast(Selector | Identity, actor.id if actor.id is not None
+                          else actor.select)
+            roles[actor.role] = _found(entry, year, select(chosen, kingdoms.arrays, roles),
+                                       kingdoms)
+        for effect in entry.event.effects:
+            target: Identity | Where
+            if isinstance(effect.target, Where):
+                target = effect.target
+            else:
+                target = _found(entry, year, select(effect.target, kingdoms.arrays, roles),
+                                kingdoms)
+            other: Identity | None = None
+            partner = effect.numbers.get("with")
+            if isinstance(partner, str):
+                if partner in roles:
+                    other = roles[partner]
+                elif "-" in partner:
+                    other = _found(entry, year, Identity.parse(partner), kingdoms)
+                else:
+                    raise entry.fail(year, f"'with' names {partner!r}, which is no role of "
+                                           "the event.")
+            effects.append((effect, target, other))
+    except SelectorError as error:
+        raise entry.fail(year, str(error)) from None
+    return Resolved(entry, roles, tuple(effects))
+
+
+# -- one century ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, eq=False)
+class Rising:
+    """A rising set by hand this century: the kingdom (a settled kingdom for a province,
+    one of the century's for a client), its outcome (True wins, None the rule decides)
+    and its entry."""
+
+    kingdom: int
+    outcome: bool | None
+    entry: Entry
+
+
+def _outcome(entry: Entry) -> bool | None:
+    winner = entry.event.outcome.get("winner")
+    return None if winner is None else winner == WINNERS[entry.event.kind][0]
+
+
+def _odds(entry: Entry) -> float:
+    if entry.event.strength is Strength.NEVER:
+        return 0.0
+    return float(entry.event.odds or 1.0)
+
+
+def _circle(where: Where, xyz: F64, node: int) -> Area:
+    """The circle of a union about its place (a position, or a town's node)."""
+    assert where.km is not None
+    point = where.point
+    if point is None:
+        x, y, z = (float(v) for v in xyz[node])
+        point = _point(degrees(atan2(y, x)), degrees(asin(max(-1.0, min(1.0, z)))))
+    return Area(Circle(point, where.km))
+
+
+@dataclass(eq=False)
+class Century:
+    """The authored entries of one century and what they resolved to: the risings set by
+    hand, the fit notes of entries that begin in it, the towns of the century."""
+
+    scenario: Scenario
+    year: int
+    active: tuple[Entry, ...]
+    overrides: Overrides
+    found_scopes: dict[int, Identity]
+    towns: dict[Identity, int] = field(default_factory=dict[Identity, int])
+    kingdoms: Kingdoms | None = None
+    resolved: dict[Identity, Resolved] = field(default_factory=dict[Identity, Resolved])
+    clients: list[Rising] = field(default_factory=list[Rising])
+    provinces: list[Rising] = field(default_factory=list[Rising])
+    fits: dict[Identity, Fit] = field(default_factory=dict[Identity, Fit])
+
+    @classmethod
+    def of(cls, scenario: Scenario, year: int, radius_km: float, previous: Snapshot
+           ) -> Century:
+        carried = carried_scopes(previous)
+        active = tuple(e for e in entries(scenario) if e.active(year))
+        return cls(scenario, year, active, Overrides(scenario, year, radius_km, carried),
+                   dict(carried))
+
+    @property
+    def radius_km(self) -> float:
+        return self.overrides.radius_km
+
+    def of_kind(self, kind: EventKind) -> list[Entry]:
+        return [e for e in self.active if e.event.kind is kind]
+
+    def begun(self) -> list[Entry]:
+        return [e for e in self.active if e.begins(self.year)]
+
+    def check_empty(self) -> None:
+        """A century that settles no kingdom honours only people and harvest."""
+        for entry in self.active:
+            if entry.kingdoms:
+                raise entry.fail(self.year, "the century settles no kingdom.")
+
+    def _area(self, where: Where | Identity) -> Area:
+        area = levers.area_of(where, self.scenario.regions)
+        assert area is not None
+        return area
+
+    def place_node(self, entry: Entry, xyz: F64) -> int:
+        """The node of an entry's place: its position, or the town it names."""
+        where = entry.event.where
+        assert where is not None
+        if where.point is not None:
+            return _node_at(xyz, where.point)
+        node = self.towns.get(where.at) if where.at is not None else None
+        if node is None:
+            raise entry.fail(self.year, f"its place {where.at} is no town of that century.")
+        return node
+
+    # -- unions -----------------------------------------------------------------------------
+
+    def pins(self, xyz: F64, own: I64) -> tuple[Pin, ...]:
+        """The unions set by hand that merge kingdoms this century."""
+        out: list[Pin] = []
+        for entry in self.of_kind(EventKind.UNION):
+            event = entry.event
+            if not bool(event.outcome.get("merge", True)):
+                continue
+            node = self.place_node(entry, xyz)
+            if own[node] < 0:
+                raise entry.fail(self.year, "nobody holds the union's place.")
+            assert event.where is not None
+            circle = levers.area_nodes(_circle(event.where, xyz, node), xyz, self.radius_km)
+            out.append(Pin(node, event.start.year, circle, entry.end,
+                           not bool(event.outcome.get("outlasts", True)), event.id))
+        return tuple(out)
+
+    def client_unions(self, xyz: F64) -> list[tuple[int, list[int], Entry]]:
+        """The unions of clients set by hand: the unifier and every other kingdom with its
+        heart in the circle, by the century's kingdom."""
+        k = self.kingdoms
+        out: list[tuple[int, list[int], Entry]] = []
+        if k is None:
+            return out
+        for entry in self.of_kind(EventKind.UNION):
+            if bool(entry.event.outcome.get("merge", True)):
+                continue
+            node = self.place_node(entry, xyz)
+            head = int(k.arrays.node_kingdom[node])
+            if head < 0:
+                raise entry.fail(self.year, "nobody holds the union's place.")
+            assert entry.event.where is not None
+            inside = levers.area_nodes(_circle(entry.event.where, xyz, node), xyz,
+                                       self.radius_km)[k.hearts]
+            out.append((head, [y for y in np.flatnonzero(inside).tolist() if y != head], entry))
+        return out
+
+    def fit_union(self, entry: Entry, members: Sequence[int], people: F64,
+                  joined: Sequence[bool], taken: int) -> None:
+        total = float(sum(people[y] for y in members)) or 1.0
+        held = float(sum(people[y] for y, j in zip(members, joined, strict=True) if j))
+        count = sum(1 for j in joined if j)
+        self._fit(entry, held / total,
+                  f"Before it the unifier's crown held {count} of the {len(members)} kingdoms "
+                  f"of the circle ({held / total:.0%} of their people); the union merged "
+                  f"them by arms, taking {taken} kingdoms of the century before.")
+
+    # -- risings ----------------------------------------------------------------------------
+
+    def _risers(self, entry: Entry, xyz: F64, own: I64, hearts: I64, role: str, *,
+                settled: bool) -> list[int]:
+        """The kingdoms an entry makes rise: the one its role names, or every kingdom with
+        its heart in its area. For provinces (``settled``) a named province is the settled
+        kingdom that holds the position its selector gives."""
+        event = entry.event
+        named = next((a for a in event.who if a.role == role), None)
+        if named is None:
+            assert event.where is not None
+            inside = levers.area_nodes(self._area(event.where), xyz, self.radius_km)
+            return np.flatnonzero(inside[hearts]).tolist()
+        if settled:
+            assert isinstance(named.select, Holds) and isinstance(named.select.place, Point)
+            spot = named.select.place
+            kingdom = int(own[_node_at(xyz, spot)])
+            if kingdom < 0:
+                raise entry.fail(self.year, f"nobody holds ({spot.lon}, {spot.lat}).")
+            return [kingdom]
+        assert self.kingdoms is not None
+        return [self.kingdoms.index[self.resolved[event.id].roles[role]]]
+
+    def province_steer(self, own: I64, hearts: I64, xyz: F64, lon: F64, lat: F64,
+                       belief: NDArray[Any] | None, faith_ids: Sequence[Identity]
+                       ) -> risings.Steer | None:
+        """What entries set for the provinces' risings, by settled kingdom."""
+        places = [node_point(lon, lat, int(h)) for h in hearts.tolist()]
+        faiths: list[Identity | None] = [
+            None if belief is None or int(belief[h]) <= 0 else faith_ids[int(belief[h]) - 1]
+            for h in hearts.tolist()]
+        local = self.overrides.local(_PROVINCE_SETTINGS, places, [None] * len(places), faiths)
+        forced: dict[int, bool | None] = {}
+        odds: dict[int, float] = {}
+        for entry in self.of_kind(EventKind.PROVINCE_ROSE):
+            for y in self._risers(entry, xyz, own, hearts, "province", settled=True):
+                if entry.event.strength is Strength.MUST:
+                    forced[y] = _outcome(entry)
+                    self.provinces.append(Rising(y, forced[y], entry))
+                else:
+                    odds[y] = _odds(entry)
+        if local is None and not forced and not odds:
+            return None
+        return risings.Steer(local, odds, forced)
+
+    def check_provinces(self, risen: Iterable[risings.ProvinceRising]) -> None:
+        """A province named by an entry must lie in a union that century."""
+        rose = {p.settled for p in risen}
+        for rising in self.provinces:
+            named = any(a.role == "province" for a in rising.entry.event.who)
+            if named and rising.kingdom not in rose:
+                raise rising.entry.fail(self.year, "the kingdom there is no province of a "
+                                                   "union (a kingdom merged into another).")
+
+    def client_steer(self, pred: I64, succ: I64, crown_before: I64, xyz: F64, lon: F64,
+                     lat: F64) -> risings.Steer | None:
+        """What entries set for the clients' risings, by the century's kingdom."""
+        local = self.kingdom_local(_CLIENT_SETTINGS, lon, lat)
+        k = self.kingdoms
+        forced: dict[int, bool | None] = {}
+        odds: dict[int, float] = {}
+        if k is not None:
+            for entry in self.of_kind(EventKind.CLIENT_ROSE):
+                named = any(a.role == "client" for a in entry.event.who)
+                own = k.arrays.node_kingdom
+                for y in self._risers(entry, xyz, own, k.hearts, "client", settled=False):
+                    if risings.rises_against(y, pred, succ, crown_before) < 0:
+                        if named:
+                            raise entry.fail(self.year, f"{k.arrays.kingdoms[y]} was no client "
+                                                        "of a crown that goes on.")
+                        continue
+                    if entry.event.strength is Strength.MUST:
+                        forced[y] = _outcome(entry)
+                        self.clients.append(Rising(y, forced[y], entry))
+                    else:
+                        odds[y] = _odds(entry)
+        if local is None and not forced and not odds:
+            return None
+        return risings.Steer(local, odds, forced)
+
+    def free_kingdoms(self, pred: I64, succ: I64, crown_before: I64, xyz: F64) -> list[int]:
+        """Kingdoms in the area of a client rising set to win that had no overlord to rise
+        against: they are given none while it lasts."""
+        k = self.kingdoms
+        out: list[int] = []
+        if k is None:
+            return out
+        for entry in self.of_kind(EventKind.CLIENT_ROSE):
+            if _outcome(entry) is not True or any(a.role == "client" for a in entry.event.who):
+                continue
+            for y in self._risers(entry, xyz, k.arrays.node_kingdom, k.hearts, "client",
+                                  settled=False):
+                if risings.rises_against(y, pred, succ, crown_before) < 0:
+                    out.append(y)
+        return out
+
+    def outcome_pins(self, risen: Sequence[risings.ClientRising], lord_before: I64,
+                     succ: I64, free: Sequence[int], events: Mapping[int, Event]
+                     ) -> tuple[relations.Forced, ...]:
+        """The forced relations that decide the outcome of a client rising set by hand:
+        free of any overlord when it wins; the client of its old overlord (else of its
+        crown) when it is put down; and no overlord for ``free``."""
+        out: list[relations.Forced] = []
+        set_by = {r.kingdom: r for r in self.clients}
+        for r in risen:
+            rising = set_by.get(r.client)
+            if rising is None or rising.outcome is None:
+                continue
+            by = events.get(r.client)
+            if rising.outcome:
+                out.append(relations.Forced(r.client, r.client, relations.Forcing.CROWN, by=by))
+                continue
+            was = int(lord_before[r.client_before]) if len(lord_before) else -1
+            lord = int(succ[was]) if was >= 0 else -1
+            over = lord if lord >= 0 and lord != r.client else r.crown
+            out.append(relations.Forced(over, r.client, relations.Forcing.CLIENT, by=by))
+        out += (relations.Forced(y, y, relations.Forcing.CROWN) for y in free)
+        return tuple(out)
+
+    def fit_risings(self, chances: Mapping[int, float], natural: Mapping[int, bool],
+                    wins: float) -> None:
+        """The fit of the risings set by hand that begin this century, one note per entry:
+        a client's rule's chance of rising (``chances``) and whether strength alone would
+        have freed it (``natural``); a province's chance of winning (``wins``). The score
+        is the mean of each rising's chance, 0 where the outcome went against the rule."""
+        for kind, found in ((EventKind.CLIENT_ROSE, self.clients),
+                            (EventKind.PROVINCE_ROSE, self.provinces)):
+            winner, loser = WINNERS[kind]
+            by: dict[Identity, list[Rising]] = {}
+            for rising in found:
+                by.setdefault(rising.entry.event.id, []).append(rising)
+            for risen in by.values():
+                entry = risen[0].entry
+                scores: list[float] = []
+                against = 0
+                for r in risen:
+                    if kind is EventKind.CLIENT_ROSE:
+                        chance = min(chances.get(r.kingdom, 0.0), 1.0)
+                        same = r.outcome is None or natural.get(r.kingdom, r.outcome) == r.outcome
+                    else:
+                        chance = 1.0 if r.outcome is None else (wins if r.outcome else 1 - wins)
+                        same = True
+                    against += not same
+                    scores.append(chance if same else 0.0)
+                outcome = risen[0].outcome
+                said = ("the outcome was the rule's" if outcome is None
+                        else f"set: the {winner if outcome else loser} wins")
+                if kind is EventKind.CLIENT_ROSE:
+                    mean = float(np.mean([min(chances.get(r.kingdom, 0.0), 1.0)
+                                          for r in risen]))
+                    text = (f"{len(risen)} {winner}s rose; the rules gave their risings a "
+                            f"chance of {mean:.2f} on average, and strength alone would have "
+                            f"decided {len(risen) - against} of them as set; {said}.")
+                else:
+                    text = (f"{len(risen)} {winner}s rose; a province's rising wins with "
+                            f"{wins:.2f}; {said}.")
+                self._fit(entry, float(np.mean(scores)), text)
+
+    # -- the century's kingdoms -------------------------------------------------------------
+
+    def resolve(self, kingdoms: Kingdoms) -> None:
+        """Resolve every active entry, and every kingdom scope that holds for the first
+        time, against the century's kingdoms."""
+        self.kingdoms = kingdoms
+        self.towns = dict(kingdoms.towns)
+        for entry in self.active:
+            if entry.kingdoms:
+                self.resolved[entry.event.id] = resolve(entry, self.year, kingdoms)
+        for number, override in enumerate(overrides_of(self.scenario)):
+            scope = override.scope
+            if scope.kind is not ScopeKind.KINGDOM or scope.selector is None or \
+                    number in self.found_scopes or not override.active(self.year):
+                continue
+            try:
+                found = select(scope.selector, kingdoms.arrays, {})
+            except SelectorError as error:
+                raise AuthoredError(f"Override {number} cannot be honoured in the century of "
+                                    f"{self.year}: {error}") from None
+            if found.kind != EntityKind.KINGDOM:
+                raise AuthoredError(f"Override {number}: its selector finds {found}, not a "
+                                    "kingdom.")
+            self.found_scopes[number] = found
+        self.overrides = replace(self.overrides, kingdoms=dict(self.found_scopes))
+
+    def kingdom_local(self, names: Iterable[str], lon: F64, lat: F64) -> Local | None:
+        """Settings resolved for each of the century's kingdoms."""
+        k = self.kingdoms
+        if k is None:
+            return None
+        places = [node_point(lon, lat, int(h)) for h in k.hearts.tolist()]
+        return self.overrides.local(names, places, list(k.arrays.kingdoms), list(k.creed))
+
+    # -- faith ------------------------------------------------------------------------------
+
+    def belief(self, belief: NDArray[Any], own: I64, xyz: F64, faith_ids: Sequence[Identity]
+               ) -> NDArray[Any]:
+        """Belief after the ``belief`` effects of the entries that begin this century."""
+        seed = stage_seed(self.scenario.seed, STAGE)
+        out = belief
+        for entry in self.begun():
+            resolved = self.resolved.get(entry.event.id)
+            if resolved is None:
+                continue
+            for effect, target, _ in resolved.effects:
+                if effect.lever is not Lever.BELIEF:
+                    continue
+                faith = faith_ids.index(Identity.parse(str(effect.numbers["faith"]))) + 1
+                if isinstance(target, Where):
+                    places = levers.area_nodes(self._area(target), xyz, self.radius_km)
+                else:
+                    assert self.kingdoms is not None
+                    places = own == self.kingdoms.index[target]
+                before = np.asarray(out)[places]
+                share = float(cast(float, effect.numbers.get("share", 1.0)))
+                out = levers.believe(out, places, faith, share, self.year, seed)
+                held = float(np.mean(before == faith)) if len(before) else 1.0
+                self._fit(entry, held, f"{held:.0%} of its places held the faith before; the "
+                                       "rest took it as set.")
+        return out
+
+    def creeds(self, creed: I64, share: F64, faith_ids: Sequence[Identity], turns: float
+               ) -> tuple[I64, dict[int, Entry]]:
+        """The creed of every court once ``court_converted`` entries forced theirs, and
+        the courts they set."""
+        out = creed.copy()
+        by: dict[int, Entry] = {}
+        k = self.kingdoms
+        for entry in self.of_kind(EventKind.COURT_CONVERTED):
+            assert k is not None
+            roles = self.resolved[entry.event.id].roles
+            court = k.index[roles["court"]]
+            faith = faith_ids.index(roles["faith"]) + 1
+            if int(creed[court]) == faith:
+                self._fit(entry, 1.0, "The court held the faith already.")
+            else:
+                held = float(share[court, faith])
+                score = min(1.0, held / turns) if turns > 0 else 1.0
+                self._fit(entry, score, f"{held:.0%} of the court's people held the faith; a "
+                                        f"court takes the faith {turns:.0%} of its people "
+                                        "hold. It was imposed.")
+            out[court] = faith
+            by[court] = entry
+        return out, by
+
+    # -- relations --------------------------------------------------------------------------
+
+    def relation_pins(self, rows_of: Mapping[Identity, Event]) -> tuple[relations.Forced, ...]:
+        """The forced relations of the ``relation`` effects of the century's entries."""
+        k = self.kingdoms
+        out: list[relations.Forced] = []
+        if k is None:
+            return ()
+        for entry in self.active:
+            resolved = self.resolved.get(entry.event.id)
+            if resolved is None:
+                continue
+            found = [Relation(k.index[t], -1 if o is None else k.index[o],
+                              str(e.numbers["relation"]))
+                     for e, t, o in resolved.effects
+                     if e.lever is Lever.RELATION and isinstance(t, Identity)]
+            out += levers.forced(found, rows_of.get(entry.event.id))
+        return tuple(out)
+
+    def strengths(self) -> F64 | None:
+        """What each of the century's kingdoms counts for, by the ``strength`` effects."""
+        k = self.kingdoms
+        if k is None:
+            return None
+        factors: list[tuple[int, float]] = []
+        for entry in self.active:
+            resolved = self.resolved.get(entry.event.id)
+            if resolved is None:
+                continue
+            for effect, target, _ in resolved.effects:
+                if effect.lever is not Lever.STRENGTH or not isinstance(target, Identity):
+                    continue
+                years = effect.numbers.get("years")
+                end = entry.end if years is None else entry.start + float(cast(float, years))
+                if end <= self.year - CENTURY_YEARS + 1:
+                    continue  # its years ended before the century
+                factors.append((k.index[target], float(cast(float, effect.numbers["factor"]))))
+        return levers.strengths(len(k.hearts), factors)
+
+    def fit_relations(self, natural: relations.Standing) -> None:
+        """For each relation effect of an entry that begins this century: whether the
+        rules had it."""
+        k = self.kingdoms
+        if k is None:
+            return
+        for entry in self.begun():
+            resolved = self.resolved.get(entry.event.id)
+            if resolved is None:
+                continue
+            for effect, target, other in resolved.effects:
+                if effect.lever is not Lever.RELATION or not isinstance(target, Identity):
+                    continue
+                relation = str(effect.numbers["relation"])
+                had = _relation_of(natural, k.index[target],
+                                   -1 if other is None else k.index[other])
+                words = _RELATION_WORDS[had].format(a=target, b=other)
+                if had == relation:
+                    self._fit(entry, 1.0, f"The rules had {words} already.")
+                else:
+                    self._fit(entry, 0.0, f"The rules had {words}; "
+                                          + _RELATION_WORDS[relation].format(a=target, b=other)
+                                          + " was imposed.")
+
+    # -- fit notes and rows -----------------------------------------------------------------
+
+    def _fit(self, entry: Entry, score: float, text: str) -> None:
+        """Add to the fit of an entry that begins this century: the mean of the scores."""
+        if not entry.begins(self.year):
+            return
+        score = min(max(score, 0.0), 1.0)
+        known = self.fits.get(entry.event.id)
+        if known is not None:
+            weight = known.text.count("|") + 1
+            score = (known.score * weight + score) / (weight + 1)
+            text = f"{known.text} | {text}"
+        self.fits[entry.event.id] = Fit(text, round(score, 4))
+
+    def fit_levers(self, entry: Entry) -> None:
+        """An entry no rule weighs (people, harvest, strength): nothing stood against it."""
+        if entry.event.id not in self.fits:
+            self._fit(entry, 1.0, "It acts through levers no rule weighs; nothing in the "
+                                  "history stood against it.")
+
+    def row(self, entry: Entry, killed: Mapping[Identity, float], lon: F64, lat: F64) -> Event:
+        """The record's row of an entry: its own date and years, kept by dating; its
+        participants and the targets of its effects as resolved this century."""
+        resolved = self.resolved.get(entry.event.id)
+        who: list[tuple[Identity, str]] = []
+        if resolved is not None:
+            who += ((identity, role) for role, identity in resolved.roles.items())
+        k = self.kingdoms
+        if entry.event.kind is EventKind.UNION and k is not None and entry.event.where:
+            node = self.place_node(entry, k.arrays.node_xyz)
+            head = int(k.arrays.node_kingdom[node])
+            if head >= 0:
+                who.insert(0, (k.arrays.kingdoms[head], "unifier"))
+        effects = effect_rows(resolved, entry, killed)
+        fallback = (_place_of_entity(who[0][0], k, lon, lat) if who
+                    else effects[0].target if effects and isinstance(effects[0].target, Place)
+                    else Place(at=effects[0].target if effects and isinstance(
+                        effects[0].target, Identity) else entry.event.id))
+        return event_row(entry, who, effects, place_of(entry.event.where, fallback), None)
+
+
+def _place_of_entity(identity: Identity, kingdoms: Kingdoms | None, lon: F64, lat: F64
+                     ) -> Place:
+    if kingdoms is not None:
+        node = kingdoms.towns.get(identity)
+        if node is None and identity in kingdoms.index:
+            node = int(kingdoms.hearts[kingdoms.index[identity]])
+        if node is not None:
+            return rows.place_of(float(lon[node]), float(lat[node]))
+    return Place(at=identity)
+
+
+_RELATION_WORDS: Mapping[str, str] = {
+    "hostile": "{a} and {b} hostile", "allied": "{a} and {b} allied",
+    "neutral": "{a} and {b} neutral", "client": "{a} the client of {b}",
+    "bloc": "{a} and {b} in one bloc", "free": "{a} free of any overlord",
+    "held": "{a} the client of another",
+}
+"""How the fit note words a relation between kingdoms ``a`` and ``b``."""
+
+
+def _relation_of(standing: relations.Standing, a: int, b: int) -> str:
+    """How kingdom ``a`` stands to ``b`` (to any overlord when ``b`` is -1), as a key of
+    ``_RELATION_WORDS``."""
+    if b < 0:
+        return "free" if standing.lord[a] < 0 else "held"
+    if standing.lord[a] == b:
+        return "client"
+    ca, cb = int(standing.crown[a]), int(standing.crown[b])
+    if ca == cb:
+        return "bloc"
+    code = relations.Code(int(standing.code[ca, cb]))
+    return {relations.Code.HOSTILE: "hostile", relations.Code.ALLIED: "allied"}.get(
+        code, "neutral")
+
+
+# -- rows ------------------------------------------------------------------------------------
+
+
+def place_of(where: Where | None, fallback: Place) -> Place:
+    """The record's place of an authored event."""
+    if where is None:
+        return fallback
+    if where.point is not None:
+        point = where.point
+        return Place(point.lon, point.lat, cell_of(point.lon, point.lat), where.at, where.km,
+                     where.cells)
+    if where.at is not None:
+        return Place(at=where.at, km=where.km)
+    return Place(cells=where.cells)
+
+
+def event_row(entry: Entry, who: Sequence[tuple[Identity, str]], effects: Sequence[Effect],
+              where: Place, fit: Fit | None) -> Event:
+    """The record's row of an authored event."""
+    event = entry.event
+    cause = event.cause
+    causes: list[Identity] = []
+    for c in (*(() if cause is None else cause.events), *event.lead_up.events):
+        if c not in causes:
+            causes.append(c)
+    outcome: dict[str, Value] = dict(event.outcome)
+    return Event(
+        event.id, event.kind, event.start, event.lasts, where,
+        tuple(Participant(identity, role) for identity, role in who), tuple(causes),
+        event.part_of, tuple(effects), Origin.AUTHORED, event.importance, event.secrecy,
+        Authored(str(event.strength), event.odds, None if cause is None else str(cause.kind),
+                 None if cause is None else cause.by, outcome, fit),
+    )
+
+
+def effect_rows(resolved: Resolved | None, entry: Entry, killed: Mapping[Identity, float]
+                ) -> tuple[Effect, ...]:
+    """The record's effects of an entry: targets resolved, ``with`` by identity, the
+    people a ``people`` effect killed."""
+    pairs: Iterable[tuple[AuthoredEffect, Identity | Where | Selector, Identity | None]] = (
+        resolved.effects if resolved is not None
+        else ((e, e.target, None) for e in entry.event.effects))
+    out: list[Effect] = []
+    for effect, target, other in pairs:
+        numbers: dict[str, Value] = {name: value for name, value in effect.numbers.items()
+                                     if not isinstance(value, tuple)}
+        if other is not None:
+            numbers["with"] = str(other)
+        if effect.lever is Lever.PEOPLE:
+            numbers["killed"] = float(killed.get(entry.event.id, 0.0))
+        if isinstance(target, Identity):
+            out.append(Effect(effect.lever, target, numbers))
+        elif isinstance(target, Where):
+            out.append(Effect(effect.lever, place_of(target, Place(at=entry.event.id)),
+                              numbers))
+    return tuple(out)
+
+
+def unification_wars(year: int, taken: Iterable[tuple[int, int, Identity]],
+                     ids_before: Sequence[Identity], hearts_before: I64, lon: F64, lat: F64,
+                     *, clients: bool = False) -> dict[int, Event]:
+    """A war of unification for each kingdom of last century a union set by hand took
+    (``taken``: that kingdom, the unifier's kingdom of last century and the union's
+    event): a ``conquest`` by the unifier, caused by the union; its effect is the rule
+    over the kingdom, or in a union of clients the bond of client."""
+    out: dict[int, Event] = {}
+    for who, by, union in taken:
+        heart = int(hearts_before[who])
+        attacker, defender = ids_before[by], ids_before[who]
+        effect = (Effect(Lever.RELATION, defender, {"relation": "client", "with": str(attacker)})
+                  if clients else Effect(Lever.RULE, defender, {"to": str(attacker)}))
+        out[who] = rows.event(
+            EventKind.CONQUEST, year, rows.place_of(float(lon[heart]), float(lat[heart])),
+            ((attacker, "attacker"), (defender, "defender")), caused_by=(union,),
+            effects=(effect,), importance=IMPORTANCE,
+        )
+    return out
+

@@ -27,7 +27,7 @@ with the seed of the stage that merges unions.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from math import asin, atan2, degrees, sqrt
 from typing import Any
 
@@ -36,6 +36,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.overrides import Local
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever, Place
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import town_records as rows
@@ -49,7 +50,7 @@ type F64 = NDArray[np.float64]
 type Units = NDArray[np.floating[Any]]
 
 STAGE = "history.risings"
-ALGORITHM = "risings@1"
+ALGORITHM = "risings@2"
 
 PROVINCE_RISES = chance.salt("history.risings.province")  # a province far from the court rises
 PROVINCE_WINS = chance.salt("history.risings.province_wins")  # its rising breaks it away
@@ -119,26 +120,60 @@ class ProvinceRising:
     land: I64
 
 
+@dataclass(frozen=True, eq=False)
+class Steer:
+    """What authored entries set for the risings of a century (LW-E1), by kingdom (the
+    settled kingdoms for provinces, the century's for clients): settings resolved for
+    each where a scoped override sets them (``local``); a factor on the chance of a
+    rising (``odds``: ``likely``, 0 for ``never``); the kingdoms that rise whatever the
+    chance (``forced``), with an outcome set by hand (True wins, False is put down) or
+    None (the rule decides it); and, for a union set by hand, that no province rises by
+    the distance from the court (``pinned``)."""
+
+    local: Local | None = None
+    odds: Mapping[int, float] = field(default_factory=dict[int, float])
+    forced: Mapping[int, bool | None] = field(default_factory=dict[int, bool | None])
+    pinned: bool = False
+
+
 def provinces(
     year: int, settings: Settings, draws: Draws, members: I64, head: int, hearts: I64,
-    court: int, unit: Units, radius_km: float,
+    court: int, unit: Units, radius_km: float, steer: Steer | None = None,
 ) -> tuple[tuple[int, bool], ...]:
     """Which ``members`` of a union (settled kingdoms with their ``hearts``) other than
     its ``head`` rise against the court at the node ``court``, and whether each breaks
-    away, in the order of ``members``."""
+    away, in the order of ``members``. ``steer`` holds what authored entries set."""
     rules = settings.unions
-    if rules.rise <= 0 or len(members) < 2:
+    local = None if steer is None else steer.local
+    forced: Mapping[int, bool | None] = {} if steer is None else steer.forced
+    some = rules.rise > 0 or (local is not None and local.any_above("RISE", 0.0))
+    if len(members) < 2 or not (some or any(y in forced for y in members.tolist())):
         return ()
     rose: list[tuple[int, bool]] = []
     for y in members.tolist():
         if y == head:
             continue
         seat = hearts[y:y + 1]
+        wins = rules.rise_wins if local is None else local.number("RISE_WINS", y, rules.rise_wins)
+        if y in forced:
+            outcome = forced[y]
+            if outcome is None:
+                outcome = bool(float(draws.uniform(seat, year, PROVINCE_WINS)[0]) < wins)
+            rose.append((y, outcome))
+            continue
+        if steer is not None and steer.pinned:
+            continue  # a union set by hand holds its provinces while it is set
         km = km_between(unit, int(seat[0]), court, radius_km)
-        odds = far_chance(rules.rise, km, rules.rise_km)
+        if local is None:
+            odds = far_chance(rules.rise, km, rules.rise_km)
+        else:
+            odds = far_chance(local.number("RISE", y, rules.rise), km,
+                              local.band("RISE_KM", y, rules.rise_km))
+        if steer is not None and y in steer.odds:
+            odds *= steer.odds[y]
         if odds <= 0 or float(draws.uniform(seat, year, PROVINCE_RISES)[0]) >= odds:
             continue
-        rose.append((y, bool(float(draws.uniform(seat, year, PROVINCE_WINS)[0]) < rules.rise_wins)))
+        rose.append((y, bool(float(draws.uniform(seat, year, PROVINCE_WINS)[0]) < wins)))
     return tuple(rose)
 
 
@@ -210,10 +245,22 @@ class RisenClients:
     risings: tuple[ClientRising, ...]
 
 
+def rises_against(y: int, pred: I64, succ: I64, crown_before: I64) -> int:
+    """The crown the kingdom ``y`` of the century could rise against: the heir of last
+    century's crown of its predecessor, if that one was a client and its crown goes on;
+    else -1."""
+    x = int(pred[y])
+    if x < 0 or crown_before[x] == x:
+        return -1
+    top = int(succ[int(crown_before[x])])
+    return -1 if top < 0 or top == y else top
+
+
 def rise_clients(
     year: int, settings: Settings, draws: Draws, *, bond: I64 | None, pred: I64, succ: I64,
     crown_before: I64, courts_before: I64, hearts_before: I64, hearts: I64,
     creed: I64 | None, disposed: B | None, unit: Units, radius_km: float,
+    steer: Steer | None = None,
 ) -> RisenClients:
     """The clients of last century's blocs that rise in the century ``year``.
 
@@ -221,34 +268,50 @@ def rise_clients(
     and ``succ`` link the century's kingdoms with last century's, whose crowns, courts
     (nodes, -1 none) and hearts are given; ``creed`` is the faith of each court (None:
     no faiths) and ``disposed`` the land disposed to division. A client rises only while
-    overlords are loyal: its rising breaks that bond.
+    overlords are loyal: its rising breaks that bond. ``steer`` holds what authored
+    entries set; the outcome of a forced rising is set through the final relations.
     """
     rules = settings.unions
-    if bond is None or (rules.revolt <= 0 and rules.revolt_faith <= 0 and rules.revolt_free <= 0):
+    local = None if steer is None else steer.local
+    forced: Mapping[int, bool | None] = {} if steer is None else steer.forced
+    some = (rules.revolt > 0 or rules.revolt_faith > 0 or rules.revolt_free > 0
+            or bool(forced) or (local is not None and any(
+                local.any_above(name, 0.0) for name in ("REVOLT", "REVOLT_FAITH",
+                                                        "REVOLT_FREE"))))
+    if bond is None or not some:
         return RisenClients(bond, ())
     bond = bond.copy()
     risen: list[ClientRising] = []
     for y in range(len(hearts)):
+        top = rises_against(y, pred, succ, crown_before)
+        if top < 0:
+            continue  # no client last century, or its crown ended in the century
         x = int(pred[y])
-        if x < 0 or crown_before[x] == x:
-            continue
         top_was = int(crown_before[x])
-        top = int(succ[top_was])
-        if top < 0 or top == y:
-            continue  # its crown ended in the century
         heart = int(hearts[y])
         court = int(courts_before[top_was])
         if court < 0:
             court = int(hearts_before[top_was])
         km = km_between(unit, heart, court, radius_km)
-        far = far_chance(rules.revolt, km, rules.revolt_km)
-        faith = rules.revolt_faith if creed is not None and creed[y] != creed[top] else 0.0
-        free = rules.revolt_free if disposed is not None and disposed[heart] else 0.0
+        if local is None:
+            revolt, band = rules.revolt, rules.revolt_km
+            by_faith, by_free = rules.revolt_faith, rules.revolt_free
+        else:
+            revolt = local.number("REVOLT", y, rules.revolt)
+            band = local.band("REVOLT_KM", y, rules.revolt_km)
+            by_faith = local.number("REVOLT_FAITH", y, rules.revolt_faith)
+            by_free = local.number("REVOLT_FREE", y, rules.revolt_free)
+        far = far_chance(revolt, km, band)
+        faith = by_faith if creed is not None and creed[y] != creed[top] else 0.0
+        free = by_free if disposed is not None and disposed[heart] else 0.0
         odds = far + faith + free
-        if odds <= 0:
-            continue
-        if float(draws.uniform(hearts[y:y + 1], year, CLIENT_RISES)[0]) >= min(odds, 1.0):
-            continue
+        if steer is not None and y in steer.odds:
+            odds *= steer.odds[y]
+        if y not in forced:
+            if odds <= 0:
+                continue
+            if float(draws.uniform(hearts[y:y + 1], year, CLIENT_RISES)[0]) >= min(odds, 1.0):
+                continue
         risen.append(ClientRising(y, top, x, top_was, km, far, faith, free))
         bond[y] = -1
     return RisenClients(bond, tuple(risen))

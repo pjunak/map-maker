@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
-from map_maker.history.domain.overrides import ScopeKind
+from map_maker.history.domain.overrides import Override, ScopeKind
 from map_maker.history.domain.scenario import FAITH_OWN, Scenario
 from map_maker.history.domain.settings import SETTINGS, TRAITS, Settings
 from map_maker.history.domain.state import CENTURY_YEARS
@@ -65,6 +65,28 @@ if WORLD_SETTINGS - set(SETTINGS):
 
 UNIT_TOLERANCE = 1e-12  # the mesh's ``xyz`` are unit vectors within this
 KEPT_SCHEDULES = 4  # schedules of troubles the world keeps; others are drawn again
+
+
+PLACE_SETTINGS: frozenset[str] = frozenset({"DIVISION"})
+"""Settings a rule reads per place: an override of one may hold for a circle, a region, a
+people or a faith (of the place's people)."""
+KINGDOM_SETTINGS: frozenset[str] = frozenset({
+    "RISE", "RISE_WINS", "RISE_KM",  # risings.provinces, at a province's heart
+    "REVOLT", "REVOLT_KM", "REVOLT_FAITH", "REVOLT_FREE",  # risings.rise_clients
+    "ANNEX", "ANNEX_P", "ANNEX_KM", "ANNEX_FREE", "UNION_BREAKS",  # unions.after
+    "YIELD", "YIELD_FREE", "YIELD_FAITH",  # marches, by the kingdom taken
+})
+"""Settings a rule reads per kingdom, at its heart: an override of one may hold for any
+scope. A province (a kingdom settled inside a union) has no identity of its own, so a
+kingdom scope never reaches its ``RISE`` settings."""
+SCOPED_SETTINGS = PLACE_SETTINGS | KINGDOM_SETTINGS
+
+
+def overrides_of(scenario: Scenario) -> tuple[Override, ...]:
+    """Every override of a scenario: its own, then those that lead up to its events, in
+    the order of the events. The later entry wins where two of one scope meet."""
+    return (*scenario.overrides,
+            *(override for event in scenario.events for override in event.lead_up.overrides))
 
 
 def check_overrides(scenario: Scenario) -> None:

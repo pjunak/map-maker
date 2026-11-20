@@ -14,6 +14,7 @@ from typing import cast
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Cell, Identity
 from map_maker.history.domain.record import (
+    Authored,
     Effect,
     Entity,
     EntityKind,
@@ -21,6 +22,7 @@ from map_maker.history.domain.record import (
     EventKind,
     Fact,
     FactOp,
+    Fit,
     Lever,
     Origin,
     Participant,
@@ -93,6 +95,25 @@ def _event(event: Event) -> Json:
     }
     if event.lasts is not None:
         value["lasts"] = {event.lasts.unit.value: event.lasts.amount}
+    if event.authored is not None:
+        value.update(_authored(event.authored))
+    return value
+
+
+def _authored(authored: Authored) -> Json:
+    """What an authored event carries beside the fields of every event."""
+    value: Json = {"strength": authored.strength}
+    if authored.odds is not None:
+        value["odds"] = float(authored.odds)
+    if authored.cause is not None:
+        cause: Json = {"kind": authored.cause}
+        if authored.cause_by is not None:
+            cause["by"] = str(authored.cause_by)
+        value["cause"] = cause
+    if authored.outcome:
+        value["outcome"] = dict(authored.outcome)
+    if authored.fit is not None:
+        value["fit"] = {"text": authored.fit.text, "score": float(authored.fit.score)}
     return value
 
 
@@ -309,10 +330,42 @@ def _read_lasts(value: object, where: str) -> Duration:
     return _checked(where, lambda: Duration(_integer(amount, item.at(unit)), DurationUnit(unit)))
 
 
+_AUTHORED = frozenset({"strength", "odds", "cause", "outcome", "fit"})
+
+
+def _read_authored(item: _Object) -> Authored | None:
+    """What an authored event carries, None when the row carries none of it."""
+    if not _AUTHORED & set(item.value):
+        return None
+    if "strength" not in item.value:
+        raise _fail(item.where, "an authored event gives its strength.")
+    odds, cause, fit = item.get("odds"), item.get("cause"), item.get("fit")
+    kind: str | None = None
+    by: Identity | None = None
+    if cause is not None:
+        said = _Object(cause, item.at("cause"))
+        said.keys({"kind"}, frozenset({"by"}))
+        kind = _text(said.get("kind"), said.at("kind"))
+        if said.get("by") is not None:
+            by = _identity(said.get("by"), said.at("by"))
+    outcome = _Object(item.get("outcome", {}), item.at("outcome"))
+    note: Fit | None = None
+    if fit is not None:
+        noted = _Object(fit, item.at("fit"))
+        noted.keys({"text", "score"})
+        note = _checked(noted.where, lambda: Fit(_text(noted.get("text"), noted.at("text")),
+                                                  _number(noted.get("score"), noted.at("score"))))
+    return _checked(item.where, lambda: Authored(
+        _text(item.get("strength"), item.at("strength")),
+        None if odds is None else _number(odds, item.at("odds")),
+        kind, by, {k: _scalar(v, outcome.at(k)) for k, v in outcome.value.items()}, note,
+    ))
+
+
 def _read_event(value: object, where: str) -> Event:
     item = _Object(value, where)
     item.keys({"id", "kind", "start", "where", "who", "caused_by", "part_of", "effects",
-               *_SHARED}, frozenset({"lasts"}))
+               *_SHARED}, frozenset({"lasts", *_AUTHORED}))
     lasts, part_of = item.get("lasts"), item.get("part_of")
 
     def participant(n: int, entry: object) -> Participant:
@@ -336,6 +389,7 @@ def _read_event(value: object, where: str) -> Event:
         tuple(_read_effect(e, f"{item.at('effects')}[{n}]")
               for n, e in enumerate(_list(item.get("effects"), item.at("effects")))),
         *_shared_fields(item),
+        _read_authored(item),
     ))
 
 
