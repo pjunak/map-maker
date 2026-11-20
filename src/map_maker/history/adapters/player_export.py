@@ -64,6 +64,7 @@ _ROW_KINDS = "|".join(sorted({*(k.value for k in EntityKind), "event", "calendar
 _OPAQUE = re.compile(rf"(?<![a-z0-9_-])((?:{_ROW_KINDS})-[{BASE32}]{{{KEY_LENGTH}}})(?![a-z0-9_-])")
 _TOKEN = re.compile(r"[a-z0-9_-]+")
 _WORD = re.compile(r"\w+")
+PHRASE_WORDS = 6  # the longest run of words a fixed phrase lends a name
 _TEXT_TOKEN = re.compile(r"\{(?:date:[a-z_]+|[a-z][a-z0-9_]*-[a-z0-9_-]+(?::plain)?)\}")
 
 type Json = dict[str, object]
@@ -177,6 +178,13 @@ def read_manifest(folder: Path) -> Json:
 def normalized(name: str) -> tuple[str, ...]:
     """A name as lower-case words, as the check compares it."""
     return tuple(_WORD.findall(name.lower()))
+
+
+def phrases(text: str, longest: int = PHRASE_WORDS) -> set[tuple[str, ...]]:
+    """Every run of up to ``longest`` words of a text, as the check compares names."""
+    words = normalized(text)
+    return {words[a:b] for a in range(len(words))
+            for b in range(a + 1, min(len(words), a + longest) + 1)}
 
 
 @dataclass(frozen=True, eq=False)
@@ -503,12 +511,13 @@ _FIELDS = frozenset({
 })
 
 
-def fixed_words() -> frozenset[str]:
-    """The words every export may hold whatever its record: the words of the pages'
+def fixed_phrases() -> frozenset[tuple[str, ...]]:
+    """The runs of words every export may hold whatever its record: those of the pages'
     templates, labels and headings (the string constants of the modules that write them,
-    without their docstrings), the kinds, predicates, levers, precisions and levels, and
-    the export's field names. A hidden row whose one-word name is such a word cannot be
-    told apart from it, so the leak check does not look for it."""
+    without their docstrings), of the kinds, predicates, levers, precisions and levels,
+    and the export's field names. A hidden row whose name is such a run ("House Fell"
+    beside the event kind ``house_fell``) cannot be told apart from it, so the leak check
+    does not look for it."""
     import ast
     import inspect
 
@@ -516,7 +525,7 @@ def fixed_words() -> frozenset[str]:
     from map_maker.history.domain import record, text
     from map_maker.history.pipeline import pages
 
-    found: set[str] = set(_FIELDS)
+    found: set[tuple[str, ...]] = {(field,) for field in _FIELDS}
     for module in (text, pages, page_files):
         tree = ast.parse(inspect.getsource(module))
         docstrings: set[int] = set()
@@ -528,12 +537,12 @@ def fixed_words() -> frozenset[str]:
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str) \
                     and id(node) not in docstrings:
-                found.update(_WORD.findall(node.value.lower()))
+                found.update(phrases(node.value))
     for enum in (record.EntityKind, record.EventKind, record.Predicate, record.Lever,
                  record.Origin, Precision, Level):
         for member in enum:
-            found.update(_WORD.findall(str(member.name if enum is Level else member.value)
-                                       .lower().replace("_", " ")))
+            found.update(phrases(str(member.name if enum is Level else member.value)
+                                 .replace("_", " ")))
     return frozenset(found)
 
 

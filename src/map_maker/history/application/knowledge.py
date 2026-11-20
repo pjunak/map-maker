@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
@@ -33,9 +34,10 @@ from map_maker.history.adapters.player_export import (
     RowRule,
     Secrets,
     check_leaks,
-    fixed_words,
+    fixed_phrases,
     listed_files,
     normalized,
+    phrases,
     start_export,
     true_strings,
     write_files,
@@ -247,6 +249,17 @@ def _calendars(resolved: bytes, selection: Selection, secret: bytes
              "local": sorted(local, key=lambda c: str(c["id"]))}, shown)
 
 
+def _strings(value: object) -> list[str]:
+    """Every string of a JSON value."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for item in cast(dict[str, object], value).values() for s in _strings(item)]
+    if isinstance(value, list):
+        return [s for item in cast(list[object], value) for s in _strings(item)]
+    return []
+
+
 def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names: Names,
              calendars: Mapping[Identity, Identity], calendars_json: object,
              secret: bytes) -> Secrets:
@@ -276,26 +289,29 @@ def _secrets(opened: Opened, assessment: Assessment, selection: Selection, names
     hidden_names: set[tuple[str, ...]] = set()
     for identity in hidden:
         hidden_names |= all_names(identity)
-    # A name an exported row bears, or a part of one, is no leak; nor is a one-word name
-    # that is a word every export may hold (the templates, the kinds, the record's roles,
+    # A name an exported row bears, or a part of one, is no leak; nor is a name that is a
+    # run of words every export may hold (the templates, the kinds, the record's roles,
     # sub-kinds and tags, the calendars' words).
     borne: set[tuple[str, ...]] = set()
     for identity in selection.opaque:
         for name in all_names(identity):
             borne.update(name[a:b] for a in range(len(name))
                          for b in range(a + 1, len(name) + 1))
-    words = set(fixed_words())
-    for entity in record.entities.values():
-        words.update(normalized(" ".join((*map(str, entity.attrs.values()), *entity.tags))))
+    fixed = set(fixed_phrases())
+    record_words = {str(value) for entity in record.entities.values()
+                    for value in (*entity.attrs.values(), *entity.tags)
+                    if not isinstance(value, str) or "-" not in value}
     for event in record.events.values():
-        words.update(normalized(" ".join(p.role for p in event.who)))
+        record_words.update(p.role for p in event.who)
         for effect in event.effects:
-            words.update(normalized(" ".join((*effect.numbers, *(
-                str(v) for v in effect.numbers.values() if isinstance(v, str)
-                and "-" not in v)))))
-    words.update(normalized(json.dumps(calendars_json)))
-    hidden_names = {name for name in hidden_names if name and name not in borne
-                    and not (len(name) == 1 and name[0] in words)}
+            record_words.update(effect.numbers)
+            record_words.update(v for v in effect.numbers.values()
+                                if isinstance(v, str) and "-" not in v)
+    record_words.update(value for value in _strings(calendars_json))
+    for word in record_words:
+        fixed.update(phrases(word.replace("_", " ")))
+    hidden_names = {name for name in hidden_names
+                    if name and name not in borne and name not in fixed}
     for_players = {row.id for row in scenario.text if row.players}
     rules: dict[str, RowRule] = {}
     for identity, level in selection.levels.items():
