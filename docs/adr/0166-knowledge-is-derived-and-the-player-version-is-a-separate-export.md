@@ -50,3 +50,12 @@ things and rumours they hear in taverns.
   row is marked for players.
 - A telling is fixed by the row, the town and the source, so a rumour is the same
   whoever asks.
+
+2026-11-20, from the player export and an adversarial check of real exports (LW-G1):
+
+- The secret of the opaque keys is never derived from anything an export holds. An
+  export made without one draws it and keeps it beside the folder.
+- A place is shown no finer than the level of the thing whose position it is; rows are
+  stored by shown date and opaque key, so their order tells nothing; an event under way
+  shows no end; a participant that is not exported is told by its kind.
+- Names in a calendar that belong to something hidden are replaced by neutral ones.

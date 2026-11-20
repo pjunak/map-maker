@@ -53,14 +53,15 @@ Statuses:
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
-| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | ready | B3, B7 |
+| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done | B3, B7 |
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
+| [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9c, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | ready | F1, G3 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
-| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | ready | B9c, C2, C3, C4, I3 |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | ready | G1, G2, D3, E1, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | ready | F2, G2 |

@@ -95,6 +95,10 @@ History code lives in `src/map_maker/history/`, whose
 - **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2),
   search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
   town (LW-D2), the plans that give a war its dates (LW-F0).
+- **Set by hand:** authored events that must happen and overrides for a place, a
+  kingdom and a period, with the history generated around them (LW-E1).
+- **For the players:** what an observer knows of every row, and the player version of
+  a build as a separate, filtered export with masked maps (LW-G1).
 - **On the map,** in `src/map_maker/terrain/`: land cover (LW-I1), symbols and trees
   (LW-I2), natural features (LW-I6), and the overlays of a history build with the
   political theme (LW-I3).

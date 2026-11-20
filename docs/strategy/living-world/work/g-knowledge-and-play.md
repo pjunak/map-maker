@@ -7,6 +7,31 @@ What people know, what players get, and what stays once shown
 
 ## LW-G1: Knowledge and the player export
 
+- **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
+  numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
+- **As built,** where it departs from the text below:
+  - generated rows take the tables' importance and secrecy alone, because the rules of
+    track B still write fixed placeholders; once they write 0 the greater of the two
+    may return;
+  - the snapshot keeps only freight links of class 2 and more, so the network of hours
+    adds a walk from every town to its nearest towns of the same landmass; one search
+    runs per home;
+  - an entity counted as it is now takes the kingdom and creed holding its place at
+    the observer's date; a fact's level is the lower of its subject's and object's,
+    and facts below known are not exported;
+  - a key is never derived from anything an export holds: without `--secret` the
+    command draws a secret and keeps it beside the export folder;
+  - a known or detailed row's place is a coarse cell where it is the position of
+    something hidden or rumoured; an event under way shows no end; rows are stored by
+    shown date and opaque key; a participant that is not exported is told by its kind
+    ("a kingdom"), never replaced by another;
+  - the leak check takes its allowed levels from the assessment that chose the rows:
+    it finds what the writer let through, not a wrong level;
+  - the archives name their members `table.column` (`present/state.npz`:
+    `place.kingdom`, `kingdom.id`, `town.id`, `town.node`, `town.band`;
+    `map/known.npz`: `planet.known`, `area.*`);
+  - not built: the overlays reading `present/state.npz`, and the mask in the desktop
+    app (the commands `world view --mask` and `world region --mask` exist).
 - **After:** LW-B9, LW-C2, LW-C3, LW-C4, LW-I3.
 - **Read:** [ADR-0166](../../../adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md);
   [data model](../data-model.md) (the record, kinds, names, text, knowledge);

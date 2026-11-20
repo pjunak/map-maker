@@ -51,3 +51,16 @@ holds and stays local: far from an edit 87 to 100 % of people kept their kingdom
 - The resolved scenario makes a round trip: build, edit a value, build again.
 - The eleven pins of the prototype map onto overrides and events
   ([table](../strategy/living-world/scenario.md#from-the-prototypes-pins)).
+
+## Refinements
+
+2026-11-20, from authored events (LW-E1):
+
+- The selectors of a lasting event resolve anew in every century it acts in; a kingdom
+  scope found by a selector is resolved once and carried.
+- Imposed forward holds at the century: centuries before an entry's start are unchanged,
+  and within its century the outcome is the one set.
+- Overrides with a scope reach only the rules that read a setting per place or per
+  kingdom; any other setting in a narrower scope is refused by name.
+- A war set by hand keeps the two kingdoms out of one bloc for its years.
+- Towns and facts set by hand are refused until a rule places an authored town (LW-E4).

@@ -94,6 +94,8 @@ A standard date is a year and, where known, a day of the year
 - A fact without an event takes the date of a fact of the same subject and predicate
   that has one (the earliest), else the later birth of its subject or object in the century, else a
   placement keyed by its subject; it is never earlier than its subject's birth.
+- An authored event keeps its date and duration and acts from its start: the rows it
+  causes are dated no earlier than its start, also when its years run past them.
 - An event ends at its start plus `lasts`; the end is the first day after it.
 - No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
   child events inside a war's span.
@@ -245,7 +247,7 @@ lever's numbers.
 | `site` | found, destroy, abandon | an entity's `state` |
 | `route` | closed, years | travel cost of links |
 | `rule` | land or kingdom, to whom | the kingdom of places |
-| `relation` | hostile, allied, neutral, client | two kingdoms, for a period |
+| `relation` | hostile (set by hand: a war, never in one bloc), allied, neutral, client, free (no overlord) | two kingdoms, for a period |
 | `belief` | faith, share | belief per place |
 | `shares` | people, share | peoples per place |
 | `strength` | factor, years | what a kingdom counts for |
@@ -328,6 +330,13 @@ Worked out, not stored
 - The scenario may set `importance` and `secrecy` of any row.
 - The campaign stores what the party has learned as `{id, level, date, via}` and
   revealed map areas as `{area, map, date}`.
+- Built (LW-G1): `map-maker history know` scores every row for an observer and
+  `map-maker history export` writes the player version, a folder of its own under
+  opaque keys: the rows cut to their level, name rows, calendars, pages, a search
+  index, the political map at the date (`present/state.npz`) and the known land
+  (`map/known.npz`). A place is coarse where it is the position of something hidden;
+  the secret of the keys is kept beside the export, never inside; an export that
+  fails its leak check is refused.
 
 ## Persons
 
@@ -359,7 +368,7 @@ next step reads. Arrays, in `state.npz` and `roads.npz`.
 | Town | identity, place, size, level, kingdom, court standing, fortune, scar, flags (plundered and why, gate, held, deserted); with several peoples its people by people |
 | Stronghold | place, kind, the hours its barrier adds, built, last used |
 | Roads | the freight links of class 2 and more between towns or roadsteads, with hours, class and kind, and the mesh nodes of each |
-| Carried | unions and their land, faiths with their seats and high seats, deserted sites, leagues; lasting pins with LW-E1 |
+| Carried | unions and their land, faiths with their seats and high seats, deserted sites, leagues; unions set by hand (rows of `union`), and the kingdom scopes selectors found (`authored_scope`) |
 
 A snapshot is a year and tables by name (`place`, `kingdom`, `town`, `stronghold`,
 the roads, and tables a rule carries such as `union`, `faith` or `deserted`). A table

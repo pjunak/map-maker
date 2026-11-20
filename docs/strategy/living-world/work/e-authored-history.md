@@ -7,6 +7,23 @@ Points the owner sets, and disasters
 
 ## LW-E1: Authored events
 
+- **Status:** done (2026-11-20, commits 9ad1303, d4a2b06, 6b0cb10, 309d579, 6210b21 and
+  8e2a78d; the gate's numbers are in 8e2a78d's message).
+- **As built:**
+  - built-in kinds `union` (outcome `merge`, `outlasts`), `client_rose` and
+    `province_rose` (outcome `winner`; named, or every one in the area of `where`) and
+    `court_converted`; `custom` events act through `relation` (hostile is a war kept
+    out of one bloc; `free` takes an overlord away), `strength`, `belief`, `people` and
+    `harvest`; every other kind and lever is refused by name, with the package that
+    will build it;
+  - overrides with a scope reach the settings a rule reads per place or per kingdom
+    (`SCOPED_SETTINGS`, with the new setting `DIVISION`); any other setting in a
+    narrower scope is refused;
+  - selectors resolve anew in every century an event acts in; a kingdom scope found by
+    a selector is resolved once and carried (`authored_scope`);
+  - an authored event keeps its date, acts from its start, and is written once with
+    its fit; centuries before its start are unchanged byte for byte;
+  - towns and facts set by hand are refused: placing an authored town is LW-E4.
 - **After:** LW-B3, LW-B7.
 - **Read:** [scenario: events, selectors, pins table](../scenario.md#events);
   [frontiers of faith and authored situations](../../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md);
@@ -166,3 +183,28 @@ Points the owner sets, and disasters
   factor); aftershocks; the shaking of a sea wave's own earthquake; waves raised by
   eruptions or landslides; storm surges and floods of small rivers (the calamity stays
   as it is); effects at a town's own position finer than the mesh.
+
+## LW-E4: Authored places
+
+- **Status:** design first.
+- **After:** LW-E1.
+- **Read:** LW-E1 above ("As built"); [scenario](../scenario.md) (entities);
+  `history/pipeline/towns.py`, `markets.py` (how sites are placed and served),
+  `state_facts.py`; LW-E2 above.
+
+The owner wants places set by hand as well as events: a town that must stand at a place
+from a year, a stronghold, a site. LW-E1 refuses towns and facts set by hand: no rule
+places an authored town, and the town table keys towns by generated identities. The pass
+must settle:
+
+- how an authored town enters the site rule (a fixed site that the markets serve from
+  its year) and what an entry that cannot be honoured means (in the sea, on ice, before
+  its land is settled);
+- how its identity, a slug, is kept where the snapshot stores key numbers;
+- how it grows and ends: like any town, unless a ward or a size band (LW-E2) holds it;
+- which facts and events it gets (`founded`, `belongs_to`, `state`) and how they are
+  dated;
+- authored strongholds and sites by the same rule, or left to LW-I7.
+
+Until then a ward or an event names a generated town by its identity, taken from a first
+build. It ends by completing this section and setting the status to `ready`.

@@ -72,7 +72,9 @@ Only the current formats are supported:
 
 - [Record v1](history/record-v1.schema.json): one row of a history's record (an
   entity, event or fact, ADR-0158) as one line of JSON Lines; a file holds one row
-  type in canonical form and order, so the same rows give the same bytes.
+  type in canonical form and order, so the same rows give the same bytes. An
+  authored event also carries `strength`, `odds`, `cause`, `outcome` and, after a
+  build, its `fit`.
 - [Scenario v1](history/scenario-v1.schema.json): the one authored input of a history
   build (ADR-0159): settings by group, overrides by scope and period, races, faiths,
   local calendars of peoples and kingdoms, authored events, entities, facts, names,
@@ -83,6 +85,9 @@ Only the current formats are supported:
   (ADR-0161): the planet build and scenario it was made from, the master seed, the
   algorithm identifiers and the hash of every file per century, and for a continued
   build its parent and the last year taken from it.
+- [Player v1](history/player-v1.schema.json): the player version of a history build
+  for one observer (ADR-0166): its manifest, the rows of its century files cut to
+  their level under opaque keys, its name rows and its calendars.
 
 Register all current schemas locally by `$id` for validation. The project,
 input snapshot and build reference the shared terrain-context definitions. The build

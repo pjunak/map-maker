@@ -92,7 +92,7 @@ Current user workflows and numeric/file semantics, with future limits labelled i
 | [docs/terrain-water.md](terrain-water.md) | Authored lakes and dry basins |
 | [docs/terrain-worlds.md](terrain-worlds.md) | Import, map, validate and save retained world sources; geographic and workflow limits. |
 | [docs/world-planet.md](world-planet.md) | Experimental whole-planet relief, climate and biomes: command, options, outputs, alignment with the SVG and limits. |
-| [docs/world-history.md](world-history.md) | Experimental generated history on a planet build: starting a scenario, building it (what a build refuses, time and memory), and reading a build with pages, residents and search. |
+| [docs/world-history.md](world-history.md) | Experimental generated history on a planet build: starting a scenario, building it (what a build refuses, time and memory), reading a build with pages, residents and search, setting events by hand, and giving players what they know (`know`, `export`, masked maps). |
 | [docs/wonders.md](wonders.md) | Wonder catalog: what each kind is, random placement, the Wonders step with per-wonder seeds and settings, suggested sites, and age. |
 | [docs/world-bathymetry.md](world-bathymetry.md) | Explicit ocean selection, shelf/slope/basin hypotheses, numerical depth/error/support and portable input/result workflow. |
 | [docs/world-context.md](world-context.md) | Generate spherical geography, inspect water/resolution support and export context products. |
@@ -512,7 +512,7 @@ Attribution/license documentation for a vendored asset.
 |---|---|
 | [docs/licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt](licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt) | Scientific Colour Maps attribution and redistribution license text. |
 
-## Supporting machine-readable contracts (20)
+## Supporting machine-readable contracts (21)
 
 These are operational specifications rather than prose documentation. They
 are included for a complete route from plans to the current usable formats.
@@ -537,6 +537,7 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/world/wonders-v2.schema.json](../schemas/world/wonders-v2.schema.json) | Hand-placed wonders with retained world identity: kind, position, seed, size, ends, age and the settings each fixes. |
 | [schemas/history/record-v1.schema.json](../schemas/history/record-v1.schema.json) | One row of a history's record: an entity, event or fact with identities, standard dates, places and effects. |
 | [schemas/history/build-v1.schema.json](../schemas/history/build-v1.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century, and the parent of a continued build. |
+| [schemas/history/player-v1.schema.json](../schemas/history/player-v1.schema.json) | The player version of a history build for one observer: its manifest, the rows of its century files cut to their level under opaque keys, its name rows and its calendars. |
 | [schemas/history/scenario-v1.schema.json](../schemas/history/scenario-v1.schema.json) | The scenario of a history build: settings, overrides, selectors, races, faiths, authored events, entities, facts, names and text, with every default. |
 | [benchmarks/evolution/requirements-windows-py314.txt](../benchmarks/evolution/requirements-windows-py314.txt) | Hashed isolated Windows/Python 3.14 scientific reference environment. |
 

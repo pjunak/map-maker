@@ -62,3 +62,10 @@ a place.
   the town regains.
 - The schedule of disasters is a file beside the resolved scenario, not a part of it:
   the reference world has 22,677 events in 3,000 years.
+
+2026-11-20, from authored events (LW-E1):
+
+- `relation` gains `free` (no overlord). `rule` is refused: a union moves land.
+- `people` kills and moves no one yet; `town_damage` waits for the disasters (LW-E3),
+  `protect` and `size_band` for the wards (LW-E2), `shares` for several races (LW-H2).
+  A lever no rule can honour is refused by name, never ignored.
