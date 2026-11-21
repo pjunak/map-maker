@@ -504,7 +504,7 @@ offices and notables (LW-D3); names beyond LW-C1's given and family name.
 
 ## LW-D3: Offices and notables
 
-- **After:** LW-D2.
+- **After:** LW-D2, LW-B9c.
 - **Read:** [scenario, offices](../scenario.md#offices-trades-and-notables).
 - **Build:** `pipeline/offices.py`: which offices a town has at a date from the
   table's conditions; holders in sequence with tenures; hereditary offices inside a

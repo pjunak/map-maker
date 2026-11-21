@@ -2,11 +2,15 @@
 
 What people know, what players get, and what stays once shown
 ([ADR-0166](../../../adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md),
-[ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md)).
+[ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md)), the date and forecast
+of a game in play ([ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md)) and
+the local events offered to the game master
+([ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md)).
 [Board](README.md#board)
 
 ## LW-G1: Knowledge and the player export
 
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map).
 - **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
   numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
 - **As built,** where it departs from the text below:
@@ -537,9 +541,57 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 - **Leave out:** who tells it (persons of track D can be attached later); handouts
   (LW-J11); several tellings of one row at one source.
 
+## LW-G0: Campaign date and forecast
+
+- **Status:** design first. **After:** LW-G1, LW-C4.
+- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
+  [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md);
+  [LW-G3](#lw-g3-campaign-reveal-and-freeze) below, which owns the rest of the folder;
+  [data model](../data-model.md) (dates, campaign).
+
+The date tracker of a game: the present moves by days, weeks or months, rarely by
+years; what is to come can be shifted; the party has a place. It is the first part of a
+campaign and needs no reveal, freeze or log. The pass must settle:
+
+- the first files of the folder: `campaign.json` as in LW-G3 with the party's place
+  (a town or a position), and `forecast.jsonl`, a line per edit: an event shifted or
+  given its day, or cancelled;
+- the commands:
+  - `campaign new`, without the reveals LW-G3 adds;
+  - `campaign advance DIR DATE`, or by a number of days;
+  - `campaign place DIR TOWN`, or a position: where the party is;
+  - `campaign forecast DIR`, to list the events to come and to shift, cancel and
+    restore one; an event at or before the present is refused;
+- what `advance` reports: the events the span passed, nearest to the party first; the
+  days it drew for events that came within ten years; and the contradictions it only
+  lists (ADR-0172): an event shifted before the end of a cause or after the start of
+  a row it causes, and rows that name a cancelled event as a cause;
+- how a day is drawn for an event without one (ADR-0173, decision 4), as one function
+  that the festivals of LW-C6 also use, so a festival falls on the day the forecast
+  gave;
+- what shifts with an event: its parts, the facts it sets, the entities it begins; and
+  whether a war shifts by whole years with its parts, results and sacks, because its
+  acts are timed by season (LW-F0);
+- which of two facts a campaign reads when its present lies between two changes that
+  one century made apart (a limit of LW-B10);
+- how pages, `find --at`, `know` and `export` read a campaign: the forecast's dates
+  over the build's, cancelled events left out, nothing after the present for players;
+- whether the party's place changes what the party knows (LW-G1 reads its homes), or
+  only what the game master is shown;
+- that a campaign plays on a build that runs about a century past its present, and
+  that `advance` refuses to pass the build's last year;
+- what waits for [LW-F2](f-time.md#lw-f2-the-present): the page of the world now.
+
+The pass ends by bringing LW-G3 in step: the folder and `campaign.json`; the
+campaign's hash with the forecast in it; what `advance` stores of an event it passed;
+the imposed rows of a continued build as the forecast has them; and the edits whose
+event a continued build no longer has, which `check` lists.
+
 ## LW-G3: Campaign, reveal and freeze
 
-- **After:** LW-G1, LW-G2, LW-D3, LW-E1, LW-F3.
+- **After:** LW-G0, LW-G1, LW-G2, LW-D3, LW-E1, LW-F3. LW-G0 makes the folder with
+  `campaign.json` and `forecast.jsonl` and the commands `new`, `advance`, `place` and
+  `forecast`, and its pass brings the text below in step with them.
 - **Read:** [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md),
   [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md);
   [data model](../data-model.md) (dates, campaign, persons, names); the sections of
@@ -822,12 +874,13 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G4: Hooks and prophecies
 
-- **After:** LW-F2, LW-G2.
-- **Build:** hooks from what is open at the present (a disputed throne, a client
-  about to rise, a town on a raid's way, heirs of a fallen house, refugees), ranked by
-  nearness to the party; a prophecy as the telling of a future authored event.
-- **Gate:** every hook names the rows it comes from; a prophecy never shows the true
-  date and place together.
+- **Status:** design first. **After:** LW-F2, LW-G2, LW-G6.
+- **Settle:** hooks as cards that come with the tool (LW-G6), from what is open at
+  the present: a disputed throne, a client about to rise, a town on a raid's way,
+  heirs of a fallen house, refugees; ranked by nearness to the party. A prophecy as
+  the telling of an event of the forecast (ADR-0173) or of a future authored event.
+- **Gate of the build:** every hook names the rows it comes from; a prophecy never
+  shows the true date and place together.
 - **Leave out:** plots written as stories.
 
 ## LW-G5: Map data kept with a campaign
@@ -862,3 +915,39 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
   - the zoom with a campaign is inspected in the running app.
 - **Leave out:** the planet map, which never changes; display shading finer than a
   cell; battle maps (LW-I10).
+
+## LW-G6: Local events
+
+- **Status:** design first. **After:** LW-G0, LW-K1.
+- **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
+  [LW-K1](k-shaping-tools.md#lw-k1-finder), whose tests a card uses;
+  [scenario, selectors](../scenario.md#selectors) and [events](../scenario.md#events).
+
+A library of small events that grows: an inquisition going round a kingdom whose one
+lawful faith has a neighbour of another, growing faith; a fair; a feud. Most are
+offered from the circumstances of a place; others are written by hand and used
+wherever they fit. The game master sees what fits while planning, near any position,
+and again when the party arrives. The pass must settle:
+
+- the card file and its schema: identity, tests, text with slots, optional effects in
+  the shape of an authored event;
+- where cards live: those that come with the tool, and the owner's files beside the
+  scenario;
+- the offers, which write nothing: `map-maker history cards BUILD --near LON,LAT,KM
+  --date DATE`, and `--card ID` for everywhere one card fits; with a campaign, the
+  offers at the party's place; how many are offered and in what order, the same for
+  the same place, date and cards;
+- `campaign cards DIR`, to pin an offer to a place and date, dismiss it or mark it
+  played, kept in `cards.jsonl`; a played card as an entry of the log once LW-G3 is
+  built, whose effects act in a build continued from the present;
+- the first twenty cards, the owner's inquisition among them, each shown on the
+  reference world where it fits.
+
+## LW-G7: Legends
+
+- **Status:** design first. **After:** LW-G2.
+- **Settle:** an account set by hand that differs from the truth: "everyone believes a
+  dragon destroyed the city; in truth it was a pestilence". How the owner writes it on
+  an event; which tellings of LW-G2 give the legend and from what level the truth;
+  that the game master's pages show both and the player export only what a level
+  gives.

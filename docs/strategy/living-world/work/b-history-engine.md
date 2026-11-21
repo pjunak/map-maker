@@ -106,6 +106,7 @@ Common to B1 to B8:
 
 ## LW-B4: Towns, courts and houses
 
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-A3, LW-B0.
 - **Read:** [settlement gazetteer](../../../research/2026-11-10-settlement-gazetteer.md);
   [towns that recover](../../../research/2026-11-11-towns-that-recover.md);
@@ -124,7 +125,8 @@ Common to B1 to B8:
 
 ## LW-B5: Wars, raids and strongholds
 
-- **After:** LW-B3, LW-B4.
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
+- **After:** LW-B3, LW-B4, LW-F0.
 - **Read:** the reports from [costly wars](../../../research/2026-11-11-costly-wars.md)
   to [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md) listed
   under wars in [rules](../rules.md#rule-groups). Prototype: `defence.py`,
@@ -140,7 +142,8 @@ Common to B1 to B8:
 
 ## LW-B6: Faith
 
-- **After:** LW-B3.
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
+- **After:** LW-B3, LW-F0.
 - **Read:** [faith and division](../../../research/2026-11-13-faith-and-division.md);
   [frontiers of faith](../../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
   Prototype: `faith.py`.
@@ -152,7 +155,7 @@ Common to B1 to B8:
 
 ## LW-B7: Unions and risings
 
-- **After:** LW-B3.
+- **After:** LW-B3, LW-F0.
 - **Read:** [kingdoms that merge](../../../research/2026-11-13-kingdoms-that-merge.md);
   [annexation with a reach](../../../research/2026-11-14-annexation-with-a-reach.md);
   [provinces that break away](../../../research/2026-11-18-provinces-that-break-away.md);
@@ -542,6 +545,7 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9a: The step and the snapshot
 
+- **Rework:** [LW-R4](r-rework.md#lw-r4-the-step-leftovers).
 - **Status:** done (2026-11-19, commits b2cd748 to eb8404f; the gate's numbers are in
   the last one's message).
 - **After:** LW-B1 to LW-B8.
@@ -739,6 +743,7 @@ The house years in the snapshot stay those the rule drew. The plans stay in
 
 ## LW-B10: Facts of state
 
+- **Rework:** [LW-R1](r-rework.md#lw-r1-facts-of-ended-kingdoms).
 - **Status:** done (2026-11-20, commits 7db0933, 49e5d88 and 32044d5; the gate's numbers
   are in 32044d5's message).
 - **As built,** beyond the table below:
@@ -757,8 +762,8 @@ The house years in the snapshot stay those the rule drew. The plans stay in
   - wars of faith take no land and explain no change of hands; land absorbed into a
     union names the old kingdom's `kingdom_ended`;
   - two changes one century made apart can overlap in the record (a town the capital
-    of one kingdom until 396 and of another from 390): each century's end is right, a
-    finer order is LW-F1's.
+    of one kingdom until 396 and of another from 390): each century's end is right;
+    which of the two a campaign reads between them is settled with LW-G0.
 - **After:** LW-B9b. It touches `step.py`, so it is not built beside LW-B9b; LW-B9c's
   whole-history run waits for it.
 - **Read:** LW-B9 above; [data model, the record](../data-model.md#the-record) and its

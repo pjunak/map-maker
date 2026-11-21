@@ -1,0 +1,66 @@
+# ADR-0172: Entries have an order of precedence and each reports its fate
+
+- Status: accepted (planned; not implemented)
+- Date: 2026-11-21
+- Evidence: none measured.
+- Plan: [rework](../strategy/living-world/work/r-rework.md#lw-r5-fates-and-precedence),
+  [shaping tools](../strategy/living-world/work/k-shaping-tools.md).
+
+## Context
+
+The owner shapes a history through several tools: single events, wards and overrides
+in the scenario (ADR-0159, ADR-0162), and, as planned, dooms, situations, tones, goals,
+cards and the log of a campaign. Two of them can ask for things that cannot both hold:
+a ward and a doom on one town, a goal against an event set by hand, a deed of the
+party against an event that was to come.
+
+Until now an entry that no rule can honour stops the build, and an authored event
+carries a fit note. Nothing says which entry gives way to which, and an entry that
+gives way has no place to say so. The owner asked to be told whenever something is
+overridden.
+
+## Decision
+
+1. **Order of precedence,** highest first:
+   1. the campaign: what was shown, frozen or logged, and the edits of its forecast
+      (ADR-0167, ADR-0173);
+   2. single entries of the scenario: events, wards, dooms, places, overrides;
+   3. entries a situation or a tone expands into;
+   4. goals;
+   5. cards: an offer or a pin gives way to every rank above; a card that was played
+      is part of the campaign's log;
+   6. what the rules generate.
+2. **A higher rank wins without stopping the build.** The entry that gave way says
+   so.
+3. **Two entries of one rank that contradict stop the build by name.** Where the
+   document shows it (one target, years that meet, levers that oppose), before the
+   build starts; else in the century that shows it. Overrides are the exception: of
+   two overrides of one rank the narrower scope wins, then the later entry, as before.
+4. **An entry that no rule can honour, with no rival, still stops the build**
+   (ADR-0159).
+5. **Every entry has a fate:** `honoured`, `in_part`, `overridden` (naming the entry
+   that won, the place and the date) or, for a goal, `not_reached`. The fit note of an
+   authored event is part of its fate. When an entry counts as `in_part` is settled
+   per kind.
+6. **Nothing is dropped silently.** The fates are a file of the build, the build
+   command prints their summary, and an entry's page says its fate.
+7. **Goals are soft.** A goal is tried and reported; it never forces a result over a
+   higher rank.
+8. **In a campaign,** stored wins at or before the present (ADR-0167). After the
+   present a contradiction is listed for the game master to settle by hand: a campaign
+   moves a few years, and the cases are few.
+
+## Alternatives considered
+
+- **The later entry in the file wins, for every kind of entry:** an order by position
+  is easy to break by moving a line.
+- **Stop the build on every contradiction:** a situation of thirty entries would be
+  unusable beside one event set by hand.
+- **Solve contradictions by search:** too slow for a build of half an hour, and the
+  owner asked only to be told.
+
+## Consequences
+
+- The scenario loader checks pairs of entries; the build writes the fates.
+- The fit note of LW-E1 and LW-E2 moves into the fate.
+- Refines ADR-0159 (an entry that cannot be honoured) and ADR-0167 (stored wins).

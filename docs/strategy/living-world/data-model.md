@@ -14,7 +14,7 @@ implements each format, under `schemas/history/`.
 | Planet build | `map-maker world planet` | never | relief, climate, rivers, lakes, and beside it its natural features (LW-I6) |
 | Scenario | the owner | by editing | races, faiths, settings, overrides, authored events and entities, names, text |
 | History build | `map-maker history build` | never; a new build is a new directory | snapshots per century and the record |
-| Campaign | the owner, through commands | during play | the present, what was revealed, frozen rows, the session log |
+| Campaign | the owner, through commands | during play | the present, the edits of the forecast, cards, what was revealed, frozen rows, the session log |
 
 A build reads the layers above it. A campaign names the build it plays on. Rows in the
 campaign win over the scenario's, which win over generated ones with the same
@@ -99,6 +99,8 @@ A standard date is a year and, where known, a day of the year
 - An event ends at its start plus `lasts`; the end is the first day after it.
 - No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
   child events inside a war's span.
+- A campaign's forecast may give an event after its present a day or another date;
+  the build is unchanged (ADR-0173).
 - A duration is `{"years": 3}` or `{"days": 12}`; an instant event has none.
 - Local calendars are worked out from the standard date for display only and are
   never written into a row.
@@ -413,6 +415,10 @@ scenario's hash; the master seed; per century the algorithm identifiers and the 
 of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
 
+A build will also hold the fate of every entry of the scenario
+([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md)); LW-R5
+names the file.
+
 On the reference world a century takes about 2 MB at first and 43 MB by the year 3000,
 and a history of 3,000 years 0.65 GB, half of it snapshots (measured on the first whole
 history, LW-B9c). A continued build copies its parent's centuries.
@@ -421,8 +427,10 @@ history, LW-B9c). A continued build copies its parent's centuries.
 
 ```text
 <name>.campaign/
-  campaign.json     the builds played on, the present, the homes, the party, the calendar
-                    shown at the table, the secret of the opaque keys
+  campaign.json     the builds played on, the present, the homes, the party and its
+                    place, the calendar shown at the table, the secret of the opaque keys
+  forecast.jsonl    events after the present shifted, given a day or cancelled (LW-G0)
+  cards.jsonl       local events pinned, dismissed or played (LW-G6)
   revealed.jsonl    {id, level, date, via} and {area, map, date}
   frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town
                     details and tellings
@@ -459,7 +467,7 @@ radius); everything linked to an identity, either way; what held at any time in 
 
 - A new kind, predicate or lever is added to the tables above and to the schema; no
   existing row changes.
-- A new layer (heraldry, items, weather) writes rows that point at existing
+- A new layer (heraldry, items, festivals) writes rows that point at existing
   identities. It can be added to a finished build.
 - A change to an existing field is a format change: free before the first freeze,
   additive only after it.

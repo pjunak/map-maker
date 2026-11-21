@@ -1,0 +1,59 @@
+# ADR-0173: A campaign keeps the date and a forecast of what is to come
+
+- Status: accepted (planned; not implemented)
+- Date: 2026-11-21
+- Evidence: none measured.
+- Plan: [campaign date and forecast](../strategy/living-world/work/g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast),
+  [the present](../strategy/living-world/work/f-time.md#lw-f2-the-present).
+
+## Context
+
+A campaign has a present date (ADR-0167). The owner wants it as a working date
+tracker: the date moves as the game is played, mostly by days, weeks or months and
+rarely by years; events to come can be moved; and the place and season of the party
+give context to the table.
+
+The history steps by century (ADR-0160). An event of the century step has a year that
+is a placement, and no day. A tracker that moves by days cannot say whether such an
+event has happened.
+
+## Decision
+
+1. **The present is a standard date with a day,** kept in the campaign with the
+   party's place. It only moves forward.
+2. **The future is read from the build.** A campaign plays on a build that runs past
+   its present, about a century. The rows after the present are the forecast: the
+   game master sees them, players do not.
+3. **The forecast can be edited.** An event of it can be shifted to another date or
+   cancelled. Edits are kept in the campaign; the build is not changed.
+4. **Days for placed events.** When the present comes within ten years of an event of
+   the forecast that has no day, the event takes one, drawn by a hash of its identity:
+   the same on every run, no earlier than the ends of its causes and no later than the
+   start of a row it causes. The day is kept in the forecast, and the game master may
+   shift it. The build's row is not dated again (ADR-0160).
+5. **What the present passes has happened.** The event is stored with its date in the
+   forecast. A cancelled event is left out wherever the campaign is read.
+6. **Consequences inside the forecast are the game master's.** After a deed of the
+   party, a shift or a cancellation, later rows of the build may no longer follow. The
+   campaign lists the rows that name a changed event as a cause; the game master edits
+   them, or continues the build from the present (ADR-0167, decision 3).
+7. **Conditions, not weather.** What a place is like at a date is the normal state of
+   its climate for that part of the year, read from the planet's seasonal climate.
+   No weather is simulated or stored.
+
+## Alternatives considered
+
+- **Regenerate after every deed:** a rebuild takes minutes to half an hour and changes
+  events the game master has prepared for.
+- **Give every event a day at build time:** a day for the founding of a town three
+  thousand years ago claims a precision the record does not have (ADR-0160).
+- **Daily weather by hash:** the owner needs what is normal for the place and season,
+  not the weather of a day.
+
+## Consequences
+
+- The campaign folder gains a file of the forecast's edits and the party's place.
+- Pages, the page of the world now and the player export read a campaign's forecast
+  over the build.
+- Refines ADR-0160 and ADR-0167; decision 7 replaces the daily weather once planned
+  with the moons (LW-J10).

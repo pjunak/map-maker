@@ -27,7 +27,9 @@ pass that completes its section; none needs an Earth fit unless it says so.
 - **Status:** design first. **After:** LW-B9.
 - **Settle:** creature kinds with habitats like a people's; ranges and lairs as
   sites; a danger level of wild land from distance to towns and strongholds; a great
-  beast as an event with a duration and levers; encounter tables per region.
+  beast as an event with a duration and levers; a lair whose beast or band raids a
+  district for a span, generated or set by hand: a threat without a kingdom;
+  encounter tables per region.
 
 ## LW-J4: Custom fields
 
@@ -59,6 +61,8 @@ pass that completes its section; none needs an Earth fit unless it says so.
   days of travel from the travel cost model and the roads, and what lies on the way
   (towns, borders, strongholds, crossings, passes), with the danger of LW-J3 when it
   exists.
+  Once LW-G0 is built, a route may start at the party's place, and `campaign travel
+  DIR TO` takes the party there and advances the present by the route's days.
 - **Gate:** the way is the cheapest on the road graph; a closed route (lever) is
   avoided; the same request gives the same answer.
 
@@ -76,11 +80,12 @@ pass that completes its section; none needs an Earth fit unless it says so.
   other peoples use, and who understands whom are worth their cost at the table. The
   name table already carries a people per name.
 
-## LW-J10: Moons and weather
+## LW-J10: Moons
 
 - **Status:** design first. **After:** LW-C4.
-- **Settle:** moons and their periods in the standard calendar; daily weather for a
-  place and date from the planet's seasonal climate, the same for neighbours.
+- **Settle:** moons and their periods in the standard calendar; the phase on a date,
+  for pages and the campaign's present. What a place is like in a season is LW-I12;
+  no daily weather is made (ADR-0173).
 
 ## LW-J11: Handouts
 

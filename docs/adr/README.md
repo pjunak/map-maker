@@ -199,3 +199,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0169: Instances stand on nested world-fixed cells](0169-instances-stand-on-nested-world-fixed-cells.md)
 - [ADR-0170: Regional units have world-fixed identity and one deciding level](0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md)
 - [ADR-0171: Overlays, labels and history themes above the map themes](0171-overlays-labels-and-history-themes-above-the-map-themes.md)
+- [ADR-0172: Entries have an order of precedence and each reports its fate](0172-entries-have-an-order-and-report-their-fate.md)
+- [ADR-0173: A campaign keeps the date and a forecast of what is to come](0173-a-campaign-keeps-the-date-and-a-forecast.md)
+- [ADR-0174: Local events are cards offered where they fit](0174-local-events-are-cards-offered-where-they-fit.md)
+- [ADR-0175: Tools that shape a history write the scenario](0175-tools-that-shape-a-history-write-the-scenario.md)

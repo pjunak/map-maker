@@ -107,7 +107,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [x] **Map views (ADR-0087):** political and history views from overlays
   (package LW-I3 of the living-world plan).
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
-  ADR-0171): land cover, peoples and history, persons, notes and play. The research
+  ADR-0175): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
   a history is built with `map-maker history build` (LW-A0 to LW-A3, LW-B0 to LW-B10),
   read as pages with names, search and local calendars (LW-C1 to LW-C5) and drawn on
@@ -115,7 +115,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   and natural features exist (LW-I1, LW-I2, LW-I6). A whole history of 3,000 years
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
   by hand (LW-E1), a town can be warded (LW-E2) and players get a filtered export
-  (LW-G1). Next: persons and disasters. Packages and their status are on the
+  (LW-G1). Next: the rework of track R, then persons, disasters and the game
+  master's tools. Packages and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):
   - [x] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.
@@ -127,6 +128,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Track H: races and peoples.
   - [ ] Track I: land cover, trees, overlays, villages, features, sites, town maps.
   - [ ] Track J: orders, deities, monsters, items, resources, itineraries and more.
+  - [ ] Track K: shaping tools (finder, what changed, keep, dooms, situations, goals).
+  - [ ] Track R: rework, done before any other package.
   - What the research left open is listed as
     [known gaps](docs/strategy/living-world/rules.md#known-gaps).
 

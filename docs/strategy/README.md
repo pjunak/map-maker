@@ -12,7 +12,7 @@ backlog, and [status](../research/status.md) records what works now.
 At the owner's request a **living-world track** runs beside the active milestone:
 land cover, a generated history from authored peoples, persons, notes and tools
 for tabletop play. Its research (2026-11-10 to 2026-11-18) is complete, its
-decisions are accepted as ADR-0157 to ADR-0171, and its foundations, every rule of
+decisions are accepted as ADR-0157 to ADR-0175, and its foundations, every rule of
 a century of history, names and pages, land cover and instances are built. It has
 its own [plan](living-world/README.md) with work packages that may run beside
 terrain work; the limit of one experiment applies to terrain.
@@ -552,7 +552,7 @@ terrain work; the limit of one experiment applies to terrain.
    - The Wonders step suggests plausible sites per kind, scored by stated
      hypotheses, to keep or reject (ADR-0099). Next: more kinds as needed.
 3. **Living world:** land cover, a generated history with its notes, and overlays
-   above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0171). Built:
+   above the themes ([plan](living-world/README.md), ADR-0157 to ADR-0175). Built:
    land cover as a pipeline stage (LW-I1), symbols and trees on world-fixed instances
    (LW-I2), natural features (LW-I6), a history built century by century with
    `map-maker history build`, every rule held against the research prototype
@@ -562,7 +562,9 @@ terrain work; the limit of one experiment applies to terrain.
    players get a filtered export (LW-G1). The first whole history, 3,000 years of the
    reference world, builds
    in about half an hour and keeps the figures of the research prototype
-   ([report](../research/2026-11-20-the-whole-history.md)). Order and status are on its
+   ([report](../research/2026-11-20-the-whole-history.md)). The game master's tools
+   (a campaign's date and plan, local events, finder, dooms, situations, goals) are
+   planned; the rework of what is built comes first. Order and status are on its
    [board](living-world/work/README.md#board).
 
 ## Integration and adoption checks

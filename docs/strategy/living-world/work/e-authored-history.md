@@ -7,6 +7,7 @@ Points the owner sets, and disasters
 
 ## LW-E1: Authored events
 
+- **Rework:** [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-20, commits 9ad1303, d4a2b06, 6b0cb10, 309d579, 6210b21 and
   8e2a78d; the gate's numbers are in 8e2a78d's message).
 - **As built:**
@@ -46,6 +47,7 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**
@@ -78,8 +80,6 @@ Points the owner sets, and disasters
     to 1000): seven harms turned away (four pestilences, two cold spells, one raid
     that took a town 84 km away in its place), the size inside the band in every
     century, 15 event rows changed and no entity or fact.
-- **Open:** `World.schedule` forgets the year it just drew once later centuries are
-  cached (met only when an early century is stepped after later ones in one world).
 - **After:** LW-B5, LW-E1.
 - **Read:** [scenario, wards](../scenario.md#wards).
 - **Build:** the `protect` lever checked wherever a harm falls on a place (plunder,
@@ -238,7 +238,9 @@ must settle:
 - how it grows and ends: like any town, unless a ward or a size band (LW-E2) holds it;
 - which facts and events it gets (`founded`, `belongs_to`, `state`) and how they are
   dated;
-- authored strongholds and sites by the same rule, or left to LW-I7.
+- authored strongholds and sites by the same rule, or left to LW-I7;
+- zones: an area nobody settles (a haunted forest, a waste), and an area left blank
+  for the owner's own notes, which the history leaves empty and the pages mark.
 
 Until then a ward or an event names a generated town by its identity, taken from a first
 build. It ends by completing this section and setting the status to `ready`.

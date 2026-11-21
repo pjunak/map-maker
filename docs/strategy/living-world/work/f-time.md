@@ -7,6 +7,7 @@ Finer time, the present, and changing history from a point
 
 ## LW-F0: Spans of wars
 
+- **Rework:** [LW-R4](r-rework.md#lw-r4-the-step-leftovers).
 - **After:** LW-A3. LW-B9b's dating stage calls it for the wars LW-B5 to LW-B7 write.
 - **Read:** [ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md),
   [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md);
@@ -463,14 +464,25 @@ changes a date.
 
 ## LW-F2: The present
 
-- **After:** LW-F1, LW-G3.
-- **Build:** for a campaign's present date: events under way, with how far along
-  they are; the state of every kingdom, town and office at that date; the forecast
-  (events of the build after the present) marked as secret to players; a page "the
-  world now" for the game master.
-- **Gate:** an event that spans the present is listed as under way; nothing after
+- **Status:** design first. **After:** LW-G0.
+- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
+  [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast).
+- **Settle:** the page "the world now" that `campaign now DIR` writes for the game
+  master, and what each part reads:
+  - here: the party's place, who holds it, its faith, the conditions of the place
+    for the season (LW-I12) and the festivals of the next thirty days (LW-C6);
+  - under way: the events that span the present, nearest first, with how far along
+    they are (a war by its acts once LW-F1 is built);
+  - the state of every kingdom, town and office at the present, as pages;
+  - the forecast (ADR-0173), nearest in time and place first, marked as secret to
+    players, with the cards offered at the party's place (LW-G6);
+  - the player export's political map at the present: today it is that of the last
+    snapshot before it;
+  - which parts are left out while their package is not built.
+- **Gate of the build:** an event that spans the present is listed as under way; a
+  shifted event is listed at its new date and a cancelled one not at all; nothing after
   the present appears in the player export.
-- **Leave out:** new events invented for the present (hooks are LW-G4).
+- **Leave out:** new events invented for the present (cards are LW-G6, hooks LW-G4).
 
 ## LW-F3: Continue from a century
 

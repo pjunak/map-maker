@@ -27,6 +27,7 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C2: Notes and pages
 
+- **Rework:** [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
 - **After:** LW-A3, LW-C1.
 - **Read:** [data model, text and links](../data-model.md#text-and-links).
 - **Build:**
@@ -45,6 +46,7 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C3: Search
 
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
 - **After:** LW-A3.
 - **Read:** [data model, search](../data-model.md#search);
   [ADR-0158](../../../adr/0158-history-is-a-record-of-entities-events-and-facts.md).
@@ -66,10 +68,11 @@ can be built on a small hand-written record before track B is done.
   forms side by side for the game master: `1340, day 187 (3 Thaw 928)`.
 - **Gate:** every day of a year maps to one local date and back; a festival falls on
   its day; pages show both forms.
-- **Leave out:** moons and weather (LW-J10).
+- **Leave out:** moons (LW-J10).
 
 ## LW-C5: Pages of a whole history
 
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
 - **Status:** done (2026-11-21, commits f3964d8 and 122cb29; the gate's numbers are in
   their messages).
 - **As built:**
@@ -130,3 +133,22 @@ town founded on its land and reaches 2 MB.
   and 3 GB, every link resolving; the pages of the fixture unchanged but for the bounded
   lists; a page's content does not depend on which other pages were written.
 - **Leave out:** a web server; images on pages.
+
+## LW-C6: Ages and festivals
+
+- **Status:** design first. **After:** LW-C2, LW-C4.
+- **Settle:**
+  - ages: named spans of the standard calendar ("the Third Age begins at the
+    Sundering"). Set by hand in the scenario with the event that begins each; offered
+    from the record's greatest events for the owner to accept. How a date reads with
+    its age on pages, and how an age differs from the era of a local calendar
+    (LW-C4);
+  - festivals of a town, a kingdom and a faith from their own dated events: a
+    founding, a sparing by a ward, a siege that failed, a court's conversion, a union;
+    a fair by a town's place among markets. Where the event has no day, the day
+    LW-G0's function gives it, so a campaign's forecast and the festival agree. How
+    many a town keeps by its size, when one fades, and its name;
+  - where they show: the note of a settlement, with its smaller local festivals; the
+    page of a faith and a kingdom; the campaign's page of the world now
+    (LW-F2), and the player export at the level of the event behind them.
+- **Leave out:** moons (LW-J10).

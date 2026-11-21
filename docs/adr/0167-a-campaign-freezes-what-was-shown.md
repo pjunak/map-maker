@@ -59,3 +59,10 @@ build by the current code.
 - The player version uses opaque keys: a generated identity is a hash of a year and a
   place, which a player could otherwise work back.
 - The map data of decision 6 is its own package (LW-G5).
+
+2026-11-21, from the game master's tools (ADR-0172 to ADR-0174):
+
+- The campaign also keeps the party's place, the edits of its forecast (events to
+  come shifted, given a day or cancelled) and what was done with cards.
+- The campaign is the highest rank of the order of precedence. After the present a
+  contradiction is listed for the game master, not settled by a rule.

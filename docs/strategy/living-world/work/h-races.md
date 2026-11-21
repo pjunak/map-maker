@@ -6,7 +6,7 @@ Races and peoples with traits
 
 ## LW-H0: Several races in one history
 
-- **Status:** research first. A round on the prototype with a dated report.
+- **Status:** done: a round on the prototype with a dated report.
 - **Report:** [several races in one history](../../../research/2026-11-19-several-races-in-one-history.md);
   its findings specify LW-H2.
 - **After:** nothing; it runs on the prototype beside the port.

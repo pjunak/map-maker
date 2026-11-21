@@ -2,12 +2,13 @@
 
 In progress: a history of 3,000 years is built with `map-maker history build` in half
 an hour, read as pages, searched and seen on the map; events can be set by hand, a
-town can be warded and players get a filtered export. Persons, disasters and time
-follow (see the
-[board](work/README.md#board)). The [history guide](../../world-history.md) says how to
+town can be warded and players get a filtered export. Next is the rework of
+[track R](work/r-rework.md); persons, disasters, time and the game master's tools
+follow (see the [board](work/README.md#board)). The [history guide](../../world-history.md) says how to
 use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
-to ADR-0171. The research behind them is complete:
+to ADR-0171; those on the game master's tools, accepted on 2026-11-21, as ADR-0172 to
+ADR-0175. The research behind them is complete:
 [synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
 the dated reports it lists.
 
@@ -56,6 +57,16 @@ a limited version that holds only what they may know. It has three parts:
     [ADR-0169](../../adr/0169-instances-stand-on-nested-world-fixed-cells.md),
     [ADR-0170](../../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md),
     [ADR-0171](../../adr/0171-overlays-labels-and-history-themes-above-the-map-themes.md)).
+12. **Entries have an order.** The campaign, then single entries, situations, goals
+    and cards; every entry reports what became of it
+    ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md)).
+13. **A campaign keeps the date and a forecast.** The future is read from the build
+    and edited by hand; a place has the state of its season, not weather
+    ([ADR-0173](../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md)).
+14. **Local events are cards** offered where they fit; they never write the record
+    ([ADR-0174](../../adr/0174-local-events-are-cards-offered-where-they-fit.md)).
+15. **Tools write the scenario.** What shapes a history is an entry the owner can
+    read ([ADR-0175](../../adr/0175-tools-that-shape-a-history-write-the-scenario.md)).
 
 ## Words
 
@@ -69,7 +80,15 @@ a limited version that holds only what they may know. It has three parts:
 | Override | a setting or trait set for a scope and a period |
 | Selector | names a participant by place or role instead of identity |
 | Standard date | year and day in the one calendar every file uses |
-| Campaign | the owned folder of a game: present, reveals, frozen rows, log |
+| Campaign | the owned folder of a game: present, forecast, reveals, frozen rows, log |
+| Forecast | the events of a build after a campaign's present, with the game master's edits |
+| Card | a local event offered where its tests hold |
+| Entry | one thing the owner set in the scenario: an event, a ward, an override |
+| Fate | what became of an entry: honoured, in part, overridden, not reached |
+| Doom | the opposite of a ward: an end or a limit set for a town, a house or a kingdom |
+| Situation | a named template that expands into entries |
+| Tone | a named set of overrides for the whole world |
+| Goal | a state wanted at a date, tried and reported |
 | Reference history | the prototype's history with the recommended settings |
 | Race, people | a race sets averages; a people is a group in it that may differ |
 
@@ -113,8 +132,7 @@ History code lives in `src/map_maker/history/`, whose
 
 - **Languages:** families and who understands whom may be too much for the table;
   explored later (LW-J9).
-- **Several races in one history,** the coalition against an aggressor and the new
-  kinds of disaster have no fitted rules yet; each has a research package first.
+- **The coalition against an aggressor** has no fitted rules yet.
 - **Formats** are free to change until the first campaign is frozen.
 
 ## Keep this plan current

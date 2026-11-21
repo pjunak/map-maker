@@ -320,6 +320,23 @@ A field is a named number over the world: generated from the seed, or painted as
 circles with a value. Habitats, disaster rates, site scores and overrides may read
 it. What a field means (magic, blight, blessing) is the owner's.
 
+## Entries of the shaping tools
+
+Planned ([track K](work/k-shaping-tools.md),
+[ADR-0175](../../adr/0175-tools-that-shape-a-history-write-the-scenario.md)). Each is an
+entry of this document like any other, in the order of
+[ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md):
+
+| Entry | How it is written | Package |
+|---|---|---|
+| a kept event | `history keep`, from a generated event | LW-K3 |
+| a redraw | by the command that draws again, or by hand: one draw changed | LW-K4 |
+| a doom; a ward of a house or a kingdom | by hand, like a ward | LW-K5 |
+| a situation | by hand; it expands into entries | LW-K6 |
+| a tone | by hand; a named set of overrides | LW-K7 |
+| a goal | by hand; tried and reported | LW-K8 |
+| a zone nobody settles, or left blank | by hand | LW-E4 |
+
 ## Worked examples
 
 A war set by hand, a union for a span of years and a custom event with a duration; a

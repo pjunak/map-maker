@@ -73,3 +73,11 @@ play, and one calendar a game master can plan in.
 - An era has a name shown after the year; a month of one day is a day between months;
   the week begins on the era's first day and runs on across years.
 - A date without a day shows its local years only, both when a standard year spans two.
+
+2026-11-21, from the campaign's date (ADR-0173):
+
+- An event after a campaign's present that has no day takes one in the campaign's
+  forecast when the present comes within ten years of it. The build's row is not
+  dated again.
+- A place has the normal state of its season, read from the planet's climate; no
+  weather is made.

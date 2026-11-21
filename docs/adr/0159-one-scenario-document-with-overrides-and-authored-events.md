@@ -64,3 +64,11 @@ holds and stays local: far from an edit 87 to 100 % of people kept their kingdom
   kingdom; any other setting in a narrower scope is refused by name.
 - A war set by hand keeps the two kingdoms out of one bloc for its years.
 - Towns and facts set by hand are refused until a rule places an authored town (LW-E4).
+
+2026-11-21, from the game master's tools (ADR-0172, ADR-0175):
+
+- Entries have an order of precedence and each reports its fate. An entry no rule
+  can honour still stops the build.
+- A goal tries draws for a state wanted at a date and reports whether it was
+  reached. History is still only imposed forward.
+- Tools that shape a history write entries of this one document.

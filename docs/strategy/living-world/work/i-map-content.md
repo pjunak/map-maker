@@ -35,6 +35,7 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I3: Overlays, labels and the political theme
 
+- **Rework:** [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map).
 - **Status:** built (2026-11-20, commits a6c3a98, c9a57c6, c1a809a and the app's; the
   gate's numbers are in their messages). Marches and raids are marked where they were
   decided: a build does not store their ways. User guide:
@@ -485,3 +486,20 @@ named by the people that first settles them, and are labelled on the map.
   nodes of the coarser mesh and reports the rest; rows are byte-identical on a second
   run.
 - **Leave out:** languages and exonym rules (LW-J9); features below the planet mesh.
+
+## LW-I12: Conditions of a place by season
+
+- **Status:** design first. **After:** nothing.
+- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
+  decision 7; the planet guide and the climate arrays of a planet build.
+- **Settle:** what is normal for a place at a part of the year, for the note of a
+  settlement and the campaign's present ("deep frost, snow and strong wind are normal
+  here at this time of year"):
+  - which seasonal values the planet keeps per place (temperature and rain of the two
+    half-years; wind, if it is kept) and whether a regional window is needed;
+  - how a day of the year blends the two half-years, by hemisphere;
+  - the words and their thresholds: frost, deep frost, snow on the ground, heat, rains,
+    a dry season, strong wind; and the hours of daylight from latitude and day;
+  - `map-maker world conditions PLANET LON,LAT --day DAY`, and the function the
+    history's pages and the campaign call.
+- **Leave out:** the weather of a single day.
