@@ -179,6 +179,12 @@ the raid enters the land). A raid fights no battle.
   move the setting out earlier a day at a time, not before `after` and the century's
   first day; then stop the build with an error naming the war. The prototype needed the
   first two for 4 of 1,258 wars.
+- **Wars caused in a century's last year** set out with less than a year left and are
+  shortened; no rule is wrong. The reference scenario founds its faiths at multiples of
+  100, so a faith founded in 1600 converts courts that year and its wars of faith must
+  end in it: in the century to 1600 of LW-E1's gate run all 10 shortened wars of 95 were
+  such wars, against 2 of 85 in build A, because the run set that faith's zeal to 4 and
+  more courts were subjected (LW-R4).
 - **Draws** use `chance.uniform` and `chance.normal` with the key of the child identity
   of the candidate or act (below), the year `S`, and the stage seed of the rule that
   writes the war. Salts: "refine.fight" (candidates 1 to 4), "refine.field" (6),
