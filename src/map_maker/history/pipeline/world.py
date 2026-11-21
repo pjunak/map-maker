@@ -7,8 +7,8 @@ front, the ground of markets, the plain graph of rule with its barriers, the gro
 raids, marches, division, borders and faith, and the world as the schedule of troubles
 reads it. The settings these read are fixed for a build (``WORLD_SETTINGS``); a scenario
 that overrides one is refused. Arrays are read-only and shared: no stage copies them.
-The schedule of troubles of a century is drawn by hash when it is first asked for, and
-the world keeps the last ``KEPT_SCHEDULES``.
+The schedule of troubles of a century is drawn by hash when it is asked for, and the
+world keeps the ``KEPT_SCHEDULES`` used last.
 """
 
 from dataclasses import dataclass, field
@@ -250,14 +250,18 @@ class World:
 
     def schedule(self, year: int) -> tuple[tb.Trouble, ...]:
         """The troubles that begin in the century ``year`` (none when the schedule is
-        off), drawn by hash with the settings of that century."""
-        if year not in self._schedules:
+        off), drawn by hash with the settings of that century. The world keeps the
+        ``KEPT_SCHEDULES`` schedules used last, whatever their years, so the one asked for
+        is never the one let go."""
+        drawn = self._schedules.pop(year, None)
+        if drawn is None:
             settings = settings_at(self.scenario, year)
             seed = stage_seed(self.scenario.seed, tb.STAGE)
-            self._schedules[year] = tb.century(self.troubles, settings, seed, year)
-            for old in sorted(self._schedules)[:-KEPT_SCHEDULES]:
-                del self._schedules[old]
-        return self._schedules[year]
+            drawn = tb.century(self.troubles, settings, seed, year)
+        self._schedules[year] = drawn  # the one used last stands last
+        while len(self._schedules) > KEPT_SCHEDULES:
+            del self._schedules[next(iter(self._schedules))]
+        return drawn
 
     def acting(self, year: int) -> tuple[tb.Trouble, ...]:
         """The troubles that may change people in the century ``year``: those of every

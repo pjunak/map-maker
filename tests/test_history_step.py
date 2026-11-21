@@ -10,6 +10,7 @@ from history_ground import synthetic_ground
 from test_history_dating import Counts, violations
 
 from map_maker.history.adapters.build_files import read_build, read_century, read_snapshot
+from map_maker.history.adapters.record_files import encode_rows
 from map_maker.history.application.build import continue_from, run
 from map_maker.history.domain.dates import Precision
 from map_maker.history.domain.ground import Ground
@@ -100,6 +101,19 @@ def test_a_run_stopped_and_continued_equals_one_that_ran_through(
                               LAST, resolved=RESOLVED, seed=SCENARIO.seed,
                               destination=tmp_path / "continued.history")
     assert files(continued) == files(whole)
+
+
+def test_an_early_century_steps_after_later_ones_in_one_world(ground: Ground, whole: Path
+                                                              ) -> None:
+    made = read_build(whole)
+    world = World.of(ground, SCENARIO)
+    for year in (500, 600):  # the world now keeps the schedules of 300 to 600
+        step.century(read_snapshot(made, year - CENTURY_YEARS), world, SCENARIO, year)
+    early = step.century(read_snapshot(made, 100), world, SCENARIO, 200).century()
+    stored = read_century(made, 200)
+    assert encode_rows(early.events) == encode_rows(stored.events)
+    assert encode_rows(early.facts) == encode_rows(stored.facts)
+    assert early.snapshot.tables.keys() == read_snapshot(made, 200).tables.keys()
 
 
 def test_the_causes_between_stages_name_rows_of_the_century(
