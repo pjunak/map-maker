@@ -69,3 +69,13 @@ a place.
 - `people` kills and moves no one yet; `town_damage` waits for the disasters (LW-E3),
   `protect` and `size_band` for the wards (LW-E2), `shares` for several races (LW-H2).
   A lever no rule can honour is refused by name, never ignored.
+
+2026-11-21, from wards (LW-E2):
+
+- A ward names a town by the identity a build gave it and acts in whole centuries like
+  every authored event. A town that is not there stops the build.
+- Each harm is turned away where its rule falls on the town: a raid's prize and
+  stronghold, armies' plunder, a capital's sack and a conqueror's storm, unrest, the
+  troubles in its market area. One `spared` event is written per town and cause.
+- A size band scales the town's size. A drought or cold spell bounds the rows it
+  causes by its start.

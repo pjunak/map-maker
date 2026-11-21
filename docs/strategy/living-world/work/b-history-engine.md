@@ -331,11 +331,12 @@ the one named here.
 
 ### What wars do to towns
 
-Harm reaches the towns through the `town_damage` lever, so that a ward (LW-E2) can turn
-it away by dropping or changing a row before the towns stage reads it:
+Harm reaches the towns through the `town_damage` lever. A ward (LW-E2) turns a harm
+away inside the rule that makes it (the `spared` arguments of raids, wars, plunder and
+the towns stage), so no row of it is written:
 
 - `sacked, robbed = plunder.damage(events, town_ids)` over the `sack` and `unrest` rows of
-  stage 11 (LW-E2 filters `events` first);
+  stage 11;
 - `harm = towns.Harm(sacked | (wars.sacked & ~old), wars.nobody, robbed |
   (plundered.plundered & ~old), np.where(old & ~robbed, 0, plundered.why),
   wars.armies, prev.own)`: towns new this century have no rows, and the towns stage

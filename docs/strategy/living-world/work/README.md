@@ -55,7 +55,7 @@ Statuses:
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done | B3, B7 |
-| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | ready | B5, E1 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |

@@ -114,8 +114,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   the map as overlays with a political theme (LW-I3); land cover, symbols and trees
   and natural features exist (LW-I1, LW-I2, LW-I6). A whole history of 3,000 years
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
-  by hand (LW-E1) and players get a filtered export (LW-G1). Next: wards, then
-  persons. Packages and their status are on the
+  by hand (LW-E1), a town can be warded (LW-E2) and players get a filtered export
+  (LW-G1). Next: persons and disasters. Packages and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):
   - [x] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.

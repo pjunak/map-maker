@@ -46,6 +46,40 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
+- **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
+  the first message).
+- **As built:**
+  - both levers act on a town named by the identity a build gave it; a place, a
+    selector or a town set by hand is refused by name (the last waits for LW-E4). A
+    ward acts in whole centuries, every century its years touch, and its town must
+    stand in each: a warded town that is not there stops the build. A ward does not
+    hold the town's site;
+  - a harm is turned away inside the rule that makes it: `raid` (a prize, and the
+    stronghold at the town, which holds; the raid takes the next prize by its score),
+    `sack` (armies' plunder on the march and in land taken), `conquest` (the capital's
+    sack at its kingdom's fall and the conqueror's storm; he moves in all the same and
+    the kingdom still falls), `unrest`, and `pestilence`, `drought`, `cold_spell` (the
+    town's market area at the century's start is taken out of the trouble). `flood`,
+    `eruption`, `earthquake` and `sea_wave` may be listed and wait for LW-E3; the
+    town's own calamity is no listed harm;
+  - a war picks no prize: turned away, it leaves the town unsacked, and its march and
+    every other town's draws are unchanged;
+  - one `spared` event per town and cause, with a `protect` effect per harm, caused by
+    the cause and the ward and dated after the cause's end and the ward's start; a
+    lean spell that lasts into later centuries is turned away once in each;
+  - a size band scales the town's size (trade, court and garrison alike) into its
+    band after it grows;
+  - the ward's fit: 1 / (1 + harms turned away + sizes its band moved) in its first
+    century;
+  - `wards@1` (stage `history.wards`) is recorded only in centuries a ward acts in, so
+    a scenario without wards builds the same files and no other identifier changed.
+    Dating: a drought or cold spell bounds the rows it causes by its start;
+  - on the reference world (ward on Breastead from 301, band 8,000 to 20,000, built
+    to 1000): seven harms turned away (four pestilences, two cold spells, one raid
+    that took a town 84 km away in its place), the size inside the band in every
+    century, 15 event rows changed and no entity or fact.
+- **Open:** `World.schedule` forgets the year it just drew once later centuries are
+  cached (met only when an early century is stepped after later ones in one world).
 - **After:** LW-B5, LW-E1.
 - **Read:** [scenario, wards](../scenario.md#wards).
 - **Build:** the `protect` lever checked wherever a harm falls on a place (plunder,

@@ -251,8 +251,8 @@ lever's numbers.
 | `belief` | faith, share | belief per place |
 | `shares` | people, share | peoples per place |
 | `strength` | factor, years | what a kingdom counts for |
-| `protect` | list of harms | a ward on a place |
-| `size_band` | least, most | a town's size |
+| `protect` | list of harms | a ward on a town named by identity: the rules that harm a town leave it alone |
+| `size_band` | least, most | the size of a town named by identity, scaled into the band |
 | `knowledge` | secrecy (0 to 1) | the target row's secrecy from the event's date on |
 
 ## Names

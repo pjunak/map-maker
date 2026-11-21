@@ -1,8 +1,9 @@
 # Living world: plan
 
 In progress: a history of 3,000 years is built with `map-maker history build` in half
-an hour, read as pages, searched and seen on the map; events can be set by hand and
-players get a filtered export. Persons, wards and time follow (see the
+an hour, read as pages, searched and seen on the map; events can be set by hand, a
+town can be warded and players get a filtered export. Persons, disasters and time
+follow (see the
 [board](work/README.md#board)). The [history guide](../../world-history.md) says how to
 use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
@@ -100,7 +101,8 @@ History code lives in `src/map_maker/history/`, whose
   search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
   town (LW-D2), the plans that give a war its dates (LW-F0).
 - **Set by hand:** authored events that must happen and overrides for a place, a
-  kingdom and a period, with the history generated around them (LW-E1).
+  kingdom and a period, with the history generated around them (LW-E1); a ward that
+  spares a town listed harms and holds its size in a band (LW-E2).
 - **For the players:** what an observer knows of every row, and the player version of
   a build as a separate, filtered export with masked maps (LW-G1).
 - **On the map,** in `src/map_maker/terrain/`: land cover (LW-I1), symbols and trees
