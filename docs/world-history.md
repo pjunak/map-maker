@@ -58,7 +58,7 @@ of the [plan](strategy/living-world/work/README.md#board) that adds it:
 | more than one people; homelands set by hand | LW-H2 |
 | `span.population`, `span.age` | LW-B11 |
 | disasters set by hand (events of kind `flood`, `eruption`, `earthquake`, ...) | LW-E3 |
-| wards: the `protect` and `size_band` levers | LW-E2 |
+| a ward on a town set by hand | LW-E4 |
 | campaigns, battles, sieges and reigns set by hand | LW-F1 |
 
 An override of a setting the world reads once for a build is refused too: set it in
@@ -89,7 +89,7 @@ overlord) stops the build with a message that names the entry and the reason. Th
 | `union` | every kingdom with its heart in the circle of `where` is merged by arms into the one that holds its place, for the event's years; `outcome.merge` false makes them clients instead, `outcome.outlasts` false ends the union with its years |
 | `client_rose`, `province_rose` | the client or province named, or every one with its heart in the area of `where`, rises; `outcome.winner` sets who wins, else the rule decides; `strength` `likely` with `odds`, or `never`, scales the chance instead |
 | `court_converted` | the `court` takes the `faith` and keeps it for the event's years |
-| `custom` | only its effects: `relation` (`hostile`, a war that also keeps the two out of one bloc; `allied`, `neutral`, `client`, `free`) between two kingdoms, `strength` of a kingdom, `belief` in an area or a kingdom, `people` killed and `harvest` lowered in an area |
+| `custom` | only its effects: `relation` (`hostile`, a war that also keeps the two out of one bloc; `allied`, `neutral`, `client`, `free`) between two kingdoms, `strength` of a kingdom, `belief` in an area or a kingdom, `people` killed and `harvest` lowered in an area, a ward (`protect`, `size_band`) on a town |
 
 An override narrower than the world (a circle, a region, a people, a faith, a kingdom by
 identity or by a selector found in the first century it holds) may set `DIVISION`
@@ -102,6 +102,46 @@ Each authored event is a row of the record in the century of its start, with its
 date and years, and a `fit`: what the rules would have done and what was imposed, with a
 score from 0 (imposed against the history) to 1 (it would have happened). The rows it
 causes (the wars of a union, the risings it forced) name it and are dated after its start.
+
+### Ward a town
+
+A ward spares a town listed harms and may hold its size in a band
+([scenario: wards](strategy/living-world/scenario.md#wards)). It is a `custom` event with
+the `protect` lever, the `size_band` lever or both, on a town named by the identity a
+first build gave it (shown on its page); a town set by hand waits for LW-E4:
+
+```json
+{"id": "event-the-quiet-ward", "kind": "custom", "start": {"year": 701},
+ "lasts": {"years": 2300}, "cause": {"kind": "divine", "by": "deity-the-quiet-lady"},
+ "effects": [
+  {"lever": "protect", "target": "town-7k2m9qx4hd3f",
+   "harms": ["raid", "sack", "conquest", "unrest", "pestilence", "drought", "cold_spell"]},
+  {"lever": "size_band", "target": "town-7k2m9qx4hd3f", "least": 8000, "most": 20000}]}
+```
+
+| Harm | The town is spared |
+|---|---|
+| `raid` | being a raid's prize, and the fall of its stronghold: the stronghold holds, and the raid takes the next prize by its own rule or turns back |
+| `sack` | armies plundering it on their march or in land that changed hands |
+| `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, and the storm of a conqueror who moves his court in (he moves in all the same); the kingdom still falls |
+| `unrest` | plunder in unrest |
+| `pestilence`, `drought`, `cold_spell` | the deaths and dearth of these troubles in its market area: the places whose nearest town on foot it was at the century's start |
+| `flood`, `eruption`, `earthquake`, `sea_wave` | nothing yet: no rule makes them (LW-E3) |
+
+A size band scales the town's size (trade, court and garrison alike) into `least` to
+`most` people in every century of the ward. Its own calamity (a fire, a small river's
+flood) is no listed harm, and nothing keeps its market from failing: a warded town that
+is not there in a century of the ward (not founded yet, or deserted) stops the build.
+
+A ward acts in whole centuries, in every century its years touch, so start it in the
+first year of a century: a ward from 800 spares the town from 701. Each harm it turns
+away is an event of kind `spared`: one per town and cause (the raid, war or trouble
+that would have harmed it), caused by that and by the ward, with a `protect` effect for
+each harm, dated no earlier than its cause and the ward's start. A drought or cold spell
+that runs into later centuries is turned away once in each. The ward's own row says in
+its fit how many harms it turned away in the century of its start and what its band did.
+Everything else in the history changes only as it follows from the town being spared: a
+raider's other prize, the people its market area kept.
 
 ## Read a build
 

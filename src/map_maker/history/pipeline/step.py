@@ -20,6 +20,11 @@ courts, the wars of unification in the wars, the per-kingdom settings of yieldin
 absorbing. An authored event's row keeps its own date and is written in the century of its
 start; the rows it causes name it and are dated after its start.
 
+Wards (LW-E2, ``wards.Wards``) are read where a harm falls on a town: troubles in its market
+area before the people step, raids, the sacks of wars, plunder, the conqueror's storm and the
+size of towns. What they turned away is written as ``spared`` events before the authored
+rows, and the century records the algorithm of wards.
+
 A century in which no town site is placed or no kingdom settled keeps the state it
 received: its snapshot is the one before with the century's people, and nothing that
 happened in a century is carried from the one before; it honours only authored people and
@@ -72,6 +77,7 @@ from map_maker.history.pipeline import (
     travel,
     troubles,
     unions,
+    wards,
 )
 from map_maker.history.pipeline import faith as faiths
 from map_maker.history.pipeline.dating import Rows
@@ -294,6 +300,8 @@ class Work:
     unified: dict[int, Event] = field(default_factory=dict[int, Event])
     unified_clients: dict[tuple[int, int], Event] = field(
         default_factory=dict[tuple[int, int], Event])
+    ward: wards.Wards | None = None
+    spared: list[wards.Turned] = field(default_factory=list[wards.Turned])
 
     def events(self) -> tuple[Event, ...]:
         return tuple(e for rows in self.rows.values() for e in rows.events)
@@ -305,12 +313,15 @@ class Work:
         stages = EMPTY_STAGES if self.empty else tuple(
             stage for stage in ALGORITHMS
             if self.settings.faith.faith or stage not in FAITH_STAGES)
+        algorithms = {stage: ALGORITHMS[stage] for stage in stages}
+        if self.ward is not None:
+            algorithms[wards.STAGE] = wards.ALGORITHM
         return Century(
             self.snapshot,
             tuple(e for rows in self.rows.values() for e in rows.entities),
             self.events(),
             tuple(f for rows in self.rows.values() for f in rows.facts),
-            {stage: ALGORITHMS[stage] for stage in stages},
+            algorithms,
         )
 
 
@@ -373,18 +384,26 @@ def century(
     size = world.size
     plan = (authored.Century.of(scenario, year, world.radius_km, previous)
             if authored.applies(scenario) else None)
+    ward = None if plan is None else wards.Wards.of(e.event for e in plan.active) or None
 
     clock(people.STAGE)
+    acting: tuple[troubles.Trouble, ...] = ()  # as the people step met them
+    spared_troubles: tuple[wards.Turned, ...] = ()
     if given is not None and given.people is not None:
         low = given.people if given.low is None else given.low
         peak_before = _optional(previous, people.PEAK)
         peak = given.people if peak_before is None else np.maximum(given.people, peak_before)
         grown_people = people.Century(given.people, low, peak, {})
     else:
-        grown_people = people.step(previous, world.settlement, world.acting(year), year,
-                                   settings.people,
+        acting = world.acting(year)
+        if ward is not None and ward.troubles and prev.towns is not None:
+            areas = wards.market_areas(world.trade, prev.towns.node, previous[towns.IDENTITY],
+                                       {w.town for w in ward.wards if w.harms & ward.troubles})
+            acting, spared_troubles = wards.spare_troubles(acting, ward, areas, year)
+        grown_people = people.step(previous, world.settlement, acting, year, settings.people,
                                    world.people_levers.acting(year - CENTURY_YEARS, year))
-    work = Work(year, settings, prev, grown_people, plan)
+    work = Work(year, settings, prev, grown_people, plan, ward=ward,
+                spared=list(spared_troubles))
 
     clock(towns.SITES_STAGE)
     sites = towns.place_sites(year, grown_people.people, world.trade, prev.towns, prev.deserted)
@@ -425,11 +444,17 @@ def century(
     _end(work, world, settings, year, stage_draws, clock, with_faith)
     clock(troubles.STAGE)
     schedule = world.schedule(year)
-    reached = {t.id: troubles.reached(t, sites.markets.owner, work.town_ids,
+    spared = {t.id: t for t in acting}  # without the places a ward spared
+    reached = {t.id: troubles.reached(spared.get(t.id, t), sites.markets.owner, work.town_ids,
                                       world.capacity.k) for t in schedule if not t.lean}
+    if ward is not None:
+        reached = {t: wards.unreached(r, ward.towns(wards.TROUBLES[EventKind.PESTILENCE]))
+                   for t, r in reached.items()}
     work.rows[troubles.STAGE] = Rows(events=troubles.events(schedule, grown_people.killed,
                                                             reached))
     clock(STAGE)
+    if ward is not None:
+        _spared_rows(work, world)
     if plan is not None:
         _authored_rows(work, world)
     causes(work, world, year)
@@ -658,6 +683,11 @@ def _end(
     old, town_ids = work.old, work.town_ids
     court = work.court
     plan = work.plan
+    ward = work.ward
+
+    def spares(harm: str) -> B | None:
+        return None if ward is None else ward.spares(harm, town_ids)
+
     subjected: tuple[marches.Subjected, ...] = ()
     united = _union_clients_taken(work, world) if plan is not None else {}
     if with_faith:
@@ -691,7 +721,7 @@ def _end(
         year, settings, stage_draws(marches.STAGE), realm, prev.march_before, link.changes,
         marches.Towns(sites.node, town_ids, size_before, owner, sites.freight), prev.ever,
         others, prev.stronghold_spots, world.lon, world.lat, prone=work.divided,
-        local=yielding,
+        local=yielding, spared=spares(wards.CONQUEST),
     )
     clock(raids.STAGE)
     work.cap_town = cap_town = raids.capital_towns(seat.court, sites.node, owner, merger.hearts)
@@ -704,6 +734,7 @@ def _end(
     work.raided = raided = raids.raids(
         year, settings, stage_draws(raids.STAGE), world.raid, realm, neighbours, sites.node,
         town_ids, cap_town, work.worth, prev.strongholds, prev.own, world.lon, world.lat,
+        spared=spares(wards.RAID),
     )
     work.rows[raids.STAGE] = Rows(raided.entities, raided.events)
     clock(plunder.STAGE)
@@ -715,6 +746,7 @@ def _end(
         year, settings, stage_draws(plunder.STAGE), sites.node, town_ids, old,
         plunder.Struck.of(wars, raided), peace, ids, (*wars.drafts, *raided.drafts),
         world.unit32, world.radius_km, world.lon, world.lat, shock=shock,
+        spared_sack=spares(wards.SACK), spared_unrest=spares(wards.UNREST),
     )
     sacked, robbed = plunder.damage(plundered.events, town_ids)
     work.harm = harm = towns.Harm(
@@ -727,7 +759,9 @@ def _end(
         courts.Blocs(standing.crown, standing.empire, standing.code, standing.power,
                      standing.friction),
         towns.CourtPlan(seat.court, ruling.deep, prev.capital, seat.moved_by), harm,
+        spared=spares(wards.CONQUEST), band=None if ward is None else ward.band(town_ids),
     )
+    work.spared += (*wars.spared, *raided.spared, *plundered.spared, *grown.spared)
     work.rows[towns.SITES_STAGE] = Rows(sites.entities, sites.events)
     work.rows[towns.TOWNS_STAGE] = Rows(events=grown.events)
     clock(plunder.STAGE)
@@ -989,6 +1023,30 @@ def _union_clients_taken(work: Work, world: World) -> dict[tuple[int, int], Even
                 world.lat, clients=True)[x]
     work.unified_clients = dict(out)
     return out
+
+
+def _spared_rows(work: Work, world: World) -> None:
+    """The ``spared`` events of what the century's wards turned away, dated no earlier than
+    their causes and wards; and in the century a ward begins, its fit."""
+    ward, plan, grown = work.ward, work.plan, work.grown
+    assert ward is not None and plan is not None and grown is not None
+    events, fixed = wards.spared(work.year, work.spared, ward, plan.towns, world.lon, world.lat)
+    work.rows[wards.STAGE] = Rows(events=events)
+    work.fixed.update(fixed)
+    index = {town: t for t, town in enumerate(work.town_ids)}
+    for entry in plan.begun():
+        mine = [w for w in ward.wards if w.event == entry.event.id]
+        if not mine:
+            continue
+        harms = [t.harm for t in work.spared
+                 if any(w.event == entry.event.id for w in ward.by(t.town, t.harm))]
+        moved: list[tuple[float, float]] = []
+        if grown.unbanded is not None:
+            for town in dict.fromkeys(w.town for w in mine if w.least is not None):
+                t = index[town]
+                if grown.unbanded[t] != grown.size[t]:
+                    moved.append((float(grown.unbanded[t]), float(grown.size[t])))
+        plan.fit_ward(entry, harms, moved)
 
 
 def _authored_rows(work: Work, world: World) -> None:

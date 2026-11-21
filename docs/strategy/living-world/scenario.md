@@ -5,8 +5,8 @@ The scenario is the one authored input of a history build
 Row shapes are in the [data model](data-model.md). The format is read and checked in
 full (LW-A2); what a build applies today, and what it still refuses by name, is in the
 [history guide](../../world-history.md#build-the-history). Authored events and scoped
-overrides are applied since LW-E1; races, disasters, wards, persons and the other parts
-marked with their package below are planned.
+overrides are applied since LW-E1, wards since LW-E2; races, disasters, persons and the
+other parts marked with their package below are planned.
 
 ## What it is
 
@@ -266,6 +266,21 @@ listed: `raid`, `sack`, `conquest`, `unrest`, `pestilence`, `drought`, `cold_spe
 `flood`, `eruption`, `earthquake`, `sea_wave`. A `size_band` keeps the town in a
 range. Each harm turned away writes a `spared` event.
 
+As built (LW-E2):
+
+- Both levers act on a town named by the identity a build gave it; a town set by hand
+  waits for LW-E4. Like every authored event a ward acts in whole centuries, every century
+  its years touch, and the town must stand in each.
+- Each harm is turned away where its rule falls on the town: a raid's prize or the fall of
+  its stronghold (`raid`; the stronghold holds and the raid takes the next prize by its
+  rule), armies on their march (`sack`), its capital's sack and a conqueror's storm when
+  its kingdom falls (`conquest`; the kingdom still falls), plunder in unrest (`unrest`),
+  the troubles in its market area at the century's start (`pestilence`, `drought`,
+  `cold_spell`). No rule makes the other harms yet (LW-E3).
+- A size band scales the town's size into the band in every century of the ward.
+- A `spared` event is written per town and cause (the raid, war or trouble), caused by it
+  and by the ward, with a `protect` effect for each harm.
+
 ## Disasters
 
 The generated schedule appears in the resolved scenario as events of the disaster
@@ -340,9 +355,10 @@ and its strongest neighbour; the union merges the circle's kingdoms by arms in 1
 breaks up in 1720, the century after its years settled anew; the rains halve the harvest
 for four years and kill a twentieth of the people near their centre in the 1630s.
 
-The example of the plan, with parts that are not built yet (a town set by hand, a ward:
-LW-E2; a battle: LW-F1; a flood: LW-E3); a city spared by a divine being, a battle that
-must happen, years of flood, and a rename:
+The example of the plan, with parts that are not built yet (a town set by hand: LW-E4; a
+battle: LW-F1; a flood: LW-E3); a city spared by a divine being, a battle that must happen,
+years of flood, and a rename. The ward is built: on a generated town (named by its
+identity) a build takes it as it stands:
 
 ```json
 {"schema": "history-scenario-v1", "planet": "../aethelara/planet-3200k-v32", "seed": 20261118,

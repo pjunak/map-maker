@@ -17,11 +17,12 @@ Two stages of a century:
   its pull; a calamity takes a share at once and the town rebuilds; a market's loss, a
   sack, a court that left or lawless land cost it part of its place among towns; a
   plunder leaves a lasting scar. Courts are chosen here (``courts.py``) before the
-  plunder is applied.
+  plunder is applied. A ward (LW-E2) keeps a conqueror who moves his court in from
+  storming the town, and holds a town's size in its band.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -39,7 +40,7 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, ROAD, TOWN, Column, Snapshot
-from map_maker.history.pipeline import courts
+from map_maker.history.pipeline import courts, wards
 from map_maker.history.pipeline import town_records as rows
 from map_maker.history.pipeline.draws import Draws
 from map_maker.history.pipeline.markets import (
@@ -399,6 +400,8 @@ class Grown:
     stormed_by: tuple[Identity | None, ...]  # per kingdom: the event of that taking
     identity: NDArray[np.uint64]  # per town: the key number of its identity
     events: tuple[Event, ...]
+    spared: tuple[wards.Turned, ...] = ()  # storms a ward turned away
+    unbanded: F64 | None = None  # per town: its size before a ward's band held it
 
     def columns(self, sites: Sites) -> dict[Column[Any], NDArray[Any]]:
         got = np.zeros((len(sites.node), ORDERS))
@@ -437,9 +440,11 @@ def scar_shock(settings: Settings, draws: Draws, towns: I64, year: int) -> F64:
 def grow_towns(
     year: int, settings: Settings, draws: Draws, ground: TradeGround, sites: Sites,
     before: TownTable | None, realm: courts.Realm, blocs: courts.Blocs, plan: CourtPlan,
-    harm: Harm,
+    harm: Harm, spared: B | None = None, band: tuple[F64, F64] | None = None,
 ) -> Grown:
-    """The towns and courts of the century ending in ``year``."""
+    """The towns and courts of the century ending in ``year``; ``spared`` holds the
+    towns a ward spares conquest, ``band`` the least and most people a ward holds each
+    town to (LW-E2)."""
     towns_cfg, wars_cfg = settings.towns, settings.wars
     towns = sites.node
     count = len(towns)
@@ -511,6 +516,16 @@ def grow_towns(
         plan.capitals_before,
     )
     capital = moved.capital
+    turned: list[wards.Turned] = []
+    if spared is not None and (spared[moved.stormed[moved.stormed >= 0]]).any():
+        ids = town_ids(ground, towns, sites.founded)
+        held_off = moved.stormed.copy()
+        for y in np.flatnonzero(moved.stormed >= 0).tolist():
+            t = int(moved.stormed[y])
+            if spared[t]:
+                turned.append(wards.Turned(ids[t], wards.CONQUEST, moved.cause[y], realm.ids[y]))
+                held_off[y] = -1  # he moves in without storming it
+        moved = replace(moved, stormed=held_off)
     stormed = moved.stormed[moved.stormed >= 0]
     plundered[stormed] = True
     why[stormed] |= 8
@@ -539,6 +554,10 @@ def grow_towns(
         trade = trade * (1 - local * np.exp(-since / towns_cfg.lag_up))
         court = courts.court_lag(settings, court_target, court_was, CENTURY_YEARS)
     size = trade + court + forts.garrison
+    unbanded: F64 | None = None
+    if band is not None:
+        kept = wards.hold(trade, court, size, band)
+        trade, court, size, unbanded = kept.trade, kept.court, kept.size, kept.was
     capital_node = np.where(capital >= 0, towns[np.maximum(capital, 0)], -1)
     if len(plan.capitals_before):
         slot = np.full(ground.size, -1, dtype=np.int64)
@@ -570,7 +589,7 @@ def grow_towns(
         index, friction, standing, hit, struck, local, damage, start, held, plain_target,
         fortune, capital, moved.moved, scar, scar_due,
         trade_target, seats, forts, court_target, trade, court, size, capital_node, flags, peak,
-        plundered, why, moved.stormed, stormed_by, identity, events,
+        plundered, why, moved.stormed, stormed_by, identity, events, tuple(turned), unbanded,
     )
 
 

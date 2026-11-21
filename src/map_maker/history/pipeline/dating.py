@@ -7,7 +7,8 @@ date no earlier than the end of every cause:
 
 * a row a schedule dated already (troubles) keeps its date, and so does an authored
   row (LW-E1), which bounds the rows it causes by its start: it acts from its start on,
-  also when its years run past them;
+  also when its years run past them; so does a drought or a cold spell (the rows a ward
+  writes when it turns one away, LW-E2);
 * a war a rule drafted is planned with ``spans.plan`` once its causes are dated: it
   starts when its first campaign sets out and lasts until its last act (LW-F0);
 * a row that shares a date with another (``same_date``) copies it;
@@ -64,6 +65,8 @@ BEGINS: Mapping[EntityKind, frozenset[EventKind]] = {
     EntityKind.FAITH: frozenset({EventKind.FAITH_FOUNDED, EventKind.SCHISM}),
 }
 _FOUNDINGS = frozenset({EventKind.FAITH_FOUNDED, EventKind.SCHISM})
+# Generated events that act from their start on: a row they cause follows their start.
+_FROM_START = frozenset({EventKind.DROUGHT, EventKind.COLD_SPELL})
 
 
 class DatingError(ValueError):
@@ -136,9 +139,11 @@ def _start_day(date: StandardDate, days: int) -> int:
 
 
 def _end(event: Event, days: int) -> _End:
-    """The first day after an event as a cause; an authored event acts from its start."""
+    """The first day after an event as a cause; an authored event and a lean spell act
+    from their start."""
     day = _start_day(event.start, days)
-    if event.lasts is not None and event.origin is not Origin.AUTHORED:
+    lasting = event.origin is not Origin.AUTHORED and event.kind not in _FROM_START
+    if event.lasts is not None and lasting:
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
     return _End(day, event.start.day is not None)
 

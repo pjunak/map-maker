@@ -14,6 +14,8 @@ reads what it changes, at that rule's step:
   of the event's start, before the courts choose.
 - ``strength``: what a kingdom counts for in the relations, times a factor, in every
   century of its years.
+- ``protect`` and ``size_band``: a ward on a town named by its identity, read by the rules
+  that harm a town and by its size (``wards.py``, LW-E2).
 
 The other levers have no rule that reads them yet; an effect through one is refused by
 name (``REFUSED``), never ignored. Moving people (``people`` with ``to``) and a harvest
@@ -61,8 +63,6 @@ REFUSED: Mapping[Lever, str] = {
     Lever.RULE: "kingdoms are settled from their people each century; set a union "
                 "(kind 'union') to give a kingdom or a land to another",
     Lever.SHARES: "peoples per place come with several peoples (LW-H2)",
-    Lever.PROTECT: "wards are LW-E2's",
-    Lever.SIZE_BAND: "a town's size band is LW-E2's",
     Lever.KNOWLEDGE: "what is known of a row is the knowledge formula's (LW-G1)",
 }
 """Levers no built rule reads yet, with the reason an effect through one is refused."""
@@ -111,6 +111,19 @@ def _kingdom_target(effect: AuthoredEffect) -> None:
                          "by a selector, not by a place.")
     if isinstance(effect.target, Identity) and effect.target.kind != EntityKind.KINGDOM:
         raise LeverError(f"The {effect.lever} lever acts on a kingdom, not {effect.target}.")
+
+
+def _town_target(effect: AuthoredEffect) -> None:
+    target = effect.target
+    if not (isinstance(target, Identity) and target.kind == EntityKind.TOWN and
+            target.generated):
+        raise LeverError(f"The {effect.lever} lever acts on a town named by the identity a "
+                         "build gave it (a town set by hand is LW-E4's), not "
+                         f"{_shown(target)}.")
+
+
+def _shown(target: object) -> str:
+    return str(target) if isinstance(target, Identity) else "a place or a selector"
 
 
 def _area_target(effect: AuthoredEffect, regions: Mapping[Identity, Area]) -> None:
@@ -173,6 +186,12 @@ def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *,
                              f"than its capacity), not {factor}.")
         _years(effect, span_years)
         _area_target(effect, regions)
+    elif lever is Lever.PROTECT:
+        _only(effect, "harms")
+        _town_target(effect)
+    elif lever is Lever.SIZE_BAND:
+        _only(effect, "least", "most")
+        _town_target(effect)
 
 
 def _years(effect: AuthoredEffect, span_years: float | None) -> float:

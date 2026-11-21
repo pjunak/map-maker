@@ -23,7 +23,8 @@ places where the rules leave room, what the scenario sets:
   the event's area, rises; ``outcome.winner`` sets who wins, else the rule decides;
   ``likely`` and ``never`` scale the rule's chance instead) and ``court_converted`` (the
   court takes the faith, and keeps it through the event's years).
-- **Custom events** act only through their effects (``levers``).
+- **Custom events** act only through their effects (``levers``); a ward (the ``protect``
+  and ``size_band`` levers) is read by the rules that harm a town (``wards.py``).
 - **The fit note** says how far the history supported the event: what the rules would
   have done and what was imposed, with a score from 0 (imposed against the history) to 1
   (it would have happened). It is worked out in the century of the event's start and
@@ -1010,6 +1011,24 @@ class Century:
             text = f"{known.text} | {text}"
         self.fits[entry.event.id] = Fit(text, round(score, 4))
 
+    def fit_ward(self, entry: Entry, harms: Sequence[str], moved: Sequence[tuple[float, float]]
+                 ) -> None:
+        """A ward in the century of its start: the harms the rules brought on its town and
+        it turned away, and the sizes its band changed (before, after). The score falls with
+        each: 1 / (1 + harms + sizes moved)."""
+        kinds = ", ".join(f"{harms.count(h)} {h.replace('_', ' ')}" for h in dict.fromkeys(harms))
+        counted = f"{len(harms)} harm" + ("" if len(harms) == 1 else "s")
+        said = (f"The rules brought {counted} on its town in the century of its start "
+                f"({kinds}); the ward turned {'it' if len(harms) == 1 else 'them'} away."
+                if harms else
+                "The rules brought no listed harm on its town in the century of its start.")
+        if moved:
+            said += " Its band held the town's size: " + "; ".join(
+                f"{was:,.0f} people became {now:,.0f}" for was, now in moved) + "."
+        elif any(e.lever is Lever.SIZE_BAND for e in entry.event.effects):
+            said += " The town's size lay in its band."
+        self._fit(entry, 1.0 / (1 + len(harms) + len(moved)), said)
+
     def fit_levers(self, entry: Entry) -> None:
         """An entry no rule weighs (people, harvest, strength): nothing stood against it."""
         if entry.event.id not in self.fits:
@@ -1116,8 +1135,8 @@ def effect_rows(resolved: Resolved | None, entry: Entry, killed: Mapping[Identit
         else ((e, e.target, None) for e in entry.event.effects))
     out: list[Effect] = []
     for effect, target, other in pairs:
-        numbers: dict[str, Value] = {name: value for name, value in effect.numbers.items()
-                                     if not isinstance(value, tuple)}
+        numbers: dict[str, Value] = {name: ", ".join(value) if isinstance(value, tuple)
+                                     else value for name, value in effect.numbers.items()}
         if other is not None:
             numbers["with"] = str(other)
         if effect.lever is Lever.PEOPLE:

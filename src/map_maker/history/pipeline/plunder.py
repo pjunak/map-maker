@@ -26,6 +26,10 @@ A conqueror who moves his court into a town he stormed (the towns stage) sacks i
 ``storm`` adds the taking to the town's ``sack`` of the century, or writes one.
 The ``why`` bits of a town are 1 by an army, 2 its stronghold fell to a raid, 4 a raid's
 prize, 8 stormed by a conqueror who moved in (the towns stage) and 16 in unrest.
+
+A town a ward spares (LW-E2) is not plundered by armies (``sack``) or in unrest
+(``unrest``); the draws of every other town stay as they were, and ``Plundered.spared``
+says what was turned away.
 """
 
 from collections.abc import Iterable, Sequence
@@ -40,10 +44,12 @@ from map_maker.history.domain.ids import Identity, event_identity
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import town_records as rows
+from map_maker.history.pipeline import wards
 from map_maker.history.pipeline.draws import Draws
 from map_maker.history.pipeline.marches import Blame, WarDraft, Wars, with_sacks
 from map_maker.history.pipeline.raids import Raided
 from map_maker.history.pipeline.spans import Sack, SackKind, Spot
+from map_maker.history.pipeline.wards import Turned
 
 type B = NDArray[np.bool_]
 type U8 = NDArray[np.uint8]
@@ -110,17 +116,19 @@ class Plundered:
     why: U8
     events: tuple[Event, ...]
     drafts: tuple[WarDraft, ...]
+    spared: tuple[Turned, ...] = ()
 
 
 def plunder(
     year: int, settings: Settings, draws: Draws, towns: I64, town_ids: Sequence[Identity],
     old: B, struck: Struck, peace: Peace, kingdom_ids: Sequence[Identity],
     drafts: Sequence[WarDraft], unit: F32, radius_km: float, lon: F64, lat: F64, *,
-    shock: F64,
+    shock: F64, spared_sack: B | None = None, spared_unrest: B | None = None,
 ) -> Plundered:
     """The plunder of the century ending in ``year`` in its towns (``towns``, their
     identities and whether each stood last century: only those get rows). ``shock`` is
-    each town's scar of a plunder (``towns.scar_shock``)."""
+    each town's scar of a plunder (``towns.scar_shock``); ``spared_sack`` and
+    ``spared_unrest`` the towns a ward spares armies and unrest (LW-E2)."""
     wars = settings.wars
     count = len(towns)
     hit = np.array(struck.chance, dtype=np.float64, copy=True)
@@ -128,6 +136,13 @@ def plunder(
     hit[sits] *= wars.war_capital
     sure = struck.sure.copy()
     marched = draws.uniform(towns, year, DRAW) < np.minimum(hit, 1.0)
+    turned: list[Turned] = []
+    if spared_sack is not None:
+        for t in np.flatnonzero(marched & spared_sack).tolist():
+            blame = struck.chance_by[t]
+            turned.append(Turned(town_ids[t], wards.SACK, None if blame is None else blame.cause,
+                                 None if blame is None else blame.attacker))
+        marched &= ~spared_sack
     plundered = marched | sure
     why = np.zeros(count, dtype=np.uint8)
     why[marched] |= ON_MARCH
@@ -136,6 +151,10 @@ def plunder(
     if wars.unrest > 0:
         far = _far(peace, towns, unit, radius_km, settings)
         risen = draws.uniform(towns, year, UNREST) < np.minimum(wars.unrest * peace.grow * far, 1.0)
+        if spared_unrest is not None:
+            turned += (Turned(town_ids[t], wards.UNREST, None)
+                       for t in np.flatnonzero(risen & spared_unrest).tolist())
+            risen &= ~spared_unrest
         plundered |= risen
         why[risen] |= IN_UNREST
     events, sacks = _rows(year, settings, towns, town_ids, old, struck, peace, kingdom_ids,
@@ -145,7 +164,7 @@ def plunder(
         by_parent.setdefault(parent, []).append((sack, kind))
     dated = tuple(with_sacks(d, by_parent[d.parent]) if d.parent in by_parent else d
                   for d in drafts)
-    return Plundered(hit, sure, plundered, why, events, dated)
+    return Plundered(hit, sure, plundered, why, events, dated, tuple(turned))
 
 
 def _far(peace: Peace, towns: I64, unit: F32, radius_km: float, settings: Settings) -> F64:

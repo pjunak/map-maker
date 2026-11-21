@@ -25,8 +25,8 @@ def effect(lever: Lever, target: Identity | Where | Selector = PLACE,
 
 
 @pytest.mark.parametrize(("made", "match"), [
-    (effect(Lever.PROTECT, harms=("raid",)), "LW-E2"),
-    (effect(Lever.SIZE_BAND, least=1, most=2), "LW-E2"),
+    (effect(Lever.PROTECT, harms=("raid",)), "acts on a town"),
+    (effect(Lever.SIZE_BAND, least=1, most=2), "acts on a town"),
     (effect(Lever.TOWN_DAMAGE, share=0.3), "LW-E3"),
     (effect(Lever.SHARES, share=0.3), "LW-H2"),
     (effect(Lever.KNOWLEDGE, secrecy=0.5), "LW-G1"),

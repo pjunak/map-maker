@@ -60,9 +60,11 @@ def day_of(date: StandardDate, days: int = D) -> int:
 
 def end_of(event: Event, days: int = D) -> tuple[int, bool]:
     """The first day after an event as a cause, and whether it is known to the day; an
-    authored event acts from its start."""
+    authored event and a drought or cold spell act from their start."""
     day = day_of(event.start, days)
-    if event.lasts is not None and event.origin is not Origin.AUTHORED:
+    from_start = event.origin is Origin.AUTHORED or event.kind in (EventKind.DROUGHT,
+                                                                    EventKind.COLD_SPELL)
+    if event.lasts is not None and not from_start:
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
     return day, event.start.day is not None
 
@@ -704,4 +706,20 @@ def test_a_town_named_by_a_row_of_the_schedule_stands_by_then() -> None:
     assert placement.place(founded.id, Y, stage_seed(SEED, SITES)).year == 579
     assert events[struck.id] == struck and events[founded.id].start == century(530)
     assert d.rows[SITES].entities[0].born == century(530)
+    assert violations(u, d) == []
+
+
+def test_a_row_caused_by_a_drought_follows_its_start_not_its_end() -> None:
+    ford = town(5)
+    drought = Event(Identity.parse("event-a-long-drought"), EventKind.DROUGHT,
+                    StandardDate(570, None, Precision.YEAR), Duration(80, DurationUnit.YEARS),
+                    where(5), (), (), None, (), Origin.GENERATED, 0.0, 0.0)
+    spared = Event(Identity.parse("event-the-town-spared"), EventKind.SPARED, century(Y), None,
+                   where(5), (Participant(ford, "target"),), (drought.id,), None,
+                   (Effect(Lever.PROTECT, ford, {"harms": "drought"}),), Origin.GENERATED,
+                   0.3, 0.0)
+    u = undated({"history.troubles": Rows(events=(drought,)),
+                 "history.wards": Rows(events=(spared,))}, fixed={spared.id: 501})
+    d = dating.date(u)  # the drought ends in 650, after the century: it bounds by its start
+    assert dated_events(d)[spared.id].start == century(570)
     assert violations(u, d) == []

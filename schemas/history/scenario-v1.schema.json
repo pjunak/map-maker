@@ -3212,7 +3212,7 @@
       ]
     },
     "effect": {
-      "description": "One lever with its numbers. A ward ('protect') lists 'harms'; a 'size_band' has 'least' and 'most'.",
+      "description": "One lever with its numbers. A ward ('protect') lists 'harms'; a 'size_band' has 'least' and 'most'; both act on a town named by the identity a build gave it.",
       "type": "object",
       "required": [
         "lever",

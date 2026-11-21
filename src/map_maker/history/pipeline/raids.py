@@ -29,6 +29,9 @@ reports on [raids and strongholds](../../../../docs/research/2026-11-11-raids-an
   of its way, the worthiest by people^``PRIZE_SIZE``, counting less the further behind
   the border (``MARCH_REACH`` hours, an hour off the way ``WAR_SIDE`` times), a capital
   ``PRIZE_CAPITAL`` times, with ``PRIZE_LUCK`` of chance in the choice.
+- **Wards** (LW-E2). A town a ward spares raids is never a prize, and its stronghold holds:
+  the raid takes the next prize by its rule. Each raid says which towns it was turned away
+  from (``Raided.spared``).
 
 Raids never change the political history; they change towns only.
 """
@@ -62,6 +65,7 @@ from map_maker.history.pipeline.strongholds import (
     site_at,
     stronghold_identity,
 )
+from map_maker.history.pipeline.wards import RAID, Turned
 
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
@@ -197,6 +201,7 @@ class Raided:
     entities: tuple[Entity, ...]
     events: tuple[Event, ...]
     drafts: tuple[WarDraft, ...]
+    spared: tuple[Turned, ...] = ()
 
     def columns(self) -> dict[Column[Any], NDArray[Any]]:
         """The towns' strongholds of the century and the strongholds that stand after it."""
@@ -233,6 +238,7 @@ def raids(
     year: int, settings: Settings, draws: Draws, ground: RaidGround, realm: Realm,
     neighbours: Neighbours, towns: I64, town_ids: Sequence[Identity], cap_town: I64,
     worth: F64, before: Strongholds, own_before: I64, lon: F64, lat: F64,
+    spared: B | None = None,
 ) -> Raided:
     """The raids of the century ending in ``year`` between this century's kingdoms
     (``realm``), with the strongholds standing at its start (``before``).
@@ -240,7 +246,7 @@ def raids(
     ``towns`` are the nodes of this century's towns and ``town_ids`` their identities,
     ``cap_town`` the town each kingdom's court sits in (before it is chosen anew),
     ``worth`` each town's worth as a prize, ``own_before`` last century's kingdom of
-    every node.
+    every node, ``spared`` the towns a ward spares raids (LW-E2).
     """
     cfg = settings.raids
     own, hearts = realm.own, realm.hearts
@@ -338,7 +344,7 @@ def raids(
                 jobs.append(_Job(by, on, best[by * n + on], None, odds, cfg.war_prizes))
     return _march(year, settings, draws, ground, realm, towns, town_ids, cap_town, worth,
                   before, own_before, lon, lat, jobs, dist, back, now_own,
-                  (plan[0], int(plan[1]), int(plan[2])))
+                  (plan[0], int(plan[1]), int(plan[2])), spared)
 
 
 def _foes(neighbours: Neighbours, fort_all: bool
@@ -364,9 +370,10 @@ def _march(
     year: int, settings: Settings, draws: Draws, ground: RaidGround, realm: Realm, towns: I64,
     town_ids: Sequence[Identity], cap_town: I64, worth: F64, before: Strongholds,
     own_before: I64, lon: F64, lat: F64, jobs: Sequence[_Job], dist: F64, back: I64,
-    now_own: I64, plan: tuple[float, int, int],
+    now_own: I64, plan: tuple[float, int, int], spared: B | None = None,
 ) -> Raided:
-    """Every way sent: its stronghold, and the raid on it if one goes."""
+    """Every way sent: its stronghold, and the raid on it if one goes; a town ``spared``
+    by a ward is no prize and its stronghold holds."""
     cfg = settings.raids
     ptr, nbr, unit = ground.ptr, ground.nbr, ground.unit
     own = realm.own
@@ -385,6 +392,7 @@ def _march(
     drafts: list[WarDraft] = []
     used: set[Identity] = set()
     lands: dict[int, I64] = {}
+    turned: list[Turned] = []
 
     def land_of(on: int) -> I64:
         if on not in lands:
@@ -464,6 +472,11 @@ def _march(
             hold = cfg.capital_hold if fort == capital and fort >= 0 else (
                 cfg.hold_site if at >= 0 else cfg.hold_open)
             stood = bool(draws.uniform(here, year, HOLDS)[0] < hold) and not cfg.fort_none
+            away: list[int] = []  # towns a ward turned this raid away from
+            if not stood and not cfg.fort_none and fort >= 0 and (
+                    spared is not None and spared[fort]):
+                stood = True
+                away.append(fort)
             can = tb != fort if not cfg.fort_none else np.ones(len(tb), dtype=bool)
             if stood:
                 can &= pos < place_at
@@ -479,7 +492,15 @@ def _march(
                 lot = draws.gumbel(towns[tb], year, PRIZE)
                 score = np.where(can, np.log(np.maximum(value, LEAST_VALUE)) + cfg.prize_luck * lot,
                                  -np.inf)
-                for q in np.argsort(-score)[: job.take].tolist():
+                top = np.argsort(-score)[: job.take]
+                if spared is not None:
+                    warded = spared[tb]
+                    hit = [q for q in top.tolist() if np.isfinite(score[q]) and warded[q]]
+                    if hit:  # the next prize by the rule
+                        away += [int(tb[q]) for q in hit]
+                        score = np.where(warded, -np.inf, score)
+                        top = np.argsort(-score)[: job.take]
+                for q in top.tolist():
                     if np.isfinite(score[q]):
                         sure[tb[q]] = True
                         prize[tb[q]] = True
@@ -494,6 +515,7 @@ def _march(
                                  chosen, towns, town_ids, land_of(on), lon, lat, used, settings)
             events.append(event)
             drafts.append(draft)
+            turned += (Turned(town_ids[t], RAID, event.id, realm.ids[by]) for t in away)
             if fort >= 0 and not stood and not cfg.fort_none and by_raid[fort] is None:
                 by_raid[fort] = Blame(event.id, realm.ids[by], SackKind.STRONGHOLD_TOWN)
             for q in chosen:
@@ -513,7 +535,7 @@ def _march(
         sure, gate, held, fell, prize, tuple(by_raid), tuple(raids), _sites(sites),
         np.array(ways, dtype=np.int64).reshape(-1, 6), tuple(passes), plan,
         (met[0], met[1], met[2], met[3]), kept.strongholds, kept.entities,
-        tuple(events) + kept.events, tuple(drafts),
+        tuple(events) + kept.events, tuple(drafts), tuple(turned),
     )
 
 

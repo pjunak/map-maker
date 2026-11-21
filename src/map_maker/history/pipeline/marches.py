@@ -26,6 +26,8 @@ on [costly wars](../../../../docs/research/2026-11-11-costly-wars.md),
   crown of another faith counts ``HOLY_LAND`` times.
 - **The conqueror moves in** to the largest town he took (``courts.move_in``, read by
   the towns stage from ``Wars.armies``).
+- **Wards** (LW-E2). A capital a ward spares conquest is not sacked; the war says so
+  (``Wars.spared``) and its march goes on.
 
 Rows are written undated with their causes. Each war is kept as a ``WarDraft`` that the
 step's dating stage plans with ``spans.plan`` (LW-F0) once its causes are dated. Kingdom
@@ -55,6 +57,7 @@ from map_maker.history.pipeline.markets import Freight
 from map_maker.history.pipeline.relations import Code
 from map_maker.history.pipeline.spans import March, Met, Sack, SackKind, Side, Spot
 from map_maker.history.pipeline.spans import War as SpanWar
+from map_maker.history.pipeline.wards import CONQUEST, Turned
 
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
@@ -282,6 +285,7 @@ class Wars:
     now_own: I64
     events: tuple[Event, ...]
     drafts: tuple[WarDraft, ...]
+    spared: tuple[Turned, ...] = ()
 
 
 def weight(size_was: F64, power: float) -> F64:
@@ -459,7 +463,7 @@ def wars(
     year: int, settings: Settings, draws: Draws, realm: Realm, before: Before,
     changes: Sequence[Change], towns: Towns, ever: B, others: Others,
     strongholds: tuple[Spot, ...], lon: F64, lat: F64, prone: B | None = None,
-    local: Local | None = None,
+    local: Local | None = None, spared: B | None = None,
 ) -> Wars:
     """The wars of the century ending in ``year``.
 
@@ -467,7 +471,8 @@ def wars(
     century's (``realm``); ``ever`` the land under a kingdom up to last century;
     ``strongholds`` those standing at the century's start; ``lon``, ``lat`` the place of
     every node; ``prone`` the land disposed to division; ``local`` the settings of
-    yielding by last century's kingdom where a scoped override sets them.
+    yielding by last century's kingdom where a scoped override sets them; ``spared`` the
+    towns a ward spares conquest (LW-E2).
     """
     cfg, unions = settings.wars, settings.unions
     count = len(towns.node)
@@ -488,8 +493,9 @@ def wars(
         )
         events.append(event)
         f.cause = event.id
+    turned: list[Turned] = []
     sacked, sacked_by = _sacks(year, settings, draws, realm, before, changes, others, fought,
-                               yielded, towns, slot)
+                               yielded, towns, slot, spared, turned)
     nobody = (realm.own[towns.node] < 0) & ever[towns.node]
     was_own = before.own[towns.node]
     now_own = realm.own[towns.node]
@@ -577,16 +583,17 @@ def wars(
     return Wars(
         sacked, tuple(sacked_by), nobody, frozenset(yielded), frozenset(crusade), armies,
         tuple(marched), plunder.chance, tuple(plunder.by), towns.size_before, grow, was_own,
-        now_own, tuple(events), drafts,
+        now_own, tuple(events), drafts, tuple(turned),
     )
 
 
 def _sacks(
     year: int, settings: Settings, draws: Draws, realm: Realm, before: Before,
     changes: Sequence[Change], others: Others, fought: Sequence[_Fought], yielded: set[int],
-    towns: Towns, slot: I64,
+    towns: Towns, slot: I64, spared: B | None = None, turned: list[Turned] | None = None,
 ) -> tuple[B, list[Blame | None]]:
-    """Capitals sacked in the century and the war (or the end of a kingdom) to blame."""
+    """Capitals sacked in the century and the war (or the end of a kingdom) to blame; a
+    capital ``spared`` by a ward is not, and goes to ``turned``."""
     count = len(towns.node)
     sacked = np.zeros(count, dtype=bool)
     sacked_by: list[Blame | None] = [None] * count
@@ -601,6 +608,12 @@ def _sacks(
     def sack(who: int, blame: Blame | None) -> None:
         town = town_of(who)
         if town < 0:
+            return
+        if spared is not None and spared[town]:
+            if turned is not None:
+                turned.append(Turned(towns.ids[town], CONQUEST,
+                                     None if blame is None else blame.cause,
+                                     None if blame is None else blame.attacker))
             return
         if not sacked[town]:
             sacked_by[town] = blame
