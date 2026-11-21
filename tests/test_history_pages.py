@@ -444,6 +444,70 @@ def test_wars_read_the_roles_their_rules_write(tmp_path: Path) -> None:
     assert f"\n# Yielding of {b} to {a}\n" in _unlinked(_page(build, ids["yd"]))
 
 
+WARDED = "raid, sack, conquest, unrest, pestilence, drought, cold_spell, flood"
+
+
+def spared_record() -> Record:
+    """A ward on a town (LW-E2) and what it turned away: a raid, the sack and conqueror's
+    sack of one war, a pestilence; and a spared row that names no harm."""
+    r = Record()
+    k = EntityKind
+    r.thing("t", k.TOWN, 10, 58.1, 25.1)
+    r.thing("a", k.KINGDOM, 20, 58.0, 25.0, began="founded")
+    r.thing("b", k.KINGDOM, 25, 60.0, 26.0, began="founded")
+    town = _place(58.1, 25.1)
+    for name, kind, year, where, who in (
+        ("ft", EventKind.FOUNDED, 10, town, (("t", "town"),)),
+        ("ka", EventKind.KINGDOM_BEGAN, 20, _place(58.0, 25.0), (("a", "kingdom"),)),
+        ("kb", EventKind.KINGDOM_BEGAN, 25, _place(60.0, 26.0), (("b", "kingdom"),)),
+        ("rd", EventKind.RAID, 40, _place(59.0, 25.5), (("a", "attacker"), ("b", "defender"))),
+        ("cq", EventKind.CONQUEST, 60, _place(60.0, 26.0), (("a", "attacker"), ("b", "defender"))),
+        ("ps", EventKind.PESTILENCE, 70, _place(57.0, 24.0), ()),
+    ):
+        r.event(name, kind, _at(year), where, who)
+    r.event("wd", EventKind.CUSTOM, _at(30, precision=Precision.YEAR), _place(58.1, 25.1),
+            (), effects=(Effect(Lever.PROTECT, r.ids["t"], {"harms": WARDED}),))
+    for name, year, who, causes, harms in (
+        ("s1", 40, (("t", "target"), ("a", "attacker")), ("rd", "wd"), ("raid",)),
+        ("s2", 61, (("t", "target"), ("a", "attacker")), ("cq", "wd"), ("sack", "conquest")),
+        ("s3", 71, (("t", "target"),), ("ps", "wd"), ("pestilence",)),
+        ("s0", 80, (("t", "target"),), ("wd",), ()),
+    ):
+        r.event(name, EventKind.SPARED, _at(year), town, who, causes=causes, effects=tuple(
+            Effect(Lever.PROTECT, r.ids["t"], {"harms": h}) for h in harms))
+    return r
+
+
+def test_a_spared_event_names_what_its_ward_turned_away(tmp_path: Path) -> None:
+    record = spared_record()
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    build, _ = write_fixture(tmp_path / "spared.history", scenario, record)
+    write_build_pages(build, planet=small_planet())
+    ids = record.ids
+    town, a = _heading(build, ids["t"]), _heading(build, ids["a"])
+
+    def told(name: str) -> str:
+        page = _unlinked(_body(_page(build, ids[name])))
+        return page.split(f"# Sparing of {town}\n", 1)[1].split("\n|", 1)[0].strip()
+
+    assert told("s1") in (f"{town} was spared a raid from {a} in the 1st century, about 40.",
+                          f"A raid from {a} passed {town} by in the 1st century, about 40.")
+    assert told("s2") in (
+        f"{town} was spared a sack and a conqueror's sack from {a} in the 1st century, about 61.",
+        f"A sack and a conqueror's sack from {a} passed {town} by in the 1st century, about 61.")
+    assert told("s3") in (f"{town} was spared a pestilence in the 1st century, about 71.",
+                          f"A pestilence passed {town} by in the 1st century, about 71.")
+    assert told("s0") in (f"{town} was spared in the 1st century, about 80.",
+                          f"Harm passed {town} by in the 1st century, about 80.")
+    assert f"- {town} was warded against raids." in _unlinked(_page(build, ids["s1"]))
+    assert f"- {town} was warded against sacks." in _unlinked(_page(build, ids["s2"]))
+    assert (f"- {town} was warded against raids, sacks, conquerors' sacks, unrest, "
+            "pestilences, droughts, cold spells and floods.") in _unlinked(_page(build, ids["wd"]))
+    timeline = _unlinked(_page(build, ids["t"])).split("## Timeline", 1)[1]
+    assert "a pestilence" in timeline.lower() and "a raid from" in timeline.lower()
+
+
 def test_owner_text_replaces_the_generated_text_of_its_row(built: tuple[Path, Record]) -> None:
     build, record = built
     ids = record.ids

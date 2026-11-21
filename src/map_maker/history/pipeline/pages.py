@@ -88,6 +88,7 @@ from map_maker.history.domain.text import (
     choose,
     date_words,
     duration_words,
+    harm_words,
     listed,
     number_words,
     parse_text,
@@ -658,6 +659,10 @@ class Book:
             kind = found[0].attrs.get("sub_kind") if found is not None else None
             if isinstance(kind, str) and kind in STRONGHOLD_GUARDS:
                 values["guards"] = STRONGHOLD_GUARDS[kind]
+        if event.kind is EventKind.SPARED and (harms := ", ".join(
+                h for e in event.effects if e.lever is Lever.PROTECT
+                and isinstance(h := e.numbers.get("harms"), str))):
+            values["harms"] = harm_words(harms)  # what a ward turned away
         everyone = tuple(dict.fromkeys(p.id for p in event.who))
         generic: dict[str, Filling] = {"date:start": str(DateToken("start"))}
         if everyone:
@@ -743,6 +748,9 @@ class Book:
         for name, value in effect.numbers.items():
             identity = _identity_value(value)
             values[name] = (identity,) if identity is not None else number_words(name, value)
+        harms = effect.numbers.get("harms")
+        if effect.lever is Lever.PROTECT and isinstance(harms, str):
+            values["harms"] = harm_words(harms, plural=True)
         variant = ""
         if effect.lever is Lever.SITE:
             variant = next((flag for flag in ("found", "abandon", "destroy")

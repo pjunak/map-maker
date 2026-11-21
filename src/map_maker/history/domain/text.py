@@ -297,6 +297,27 @@ def number_words(name: str, value: str | int | float | bool) -> str:
     return f"{value:g}"
 
 
+HARM_WORDS = MappingProxyType({
+    "raid": ("a raid", "raids"), "sack": ("a sack", "sacks"),
+    "conquest": ("a conqueror's sack", "conquerors' sacks"), "unrest": ("unrest", "unrest"),
+    "pestilence": ("a pestilence", "pestilences"), "drought": ("a drought", "droughts"),
+    "cold_spell": ("a cold spell", "cold spells"), "flood": ("a flood", "floods"),
+    "eruption": ("an eruption", "eruptions"), "earthquake": ("an earthquake", "earthquakes"),
+    "sea_wave": ("a great wave", "great waves"),
+})
+"""The harms of a ward (the ``protect`` lever) in words: one of it, and the kind."""
+
+
+def harm_words(harms: str, *, plural: bool = False) -> str:
+    """The harms of a ``protect`` effect (one, or several joined by ", ") in words joined
+    with "and": one of each (a spared harm), or each kind (what a ward turns away)."""
+    found = [HARM_WORDS[h][plural] if h in HARM_WORDS else words(h)
+             for h in harms.split(", ") if h]
+    if len(found) < 2:
+        return "".join(found)
+    return f"{', '.join(found[:-1])} and {found[-1]}"
+
+
 def coordinates(lon: float, lat: float) -> str:
     return (f"{abs(lon):.2f}° {'E' if lon >= 0 else 'W'}, "
             f"{abs(lat):.2f}° {'N' if lat >= 0 else 'S'}")
@@ -599,6 +620,9 @@ EVENT_SENTENCES = _table({
         ("A great wave struck the coast {place} {date:start}.",),
         ("A great wave struck the coast {date:start}.",)),
     EventKind.SPARED: (
+        ("{target} was spared {harms} from {attacker} {date:start}.",
+         "{harms} from {attacker} passed {target} by {date:start}."),
+        ("{target} was spared {harms} {date:start}.", "{harms} passed {target} by {date:start}."),
         ("{target} was spared {date:start}.", "Harm passed {target} by {date:start}."),
         ("A place {place} was spared {date:start}.",),
         ("A place was spared {date:start}.",)),
