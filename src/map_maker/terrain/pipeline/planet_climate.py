@@ -7,14 +7,19 @@ Every quantity follows a stated rule:
 * **Temperature.** Sea-surface annual mean from latitude; on land, minus a lapse
   rate, colder high-latitude interiors and warmer clear-sky low-latitude land.
   The seasonal half-range grows with latitude, obliquity and continentality.
-* **Wind.** Prevailing surface belts (trades, westerlies, polar easterlies), with
-  equatorward/poleward components, shifted north and south for two seasons.
+* **Pressure and wind** (``planet_circulation``, ADR-0176). For each half-year, sea-level
+  pressure from latitude belts and land-sea heating (summer heat lows, winter
+  highs), and the frictional surface wind it drives. Poleward of the subtropics
+  the wind blends into the prevailing westerly and polar belts.
 * **Moisture.** Semi-Lagrangian transport along the wind plus eddy mixing.
   - Ocean evaporation relaxes column moisture towards a temperature capacity
     (Clausius-Clapeyron, about 7 %/°C).
   - Storm tracks import moisture into land columns, fading inland.
-  - Rain removes a share set by large-scale ascent (ITCZ wet, subtropical highs
-    dry) plus orographic lift over the moisture scale height.
+  - Rain removes a share set by rising air plus orographic lift over the moisture
+    scale height. Air rises under low pressure (the equatorial trough, monsoon
+    lows fed by westerly or poleward inflow, subpolar lows). Under high pressure
+    it sinks, which stops storm rain and dries the air (subtropical deserts).
+  - Mid-latitude storms rain by latitude from the season's thermal equator.
   - Moist low-level air is lifted over high ground only to a depth of about
     U / N; over higher ground the rest flows round, so its lift and cooling do
     not rain there (Froude-number blocking).
@@ -40,6 +45,12 @@ from scipy.spatial import KDTree
 
 from map_maker.terrain.domain.planet import PlanetClimateSettings
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
+from map_maker.terrain.pipeline.planet_circulation import (
+    ascent_pressure,
+    belt_pressure,
+    frictional_winds,
+    sea_level_pressure,
+)
 from map_maker.terrain.pipeline.planet_kernels import neighbour_mix
 from map_maker.terrain.pipeline.planet_koppen import classify_koppen
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, sample_field, vertex_triangles
@@ -52,26 +63,42 @@ type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
 
-LAND_RECYCLING = 0.38
-OCEAN_EVAPORATION = 0.25
+LAND_RECYCLING = 0.81
+OCEAN_EVAPORATION = 0.2
 BUDYKO_W = 2.6
 
 # (|latitude| degrees, value) tables. Linear interpolation between knots.
+# Prevailing belts (share of the climate wind speed), used poleward of the
+# subtropics and for the first estimate of continentality.
 ZONAL_WIND = (
     (0, 15, 28, 32, 45, 58, 62, 75, 90),
     (-0.8, -1.0, -0.3, 0.3, 1.0, 0.3, -0.3, -0.6, -0.2),
 )
 MERIDIONAL_WIND = ((0, 15, 30, 45, 60, 75, 90), (0.0, -0.35, 0.0, 0.25, 0.0, -0.25, 0.0))
-ASCENT_PER_1000_KM = (
-    (0, 8, 15, 22, 30, 42, 55, 65, 80, 90),
-    (1.8, 1.5, 0.35, 0.04, 0.15, 1.0, 1.3, 0.9, 0.4, 0.25),
+# Pressure winds blend into the prevailing belts between these latitudes (deg).
+BELT_WIND_LAT_DEG = (30.0, 45.0)
+# Pressure winds are scaled to a median of the climate wind speed and capped at
+# this multiple of it.
+WIND_CAP = 1.35
+# Storm rain (share of the column per 1,000 km) by distance (deg) from the
+# season's thermal equator: the mid-latitude storm tracks.
+STORM_ASCENT = (
+    (0, 25, 35, 45, 55, 65, 80, 90),
+    (0.0, 0.0, 0.62, 1.04, 1.35, 0.94, 0.42, 0.26),
 )
+# Rain from rising air: share of the column per 1,000 km for each hPa that the
+# ascent pressure lies below zero.
+RAIN_PER_HPA = 0.11
+# Sinking air under high pressure: storm rain stops this many hPa above zero,
+# and the air loses this share of its moisture per step for each hPa.
+STORM_STOP_HPA = 11.0
+DRYING_PER_HPA = 0.0019
 # Horizontal eddy diffusivity of moisture (m^2/s). Synoptic eddies mix moisture
-# at 1e5-1e6 m^2/s, most strongly in the mid-latitude storm tracks. A physical
+# at about 1e6 m^2/s, most strongly in the mid-latitude storm tracks. A physical
 # diffusivity keeps climate boundaries independent of mesh density.
-EDDY_DIFFUSIVITY = ((0, 20, 35, 50, 65, 90), (1.5e5, 1.5e5, 5e5, 7e5, 4.5e5, 2e5))
+EDDY_DIFFUSIVITY = ((0, 20, 35, 50, 65, 90), (3.3e5, 3.3e5, 1.1e6, 1.5e6, 9.8e5, 4.4e5))
 STORM_SUPPLY = ((0, 12, 18, 30, 36, 48, 62, 90), (0.01, 0.003, 0.0, 0.0, 0.02, 0.04, 0.025, 0.008))
-STORM_INLAND_DECAY_M = 1.2e6
+STORM_INLAND_DECAY_M = 8.0e6
 # Moisture travel per season: enough for steady state (16,000 km is within 6 % of
 # 60,000 km in the 2026-10-06 convergence check), independent of mesh density.
 MOISTURE_TRAVEL_M = 2.0e7
@@ -95,9 +122,8 @@ MASS_ELEVATION_PASSES = 300
 # Land travel over which air loses its marine character (e-folding, m).
 MARITIME_DECAY_M = 900e3
 MARITIME_TRAVEL_M = 8e6
-# Extra poleward shift (deg) of the summer rain belt over heated land, and its reach.
-MONSOON_EXTRA_DEG = 10.0
-MONSOON_REACH_M = 1.5e6
+# Latitude (deg) of the thermal equator in each hemisphere's summer, at Earth's tilt.
+THERMAL_EQUATOR_DEG = 8.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +140,8 @@ class Climate:
     precip_warm_mm: F64  # warm-half-year rate (mm/yr)
     precip_cold_mm: F64  # cold-half-year rate (mm/yr)
     koppen: I8  # index into planet_koppen.KOPPEN
-    season_shift_deg: F64  # (2, n): wind belt shifts for southern, then northern summer
+    season_wind_east: F64  # (2, n): surface wind (m/s) in southern, then northern summer
+    season_wind_north: F64
 
 
 def _table(abs_lat_deg: F64, table: tuple[tuple[float, ...], tuple[float, ...]]) -> F64:
@@ -241,27 +268,48 @@ def maritime_air(
     return np.where(land, 1.0 - np.maximum(result, breeze), 0.0)
 
 
-def monsoon_shift(mesh: SphereMesh, land: B, s: PlanetClimateSettings) -> tuple[F64, F64]:
-    """Seasonal latitude shift (degrees) of the wind and rain belts at each node.
+def season_winds(
+    mesh: SphereMesh,
+    land: B,
+    elevation: F64,
+    temperature: tuple[F64, F64, F64],
+    s: PlanetClimateSettings,
+) -> tuple[list[tuple[F64, F64]], list[F64]]:
+    """Surface winds and ascent pressures (hPa) for southern, then northern summer.
 
-    Over open ocean the ITCZ follows the sun only a few degrees. Summer heating of
-    large low-latitude landmasses deepens a thermal low that pulls the rain belt
-    and onshore winds far poleward over and around them (South Asia to ~25 N,
-    the Sahel, northern Australia; Gadgil 2003). The extra shift grows with the
-    share of heatable land (5-35 deg of the summer hemisphere) within ~1,500 km.
-    Returns the (southern summer, northern summer) shifts.
+    Each half-year's sea-level pressure follows its mean temperature: the annual
+    mean plus 2/pi of the seasonal half-range. Pressure winds are scaled so their
+    median over both seasons is the climate wind speed, capped at WIND_CAP times
+    it, and blend into the prevailing belts across BELT_WIND_LAT_DEG.
     """
-    base = 8.0 * s.obliquity_deg / 23.4
-    latitude = np.rad2deg(mesh.lat)
-    passes = max(1, round((MONSOON_REACH_M / mesh.spacing_m) ** 2))
-    weight = np.full(mesh.size, 0.5)
-    shifts = []
-    for sign in (-1.0, 1.0):
-        band = land & (sign * latitude > 5) & (sign * latitude < 35)
-        heat = neighbour_mix(band.astype(np.float64), mesh.ptr, mesh.nbr, weight, passes)
-        extra = MONSOON_EXTRA_DEG * np.clip(heat / 0.5, 0, 1) * s.obliquity_deg / 23.4
-        shifts.append(sign * (base + extra))
-    return shifts[0], shifts[1]
+    temp, warm, cold = temperature
+    lat = mesh.lat
+    east, north = tangent_frame(mesh.xyz)
+    shift = THERMAL_EQUATOR_DEG * s.obliquity_deg / 23.4
+    pressures, winds = [], []
+    for index, season in enumerate((-shift, shift)):
+        summer = (lat < 0) if index == 0 else (lat >= 0)
+        half = np.where(summer, warm - temp, cold - temp) * 2 / np.pi
+        pressure = sea_level_pressure(mesh, land, elevation, temp + half, season, s.lapse_c_per_km)
+        gradient = surface_gradient(mesh, pressure, east, north)
+        winds.append(frictional_winds(lat, *gradient, s.prograde_rotation))
+        pressures.append(pressure)
+    speed = np.median(np.hypot(*(np.concatenate(part) for part in zip(*winds, strict=True))))
+    scale = s.wind_speed_m_s / max(float(speed), 1e-12)
+    cap = WIND_CAP * s.wind_speed_m_s
+    pressure_share = 1 - _smooth(np.abs(np.rad2deg(lat)), *BELT_WIND_LAT_DEG)
+    blended: list[tuple[F64, F64]] = []
+    ascent: list[F64] = []
+    for (u, v), pressure, season in zip(winds, pressures, (-shift, shift), strict=True):
+        u, v = u * scale, v * scale
+        limit = np.minimum(1.0, cap / np.maximum(np.hypot(u, v), 1e-9))
+        u, v = u * limit, v * limit
+        ub, vb = prevailing_wind(lat, s, season)
+        u = pressure_share * u + (1 - pressure_share) * ub
+        v = pressure_share * v + (1 - pressure_share) * vb
+        blended.append((u, v))
+        ascent.append(ascent_pressure(lat, pressure, belt_pressure(mesh, season), u, v))
+    return blended, ascent
 
 
 def snowline_m(
@@ -391,13 +439,18 @@ def simulate_climate(
     mixing = 4 * _table(abs_lat, EDDY_DIFFUSIVITY) * dt / step_m**2
     substeps = max(1, int(np.ceil(float(mixing.max()) / 0.5)))
     mixing = mixing / substeps
-    seasons = monsoon_shift(mesh, land, s)  # southern, then northern summer
+    shift = THERMAL_EQUATOR_DEG * s.obliquity_deg / 23.4
+    seasons = (-shift, shift)  # southern, then northern summer
+    travel = max(1, int(MARITIME_TRAVEL_M / step_m))
+    # Continentality and temperature under the prevailing belts set the pressure;
+    # the pressure winds then set both again.
     winds = [prevailing_wind(lat, s, season) for season in seasons]
     operators = [departure_operator(mesh, east, north, u, v, dt) for u, v in winds]
-    continental = maritime_air(
-        mesh, land, coast_m, operators, mixing, substeps,
-        max(1, int(MARITIME_TRAVEL_M / step_m)),
-    )
+    continental = maritime_air(mesh, land, coast_m, operators, mixing, substeps, travel)
+    temperature = temperatures(mesh, elevation, land, coast_m, s, continental)
+    winds, ascent = season_winds(mesh, land, elevation, temperature, s)
+    operators = [departure_operator(mesh, east, north, u, v, dt) for u, v in winds]
+    continental = maritime_air(mesh, land, coast_m, operators, mixing, substeps, travel)
     temp, warm, cold = temperatures(mesh, elevation, land, coast_m, s, continental)
     # Air over cold currents subsides and is stable: coastal fog, little rain
     # (Atacama, Namib, Baja California).
@@ -416,12 +469,16 @@ def simulate_climate(
     by_season: list[F64] = []
     u_mean = np.zeros(mesh.size)
     v_mean = np.zeros(mesh.size)
-    for season, (u, v), advect in zip(seasons, winds, operators, strict=True):
+    for season, (u, v), advect, rising in zip(seasons, winds, operators, ascent, strict=True):
         u_mean += u / 2
         v_mean += v / 2
         lift = np.maximum(0.0, u * grad_e + v * grad_n) * dt  # forced ascent per step, m
-        large = _table(np.abs(np.rad2deg(lat) - season), ASCENT_PER_1000_KM) * step_m / 1e6
+        low, high = np.maximum(-rising, 0.0), np.maximum(rising, 0.0)
+        storms = _table(np.abs(np.rad2deg(lat) - season), STORM_ASCENT)
+        storms = storms * np.clip(1 - high / STORM_STOP_HPA, 0, 1)
+        large = (storms + RAIN_PER_HPA * low) * step_m / 1e6
         large = large * (1 - COLD_CURRENT_SUBSIDENCE * stable)
+        drying = np.minimum(DRYING_PER_HPA * high, 0.5)
         orographic = np.where(land, 0.5 * lifted * lift / MOISTURE_SCALE_HEIGHT_M, 0.0)
         rain_fraction = np.clip(large + orographic, 0, 0.9)
         q = cap.copy()
@@ -437,7 +494,7 @@ def simulate_climate(
             # round high ground leaves the column without raining on it.
             excess = np.maximum(q - cap, 0.0)
             rain = rain_fraction * (q - excess) + lifted * excess
-            q = q - rain - (1 - lifted) * excess + recycling * rain
+            q = (q - rain - (1 - lifted) * excess + recycling * rain) * (1 - drying)
             seasonal = 0.9 * seasonal + 0.1 * rain
         by_season.append(seasonal)
     north_summer = lat >= 0
@@ -445,7 +502,8 @@ def simulate_climate(
     cold_rain = np.where(north_summer, by_season[0], by_season[1])
     return _surface_climate(
         mesh, land, coast_m, s, (temp, warm, cold), u_mean, v_mean,
-        (warm_rain, cold_rain), continental, np.stack(seasons),
+        (warm_rain, cold_rain), continental,
+        (np.stack([w[0] for w in winds]), np.stack([w[1] for w in winds])),
     )
 
 
@@ -459,7 +517,7 @@ def _surface_climate(
     wind_north: F64,
     seasonal_precip: tuple[F64, F64],
     continental: F64,
-    season_shift_deg: F64,
+    season_winds: tuple[F64, F64],
 ) -> Climate:
     """Scale precipitation to the land mean, then local PET, runoff and Koppen.
 
@@ -477,7 +535,7 @@ def _surface_climate(
     koppen = classify_koppen(temp, warm, cold, warm_rain * scale, cold_rain * scale, land)
     return Climate(
         temp, warm, cold, wind_east, wind_north, precip_mm, pet, runoff, continental,
-        warm_rain * scale, cold_rain * scale, koppen, season_shift_deg,
+        warm_rain * scale, cold_rain * scale, koppen, *season_winds,
     )
 
 
@@ -509,7 +567,7 @@ def with_islands(
         temp, warm, cold, climate.wind_east, climate.wind_north, precip, pet, runoff,
         climate.continentality, climate.precip_warm_mm, climate.precip_cold_mm,
         classify_koppen(temp, warm, cold, climate.precip_warm_mm, climate.precip_cold_mm, ground),
-        climate.season_shift_deg,
+        climate.season_wind_east, climate.season_wind_north,
     )
 
 
@@ -526,23 +584,24 @@ def downscale_climate(
 
     Moisture and winds vary over hundreds of kilometres, so they are
     interpolated. Each half-year's precipitation then takes the windward and
-    leeward contrast of the fine relief under that season's wind belts
-    (ADR-0125). Temperature (with its lapse rate), PET, runoff and Koppen classes are
-    local and are recomputed from the fine relief.
+    leeward contrast of the fine relief under that season's winds (ADR-0125).
+    Temperature (with its lapse rate), PET, runoff and Koppen classes are local
+    and are recomputed from the fine relief.
     """
     s = settings or PlanetClimateSettings()
     continental = np.clip(sample_field(coarse_mesh, mesh.xyz, coarse.continentality), 0, 1)
     temperature = temperatures(mesh, elevation, land, coast_m, s, continental)
     warm_rain = np.maximum(sample_field(coarse_mesh, mesh.xyz, coarse.precip_warm_mm), 0.0)
     cold_rain = np.maximum(sample_field(coarse_mesh, mesh.xyz, coarse.precip_cold_mm), 0.0)
-    shifts = np.stack(
-        [sample_field(coarse_mesh, mesh.xyz, shift) for shift in coarse.season_shift_deg]
+    season_east, season_north = (
+        np.stack([sample_field(coarse_mesh, mesh.xyz, season) for season in field])
+        for field in (coarse.season_wind_east, coarse.season_wind_north)
     )
     east, north = tangent_frame(mesh.xyz)
-    winds = []
-    for shift in shifts:
-        u, v = prevailing_wind(mesh.lat, s, shift)
-        winds.append(u[:, None] * east + v[:, None] * north)
+    winds = [
+        u[:, None] * east + v[:, None] * north
+        for u, v in zip(season_east, season_north, strict=True)
+    ]
     ground = np.where(land, np.maximum(elevation, 0.0), 0.0)
     southern, northern = orographic_factors(
         mesh, ground, land, winds, coarse_mesh.spacing_m, s.wind_speed_m_s
@@ -556,6 +615,6 @@ def downscale_climate(
         sample_field(coarse_mesh, mesh.xyz, coarse.wind_north),
         (warm_rain, cold_rain),
         continental,
-        shifts,
+        (season_east, season_north),
     )
 

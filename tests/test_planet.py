@@ -1262,20 +1262,70 @@ def test_air_is_more_continental_downwind_of_land() -> None:
     assert span[east].mean() > span[west].mean()
 
 
-def test_summer_rain_belts_reach_further_over_heated_subtropical_land() -> None:
-    from map_maker.terrain.domain.planet import PlanetClimateSettings
-    from map_maker.terrain.pipeline.planet_climate import monsoon_shift
-    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+def test_surface_wind_crosses_the_isobars_towards_low_pressure() -> None:
+    from map_maker.terrain.pipeline.planet_circulation import (
+        FRICTION_PER_S,
+        OMEGA,
+        frictional_winds,
+    )
+
+    lat = np.deg2rad(np.array([0.0, 30.0, -30.0]))
+    # Pressure rises eastwards by 1 hPa per 100 km, so the low lies to the west.
+    gradient = np.full(3, 1e-5)
+    u, v = frictional_winds(lat, gradient, np.zeros(3))
+    assert np.all(u < 0)
+    # At the equator the wind blows straight down the gradient. Elsewhere the
+    # Coriolis force turns it, keeping the low on its left in the north and on its
+    # right in the south, by the ratio of the Coriolis parameter to friction.
+    assert v[0] == pytest.approx(0.0, abs=1e-12)
+    assert v[1] > 0 > v[2]
+    assert v[1] / -u[1] == pytest.approx(2 * OMEGA * np.sin(lat[1]) / FRICTION_PER_S)
+    _, retrograde = frictional_winds(lat, gradient, np.zeros(3), prograde=False)
+    assert retrograde[1] < 0 < retrograde[2]
+
+
+def test_heat_lows_rise_only_where_the_monsoon_feeds_them() -> None:
+    from map_maker.terrain.pipeline.planet_circulation import MONSOON_INFLOW_M_S, ascent_pressure
+
+    lat = np.deg2rad(np.array([25.0, 25.0, -25.0, 25.0, 3.0]))
+    belts = np.full(5, 4.0)  # under the subtropical high
+    low = belts - 6.0  # a heat low 6 hPa deep
+    inflow = MONSOON_INFLOW_M_S
+    east = np.array([inflow, 0.0, 0.0, -5.0, -5.0])
+    north = np.array([0.0, inflow, -inflow, -2.0, -2.0])
+    rising = ascent_pressure(lat, low, belts, east, north)
+    # Westerly or poleward inflow, in either hemisphere, makes it rising air.
+    np.testing.assert_allclose(rising[:3], -2.0)
+    # Under easterly, equatorward trades the air above it still sinks.
+    assert rising[3] == pytest.approx(4.0)
+    # In the deep tropics the trough rises whatever its inflow.
+    assert rising[4] == pytest.approx(-2.0)
+    # Cold highs count in full.
+    np.testing.assert_allclose(ascent_pressure(lat, belts + 3, belts, east, north), 7.0)
+
+
+def test_a_subtropical_continent_has_a_monsoon_coast_and_a_desert_interior() -> None:
+    from map_maker.terrain.pipeline.planet_climate import season_winds, temperatures
 
     mesh = build_mesh(20_000, RADIUS, 12)
-    lon = np.degrees(np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0]))
-    lat = np.degrees(np.arcsin(mesh.xyz[:, 2]))
-    land = (np.abs(lon) < 50) & (lat > 5) & (lat < 40)  # a northern subtropical continent
-    south, north = monsoon_shift(mesh, land, PlanetClimateSettings())
-    over_land = land & (lat > 15) & (lat < 30)
-    open_ocean = (np.abs(lon) > 120) & (lat > 15) & (lat < 30)
-    assert north[over_land].mean() > north[open_ocean].mean() + 5
-    assert np.all(south <= 0) and np.all(north >= 0)
+    lon, lat = np.rad2deg(mesh.lon), np.rad2deg(mesh.lat)
+    land = (np.abs(lon) < 50) & (lat > 5) & (lat < 40)
+    elevation = np.where(land, 200.0, 0.0)
+    coast = coast_distance(mesh, land)
+    s = PlanetClimateSettings()
+    climate = simulate_climate(mesh, elevation, land, coast, s, steps=200)
+    temperature = temperatures(mesh, elevation, land, coast, s, climate.continentality)
+    _, ascent = season_winds(mesh, land, elevation, temperature, s)
+    v, rising = climate.season_wind_north[1], ascent[1]  # northern summer
+    south = land & (lat > 5) & (lat < 15)
+    interior = land & (lat > 25) & (lat < 35)
+    # The summer heat low draws in poleward monsoon air, which rises and rains ...
+    assert v[south].mean() > 0 > rising[south].mean()
+    # ... while the interior keeps equatorward trades under sinking air: a desert.
+    assert v[interior].mean() < 0 < rising[interior].mean()
+    warm = climate.precip_warm_mm
+    assert warm[south].mean() > 10 * warm[interior].mean()
+    assert np.median(climate.precipitation_mm[interior]) < 250
 
 
 def test_snowline_rises_with_dryness_and_massifs_warm_in_summer() -> None:

@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Rain follows rising air — 2026-11-21](2026-11-21-rain-follows-rising-air.md) runs the
+  climate on Earth's relief with NCEP/NCAR winds and rising air. Earth's winds alone leave
+  Arabia wet; its rising air places the rain. Winds from the planet's own pressure, with
+  rain where air rises and heat lows rising only where monsoon air feeds them, halve the
+  error against WorldClim: deserts and monsoons where Earth's are (ADR-0176).
 - [The whole history: three thousand years of the reference world — 2026-11-20](2026-11-20-the-whole-history.md)
   builds the reference world's history from 100 to 3000 in 27 minutes at 5.6 GB, repeats
   and continues it to the same files. The first band of the figures to keep rested on

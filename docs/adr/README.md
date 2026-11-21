@@ -184,6 +184,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0153: Continental slopes vary and rise to the plate's floor](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)
 - [ADR-0154: Old and minor belts follow the sutures of older plates](0154-old-and-minor-belts-follow-sutures-of-older-plates.md)
 - [ADR-0155: Old orogens are worn low and broad](0155-old-orogens-are-worn-low-and-broad.md)
+- [ADR-0176: Rain follows rising air under winds from pressure](0176-rain-follows-rising-air-under-pressure-winds.md)
 - [ADR-0157: A generated history is a scenario build beside the planet build](0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)
 - [ADR-0158: History is a record of entities, events and facts](0158-history-is-a-record-of-entities-events-and-facts.md)
 - [ADR-0159: One scenario document with generated defaults, overrides and authored events](0159-one-scenario-document-with-overrides-and-authored-events.md)

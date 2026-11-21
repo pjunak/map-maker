@@ -122,7 +122,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (174)
+## Architecture decision records (175)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -302,13 +302,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0173-a-campaign-keeps-the-date-and-a-forecast.md](adr/0173-a-campaign-keeps-the-date-and-a-forecast.md) | The present as a date with a day, the build's future as an editable forecast, days for placed events, conditions instead of weather. |
 | [docs/adr/0174-local-events-are-cards-offered-where-they-fit.md](adr/0174-local-events-are-cards-offered-where-they-fit.md) | Local events as cards with tests, offered for a place and date, never written into the record. |
 | [docs/adr/0175-tools-that-shape-a-history-write-the-scenario.md](adr/0175-tools-that-shape-a-history-write-the-scenario.md) | Tools that see read builds; tools that say what is wanted write scenario entries. |
+| [docs/adr/0176-rain-follows-rising-air-under-pressure-winds.md](adr/0176-rain-follows-rising-air-under-pressure-winds.md) | Winds from sea-level pressure for each half-year; rain where air rises, heat lows rising only where the monsoon feeds them. |
 
-## Dated research reports (192)
+## Dated research reports (193)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-21-rain-follows-rising-air.md](research/2026-11-21-rain-follows-rising-air.md) | The climate on Earth's relief with NCEP/NCAR winds and rising air, the planet's pressure as rising air, and the fit of winds from pressure and rain where air rises (ADR-0176). |
 | [docs/research/2026-11-19-great-rivers.md](research/2026-11-19-great-rivers.md) | Earth's great rivers (HydroRIVERS) against Aethelara's by discharge, basin size and wetness, and what Earth-like rain would make of the same drainage. |
 | [docs/research/2026-11-19-rain-inland-and-at-high-latitudes.md](research/2026-11-19-rain-inland-and-at-high-latitudes.md) | The planet's climate on Earth's own relief against WorldClim 2.1 by latitude, distance from the coast, season and region, and moisture-transport trials that mended one region and broke another. |
 | [docs/research/2026-11-18-old-ranges-low-and-broad.md](research/2026-11-18-old-ranges-low-and-broad.md) | Sections across Earth's old, minor and young ranges and rifts (ETOPO 2022) against Aethelara's belts, and trials of old-orogen height and width (ADR-0155). |

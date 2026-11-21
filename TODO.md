@@ -54,12 +54,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     angle, so shear leaks into it; blending over 100 km hides the noise
     ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
-  - [ ] **Research:** where rain falls. On Earth's own relief the climate gives the Sahara
-    and Arabia 10–15 times Earth's rain and tropical and high-latitude interiors a third
-    to two thirds of it. The summer rain belt follows subtropical land with the trade
-    easterlies rather than moist onshore monsoon air, and inland air loses most of its
-    moisture within 1,000–1,500 km. Constants alone trade deserts away
-    ([rain inland and at high latitudes](docs/research/2026-11-19-rain-inland-and-at-high-latitudes.md#what-remains)).
+  - [ ] **Research:** winters under continental highs get almost no rain or snow (western
+    Siberia 0 mm in its cold half-year against Earth's 182), as highs stop storms in full,
+    and mid-latitude rain shadows are weaker than Earth's (Patagonia's lee 860 mm against
+    200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** compare and regenerate in the World tab.

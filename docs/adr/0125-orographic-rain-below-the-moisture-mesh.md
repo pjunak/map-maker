@@ -11,6 +11,8 @@
 - Refined by [ADR-0139](0139-moist-air-flows-round-high-ground.md): on the moisture
   mesh, low-level air rises over high ground only about U/N high, so summits no
   longer rain out the whole column.
+- Refined by [ADR-0176](0176-rain-follows-rising-air-under-pressure-winds.md): each
+  season's winds come from sea-level pressure instead of prescribed belts.
 - Evidence: [orographic rain below the moisture mesh](../research/2026-11-10-orographic-rain-below-the-moisture-mesh.md).
 
 ## Context

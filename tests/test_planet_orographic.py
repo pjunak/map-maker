@@ -62,4 +62,4 @@ def test_downscaled_rain_follows_ranges_the_moisture_mesh_cannot_resolve() -> No
     weight = fine.area_m2 * land
     mean = float(np.sum(ranged.precipitation_mm * weight) / weight.sum())
     assert mean == pytest.approx(800.0)
-    assert ranged.season_shift_deg.shape == (2, fine.size)
+    assert ranged.season_wind_east.shape == ranged.season_wind_north.shape == (2, fine.size)
