@@ -310,7 +310,15 @@ Names are looked up, never stored in text
   (identity, kind, name or title, dates, century), an index per kind of entity
   (`_kind/<kind>.md`), per kind of event (`_event/<kind>.md`) and per century
   (`_century/<year>.md`), and `index.md`. A link is a relative path to another page.
-  Pages are derived and rebuilt whole.
+  Pages are derived and written in place, a file only when its text changed;
+  `--only` and `--near` write a part, each page as in a whole run. A folder of pages
+  is known by its file `.history-pages`: a run into any other folder that holds files
+  is refused.
+- Lists on a page are bounded (LW-C5): a row of a box names the 20 greatest things, a
+  timeline the 50 most important events, an event's page 50 effects, and whatever is
+  cut is on a list page under `_list/`. The cut goes by the importance of the
+  knowledge formula at the page's date; in the player export by what the export
+  holds (a row's level, then a town's size band on its map).
 - An entity's page holds an opening sentence and a sentence per fact that holds at the
   page's date (the build's last year), a box of those facts, and a timeline of the
   events it takes part in at or above an importance, each with what it changed about

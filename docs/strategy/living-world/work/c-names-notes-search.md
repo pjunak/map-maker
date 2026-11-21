@@ -70,7 +70,39 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C5: Pages of a whole history
 
-- **Status:** ready.
+- **Status:** done (2026-11-21, commits f3964d8 and 122cb29; the gate's numbers are in
+  their messages).
+- **As built:**
+  - the store is the record read once into the `Book`'s indexes by identity. What grew
+    with the record was the search for the nearest town of a place that names none,
+    now a KD-tree query over the towns within 100 km, and the unbounded lists;
+  - bounds: a row of a box names 20 things, a timeline holds 50 events, a line of a
+    timeline tells 5 changes, an event's page 50 effects. Whatever is cut is on a list
+    page: `_list/<kind>/<key>-<predicate>.md`, `-timeline.md` (the whole timeline by
+    date under its centuries) and `_list/event/<key>-effects.md`;
+  - lists are cut by the importance of the knowledge formula at the page's date
+    (LW-G1: a town by its people, a kingdom by the people of its land, an event by its
+    table row), read through the build's `knowledge.npz`, because the record's own
+    importance is a placeholder per kind. A timeline first keeps the events that begin
+    or end the thing, then its other events as first participant, then those it takes
+    part in otherwise, then those that only changed a fact about it; identity breaks
+    ties. `--least-importance` compares the same value;
+  - the player export's pages are cut only by what the export holds: a row's level,
+    then a town's size band on the export's map, then the events it holds, then the
+    opaque key;
+  - `--output FOLDER`, `--only KIND|ID` (repeatable) and `--near LON,LAT,KM|ID,KM`; a
+    part writes no indexes, and its pages equal those of a whole run;
+  - pages are written in place, a file only when its text changed. A whole run removes
+    `index.md` first and writes it last, so pages without it are unfinished;
+  - a folder of pages is known by the file `.history-pages`, written first. A folder
+    that holds files and no marker is refused before anything is written or removed
+    (the build's own `pages/` excepted), and so is the build itself as `--output`:
+    pages never replace or remove the owner's own notes;
+  - measured on the whole history of the reference world: 8.0 minutes at a peak of
+    2.7 GB, 385,093 files and 577 MB, 7.7 million links and none broken; a part takes
+    about a minute and a half, most of it reading the record;
+  - the indexes by kind, by kind of event and by century stay whole lists (the towns'
+    index is 7.8 MB, the foundings' 9.3 MB).
 - **After:** LW-C2, LW-B9c.
 - **Read:** [the whole history](../../../research/2026-11-20-the-whole-history.md)
   (search and pages); `history/pipeline/pages.py` (`Book`), `adapters/pages.py`,

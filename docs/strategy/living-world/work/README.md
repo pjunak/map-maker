@@ -49,7 +49,7 @@ Statuses:
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
 | [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | done | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | done | A2 |
-| [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history) | Pages of a whole history | ready | C2, B9c |
+| [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history) | Pages of a whole history | done | C2, B9c |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9c, D2 |
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |

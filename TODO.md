@@ -110,12 +110,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   ADR-0171): land cover, peoples and history, persons, notes and play. The research
   is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
   a history is built with `map-maker history build` (LW-A0 to LW-A3, LW-B0 to LW-B10),
-  read as pages with names, search and local calendars (LW-C1 to LW-C4) and drawn on
+  read as pages with names, search and local calendars (LW-C1 to LW-C5) and drawn on
   the map as overlays with a political theme (LW-I3); land cover, symbols and trees
   and natural features exist (LW-I1, LW-I2, LW-I6). A whole history of 3,000 years
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
-  by hand (LW-E1) and players get a filtered export (LW-G1). Next: persons, wards and
-  the pages of a whole history. Packages and their status are on the
+  by hand (LW-E1) and players get a filtered export (LW-G1). Next: wards, then
+  persons. Packages and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):
   - [x] Track A: foundations (package, identities and rows, scenario, build container).
   - [ ] Track B: the history engine, ported rule group by rule group.

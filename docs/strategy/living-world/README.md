@@ -95,7 +95,8 @@ History code lives in `src/map_maker/history/`, whose
   (LW-B9c). A whole history of 3,000 years of the reference world keeps the figures
   of the research prototype
   ([report](../../research/2026-11-20-the-whole-history.md)).
-- **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2),
+- **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2;
+  those of a whole history in eight minutes, LW-C5),
   search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
   town (LW-D2), the plans that give a war its dates (LW-F0).
 - **Set by hand:** authored events that must happen and overrides for a place, a
