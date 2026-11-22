@@ -1328,6 +1328,28 @@ def test_a_subtropical_continent_has_a_monsoon_coast_and_a_desert_interior() -> 
     assert np.median(climate.precipitation_mm[interior]) < 250
 
 
+def test_a_winter_continental_high_weakens_snowfall_without_stopping_it() -> None:
+    from map_maker.terrain.pipeline.planet_climate import season_winds, temperatures
+
+    mesh = build_mesh(20_000, RADIUS, 12)
+    lon, lat = np.rad2deg(mesh.lon), np.rad2deg(mesh.lat)
+    land = (np.abs(lon) < 60) & (lat > 40) & (lat < 70)
+    elevation = np.where(land, 200.0, 0.0)
+    coast = coast_distance(mesh, land)
+    s = PlanetClimateSettings()
+    climate = simulate_climate(mesh, elevation, land, coast, s, steps=200)
+    temperature = temperatures(mesh, elevation, land, coast, s, climate.continentality)
+    _, ascent = season_winds(mesh, land, elevation, temperature, s)
+    interior = land & (coast > 1000e3)
+    west = land & (coast < 300e3) & (lon < 0)
+    # The cold interior builds a strong winter high (southern summer is northern winter) ...
+    assert ascent[0][interior].mean() > 10
+    # ... which dries its winters, but storms still bring snow, as in western Siberia.
+    cold = climate.precip_cold_mm
+    assert 0.15 * cold[west].mean() < cold[interior].mean() < 0.6 * cold[west].mean()
+    assert cold[interior].min() > 0.05 * cold[west].mean()
+
+
 def test_snowline_rises_with_dryness_and_massifs_warm_in_summer() -> None:
     from map_maker.terrain.pipeline.planet_climate import mass_elevation_warming
     from map_maker.terrain.pipeline.planet_ice import equilibrium_line_c

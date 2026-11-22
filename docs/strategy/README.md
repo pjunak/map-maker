@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-21. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-22. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -23,7 +23,7 @@ terrain work; the limit of one experiment applies to terrain.
 |---|---|---|---|
 | **M1** | implemented, experimental | Context-bound local rough terrain: one landmass, AEQD (ADR-0084). | [Evidence](../research/2026-09-28-context-bound-rough-terrain.md). |
 | **M2** | implemented, experimental | **Whole-planet relief** (ADR-0085), with geology recipes as uplift and erodibility. Includes plates, volcanism, sediment basins and ocean floor. `map-maker world planet` exports a GeoTIFF, a mesh archive, rivers and lakes. | Coast invariant, descending receivers, isotropic flow, mesh-converged statistics, deterministic repeats. See the [planet guide](../world-planet.md). |
-| **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds from land–sea pressure contrasts with rain where air rises (ADR-0176), moisture with orographic lift and, below the moisture mesh, linear-theory orographic rain (ADR-0125), runoff, land cover (ADR-0168) and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
+| **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds from land–sea pressure contrasts with rain where air rises (ADR-0176, ADR-0177), moisture with orographic lift and, below the moisture mesh, linear-theory orographic rain (ADR-0125), runoff, land cover (ADR-0168) and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); compare and regenerate. | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
 | **M5** | queued | **Accepted parent and native core:** reference-world realism gates, an adoption ADR, and a port of the stable kernels to a native core with differential tests. Decide what replaces the local composed generator. | Metric thresholds; Python/native agreement within tolerance; dependency audit. |
 | **M6** | **ACTIVE** | **Regional and local zoom.** Fixed blended tiles (ADR-0086) and nested levels are done: region (5 km), province (1 km) and local (200 m), each enriched from the level above (ADR-0088). Display detail is world-anchored and scaled per level, every level is coloured and shaded by slopes scaled to level 1 (ADR-0105) and is as warm as the planet at its height (ADR-0107) and keeps the height of the level above at that level's spacing (ADR-0108); sediment plains keep the planet's height at every level and big rivers one course through them all; fine tiles branch; waters are worked out on cells fixed to the sphere, so overlapping maps draw the same rivers (ADR-0112); every level takes the planet's basins, lakes and forcing where its relief holds them; province and local drainage match reference terrain, with hillslopes held at a threshold slope (ADR-0114); tiles calibrate there too, resuming each later run on the drainage network of the run before (ADR-0115), and nested maps on mountain flanks agree in tone (ADR-0116) and texture (ADR-0122) at any pixel size (ADR-0118), tinted and contoured at the tiles' height (ADR-0119) and coloured alike (ADR-0120), also when zoomed out (ADR-0121); display detail adds Earth's relief about each level's mesh and slopes steepen between levels as Earth's do (ADR-0122), and the relief warp spares the octaves a level resolves (ADR-0123); each tile closes its own calibration miss, so overlapping tiles and nested maps agree in height (ADR-0124); regional maps take the rain shadows the planet now draws below its moisture mesh (ADR-0125) and draw lakes below the planet mesh where Earth has them (ADR-0126) and oxbow lakes beside meandering rivers (ADR-0127), whose meanders overlapping maps now draw alike (ADR-0128), with inherited rivers kept from leaving beside their entry (ADR-0129), and every level weights inherited drainage by runoff (ADR-0130), with meanders as sinuous as Earth's (ADR-0131); next: relief about a mesh by erosion rate. | Overlapping and nested requests agree; inherited flow is conserved; revisits do not age terrain again (ADR-0048). |
@@ -532,9 +532,15 @@ terrain work; the limit of one experiment applies to terrain.
      deserts and its 50–60°S land gets 410–440 mm, from 320–330 (ADR-0176,
      `planet-climate-v12`, `sphere-mesh-stream-power-v53`,
      [report](../research/2026-11-21-rain-follows-rising-air.md)).
-   - **Next:** great rivers under the new rain, then dry-land drawing. Winters under
-     continental highs are too dry, and mid-latitude rain shadows weaker than Earth's
-     ([report](../research/2026-11-21-rain-follows-rising-air.md#what-remains)).
+   - Winter highs weaken storms without stopping them. Earth's lowland at 40–70°N gets
+     about half its winter rain under its highs, never none; the climate's highs had
+     stopped storms in full, so a third of that land went without winter rain or snow.
+     Now 7 % does (Earth 6 %), and Aethelara's share falls from 34 % to 9 %
+     (ADR-0177, `planet-climate-v13`, `sphere-mesh-stream-power-v54`,
+     [report](../research/2026-11-22-winter-snow-under-continental-highs.md)).
+   - **Next:** great rivers under the new rain, then dry-land drawing. The winter high
+     sits too far north and mid-latitude rain shadows are weaker than Earth's
+     ([report](../research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

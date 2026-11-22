@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 30 |
 | User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
-| Architecture decision records | 174 |
-| Dated research reports | 192 |
+| Architecture decision records | 176 |
+| Dated research reports | 194 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **440** |
+| **Total** | **444** |
 
 ## Project entry and guidance (5)
 
@@ -122,7 +122,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (175)
+## Architecture decision records (176)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -303,13 +303,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0174-local-events-are-cards-offered-where-they-fit.md](adr/0174-local-events-are-cards-offered-where-they-fit.md) | Local events as cards with tests, offered for a place and date, never written into the record. |
 | [docs/adr/0175-tools-that-shape-a-history-write-the-scenario.md](adr/0175-tools-that-shape-a-history-write-the-scenario.md) | Tools that see read builds; tools that say what is wanted write scenario entries. |
 | [docs/adr/0176-rain-follows-rising-air-under-pressure-winds.md](adr/0176-rain-follows-rising-air-under-pressure-winds.md) | Winds from sea-level pressure for each half-year; rain where air rises, heat lows rising only where the monsoon feeds them. |
+| [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
 
-## Dated research reports (193)
+## Dated research reports (194)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-22-winter-snow-under-continental-highs.md](research/2026-11-22-winter-snow-under-continental-highs.md) | Earth's winter rain under its continental highs (WorldClim, NCEP/NCAR), the climate's winter pressure against Earth's, and trials of how highs act on storms (ADR-0177). |
 | [docs/research/2026-11-21-rain-follows-rising-air.md](research/2026-11-21-rain-follows-rising-air.md) | The climate on Earth's relief with NCEP/NCAR winds and rising air, the planet's pressure as rising air, and the fit of winds from pressure and rain where air rises (ADR-0176). |
 | [docs/research/2026-11-19-great-rivers.md](research/2026-11-19-great-rivers.md) | Earth's great rivers (HydroRIVERS) against Aethelara's by discharge, basin size and wetness, and what Earth-like rain would make of the same drainage. |
 | [docs/research/2026-11-19-rain-inland-and-at-high-latitudes.md](research/2026-11-19-rain-inland-and-at-high-latitudes.md) | The planet's climate on Earth's own relief against WorldClim 2.1 by latitude, distance from the coast, season and region, and moisture-transport trials that mended one region and broke another. |

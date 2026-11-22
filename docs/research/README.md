@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Winter snow under continental highs — 2026-11-22](2026-11-22-winter-snow-under-continental-highs.md)
+  finds that Earth's winter highs halve the snow of the lowland beneath them but never
+  stop it. High pressure now weakens storms instead of stopping them, so a third of
+  the land at 40–70°N no longer goes without winter rain or snow (ADR-0177).
 - [Rain follows rising air — 2026-11-21](2026-11-21-rain-follows-rising-air.md) runs the
   climate on Earth's relief with NCEP/NCAR winds and rising air. Earth's winds alone leave
   Arabia wet; its rising air places the rain. Winds from the planet's own pressure, with

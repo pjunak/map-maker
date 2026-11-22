@@ -583,7 +583,9 @@ and a finer mesh resolves more small ones. Names come later.
      equatorial trough, in mid-latitude storms, on rising ground, and in summer heat
      lows that moist westerly or poleward air feeds (monsoons). Under easterly trades
      a heat low stays dry beneath sinking air, as the Sahara's does, and high pressure
-     dries the air (subtropical deserts). Rain leaves rain shadows behind ranges.
+     dries the air (subtropical deserts). Winter highs over cold continents weaken
+     storms but do not stop them, so interiors keep some winter snow (ADR-0177). Rain
+     leaves rain shadows behind ranges.
      Moisture is carried on a coarser mesh (about 48 km apart on a 3.2 million-node
      build); below it, windward slopes gain and lees lose rain by the linear theory
      of orographic precipitation, fitted to Earth's ranges, under each season's
@@ -673,10 +675,11 @@ and a finer mesh resolves more small ones. Names come later.
   so it lies in bands of latitude more than Earth's did.
 - **Climate.** It is an explainable annual-mean model, not a weather or ocean
   simulation. Its constants are tuned to look Earth-like; change the planet
-  assumptions in code until UI controls exist. Winters under continental highs
-  get almost no rain or snow, and mid-latitude rain shadows are weaker than
-  Earth's (ADR-0176). Orographic rain below the moisture mesh is linear: round
-  isolated high volcanoes, where air flows round rather than over, it overshoots.
+  assumptions in code until UI controls exist. In winter, continental interiors
+  at 55–70° get too little snow and those at 40–50° too much, and mid-latitude
+  rain shadows are weaker than Earth's (ADR-0176, ADR-0177). Orographic rain
+  below the moisture mesh is linear: round isolated high volcanoes, where air
+  flows round rather than over, it overshoots.
   Builds of at most 200,000 nodes carry moisture on their own mesh and add none.
 - **Land cover.** It follows the annual climate and has no soils, fire or grazing,
   and no clearance by people. Wetlands need finer relief than the planet mesh: the

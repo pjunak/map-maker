@@ -54,10 +54,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     angle, so shear leaks into it; blending over 100 km hides the noise
     ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
-  - [ ] **Research:** winters under continental highs get almost no rain or snow (western
-    Siberia 0 mm in its cold half-year against Earth's 182), as highs stop storms in full,
-    and mid-latitude rain shadows are weaker than Earth's (Patagonia's lee 860 mm against
-    200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
+  - [ ] **Research:** in winter, Siberia gets a sixth of Earth's rain and Mongolia and
+    north-east China four to six times theirs. The climate's high sits over 55–70°
+    instead of about 48°, polar easterlies blow over Siberia, and the storm belt peaks
+    at 47°N. Europe is too wet in winter under a trough too far south
+    ([winter snow](docs/research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
+  - [ ] **Research:** mid-latitude rain shadows are weaker than Earth's (Patagonia's lee
+    860 mm against 200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** compare and regenerate in the World tab.

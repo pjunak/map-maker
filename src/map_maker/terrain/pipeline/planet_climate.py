@@ -18,7 +18,8 @@ Every quantity follows a stated rule:
   - Rain removes a share set by rising air plus orographic lift over the moisture
     scale height. Air rises under low pressure (the equatorial trough, monsoon
     lows fed by westerly or poleward inflow, subpolar lows). Under high pressure
-    it sinks, which stops storm rain and dries the air (subtropical deserts).
+    it sinks, which dries the air (subtropical deserts) and weakens storm rain
+    without stopping it (winter snow under continental highs).
   - Mid-latitude storms rain by latitude from the season's thermal equator.
   - Moist low-level air is lifted over high ground only to a depth of about
     U / N; over higher ground the rest flows round, so its lift and cooling do
@@ -89,10 +90,11 @@ STORM_ASCENT = (
 # Rain from rising air: share of the column per 1,000 km for each hPa that the
 # ascent pressure lies below zero.
 RAIN_PER_HPA = 0.11
-# Sinking air under high pressure: storm rain stops this many hPa above zero,
-# and the air loses this share of its moisture per step for each hPa.
-STORM_STOP_HPA = 11.0
-DRYING_PER_HPA = 0.0019
+# Sinking air under high pressure: storm rain would stop this many hPa above zero,
+# so even the strongest winter highs only halve it, and the air loses this share
+# of its moisture per step for each hPa.
+STORM_STOP_HPA = 40.0
+DRYING_PER_HPA = 0.003
 # Horizontal eddy diffusivity of moisture (m^2/s). Synoptic eddies mix moisture
 # at about 1e6 m^2/s, most strongly in the mid-latitude storm tracks. A physical
 # diffusivity keeps climate boundaries independent of mesh density.
