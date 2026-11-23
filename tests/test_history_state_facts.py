@@ -2,7 +2,7 @@
 and the snapshot after, each with the event that explains it."""
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +13,7 @@ from test_history_dating import violations
 
 from map_maker.history.adapters.build_files import read_build, read_century, read_snapshot
 from map_maker.history.application.build import run
-from map_maker.history.domain.dates import StandardDate
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
 from map_maker.history.domain.record import (
@@ -22,11 +22,12 @@ from map_maker.history.domain.record import (
     EventKind,
     Fact,
     FactOp,
+    Origin,
     Predicate,
     Value,
 )
 from map_maker.history.domain.scenario import Scenario
-from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
+from map_maker.history.domain.state import CENTURY_YEARS, Century, Snapshot
 from map_maker.history.pipeline import (
     courts,
     dating,
@@ -143,6 +144,36 @@ def repeated(facts: Iterable[Fact]) -> list[str]:
             key = (fact.s, fact.p, fact.o if fact.p is Predicate.CAPITAL_OF else None)
             seen[key] = seen.get(key, 0) + 1
     return [f"{s} {p} {o or ''} changes {n} times" for (s, p, o), n in seen.items() if n > 1]
+
+
+class Lasting:
+    """Every fact of state that holds, replayed apart from ``OpenFacts``, and the things
+    that ended: an open fact on an ended thing is refused."""
+
+    def __init__(self) -> None:
+        self.held: dict[tuple[Identity, Predicate], set[Identity | Value]] = {}
+        self.ended: set[Identity] = set()
+
+    def century(self, facts: Iterable[Fact], events: Iterable[Event]) -> list[str]:
+        for fact in sorted((f for f in facts if f.p in state_facts.OF_STATE),
+                           key=lambda f: f.at.sort_key()):
+            value = fact.o if fact.o is not None else fact.v
+            assert value is not None
+            now = self.held.setdefault((fact.s, fact.p), set())
+            if fact.op is FactOp.SET:
+                if fact.p.single:
+                    now.clear()
+                now.add(value)
+            else:
+                now.discard(value)
+        for e in events:
+            if e.kind in state_facts.ENDS and e.who:
+                self.ended.add(e.who[0].id)
+            elif e.kind is EventKind.RESETTLED and e.who:
+                self.ended.discard(e.who[0].id)
+        return [f"{s} {p} {v} holds, but {thing} ended"
+                for (s, p), values in self.held.items() for v in values
+                for thing in (s, v) if thing in self.ended]
 
 
 def before_birth(facts: Iterable[Fact], born: dict[Identity, StandardDate]) -> list[str]:
@@ -413,6 +444,41 @@ def test_one_change_per_thing_a_century_so_their_order_never_matters() -> None:
         assert held.single[RULED] == {kingdom(A): house(H2)}
 
 
+def test_the_facts_of_an_ended_kingdom_end_with_it() -> None:
+    """A kingdom with a client, a faith, a capital and a league ends: each of its facts
+    ends on the date of its end and by it; another kingdom's faith, a town's high seat
+    and a town's state stay. A town that is abandoned ends its high seat."""
+    league, faith = generated_of(EntityKind.LEAGUE, 41), generated_of(EntityKind.FAITH, 42)
+    at = StandardDate(250, None, Precision.CENTURY)
+
+    def setting(s: Identity, p: Predicate, o: Identity | None, v: Value | None = None) -> Fact:
+        return Fact(SET, s, p, o, v, at, None, Origin.GENERATED, 0.0, 0.0)
+
+    held = [setting(kingdom(B), Predicate.OVERLORD, kingdom(A)),
+            setting(kingdom(A), Predicate.CREED, faith),
+            setting(kingdom(B), Predicate.CREED, faith),
+            setting(town(T), CAPITAL, kingdom(A)),
+            setting(kingdom(A), Predicate.MEMBER_OF, league),
+            setting(town(U), Predicate.HIGH_SEAT_OF, faith),
+            setting(town(U), STATE, None, "standing")]
+    ended = replace(event(EventKind.KINGDOM_ENDED, (kingdom(A), "kingdom")),
+                    start=StandardDate(280, None, Precision.CENTURY))
+    facts = state_facts.OpenFacts()
+    century = Century(Snapshot.empty(YEAR), (), (ended,), tuple(held), {})
+    closed = facts.closed(century)
+    assert closed.facts[:len(held)] == tuple(held)
+    ends = closed.facts[len(held):]
+    assert {(f.s, f.p, f.o) for f in ends} == {
+        (kingdom(B), Predicate.OVERLORD, kingdom(A)), (kingdom(A), Predicate.CREED, faith),
+        (town(T), CAPITAL, kingdom(A)), (kingdom(A), Predicate.MEMBER_OF, league)}
+    assert all(f.op is END and f.at == ended.start and f.by == ended.id for f in ends)
+    assert {(f.s, f.p) for f in facts.naming(faith)} == {
+        (kingdom(B), Predicate.CREED), (town(U), Predicate.HIGH_SEAT_OF)}
+    left = event(EventKind.ABANDONED, (town(U), "town"))
+    assert [(f.s, f.p) for f in facts.close((left,))] == [(town(U), Predicate.HIGH_SEAT_OF)]
+    assert facts.close((ended,)) == ()  # nothing is closed twice
+
+
 def test_a_kingdom_that_ends_with_its_capital_and_house() -> None:
     fall = event(EventKind.FELL_INTO_CHAOS, (kingdom(A), "kingdom"))
     ended = event(EventKind.KINGDOM_ENDED, (kingdom(A), "kingdom"), caused_by=(fall.id,))
@@ -524,11 +590,13 @@ def test_replaying_the_facts_gives_the_state_of_every_century(
     made = read_build(whole)
     lon, lat = World.of(ground, SCENARIO).lon, World.of(ground, SCENARIO).lat
     held = Held()
+    lasting = Lasting()
     seen: dict[str, int] = {}
     born: dict[Identity, StandardDate] = {}
     for record in made.centuries:
         century = read_century(made, record.year)
         born |= {e.id: e.born for e in century.entities}
+        assert lasting.century(century.facts, century.events) == []
         assert before_birth(century.facts, born) == []
         assert repeated(century.facts) == []
         assert record.algorithms[state_facts.STAGE] == state_facts.ALGORITHM

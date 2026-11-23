@@ -36,10 +36,20 @@ resettled in the century under a kingdom begun in it, and the first capital of a
 kingdom in a town founded in the same century, name no event: the kingdom's beginning,
 and the houses dated from it, would otherwise wait for the town. Such a fact is dated at
 the later of the two beginnings.
+
+**Facts that end with their things** (LW-R1). Every rule writes the facts of the things
+of its century, so no rule ends a fact whose subject or object has ended: a kingdom that
+ended stayed a client of its overlord and held to its faith. ``OpenFacts`` follows the
+facts of state that hold, century by century, and closes every one that names a thing an
+event of the century ended (``ENDS``: its first participant), on that event's date and
+by it. The build loop applies it to every century it records (``application/build.py``),
+so the facts are closed once, whichever rule wrote them. ``OF_STATE`` lists the
+predicates that hold of a thing while it lasts; the others (a town's ``state``, a
+renaming) tell what stays after its end.
 """
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -56,7 +66,7 @@ from map_maker.history.domain.record import (
     Predicate,
     Value,
 )
-from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
+from map_maker.history.domain.state import CENTURY_YEARS, Century, Snapshot
 from map_maker.history.pipeline import courts, houses, kingdoms, lineage, strongholds, towns
 from map_maker.history.pipeline.risings import ProvinceRising
 
@@ -64,7 +74,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.state-facts"
-ALGORITHM = "state-facts@3"
+ALGORITHM = "state-facts@4"
 
 STANDING = "standing"
 DESERTED = "deserted"  # a town no longer stands
@@ -362,3 +372,87 @@ def _houses(out: _Facts, before: State, after: State, index: _Index) -> None:
         by = index.find((EventKind.KINGDOM_ENDED, kingdom), (EventKind.HOUSE_FELL, house))
         out.write(FactOp.END, kingdom, Predicate.RULED_BY, by, o=house)
 
+
+# -- facts that end with their things (LW-R1) ------------------------------------------------
+
+OF_STATE = frozenset({
+    Predicate.BELONGS_TO, Predicate.CAPITAL_OF, Predicate.OVERLORD, Predicate.MEMBER_OF,
+    Predicate.RULED_BY, Predicate.CREED, Predicate.HIGH_SEAT_OF, Predicate.HOLDS,
+    Predicate.STAYS_IN,
+})
+"""Predicates whose facts hold of a thing while it lasts and end with their subject or
+object. A town's ``state`` (deserted, in ruins) and a renaming stay after its end."""
+
+ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
+                  EventKind.DIED_OUT})
+"""Events that end their first participant."""
+
+type _Object = Identity | Value
+type _Key = tuple[Identity, Predicate, _Object]
+
+
+class OpenFacts:
+    """The facts of state that hold after the centuries applied so far, by the things
+    they name, as the record's readers replay them: in the order of their dates, a new
+    ``set`` of a single predicate ending the one before."""
+
+    def __init__(self) -> None:
+        self._held: dict[tuple[Identity, Predicate], dict[_Object, Fact]] = {}
+        self._naming: dict[Identity, set[_Key]] = {}
+
+    @classmethod
+    def of(cls, centuries: Iterable[Iterable[Fact]]) -> OpenFacts:
+        """The facts that hold after these centuries' facts, in order."""
+        found = cls()
+        for facts in centuries:
+            found.apply(facts)
+        return found
+
+    def apply(self, facts: Iterable[Fact]) -> None:
+        """Take one century's facts."""
+        for fact in sorted((f for f in facts if f.p in OF_STATE), key=lambda f: f.at.sort_key()):
+            value: _Object | None = fact.o if fact.o is not None else fact.v
+            assert value is not None
+            held = self._held.get((fact.s, fact.p), {})
+            if fact.op is FactOp.SET:
+                if fact.p.single:
+                    for old in list(held):
+                        self._drop(fact.s, fact.p, old)
+                self._held.setdefault((fact.s, fact.p), {})[value] = fact
+                for thing in (fact.s, value):
+                    if isinstance(thing, Identity):
+                        self._naming.setdefault(thing, set()).add((fact.s, fact.p, value))
+            elif value in held:
+                self._drop(fact.s, fact.p, value)
+
+    def _drop(self, s: Identity, p: Predicate, value: _Object) -> None:
+        del self._held[(s, p)][value]
+        for thing in (s, value):
+            if isinstance(thing, Identity):
+                self._naming[thing].discard((s, p, value))
+
+    def naming(self, thing: Identity) -> tuple[Fact, ...]:
+        """The open facts that name ``thing`` as subject or object."""
+        return tuple(self._held[(s, p)][v] for s, p, v in sorted(
+            self._naming.get(thing, ()), key=str))
+
+    def close(self, events: Iterable[Event]) -> tuple[Fact, ...]:
+        """End every open fact that names a thing one of ``events`` ended, on the date of
+        that event and by it; return those ends."""
+        ends: list[Fact] = []
+        for event in sorted((e for e in events if e.kind in ENDS and e.who),
+                            key=lambda e: (e.start.sort_key(), str(e.id))):
+            for fact in self.naming(event.who[0].id):
+                ends.append(Fact(FactOp.END, fact.s, fact.p, fact.o, fact.v, event.start,
+                                 event.id, Origin.GENERATED, 0.0, 0.0))
+                value = fact.o if fact.o is not None else fact.v
+                assert value is not None
+                self._drop(fact.s, fact.p, value)
+        return tuple(ends)
+
+    def closed(self, century: Century) -> Century:
+        """``century`` with the ends of the facts its events closed; the facts it holds
+        are taken."""
+        self.apply(century.facts)
+        ends = self.close(century.events)
+        return replace(century, facts=(*century.facts, *ends)) if ends else century

@@ -20,7 +20,7 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
-from map_maker.history.pipeline import dating, faith, people, relations, step, towns
+from map_maker.history.pipeline import dating, faith, people, relations, state_facts, step, towns
 from map_maker.history.pipeline.world import World, settings_at
 
 SCENARIO = Scenario("synthetic")
@@ -110,6 +110,8 @@ def test_an_early_century_steps_after_later_ones_in_one_world(ground: Ground, wh
     for year in (500, 600):  # the world now keeps the schedules of 300 to 600
         step.century(read_snapshot(made, year - CENTURY_YEARS), world, SCENARIO, year)
     early = step.century(read_snapshot(made, 100), world, SCENARIO, 200).century()
+    # The build closes the facts of state that name what the century ended (LW-R1).
+    early = state_facts.OpenFacts.of([read_century(made, 100).facts]).closed(early)
     stored = read_century(made, 200)
     assert encode_rows(early.events) == encode_rows(stored.events)
     assert encode_rows(early.facts) == encode_rows(stored.facts)

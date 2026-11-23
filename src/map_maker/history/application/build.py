@@ -1,11 +1,13 @@
 """Build a history century by century, or continue a build from one of its centuries.
 
 A century is one step, ``step(previous, ground, scenario, year)``, which returns the
-snapshot at the century's end and the rows it caused (ADR-0161). Each century is
-written and dropped before the next begins, and the next step reads the snapshot back
-as it is stored, so a build continued from a century equals one that ran through and
-never two centuries are held at once. Cancellation is checked between centuries; a
-cancelled or failed build has no manifest.
+snapshot at the century's end and the rows it caused (ADR-0161). Before a century is
+written, every open fact of state that names a thing it ended is closed by that end
+(``state_facts.OpenFacts``, LW-R1): the loop is the one place every century's facts and
+ends pass. Each century is written and dropped before the next begins, and the next
+step reads the snapshot back as it is stored, so a build continued from a century equals
+one that ran through and never two centuries are held at once. Cancellation is checked
+between centuries; a cancelled or failed build has no manifest.
 
 ``build_history`` builds a scenario file on the planet build it names: it refuses what
 the step does not do yet, resolves the scenario (its planned faiths and the tables of
@@ -28,6 +30,7 @@ from map_maker.history.adapters.build_files import (
     BuildWriter,
     Parent,
     read_build,
+    read_century,
     read_resolved,
 )
 from map_maker.history.adapters.ground import read_ground
@@ -47,7 +50,7 @@ from map_maker.history.domain.state import (
     Snapshot,
     check_century,
 )
-from map_maker.history.pipeline import authored, faith, trades
+from map_maker.history.pipeline import authored, faith, state_facts, trades
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.world import World, check_overrides
 from map_maker.terrain.adapters.build import runtime_identity
@@ -70,12 +73,15 @@ def _advance[S](
     last: int,
     cancellation: CancellationToken | None,
     progress: ProgressCallback | None,
+    held: state_facts.OpenFacts,
 ) -> Path:
     """Step from ``previous`` to ``last``, then publish the build.
 
     The century before is dropped once its step is done and each century once it is
     written, so a step never runs beside a second snapshot or another century's rows.
-    Progress names the century being built, with the share of centuries done.
+    ``held`` are the open facts of state of the centuries before; each century's ends
+    close those that name what they ended. Progress names the century being built, with
+    the share of centuries done.
     """
     start, runtime = previous.year, writer.runtime
     year = start
@@ -93,7 +99,7 @@ def _advance[S](
         places = century.snapshot.table(PLACE).rows
         if places not in (0, ground.size):
             raise ValueError(f"The place table has {places} rows for {ground.size} mesh nodes.")
-        writer.write_century(century)
+        writer.write_century(held.closed(century))
         del century
         previous = writer.snapshot(year)
     if progress is not None:
@@ -131,7 +137,7 @@ def run[S](
         parent=None, runtime=runtime_identity(),
     )
     return _advance(writer, ground, scenario, step, Snapshot.empty(first - CENTURY_YEARS), last,
-                    cancellation, progress)
+                    cancellation, progress, state_facts.OpenFacts())
 
 
 def continue_from[S](
@@ -162,13 +168,15 @@ def continue_from[S](
         destination, planet_sha256=ground.planet_sha256, seed=seed, resolved=resolved,
         parent=Parent(build.build_sha256, record.year), runtime=runtime_identity(),
     )
+    held = state_facts.OpenFacts()
     for taken in build.centuries:
         if taken.year <= year:
             check_cancelled(cancellation)
             writer.copy_century(build, taken.year)
+            held.apply(read_century(build, taken.year).facts)
     # The snapshot is handed over unbound, so that ``_advance`` can drop it.
     return _advance(writer, ground, scenario, step, writer.snapshot(year), last, cancellation,
-                    progress)
+                    progress, held)
 
 
 # Building a scenario
