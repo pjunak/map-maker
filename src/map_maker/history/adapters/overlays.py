@@ -1,5 +1,6 @@
 # pyright: reportUnknownMemberType=false
-"""The layers of a history build for a year, as map overlays (LW-I3, ADR-0171).
+"""The layers of a history build for a year, or of its player version, as map overlays
+(LW-I3, LW-R7, ADR-0171).
 
 A year is drawn from the snapshot of the century it falls in, the state at that
 century's end: kingdoms, empires, leagues, faiths, land disposed to division, roads,
@@ -13,17 +14,24 @@ What a build does not store is not drawn: the ways of armies and raids (their ro
 kinds and sides) never reach the snapshot, so wars and raids are marked where they
 were decided, not along their way (``OverlaySet.missing`` says so).
 
+The player version (``PlayerOverlays``) shows only what its export holds: the political
+map at its date from ``present/state.npz`` (kingdoms and known towns by their size band),
+the capitals its facts hold at the date, and names from ``names.jsonl``, all under the
+export's opaque keys; its known land (``map/known.npz``) masks the map (ADR-0166).
+
 Layers register in terrain's overlay registry (``map_overlays.OVERLAYS``, source
 ``history``); terrain draws them and knows nothing of history.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from hashlib import sha256
 from math import ceil
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -35,14 +43,26 @@ from map_maker.history.adapters.build_files import (
     read_century,
     read_resolved,
 )
+from map_maker.history.adapters.player_export import (
+    CENTURIES as PLAYER_CENTURIES,
+)
+from map_maker.history.adapters.player_export import (
+    KNOWN,
+    PRESENT,
+    read_manifest,
+)
+from map_maker.history.adapters.player_export import (
+    NAMES as PLAYER_NAMES,
+)
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
-from map_maker.history.domain.ids import Identity, cell_of, generated_of
+from map_maker.history.domain.ids import IDENTITY_LEVEL, Identity, cell_of, generated_of
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.record import Entity, EntityKind, Event, EventKind
-from map_maker.history.domain.scenario import PeopleEntry, Race, Scenario
 from map_maker.history.domain.state import CENTURY_YEARS, Century
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import naming
+from map_maker.terrain.adapters.archives import ArchiveError, decode_archive
+from map_maker.terrain.adapters.known_mask import KnownMask, known_level, read_mask
 from map_maker.terrain.adapters.map_overlays import (
     HISTORY,
     Labels,
@@ -68,6 +88,7 @@ type B = NDArray[np.bool_]
 type U8 = NDArray[np.uint8]
 
 LAYERS = tuple(layer.id for layer in layers_of(HISTORY))
+UNKNOWN = "unknown"  # the player layer that blanks land the party does not know
 KINGDOMS, EMPIRES, LEAGUES, FAITHS, DIVIDED = "kingdoms", "empires", "leagues", "faiths", \
     "divided"
 RELATIONS, ROADS, STRONGHOLDS, TOWNS, CAPITALS = "relations", "roads", "strongholds", "towns", \
@@ -134,10 +155,8 @@ MISSING_RAIDS = (
     "its way (the prototype's raid_by, raid_on, raid_held and raid_towns). Raids are "
     "marked at the towns they reached."
 )
-STAND_IN = (
-    "The scenario names no people, so nothing has a people to name it; names are drawn "
-    "with a stand-in people of the first sound set ({sounds})."
-)
+BAND_RADIUS_PX = (1.2, 1.7, 2.3, 3.0, 3.8, 4.6)  # a player town's symbol by size band
+CAPITAL_PX = 5.5
 
 
 def _node_lonlat(xyz: F64, nodes: NDArray[np.integer]) -> tuple[F64, F64]:
@@ -168,29 +187,19 @@ class OverlayPlanet:
         return self.edges.xyz
 
 
-def _stand_in(scenario: Scenario) -> Scenario:
-    """The scenario with one stand-in people of its first sound set, for names."""
-    people = PeopleEntry(Identity("people", "stand-in"), sounds=scenario.sounds[0].id)
-    return replace(scenario, races=(Race(Identity("race", "stand-in"), peoples=(people,)),))
-
-
 class HistoryOverlays:
     """The overlays of one history build on the planet it was built on
     (``map_overlays.OverlaySource``). Century rows are read when first needed and kept;
     one century's snapshot is held at a time."""
 
     source = HISTORY
+    layer_ids = LAYERS
 
     def __init__(self, path: Path, planet: OverlayPlanet) -> None:
         self.build: HistoryBuild = read_build(path)
         self.planet = planet
-        scenario = scenario_from_bytes(read_resolved(self.build),
-                                       str(self.build.path / RESOLVED))
-        self.notes: dict[str, str] = {}
-        if not any(race.peoples for race in scenario.races):
-            self.notes[NAMES] = STAND_IN.format(sounds=scenario.sounds[0].id)
-            scenario = _stand_in(scenario)
-        self.scenario = scenario
+        self.scenario = scenario_from_bytes(read_resolved(self.build),
+                                            str(self.build.path / RESOLVED))
         self._seed = stage_seed(self.build.seed, NAMES_STAGE)
         self._entities: dict[int, tuple[Entity, ...]] = {}
         self._current: Century | None = None
@@ -205,6 +214,10 @@ class HistoryOverlays:
     def years(self) -> tuple[int, int]:
         first, last = self.build.centuries[0].year, self.build.centuries[-1].year
         return first - CENTURY_YEARS + 1, last
+
+    def caption(self, year: int) -> str:
+        return (f"History {self.name}, year {year} (the state at the end of century "
+                f"{self.century_of(year)}).")
 
     def century_of(self, year: int) -> int:
         """The century a year falls in (years 401 to 500 are century 500), within the
@@ -280,8 +293,197 @@ class HistoryOverlays:
             if named is not None:
                 labels.append(named)
         layers[NAMES] = _joined(labels)
-        missing = {MARCHES: MISSING_WAYS, RAIDS: MISSING_RAIDS, **self.notes}
-        return OverlaySet(layers, missing)
+        return OverlaySet(layers, {MARCHES: MISSING_WAYS, RAIDS: MISSING_RAIDS})
+
+
+def _read_lines(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
+    return [cast(dict[str, Any], json.loads(line))
+            for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+class PlayerOverlays:
+    """The overlays of a player export on the planet its build was built on
+    (``map_overlays.OverlaySource`` and ``KnownLand``): only what the export holds, at its
+    date, under its opaque keys. Every file it reads is checked against the export's
+    manifest first."""
+
+    source = HISTORY
+    layer_ids = (KINGDOMS, TOWNS, CAPITALS, NAMES, UNKNOWN)
+
+    def __init__(self, path: Path, planet: OverlayPlanet) -> None:
+        self.path = path
+        self.planet = planet
+        manifest = read_manifest(path)
+        self._files = cast(dict[str, dict[str, Any]], manifest.get("files", {}))
+        observer = cast(dict[str, Any], manifest.get("observer", {}))
+        self.date = int(cast(dict[str, Any], observer.get("date", {}))["year"])
+        self.people = cast(str | None, observer.get("people"))
+        try:
+            present = decode_archive(self._read(PRESENT), str(path / PRESENT))
+        except ArchiveError as error:
+            raise ValueError(str(error)) from None
+        self.place_kingdom = np.asarray(present["place"]["kingdom"], dtype=np.int64)
+        self.kingdom_ids = [str(k) for k in present["kingdom"]["id"].tolist()]
+        town = present.get("town", {})
+        self.town_ids = [str(t) for t in town.get("id", np.zeros(0, np.str_)).tolist()]
+        self.town_node = np.asarray(town.get("node", np.zeros(0)), dtype=np.int64)
+        self.town_band = np.asarray(town.get("band", np.zeros(0)), dtype=np.int64)
+        self._read(KNOWN)
+        self.mask: KnownMask = read_mask(path)
+        self.names = self._observer_names()
+        self.capitals = self._capitals()
+        self._check_planet()
+
+    @property
+    def name(self) -> str:
+        return self.path.name
+
+    @property
+    def years(self) -> tuple[int, int]:
+        return self.date, self.date
+
+    def caption(self, year: int) -> str:
+        return (f"Player version {self.name}: what the party knows in year {self.date}; "
+                "land it does not know is blank.")
+
+    def _read(self, relative: str) -> bytes:
+        """A file of the export after checking it against the manifest."""
+        record = self._files.get(relative)
+        if record is None:
+            raise ValueError(f"{self.path} is not a complete player export: no {relative}.")
+        data = (self.path / relative).read_bytes()
+        if sha256(data).hexdigest() != record.get("sha256"):
+            raise ValueError(f"{self.path / relative} does not match the export's manifest.")
+        return data
+
+    def _rows(self, name: str) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        for relative in sorted(r for r in self._files
+                               if r.startswith(PLAYER_CENTURIES + "/") and r.endswith(name)):
+            self._read(relative)
+            rows.extend(_read_lines(self.path / relative))
+        return rows
+
+    def _observer_names(self) -> dict[str, str]:
+        """The observer's name of every exported row: its people's row, not another
+        people's name or a renaming. The manifest names that people only when the export
+        was asked for one; otherwise it is the people whose names cover the most rows
+        (every exported row has one by the observer's people, other peoples' only at
+        detailed), or none where no row says whose name it is."""
+        self._read(PLAYER_NAMES)
+        rows = [row for row in _read_lines(self.path / PLAYER_NAMES)
+                if "from" not in row and "until" not in row]
+        reader = self.people
+        if reader is None:
+            covered: dict[str | None, set[str]] = {}
+            for row in rows:
+                covered.setdefault(cast(str | None, row.get("by")), set()).add(str(row["id"]))
+            if covered:
+                reader = max(covered, key=lambda by: (len(covered[by]), by or ""))
+        names: dict[str, str] = {}
+        for row in rows:
+            if row.get("by") == reader:
+                names.setdefault(str(row["id"]), str(row["name"]))
+        return names
+
+    def _capitals(self) -> dict[str, str]:
+        """Town to kingdom, for the ``capital_of`` facts the export holds at its date."""
+        held: dict[tuple[str, str], bool] = {}
+        for row in self._rows("facts.jsonl"):
+            if row.get("p") != "capital_of" or row.get("o") is None:
+                continue
+            if int(cast(dict[str, Any], row.get("at", {})).get("year", self.date + 1)) \
+                    > self.date:
+                continue
+            held[(str(row["s"]), str(row["o"]))] = row.get("op") == "set"
+        return {town: kingdom for (town, kingdom), on in held.items() if on}
+
+    def _check_planet(self) -> None:
+        """Refuse a planet the export's build was not built on: the same number of
+        places, and its towns placed exactly at their mesh nodes."""
+        nodes = len(self.planet.land)
+        if len(self.place_kingdom) != nodes or (len(self.town_node) and (
+                self.town_node.min() < 0 or self.town_node.max() >= nodes)):
+            raise ValueError(f"{self.path} was made on a planet of {len(self.place_kingdom):,} "
+                             f"mesh nodes, not the {nodes:,} of the planet shown.")
+        at = dict(zip(self.town_ids, self.town_node.tolist(), strict=True))
+        checked = 0
+        for row in self._rows("entities.jsonl"):
+            where = cast(dict[str, Any], row.get("where") or {})
+            node = at.get(str(row.get("id")))
+            cell = str(where.get("cell", ""))
+            if node is None or "lon" not in where or not cell.startswith(f"{IDENTITY_LEVEL}/"):
+                continue
+            lon, lat = _node_lonlat(self.planet.xyz, np.array([node]))
+            if abs((float(where["lon"]) - lon[0] + 180) % 360 - 180) > 1e-5 or abs(
+                    float(where["lat"]) - lat[0]) > 1e-5:
+                raise ValueError(f"{self.path} was made on another planet: its towns do not "
+                                 "stand on the mesh nodes of the planet shown.")
+            checked += 1
+            if checked >= 64:
+                break
+
+    def known_levels(self, lon: F64, lat: F64) -> NDArray[np.int8]:
+        return known_level(self.mask, lon, lat, self.planet.radius_km)
+
+    def overlays(self, year: int) -> OverlaySet:
+        """The export's layers at its date, whatever ``year`` is asked for."""
+        planet = self.planet
+        count = len(self.kingdom_ids)
+        region = np.where(self.place_kingdom >= 0, self.place_kingdom, -1).astype(np.int32)
+        pairs = region_neighbours(planet.edges, region)
+        lon, lat, area = region_centres(planet.xyz, planet.area_m2, region, count)
+        order = sorted(range(count), key=lambda k: (-area[k], self.kingdom_ids[k]))
+        preferred = [int.from_bytes(sha256(k.encode()).digest()[:4], "big")
+                     for k in self.kingdom_ids]
+        colour = PALETTE[distinct_colours(count, pairs, order, preferred, len(PALETTE))]
+        fill = np.concatenate((colour, np.full((count, 1), KINGDOM_ALPHA, np.uint8)), axis=1)
+        land = planet.land
+        texts = [self.names.get(k, "") for k in self.kingdom_ids]
+        kingdoms = area_overlay(
+            planet.edges, region, fill,
+            outline=lambda own, other, across: ((other >= 0) & (own > other)) | (
+                (other < 0) & land[across]),
+            outline_colour=np.tile(np.array(BORDER, np.uint8), (count, 1)), outline_width=1.5,
+            ids=self.kingdom_ids, names=texts)
+        labels: list[Labels] = []
+        named = [k for k in range(count) if texts[k] and area[k] > 0]
+        if named:
+            area_km2 = area[named] / 1e6
+            labels.append(Labels.of(
+                lon[named], lat[named], [texts[k].upper() for k in named],
+                size=np.clip(8.0 + 2.0 * np.log10(np.maximum(area_km2, 1.0) / 1000.0), 10, 20),
+                rank=0.85, span_km=np.sqrt(area_km2), colour=LABEL_INK, of_layer=KINGDOMS,
+                ids=[self.kingdom_ids[k] for k in named]))
+
+        band = np.clip(self.town_band, 0, len(BAND_RADIUS_PX) - 1)
+        tlon, tlat = _node_lonlat(planet.xyz, self.town_node)
+        radius = np.array(BAND_RADIUS_PX)[band]
+        rank = (band + 1) / len(BAND_RADIUS_PX) * 0.9
+        town_names = [self.names.get(t, "") for t in self.town_ids]
+        towns = Points.of(tlon, tlat, radius=radius, fill=TOWN_FILL, outline=TOWN_OUTLINE,
+                          rank=rank, spacing=TOWN_SPACING_PX, ids=self.town_ids,
+                          names=town_names)
+        shown = [k for k in range(len(town_names)) if town_names[k]]
+        labels.append(Labels.of(tlon[shown], tlat[shown], [town_names[k] for k in shown],
+                                size=9.0 + band[shown] / 2, rank=0.2 + 0.6 * rank[shown],
+                                offset=radius[shown], colour=LABEL_INK, of_layer=TOWNS,
+                                ids=[self.town_ids[k] for k in shown]))
+
+        seats = [k for k, t in enumerate(self.town_ids) if t in self.capitals]
+        capitals = Points.of(tlon[seats], tlat[seats], radius=CAPITAL_PX, fill=CAPITAL_FILL,
+                             outline=TOWN_OUTLINE, shape=Shape.STAR, rank=0.95, keep=True,
+                             ids=[self.town_ids[k] for k in seats],
+                             names=[town_names[k] for k in seats])
+        crowned = [k for k in seats if town_names[k]]
+        labels.append(Labels.of(tlon[crowned], tlat[crowned], [town_names[k] for k in crowned],
+                                size=13.0, rank=0.9, offset=CAPITAL_PX, colour=LABEL_INK,
+                                of_layer=CAPITALS, ids=[self.town_ids[k] for k in crowned]))
+        layers: dict[str, Overlay] = {KINGDOMS: kingdoms, TOWNS: towns, CAPITALS: capitals,
+                                      NAMES: _joined(labels)}
+        return OverlaySet(layers)
 
 
 def _joined(groups: list[Labels]) -> Labels:

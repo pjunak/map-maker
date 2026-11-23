@@ -256,6 +256,9 @@ map-maker world view my-planet --theme parchment --mask party.player --output pa
 map-maker world region my-planet --lon 58.4 --lat 25.0 --radius-km 250 --mask party.player --output party-region
 ```
 
+The desktop app opens a player export as it opens a build
+([see a build on the map](#see-a-build-on-the-map)).
+
 Opening a build on a world of 3.2 million mesh nodes takes a few seconds; the first time
 it writes `knowledge.npz` into the build, a cache like the search index. Then each
 answer takes about a second and an export of a build up to 600 about 7 seconds, holding
@@ -266,8 +269,9 @@ for each answer and two minutes for an export, holding up to about 4 GB.
 
 In the desktop app (`map-maker terrain gui`), generate or show the planet the history
 was built on, choose the **Planet** maps and press **History…** to open the build's
-folder. A build made on another planet is refused: its places and first towns must
-stand on the mesh nodes of the planet shown (the same world, node count and seed).
+folder, or a player export of it. A build or export made on another planet is refused:
+its places and towns must stand on the mesh nodes of the planet shown (the same world,
+node count and seed).
 
 - **Year:** the box beside the layers sets the year shown. A year is drawn from the
   century it falls in (401 to 500 show century 500): kingdoms, empires, leagues,
@@ -286,6 +290,14 @@ stand on the mesh nodes of the planet shown (the same world, node count and seed
 - **GeoJSON…** writes the layers shown, for the year, as one GeoJSON file.
 
 A build does not store the ways of armies and raids, so wars and raids are marked
-where they were decided. A scenario that names no people (as `history new` writes)
-gives its things no names of its own; the map then names them with a stand-in people
-of the first sound set and says so in the legend.
+where they were decided. Names are the pages' names, looked up for the year.
+
+**A player export** shows only what it holds, at its date (the year box holds that one
+year): the kingdoms and known towns of its political map, towns by their size band, the
+capitals its facts hold, and the names it gives the party, under its opaque keys. It
+holds no roads, faiths, empires, leagues, relations, wars or raids, so those layers are
+not offered. The **Unknown land** layer blanks what the party does not know: blank paper
+on the parchment theme, flat grey on the others, on the world map where the export's
+known level is below 0 and on a regional map where it is below that map's level (region
+1, province 2, local 3), in every projection and on regional drapes. Opening a build and
+then its export shows the game master's map and the players' in turn.

@@ -11,7 +11,9 @@ the jobs that make it.
 A history build of the planet shown opens as overlays (ADR-0171): its year and the
 layers switched on are settings of the view, its areas are filled into the world map
 and the regional maps, its lines, points and names are drawn over every frame, and
-its political theme joins the planet's maps (``overlay_views``).
+its political theme joins the planet's maps (``overlay_views``). A player export of
+such a build opens the same way: it shows only what the export holds, at its date, and
+blanks the land the party does not know.
 """
 
 from __future__ import annotations
@@ -1157,14 +1159,10 @@ class WorldMapView(ttk.Frame):
         scene, choice = self.overlay_scene, self.overlay_choice
         if scene is None or choice is None or self.group.get() != PLANET:
             return ""
-        source = scene.source
-        text = f"\nHistory {source.name}, year {choice.year}"
-        century = getattr(source, "century_of", None)
-        if callable(century):
-            text += f" (the state at the end of century {century(choice.year)})"
+        text = "\n" + scene.source.caption(choice.year)
         notes = [why for layer, why in scene.overlays(choice.year).missing.items()
                  if layer in choice.shown] if scene.ready(choice.year) else []
-        return text + "." + "".join(f"\n{note}" for note in notes)
+        return text + "".join(f"\n{note}" for note in notes)
 
     def choose_history(self) -> None:
         if self.planet_run is None:
@@ -1172,7 +1170,8 @@ class WorldMapView(ttk.Frame):
                          "built on.")
             return
         selected = filedialog.askdirectory(
-            parent=self, title="Open a history build of this planet", mustexist=True
+            parent=self, title="Open a history build or a player export of this planet",
+            mustexist=True,
         )
         if selected:
             self.open_history(Path(selected))
@@ -1308,7 +1307,7 @@ class WorldMapView(ttk.Frame):
         meridian = run.result.world.project.frame.central_meridian_deg
         drawn_theme = theme if theme.source is not None else None
         self._fill(key, lambda: scene.world(image, meridian, choice, drawn_theme,
-                                            image if drawn_theme else None))
+                                            image if drawn_theme else None, shown=theme.id))
         return None if theme.source is not None else bare
 
     def _level_pyramid(self, level: RegionLevel, theme_id: str) -> ImagePyramid | None:
@@ -1329,7 +1328,7 @@ class WorldMapView(ttk.Frame):
         inside = np.isfinite(window.elevation_m)
         self._fill(key, lambda: scene.window(image, id(window), window.points, window.land,
                                              choice, drawn_theme, image if drawn_theme else None,
-                                             inside))
+                                             inside, level=level.run.level, shown=theme_id))
         return None if theme.source is not None else bare
 
     def _painted(self, renderer: Renderer, world_size: tuple[float, float],

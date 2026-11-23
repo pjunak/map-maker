@@ -5,7 +5,10 @@ The year and the layers switched on are settings of the view (``OverlayChoice``)
 world-frame image and into each regional map's image, so flat, globe and polar views
 and regional drapes show them alike; the themes drawn from the source (the political
 theme); and the lines, points and labels drawn on each shown frame. A year's overlays
-are worked out once and kept with the last few years.
+are worked out once and kept with the last few years. A source that knows only some
+land (``KnownLand``, a player export) has the ``unknown`` layer: it blanks the world map
+where the known level is below 0 and a regional map of level L where it is below L, after
+every fill, so no projection or drape shows what the party does not know.
 """
 
 from __future__ import annotations
@@ -19,13 +22,15 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image
 
+from map_maker.terrain.adapters.known_mask import paint_unknown
 from map_maker.terrain.adapters.map_overlays import (
+    OVERLAYS,
     Areas,
+    KnownLand,
     Overlay,
     OverlayLayer,
     OverlaySet,
     OverlaySource,
-    layers_of,
 )
 from map_maker.terrain.adapters.map_views import MapTheme, source_themes
 from map_maker.terrain.adapters.mesh_regions import NodeLookup
@@ -42,9 +47,10 @@ type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 
 KEPT_YEARS = 4
+UNKNOWN = "unknown"  # the layer that blanks land a party does not know
 
-# Opens an overlay source (a history build) for the planet shown; the command line,
-# which may import history, gives the app one.
+# Opens an overlay source (a history build or its player export) for the planet shown;
+# the command line, which may import history, gives the app one.
 type OverlayOpener = Callable[[Path, PlanetResult], OverlaySource]
 
 
@@ -66,10 +72,14 @@ class OverlayScene:
         self.source = source
         self.land = np.asarray(land, dtype=bool)
         self.lookup = lookup
-        self.layers: tuple[OverlayLayer, ...] = layers_of(source.source)
+        fed = set(source.layer_ids)
+        self.layers: tuple[OverlayLayer, ...] = tuple(
+            layer for layer in OVERLAYS if layer.id in fed)
         self.themes: tuple[MapTheme, ...] = source_themes(source.source)
+        self.known: KnownLand | None = source if isinstance(source, KnownLand) else None
         self._years: dict[int, OverlaySet] = {}
         self._windows: dict[Hashable, NDArray[np.int32]] = {}
+        self._known: dict[Hashable, NDArray[np.int8]] = {}
         self._lock = threading.Lock()
 
     def default_choice(self) -> OverlayChoice:
@@ -114,27 +124,65 @@ class OverlayScene:
                 out = compose_areas(out, overlay.region[nearest], overlay.fill, mask=land)
         return out
 
+    def _blank(self, image: Image.Image, key: Hashable, lonlat: Callable[[], tuple[F64, F64]],
+               level: int, choice: OverlayChoice, shown: str,
+               inside: B | None = None) -> Image.Image:
+        """``image`` with the unknown overlay where the known level is below ``level``,
+        when the source knows only some land and the layer is on."""
+        known = self.known
+        if known is None or UNKNOWN not in choice.shown:
+            return image
+        levels = self._known.get(key)
+        if levels is None:
+            lon, lat = lonlat()
+            levels = known.known_levels(lon, lat).reshape(image.height, image.width)
+            self._known[key] = levels
+        hidden = levels < level
+        if inside is not None:
+            hidden &= inside
+        return paint_unknown(image, hidden, shown)
+
     def world(self, image: Image.Image, central_meridian_deg: float, choice: OverlayChoice,
-              theme: MapTheme | None = None, base: Image.Image | None = None) -> Image.Image:
+              theme: MapTheme | None = None, base: Image.Image | None = None, *,
+              shown: str = "") -> Image.Image:
         """A world-frame image (equirectangular, ``central_meridian_deg`` in its middle)
         with the shown areas filled in; for a source ``theme``, that theme drawn on
-        ``base``, the world-frame image of its base theme."""
-        nearest = self.lookup.world(image.height, image.width, central_meridian_deg)
-        return self._compose(image, nearest, self.land[nearest], theme, choice, base)
+        ``base``, the world-frame image of its base theme. ``shown`` names the theme on
+        screen, whose unknown land is blank paper or grey (``known_mask.unknown_fill``)."""
+        rows, columns = image.height, image.width
+        nearest = self.lookup.world(rows, columns, central_meridian_deg)
+        out = self._compose(image, nearest, self.land[nearest], theme, choice, base)
+
+        def lonlat() -> tuple[F64, F64]:
+            lon = central_meridian_deg - 180 + (np.arange(columns) + 0.5) / columns * 360
+            lat = 90 - (np.arange(rows) + 0.5) / rows * 180
+            glon, glat = np.meshgrid(lon, lat)
+            return glon, glat
+
+        return self._blank(out, ("world", rows, columns, central_meridian_deg), lonlat, 0,
+                           choice, shown)
 
     def window(self, image: Image.Image, key: Hashable, points: F64, land: B,
                choice: OverlayChoice, theme: MapTheme | None = None,
-               base: Image.Image | None = None, inside: B | None = None) -> Image.Image:
+               base: Image.Image | None = None, inside: B | None = None, *,
+               level: int = 1, shown: str = "") -> Image.Image:
         """A regional map's image with the shown areas filled in. ``points`` are the unit
         vectors of its pixels (rows first), ``land`` its own land, which limits fills to
-        its coasts, and ``inside`` the pixels it maps (its disc); ``key`` identifies the
-        window for the nearest nodes kept."""
+        its coasts, ``inside`` the pixels it maps (its disc) and ``level`` its map level
+        (1 region, 2 province, 3 local); ``key`` identifies the window for the nearest
+        nodes kept. ``shown`` is as for ``world``."""
         nearest = self._windows.get(key)
         if nearest is None:
             nearest = self.lookup.nearest(points).reshape(image.height, image.width)
             self._windows[key] = nearest
-        return self._compose(image, nearest, np.asarray(land, dtype=bool), theme, choice, base,
-                             inside)
+        out = self._compose(image, nearest, np.asarray(land, dtype=bool), theme, choice, base,
+                            inside)
+
+        def lonlat() -> tuple[F64, F64]:
+            return (np.degrees(np.arctan2(points[:, 1], points[:, 0])),
+                    np.degrees(np.arcsin(np.clip(points[:, 2], -1.0, 1.0))))
+
+        return self._blank(out, ("window", key), lonlat, level, choice, shown, inside)
 
     def paint(self, image: Image.Image, frame: ScreenFrame, choice: OverlayChoice
               ) -> tuple[Image.Image, Drawn]:

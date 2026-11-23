@@ -36,6 +36,10 @@ class Source:
     source = HISTORY
     name = "test.history"
     years = (1, 300)
+    layer_ids = ("kingdoms", "capitals", "names", "raids")
+
+    def caption(self, year: int) -> str:
+        return f"History test.history, year {year}."
 
     def __init__(self, result: PlanetResult) -> None:
         self.result = result

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from enum import IntEnum
 from functools import cached_property
 from pathlib import Path
-from typing import Any, Literal, Protocol, cast
+from typing import Any, Literal, Protocol, cast, runtime_checkable
 
 import numpy as np
 from numpy.typing import NDArray
@@ -440,14 +440,20 @@ class OverlaySet:
 
 
 class OverlaySource(Protocol):
-    """What feeds overlays: a history build of the planet shown, for a year."""
+    """What feeds overlays: a history build of the planet shown, for a year, or the
+    player version of one at its date."""
 
     @property
     def name(self) -> str: ...
 
     @property
     def source(self) -> str:
-        """The registry's source name of the layers it feeds (``OverlayLayer.source``)."""
+        """The registry's source name of its themes (``MapTheme.source``)."""
+        ...
+
+    @property
+    def layer_ids(self) -> tuple[str, ...]:
+        """The registry's layers it feeds (``OverlayLayer.id``)."""
         ...
 
     @property
@@ -455,7 +461,23 @@ class OverlaySource(Protocol):
         """The first and last year it has."""
         ...
 
+    def caption(self, year: int) -> str:
+        """What the view shows of it at ``year``, for the legend."""
+        ...
+
     def overlays(self, year: int) -> OverlaySet: ...
+
+
+@runtime_checkable
+class KnownLand(Protocol):
+    """A source that knows only some land (a player export): the ``unknown`` layer blanks
+    the rest where a map may not draw."""
+
+    def known_levels(self, lon: NDArray[np.float64], lat: NDArray[np.float64]
+                     ) -> NDArray[np.int8]:
+        """The known level at each position (degrees): -1 unknown, 0 the planet map, or
+        the finest regional map level known there (``known_mask.known_level``)."""
+        ...
 
 
 # GeoJSON

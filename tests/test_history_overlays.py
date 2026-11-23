@@ -31,6 +31,7 @@ from map_maker.history.domain.record import (
 from map_maker.history.domain.scenario import FaithEntry, PeopleEntry, Race, Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.state import KINGDOM, PLACE, ROAD, TOWN, Century, Column, Snapshot
+from map_maker.history.pipeline.pages import PageError
 from map_maker.terrain.adapters.map_overlays import (
     OVERLAY_BY_ID,
     Areas,
@@ -304,13 +305,19 @@ def test_names_are_looked_up_by_identity_for_the_year(source: HistoryOverlays) -
     assert found.layers["faiths"].names == (by_id[("faith-sun", "faiths")],)  # type: ignore[union-attr]
 
 
-def test_a_scenario_without_peoples_names_with_a_stand_in(
+def test_a_scenario_without_peoples_is_named_as_its_pages_are(
         world: World, planet: OverlayPlanet, tmp_path: Path) -> None:
+    # A race listed without peoples has none to name things: the map refuses as pages do.
     path = write(world, tmp_path / "nameless.history", people=False)
-    found = HistoryOverlays(path, planet).overlays(200)
-    assert "names" in found.missing
-    towns = found.layers["towns"]
-    assert isinstance(towns, Points) and all(towns.names)
+    with pytest.raises(PageError, match="no people"):
+        HistoryOverlays(path, planet).overlays(200)
+
+
+def test_a_build_feeds_every_history_layer_and_says_which_year(
+        source: HistoryOverlays) -> None:
+    assert source.layer_ids == LAYERS
+    assert source.caption(150) == (f"History {source.name}, year 150 (the state at the end "
+                                   "of century 200).")
 
 
 def test_roads_relations_strongholds_and_events(source: HistoryOverlays, world: World) -> None:

@@ -43,6 +43,10 @@ class Source:
     source = HISTORY
     name = "test"
     years = (1, 300)
+    layer_ids = ("kingdoms", "capitals", "names")
+
+    def caption(self, year: int) -> str:
+        return f"Test, year {year}."
 
     def __init__(self, mesh: SphereMesh, land: NDArray[np.bool_]) -> None:
         self.mesh, self.land = mesh, land
