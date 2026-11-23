@@ -179,8 +179,14 @@ shared documents. Then these rules replace steps 4 and 5 above.
   (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`). A run of up
   to 3 GB (a harness comparison, a test file, a type check) may start with 4,000 MB
   free; a prototype history, a planet build or the reference planet's mesh needs
-  6,000. Under that, wait and try again. One heavy run per session at a time, bounded
-  by a timeout.
+  6,000. Under that, wait and try again.
+- **Load.** The machine resets when every core is loaded for minutes, which several
+  runs side by side do. Every build, test run, app run and sweep goes through the
+  guard: `python tools/heavy.py --timeout MINUTES -- <command>`. It runs one command
+  at a time on the whole machine, on half the processor, and waits for a run that
+  another session started without it. A guard that reports a busy machine (status
+  75) is not worked around: end the turn and say so. `ruff` and `pyright` need no
+  guard.
 - **Report** at the end: commit hashes, the gate's results with numbers, the lines
   for the shared documents, and anything in the specification that was unclear or
   wrong. A package is `done` when the orchestrator has verified it.

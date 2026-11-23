@@ -87,6 +87,7 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 | `examples/` | Small public example projects |
 | `tests/` | Unit, contract, integration and deterministic regression tests |
 | `benchmarks/` | Development-only experiments, synthetic worlds and probes |
+| `tools/` | Development helpers: the guard that runs one heavy command at a time |
 | `docs/` | Guides, architecture, ADRs, strategy and dated research |
 
 ## Design principles

@@ -29,6 +29,11 @@ map-maker world refine-coast             # the refined coast as a new SVG source
 - **Long experiments:** ask before ones expected to take more than about two
   minutes, unless the user has authorized long experiments. The full test suite is
   the documented gate.
+- **One heavy run at a time:** the development machine resets when every core is
+  loaded for minutes. Start every build, test run, app run and sweep through
+  `python tools/heavy.py -- <command>`: it waits until no other heavy run is going,
+  keeps the command on half the processor and ends it after `--timeout` minutes.
+  `ruff` and `pyright` need no guard.
 - **No source edits during a test run:** do not change `.py` files under
   `src/map_maker/` or `benchmarks/` while pytest runs, including a background run.
   Builds and benchmark comparisons fingerprint those sources at start and finish
