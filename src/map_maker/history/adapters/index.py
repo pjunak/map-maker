@@ -30,34 +30,24 @@ Tables:
   next ``set`` of a single predicate that closed it (``until`` empty while it holds).
 - ``text``: each row's name and a body of words, with the full-text index ``text_fts``
   (FTS5). The name is the game master's at the build's last year: the names lookup for
-  an entity (LW-C1) and an event's title as its page has it (LW-C2). The body holds the
-  kind's words, sub-kind, family and tags, the names a row's attributes and
-  participants name, the event's place, the thing's other name rows and the owner's
-  text with its names; not the generated sentences of its page, which need the whole
-  record at once.
+  an entity (LW-C1), following its renamings inside history, and an event's title as its
+  page has it (LW-C2; ``pipeline/pages.py`` makes both). The body holds the kind's words,
+  sub-kind, family and tags, the names a row's attributes and participants name, the
+  event's place, the thing's other name rows, every name it bore before a renaming and
+  the owner's text with its names; not the generated sentences of its page, which need
+  the whole record at once.
 """
 
 import json
 import os
 import sqlite3
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from hashlib import sha256
 from math import asin, cos, degrees, radians, sin, sqrt
 from pathlib import Path
 
-import numpy as np
-from scipy.spatial import KDTree
-
-from map_maker.history.adapters.build_files import (
-    ENTITIES,
-    EVENTS,
-    FACTS,
-    BuildFileError,
-    HistoryBuild,
-)
-from map_maker.history.adapters.record_files import read_entities, read_events, read_facts
-from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.adapters.build_files import HistoryBuild, read_rows
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE, NameRow
 from map_maker.history.domain.record import (
@@ -67,30 +57,28 @@ from map_maker.history.domain.record import (
     Event,
     Fact,
     FactOp,
-    Place,
     Predicate,
     Value,
 )
 from map_maker.history.domain.scenario import Scenario
-from map_maker.history.domain.text import (
-    EVENT_TITLES,
-    PAGES_STAGE,
-    DateToken,
-    Filling,
-    choose,
-    parse_text,
-    place_phrase,
-    words,
-)
+from map_maker.history.domain.text import PAGES_STAGE, DateToken, parse_text, place_phrase, words
 from map_maker.history.pipeline.names import Names
-from map_maker.history.pipeline.pages import AGAIN, ENDS, NEAR_KM, naming
+from map_maker.history.pipeline.pages import (
+    AGAIN,
+    ENDS,
+    NearTowns,
+    end_of,
+    event_title,
+    event_values,
+    naming,
+    stronghold_guards,
+)
 from map_maker.terrain.domain.seeds import stage_seed
 
 INDEX = "index.sqlite"
 PENDING = "index.sqlite.pending"
-INDEX_VERSION = 1  # raise whenever the tables or what goes into them change
+INDEX_VERSION = 2  # raise whenever the tables or what goes into them change
 BATCH = 10_000  # rows inserted at once
-TITLE_SENTENCE = 4000  # the sentence number of an event's title on its page (LW-C2)
 
 _ENTITY_KINDS = frozenset(kind.value for kind in EntityKind)
 _ENDING = ENDS | AGAIN  # events that end their first participant or take it back
@@ -172,20 +160,6 @@ def date_of(year: object, day: object, precision: object) -> StandardDate | None
     return StandardDate(year, day, Precision(precision))
 
 
-def event_end(start: StandardDate, lasts: Duration | None, days_per_year: int
-              ) -> StandardDate | None:
-    """The first day after an event: its start plus how long it lasts, as on its page."""
-    if lasts is None:
-        return None
-    if lasts.unit is DurationUnit.YEARS:
-        return StandardDate(start.year + lasts.amount, start.day, start.precision)
-    if start.day is None:
-        return StandardDate(start.year + lasts.amount // days_per_year, None, start.precision)
-    total = start.day - 1 + lasts.amount
-    return StandardDate(start.year + total // days_per_year, total % days_per_year + 1,
-                        Precision.DAY)
-
-
 def last_year(start: StandardDate, end: StandardDate | None) -> int:
     """The last year an event lasts into; its end is the first day after it."""
     if end is None:
@@ -195,40 +169,7 @@ def last_year(start: StandardDate, end: StandardDate | None) -> int:
     return end.year
 
 
-# Reading the record
-
-
-def _checked_rows[R](build: HistoryBuild, year: int, name: str,
-                     read: Callable[[Path], tuple[R, ...]]) -> tuple[R, ...]:
-    """The rows of one file of a century, after checking it against the manifest."""
-    record = build.century(year)
-    path = build.path / record.folder / name
-    expected = record.files[name]
-    try:
-        data = path.read_bytes()
-    except OSError as error:
-        raise BuildFileError(f"Build file {path} cannot be read ({error}).") from None
-    if len(data) != expected.bytes or sha256(data).hexdigest() != expected.sha256:
-        raise BuildFileError(f"Build file {path} is missing or changed.")
-    return read(path)
-
-
-def _all_entities(build: HistoryBuild) -> Iterator[Entity]:
-    for record in build.centuries:
-        yield from _checked_rows(build, record.year, ENTITIES, read_entities)
-
-
-def _all_facts(build: HistoryBuild) -> Iterator[Fact]:
-    for record in build.centuries:
-        yield from _checked_rows(build, record.year, FACTS, read_facts)
-
-
 # Writing
-
-
-def _unit(lon: float, lat: float) -> tuple[float, float, float]:
-    phi, lam = radians(lat), radians(lon)
-    return cos(phi) * cos(lam), cos(phi) * sin(lam), sin(phi)
 
 
 def _identity_value(value: object) -> Identity | None:
@@ -240,47 +181,6 @@ def _identity_value(value: object) -> Identity | None:
     except ValueError:
         return None
     return identity if identity.kind in _ENTITY_KINDS or identity.kind == EVENT_KIND else None
-
-
-class _Towns:
-    """The towns read so far, to tell a place that names no entity by the nearest town
-    begun by its year within ``NEAR_KM``, as its page does."""
-
-    def __init__(self, radius_km: float) -> None:
-        self.angle = NEAR_KM / radius_km
-        self._chord = 2 * sin(self.angle / 2) * (1 + 1e-9)
-        self._ids: list[Identity] = []
-        self._order: list[tuple[int, str]] = []
-        self._xyz: list[tuple[float, float, float]] = []
-        self._tree: KDTree | None = None
-        self._years = np.zeros(0, dtype=np.int64)
-        self._points = np.zeros((0, 3), dtype=np.float64)
-
-    def add(self, entity: Entity) -> None:
-        if entity.kind is EntityKind.TOWN and entity.where.lon is not None \
-                and entity.where.lat is not None:
-            self._ids.append(entity.id)
-            self._order.append((entity.born.year, str(entity.id)))
-            self._xyz.append(_unit(entity.where.lon, entity.where.lat))
-            self._tree = None
-
-    def near(self, place: Place, year: int) -> Identity | None:
-        if place.at is not None or place.lon is None or place.lat is None or not self._ids:
-            return None
-        if self._tree is None:
-            self._points = np.array(self._xyz, dtype=np.float64)
-            self._years = np.array([order[0] for order in self._order], dtype=np.int64)
-            self._tree = KDTree(self._points)
-        here = np.array(_unit(place.lon, place.lat))
-        found = [int(n) for n in self._tree.query_ball_point(here, self._chord)
-                 if self._years[int(n)] <= year]
-        if not found:
-            return None
-        dots = {n: float(self._points[n] @ here) for n in found}
-        best = min(found, key=lambda n: (-dots[n], self._order[n]))
-        if np.arccos(min(1.0, dots[best])) > self.angle:
-            return None
-        return self._ids[best]
 
 
 class _Loader:
@@ -298,7 +198,8 @@ class _Loader:
         for row in name_rows:
             self._name_rows.setdefault(row.id, []).append(row)
         self._texts = dict(texts)
-        self._towns = _Towns(radius_km)
+        self._towns = NearTowns(radius_km)
+        self._guards: dict[Identity, str] = {}
         self._open: dict[tuple[Identity, Predicate], dict[str, Fact]] = {}
         self._ended: dict[Identity, tuple[tuple[int, int, int], str, StandardDate | None]] = {}
         self._pending: dict[str, list[_Row]] = {table: [] for table in _INSERT}
@@ -365,23 +266,16 @@ class _Loader:
 
     def _title(self, event: Event) -> tuple[str, str | None]:
         """An event's title as its page has it, and its place in words."""
-        values: dict[str, Filling] = {}
-        roles: dict[str, list[Identity]] = {}
-        for participant in event.who:
-            members = roles.setdefault(participant.role, [])
-            if participant.id not in members:
-                members.append(participant.id)
-        values.update({role: tuple(ids) for role, ids in roles.items()})
-        everyone = tuple(dict.fromkeys(p.id for p in event.who))
-        if everyone:
-            values.setdefault("all", everyone)
-        place = place_phrase(event.where, self._towns.near(event.where, event.start.year))
-        if place is not None:
-            values.setdefault("place", place)
-        text = choose(EVENT_TITLES[event.kind], values, event.id, TITLE_SENTENCE,
-                      self._seed).fill(values)
-        title = self._plain(text[:1].upper() + text[1:], event.id)
+        near = self._towns.near(event.where, event.start.year)
+        title = event_title(event, event_values(event, near, self._guards), self._seed,
+                            lambda identity: self.name(identity, event.id))
+        place = place_phrase(event.where, near)
         return title, None if place is None else self._plain(place, event.id)
+
+    def _former_names(self, entity: Entity) -> list[str]:
+        """The names a thing bore before each of its renamings inside history."""
+        return [self._names.lookup(entity.id, None, year - 1)
+                for year in self._names.renamed(entity.id)]
 
     # Rows
 
@@ -404,12 +298,13 @@ class _Loader:
             elif isinstance(value, str) and attribute not in ("sub_kind", "family"):
                 body.append(words(value))
         body += self._other_names(entity.id)
+        body += self._former_names(entity)
         body += self._owner_text(entity.id)
         self._text(entity.id, self.name(entity.id, entity.id), body)
 
     def _event(self, event: Event, century: int) -> None:
         where = event.where
-        end = event_end(event.start, event.lasts, self._days)
+        end = end_of(event, self._days)
         self._add("event", (str(event.id), event.kind.value, *_columns(event.start),
                             *_columns(end), last_year(event.start, end), where.lon, where.lat,
                             None if where.at is None else str(where.at), event.importance,
@@ -475,6 +370,8 @@ class _Loader:
                 facts: Sequence[Fact]) -> None:
         for entity in entities:
             self._towns.add(entity)
+            if (guards := stronghold_guards(entity)) is not None:
+                self._guards[entity.id] = guards
         for entity in entities:
             self._entity(entity, year)
         for event in events:
@@ -515,13 +412,12 @@ def write_index(build: HistoryBuild, scenario: Scenario, radius_km: float) -> Pa
     if not radius_km > 0:
         raise ValueError(f"A planet's radius must be positive, not {radius_km}.")
     year = build.centuries[-1].year
-    names = naming(scenario, _all_entities(build), _all_facts(build),
-                   stage_seed(build.seed, NAMES_STAGE), radius_km)
-    centuries = ((record.year,
-                  _checked_rows(build, record.year, ENTITIES, read_entities),
-                  _checked_rows(build, record.year, EVENTS, read_events),
-                  _checked_rows(build, record.year, FACTS, read_facts))
-                 for record in build.centuries)
+    named = [read_rows(build, record.year, events=False) for record in build.centuries]
+    names = naming(scenario, (e for entities, _, _ in named for e in entities),
+                   (f for _, _, facts in named for f in facts),
+                   stage_seed(build.seed, NAMES_STAGE), radius_km, renamed=True)
+    del named
+    centuries = ((record.year, *read_rows(build, record.year)) for record in build.centuries)
     return write_rows_index(
         build.path, centuries, names, name_rows=scenario.names,
         texts={row.id: row.text for row in scenario.text},

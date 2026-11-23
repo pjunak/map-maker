@@ -4,11 +4,13 @@ The record is read from the build's century folders, each file checked against t
 manifest; names come from the resolved scenario's sound sets and name rows, and the
 owner's text rows replace the generated text of their rows, and the scenario's local
 calendars show dates beside the standard ones for the peoples and kingdoms that use
-them. Names told apart by distance need the planet's radius, and lists are cut by the
+them; a renaming inside history (a ``named`` fact) gives a thing's name from its date
+on. Names told apart by distance need the planet's radius, and lists are cut by the
 importance of the knowledge formula at the page's date (LW-G1, the values ``history
-know`` uses), which needs the planet's nodes: both come from the planet build unless it
-is given. The weights of that formula are the build's cache ``knowledge.npz``, written
-first when missing, as ``history know`` writes it.
+know`` uses; a thing that ended at its greatest), which needs the planet's nodes: both
+come from the planet build unless it is given. The weights of that formula are the
+build's cache ``knowledge.npz``, written first when missing, as ``history know`` writes
+it.
 
 Pages go to ``pages/`` in the build, or to another folder that is new, empty or one of
 pages; nothing else in the build changes but that cache. A part is the pages of some
@@ -20,7 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from map_maker.history.adapters.build_files import read_build, read_century, read_resolved
+from map_maker.history.adapters.build_files import read_build, read_resolved, read_rows
 from map_maker.history.adapters.pages import PAGES, write_pages
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
 from map_maker.history.application.find import KINDS, parse_near
@@ -99,24 +101,21 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
                          "a folder of their own.")
     folder = own if output is None else output
     scenario = scenario_from_bytes(read_resolved(build), str(build.path / "scenario.resolved.json"))
-    centuries: list[CenturyRows] = []
-    for record in build.centuries:
-        century = read_century(build, record.year)
-        centuries.append(CenturyRows(record.year, century.entities, century.events,
-                                     century.facts))
+    centuries = [CenturyRows(record.year, *read_rows(build, record.year))
+                 for record in build.centuries]
     if progress is not None:
         progress(0.0, f"read {len(centuries)} centuries")
     opened = opened_from(build, scenario, ((c.year, c.entities, c.events, c.facts)
                                            for c in centuries), planet=planet)
     year = centuries[-1].year
     found = opened.knowledge.importance(StandardDate(year, None, Precision.YEAR))
-    importance = {**found.now, **found.event}
+    importance = {**{i: found.ranked(i) for i in found.now}, **found.event}
     if progress is not None:
         progress(0.0, f"importance of {len(importance):,} rows at {year}")
     radius_km = opened.planet.radius_km
     names = naming(scenario, (e for c in centuries for e in c.entities),
                    (f for c in centuries for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
-                   radius_km)
+                   radius_km, renamed=True)
     book = Book(centuries, names, named=(row.id for row in scenario.names),
                 texts={row.id: row.text for row in scenario.text},
                 seed=stage_seed(build.seed, PAGES_STAGE),

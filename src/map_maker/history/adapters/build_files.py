@@ -29,6 +29,7 @@ from map_maker.history.adapters.record_files import (
     read_events,
     read_facts,
 )
+from map_maker.history.domain.record import Entity, Event, Fact
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
     Century,
@@ -433,17 +434,24 @@ def read_snapshot(build: HistoryBuild, year: int) -> Snapshot:
     return _load_snapshot(build.path / record.folder, year, record.files)
 
 
+def read_rows(build: HistoryBuild, year: int, *, events: bool = True
+              ) -> tuple[tuple[Entity, ...], tuple[Event, ...], tuple[Fact, ...]]:
+    """The record's rows of century ``year``, each file checked against the manifest,
+    without its snapshot: entities, events and facts; without ``events`` the events file
+    is neither read nor checked and no events are given."""
+    record = build.century(year)
+    folder = build.path / record.folder
+    for name in (ENTITIES, EVENTS, FACTS) if events else (ENTITIES, FACTS):
+        _verified(folder / name, record.files[name])
+    return (read_entities(folder / ENTITIES), read_events(folder / EVENTS) if events else (),
+            read_facts(folder / FACTS))
+
+
 def read_century(build: HistoryBuild, year: int) -> Century:
     """Century ``year`` of the build: its snapshot, its rows and its algorithms."""
     record = build.century(year)
-    folder = build.path / record.folder
-    snapshot = _load_snapshot(folder, year, record.files)
-    for name in (ENTITIES, EVENTS, FACTS):
-        _verified(folder / name, record.files[name])
-    return Century(
-        snapshot, read_entities(folder / ENTITIES), read_events(folder / EVENTS),
-        read_facts(folder / FACTS), record.algorithms,
-    )
+    snapshot = _load_snapshot(build.path / record.folder, year, record.files)
+    return Century(snapshot, *read_rows(build, year), record.algorithms)
 
 
 def verify_build(build: HistoryBuild) -> None:

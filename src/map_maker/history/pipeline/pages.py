@@ -39,7 +39,7 @@ people's, else none. Index pages and front matter show standard dates only.
 """
 
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from math import cos, pi, radians, sin
 from types import MappingProxyType
@@ -49,8 +49,9 @@ import numpy as np
 from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
 
 from map_maker.history.domain.calendars import LocalCalendar, local_text
-from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
+from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.knowledge import date_plus
 from map_maker.history.domain.record import (
     EVENT_KIND,
     Effect,
@@ -99,7 +100,7 @@ from map_maker.history.domain.text import (
     with_article,
     words,
 )
-from map_maker.history.pipeline.names import Named, Names
+from map_maker.history.pipeline.names import Named, Names, renamings
 
 MAX_LISTED = 20  # things one row of a box names; the rest are on a list page
 MAX_TIMELINE = 50  # events of a timeline; the rest are counted by century
@@ -228,9 +229,10 @@ class CenturyRows:
 
 
 def naming(scenario: Scenario, entities: Iterable[Entity], facts: Iterable[Fact], seed: int,
-           radius_km: float) -> Names:
+           radius_km: float, *, renamed: bool = False) -> Names:
     """The names of the record's entities and the scenario's peoples, races, faiths,
-    deities and entities, with the owner's name rows. ``seed`` is the names stage seed.
+    deities and entities, with the owner's name rows and, when ``renamed``, the names its
+    ``named`` facts give inside history (``renamings``). ``seed`` is the names stage seed.
 
     The people that named a generated thing is the reference people (the scenario's
     first); a race is named by its first people; a person's family is the family its
@@ -242,9 +244,14 @@ def naming(scenario: Scenario, entities: Iterable[Entity], facts: Iterable[Fact]
     sets = {sounds.id: sounds for sounds in scenario.sounds}
     sounds = {people.id: sets[people.sounds] for _, people in peoples
               if people.sounds is not None}
-    families = {fact.s: fact.o for fact in facts
-                if fact.p is Predicate.MEMBER_OF and fact.op is FactOp.SET
-                and fact.o is not None and fact.o.kind == EntityKind.FAMILY}
+    families: dict[Identity, Identity] = {}
+    named_facts: list[Fact] = []
+    for fact in facts:
+        if fact.p is Predicate.MEMBER_OF and fact.op is FactOp.SET \
+                and fact.o is not None and fact.o.kind == EntityKind.FAMILY:
+            families[fact.s] = fact.o
+        elif renamed and fact.p is Predicate.NAMED:
+            named_facts.append(fact)
     named: dict[Identity, Named] = {}
 
     def add(entry: Named) -> None:
@@ -264,24 +271,128 @@ def naming(scenario: Scenario, entities: Iterable[Entity], facts: Iterable[Fact]
         add(Named(deity.id, reference, 0))
     for authored in scenario.entities:
         add(Named(authored.id, reference, 0 if authored.born is None else authored.born.year))
-    return Names(sounds, named.values(), seed, radius_km, overrides=scenario.names)
+    return Names(sounds, named.values(), seed, radius_km, overrides=scenario.names,
+                 history=renamings(named_facts))
 
 
 # Helpers
 
 
-def _end(start: StandardDate, event: Event, days_per_year: int) -> StandardDate | None:
-    """The first day after an event: its start plus how long it lasts."""
-    lasts = event.lasts
-    if lasts is None:
-        return None
-    if lasts.unit is DurationUnit.YEARS:
-        return StandardDate(start.year + lasts.amount, start.day, start.precision)
-    if start.day is None:
-        return StandardDate(start.year + lasts.amount // days_per_year, None, start.precision)
-    total = start.day - 1 + lasts.amount
-    return StandardDate(start.year + total // days_per_year, total % days_per_year + 1,
-                        Precision.DAY)
+def end_of(event: Event, days_per_year: int) -> StandardDate | None:
+    """The first day after an event, as its page and the search index tell it; None for an
+    event without a length."""
+    return None if event.lasts is None else date_plus(event.start, event.lasts, days_per_year)
+
+
+class NearTowns:
+    """The towns with a place, to tell a place that names no entity by the nearest town
+    begun by its year within ``NEAR_KM``: the first by year and identity of two as near.
+    Only the towns within the distance are looked at, so the cost does not grow with the
+    record; towns may be added as a record is read."""
+
+    def __init__(self, radius_km: float) -> None:
+        self._angle = NEAR_KM / radius_km
+        self._chord = 2 * sin(self._angle / 2) * (1 + 1e-9)  # a little more, then the angle
+        self._added: list[tuple[int, str, Identity, tuple[float, float, float]]] = []
+        self._ids: tuple[Identity, ...] = ()
+        self._number: dict[Identity, int] = {}
+        self._tree: KDTree | None = None
+        self._points = np.zeros((0, 3), dtype=np.float64)
+        self._years = np.zeros(0, dtype=np.int64)
+
+    def add(self, entity: Entity) -> None:
+        if entity.kind is EntityKind.TOWN and entity.where.lon is not None \
+                and entity.where.lat is not None:
+            self._added.append((entity.born.year, str(entity.id), entity.id,
+                                _unit(entity.where)))
+            self._tree = None
+
+    def near(self, place: Place, year: int, other_than: Identity | None = None
+             ) -> Identity | None:
+        """The town that tells ``place`` in ``year``, other than ``other_than``."""
+        if place.at is not None or place.lon is None or place.lat is None or not self._added:
+            return None
+        if self._tree is None:  # the towns in the order of year and identity
+            self._added.sort(key=lambda town: town[:2])
+            self._ids = tuple(town[2] for town in self._added)
+            self._number = {identity: n for n, identity in enumerate(self._ids)}
+            self._years = np.array([town[0] for town in self._added], dtype=np.int64)
+            self._points = np.array([town[3] for town in self._added],
+                                    dtype=np.float64).reshape(-1, 3)
+            self._tree = KDTree(self._points)
+        here = np.array(_unit(place))
+        skip = self._number.get(other_than) if other_than is not None else None
+        ball = cast(list[int], self._tree.query_ball_point(  # pyright: ignore[reportUnknownMemberType]
+            here, self._chord))
+        found = sorted(n for n in ball if self._years[n] <= year and n != skip)
+        if not found:
+            return None
+        dots = self._points[found] @ here
+        best = int(np.argmax(dots))  # the first of the best in the order of year and identity
+        if np.arccos(min(1.0, float(dots[best]))) > self._angle:
+            return None
+        return self._ids[found[best]]
+
+
+def event_values(event: Event, near: Identity | None, guards: Mapping[Identity, str]
+                 ) -> dict[str, Filling]:
+    """The values an event's templates read: its participants by role; what the first
+    stronghold among them guards (``guards`` by stronghold); what a ward turned away;
+    everyone; its place and area, told by the town ``near`` when they name no entity; its
+    dates and length; the war it is part of."""
+    values: dict[str, Filling] = {}
+    roles: dict[str, list[Identity]] = {}
+    for participant in event.who:
+        members = roles.setdefault(participant.role, [])
+        if participant.id not in members:
+            members.append(participant.id)
+    values.update({role: tuple(ids) for role, ids in roles.items()})
+    for stronghold in roles.get("stronghold", ())[:1]:
+        if stronghold in guards:
+            values["guards"] = guards[stronghold]
+    if event.kind is EventKind.SPARED and (harms := ", ".join(
+            h for e in event.effects if e.lever is Lever.PROTECT
+            and isinstance(h := e.numbers.get("harms"), str))):
+        values["harms"] = harm_words(harms)  # what a ward turned away
+    everyone = tuple(dict.fromkeys(p.id for p in event.who))
+    generic: dict[str, Filling] = {"date:start": str(DateToken("start"))}
+    if everyone:
+        generic["all"] = everyone
+    if (place := place_phrase(event.where, near)) is not None:
+        generic["place"] = place
+    if (area := area_text(event.where, near)) is not None:
+        generic["area"] = area
+    if event.lasts is not None:
+        generic["date:end"] = str(DateToken("end"))
+        generic["lasts"] = duration_words(event.lasts)
+    if event.part_of is not None:
+        generic["war"] = (event.part_of,)
+    for key, value in generic.items():
+        values.setdefault(key, value)
+    return values
+
+
+def stronghold_guards(entity: Entity) -> str | None:
+    """What a stronghold guards in words, from its sub-kind; None for anything else."""
+    kind = entity.attrs.get("sub_kind") if entity.kind is EntityKind.STRONGHOLD else None
+    return STRONGHOLD_GUARDS[kind] if isinstance(kind, str) and kind in STRONGHOLD_GUARDS \
+        else None
+
+
+def event_title(event: Event, values: Mapping[str, Filling], seed: int,
+                name: Callable[[Identity], str]) -> str:
+    """An event's title, as its page and the search index show it: the variant its
+    identity draws from its kind's titles, with ``name`` giving the names."""
+    text = choose(EVENT_TITLES[event.kind], values, event.id, _TITLE, seed).fill(values)
+    out: list[str] = []
+    for part in parse_text(text[:1].upper() + text[1:]):
+        if isinstance(part, str):
+            out.append(part)
+        elif isinstance(part, DateToken):
+            raise PageError(f"{event.id}: a title names a date ({part}).")
+        else:
+            out.append(name(part.id))
+    return "".join(out)
 
 
 def when(date: StandardDate, calendar: LocalCalendar | None) -> str:
@@ -416,7 +527,6 @@ class Book:
         self._named = frozenset(named)
         self._seed = seed
         self._days = days_per_year
-        self._near_angle = NEAR_KM / radius_km
         self._least = least_importance
         self._importance: Mapping[Identity, float] = importance or {}
         self._calendars = MappingProxyType(dict(calendars or {}))
@@ -438,15 +548,12 @@ class Book:
                 self._events[event.id] = (event, century.year)
             facts += century.facts
         self.pages = frozenset((*self._entities, *self._events))
-        towns = sorted(((e.born.year, str(e.id), e) for e, _ in self._entities.values()
-                        if e.kind is EntityKind.TOWN and e.where.lon is not None
-                        and e.where.lat is not None), key=lambda t: t[:2])
-        self._towns = tuple(e.id for _, _, e in towns)
-        self._town_number = {identity: n for n, identity in enumerate(self._towns)}
-        self._town_years = np.array([year for year, _, _ in towns], dtype=np.int64)
-        self._town_xyz = np.array([_unit(e.where) for _, _, e in towns],
-                                  dtype=np.float64).reshape(-1, 3)
-        self._town_tree = KDTree(self._town_xyz) if self._towns else None
+        self._towns = NearTowns(radius_km)
+        self._guards: dict[Identity, str] = {}
+        for entity, _ in self._entities.values():
+            self._towns.add(entity)
+            if (guards := stronghold_guards(entity)) is not None:
+                self._guards[entity.id] = guards
         self._radius_km = radius_km
         for identity, text in texts.items():
             try:
@@ -494,25 +601,8 @@ class Book:
 
     def _near(self, place: Place, year: int, other_than: Identity | None = None
               ) -> Identity | None:
-        """The nearest town begun by ``year`` within ``NEAR_KM`` of a place that names no
-        entity; the first by year and identity of two as near. Only the towns within the
-        distance are looked at, so the cost does not grow with the record."""
-        if place.at is not None or place.lon is None or place.lat is None \
-                or self._town_tree is None:
-            return None
-        here = np.array(_unit(place))
-        chord = 2 * sin(self._near_angle / 2) * (1 + 1e-9)  # a little more, then the angle
-        skip = self._town_number.get(other_than) if other_than is not None else None
-        ball = cast(list[int], self._town_tree.query_ball_point(  # pyright: ignore[reportUnknownMemberType]
-            here, chord))
-        found = sorted(n for n in ball if self._town_years[n] <= year and n != skip)
-        if not found:
-            return None
-        dots = self._town_xyz[found] @ here
-        best = int(np.argmax(dots))  # the first of the best in the order of year and identity
-        if np.arccos(min(1.0, float(dots[best]))) > self._near_angle:
-            return None
-        return self._towns[found[best]]
+        """The town that tells a place that names no entity (``NearTowns``)."""
+        return self._towns.near(place, year, other_than)
 
     def position(self, identity: Identity) -> tuple[float, float] | None:
         """Where a row stands, in degrees: its own position, else that of the entity it is
@@ -647,50 +737,17 @@ class Book:
     # Events
 
     def _event_values(self, event: Event) -> dict[str, Filling]:
-        values: dict[str, Filling] = {}
-        roles: dict[str, list[Identity]] = {}
-        for participant in event.who:
-            members = roles.setdefault(participant.role, [])
-            if participant.id not in members:
-                members.append(participant.id)
-        values.update({role: tuple(ids) for role, ids in roles.items()})
-        for stronghold in roles.get("stronghold", ())[:1]:
-            found = self._entities.get(stronghold)
-            kind = found[0].attrs.get("sub_kind") if found is not None else None
-            if isinstance(kind, str) and kind in STRONGHOLD_GUARDS:
-                values["guards"] = STRONGHOLD_GUARDS[kind]
-        if event.kind is EventKind.SPARED and (harms := ", ".join(
-                h for e in event.effects if e.lever is Lever.PROTECT
-                and isinstance(h := e.numbers.get("harms"), str))):
-            values["harms"] = harm_words(harms)  # what a ward turned away
-        everyone = tuple(dict.fromkeys(p.id for p in event.who))
-        generic: dict[str, Filling] = {"date:start": str(DateToken("start"))}
-        if everyone:
-            generic["all"] = everyone
-        near = self._near(event.where, event.start.year)
-        if (place := place_phrase(event.where, near)) is not None:
-            generic["place"] = place
-        if (area := area_text(event.where, near)) is not None:
-            generic["area"] = area
-        if event.lasts is not None:
-            generic["date:end"] = str(DateToken("end"))
-            generic["lasts"] = duration_words(event.lasts)
-        if event.part_of is not None:
-            generic["war"] = (event.part_of,)
-        for key, value in generic.items():
-            values.setdefault(key, value)
-        return values
+        return event_values(event, self._near(event.where, event.start.year), self._guards)
 
     def _event_dates(self, event: Event) -> dict[str, StandardDate]:
         dates = {"start": event.start}
-        if (end := _end(event.start, event, self._days)) is not None:
+        if (end := end_of(event, self._days)) is not None:
             dates["end"] = end
         return dates
 
     def _title(self, event: Event) -> str:
-        values = self._event_values(event)
-        text = self._sentence(EVENT_TITLES[event.kind], values, event.id, _TITLE)
-        return self._plain(text, event.id)
+        return event_title(event, self._event_values(event), self._seed,
+                           lambda identity: self.name(identity, event.id))
 
     def event_text(self, identity: Identity, calendar: LocalCalendar | None = None) -> Rich:
         """An event's sentence, or the owner's text in its place, with its dates also in

@@ -63,6 +63,7 @@ from map_maker.history.pipeline.pages import (
     Book,
     CenturyRows,
     PageError,
+    naming,
 )
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
@@ -882,6 +883,139 @@ def test_the_nearest_town_is_found_among_the_near_ones() -> None:
         assert book._near(_place(lon, lat), year, skip) == expected  # pyright: ignore[reportPrivateUsage]
         found += expected is not None
     assert 100 < found < 300
+
+
+def test_an_ended_thing_is_ranked_at_its_greatest() -> None:
+    """A kingdom that ended weighs, among others, what it weighed at its greatest: its
+    land of a million before it shrank and fell outranks a living kingdom of ten
+    thousand, though as it is at the date (its land when it ended) it weighs less."""
+    from map_maker.history.domain.knowledge import knowledge_settings
+    from map_maker.history.pipeline.knowledge import Knowledge, Weights
+    from map_maker.history.pipeline.knowledge import Record as Rows
+
+    r = Record()
+    r.thing("old", EntityKind.KINGDOM, 10, 40.0, 10.0, began="founded")
+    r.thing("new", EntityKind.KINGDOM, 150, 42.0, 11.0, began="founded")
+    r.event("end", EventKind.KINGDOM_ENDED, _at(200), _place(40.0, 10.0), (("old", "kingdom"),))
+    old, new = r.ids["old"], r.ids["new"]
+    rows = Rows.of((year, *found) for year, found in sorted(r.centuries.items()))
+    weights = Weights((100, 200), (old, new), np.array([[1e6, 1e3], [np.nan, 1e4]]),
+                      np.zeros((2, 2), dtype=bool), (), (), np.zeros(0, dtype=np.int16),
+                      np.zeros(0), np.zeros(0, dtype=np.int64))
+    scenario = Scenario(planet="../planet", races=(Race(Identity("race", "humans"), peoples=(
+        PeopleEntry(PEOPLE, sounds=Identity("sounds", "river")),)),))
+    knowledge = Knowledge(rows, scenario, weights, Snapshot.empty, small_planet(),
+                          knowledge_settings({}))
+    found = knowledge.importance(StandardDate(200, None, Precision.YEAR))
+    assert old in found.ended and new not in found.ended
+    assert found.now[old] < found.now[new] < found.ranked(old) == found.best[old]
+    assert found.ranked(new) == found.now[new]
+
+
+def test_long_indexes_are_split_under_a_head_page(great: tuple[Path, Record], tmp_path: Path,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """An index longer than the limit is a head page that links parts no longer than it:
+    things by first letter, events of a kind by century, a century by kind; the parts
+    hold what the whole page held, and a second run leaves them as they are."""
+    from map_maker.history.adapters import pages
+
+    build, record = great
+    whole = _pages(build)
+    monkeypatch.setattr(pages, "PAGE_LIMIT", 1_200)
+    monkeypatch.setattr(pages, "PAGE_HEAD", 300)
+    split = tmp_path / "split"
+    write_build_pages(build, planet=small_planet(), output=split)
+    found = {p.relative_to(split).as_posix(): p.read_text(encoding="utf-8")
+             for p in split.rglob("*.md")}
+    century = max((n for n in whole if n.startswith("_century/")), key=lambda n: len(whole[n]))
+    for index in ("_kind/town.md", "_event/founded.md", century):
+        assert len(whole[index]) > 1_200 and len(found[index].encode("utf-8")) <= 1_200, index
+        parts = {name: text for name, text in found.items()
+                 if name.startswith(index[:-3] + "/")}
+        assert len(parts) > 1 and all(len(t.encode("utf-8")) <= 1_200 for t in parts.values())
+        head = LINK.findall(found[index])
+        assert {f"{index[:-3]}/{target.rsplit('/', 1)[-1]}" for target in head
+                if not target.startswith("..")} == set(parts)
+
+        def rows(text: str) -> set[str]:
+            return {t.rsplit("/", 2)[-2] + "/" + t.rsplit("/", 1)[-1] for t in LINK.findall(text)
+                    if "/_" not in t and not t.endswith("index.md")}
+
+        single = rows(whole[index].decode("utf-8"))
+        assert set().union(*(rows(text) for text in parts.values())) == single
+    town = next(name for name in found if name.startswith("_kind/town/"))
+    assert found[town].startswith('---\nkind: "index"\nof: "town"\npart: "')
+    for name in found:
+        for target in LINK.findall(found[name]):
+            assert (split / name).parent.joinpath(target).resolve().is_file(), (name, target)
+    again = write_build_pages(build, planet=small_planet(), output=split)
+    assert again.files == 1 and again.removed == 0  # index.md alone
+    assert record.ids["g"].key in "".join(found)  # the kingdom's page is among them
+
+
+def test_a_renaming_gives_the_name_from_its_date_on(tmp_path: Path) -> None:
+    """A ``named`` fact names a thing from its year on, on pages and in search, after the
+    owner's rows (Silverford keeps the owner's name) and until the renaming ends."""
+    from map_maker.history.application.find import find
+    from map_maker.history.domain.names import NAMES_STAGE
+    from map_maker.terrain.domain.seeds import stage_seed
+
+    record = fixture_record()
+    ids = record.ids
+    record.event("rn", EventKind.CUSTOM, _at(300), _place(58.6, 25.4), (("t3", "town"),))
+    for town, name, year in (("t3", "Newmere", 300), ("t2", "Oldford", 300),
+                             ("t1", "Brief Ford", 310)):
+        record.fact(FactOp.SET, town, Predicate.NAMED, None, _at(year), "rn", name)
+    record.fact(FactOp.END, "t1", Predicate.NAMED, None, _at(420), "rn", "Brief Ford")
+    build, _ = write_fixture(tmp_path / "renamed.history", record=record)
+    scenario = fixture_scenario(record)
+    before = naming(scenario, (e for c in record.centuries.values() for e in c[0]), (),
+                    stage_seed(scenario.seed, NAMES_STAGE), 6000.0)
+    write_build_pages(build, planet=small_planet())
+    assert _heading(build, ids["t3"]) == "Newmere"
+    assert _heading(build, ids["t2"]) == "Silverford"  # the owner's row comes first
+    first_name = before.lookup(ids["t1"], None, 500)
+    assert _heading(build, ids["t1"]) == first_name  # its renaming ended in 420
+    assert "Newmere" in _heading(build, ids["rn"]) or "Newmere" in _page(build, ids["rn"])
+    old = before.lookup(ids["t3"], None, 500)
+    for words in ("Newmere", old):
+        hits = find(build, words, kind="town", radius_km=6000.0).rows
+        assert [hit.id for hit in hits] == [ids["t3"]], words
+        assert hits[0].name == "Newmere"
+
+
+def test_pages_and_search_read_rows_ends_and_titles_alike(built: tuple[Path, Record]) -> None:
+    """The pages and the index read a century's rows by one reader, and tell an event's
+    end and title by one function each: every event's title in the index is its page's
+    heading, and its end its page's."""
+    import sqlite3
+    from contextlib import closing
+
+    from map_maker.history.adapters.build_files import read_build, read_century, read_rows
+    from map_maker.history.application.find import find
+
+    build, record = built
+    found = read_build(build)
+    for century in found.centuries:
+        entities, events, facts = read_rows(found, century.year)
+        whole = read_century(found, century.year)
+        assert (entities, events, facts) == (whole.entities, whole.events, whole.facts)
+        assert read_rows(found, century.year, events=False) == (entities, (), facts)
+    index = find(build, "silverford", radius_km=6000.0).index
+    with closing(sqlite3.connect(index)) as db:
+        titles = dict(db.execute("SELECT id, name FROM text"))
+        ends = {i: (y, d, p) for i, y, d, p in db.execute(
+            'SELECT id, "end", end_day, end_precision FROM event')}
+    events = [e for c in record.centuries.values() for e in c[1]]
+    assert len(events) > 10
+    for event in events:
+        page = _page(build, event.id)
+        assert _heading(build, event.id) == titles[str(event.id)].replace("*", "\\*"), event.id
+        end = re.search(r"^end: \{year: (\d+)(?:, day: (\d+))?, precision: (\w+)\}$", page,
+                        re.MULTILINE)
+        shown = None if end is None else (int(end[1]), None if end[2] is None else int(end[2]),
+                                          end[3])
+        assert (None if ends[str(event.id)][0] is None else ends[str(event.id)]) == shown
 
 
 def test_a_token_that_does_not_resolve_stops_the_pages(tmp_path: Path) -> None:

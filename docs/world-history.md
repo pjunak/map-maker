@@ -168,13 +168,18 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
 - **`find`** finds things, events and facts by words, kind (`--kind`), years
   (`--from`, `--until`), place (`--near lon,lat,km`) or link (`--linked`); `--at YEAR`
   lists the facts that held in that year instead. It writes the search index
-  `index.sqlite` in the build the first time.
+  `index.sqlite` in the build the first time. A thing renamed in the history is found by
+  its former names too.
 
-Pages and the search index are views of the build and can always be written again.
+Pages and the search index are views of the build and can always be written again. Both
+call a thing by the name it bears at the build's last year. A name you set in the
+scenario comes first; a name the history gives it (a `named` fact) holds from that year
+on.
 
 Long lists are cut so that a page stays short however long the history, by the
 importance `know` reckons at the build's last year: a town by its people, a kingdom by
-the people of its land, an event by its kind and the people it touched. A row of a box
+the people of its land, an event by its kind and the people it touched; a thing that
+had ended by then counts as it was at its greatest. A row of a box
 names the 20 greatest things (then those in the most events) and links to a list page of
 them all. A timeline keeps 50 events: first those that begin or end the thing, then
 those it led, then the others it took part in, then those that only changed something
@@ -184,12 +189,17 @@ made and counts the rest, and an event's page tells 50 of its effects and links 
 list of them all. Reckoning the importance reads the planet build and the knowledge
 cache `knowledge.npz`, written into the build the first time as `know` writes it.
 
+No page passes 1 MB. A longer index is a head page that links its parts, so a row is two
+links from it: things by the first letter of their names (`_kind/town/b.md`), the
+events of a kind by century (`_event/founded/1200.md`), a century by kind
+(`_century/2700/sack.md`, `_century/2700/began-town.md`). An event's long list of
+effects is split into numbered parts the same way.
+
 The pages of a whole history of 3,000 years (150,000 things and 233,000 events) take
-about 8 minutes and up to 2.7 GB: 385,100 files and 580 MB, the largest page of a thing
-17 KB. The indexes are the longest files: every founding is listed on one page (9 MB),
-every town on another (8 MB). Writing them again when nothing changed takes as long,
-since every page is made again to compare. A part reads the whole record and reckons
-the importance first: about a minute and a half.
+about 6 minutes on half the processor and up to 2.6 GB: 385,600 files and 580 MB, the
+largest page of a thing 17 KB and of a list just under 1 MB. Writing them again when
+nothing changed takes as long, since every page is made again to compare. A part reads
+the whole record and reckons the importance first: about a minute and a half.
 
 ## Give the players what they know
 

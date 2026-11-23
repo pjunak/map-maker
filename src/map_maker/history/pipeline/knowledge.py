@@ -653,12 +653,21 @@ class Importance:
     age_now: Mapping[Identity, float]
     age_best: Mapping[Identity, float]
     event: Mapping[Identity, float]
+    ended: frozenset[Identity] = frozenset()
 
     def of(self, identity: Identity) -> float:
         """A row's importance at the date: an entity's as it is then, an event's; 0 for a
         row after the date."""
         found = self.now.get(identity)
         return self.event.get(identity, 0.0) if found is None else found
+
+    def ranked(self, identity: Identity) -> float:
+        """The importance by which a row is ranked among others: an entity that ended by
+        the date at its greatest, since as it is now it weighs nothing; any other row as
+        it is at the date."""
+        if identity in self.ended and identity in self.best:
+            return max(self.best[identity], self.now.get(identity, 0.0))
+        return self.of(identity)
 
 
 def _ends(record: Record) -> dict[Identity, list[tuple[StandardDate, bool]]]:
@@ -824,6 +833,8 @@ class Knowledge:
 
         now_of: dict[Identity, float] = {}
         best_of: dict[Identity, float] = {}
+        ended_by_date = frozenset(i for i, ends in self._ends.items()
+                                  if _ended(ends, date) is not None)
         age_now: dict[Identity, float] = {}
         age_best: dict[Identity, float] = {}
         entity_ids = [*(e.id for e in self.record.entities.values() if not after(e.born, date)),
@@ -878,7 +889,7 @@ class Knowledge:
             event_value(event)
         return Importance(year, MappingProxyType(now_of), MappingProxyType(best_of),
                           MappingProxyType(age_now), MappingProxyType(age_best),
-                          MappingProxyType(event_importance))
+                          MappingProxyType(event_importance), ended_by_date)
 
     # The assessment
 

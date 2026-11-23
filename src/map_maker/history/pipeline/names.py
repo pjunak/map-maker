@@ -11,7 +11,7 @@ again, so a thing that begins later never renames one before it.
 
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import asin, cos, radians, sin, sqrt
 
 from map_maker.history.domain import chance
@@ -23,7 +23,7 @@ from map_maker.history.domain.names import (
     SoundSet,
     check_patterns,
 )
-from map_maker.history.domain.record import EntityKind
+from map_maker.history.domain.record import EntityKind, Fact, FactOp, Predicate
 from map_maker.history.domain.selectors import Point
 
 STAGE = NAMES_STAGE
@@ -192,6 +192,11 @@ class Names:
         game master, who reads the name of the people that named it)."""
         return self._name(identity, reader, year, ())
 
+    def renamed(self, identity: Identity) -> tuple[int, ...]:
+        """The years from which a name given inside history holds, the earliest first."""
+        return tuple(sorted({row.start for row in self._history.get(identity, ())
+                             if row.start is not None}))
+
     def people_of(self, identity: Identity) -> Identity | None:
         """The people that named a thing (None: a thing the formula does not know)."""
         entry = self._named.get(identity)
@@ -251,6 +256,28 @@ class Names:
             self._formula[entry.id] = name
             if entry.where is not None:
                 taken.setdefault(name, []).append(entry.where)
+
+
+def renamings(facts: Iterable[Fact]) -> tuple[NameRow, ...]:
+    """The names given inside history: a ``named`` fact gives its subject the name of its
+    value for every people from the fact's year on, until the fact is ended (who gave the
+    name the record does not hold). Facts of one date keep the record's order."""
+    rows: list[NameRow | None] = []
+    held: dict[tuple[Identity, str], int] = {}
+    named = sorted((f for f in facts if f.p is Predicate.NAMED), key=lambda f: f.at.sort_key())
+    for fact in named:
+        if not isinstance(fact.v, str):
+            raise ValueError(f"A renaming of {fact.s} at {fact.at.year} gives no name.")
+        key = (fact.s, fact.v)
+        if fact.op is FactOp.SET:
+            held[key] = len(rows)
+            rows.append(NameRow(fact.s, fact.v, None, fact.at.year, None, fact.origin))
+        elif key in held:
+            n = held.pop(key)
+            row = rows[n]
+            assert row is not None and row.start is not None
+            rows[n] = replace(row, until=fact.at.year) if fact.at.year > row.start else None
+    return tuple(row for row in rows if row is not None)
 
 
 def _first_free(identity: Identity, sounds: SoundSet, endings: str, seed: int,
