@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-21. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-23. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**439 Markdown files + 1 legal notice = 440 documentation files.**
+**444 Markdown files + 1 legal notice = 445 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -18,10 +18,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
 | Architecture decision records | 176 |
-| Dated research reports | 194 |
+| Dated research reports | 195 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **444** |
+| **Total** | **445** |
 
 ## Project entry and guidance (5)
 
@@ -305,7 +305,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0176-rain-follows-rising-air-under-pressure-winds.md](adr/0176-rain-follows-rising-air-under-pressure-winds.md) | Winds from sea-level pressure for each half-year; rain where air rises, heat lows rising only where the monsoon feeds them. |
 | [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
 
-## Dated research reports (194)
+## Dated research reports (195)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
