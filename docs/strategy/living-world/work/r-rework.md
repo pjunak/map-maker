@@ -39,20 +39,88 @@ package here is done. Each package also corrects the
 
 ## LW-R2: One importance
 
-- **Status:** design first. **After:** LW-G1, LW-C5. Reworks the rules that write a
-  fixed importance (LW-B4, LW-B5, LW-B6, LW-E2) and its readers (LW-C3, LW-C5, LW-G1).
-- **Found:** the rules write a fixed importance per kind (a town 0.3, a conquest 0.6, a
-  faith's founding 0.9, a sparing 0.3; unions and risings write 0). The knowledge
-  tables hold the real one. Pages read the tables'; the search index stores the
-  record's; `--least-importance` compares the tables' value on pages and the record's
-  in search.
-- **Settle:**
-  - whether a generated row carries an importance at all, and what an authored row's
-    own importance means beside the tables';
-  - one function that pages, search, `know`, the player export and
-    `--least-importance` read;
-  - what the index stores when importance depends on the date (a town by its people);
-  - which identifiers are bumped, and that nothing but the importance of rows changes.
+- **After:** LW-G1, LW-C5, LW-R3, LW-R7 (both change files named here).
+  Reworks the rules that write a fixed importance (LW-B4, LW-B5, LW-B6, LW-E2) and its
+  readers (LW-C3, LW-C5, LW-G1, LW-I3).
+- **Found:** the rules write a fixed importance per kind (a town 0.3, a house 0.5, a
+  court's move 0.6, a conquest 0.6, a faith's founding 0.9, a sparing 0.3; unions and
+  risings write 0). On the reference build to 600, 19,194 of 19,477 generated rows
+  carry one; no fact does. The knowledge tables hold the real one: pages, `know` and
+  the player export read it through `Knowledge.importance`, while the search index
+  stores the record's and the map ranks war and raid markers by it. At a bound of 0.2
+  the formula keeps 526 events and the record's value 9,695. The planned faith is
+  written as an authored row with 0.9, so the formula keeps the rule's placeholder.
+- **Read:** [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export),
+  "Importance and secrecy" and "As built";
+  [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history), "As built";
+  [data model, the record](../data-model.md#the-record) and
+  [search](../data-model.md#search); `history/pipeline/knowledge.py`
+  (`Knowledge.importance`, `Importance`), `domain/knowledge.py` (`settled`),
+  `application/pages.py`, `adapters/index.py`, `adapters/overlays.py` (`_events`,
+  `WAR_STYLE`, `RAID_STYLE`), and the rules named below.
+- **Decided:**
+  - a generated row writes importance 0, which means none of its own; the tables give
+    it at a date. Writing the tables' value at build time was rejected: it changes
+    with the date and with the scenario's `knowledge` settings;
+  - an authored or stored row's own importance is the owner's: above 0 it replaces the
+    tables', 0 means not set; `knowledge.rows` wins over both. A rule writing a row for
+    a thing of the scenario writes that entry's importance (none for a faith: 0);
+  - `Knowledge.importance(date)` is the one function; no code reads a row's
+    `.importance` but its precedence (`settled`);
+  - the search index stores no importance (no query reads it; the finder, LW-K1, will
+    decide what it needs), and the map opens no knowledge: its markers take a fixed
+    rank per kind.
+- **Build:**
+  - The rules write 0 and lose their constants: `pipeline/town_records.py`
+    (`TOWN_IMPORTANCE`, `HOUSE_IMPORTANCE`, `COURT_IMPORTANCE`; `entity` and `event`
+    lose their `importance` parameter), `towns.py`, `houses.py`, `courts.py`,
+    `marches.py`, `plunder.py`, `raids.py`, `strongholds.py`, `faith.py` (the planned
+    faith too), `wards.py`, and the named zeros of `unions.py`, `risings.py` and
+    `authored.py` (the wars of unification). Where `pipeline/step.py` gathers a
+    century's rows it refuses a generated row whose importance is not 0.
+  - `domain/knowledge.py`: `settled` keeps its behaviour; its docstring says a
+    generated row writes 0 and takes the tables', an authored or stored row keeps its
+    own above 0.
+  - `pipeline/knowledge.py`: `Importance.values() -> Mapping[Identity, float]`
+    (`ranked` of every entity and scenario row, the value of every event);
+    `application/pages.py` reads it instead of building the mapping.
+  - `adapters/index.py`: the `importance` columns of `entity` and `event` are dropped,
+    from the build's index and the player export's alike, and `INDEX_VERSION` is
+    raised.
+  - `adapters/overlays.py`: `WAR_STYLE` and `RAID_STYLE` give each kind a fixed rank
+    (a conquest above a yielding above a rising; a sack above a raid above one turned
+    back), and `_events` ranks markers by it.
+  - Identifiers: bump the algorithm of every stage whose rows carried a constant:
+    `town-sites`, `towns-courts`, `houses`, `faith-court`, `raids`, `strongholds`,
+    `wars`, `plunder`, `wards` (confirm each against `work.rows`; a stage whose rows did
+    not change keeps its identifier), and the player export's `history-knowledge-v1`.
+  - `schemas/history/record-v1.schema.json`: the description of `importance`.
+- **Gate:**
+  - synthetic: a town's importance follows its people across two snapshots on its
+    pages and in `know`; an authored event with importance 0.7 is 0.7 in pages, `know`
+    and the export, with 0 it takes the tables', and `knowledge.rows` wins over both;
+    the step refuses a generated row with an importance; the index has no `importance`
+    column;
+  - a test that walks `src/map_maker/history` and finds every read of `.importance` in
+    files that do not serialize rows (`adapters/record_files.py`,
+    `adapters/scenario_files.py`), copy the owner's value onto its row
+    (`pipeline/authored.py`) or take the precedence (`pipeline/knowledge.py`), or read
+    the formula's own values (`domain/knowledge.py`, `application/knowledge.py`,
+    `pipeline/player.py`): none is allowed, so a new reader of the record's own value
+    fails;
+  - the reference centuries 100 to 600 built before and after, in one session through
+    `tools/heavy.py`, recorded: every `state.npz`, `roads.npz` and `facts.jsonl`
+    byte-identical; the entity and event files equal once the old files' generated rows
+    and the planned faith have importance 0; the count of changed rows per kind in the
+    commit message; the build times within a tenth; `know` and the player export from
+    three homes give every row the same level but the planned faith's; the manifests
+    differ only in hashes and the bumped identifiers; for bounds 0.2, 0.3 and 0.5 the
+    pages at 600 keep in timelines exactly the events whose `values()` are at or above
+    the bound (526, 409 and 226 on the build before).
+- **Leave out:** what the finder (LW-K1) stores or filters by importance; secrecy,
+  which the rules already write as 0 and the index keeps as each row's own; the
+  importance of troubles whose effects name a place without an extent (the tables give
+  them 0: LW-G1, As built).
 
 ## LW-R3: Pages and search, leftovers
 
@@ -99,7 +167,7 @@ package here is done. Each package also corrects the
 
 ## LW-R5: Fates and precedence
 
-- **Status:** design first. **After:** LW-E1, LW-E2. Reworks them.
+- **After:** LW-R2, LW-R3 (it changes the pages). Reworks LW-E1 and LW-E2.
 - **Read:** [ADR-0172](../../../adr/0172-entries-have-an-order-and-report-their-fate.md);
   [LW-E1](e-authored-history.md#lw-e1-authored-events) and
   [LW-E2](e-authored-history.md#lw-e2-wards), "As built";
@@ -383,7 +451,7 @@ naming the winner and its rank, `where` and `when`.
 
 ## LW-R6: Entries that start inside a century
 
-- **Status:** design first. **After:** LW-E1, LW-E2. Reworks them.
+- **After:** LW-R5. Reworks LW-E1 and LW-E2.
 - **Read:** [LW-R5](#lw-r5-fates-and-precedence); `history/pipeline/authored.py`
   (`Entry.active`, `strengths`, the pins, `creeds`), `wards.py` (`spare_troubles`,
   `unreached`, the band), `troubles.py` (`Trouble`), `dating.py`,

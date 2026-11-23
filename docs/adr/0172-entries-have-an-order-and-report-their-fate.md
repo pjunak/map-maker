@@ -64,3 +64,13 @@ overridden.
 - The scenario loader checks pairs of entries; the build writes the fates.
 - The fit note of LW-E1 and LW-E2 moves into the fate.
 - Refines ADR-0159 (an entry that cannot be honoured) and ADR-0167 (stored wins).
+
+## Refinements
+
+2026-11-23, from the design of fates (LW-R5):
+
+- `not_reached` is also the fate of an entry that found nothing to act on: a rising
+  set for an area in which nothing could rise, an override whose scope no rule read.
+- A build holds its fates per century, beside the century's rows.
+- An entry that acts on a whole century though its years cut it is `in_part` there,
+  and its fate names what it did outside its years.

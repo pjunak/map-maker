@@ -31,11 +31,11 @@ Statuses:
 | Package | Title | Status | After |
 |---|---|---|---|
 | [LW-R1](r-rework.md#lw-r1-facts-of-ended-kingdoms) | Facts of ended kingdoms | ready | B10 |
-| [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | design first | G1, C5 |
+| [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | ready | G1, C5, R3, R7 |
 | [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers) | Pages and search, leftovers | ready | C2, C3, C5 |
 | [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | ready | B9c, E1 |
-| [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | design first | E1, E2 |
-| [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | design first | E1, E2 |
+| [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | ready | E1, E2, R2, R3 |
+| [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | ready | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | ready | G1, I3 |
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
 | [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | done | A0 |
@@ -86,7 +86,7 @@ Statuses:
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H0, H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | done | I1 |
-| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | done; rework R7 | A3, C1 |
+| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | done; rework R2, R7 | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
 | [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | done for every kind but rivers; rivers wait for river identity | I1 |
@@ -124,7 +124,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R1 · R3 · R4 · R7 · the designs of R2, R5 and R6, then their builds |
+| first | R1 · R3 · R4 · R7, then R2, then R5, then R6 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |
