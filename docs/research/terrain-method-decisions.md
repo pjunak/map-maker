@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-23 through T31 subtropical circulation fitted to Earth's winds.
+Updated 2026-11-23 through T32 a second climate pass in which rain heats the air.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -983,8 +983,41 @@ of 0.833 and the Ganges at 1.09 of Earth's rain.
   climate's own winds do.
 
 **Disposition.** Not adopted; the climate stays at v13. A second climate pass in which
-rain heats the air, with temperatures that know where it rains, is the untested
-alternative ([report](2026-11-23-east-coasts-and-the-monsoon.md)).
+rain heats the air, with temperatures that know where it rains, was tried next as T32
+([report](2026-11-23-east-coasts-and-the-monsoon.md)).
+
+## T32 - A second climate pass in which rain heats the air
+
+**Hypothesis.** The climate's heat lows sit in the wrong places and its summer
+temperatures ignore rain. A second pass could fix both from the first pass's rain:
+
+- a low west of each rain departure, as in the Gill response to tropical heating;
+- dry land warmer and wet land cooler.
+
+The rain constants and T31's poleward-wind term were refitted with them.
+
+**Control and inputs.** `planet-climate-v13` on Earth's 225k mesh against WorldClim
+2.1 and NCEP: overall score 0.856, annual 0.289, coast term 0.833, Ganges 1.09. A
+second control refitted the same constants and the poleward-wind term with one pass.
+
+**Outcome.**
+- Overall score: 0.681 with two passes, against 0.765 for the single-pass refit.
+- Rain low: the fit drove it to 34 hPa per unit of relative rain departure, moved
+  3,780 km west.
+- Pressure: departures from the latitude mean became 6.2–6.3 times Earth's, and their
+  correlation with Earth's fell from 0.42–0.65 to 0.05–0.21.
+- Lows: the deepest summer low reached −71 hPa (Earth −14).
+- Rain: Arabia got 5.2 times Earth's rain, and the Ganges 0.69.
+- Temperatures: the land error fell by 0.1–0.3 °C.
+
+**Diagnosed cause.** Regressed on Earth's pressure with the climate's thermal part, a
+rain departure built the same way is worth −0.1 to 0.8 hPa in summer. It adds at most
+0.03 to the correlation. The fitted low is about a hundred times that, a free knob on
+the winds rather than a physical low.
+
+**Disposition.** Not adopted. The single-pass refit, at 0.765 with the Ganges at 1.17,
+is the candidate change; it is not yet checked on Aethelara
+([report](2026-11-23-east-coasts-and-the-monsoon.md#a-second-climate-pass)).
 
 ## What the failures change
 

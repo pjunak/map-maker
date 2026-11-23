@@ -543,7 +543,9 @@ terrain work; the limit of one experiment applies to terrain.
      ([report](../research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
      Subtropical east coasts stay a third as wet as Earth's, and west coasts five to nine
      times; a circulation fitted to Earth's winds did not mend them without losing India's
-     monsoon ([report](../research/2026-11-23-east-coasts-and-the-monsoon.md)).
+     monsoon, and a second climate pass needed an unphysical low. A single-pass refit wets
+     the east coasts and is the candidate
+     ([report](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is

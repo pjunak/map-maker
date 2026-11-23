@@ -1,7 +1,9 @@
 # East coasts and the monsoon — 2026-11-23
 
-Catalog entry: D19 in the [decision catalog](decision-catalog.md); failed method T31 in
-the [method register](terrain-method-decisions.md#t31---subtropical-circulation-fitted-to-earths-winds-with-a-rain-refit).
+Catalog entry: D19 in the [decision catalog](decision-catalog.md); failed methods
+[T31](terrain-method-decisions.md#t31---subtropical-circulation-fitted-to-earths-winds-with-a-rain-refit)
+and [T32](terrain-method-decisions.md#t32---a-second-climate-pass-in-which-rain-heats-the-air)
+in the method register.
 Follows [winter snow under continental highs](2026-11-22-winter-snow-under-continental-highs.md#what-remains).
 Decision: none. The climate stays at `planet-climate-v13`.
 
@@ -157,18 +159,121 @@ Not adopted. No circulation tried keeps the annual score near 0.29 while keeping
 India's monsoon. Earth's own pressure field does not beat the current climate either.
 The current climate stays as it is.
 
+## A second climate pass
+
+The joint change the findings above pointed to was tried next (T32). The climate runs
+twice, and the second pass adds two terms built from the first pass's rain:
+
+- **Rain low:** each half-year's rain departure from its latitude mean, relative to the
+  mean land rain, is smoothed and moved west. It lowers the pressure that sets the winds
+  by a fitted number of hPa per unit of departure, but not the pressure that sets rising
+  air, which scored worse.
+- **Rain-aware temperatures:** land warms by 1.7 °C for each tenfold fall in rain below
+  1,150 mm a year, and cools as much for each tenfold rise, in both half-years. The
+  change is kept out of the pressure, which scored worse with it (0.938).
+
+The low's strength, reach and westward shift were fitted with the poleward-wind term
+of T31 and eight rain constants: 440 runs of a Powell search, in two stages. A control
+fitted the poleward-wind term and the same rain constants with a single pass, until
+the search stopped after 374 runs.
+
+### Scores
+
+| Run | Overall | Annual | Winter | Shadow | Coast | Summer temp. error | Ganges | SE US | Paraná | Chile 30°S | Arabia |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Current climate (v13) | 0.856 | 0.289 | 0.478 | 0.739 | 0.833 | 3.43 °C | 1.09 | 0.32 | 0.11 | 8.99 | 2.17 |
+| One pass, refitted | 0.765 | 0.263 | 0.466 | 0.763 | 0.599 | 3.45 °C | 1.17 | 0.72 | 0.10 | 6.94 | 2.13 |
+| Two passes, refitted | 0.681 | 0.258 | 0.489 | 0.685 | 0.398 | 3.30 °C | 0.69 | 0.45 | 0.22 | 2.80 | 5.20 |
+
+The box columns are model rain as a share of Earth's. The temperature error is the
+root mean square over land at 10–55°. After the first 220 runs of each search, the
+two-pass climate led by only 0.020 (0.749 against 0.769). It pulled ahead in the second
+stage, as its rain low grew from 19 to 34 hPa per unit of departure.
+
+### The second pass's gain is not physical
+
+The fitted low is far stronger than Earth's. These are pressure departures from the
+latitude mean over ground below 1 km at 40°S–60°N, with each pair for October–March
+and April–September:
+
+| Measure | Current climate | Two passes | Earth (NCEP) |
+|---|---|---|---|
+| Spread, as a multiple of Earth's | 2.0, 1.8 | 6.2, 6.3 | 1 |
+| Correlation with Earth's | 0.65, 0.42 | 0.05, 0.21 | 1 |
+| Deepest summer low over Afro-Eurasia | −25 hPa, 33°N 89°E | −71 hPa, 26°N 67°E | −14 hPa, 30°N 72°E |
+
+The low lies near Earth's but is five times as deep, and the pressure pattern stops
+resembling Earth's. The rain follows it. Arabia gets 5.2 times Earth's rain (current climate 2.2),
+the Sahara 7.5 (5.2) and Pakistan 0.14 (2.6). Arabia's wet bias is the same failure as
+refit 2's above.
+
+Earth sets the size of such a low. Earth's sea-level pressure departures were regressed
+on two terms: the current climate's thermal part, and a rain departure built as the
+second pass builds it, smoothed over 1,000–1,640 km and moved 0–3,780 km west.
+
+- **Rain term:** −0.1 to 0.8 hPa per unit in April–September, and −1.5 to −0.2 in
+  October–March. This holds with Earth's land rain (WorldClim) and with the climate's
+  own rain, sea included.
+- **Correlation gain:** at most 0.02 in April–September and 0.03 in October–March.
+
+The fitted 34 hPa is about a hundred times the summer value. Earth's low lies west of
+its rising air (above), but a rain departure adds almost nothing to the climate's own
+heat lows. At 4 hPa, already several times Earth's value, the low improved the overall
+score by only 0.01–0.02 under the old rain constants. The second pass gains only by
+using the low as a free knob on the winds.
+
+### Rain-aware temperatures
+
+The temperature term lowers the land error at 10–55° from 3.43 to 3.30 °C in summer
+and from 3.72 to 3.45 °C in winter. It does not help the rain: with a 4 hPa low, adding
+it moved the overall score from 0.836 to 0.860. Applied after the rain, it would need
+no second pass. The gain is small while the rain is wrong where the error is largest,
+as in Pakistan.
+
+### The single-pass refit
+
+The control alone clearly beats the current climate:
+
+- The overall score falls from 0.856 to 0.765, the annual score from 0.289 to 0.263
+  and the coast term from 0.833 to 0.599.
+- The Ganges keeps its monsoon (1.17), and the pressure field barely changes.
+- The south-eastern US gets 0.72 of Earth's rain (0.32), the Mississippi 0.84 (0.46)
+  and eastern Australia 0.85 (0.36).
+- The deserts stay as they are: Arabia 2.1, the Sahara 4.9.
+- Rain shadows score worse (0.763 against 0.739). Chile (6.9), Namibia (5.3) and the
+  Paraná (0.10) stay far off.
+
+Its constants:
+
+| Constant | Refit | Current |
+|---|---:|---:|
+| Rising air per m/s of poleward wind departure from its latitude mean, tapered in from 8–15° and out over 40–50° | 0.17 hPa | none |
+| Rain per hPa of rising air | 0.166 | 0.11 |
+| Drying per hPa of sinking air | 0.0018 | 0.003 |
+| Inflow that fully feeds a heat low | 3.2 m/s | 2.7 m/s |
+| Land recycling | 0.97 | 0.81 |
+| Ocean evaporation | 0.40 | 0.20 |
+| Storm ascent, eddy diffusivity | × 1.13, × 1.21 | × 1 |
+| Inland decay of storm supply | none | 8,000 km |
+
+It has not been checked on Aethelara or against the other climate harnesses.
+
+## Decision on the second pass
+
+Not adopted. The second pass beats the single-pass refit only with a rain low about a
+hundred times Earth's. That low wrecks the pressure pattern and wets Arabia, and the
+pass doubles the climate's running time. Rain-aware temperatures alone give 0.1–0.3 °C.
+
 ## What remains
 
 - Subtropical east coasts stay at a third of Earth's rain or less, and west coasts at
-  five to nine times.
-- **Joint change that might work:**
-  - a second climate pass in which the first pass's rain heats the air, with a low
-    1,000–2,000 km west of it;
-  - temperatures that know where it rains;
-  - rain constants refitted with both.
-
-  It needs a second climate pass, and it is only worth trying if the east coasts
-  matter more to Aethelara's look than they do now.
+  five to nine times. The single-pass refit wets the east coasts to 0.7–0.9 of Earth's;
+  the west coasts stay too wet.
+- **Candidate change:** the single-pass refit, with the poleward-wind term. It needs
+  checks on Aethelara and against the other climate harnesses, and a new climate and
+  relief version.
+- **Temperatures that know where it rains:** a correction after the rain is cheap but
+  worth only 0.1–0.3 °C.
 - Low-latitude winds from sea-level pressure cannot reach NCEP's 850 hPa winds, even
   from Earth's own pressure.
 
@@ -177,7 +282,9 @@ repository:
 
 | Script | What it does |
 |---|---|
-| `rainfit.py` | Scores and fits rain under a changed circulation, with hooks for each structural trial |
+| `rainfit.py` | Scores and fits rain under a changed circulation, with hooks for each structural trial and the second pass |
+| `twocheck.py` | Rain and its summer share by box, and pressure against NCEP's |
+| `rgcalib.py` | Regresses Earth's pressure on the climate's thermal part and a rain departure moved west |
 | `circfit.py` | Scores winds, pressure and rising air against NCEP |
 | `belts.py` | Fits the wind belts to NCEP |
 | `ascent_belts.py` | Fits the rising-air belts to NCEP |
@@ -186,4 +293,6 @@ repository:
 | `maps.py` | Draws pressure and winds |
 | `coasts.py` | Prints rain, rising air and winds by box |
 
-Logs: `rfit1.log`, `rfit2.log`, `temps1.log`, `obst1.log`, `gill1.log` and `orain.log`.
+Logs: `rfit1.log`, `rfit2.log`, `temps1.log`, `obst1.log`, `gill1.log` and `orain.log`;
+for the second pass `tfit1.log`, `tfit2.log`, `ofit1.log`, `ofit2.log`, `checks1.log`,
+`rgcalib.log` and `rgcalib-model.log`.
