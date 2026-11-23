@@ -7,7 +7,6 @@ Finer time, the present, and changing history from a point
 
 ## LW-F0: Spans of wars
 
-- **Rework:** [LW-R4](r-rework.md#lw-r4-the-step-leftovers).
 - **After:** LW-A3. LW-B9b's dating stage calls it for the wars LW-B5 to LW-B7 write.
 - **Read:** [ADR-0160](../../../adr/0160-centuries-decades-refined-time-and-one-standard-calendar.md),
   [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md);

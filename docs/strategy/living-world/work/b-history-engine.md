@@ -545,7 +545,6 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9a: The step and the snapshot
 
-- **Rework:** [LW-R4](r-rework.md#lw-r4-the-step-leftovers).
 - **Status:** done (2026-11-19, commits b2cd748 to eb8404f; the gate's numbers are in
   the last one's message).
 - **After:** LW-B1 to LW-B8.

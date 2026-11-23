@@ -33,7 +33,7 @@ Statuses:
 | [LW-R1](r-rework.md#lw-r1-facts-of-ended-kingdoms) | Facts of ended kingdoms | ready | B10 |
 | [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | ready | G1, C5, R3, R7 |
 | [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers) | Pages and search, leftovers | ready | C2, C3, C5 |
-| [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | ready | B9c, E1 |
+| [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | done | B9c, E1 |
 | [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | ready | E1, E2, R2, R3 |
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | ready | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | ready | G1, I3 |
@@ -50,7 +50,7 @@ Statuses:
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done; rework R2 | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
-| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done; rework R4 | B1 to B8 |
+| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | done | B9a |
 | [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | done; rework R1 | B9b |
 | [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | done | B9b, B10 |
@@ -69,7 +69,7 @@ Statuses:
 | [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R2, R5, R6 | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
-| [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done; rework R4 | A3 |
+| [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9c, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | design first | G0 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
@@ -124,7 +124,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R1 · R3 · R4 · R7, then R2, then R5, then R6 |
+| first | R1 · R3 · R7, then R2, then R5, then R6 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

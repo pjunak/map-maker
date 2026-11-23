@@ -148,6 +148,8 @@ package here is done. Each package also corrects the
 
 ## LW-R4: The step, leftovers
 
+- **Status:** done (2026-11-23, commits e8d3e6e and c4a327a). The shortened wars are a
+  consequence of the entries, written into LW-F0's section; no rule changed.
 - **After:** LW-B9c, LW-E1. Reworks LW-B9a, LW-F0.
 - **Read:** `history/pipeline/world.py` (`schedule`, `KEPT_SCHEDULES`);
   [LW-F0](f-time.md#lw-f0-spans-of-wars), "Time".
