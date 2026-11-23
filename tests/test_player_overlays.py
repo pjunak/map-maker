@@ -2,13 +2,23 @@
 synthetic knowledge world show only what the export holds, under its opaque keys, and
 blank the land the party does not know."""
 
+import hashlib
 import json
+import shutil
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
-from history_knowledge_world import RADIUS_KM, World, make_world, write_planet, write_world
+from history_knowledge_world import (
+    PEOPLE,
+    RADIUS_KM,
+    World,
+    make_world,
+    write_planet,
+    write_world,
+)
 from numpy.typing import NDArray
 from PIL import Image
 
@@ -17,6 +27,7 @@ from map_maker.history.adapters.overlays import OverlayPlanet, PlayerOverlays
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
 from map_maker.history.application.knowledge import export_player
 from map_maker.history.application.overlays import is_player_export
+from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import opaque
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.pipeline.pages import naming
@@ -210,10 +221,77 @@ def test_a_planet_the_export_was_not_made_on_is_refused(export: Path, world: Wor
                                                 RADIUS_KM))
 
 
+def test_the_manifest_names_the_reader_without_being_asked(export: Path,
+                                                            player: PlayerOverlays) -> None:
+    manifest = json.loads((export / "manifest.json").read_text(encoding="utf-8"))
+    reader = str(opaque(PEOPLE, bytes.fromhex(SECRET)))  # the home's people
+    assert manifest["observer"]["people"] == reader == player.people
+
+
+def test_an_export_is_refused_when_the_party_does_not_know_its_people(
+        tmp_path: Path) -> None:
+    world = make_world()  # levels so high that only the home's common knowledge is held
+    assert world.scenario is not None
+    world.scenario = replace(world.scenario, knowledge={
+        **world.scenario.knowledge, "levels": {"rumour": 50.0, "known": 60.0, "detailed": 70.0}})
+    build = write_world(world, tmp_path / "world.history",
+                        write_planet(world, tmp_path / "planet"))
+    folder = tmp_path / "home.player"
+    with pytest.raises(ValueError, match="does not know its own people"):
+        export_player(build, [str(world.ids["h"])], "200", folder, secret=SECRET,
+                      planet=world.planet)
+    assert not (folder / "manifest.json").exists()
+
+
+def test_the_map_names_things_as_the_reader_does(export: Path, planet: OverlayPlanet,
+                                                 tmp_path: Path) -> None:
+    """A second people names every row the reader does, and one more, so a guess by the
+    count of rows each people names would pick it; the map keeps the reader's names.
+    (While only the reference people holds land, no export carries a second people's
+    names, so they are added to a copy and the copy's manifest signs them.)"""
+    copy = tmp_path / "two-peoples.player"
+    shutil.copytree(export, copy)
+    manifest = json.loads((copy / "manifest.json").read_text(encoding="utf-8"))
+    reader = manifest["observer"]["people"]
+    rival = str(opaque(Identity("people", "highlanders"), bytes.fromhex(SECRET)))
+    names = copy / "names.jsonl"
+    rows = [json.loads(line) for line in names.read_text(encoding="utf-8").splitlines()]
+    mine = {row["id"]: row["name"] for row in rows
+            if row.get("by") == reader and "from" not in row and "until" not in row}
+    assert mine
+    added = [{"id": i, "name": f"Hill {name}", "by": rival} for i, name in mine.items()]
+    added.append({"id": "town-0000000000ff", "name": "Hill Nowhere", "by": rival})
+    data = "".join(json.dumps(row) + "\n" for row in (*rows, *added)).encode("utf-8")
+    names.write_bytes(data)
+    manifest["files"]["names.jsonl"] = {"bytes": len(data),
+                                        "sha256": hashlib.sha256(data).hexdigest()}
+    (copy / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    found = PlayerOverlays(copy, planet).overlays(200)
+    named: dict[str, str] = {}
+    for overlay in found.layers.values():
+        if isinstance(overlay, Labels):
+            named.update(zip(overlay.ids, overlay.text, strict=True))
+        elif isinstance(overlay, (Areas, Points)):
+            named.update((i, t) for i, t in zip(overlay.ids, overlay.names, strict=True) if t)
+    named = {i: t for i, t in named.items() if i}
+    assert named and set(named) <= set(mine)
+    for identity, text in named.items():
+        assert text.lower() == mine[identity].lower()
+
+
+def test_an_export_that_names_no_reader_is_refused(export: Path, planet: OverlayPlanet,
+                                                   tmp_path: Path) -> None:
+    copy = tmp_path / "unnamed.player"
+    shutil.copytree(export, copy)
+    manifest = json.loads((copy / "manifest.json").read_text(encoding="utf-8"))
+    manifest["observer"]["people"] = None
+    (copy / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not name the people"):
+        PlayerOverlays(copy, planet)
+
+
 def test_a_changed_export_file_is_refused(export: Path, planet: OverlayPlanet,
                                           tmp_path: Path) -> None:
-    import shutil
-
     copy = tmp_path / "changed.player"
     shutil.copytree(export, copy)
     names = copy / "names.jsonl"

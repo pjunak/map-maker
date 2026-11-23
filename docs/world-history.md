@@ -224,7 +224,9 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   export of that folder name, so the same players keep the same keys; `--secret`
   (hexadecimal, at least 32 digits) overrides it.
 - `--home` may be repeated for a party from several towns; `--people`, `--faith`,
-  `--kingdom` and `--order` give the party's own in place of the homes'.
+  `--kingdom` and `--order` give the party's own in place of the homes'. The manifest
+  names the party's people either way, and the map shows that people's names; an export
+  whose party does not know its own people is refused.
 - **Leak check.** Before its manifest is written, every file of the export is read back
   by its type and the export is refused, naming the file and the row, if anything holds
   a true identity, the key or the name of a row the players do not get, the secret of

@@ -400,6 +400,10 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     names = naming(scenario, record.entities.values(), record.facts,
                    stage_seed(build.seed, NAMES_STAGE), radius)
     reader = assessment.homes[0].people
+    if reader is None or selection.exported(reader) is None:
+        raise ValueError(f"The party does not know its own people {reader} in {year}, so "
+                         "the export could not say whose names it gives; give --people one "
+                         "it knows.")
     shown = player_names(selection, names, scenario, reader, year)
     places = positions(selection, record)
     rows = player_rows(selection, assessment, record, scenario, shown, places)
@@ -455,10 +459,12 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                                "precision": observer.date.precision.value}
     if observer.date.day is not None:
         when["day"] = observer.date.day
+    # The reader's people is named whether or not it was asked for: the map shows names
+    # by it, and guessing it from the name rows can pick another people's.
     manifest: dict[str, object] = {
         "build_sha256": build.build_sha256,
         "observer": {"homes": [shown_id(home) for home in observer.homes], "date": when,
-                     "people": shown_id(observer.people), "faith": shown_id(observer.faith),
+                     "people": shown_id(reader), "faith": shown_id(observer.faith),
                      "kingdom": shown_id(observer.kingdom),
                      "orders": [o for o in map(shown_id, observer.orders) if o is not None]},
         "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest(),

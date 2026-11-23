@@ -99,8 +99,8 @@ THEMES: tuple[MapTheme, ...] = (
 SOURCE_THEMES: tuple[MapTheme, ...] = (
     MapTheme(
         "political", "Political",
-        "Kingdoms of the history's year over quiet relief, neighbours in different "
-        "colours; switch on borders, empires and names among the history layers.",
+        "Kingdoms of the year shown over quiet relief, neighbours in different colours; the "
+        "Kingdoms layer draws their borders, and names and other layers can be switched on.",
         source="history", base="relief", areas="kingdoms",
     ),
 )

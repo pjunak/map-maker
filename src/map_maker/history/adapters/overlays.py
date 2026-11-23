@@ -62,7 +62,7 @@ from map_maker.history.domain.state import CENTURY_YEARS, Century
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import naming
 from map_maker.terrain.adapters.archives import ArchiveError, decode_archive
-from map_maker.terrain.adapters.known_mask import KnownMask, known_level, read_mask
+from map_maker.terrain.adapters.known_mask import KnownMask, decode_mask, known_level
 from map_maker.terrain.adapters.map_overlays import (
     HISTORY,
     Labels,
@@ -296,11 +296,9 @@ class HistoryOverlays:
         return OverlaySet(layers, {MARCHES: MISSING_WAYS, RAIDS: MISSING_RAIDS})
 
 
-def _read_lines(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        return []
+def _lines(data: bytes) -> list[dict[str, Any]]:
     return [cast(dict[str, Any], json.loads(line))
-            for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            for line in data.decode("utf-8").splitlines() if line.strip()]
 
 
 class PlayerOverlays:
@@ -319,7 +317,11 @@ class PlayerOverlays:
         self._files = cast(dict[str, dict[str, Any]], manifest.get("files", {}))
         observer = cast(dict[str, Any], manifest.get("observer", {}))
         self.date = int(cast(dict[str, Any], observer.get("date", {}))["year"])
-        self.people = cast(str | None, observer.get("people"))
+        people = observer.get("people")
+        if not isinstance(people, str):
+            raise ValueError(f"{path} does not name the people its names are read by; "
+                             "export it again.")
+        self.people = people
         try:
             present = decode_archive(self._read(PRESENT), str(path / PRESENT))
         except ArchiveError as error:
@@ -330,8 +332,7 @@ class PlayerOverlays:
         self.town_ids = [str(t) for t in town.get("id", np.zeros(0, np.str_)).tolist()]
         self.town_node = np.asarray(town.get("node", np.zeros(0)), dtype=np.int64)
         self.town_band = np.asarray(town.get("band", np.zeros(0)), dtype=np.int64)
-        self._read(KNOWN)
-        self.mask: KnownMask = read_mask(path)
+        self.mask: KnownMask = decode_mask(self._read(KNOWN), str(path / KNOWN))
         self.names = self._observer_names()
         self.capitals = self._capitals()
         self._check_planet()
@@ -362,29 +363,15 @@ class PlayerOverlays:
         rows: list[dict[str, Any]] = []
         for relative in sorted(r for r in self._files
                                if r.startswith(PLAYER_CENTURIES + "/") and r.endswith(name)):
-            self._read(relative)
-            rows.extend(_read_lines(self.path / relative))
+            rows.extend(_lines(self._read(relative)))
         return rows
 
     def _observer_names(self) -> dict[str, str]:
-        """The observer's name of every exported row: its people's row, not another
-        people's name or a renaming. The manifest names that people only when the export
-        was asked for one; otherwise it is the people whose names cover the most rows
-        (every exported row has one by the observer's people, other peoples' only at
-        detailed), or none where no row says whose name it is."""
-        self._read(PLAYER_NAMES)
-        rows = [row for row in _read_lines(self.path / PLAYER_NAMES)
-                if "from" not in row and "until" not in row]
-        reader = self.people
-        if reader is None:
-            covered: dict[str | None, set[str]] = {}
-            for row in rows:
-                covered.setdefault(cast(str | None, row.get("by")), set()).add(str(row["id"]))
-            if covered:
-                reader = max(covered, key=lambda by: (len(covered[by]), by or ""))
+        """The observer's name of every exported row: the row by the people the manifest
+        names, not another people's name or a renaming."""
         names: dict[str, str] = {}
-        for row in rows:
-            if row.get("by") == reader:
+        for row in _lines(self._read(PLAYER_NAMES)):
+            if row.get("by") == self.people and "from" not in row and "until" not in row:
                 names.setdefault(str(row["id"]), str(row["name"]))
         return names
 

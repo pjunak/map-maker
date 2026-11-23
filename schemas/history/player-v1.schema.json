@@ -126,14 +126,8 @@
               "$ref": "#/$defs/date"
             },
             "people": {
-              "oneOf": [
-                {
-                  "$ref": "#/$defs/opaque"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "$ref": "#/$defs/opaque",
+              "description": "The people whose names the export's rows carry: the one asked for, else the home's."
             },
             "faith": {
               "oneOf": [

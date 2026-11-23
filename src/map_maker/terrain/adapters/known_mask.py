@@ -57,14 +57,24 @@ def read_mask(path: Path) -> KnownMask:
     """The known land of a player export (its folder) or of its ``known.npz``."""
     file = path / KNOWN_FILE if path.is_dir() else path
     try:
-        tables = decode_archive(file.read_bytes(), str(file))
+        data = file.read_bytes()
+    except OSError as error:
+        raise ValueError(f"{file} is not the known land of a player export ({error}).") \
+            from None
+    return decode_mask(data, str(file))
+
+
+def decode_mask(data: bytes, where: str) -> KnownMask:
+    """The known land in the bytes of a ``known.npz``; ``where`` names them in errors."""
+    try:
+        tables = decode_archive(data, where)
         planet = np.asarray(tables["planet"]["known"], dtype=np.uint8)
         area = tables.get("area", {})
         columns: list[NDArray[Any]] = [np.asarray(area.get(name, np.zeros(0)), dtype=np.float64)
                                        for name in ("lon", "lat", "km", "map")]
         return KnownMask(planet, np.stack(columns, axis=1).reshape(-1, 4))
-    except (OSError, ArchiveError, KeyError, ValueError) as error:
-        raise ValueError(f"{file} is not the known land of a player export ({error}).") \
+    except (ArchiveError, KeyError, ValueError) as error:
+        raise ValueError(f"{where} is not the known land of a player export ({error}).") \
             from None
 
 
