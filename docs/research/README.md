@@ -19,6 +19,10 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [East coasts and the monsoon — 2026-11-23](2026-11-23-east-coasts-and-the-monsoon.md)
+  fits the climate's subtropical winds to NCEP's and refits the rain. Winds agree far
+  better, but rain scores worse and India loses its monsoon; even Earth's own pressure
+  scores worse. Not adopted. The climate's temperatures lack the dry-hot, wet-cool contrast.
 - [Winter snow under continental highs — 2026-11-22](2026-11-22-winter-snow-under-continental-highs.md)
   finds that Earth's winter highs halve the snow of the lowland beneath them but never
   stop it. High pressure now weakens storms instead of stopping them, so a third of

@@ -61,6 +61,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([winter snow](docs/research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
   - [ ] **Research:** mid-latitude rain shadows are weaker than Earth's (Patagonia's lee
     860 mm against 200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
+  - [ ] **Research:** subtropical east coasts get a third of Earth's rain or less and west
+    coasts five to nine times. Winds fitted to Earth's lost India's monsoon; a second pass
+    in which rain heats the air, with rain-aware temperatures, is untested
+    ([east coasts](docs/research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** compare and regenerate in the World tab.

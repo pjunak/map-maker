@@ -1,6 +1,6 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-10 through T30 close meander landmarks.
+Updated 2026-11-23 through T31 subtropical circulation fitted to Earth's winds.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -951,6 +951,40 @@ wavelength apart.
 **Disposition.** Not adopted. ADR-0128 eases the rate through the landmarks
 along a monotone cubic and stretches the river's own wavelength by 1.07
 ([report](2026-11-10-meanders-that-agree-between-overlapping-windows.md)).
+
+## T31 - Subtropical circulation fitted to Earth's winds, with a rain refit
+
+**Hypothesis.** Subtropical east coasts and great basins are dry, and west coasts
+wet, because the climate's subtropical circulation is wrong. Three changes were
+fitted to NCEP/NCAR 1991–2020 means, and the rain constants were then refitted:
+
+- wind belts fitted to Earth's zonal-mean pressure;
+- rising-air belts fitted to Earth's omega, with summer and winter sides;
+- poleward-flowing air rising, as in Sverdrup balance.
+
+**Control and inputs.** `planet-climate-v13` on Earth's 225k mesh against WorldClim
+2.1 and NCEP. Its overall score is 0.856, with an annual score of 0.289, a coast term
+of 0.833 and the Ganges at 1.09 of Earth's rain.
+
+**Outcome.**
+- Wind-direction agreement over land rose from 0.28 to 0.69–0.73.
+- The coast term fell to 0.61–0.68, but the annual score rose to 0.34–0.36.
+- The Ganges got 0.08–0.10 of Earth's rain.
+- Earth's own sea-level pressure departures, used in place of the climate's, scored
+  0.906 under the refitted constants.
+
+**Diagnosed cause.**
+- The climate's summer heat low sits over Tibet because high ground is reduced to sea
+  level. Earth's temperatures put it over Arabia; Earth's lies over Pakistan, west of
+  its monsoon rain (a Gill response).
+- The climate's temperatures are 5–7 °C too cold over dry land in summer and 2–7 °C
+  too warm over wet land.
+- Frictional winds from Earth's own pressure match NCEP's 850 hPa winds worse than the
+  climate's own winds do.
+
+**Disposition.** Not adopted; the climate stays at v13. A second climate pass in which
+rain heats the air, with temperatures that know where it rains, is the untested
+alternative ([report](2026-11-23-east-coasts-and-the-monsoon.md)).
 
 ## What the failures change
 

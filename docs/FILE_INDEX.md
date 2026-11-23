@@ -311,6 +311,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-23-east-coasts-and-the-monsoon.md](research/2026-11-23-east-coasts-and-the-monsoon.md) | The climate's subtropical winds fitted to NCEP/NCAR and the rain refitted, heat lows from the climate's and Earth's temperatures, and rain under Earth's own pressure; not adopted. |
 | [docs/research/2026-11-22-winter-snow-under-continental-highs.md](research/2026-11-22-winter-snow-under-continental-highs.md) | Earth's winter rain under its continental highs (WorldClim, NCEP/NCAR), the climate's winter pressure against Earth's, and trials of how highs act on storms (ADR-0177). |
 | [docs/research/2026-11-21-rain-follows-rising-air.md](research/2026-11-21-rain-follows-rising-air.md) | The climate on Earth's relief with NCEP/NCAR winds and rising air, the planet's pressure as rising air, and the fit of winds from pressure and rain where air rises (ADR-0176). |
 | [docs/research/2026-11-19-great-rivers.md](research/2026-11-19-great-rivers.md) | Earth's great rivers (HydroRIVERS) against Aethelara's by discharge, basin size and wetness, and what Earth-like rain would make of the same drainage. |

@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-22. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-23. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -541,6 +541,9 @@ terrain work; the limit of one experiment applies to terrain.
    - **Next:** great rivers under the new rain, then dry-land drawing. The winter high
      sits too far north and mid-latitude rain shadows are weaker than Earth's
      ([report](../research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
+     Subtropical east coasts stay a third as wet as Earth's, and west coasts five to nine
+     times; a circulation fitted to Earth's winds did not mend them without losing India's
+     monsoon ([report](../research/2026-11-23-east-coasts-and-the-monsoon.md)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike
      (ADR-0094, relief algorithm `sphere-mesh-stream-power-v26`). Polar land is
