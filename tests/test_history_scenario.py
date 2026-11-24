@@ -48,7 +48,7 @@ from map_maker.history.domain.selectors import (
     select,
 )
 from map_maker.history.domain.settings import GROUPS, SETTINGS, TRAITS, Settings
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]

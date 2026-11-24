@@ -12,7 +12,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.terrain.application.planet import PlanetRun
-from map_maker.terrain.domain.models import Point2D
+from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.wonders import WONDER_KINDS, WONDERS, WonderKind
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_wonders import WorldWonder

@@ -13,7 +13,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from map_maker.terrain.domain.models import LandComponent, Point2D
+from map_maker.terrain.domain.geometry import LandComponent, Point2D
 from map_maker.terrain.domain.world import (
     WORLD_BORDER_OVERLAP_FRACTION,
     WorldFeature,

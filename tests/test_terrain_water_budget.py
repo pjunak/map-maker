@@ -11,7 +11,7 @@ from shapely.geometry import box
 
 from benchmarks.terrain import fixture
 from map_maker.cli import main
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.adapters.project import load_terrain_project, save_terrain_project
 from map_maker.terrain.application import water_budget as application
 from map_maker.terrain.domain import TerrainBasin

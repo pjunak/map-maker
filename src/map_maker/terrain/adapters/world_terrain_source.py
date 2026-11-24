@@ -17,7 +17,8 @@ from map_maker.terrain.adapters.world_project import (
     world_project_document,
     world_project_from_bytes,
 )
-from map_maker.terrain.domain.models import Coastline, LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
+from map_maker.terrain.domain.models import Coastline
 from map_maker.terrain.domain.world_terrain import (
     GEOLOGY_LANDFORM_MODEL,
     MAX_PROJECTED_POINTS,

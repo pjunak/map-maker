@@ -10,7 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Climate, Ground, GroundMesh, Water
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 

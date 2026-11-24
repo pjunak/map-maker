@@ -2,12 +2,8 @@
 
 from pathlib import Path
 
-from map_maker.terrain.adapters.build import (
-    file_sha256,
-    publish_build_manifest,
-    runtime_identity,
-    write_build_products,
-)
+from map_maker.terrain.adapters.build import publish_build_manifest, write_build_products
+from map_maker.terrain.adapters.build_identity import file_sha256, runtime_identity
 from map_maker.terrain.adapters.project import load_terrain_project
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.generate import ProgressCallback, generate_terrain

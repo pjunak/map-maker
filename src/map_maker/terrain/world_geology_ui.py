@@ -28,7 +28,7 @@ from map_maker.terrain.adapters.world_geology_render import SETTING_COLOURS, ren
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
 from map_maker.terrain.application.world_context import WorldContextRun
 from map_maker.terrain.application.world_geology import GeologyFile, open_geology, save_geology
-from map_maker.terrain.domain.models import Point2D
+from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.world_context import EXPOSURE_BEARINGS
 from map_maker.terrain.domain.world_geology import (
     GEOLOGICAL_SETTINGS,

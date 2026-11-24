@@ -59,7 +59,7 @@ from map_maker.history.domain.scenario import (
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.state import Century, Snapshot, Table
 from map_maker.history.pipeline.knowledge import KnowledgePlanet, landmasses
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 

@@ -11,7 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from benchmarks import terrain as fixtures
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.pipeline.generate import (
     GENERATOR_ALGORITHM_ID,
     NOISE_ALGORITHM_ID,

@@ -10,7 +10,8 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from map_maker.terrain.adapters.world_geometry_projection import project_components
-from map_maker.terrain.domain.models import Coastline, LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
+from map_maker.terrain.domain.models import Coastline
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_terrain import (
     WorldTerrainProjection,

@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from map_maker.terrain.adapters import world_wonders as files
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.world_project import read_world_project
 from map_maker.terrain.application.world_wonders import open_wonders, save_wonders
 from map_maker.terrain.domain.world_wonders import (

@@ -15,7 +15,7 @@ from PIL import Image
 from referencing import Registry, Resource
 
 from map_maker.cli import main
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.project import load_terrain_project, save_terrain_project
 from map_maker.terrain.application import build as build_module
 from map_maker.terrain.domain.seeds import RELIEF_STAGE_ID, SEED_POLICY_ID, stage_seed

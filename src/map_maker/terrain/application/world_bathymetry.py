@@ -3,7 +3,7 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from map_maker.terrain.adapters.build import file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import file_sha256, runtime_identity
 from map_maker.terrain.adapters.world_bathymetry import (
     read_world_bathymetry,
     write_world_bathymetry,

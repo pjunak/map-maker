@@ -4,10 +4,10 @@ from dataclasses import dataclass, field
 from math import isfinite
 from typing import Literal
 
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.models import (
     Coastline,
     ElevationMode,
-    LandformSettings,
     TerrainConstraint,
     TerrainSettings,
 )

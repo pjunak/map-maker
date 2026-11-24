@@ -43,7 +43,7 @@ from map_maker.terrain.adapters.archives import ZIP_DATE as ZIP_DATE
 from map_maker.terrain.adapters.archives import ArchiveError
 from map_maker.terrain.adapters.archives import decode_archive as decode_tables
 from map_maker.terrain.adapters.archives import encode_archive as encode_tables
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID, validate_master_seed
 
 BUILD_SCHEMA = "map-maker.history-build"

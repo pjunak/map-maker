@@ -19,7 +19,7 @@ from benchmarks.evolution.feature_surface import FeatureSurface
 from benchmarks.evolution.network_fixture import fixture
 from benchmarks.evolution.valley_layout import relocate_guides
 from benchmarks.evolution.valley_patches import PatchSettings, prepare_patches
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 
 
 @pytest.fixture(scope="module")

@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Lock
 from typing import Self
 
-from map_maker.terrain.adapters.build import runtime_identity
+from map_maker.terrain.adapters.build_identity import runtime_identity
 from map_maker.terrain.adapters.parent import (
     LoadedTerrainParent,
     ParentLoadPlan,

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL.PngImagePlugin import PngInfo
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.project import PROJECT_SCHEMA_VERSION, settings_to_json
 from map_maker.terrain.adapters.render import render_ground_map
 from map_maker.terrain.domain import EndpointGrid, LocalMetricFrame, TerrainProject

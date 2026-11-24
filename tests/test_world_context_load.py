@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 from map_maker.cli import main
 from map_maker.terrain.adapters import world_context_load as loader
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.application import world_context as application
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.world_context import WorldContextSettings

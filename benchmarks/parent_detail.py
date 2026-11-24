@@ -23,7 +23,7 @@ from benchmarks.parent_cells import (
     project_parent_cells,
     restrict_cell_means,
 )
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.render import render_ground_map
 from map_maker.terrain.domain import ElevationPoint, TerrainBasin
 from map_maker.terrain.domain.regional import RegionalSamplingRequest

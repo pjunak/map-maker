@@ -14,7 +14,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.parent import load_terrain_parent
 from map_maker.terrain.domain.regional import RegionalDetailSettings, RegionalSamplingRequest
 from map_maker.terrain.pipeline.detail import (

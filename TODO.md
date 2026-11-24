@@ -91,12 +91,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       and diagnostic overlays, the water-budget forecast, and context bound into
       coastal relief. Provinces, wonders, regional maps and the planet's own coast
       distance cover what they were for.
-  - [ ] Move `canonical_json`, `file_sha256` and `runtime_identity` (with the GDAL
-    version helper it calls in `adapters/geotiff.py`) out of `adapters/build.py`;
-    planet, region and history builds import them.
-  - [ ] Split `domain/models.py`: `Point2D`, `LandComponent` and the landform
-    settings stay, as the world, geology, wonders and planet forcing use them. Move
-    `flatten_svg_path` to the world SVG adapter.
   - [ ] A small app window for the World workspace in place of `ui.py`, which hosts
     both tabs; six interface test files drive the app through it.
   - [ ] Remove the generator, its editor, parent regions, the world-to-terrain

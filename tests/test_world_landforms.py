@@ -15,7 +15,7 @@ from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
 from map_maker.cli import main
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.project import load_terrain_project, save_terrain_project
 from map_maker.terrain.adapters.world_geology import (
     geology_document,

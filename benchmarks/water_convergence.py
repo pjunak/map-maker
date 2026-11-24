@@ -21,7 +21,7 @@ from benchmarks import profile_convergence, profile_refinement
 from benchmarks.profile_convergence import DEFAULT_REFINEMENTS, compare_profile, validate_comparison
 from benchmarks.profile_refinement import refine_profile, validate_refinement
 from benchmarks.terrain import ROOT, numeric_hashes, peak_resident_bytes
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.domain import (
     Coastline,
     ElevationPoint,

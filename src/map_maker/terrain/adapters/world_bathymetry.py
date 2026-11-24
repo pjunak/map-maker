@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.numeric import read_numeric_archive
 from map_maker.terrain.adapters.world_bathymetry_inputs import (
     MAX_BATHYMETRY_INPUT_BYTES,

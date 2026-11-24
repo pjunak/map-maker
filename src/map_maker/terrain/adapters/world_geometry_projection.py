@@ -13,7 +13,7 @@ from shapely.affinity import translate
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
-from map_maker.terrain.domain.models import LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_terrain import (
     MAX_PROJECTED_POINTS,

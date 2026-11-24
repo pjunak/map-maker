@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 
 from benchmarks.parent_session import artifact_identity, workload
 from benchmarks.terrain import peak_resident_bytes
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.application.parent_region import ParentRegionSession
 from map_maker.terrain.application.region_memory import MIB, RegionalMemoryBudget
 from map_maker.terrain.domain import EndpointGrid

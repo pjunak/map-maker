@@ -8,7 +8,7 @@ from typing import Literal
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.evolution import (
     EVOLUTION_INITIAL_STAGE_ID,
     EvolutionEpoch,

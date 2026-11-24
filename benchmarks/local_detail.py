@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from benchmarks import detail_metrics
-from map_maker.terrain.adapters.build import file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import file_sha256, runtime_identity
 from map_maker.terrain.adapters.parent import load_terrain_parent
 from map_maker.terrain.adapters.parent_region import (
     publish_parent_region_manifest,

@@ -26,7 +26,7 @@ from scipy.ndimage import (
 )
 from scipy.spatial import KDTree
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.known_mask import paint_unknown
 from map_maker.terrain.adapters.map_cover import cover_colour
 from map_maker.terrain.adapters.map_instances import draws_trees, window_places, window_trees

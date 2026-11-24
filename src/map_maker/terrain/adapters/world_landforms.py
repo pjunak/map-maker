@@ -10,7 +10,8 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from map_maker.terrain.adapters.world_geometry_projection import project_components
-from map_maker.terrain.domain.models import LandformSettings, TerrainRegion
+from map_maker.terrain.domain.landforms import LandformSettings
+from map_maker.terrain.domain.models import TerrainRegion
 from map_maker.terrain.domain.world_terrain import MAX_PROJECTED_POINTS, WorldTerrainSource
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.world import components_from_geometry

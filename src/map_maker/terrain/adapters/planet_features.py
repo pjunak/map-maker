@@ -29,7 +29,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.terrain.adapters.archives import decode_archive, encode_archive
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.domain.features import (
     ALGORITHM,

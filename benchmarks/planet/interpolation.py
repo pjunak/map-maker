@@ -41,7 +41,7 @@ from scipy.interpolate import CloughTocher2DInterpolator
 from scipy.ndimage import distance_transform_edt, laplace, map_coordinates, minimum_filter
 from scipy.spatial import Delaunay, KDTree
 
-from map_maker.terrain.adapters.build import file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import file_sha256, runtime_identity
 from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.adapters.planet_natural import EXAGGERATION, shading
 from map_maker.terrain.pipeline.planet_coast import swirl

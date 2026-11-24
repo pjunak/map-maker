@@ -53,7 +53,7 @@ from map_maker.history.domain.state import (
 from map_maker.history.pipeline import authored, faith, state_facts, trades
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.world import World, check_overrides
-from map_maker.terrain.adapters.build import runtime_identity
+from map_maker.terrain.adapters.build_identity import runtime_identity
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import (
     CancellationToken,

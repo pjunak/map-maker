@@ -1,16 +1,17 @@
 """Core input models for deterministic terrain generation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 from typing import Literal
 
+from map_maker.terrain.domain.geometry import LandComponent, Point2D, validate_ring
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.seeds import validate_master_seed
 from map_maker.terrain.domain.structure_profiles import (
     StructureProfileKnot,
     validate_structure_profile,
 )
 
-type Point2D = tuple[float, float]
 type StructureKind = Literal["ridge", "valley"]
 type ElevationMode = Literal["absolute", "relative"]
 
@@ -19,28 +20,6 @@ def _validate_count(value: object, minimum: int, maximum: int, label: str) -> No
     if (isinstance(value, bool) or not isinstance(value, int)
             or not minimum <= value <= maximum):
         raise ValueError(f"{label} must be an integer between {minimum:,} and {maximum:,}.")
-
-
-def _validate_ring(points: tuple[Point2D, ...], label: str) -> None:
-    if len(points) < 4:
-        raise ValueError(f"{label} needs at least three vertices and a closing vertex.")
-    if points[0] != points[-1]:
-        raise ValueError(f"{label} must be closed.")
-    if any(not isfinite(value) for point in points for value in point):
-        raise ValueError(f"{label} coordinates must be finite.")
-
-
-@dataclass(frozen=True, slots=True)
-class LandComponent:
-    """One connected land polygon with optional enclosed water holes."""
-
-    exterior: tuple[Point2D, ...]
-    holes: tuple[tuple[Point2D, ...], ...] = ()
-
-    def __post_init__(self) -> None:
-        _validate_ring(self.exterior, "Land-component exterior")
-        for index, hole in enumerate(self.holes, start=1):
-            _validate_ring(hole, f"Land-component hole {index}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,9 +32,9 @@ class Coastline:
     additional_components: tuple[LandComponent, ...] = ()
 
     def __post_init__(self) -> None:
-        _validate_ring(self.points, "Primary land-component exterior")
+        validate_ring(self.points, "Primary land-component exterior")
         for index, hole in enumerate(self.holes, start=1):
-            _validate_ring(hole, f"Primary land-component hole {index}")
+            validate_ring(hole, f"Primary land-component hole {index}")
 
     @property
     def components(self) -> tuple[LandComponent, ...]:
@@ -188,55 +167,17 @@ class TerrainBrushStroke:
             raise ValueError("Terrain brush intensity must be greater than 0 and at most 1.")
 
 
-type LandformKind = Literal["plain", "hills", "plateau", "mountains"]
-
-
-@dataclass(frozen=True, slots=True)
-class LandformSettings:
-    """Soft regional composition controls in physical units."""
-
-    character: LandformKind = "plain"
-    elevation_m: float = 250.0
-    relief_m: float = 100.0
-    feature_size_km: float = 150.0
-    transition_km: float = 50.0
-    orientation_deg: float = 0.0
-
-    def __post_init__(self) -> None:
-        if self.character not in ("plain", "hills", "plateau", "mountains"):
-            raise ValueError("Unknown landform character.")
-        for value in (self.elevation_m, self.relief_m):
-            if not isfinite(value) or value < 0:
-                raise ValueError("Regional elevation and relief must be finite and nonnegative.")
-        for value in (self.feature_size_km, self.transition_km):
-            if not isfinite(value) or value <= 0:
-                raise ValueError("Regional size and transition must be positive and finite.")
-        if not isfinite(self.orientation_deg) or not 0 <= self.orientation_deg < 180:
-            raise ValueError("Regional orientation must be from 0 up to 180 degrees.")
-
-
-def landform_preset(character: LandformKind) -> LandformSettings:
-    """Starting points for editing, not biome or geological classifications."""
-    values = {
-        "plain": (250., 100., 150., 50.),
-        "hills": (700., 900., 100., 70.),
-        "plateau": (2200., 200., 200., 40.),
-        "mountains": (1000., 3500., 120., 100.),
-    }
-    return LandformSettings(character, *values[character])
-
-
 @dataclass(frozen=True, slots=True)
 class TerrainRegion:
     """Closed normalized polygon selecting a soft regional terrain recipe."""
 
     points: tuple[Point2D, ...]
-    settings: LandformSettings = LandformSettings()
+    settings: LandformSettings = field(default_factory=LandformSettings)
     holes: tuple[tuple[Point2D, ...], ...] = ()
 
     def __post_init__(self) -> None:
         for ring in (self.points, *self.holes):
-            _validate_ring(ring, "Terrain region")
+            validate_ring(ring, "Terrain region")
             for point in ring:
                 _validate_normalized_point(point)
             if len(set(ring[:-1])) < 3:
@@ -253,7 +194,7 @@ class TerrainBasin:
     outlet: Point2D | None = None
 
     def __post_init__(self) -> None:
-        _validate_ring(self.points, "Basin footprint")
+        validate_ring(self.points, "Basin footprint")
         for point in self.points:
             _validate_normalized_point(point)
         if len(set(self.points[:-1])) < 3:

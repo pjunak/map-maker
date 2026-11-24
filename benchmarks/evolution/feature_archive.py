@@ -17,7 +17,7 @@ from benchmarks.evolution.feature_surface import FEATURE_MODEL_ID, FeatureSurfac
 from benchmarks.evolution.network import RiverNetwork
 from benchmarks.evolution.valley_boundaries import HeadTransition
 from benchmarks.evolution.valley_patches import PatchSettings, ValleyPatches
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.numeric import read_numeric_archive
 from map_maker.terrain.domain.evolution import EvolutionGrid
 

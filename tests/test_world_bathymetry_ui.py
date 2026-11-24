@@ -12,7 +12,7 @@ import pytest
 
 from map_maker.terrain import ui
 from map_maker.terrain import world_bathymetry_ui as module
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_bathymetry import BathymetryRun
 from map_maker.terrain.application.world_context import WorldContextRun, generate_context

@@ -13,7 +13,7 @@ from benchmarks.evolution.evidence import numeric_hash
 from benchmarks.evolution.network import RiverNetwork
 from benchmarks.evolution.paths import FloatArray
 from benchmarks.evolution.valley_patches import ValleyPatches
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.evolution import EvolutionGrid
 
 FEATURE_MODEL_ID = "prepared-valley-surface@1"

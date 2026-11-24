@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 from benchmarks import terrain as terrain_benchmark
 from benchmarks.terrain import CASES, fixture
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.pipeline import generate as generation
 
 type FloatArray = NDArray[np.float64]

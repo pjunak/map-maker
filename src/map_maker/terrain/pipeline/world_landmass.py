@@ -8,7 +8,7 @@ from shapely.affinity import translate
 from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
-from map_maker.terrain.domain.models import LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.world import WorldMap
 

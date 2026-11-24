@@ -10,7 +10,7 @@ from benchmarks.evolution.network import RiverNetwork
 from benchmarks.evolution.paths import FloatArray
 from map_maker.terrain.domain import LandformSettings
 from map_maker.terrain.domain.evolution import EvolutionGrid
-from map_maker.terrain.domain.models import LandformKind
+from map_maker.terrain.domain.landforms import LandformKind
 from map_maker.terrain.pipeline.hydrology import automatic_incision_budget
 from map_maker.terrain.pipeline.landforms import MetricRegion, regional_incision_limit
 

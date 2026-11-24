@@ -1,22 +1,16 @@
 """Numeric build products and a manifest for the existing local coordinate plane."""
 
-import json
 import os
-import platform
-import sys
 from contextlib import closing
 from dataclasses import asdict
-from hashlib import file_digest, sha256
-from importlib.metadata import version
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-import shapely
 
-import map_maker
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.geotiff import (
     geotiff_metadata,
-    rasterio_native_versions,
     write_terrain_geotiff,
 )
 from map_maker.terrain.adapters.project import (
@@ -48,41 +42,6 @@ from map_maker.terrain.pipeline.quality import TerrainQuality
 from map_maker.terrain.pipeline.terrain_context import context_report
 
 BUILD_SCHEMA_VERSION = 20
-
-
-def file_sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return file_digest(stream, "sha256").hexdigest()
-
-
-def canonical_json(value: object) -> bytes:
-    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
-
-
-def runtime_identity() -> dict[str, object]:
-    """Fingerprint installed source, including editable changes, without Git."""
-    package = Path(map_maker.__file__).parent
-    sources = {
-        path.relative_to(package).as_posix(): file_sha256(path)
-        for path in sorted(package.rglob("*.py"))
-    }
-    gdal, proj = rasterio_native_versions()
-    return {
-        "map_maker_version": map_maker.__version__,
-        "package_source_sha256": sha256(canonical_json(sources)).hexdigest(),
-        "python": platform.python_version(),
-        "implementation": platform.python_implementation(),
-        "platform": platform.platform(),
-        "machine": platform.machine(),
-        "byteorder": sys.byteorder,
-        "dependencies": {
-            name: version(name)
-            for name in ("numpy", "scipy", "Pillow", "shapely", "svgelements", "rasterio", "affine")
-        },
-        "geos": shapely.geos_version_string,
-        "gdal": gdal,
-        "proj": proj,
-    }
 
 
 def _write_json(path: Path, value: object) -> None:

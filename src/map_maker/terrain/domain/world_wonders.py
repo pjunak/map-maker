@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import isfinite
 from re import fullmatch
 
-from map_maker.terrain.domain.models import Point2D
+from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.seeds import MAX_MASTER_SEED
 from map_maker.terrain.domain.wonders import (
     MAX_WONDER_AGE_MYR,

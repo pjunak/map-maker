@@ -369,7 +369,7 @@ def test_context_reopen_restores_inputs_without_making_snapshot_a_save_target(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from map_maker.terrain.adapters.build import file_sha256
+    from map_maker.terrain.adapters.build_identity import file_sha256
     from map_maker.terrain.application.world_context import export_context, generate_context
     from map_maker.terrain.domain.world_context import WorldContextSettings
 

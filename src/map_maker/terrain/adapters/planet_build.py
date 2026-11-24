@@ -24,7 +24,7 @@ import rasterio.features
 from numpy.typing import NDArray
 from rasterio.crs import CRS
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.map_views import THEMES, theme_file
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
 from map_maker.terrain.adapters.planet_render import FrameRaster, ice_covered, river_threshold_m3_s

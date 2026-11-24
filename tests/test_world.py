@@ -14,7 +14,7 @@ from map_maker.terrain.adapters.world_project import read_world_project, world_p
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.application.world import open_world, propose_group_assignments, save_world
-from map_maker.terrain.domain.models import LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
 from map_maker.terrain.domain.world import WorldAssignment, WorldContinent, WorldFrame, WorldProject
 from map_maker.terrain.pipeline.world import component_area_km2, prepare_world_map
 from map_maker.terrain.viewport import MapViewport

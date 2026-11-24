@@ -3,7 +3,7 @@
 from math import isfinite
 from typing import cast
 
-from map_maker.terrain.domain.models import LandformSettings
+from map_maker.terrain.domain.landforms import LandformSettings
 
 
 def landform_from_json(value: object) -> LandformSettings:

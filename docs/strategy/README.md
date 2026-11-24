@@ -40,11 +40,10 @@ report; the history of finished steps is in Git.
 1. **Retire the local composed generator.** The planet path uses none of its
    numerics. Record the decision as an ADR, then remove the generator, its editor,
    parent regions, the world-to-terrain handoff and the landscape-evolution
-   reference with their tests, benchmarks, documents and backlog. The shared parts
-   move out first: the helpers every build uses (`canonical_json`, `file_sha256`,
-   `runtime_identity` in `adapters/build.py`), the geometry and landform types of
-   `domain/models.py`, and the app window in `ui.py`, which hosts the World tab too.
-   Geographic context stays: the Geology step shows it. Before a part is removed,
+   reference with their tests, benchmarks, documents and backlog. What every build
+   shares has moved out (`adapters/build_identity.py`, `domain/geometry.py`,
+   `domain/landforms.py`); the app window in `ui.py`, which hosts the World tab
+   too, is replaced next. Geographic context stays: the Geology step shows it. Before a part is removed,
    what it let the user do is carried into the planet path, improved, or recorded
    as not wanted.
 2. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes

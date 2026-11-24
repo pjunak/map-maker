@@ -768,7 +768,7 @@ def _run_world_geology_inspect(arguments: argparse.Namespace) -> int:
 
 
 def _run_world_context_inspect(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.adapters.build import runtime_identity
+    from map_maker.terrain.adapters.build_identity import runtime_identity
     from map_maker.terrain.application.world_context import open_context
     try:
         run = open_context(arguments.context)

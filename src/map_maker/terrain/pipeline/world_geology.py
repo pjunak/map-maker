@@ -11,7 +11,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 from shapely.validation import explain_validity
 
-from map_maker.terrain.domain.models import LandComponent, Point2D
+from map_maker.terrain.domain.geometry import LandComponent, Point2D
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import (
     GeologyProfile,

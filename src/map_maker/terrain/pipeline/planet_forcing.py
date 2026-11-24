@@ -23,7 +23,7 @@ from scipy.spatial import KDTree
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
-from map_maker.terrain.domain.models import LandformSettings
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import GeologyProfile, WorldGeologyRecipe
 from map_maker.terrain.pipeline.planet_kernels import (

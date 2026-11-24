@@ -29,7 +29,7 @@ from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
 from map_maker.terrain.adapters.world_wonders import WONDERS_EXTENSION, wonders_file_hash
 from map_maker.terrain.application.wonder_suggestions import SuggestedWonder, keep
 from map_maker.terrain.application.world_wonders import WonderFile, open_wonders, save_wonders
-from map_maker.terrain.domain.models import Point2D
+from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.seeds import MAX_MASTER_SEED
 from map_maker.terrain.domain.wonders import WONDER_KINDS, WONDERS, WonderKind
 from map_maker.terrain.domain.world import WorldFrame

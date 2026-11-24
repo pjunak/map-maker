@@ -18,7 +18,7 @@ from referencing import Registry, Resource
 from map_maker.cli import main
 from map_maker.terrain.adapters import world_bathymetry as bundle_files
 from map_maker.terrain.adapters import world_bathymetry_inputs as input_files
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.world_bathymetry_render import BATHYMETRY_LAYERS, render_bathymetry
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.application import world_bathymetry as app

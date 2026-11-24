@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from hashlib import sha256
 from pathlib import Path
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.planet_build import write_planet_build
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
 from map_maker.terrain.adapters.world_geology import geology_document, read_geology

@@ -12,7 +12,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 
 from map_maker.cli import main
-from map_maker.terrain.adapters.build import runtime_identity
+from map_maker.terrain.adapters.build_identity import runtime_identity
 from map_maker.terrain.adapters.parent import load_terrain_parent
 from map_maker.terrain.adapters.project import (
     load_terrain_project,

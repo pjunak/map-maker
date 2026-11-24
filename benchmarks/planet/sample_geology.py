@@ -16,7 +16,8 @@ import numpy as np
 from map_maker.terrain.adapters.world_geology import write_geology
 from map_maker.terrain.adapters.world_project import read_world_project
 from map_maker.terrain.application.world import open_world
-from map_maker.terrain.domain.models import LandformSettings, Point2D
+from map_maker.terrain.domain.geometry import Point2D
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import (
     ContinentGeology,

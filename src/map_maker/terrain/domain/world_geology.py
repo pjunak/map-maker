@@ -5,7 +5,8 @@ from math import isfinite
 from re import fullmatch
 from typing import Literal
 
-from map_maker.terrain.domain.models import LandformSettings, Point2D
+from map_maker.terrain.domain.geometry import Point2D
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.world import WorldProject
 
 type GeologicalSetting = Literal[

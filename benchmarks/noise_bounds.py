@@ -42,7 +42,7 @@ from benchmarks.noise_refinement import (
     refine_noise_profile,
 )
 from benchmarks.terrain import ROOT, peak_resident_bytes
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.pipeline.noise import fractal_value_noise
 
 type ComparisonMethod = BoundMethod | Literal["profile_slabs", "profile_hybrid"]

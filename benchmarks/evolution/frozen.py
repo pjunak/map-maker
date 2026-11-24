@@ -15,7 +15,7 @@ from numpy.typing import NDArray
 
 from benchmarks.evolution.evidence import numeric_hash
 from benchmarks.evolution.surface import validate_graph
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.domain.evolution import EvolutionGrid
 
 GRAPH_ROLE = "saved final Float64-snapshot receivers; not Float32-rerouted delivery receivers"

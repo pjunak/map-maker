@@ -5,14 +5,14 @@ from hashlib import sha256
 from pathlib import Path
 from typing import cast
 
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.document_files import document_file_hash, write_document
 from map_maker.terrain.adapters.world_geology import world_fingerprint
 from map_maker.terrain.adapters.world_project import (
     world_project_document,
     world_project_from_bytes,
 )
-from map_maker.terrain.domain.models import Point2D
+from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.wonders import WONDER_KINDS
 from map_maker.terrain.domain.world_wonders import WorldWonder, WorldWonders
 

@@ -13,7 +13,8 @@ from zipfile import BadZipFile, ZipFile
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.terrain.adapters.build import BUILD_SCHEMA_VERSION, canonical_json, file_sha256
+from map_maker.terrain.adapters.build import BUILD_SCHEMA_VERSION
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.geotiff import geotiff_metadata
 from map_maker.terrain.adapters.numeric import read_numeric_array as _array
 from map_maker.terrain.adapters.project import (

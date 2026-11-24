@@ -15,7 +15,7 @@ from PIL import Image
 
 from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.adapters.planet_load import read_planet_parent
 from map_maker.terrain.adapters.world_geology import write_geology
 from map_maker.terrain.application.planet import build_planet, input_identity

@@ -11,7 +11,7 @@ from time import perf_counter
 import numpy as np
 
 from benchmarks.terrain import peak_resident_bytes
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.world_context import SphericalContextGrid, WorldContextSettings
 from map_maker.terrain.pipeline.world_context import source_water_connectivity

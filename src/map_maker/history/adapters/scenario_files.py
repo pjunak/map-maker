@@ -85,7 +85,7 @@ from map_maker.history.domain.selectors import (
     StrongestNeighbourOf,
 )
 from map_maker.history.domain.settings import GROUPS, SETTINGS, Settings, SettingValue, check
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 
 MAX_SCENARIO_BYTES = 64 * 1024 * 1024
 SCENARIO_EXTENSION = ".scenario.json"

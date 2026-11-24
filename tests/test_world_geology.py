@@ -13,7 +13,7 @@ from referencing import Registry, Resource
 
 from map_maker.cli import main
 from map_maker.terrain.adapters import world_geology as files
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.world_geology_render import render_geology
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.application.world_geology import open_geology, save_geology

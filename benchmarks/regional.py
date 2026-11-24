@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from benchmarks import terrain as fixtures
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.domain.regional import RegionalSamplingRequest
 from map_maker.terrain.pipeline.regional import (
     REGIONAL_SAMPLING_ALGORITHM_ID,

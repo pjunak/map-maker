@@ -11,13 +11,13 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from map_maker.cli import main
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.adapters.world_context import context_input_sha256, write_world_context
 from map_maker.terrain.adapters.world_context_render import CONTEXT_LAYERS, render_world_context
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.application import world_context as application
 from map_maker.terrain.application.world import open_world, save_world
-from map_maker.terrain.domain.models import LandComponent
+from map_maker.terrain.domain.geometry import LandComponent
 from map_maker.terrain.domain.world import WorldAssignment, WorldContinent, WorldFrame, WorldProject
 from map_maker.terrain.domain.world_context import (
     SPLIT_WATER,

@@ -83,7 +83,7 @@ from map_maker.history.pipeline.player import (
     positions,
     select,
 )
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.seeds import stage_seed
 
 SECRET_BYTES = 32  # a secret drawn for an export: 64 hexadecimal digits

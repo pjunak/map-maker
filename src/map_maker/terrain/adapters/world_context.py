@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.adapters.world_context_render import CONTEXT_LAYERS, context_image
 from map_maker.terrain.adapters.world_project import world_project_document
 from map_maker.terrain.adapters.world_svg import WORLD_IMPORTER

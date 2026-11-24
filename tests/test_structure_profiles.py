@@ -174,7 +174,7 @@ def test_narrow_pass_informs_longitudinal_water_sampling() -> None:
 def test_profile_build_reopens_as_a_verified_parent_with_identical_ground(
     tmp_path: Path, example_name: str, middle_height: float,
 ) -> None:
-    from map_maker.terrain.adapters.build import runtime_identity
+    from map_maker.terrain.adapters.build_identity import runtime_identity
     from map_maker.terrain.adapters.parent import load_terrain_parent
     from map_maker.terrain.application.build import build_terrain_project
     from map_maker.terrain.pipeline.parent import prepare_verified_parent

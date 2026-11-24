@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from math import asin, cos, isfinite, pi, radians, sin, sqrt
 from typing import Literal
 
-from map_maker.terrain.domain.models import LandComponent, Point2D
+from map_maker.terrain.domain.geometry import LandComponent, Point2D
 
 type WorldRole = Literal["mainland", "island", "exclude"]
 type Bounds = tuple[float, float, float, float]

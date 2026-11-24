@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from map_maker.terrain.adapters.build import file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import file_sha256, runtime_identity
 from map_maker.terrain.adapters.project import load_terrain_project
 from map_maker.terrain.pipeline.generate import forecast_water_sampling
 from map_maker.terrain.pipeline.water_budget import WaterSamplingBudget

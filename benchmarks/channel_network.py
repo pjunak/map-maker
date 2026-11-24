@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 
 from benchmarks import terrain as fixtures
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.channel_display import CHANNEL_DISPLAY_ID, prepare_channel_display
 from map_maker.terrain.adapters.render import render_drainage_overlay, render_height_map
 from map_maker.terrain.adapters.viewport import render_viewport

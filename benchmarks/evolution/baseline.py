@@ -9,9 +9,9 @@ from benchmarks.channel_profiles import measure_channels
 from benchmarks.evolution.reference import LandlabReference, Snapshot
 from benchmarks.evolution.scenarios import EvolutionFields
 from map_maker.terrain.domain.evolution import EvolutionEpoch, EvolutionHistory
+from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.models import (
     Coastline,
-    LandformSettings,
     TerrainConstraint,
     TerrainRegion,
     TerrainSettings,

@@ -20,10 +20,6 @@ LOCAL_CRS_WKT = (
 GEOTIFF_MODEL_ID = "local-metric-geotiff@1"
 
 
-def rasterio_native_versions() -> tuple[str, str]:
-    return cast("str", rasterio.__gdal_version__), rasterio.__proj_version__
-
-
 def geotiff_transform(grid: EndpointGrid) -> Affine:
     """Place endpoint samples at pixel centers, with local northing = -source y."""
     x0, y0, _x1, _y1 = grid.extent_km

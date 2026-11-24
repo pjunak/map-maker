@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 from typing import Any
 
-from map_maker.terrain.adapters.build import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.parent import load_terrain_parent
 from map_maker.terrain.application.parent_region import ParentRegionSession, sample_parent_region
 from map_maker.terrain.application.region_cache import DEFAULT_RESULT_CACHE_BYTES

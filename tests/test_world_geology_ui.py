@@ -10,7 +10,7 @@ from threading import Event
 import pytest
 
 from map_maker.terrain import ui, world_geology_ui
-from map_maker.terrain.adapters.build import file_sha256
+from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_context import generate_context
 from map_maker.terrain.application.world_geology import open_geology
@@ -366,7 +366,7 @@ def test_geology_follows_world_edits_and_feeds_the_planet(
     from hashlib import sha256
 
     from map_maker.terrain import world_ui
-    from map_maker.terrain.adapters.build import canonical_json
+    from map_maker.terrain.adapters.build_identity import canonical_json
     from map_maker.terrain.adapters.world_geology import geology_document
     from map_maker.terrain.domain.planet import PlanetSettings
 

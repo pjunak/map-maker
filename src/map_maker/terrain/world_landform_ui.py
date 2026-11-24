@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk
 from typing import cast
 
-from map_maker.terrain.domain.models import LandformKind, LandformSettings, landform_preset
+from map_maker.terrain.domain.landforms import LandformKind, LandformSettings, landform_preset
 
 DEFAULT_TERRAIN = "Use background terrain"
 _FIELDS = (

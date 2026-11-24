@@ -12,7 +12,7 @@ from typing import Any, cast
 import numpy as np
 from PIL import Image
 
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.numeric import read_numeric_archive
 from map_maker.terrain.adapters.world_connectivity import read_water_connectivity
 from map_maker.terrain.adapters.world_context import (

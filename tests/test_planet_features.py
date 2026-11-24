@@ -21,7 +21,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ids import cell_of
 from map_maker.terrain.adapters.archives import decode_archive, encode_archive
-from map_maker.terrain.adapters.build import canonical_json
+from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.planet_build import PLANET_BUILD_SCHEMA, PLANET_BUILD_VERSION
 from map_maker.terrain.adapters.planet_features import (
     feature_tables,

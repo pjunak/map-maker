@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from hashlib import file_digest
 from math import hypot, isclose
 from pathlib import Path as FilePath
-from typing import Any
 
 import numpy as np
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import unary_union
 from shapely.validation import explain_validity
-from svgelements import SVG, Close, Group, Line, Move, Path, Shape
+from svgelements import SVG, Group, Path, Shape
 
+from map_maker.terrain.adapters.world_svg import flatten_svg_path
 from map_maker.terrain.domain import Coastline, LandComponent
 from map_maker.terrain.domain.world_terrain import WorldTerrainSource
 
@@ -126,115 +126,6 @@ def _remove_dissolve_slivers(
         if Polygon(interior).area > maximum_hole_area
     ]
     return Polygon(component.exterior.coords, holes=retained_holes)
-
-
-def _point_coordinates(point: Any) -> tuple[float, float]:
-    return float(point.x), float(point.y)
-
-
-def _distance_to_segment(
-    point: tuple[float, float],
-    start: tuple[float, float],
-    end: tuple[float, float],
-) -> float:
-    delta_x = end[0] - start[0]
-    delta_y = end[1] - start[1]
-    length_squared = delta_x * delta_x + delta_y * delta_y
-    if length_squared == 0.0:
-        return hypot(point[0] - start[0], point[1] - start[1])
-    position = (
-        (point[0] - start[0]) * delta_x + (point[1] - start[1]) * delta_y
-    ) / length_squared
-    position = min(1.0, max(0.0, position))
-    nearest_x = start[0] + position * delta_x
-    nearest_y = start[1] + position * delta_y
-    return hypot(point[0] - nearest_x, point[1] - nearest_y)
-
-
-def _flatten_curve(
-    segment: Any,
-    start_t: float,
-    end_t: float,
-    start: tuple[float, float],
-    end: tuple[float, float],
-    tolerance: float,
-    depth: int = 0,
-) -> list[tuple[float, float]]:
-    span = end_t - start_t
-    quarter = _point_coordinates(segment.point(start_t + 0.25 * span))
-    middle_t = start_t + 0.5 * span
-    middle = _point_coordinates(segment.point(middle_t))
-    three_quarters = _point_coordinates(segment.point(start_t + 0.75 * span))
-    flatness = max(
-        _distance_to_segment(quarter, start, end),
-        _distance_to_segment(middle, start, end),
-        _distance_to_segment(three_quarters, start, end),
-    )
-    if flatness <= tolerance or depth >= 12:
-        return [end]
-    return [
-        *_flatten_curve(
-            segment,
-            start_t,
-            middle_t,
-            start,
-            middle,
-            tolerance,
-            depth + 1,
-        ),
-        *_flatten_curve(
-            segment,
-            middle_t,
-            end_t,
-            middle,
-            end,
-            tolerance,
-            depth + 1,
-        ),
-    ]
-
-
-def flatten_svg_path(path: Path, tolerance: float) -> list[tuple[float, float]]:
-    if path.first_point is None:
-        return []
-    points = [_point_coordinates(path.first_point)]
-    curves: list[Any] = []
-    for segment in path:
-        if isinstance(segment, Move) or segment.end is None:
-            continue
-        end = _point_coordinates(segment.end)
-        if isinstance(segment, (Line, Close)):
-            candidate_points = [end]
-        else:
-            curves.append(segment)
-            candidate_points = _flatten_curve(
-                segment,
-                0.0,
-                1.0,
-                _point_coordinates(segment.start),
-                end,
-                tolerance,
-            )
-        for candidate in candidate_points:
-            if candidate != points[-1]:
-                points.append(candidate)
-
-    if len(points) < 4 and curves:
-        points = [_point_coordinates(path.first_point)]
-        for segment in path:
-            if isinstance(segment, Move) or segment.end is None:
-                continue
-            if isinstance(segment, (Line, Close)):
-                candidate_points = [_point_coordinates(segment.end)]
-            else:
-                candidate_points = [
-                    _point_coordinates(segment.point(position))
-                    for position in (0.25, 0.5, 0.75, 1.0)
-                ]
-            for candidate in candidate_points:
-                if candidate != points[-1]:
-                    points.append(candidate)
-    return points
 
 
 def _uniform_sample_path(

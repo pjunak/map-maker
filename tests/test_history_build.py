@@ -74,7 +74,7 @@ from map_maker.history.domain.state import (
 from map_maker.history.pipeline import faith
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.world import World
-from map_maker.terrain.adapters.build import canonical_json, file_sha256
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
