@@ -1,11 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Maker,
-plus the vendored license notice. Generated builds, caches, dependency
-documentation and private campaign files are excluded. Public JSON schemas and the
-reference dependency lock are listed separately as supporting contracts.
+Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Maker.
+Generated builds, caches, dependency documentation and private campaign files are
+excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**447 Markdown files + 1 legal notice = 448 documentation files.**
+**431 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -14,14 +13,13 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Group | Files |
 |---|---:|
 | Project entry and guidance | 5 |
-| Active plans and indexes | 30 |
-| User guides and current contracts | 22 |
-| Developer and reference guides | 14 |
-| Architecture decision records | 178 |
+| Active plans and indexes | 27 |
+| User guides and current contracts | 9 |
+| Developer and reference guides | 13 |
+| Architecture decision records | 179 |
 | Dated research reports | 196 |
 | Maintenance reports | 2 |
-| Legal notice | 1 |
-| **Total** | **448** |
+| **Total** | **431** |
 
 ## Project entry and guidance (5)
 
@@ -31,29 +29,26 @@ Contribution instructions and repository entry points; these are not terrain set
 |---|---|
 | [AGENTS.md](../AGENTS.md) | Repository contribution, scientific integrity, validation and Git instructions. |
 | [README.md](../README.md) | Product status, installation, launch commands and repository layout. |
-| [TODO.md](../TODO.md) | Complete grouped feature/research backlog, including R01-R49 and WC/LE checkpoints. |
+| [TODO.md](../TODO.md) | Grouped feature/research backlog: milestones, geographic context, features and UI. |
 | [src/map_maker/history/AGENTS.md](../src/map_maker/history/AGENTS.md) | History-specific contract, layers, import direction, chance by hash and testing instructions. |
 | [src/map_maker/terrain/AGENTS.md](../src/map_maker/terrain/AGENTS.md) | Terrain-specific contracts and implementation/testing instructions. |
 
-## Active plans and indexes (30)
+## Active plans and indexes (27)
 
 Current direction and navigation. Plans mark unimplemented features explicitly; code, schemas, tests and accepted decisions own shipped behavior.
 
 | File | Purpose or document title |
 |---|---|
-| [docs/DEPENDENCIES.md](DEPENDENCIES.md) | Adopted runtime assets/packages and isolated research dependencies; licenses. |
+| [docs/DEPENDENCIES.md](DEPENDENCIES.md) | Adopted runtime packages and development tooling; licenses. |
 | [docs/FILE_INDEX.md](FILE_INDEX.md) | Exhaustive documentation inventory, including this file. |
 | [docs/README.md](README.md) | Selective reading guide and document authority. |
 | [docs/adr/README.md](adr/README.md) | Architecture-decision index and the append-only decision policy. |
-| [docs/architecture/README.md](architecture/README.md) | Current runtime structure and explicitly planned world-stage ownership. |
+| [docs/architecture/README.md](architecture/README.md) | The planet and history paths: layers, data flow, the desktop app and contracts. |
 | [docs/research/README.md](research/README.md) | Dated research index, separating source review from executed experiments. |
 | [docs/research/decision-catalog.md](research/decision-catalog.md) | Searchable technology/math conclusions, used/deferred/rejected scope, evidence and revisit triggers. |
 | [docs/research/terrain-method-decisions.md](research/terrain-method-decisions.md) | Living failed-method record, causes, retained work, alternatives and revisit gates. |
 | [docs/research/status.md](research/status.md) | Current implemented, experimental and unimplemented research status. |
 | [docs/strategy/README.md](strategy/README.md) | Sole M1-M8 implementation order, stage connections, completion checks and continuous-update rule. |
-| [docs/strategy/terrain-quality.md](strategy/terrain-quality.md) | Detailed A-F quality and specialized-feature controls, subordinate to the main order. |
-| [docs/strategy/landscape-evolution.md](strategy/landscape-evolution.md) | LE0-LE6 evolution, authoring, conservation and regional-history gates. |
-| [docs/strategy/world-context.md](strategy/world-context.md) | WC0-WC6 full-world import, shared context, climate and regional-history plan. |
 | [docs/strategy/living-world/README.md](strategy/living-world/README.md) | Living-world plan: purpose, principles, words, document map and open points. |
 | [docs/strategy/living-world/data-model.md](strategy/living-world/data-model.md) | Planned data model: identities, dates, record rows, kinds, levers, snapshots, files on disk. |
 | [docs/strategy/living-world/scenario.md](strategy/living-world/scenario.md) | Planned scenario document: what the owner sets, with a worked example and the mapping of prototype pins. |
@@ -72,26 +67,13 @@ Current direction and navigation. Plans mark unimplemented features explicitly; 
 | [docs/strategy/living-world/work/k-shaping-tools.md](strategy/living-world/work/k-shaping-tools.md) | Track K packages: finder, what changed, keep, draw again, dooms, situations, tones, goals, draft builds. |
 | [docs/strategy/living-world/work/r-rework.md](strategy/living-world/work/r-rework.md) | Track R packages: rework owed on what is built, done before any other package. |
 
-## User guides and current contracts (22)
+## User guides and current contracts (9)
 
 Current user workflows and numeric/file semantics, with future limits labelled in each guide.
 
 | File | Purpose or document title |
 |---|---|
-| [docs/terrain-basins.md](terrain-basins.md) | Basin and spill review |
-| [docs/terrain-builds.md](terrain-builds.md) | Build and inspect numeric terrain |
-| [docs/terrain-coordinates.md](terrain-coordinates.md) | Terrain coordinate and grid contract |
-| [docs/terrain-drainage.md](terrain-drainage.md) | Drainage density and network review |
-| [docs/terrain-generation-control.md](terrain-generation-control.md) | Generation progress and cancellation |
-| [docs/terrain-geotiff.md](terrain-geotiff.md) | Local-metric GeoTIFF export |
-| [docs/terrain-parent-regions.md](terrain-parent-regions.md) | Generate a region from a verified parent |
-| [docs/terrain-regional-memory.md](terrain-regional-memory.md) | Regional memory admission |
-| [docs/terrain-regional-sampling.md](terrain-regional-sampling.md) | Sample a finer regional window |
-| [docs/terrain-regions.md](terrain-regions.md) | Shape terrain with landform regions |
-| [docs/terrain-structure-profiles.md](terrain-structure-profiles.md) | Edit line-owned crest, pass, spur and valley-floor controls before generation. |
 | [docs/terrain-seeds.md](terrain-seeds.md) | Reproducible terrain seeds |
-| [docs/terrain-water-budget.md](terrain-water-budget.md) | Forecast water-sampling demand |
-| [docs/terrain-water.md](terrain-water.md) | Authored lakes and dry basins |
 | [docs/terrain-worlds.md](terrain-worlds.md) | Import, map, validate and save retained world sources; geographic and workflow limits. |
 | [docs/world-planet.md](world-planet.md) | Experimental whole-planet relief, climate and biomes: command, options, outputs, alignment with the SVG and limits. |
 | [docs/world-history.md](world-history.md) | Experimental generated history on a planet build: starting a scenario, building it (what a build refuses, time and memory), reading a build with pages, residents and search, setting events by hand, and giving players what they know (`know`, `export`, masked maps). |
@@ -99,20 +81,19 @@ Current user workflows and numeric/file semantics, with future limits labelled i
 | [docs/world-bathymetry.md](world-bathymetry.md) | Explicit ocean selection, shelf/slope/basin hypotheses, numerical depth/error/support and portable input/result workflow. |
 | [docs/world-context.md](world-context.md) | Generate spherical geography, inspect water/resolution support and export context products. |
 | [docs/world-geology.md](world-geology.md) | Author continent defaults and independent province hypotheses; priority, time, coverage and portable recipe contracts. |
-| [src/map_maker/terrain/README.md](../src/map_maker/terrain/README.md) | Current desktop authoring workflow, tools and shortcuts. |
+| [src/map_maker/terrain/README.md](../src/map_maker/terrain/README.md) | Starting the desktop app, its World workspace, shortcuts and the terrain code layout. |
 
-## Developer and reference guides (14)
+## Developer and reference guides (13)
 
 Subsystem, fixture, schema, test and benchmark guidance.
 
 | File | Purpose or document title |
 |---|---|
-| [benchmarks/README.md](../benchmarks/README.md) | Public performance/quality probes, commands and measurement boundaries. |
-| [benchmarks/evolution/README.md](../benchmarks/evolution/README.md) | Isolated evolution setup, runnable comparisons and current limits. |
+| [benchmarks/README.md](../benchmarks/README.md) | Planet and history harnesses and the water-piece connectivity probe. |
 | [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep of prototype histories and product builds. |
 | [benchmarks/planet/README.md](../benchmarks/planet/README.md) | Whole-planet sphere-mesh erosion harness, synthetic test worlds and metrics. |
 | [examples/README.md](../examples/README.md) | Public example projects and their supported behaviors. |
-| [schemas/README.md](../schemas/README.md) | Current world-source, geographic-context and local-terrain formats. |
+| [schemas/README.md](../schemas/README.md) | Current world, planet, context, geology, wonders, bathymetry and history formats. |
 | [src/map_maker/history/adapters/README.md](../src/map_maker/history/adapters/README.md) | History file boundaries: record rows, scenarios, builds and planet fields read. |
 | [src/map_maker/history/application/README.md](../src/map_maker/history/application/README.md) | History use cases for the command line and the desktop app. |
 | [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, local calendars, rows, chance, snapshots, ground, placement, settings, overrides, selectors and the scenario. |
@@ -122,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (178)
+## Architecture decision records (179)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -306,6 +287,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0176-rain-follows-rising-air-under-pressure-winds.md](adr/0176-rain-follows-rising-air-under-pressure-winds.md) | Winds from sea-level pressure for each half-year; rain where air rises, heat lows rising only where the monsoon feeds them. |
 | [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
 | [docs/adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md](adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md) | Air flowing poleward in the subtropics rises and equatorward air sinks, and the rain constants are refitted, so subtropical east coasts get more of Earth's rain. |
+| [docs/adr/0179-retire-the-local-composed-generator.md](adr/0179-retire-the-local-composed-generator.md) | Retire the local composed generator, its editor, builds, parent regions, the world-to-terrain handoff and the landscape-evolution reference; what is carried into the planet path and what is not; supersedes the local path's ADRs. |
 
 ## Dated research reports (196)
 
@@ -519,27 +501,13 @@ Historical documentation, structure and performance audit evidence.
 | [docs/maintenance/2026-09-10-sanity-and-performance.md](maintenance/2026-09-10-sanity-and-performance.md) | Repository sanity and performance review - 2026-09-10 |
 | [docs/maintenance/2026-09-13-documentation-and-research-status.md](maintenance/2026-09-13-documentation-and-research-status.md) | Documentation and research-status audit - 2026-09-13 |
 
-## Legal notice (1)
-
-Attribution/license documentation for a vendored asset.
-
-| File | Purpose or document title |
-|---|---|
-| [docs/licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt](licenses/SCIENTIFIC_COLOUR_MAPS_LICENSE.txt) | Scientific Colour Maps attribution and redistribution license text. |
-
-## Supporting machine-readable contracts (21)
+## Supporting machine-readable contracts (13)
 
 These are operational specifications rather than prose documentation. They
 are included for a complete route from plans to the current usable formats.
 
 | File | Purpose |
 |---|---|
-| [schemas/terrain/build-v20.schema.json](../schemas/terrain/build-v20.schema.json) | Current numeric build manifest, optional experimental world-context report and runtime provenance. |
-| [schemas/terrain/context-v1.schema.json](../schemas/terrain/context-v1.schema.json) | Immutable geographic sample binding, numeric identity and explicit consumed/retained/unsupported-field report. |
-| [schemas/terrain/input-snapshot-v4.schema.json](../schemas/terrain/input-snapshot-v4.schema.json) | Portable effective input snapshot with optional immutable context for verified parent replay. |
-| [schemas/terrain/parent-region-v1.schema.json](../schemas/terrain/parent-region-v1.schema.json) | Current parent sampling/experimental detail artifact contract. |
-| [schemas/terrain/project-v9.schema.json](../schemas/terrain/project-v9.schema.json) | Current authored local terrain project format with optional bounded world context. |
-| [schemas/terrain/regional-samples-v3.schema.json](../schemas/terrain/regional-samples-v3.schema.json) | Current bounded unchanged-field sampling artifact contract. |
 | [schemas/world/bathymetry-inputs-v1.schema.json](../schemas/world/bathymetry-inputs-v1.schema.json) | Retained-world ocean selection and explicit physical shelf/slope/basin assumptions. |
 | [schemas/world/planet-region-v1.schema.json](../schemas/world/planet-region-v1.schema.json) | Experimental regional detail window: parent identity, tiles, settings, local CRS and output hashes. |
 | [schemas/world/planet-build-v2.schema.json](../schemas/world/planet-build-v2.schema.json) | Experimental planet build manifest: settings, wonder settings, stage seeds, inputs, mesh/raster mapping, calibration, metrics, output hashes and base and build identities. |
@@ -547,19 +515,17 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/world/bathymetry-v1.schema.json](../schemas/world/bathymetry-v1.schema.json) | Completed depth/error arrays, verified geography dependency and source/runtime/product identity. |
 | [schemas/world/context-v4.schema.json](../schemas/world/context-v4.schema.json) | Spherical context products, source/runtime identity, coverage/topology/support, shared-edge widths, water-piece incidence/unresolved support, shore distance, exposure and hashes. |
 | [schemas/world/geology-v2.schema.json](../schemas/world/geology-v2.schema.json) | Authored continent profiles, explicit landform controls and priority polygons with retained world identity and a common present. |
-| [schemas/world/terrain-source-v2.schema.json](../schemas/world/terrain-source-v2.schema.json) | Canonical prepared SVG metadata with retained world, projection, optional geological recipe and exact metric polygons. |
 | [schemas/world/project-v1.schema.json](../schemas/world/project-v1.schema.json) | Portable retained world-source snapshot, explicit spherical frame/radius and semantic ownership. |
 | [schemas/world/wonders-v2.schema.json](../schemas/world/wonders-v2.schema.json) | Hand-placed wonders with retained world identity: kind, position, seed, size, ends, age and the settings each fixes. |
 | [schemas/history/record-v1.schema.json](../schemas/history/record-v1.schema.json) | One row of a history's record: an entity, event or fact with identities, standard dates, places and effects. |
 | [schemas/history/build-v1.schema.json](../schemas/history/build-v1.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century, and the parent of a continued build. |
 | [schemas/history/player-v1.schema.json](../schemas/history/player-v1.schema.json) | The player version of a history build for one observer: its manifest, the rows of its century files cut to their level under opaque keys, its name rows and its calendars. |
 | [schemas/history/scenario-v1.schema.json](../schemas/history/scenario-v1.schema.json) | The scenario of a history build: settings, overrides, selectors, races, faiths, authored events, entities, facts, names and text, with every default. |
-| [benchmarks/evolution/requirements-windows-py314.txt](../benchmarks/evolution/requirements-windows-py314.txt) | Hashed isolated Windows/Python 3.14 scientific reference environment. |
 
 ## Maintaining this inventory
 
 When adding or removing documentation, compare this list with `git ls-files`
-for Markdown files and `docs/licenses/*.txt`; include this file in the count.
+for Markdown files; include this file in the count.
 Keep historical decisions/reports in their groups and update active status
 instead of rewriting old evidence. Update schema rows only when the owning
 implemented format changes. This inventory does not promote proposed world

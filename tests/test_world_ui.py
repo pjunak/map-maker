@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from map_maker.terrain import ui, world_ui
+from map_maker.terrain import window, world_ui
 from map_maker.terrain.adapters.world_svg import load_world_svg
 from map_maker.terrain.application.world import open_world
 
@@ -16,20 +16,20 @@ EXAMPLES = Path(__file__).parents[1] / "examples/world"
 
 
 @pytest.fixture
-def app() -> Iterator[ui.TerrainApp]:
+def app() -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.withdraw()
-    application = ui.TerrainApp(root)
+    application = window.AppWindow(root)
     root.update()
     yield application
     if not application._closed:
         application._close()
 
 
-def wait_world(app: ui.TerrainApp) -> None:
+def wait_world(app: window.AppWindow) -> None:
     deadline = time.monotonic() + 5
     while app.world_workspace.busy and time.monotonic() < deadline:
         app.root.update()
@@ -39,12 +39,11 @@ def wait_world(app: ui.TerrainApp) -> None:
 
 
 def test_world_import_assignment_validate_save_and_reopen(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     view = app.world_workspace
-    assert app._world_active()
     view.load_svg(EXAMPLES / "coastlines.svg")
     wait_world(app)
     assert view.source is not None and not view.assignments and view.dirty
@@ -80,7 +79,7 @@ def test_world_import_assignment_validate_save_and_reopen(
 
 
 def test_world_assign_exclude_and_rename_retain_identity(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from tkinter import simpledialog
@@ -112,26 +111,19 @@ def test_world_assign_exclude_and_rename_retain_identity(
     assert added.id not in {c.id for c in view.continents}
 
 
-def test_world_shortcuts_do_not_edit_hidden_terrain(app: ui.TerrainApp) -> None:
+def test_world_shortcuts_undo_and_redo_assignments(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.accept_source(load_world_svg(EXAMPLES / "coastlines.svg"))
     view.suggest_groups()
     assert view.assignments
-    app._shortcut(app._undo_constraint, editing=True)
-    assert not view.assignments and not app._history.constraints
-    app.workspaces.select(app.terrain_page)
-    app.root.update()
-    assert not app._world_active()
-    app._shortcut(app._redo_constraint, editing=True)
+    app._shortcut(view.undo_current, editing=True)
     assert not view.assignments
-    app.workspaces.select(view)
-    app.root.update()
-    app._shortcut(app._redo_constraint, editing=True)
+    app._shortcut(view.redo_current, editing=True)
     assert view.assignments
 
 
 def test_world_close_cancel_and_failed_load_preserve_work(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -156,7 +148,7 @@ def test_world_close_cancel_and_failed_load_preserve_work(
     assert errors and view.source is retained and view.dirty
 
 
-def test_world_busy_guard_and_cleanup(app: ui.TerrainApp) -> None:
+def test_world_busy_guard_and_cleanup(app: window.AppWindow) -> None:
     import threading
 
     view = app.world_workspace
@@ -174,7 +166,7 @@ def test_world_busy_guard_and_cleanup(app: ui.TerrainApp) -> None:
     assert view._closed and view.pump.closed and not view.busy
 
 
-def test_import_issues_are_visible_and_selected(app: ui.TerrainApp) -> None:
+def test_import_issues_are_visible_and_selected(app: window.AppWindow) -> None:
     from map_maker.terrain.adapters.world_svg import parse_world_svg
 
     view = app.world_workspace
@@ -199,7 +191,7 @@ def test_import_issues_are_visible_and_selected(app: ui.TerrainApp) -> None:
 
 
 def test_validation_selects_overlapping_shapes(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from map_maker.terrain.adapters.world_svg import parse_world_svg
@@ -230,7 +222,7 @@ def test_validation_selects_overlapping_shapes(
 
 
 def test_tolerated_import_adjustments_validate_save_reopen_and_clear(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -280,7 +272,7 @@ def test_tolerated_import_adjustments_validate_save_reopen_and_clear(
 
 
 def test_context_generate_inspect_export_and_invalidate(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -330,7 +322,7 @@ def test_context_generate_inspect_export_and_invalidate(
     assert view.context_run is None and view.dirty
 
 
-def test_context_cancel_and_changed_inputs_never_install_new_results(app: ui.TerrainApp) -> None:
+def test_context_cancel_and_changed_inputs_never_install_new_results(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.accept_world(
         open_world(EXAMPLES / "four-shores.world.json"), EXAMPLES / "four-shores.world.json"
@@ -349,7 +341,7 @@ def test_context_cancel_and_changed_inputs_never_install_new_results(app: ui.Ter
     assert "inputs changed" in view.status.get()
 
 
-def test_issue_highlighting_returns_to_source_after_context(app: ui.TerrainApp) -> None:
+def test_issue_highlighting_returns_to_source_after_context(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.accept_world(
         open_world(EXAMPLES / "four-shores.world.json"), EXAMPLES / "four-shores.world.json"
@@ -365,7 +357,7 @@ def test_issue_highlighting_returns_to_source_after_context(app: ui.TerrainApp) 
 
 
 def test_context_reopen_restores_inputs_without_making_snapshot_a_save_target(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -402,7 +394,7 @@ def test_context_reopen_restores_inputs_without_making_snapshot_a_save_target(
 
 
 def test_failed_cancelled_or_obsolete_context_open_preserves_current_work(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -434,7 +426,7 @@ def test_failed_cancelled_or_obsolete_context_open_preserves_current_work(
     assert view.context_run is None and "inputs changed" in view.status.get()
 
 
-def test_water_connectivity_inspection_shows_pieces_and_finite_links(app: ui.TerrainApp) -> None:
+def test_water_connectivity_inspection_shows_pieces_and_finite_links(app: window.AppWindow) -> None:
     import numpy as np
     from test_world_context import project
 
@@ -475,7 +467,7 @@ def test_water_connectivity_inspection_shows_pieces_and_finite_links(app: ui.Ter
 
 
 def test_world_frame_keeps_the_coast_detail_a_map_already_carries(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -517,7 +509,7 @@ def test_world_frame_keeps_the_coast_detail_a_map_already_carries(
     assert view.values["coast"].get() == ""
 
 
-def test_steps_guide_an_import_from_shapes_to_a_checked_world(app: ui.TerrainApp) -> None:
+def test_steps_guide_an_import_from_shapes_to_a_checked_world(app: window.AppWindow) -> None:
     view = app.world_workspace
     rail = view.rail
     assert view.step == "source" and not rail.enabled("planet") and not rail.enabled("explore")

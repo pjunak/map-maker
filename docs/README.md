@@ -13,10 +13,8 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
 | Generate geographic context (coverage, water, shore distance, exposure) | [Context guide](world-context.md) |
 | Author geology provinces and landform intent | [Geology guide](world-geology.md) |
 | Generate ocean-depth hypotheses | [Bathymetry guide](world-bathymetry.md) |
-| Use the local terrain editor | [Terrain tool guide](../src/map_maker/terrain/README.md), [cancellation](terrain-generation-control.md) |
-| Build local terrain headlessly | [Builds](terrain-builds.md), [GeoTIFF](terrain-geotiff.md), [coordinates](terrain-coordinates.md), [seeds](terrain-seeds.md) |
-| Author local water, drainage, regions and profiles | [Water](terrain-water.md), [water budget](terrain-water-budget.md), [drainage](terrain-drainage.md), [basins](terrain-basins.md), [regions](terrain-regions.md), [line profiles](terrain-structure-profiles.md) |
-| Sample or refine local builds | [Regional sampling](terrain-regional-sampling.md), [verified parents](terrain-parent-regions.md), [memory admission](terrain-regional-memory.md) |
+| Start the desktop app and find the terrain code | [Terrain tool guide](../src/map_maker/terrain/README.md) |
+| Understand how builds derive their random streams | [Seeds](terrain-seeds.md) |
 
 ## Develop
 
@@ -28,14 +26,12 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
 - [Decision catalog](research/decision-catalog.md): methods used, deferred or
   rejected, and when to revisit them. Failed trials are in the
   [method register](research/terrain-method-decisions.md).
-- [Architecture](architecture/README.md): dependency direction and data flow.
+- [Architecture](architecture/README.md): the planet and history paths, their layers
+  and data flow.
 - [ADRs](adr/README.md): accepted decisions (append-only).
 - [Research index](research/README.md): dated reports with their measurements.
 - [Backlog](../TODO.md), [schemas](../schemas/README.md),
   [examples](../examples/README.md), [dependencies and licenses](DEPENDENCIES.md).
-- Supporting strategy: [world-context stages](strategy/world-context.md),
-  [landscape evolution](strategy/landscape-evolution.md) and the
-  [quality reference](strategy/terrain-quality.md).
 
 ## Which document wins
 

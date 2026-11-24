@@ -33,8 +33,7 @@ in true distance ([ADR-0094](adr/0094-planet-polar-land-in-true-distance.md),
 
 Your drawing and the world's Source view are unchanged.
 
-This is experimental, so it is not yet an accepted world parent for local or zoomed
-terrain. See [ADR-0085](adr/0085-generate-planet-relief-on-a-sphere-mesh.md) and the
+This is experimental: its acceptance against Earth is still open. See [ADR-0085](adr/0085-generate-planet-relief-on-a-sphere-mesh.md) and the
 evidence for [relief](research/2026-10-06-whole-planet-erosion-relief.md) and
 [climate](research/2026-10-06-planet-climate-v0.md).
 
@@ -704,4 +703,3 @@ and a finer mesh resolves more small ones. Names come later.
   calderas and behind volcanic dams.
   They take the planet's climate, with temperature lapse-corrected to their
   relief; rain does not vary below the planet mesh.
-- **Local terrain.** The Terrain workspace does not yet start from this planet.

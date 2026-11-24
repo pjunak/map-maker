@@ -32,9 +32,10 @@ obsolete features are not supported.
   ocean-depth hypotheses ([world guide](docs/terrain-worlds.md)).
   `map-maker world refine-coast` exports the
   coast as zoomed maps draw it as a new SVG source map.
-- **Local terrain:** Terrain workspace and `map-maker terrain build`. The original
-  composed generator and editor for one landmass, with a Float32 DEM, water
-  review and headless builds ([builds](docs/terrain-builds.md)).
+- **Generated history:** `map-maker history build` and the app's history overlays.
+  Peoples, kingdoms, towns and persons over centuries on a planet build, read as
+  pages, searched, drawn on the map and exported in a player version
+  ([living-world plan](docs/strategy/living-world/README.md)).
 
 ## Quick start
 
@@ -72,8 +73,8 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
   research.
 - [Current status](docs/research/status.md) and the
   [implementation plan](docs/strategy/README.md).
-- [Terrain tool guide](src/map_maker/terrain/README.md): editor controls and the
-  local generator.
+- [Terrain tool guide](src/map_maker/terrain/README.md): the desktop app and the
+  terrain code.
 - [Schemas](schemas/README.md), [ADRs](docs/adr/README.md),
   [backlog](TODO.md) and [dependencies and licenses](docs/DEPENDENCIES.md).
 
@@ -82,7 +83,7 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 | Path | Responsibility |
 |---|---|
 | `src/map_maker/terrain/` | Domain, pipeline, adapters, application layer and desktop UI |
-| `src/map_maker/history/` | Generated history of the living world: identities, dates, record rows and chance so far |
+| `src/map_maker/history/` | Generated history of a world on a planet build: rules, record, pages, overlays and the player export |
 | `schemas/` | Versioned public input and manifest schemas |
 | `examples/` | Small public example projects |
 | `tests/` | Unit, contract, integration and deterministic regression tests |

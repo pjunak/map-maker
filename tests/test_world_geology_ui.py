@@ -9,7 +9,7 @@ from threading import Event
 
 import pytest
 
-from map_maker.terrain import ui, world_geology_ui
+from map_maker.terrain import window, world_geology_ui
 from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_context import generate_context
@@ -41,13 +41,13 @@ def wait(editor: GeologyEditor) -> None:
 
 
 @pytest.fixture
-def app() -> Iterator[ui.TerrainApp]:
+def app() -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.withdraw()
-    application = ui.TerrainApp(root)
+    application = window.AppWindow(root)
     application.world_workspace.accept_world(
         open_world(EXAMPLES / "four-shores.world.json"), EXAMPLES / "four-shores.world.json"
     )
@@ -56,7 +56,7 @@ def app() -> Iterator[ui.TerrainApp]:
         application._close()
 
 
-def edit(app: ui.TerrainApp, path: Path | None = None) -> GeologyEditor:
+def edit(app: window.AppWindow, path: Path | None = None) -> GeologyEditor:
     """Open the Geology step with a new recipe, or the one at ``path``."""
     view = app.world_workspace
     view.start_geology(path)
@@ -84,7 +84,7 @@ def draw(editor: GeologyEditor, name: str = "Belt", priority: str = "10") -> Non
 
 
 def test_defaults_province_edit_history_and_roundtrip(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -125,7 +125,7 @@ def test_defaults_province_edit_history_and_roundtrip(
     assert file_sha256(EXAMPLES / "four-shores.world.json") == original_source
 
 
-def test_failed_overlap_and_redraw_retain_current_recipe(app: ui.TerrainApp) -> None:
+def test_failed_overlap_and_redraw_retain_current_recipe(app: window.AppWindow) -> None:
     editor = edit(app)
     draw(editor)
     accepted = editor.recipe
@@ -146,7 +146,7 @@ def test_failed_overlap_and_redraw_retain_current_recipe(app: ui.TerrainApp) -> 
 
 
 def test_invalid_form_and_draft_never_silently_discard_on_selection_or_save(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     editor = edit(app)
@@ -168,7 +168,7 @@ def test_invalid_form_and_draft_never_silently_discard_on_selection_or_save(
 
 
 def test_cancelling_a_resolve_preserves_applied_and_unapplied_inputs(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     editor = edit(app)
@@ -197,7 +197,7 @@ def test_cancelling_a_resolve_preserves_applied_and_unapplied_inputs(
 
 
 def test_world_guard_includes_geology_unsaved_changes(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     editor = edit(app)
@@ -214,7 +214,7 @@ def test_world_guard_includes_geology_unsaved_changes(
 
 
 def test_recipe_open_retains_source_and_context_and_rejects_foreign_identity(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
 ) -> None:
     view = app.world_workspace
@@ -239,7 +239,7 @@ def test_recipe_open_retains_source_and_context_and_rejects_foreign_identity(
 
 
 def test_external_file_change_blocks_save_including_save_as_same_path(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -256,7 +256,7 @@ def test_external_file_change_blocks_save_including_save_as_same_path(
     assert path.read_text(encoding="utf-8") == "another PC edit"
 
 
-def test_canvas_drawing_unwraps_the_seam_and_preserves_zoom(app: ui.TerrainApp) -> None:
+def test_canvas_drawing_unwraps_the_seam_and_preserves_zoom(app: window.AppWindow) -> None:
     app.root.deiconify()
     app.root.geometry("1160x760")
     editor = edit(app)
@@ -286,7 +286,7 @@ def test_canvas_drawing_unwraps_the_seam_and_preserves_zoom(app: ui.TerrainApp) 
 
 
 def test_save_on_parent_close_applies_form_then_saves_before_continuing(
-    app: ui.TerrainApp,
+    app: window.AppWindow,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -305,8 +305,8 @@ def test_save_on_parent_close_applies_form_then_saves_before_continuing(
     assert open_geology(target).coverage.recipe.defaults[0].profile.rejuvenation_age_ma == 0.125
 
 
-def test_explicit_landforms_are_guarded_saved_and_exposed_to_terrain(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+def test_explicit_landforms_are_guarded_saved_and_exposed_to_the_planet(
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     editor = edit(app)
     panel = editor.landform_form
@@ -339,10 +339,10 @@ def test_explicit_landforms_are_guarded_saved_and_exposed_to_terrain(
     assert panel.preset_button.winfo_ismapped()
     page = app.world_workspace.pages["geology"]
     assert page.body.winfo_reqheight() > page.canvas.winfo_height()
-    assert "From the Geology step" in app.world_workspace.terrain_panel.geology_label.get()
+    assert "From the Geology step" in app.world_workspace.planet_panel.geology_label.get()
 
 
-def test_invalid_landform_keeps_pending_form_and_busy_controls_lock(app: ui.TerrainApp) -> None:
+def test_invalid_landform_keeps_pending_form_and_busy_controls_lock(app: window.AppWindow) -> None:
     editor = edit(app)
     panel = editor.landform_form
     panel.character.set("plateau")
@@ -361,7 +361,7 @@ def test_invalid_landform_keeps_pending_form_and_busy_controls_lock(app: ui.Terr
 
 
 def test_geology_follows_world_edits_and_feeds_the_planet(
-    app: ui.TerrainApp, monkeypatch: pytest.MonkeyPatch,
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from hashlib import sha256
 
@@ -419,7 +419,7 @@ def test_geology_follows_world_edits_and_feeds_the_planet(
     assert view.geology_empty.winfo_manager() == "pack"
 
 
-def test_geology_closes_when_another_source_map_opens(app: ui.TerrainApp) -> None:
+def test_geology_closes_when_another_source_map_opens(app: window.AppWindow) -> None:
     from map_maker.terrain.adapters.world_svg import parse_world_svg
 
     view = app.world_workspace

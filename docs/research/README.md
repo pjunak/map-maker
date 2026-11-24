@@ -607,14 +607,14 @@ in the current status or a new dated report.
 - [World-context enrichment — 2026-09-24](2026-09-24-world-context-enrichment.md)
   evaluates retained world import, geography/oceans, tectonic hypotheses, seasonal
   climate and same-present regional aging; compares established tools and newer
-  2026 ocean work. The [WC0-WC6 plan](../strategy/world-context.md) moves minimum
+  2026 ocean work. The WC0-WC6 plan (removed by ADR-0179; in Git history) moved minimum
   world context forward while retaining terrain-quality gates. Source research
   only: no new engine installed, numerical climate run or application feature.
 
 - [Landscape-evolution models and tools — 2026-09-24](2026-09-24-landscape-evolution-models.md)
   compares primary papers, mathematical assumptions and existing engines for
   authored geological epochs; records a Windows wheel-only dependency probe.
-  The [detailed implementation plan](../strategy/landscape-evolution.md) specifies
+  The detailed implementation plan (removed by ADR-0179; in Git history) specified
   the proposed comparison, integration and acceptance gates. No engine was run.
 
 - [Progress and generation strategy — 2026-09-24](2026-09-24-progress-and-generation-strategy.md)

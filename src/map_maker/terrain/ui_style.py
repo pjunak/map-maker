@@ -38,7 +38,6 @@ FONT_HEADER = ("Segoe UI", 18, "bold")
 FONT_HERO = ("Segoe UI", 24, "bold")
 FONT_MAP_LABEL = ("Segoe UI", 10, "bold")
 FONT_MONO = ("Consolas", 9)
-FONT_MONO_BOLD = ("Consolas", 9, "bold")
 
 GAP = 8  # standard spacing between related controls, px
 SECTION_GAP = 14  # spacing between groups
@@ -58,11 +57,9 @@ def configure_styles(root: tk.Misc) -> None:
     style.configure("Toolbar.TFrame", background=PANEL)
     style.configure("TLabel", background=PANEL, foreground=INK)
     style.configure("Header.TLabel", background=PAPER, foreground=INK, font=FONT_HEADER)
-    style.configure("Eyebrow.TLabel", background=PAPER, foreground=ACCENT, font=FONT_BOLD)
     style.configure("Section.TLabel", background=PANEL, foreground=INK, font=FONT_SECTION)
     style.configure("Body.TLabel", background=PANEL, foreground=INK, font=FONT)
     style.configure("Muted.TLabel", background=PANEL, foreground=MUTED, font=FONT)
-    style.configure("Value.TLabel", background=PANEL, foreground=ACCENT, font=FONT_MONO_BOLD)
     style.configure("Readout.TLabel", background=PANEL, foreground=INK, font=FONT_MONO)
     style.configure("Status.TLabel", background=PAPER, foreground=ACCENT, font=FONT_BOLD)
     style.configure("Title.TLabel", background=PANEL, foreground=INK, font=FONT_TITLE)
@@ -128,22 +125,3 @@ def configure_styles(root: tk.Misc) -> None:
         "Accent.Horizontal.TProgressbar", troughcolor=TROUGH, background=ACCENT,
         bordercolor=TROUGH, lightcolor=ACCENT, darkcolor=ACCENT,
     )
-    style.configure("TNotebook", background=PANEL, borderwidth=0)
-    style.configure("TNotebook.Tab", background=PAPER, foreground=MUTED, padding=(10, 4))
-    style.map(
-        "TNotebook.Tab",
-        background=[("selected", PANEL)], foreground=[("selected", INK)],
-    )
-    # Vertical stage navigation down the left of a sidebar.
-    style.configure("Stages.TNotebook", tabposition="wn", background=PAPER, borderwidth=0)
-    style.configure(
-        "Stages.TNotebook.Tab", background=PAPER, foreground=MUTED, padding=(12, 8),
-        width=14, font=FONT_BOLD,
-    )
-    style.map(
-        "Stages.TNotebook.Tab",
-        background=[("selected", PANEL)], foreground=[("selected", ACCENT)],
-    )
-    # Workspace tabs across the top of the window.
-    style.configure("Workspaces.TNotebook", background=PAPER, borderwidth=0)
-    style.configure("Workspaces.TNotebook.Tab", padding=(16, 6), font=FONT_BOLD)

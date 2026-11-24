@@ -39,8 +39,8 @@ class WorldLandformForm(ttk.Frame):
         self.preset_button = ttk.Button(self, text="Use starting values", command=self.preset)
         self.preset_button.grid(row=6, column=0, columnspan=2, sticky="ew", pady=4)
         ttk.Label(
-            self, text="Direction is in the local terrain plane: 0° east-west, "
-            "90° north-south. Ages do not set these controls.", wraplength=310,
+            self, text="Direction: 0° east-west, 90° north-south. The planet does not use "
+            "feature size or direction yet. Ages do not set these controls.", wraplength=310,
         ).grid(row=7, column=0, columnspan=2, sticky="ew")
         self.load(None)
 

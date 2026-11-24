@@ -4,9 +4,7 @@ The **World** workspace retains an authored world, assigns its continents and
 islands, sets its planet and frame, and saves a portable source project. From
 there it builds a whole planet ([planet guide](world-planet.md)).
 [Geographic context](world-context.md) generates spherical coverage, connected water
-and resolution support. The **Local terrain** tool transfers a selected continent
-and connected land into a local metric terrain project, ready to use in the
-**Terrain** workspace.
+and resolution support.
 
 ## The steps
 
@@ -24,7 +22,7 @@ shows a status line, and **Next** at the foot of a page moves on:
 6. **Explore**: maps, projections, regional zoom and export.
 
 **More tools** follow: [Geographic context](world-context.md),
-[Ocean floor](world-bathymetry.md) and **Local terrain** (below). The map on the
+[Ocean floor](world-bathymetry.md). The map on the
 right follows the open step; the Geology and Wonders steps show their own maps.
 
 ## Try the public example
@@ -41,86 +39,8 @@ owned islands, an inland hole, excluded map furniture and an island crossing the
 longitude seam. Its 6,500 km sphere is a demonstration, not a default planet.
 **Save As** creates your working copy. No original SVG is needed to reopen it.
 
-`map-maker terrain gui` opens the World workspace. To start directly in Terrain:
-
-```powershell
-.\.venv\Scripts\map-maker.exe terrain gui --project examples/terrain/example.terrain.json
-```
-
-`--world` and `--project` are mutually exclusive startup choices. Both workspaces
-remain available in the same window, with separate documents and dirty states.
-
-## Create terrain from the world
-
-1. Open or import your world and confirm its planet, frame and continents.
-2. Optionally generate context, or open a completed matching context bundle, and
-   set exact landforms in the [Geology step](world-geology.md).
-   Open **Local terrain** under **More tools** and choose a continent. The page
-   says which geology it takes from the Geology step. The currently generated or
-   opened context is passed automatically.
-3. Click **Create terrain project…** and choose a **new folder name**. The current
-   world inputs are validated and retained; saving the world separately first is
-   optional. The source drawing and any existing terrain work remain protected.
-4. The new project opens in **Terrain**, initially at 257 pixels. Add mountain,
-   valley, height or landform instructions, adjust generator settings, and click
-   **Generate terrain**. The object scale is fixed by the world projection.
-5. Save instructions normally. Use **Open it in the Terrain tab** in World to reopen
-   the latest saved version; declining an unsaved-work prompt leaves the created
-   folder available for later use.
-
-The equivalent command is:
-
-```powershell
-.\.venv\Scripts\map-maker.exe world terrain examples/world/four-shores.world.json --continent Southmere --context artifacts/four-shores-context --output artifacts/southmere-terrain
-.\.venv\Scripts\map-maker.exe terrain gui --project artifacts/southmere-terrain/terrain.terrain.json
-.\.venv\Scripts\map-maker.exe terrain build artifacts/southmere-terrain/terrain.terrain.json --output artifacts/southmere-build
-```
-
-`--seed` and `--resolution` set the new project's initial generation settings.
-Add `--geology PATH.geology.json` to transfer explicit landforms. This file must
-match the current world; it is reread at creation. Continent defaults and priority
-provinces become editable terrain regions, with nested cutouts preserved as holes.
-The chosen recipe is retained inside the prepared source, so it is not another
-external dependency when moving a created project.
-Add `--context PATH` to bind a verified `context.json` or its containing folder.
-The world, projection and optional geology recipe must match exactly. Preparation
-resamples immutable context support into the saved terrain project, so the external
-context bundle is not needed to reopen, build or replay it.
-A continent ID may replace its name. Keep **coastline.svg** beside
-**terrain.terrain.json** when moving the folder. The SVG contains visible
-projected paths plus the original world snapshot, membership and projection;
-the original world file is not needed to reopen the terrain project.
-
-All islands assigned to the selected continent are included. Touching foreign
-land is included transitively, across the longitude seam and poles as needed;
-a foreign owner's disconnected islands are not automatically added. This avoids
-treating an administrative boundary as a sea-level coast. Splitting the same
-physical land among continent labels does not change its projection or terrain.
-Matching inland borders must meet in the source drawing: a tiny positive gap
-still describes water. Correct accidental offsets in the source and create a new
-handoff; the importer does not silently fill genuine straits. The prepared source
-keeps small holes and water gaps; their eventual visibility depends on terrain
-and display resolution. An inland hole currently has the existing terrain
-engine's coastline behavior, not a newly inferred lake level.
-
-Projection uses an azimuthal equidistant plane on the declared custom sphere,
-with an area-weighted centre. The panel reports the maximum sampled transverse
-stretch. A single plane becomes unsuitable for very broad selections: domains
-reaching beyond an 80-degree sampled radius or covering a hemisphere are
-rejected with a request for regional domains. Splitting such land while retaining
-neighbouring terrain boundary conditions is future work. Do not shrink the planet
-or exclude connected land to disguise that limitation. **Southmere** works in the
-public example; its much wider Westreach/Eastreach union needs that future support.
-
-This is an experimental generation handoff. Explicit landform guidance is applied.
-When supplied, geographic context can reduce the broad coastal-distance envelope
-through a continuous conservative upper bound; the exact projected coastline and
-land mask stay authoritative. Bathymetry, geological ages, climate, runoff and
-aging do not drive terrain.
-Recreating a project starts from the current world inputs; existing terrain
-instructions are not automatically rebased onto changed geography. The produced
-GeoTIFF remains in the existing local coordinate system; its world projection is
-retained in the source SVG, not encoded as a global raster CRS.
+`map-maker terrain gui` opens the World workspace without a world; `--world`
+opens a saved one.
 
 ## Import your own source
 
@@ -234,7 +154,6 @@ holes, self-intersections, retraced edges and transforms are respected. The
 importer nodes sampled linework and classifies its faces using the original
 segments' winding numbers. This interprets SVG fill semantics; it does not heal
 coastlines. Tiny gaps and holes are not repaired away.
-The existing local terrain importer has a different dissolve/repair contract.
 
 Derived coverage is wrapped and clipped at the declared longitude frame. The
 preview continues to show the retained source, with selected shapes highlighted;
@@ -309,12 +228,7 @@ over source/context backgrounds, saved as their own recipe. The
 **Ocean floor** tool opens the separate [ocean-depth workflow](world-bathymetry.md)
 from matching geographic context: select oceans, author a margin profile, generate
 and inspect depth/error/support, then export or reopen a verified result.
-The [WC1](strategy/world-context.md) graph now retains separate water pieces and
-finite shared intervals in full context bundles. M1 retains sampled water labels
-and support flags, but does not transfer or solve that graph. Physical transport and geological
-process forcing remain planned while preserving this source contract.
-Accepted/wider world terrain, climate, shared history, world-linked regional generation and
-local river enrichment require their own stage gates. Existing local terrain
-builds remain in local metric coordinates; saving a world does not georeference
-their DEMs or add climate fields to them. See [coordinates](terrain-coordinates.md),
+Context bundles retain separate water pieces and finite shared intervals; nothing
+solves transport over that graph yet. The [planet guide](world-planet.md) covers
+relief, climate, regional detail and map views. See
 [architecture](architecture/README.md) and [ADR-0070](adr/0070-retain-world-source-and-workspaces.md).

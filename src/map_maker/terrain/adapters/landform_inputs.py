@@ -1,4 +1,4 @@
-"""Shared strict landform controls for terrain and world geology documents."""
+"""Strict landform controls of world geology documents."""
 
 from math import isfinite
 from typing import cast

@@ -1,5 +1,7 @@
 # Terrain method decisions and failed experiments
 
+The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
+
 Updated 2026-11-24 through T32 a second climate pass in which rain heats the air; its
 single-pass control is adopted as ADR-0178.
 This is the living record of

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from map_maker.terrain import ui, world_wonders_ui
+from map_maker.terrain import window, world_wonders_ui
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
@@ -27,13 +27,13 @@ def reply(value: object) -> Callable[..., object]:
 
 
 @pytest.fixture
-def app() -> Iterator[ui.TerrainApp]:
+def app() -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.withdraw()
-    application = ui.TerrainApp(root)
+    application = window.AppWindow(root)
     application.world_workspace.accept_world(
         open_world(EXAMPLES / "four-shores.world.json"), EXAMPLES / "four-shores.world.json"
     )
@@ -42,7 +42,7 @@ def app() -> Iterator[ui.TerrainApp]:
         application._close()
 
 
-def wait(app: ui.TerrainApp, seconds: float = 300) -> None:
+def wait(app: window.AppWindow, seconds: float = 300) -> None:
     view = app.world_workspace
     deadline = time.monotonic() + seconds
     while view.busy and time.monotonic() < deadline:
@@ -52,7 +52,7 @@ def wait(app: ui.TerrainApp, seconds: float = 300) -> None:
     assert not view.busy
 
 
-def place(app: ui.TerrainApp) -> WonderEditor:
+def place(app: window.AppWindow) -> WonderEditor:
     """Open the Wonders step with no wonders placed yet."""
     view = app.world_workspace
     view.start_wonders()
@@ -62,7 +62,7 @@ def place(app: ui.TerrainApp) -> WonderEditor:
     return editor
 
 
-def test_wonders_are_placed_updated_reshaped_and_deleted(app: ui.TerrainApp) -> None:
+def test_wonders_are_placed_updated_reshaped_and_deleted(app: window.AppWindow) -> None:
     view = app.world_workspace
     editor = place(app)
     assert view.rail.status("wonders").startswith("0 wonders")
@@ -115,7 +115,7 @@ def test_wonders_are_placed_updated_reshaped_and_deleted(app: ui.TerrainApp) -> 
     assert editor.wonders.wonders == ()
 
 
-def test_a_chasm_is_placed_with_two_clicks_and_escape_cancels(app: ui.TerrainApp) -> None:
+def test_a_chasm_is_placed_with_two_clicks_and_escape_cancels(app: window.AppWindow) -> None:
     editor = place(app)
     editor.values["kind"].set("Great chasm")
     editor.place()
@@ -138,7 +138,7 @@ def test_a_chasm_is_placed_with_two_clicks_and_escape_cancels(app: ui.TerrainApp
 
 
 def test_wonders_save_open_and_guard_unsaved_edits(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     view = app.world_workspace
     editor = place(app)
@@ -162,7 +162,7 @@ def test_wonders_save_open_and_guard_unsaved_edits(
     assert view.wonders is not None and view.wonders.wonders.wonders == saved.wonders
 
 
-def test_applying_wonders_reruns_only_the_wonder_pass(app: ui.TerrainApp) -> None:
+def test_applying_wonders_reruns_only_the_wonder_pass(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.generate_planet(SMALL)
     wait(app)

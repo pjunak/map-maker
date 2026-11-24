@@ -1,11 +1,11 @@
 # Generate an ocean-floor hypothesis
 
-Bathymetry is now a separate, inspectable WC1 product. Choose which connected
+Bathymetry is a separate, inspectable product. Choose which connected
 waters represent oceans and specify a shelf, slope and basin profile. The
 result preserves the source coastline and continent ownership. It does not yet
 change land terrain, drainage, climate or erosion.
 
-## Try it in the workbench
+## Try it in the app
 
 1. Open a world in **World**. The planet makes its own sea floor; this tool is a
    hand-tuned alternative.
@@ -51,7 +51,7 @@ The output directory must not exist. The public example selects Water 1 and uses
 ## Numeric meaning and limits
 
 The grid has 4–360 latitude rows and twice as many columns. These are cell-centre
-samples on the [context sphere](world-context.md), not terrain endpoint nodes or
+samples on the [context sphere](world-context.md), not mesh nodes or
 area-average depths. Widths use kilometres; positive authored depths use metres.
 Generated bed elevations are negative metres relative to the coast datum, zero
 at the ideal vector coast. Land and unselected water are NaN. Sea membership comes
@@ -124,8 +124,9 @@ file caps are not a process-memory guarantee.
 Older producer runtimes of the current format can be inspected; exports must
 match the producing runtime. Regeneration refreshes geography when software or
 requested resolution differs. See [ADR-0077](adr/0077-generate-authored-ocean-depths.md),
-[implementation evidence](research/2026-09-25-authored-world-bathymetry.md) and
-[the remaining WC plan](strategy/world-context.md).
+[implementation evidence](research/2026-09-25-authored-world-bathymetry.md). The
+planet's own sea floor, with authored control, is planned to replace this tool
+([plan](strategy/README.md)).
 
 
 Current geographic dependency: context v4 / `spherical-geography-v5`, including

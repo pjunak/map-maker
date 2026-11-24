@@ -19,97 +19,26 @@ def create_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="tool", title="tools")
     terrain = commands.add_parser(
         "terrain",
-        help="Build and inspect deterministic terrain projects.",
-        description="Build and inspect deterministic terrain projects.",
+        help="Open the desktop app.",
+        description="Open the desktop app.",
     )
     terrain.set_defaults(_command_parser=terrain)
     terrain_commands = terrain.add_subparsers(dest="terrain_command", title="terrain commands")
     gui = terrain_commands.add_parser(
         "gui",
-        help="Open the world-map and terrain workbench.",
-        description="Import a full world map with retained continents, or import closed SVG land "
-                    "shapes and generate a local colour height map.",
+        help="Open the desktop app on a world.",
+        description="Import an SVG world map or open a saved world, build its planet, explore "
+                    "its maps and open history builds of it.",
     )
-    startup = gui.add_mutually_exclusive_group()
-    startup.add_argument("--project", type=Path, help="Open a saved local terrain project.")
-    startup.add_argument("--world", type=Path, help="Open a portable .world.json world project.")
+    gui.add_argument("--world", type=Path, help="Open a portable .world.json world project.")
     gui.set_defaults(_handler=_run_terrain_gui)
-    build = terrain_commands.add_parser(
-        "build",
-        help="Build numeric terrain, previews and a provenance manifest from a saved project.",
-    )
-    build.add_argument("project", type=Path, help="Saved .terrain.json project.")
-    build.add_argument(
-        "--output", type=Path, required=True, help="New build directory (must not exist)."
-    )
-    build.set_defaults(_handler=_run_terrain_build)
-    budget = terrain_commands.add_parser(
-        "water-budget",
-        help="Forecast shoreline and potential internal-network sampling before a build.",
-        description=("Count water profile demand using canonical terrain, without raster export "
-                     "or fine ground review. Internal networks are conditional; external outlet "
-                     "routes and contacts are not included."),
-    )
-    budget.add_argument("project", type=Path, help="Saved .terrain.json project (read only).")
-    budget.set_defaults(_handler=_run_terrain_water_budget)
-    region = terrain_commands.add_parser(
-        "sample-region",
-        help="Sample a bounded region more densely from the unchanged terrain field.",
-        description=("Sample a saved project's unchanged field on a finer regional grid. "
-                     "Preserves global constraints and routing; "
-                     "adds no detail bands or fine rivers."),
-    )
-    region.add_argument("project", type=Path, help="Saved .terrain.json project (read only).")
-    region.add_argument("--output", type=Path, required=True,
-                        help="New regional result directory (must not exist).")
-    region.add_argument("--bounds-km", type=float, nargs=4, required=True,
-                        metavar=("X0", "Y0", "X1", "Y1"),
-                        help="Source-local bounds in kilometres, x right and y down.")
-    region.add_argument("--refine", type=int, required=True,
-                        help="Power-of-two subdivision of reference intervals; 1 through 65536.")
-    region.set_defaults(_handler=_run_terrain_region)
-    for command in ("sample-parent", "enrich-region"):
-        experimental = command == "enrich-region"
-        parent = terrain_commands.add_parser(
-            command, help=("Generate experimental protected detail from a verified parent build."
-                           if experimental else "Sample a verified completed parent build."),
-        )
-        parent.add_argument("parent", type=Path, help="Completed current terrain build directory.")
-        parent.add_argument("--output", type=Path, required=True, help="New independent directory.")
-        parent.add_argument("--bounds-km", type=float, nargs=4, required=True,
-                            metavar=("X0", "Y0", "X1", "Y1"))
-        parent.add_argument("--refine", type=int, required=True,
-                            help="Power of two; experimental detail needs at least 8.")
-        parent.add_argument("--memory-mib", type=int, default=None,
-                            help="Regional admission budget in MiB (default 1024); estimated "
-                                 "allocations, not a process memory limit.")
-        if experimental:
-            parent.add_argument("--experimental", action="store_true", required=True,
-                                help="Acknowledge detail is experimental and hydrology unreviewed.")
-            parent.add_argument("--amplitude-m", type=float, default=12.,
-                                help="Maximum residual budget in metres, (0, 100], default 12.")
-        parent.set_defaults(_handler=_run_parent_region, _experimental_detail=experimental)
     world = commands.add_parser(
-        "world", help="Inspect retained world maps and continent ownership.")
+        "world", help="Build and inspect worlds: source maps, planets, regions and map views.")
     world.set_defaults(_command_parser=world)
     world_commands = world.add_subparsers(dest="world_command", title="world commands")
     inspect = world_commands.add_parser("inspect", help="Validate and summarize a saved world map.")
     inspect.add_argument("project", type=Path, help="Portable .world.json project.")
     inspect.set_defaults(_handler=_run_world_inspect)
-    world_terrain = world_commands.add_parser(
-        "terrain", help="Create a local terrain project from a world continent and connected land.",
-    )
-    world_terrain.add_argument("project", type=Path, help="Portable .world.json project.")
-    world_terrain.add_argument("--continent", required=True, help="Continent name or ID.")
-    world_terrain.add_argument("--output", type=Path, required=True, help="New project folder.")
-    world_terrain.add_argument("--seed", type=int, default=20260902)
-    world_terrain.add_argument("--resolution", type=int, default=257,
-                               help="Initial pixels; 64-4096.")
-    world_terrain.add_argument("--geology", type=Path,
-                               help="Saved .geology.json with explicit landform guidance.")
-    world_terrain.add_argument("--context", type=Path,
-                               help="Verified context.json or context folder for coastal support.")
-    world_terrain.set_defaults(_handler=_run_world_terrain)
     context = world_commands.add_parser("context", help="Generate spherical geographic context.")
     context.add_argument("project", type=Path, help="Portable .world.json project.")
     context.add_argument("--output", type=Path, required=True,
@@ -520,43 +449,6 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
     return 0
 
 
-def _run_world_terrain(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.adapters.world_geology import read_geology
-    from map_maker.terrain.adapters.world_project import read_world_project
-    from map_maker.terrain.application.world_context import open_context
-    from map_maker.terrain.application.world_terrain import create_world_terrain_project
-    from map_maker.terrain.domain import TerrainSettings
-
-    try:
-        world = read_world_project(arguments.project)
-        matching = [c for c in world.continents
-                    if c.id == arguments.continent
-                    or c.name.casefold() == arguments.continent.casefold()]
-        if len(matching) != 1:
-            raise ValueError("Choose one continent by name or ID from: "
-                             + ", ".join(c.name for c in world.continents))
-        created = create_world_terrain_project(
-            world, matching[0].id, arguments.output,
-            settings=TerrainSettings(seed=arguments.seed, resolution_px=arguments.resolution),
-            geology=None if arguments.geology is None
-            else read_geology(arguments.geology)[0],
-            context=None if arguments.context is None else open_context(arguments.context),
-        )
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"World terrain preparation failed: {error}", file=sys.stderr)
-        return 1
-    names = ", ".join(c.name for c in world.continents
-                      if c.id in created.source.included_continent_ids)
-    print(f"Terrain project ready: {created.loaded.path}")
-    print(f"Included land: {names}; projected extent {created.source.object_scale_km:,.1f} km.")
-    print("Open in the Terrain workspace or use map-maker terrain build.")
-    print("Geographic context: " + ("connected to coastal relief (experimental)."
-          if created.loaded.project.world_context else "not supplied; local coastal distance."))
-    print(f"Landform regions: {len(created.loaded.project.constraints)}. "
-          "World climate and aging are not applied yet.")
-    return 0
-
-
 def _run_world_planet(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.application.planet import build_planet
     from map_maker.terrain.domain.planet import PlanetSettings
@@ -763,7 +655,7 @@ def _run_world_geology_inspect(arguments: argparse.Namespace) -> int:
         )
         print(f"  {region.name}: {region.area_km2:,.0f} km²; {p.setting}; {ages}; {landform}")
     print("Hypotheses and explicit guidance; inspection generates no relief, erosion or climate.")
-    print("Use world terrain --geology RECIPE to transfer the landform controls.")
+    print("Use world planet --geology RECIPE to build a planet from these inputs.")
     return 0
 
 
@@ -848,123 +740,15 @@ def _run_world_inspect(arguments: argparse.Namespace) -> int:
     print(f"Import adjustments: {len(result.adjustments)}; original SVG retained.")
     for adjustment in result.adjustments:
         print(f"  {adjustment.message} ({adjustment.area_source_units2:.6g} square source units)")
-    print("Source map ready. Use world terrain for a local project; "
-          "coupled world terrain is planned.")
+    print("Source map ready. Use world planet to build its relief.")
     return 0
 
 
 def _run_terrain_gui(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.overlays import open_overlays
-    from map_maker.terrain.ui import run
+    from map_maker.terrain.window import run
 
-    if arguments.world is not None:
-        run(world=arguments.world, overlays=open_overlays)
-    else:
-        run(arguments.project, overlays=open_overlays)
-    return 0
-
-
-def _run_terrain_build(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.application.build import build_terrain_project
-
-    try:
-        manifest = build_terrain_project(arguments.project, arguments.output)
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"Terrain build failed: {error}", file=sys.stderr)
-        return 1
-    print(f"Terrain build complete: {manifest}")
-    return 0
-
-
-def _run_terrain_region(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.application.regional import sample_terrain_region
-
-    try:
-        x0, y0, x1, y1 = arguments.bounds_km
-        manifest = sample_terrain_region(arguments.project, arguments.output,
-                                         (x0, y0, x1, y1), arguments.refine)
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"Regional sampling failed: {error}", file=sys.stderr)
-        return 1
-    print(f"Regional samples complete: {manifest}")
-    print("Denser unchanged-field samples; no new detail bands or refined hydrology.")
-    return 0
-
-
-def _run_parent_region(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.application.parent_region import sample_parent_region
-    from map_maker.terrain.application.region_memory import MIB, RegionalMemoryBudget
-    from map_maker.terrain.domain.regional import RegionalDetailSettings
-
-    try:
-        x0, y0, x1, y1 = arguments.bounds_km
-        detail = (RegionalDetailSettings(arguments.amplitude_m)
-                  if arguments._experimental_detail else None)
-        budget = (RegionalMemoryBudget(arguments.memory_mib * MIB)
-                  if arguments.memory_mib is not None else None)
-        manifest = sample_parent_region(
-            arguments.parent, arguments.output, (x0, y0, x1, y1), arguments.refine,
-            detail_settings=detail, memory_budget=budget,
-        )
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"Parent regional generation failed: {error}", file=sys.stderr)
-        return 1
-    print(f"Parent regional result complete: {manifest}")
-    print("Experimental added detail; hydrology unreviewed, small rivers unavailable."
-          if detail else "Verified parent field; no new detail or refined hydrology.")
-    return 0
-
-
-def _run_terrain_water_budget(arguments: argparse.Namespace) -> int:
-    from map_maker.terrain.application.water_budget import forecast_project_water_budget
-    from map_maker.terrain.pipeline.water_budget import SamplingDemand
-
-    try:
-        result = forecast_project_water_budget(arguments.project)
-    except (OSError, ValueError, RuntimeError) as error:
-        print(f"Water budget forecast failed: {error}", file=sys.stderr)
-        return 1
-    budget = result.budget
-    print(f"Water sampling budget: {result.project_path}")
-    print(f"Canonical grid: {budget.grid_width} x {budget.grid_height}; "
-          f"sampler: {budget.sampling_algorithm_id}")
-    print(f"Limits: {budget.profile_sample_limit:,} stations/profile; "
-          f"{budget.wet_network_sample_limit:,}/wet network; "
-          f"{budget.dry_network_sample_limit:,}/dry network.")
-    print("Counts include repeated stations. Budget failures are lower bounds.")
-    print("Potential networks depend on outlet, shoreline and wet-connectivity checks. "
-          "External routes/contacts and terrain clearance are not evaluated.")
-
-    def show_demand(label: str, demand: SamplingDemand) -> None:
-        count = f"{demand.requested_sample_count:,}"
-        count = f"{count} (exact)" if demand.count_is_exact else f"at least {count}"
-        status = ("within budget" if demand.status == "within_budget" else
-                  f"EXCEEDS {demand.limiting_budget} budget")
-        print(f"  {label}: {count} stations; {status}; "
-              f"{demand.candidate_profile_count:,} profiles, "
-              f"{demand.visited_profile_count:,} visited; "
-              f"baseline {demand.baseline_sample_count:,}.")
-
-    if not budget.basins:
-        print("No authored basins; no shoreline or internal-network demand.")
-    for basin in budget.basins:
-        outlet = ", authored outlet" if basin.has_outlet else ""
-        kind = basin.kind.replace("_", " ")
-        print(f"Basin {basin.intent_id} ({kind}{outlet}): "
-              f"{basin.footprint_cell_count:,} canonical nodes, {basin.wet_cell_count:,} wet.")
-        if not basin.footprint_cell_count:
-            print("  Footprint unresolved on the canonical grid; full review is required.")
-        if basin.shoreline is not None:
-            show_demand("Shoreline", basin.shoreline)
-        if basin.wet_links is not None:
-            show_demand("Potential wet network", basin.wet_links)
-        if basin.dry_links is not None:
-            show_demand("Potential dry network", basin.dry_links)
-        if basin.wet_links is None:
-            print("  No internal outlet network for this basin.")
-    print(f"Project SHA-256: {result.project_sha256}")
-    print(f"Coastline SHA-256: {result.coastline_sha256}")
-    print(f"Generator source SHA-256: {result.runtime['package_source_sha256']}")
+    run(world=arguments.world, overlays=open_overlays)
     return 0
 
 

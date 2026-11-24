@@ -15,7 +15,7 @@ import pytest
 from PIL import Image
 from test_globe_model import read_glb
 
-from map_maker.terrain import ui, world_view
+from map_maker.terrain import window, world_view
 from map_maker.terrain.adapters import planet_maps
 from map_maker.terrain.adapters.map_projection import MAX_GLOBE_ZOOM, PROJECTIONS, MapProjection
 from map_maker.terrain.adapters.map_views import PREVIEW_LAYERS, THEMES, MapTheme
@@ -26,21 +26,21 @@ SMALL = PlanetSettings(nodes=6_000, duration_myr=4.0, step_kyr=250.0, climate_pa
 
 
 @pytest.fixture
-def app() -> Iterator[ui.TerrainApp]:
+def app() -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.geometry("1200x800")
     root.withdraw()
-    application = ui.TerrainApp(root)
+    application = window.AppWindow(root)
     root.update()
     yield application
     if not application._closed:
         application._close()
 
 
-def wait(app: ui.TerrainApp, seconds: float = 120) -> None:
+def wait(app: window.AppWindow, seconds: float = 120) -> None:
     deadline = time.monotonic() + seconds
     while app.world_workspace.busy and time.monotonic() < deadline:
         app.root.update()
@@ -49,7 +49,7 @@ def wait(app: ui.TerrainApp, seconds: float = 120) -> None:
     assert not app.world_workspace.busy
 
 
-def settle(app: ui.TerrainApp, condition: Callable[[], bool], seconds: float = 30) -> None:
+def settle(app: window.AppWindow, condition: Callable[[], bool], seconds: float = 30) -> None:
     """Pump Tk until background view renders and map drawing are delivered and
     ``condition`` holds."""
     view = app.world_workspace
@@ -62,20 +62,20 @@ def settle(app: ui.TerrainApp, condition: Callable[[], bool], seconds: float = 3
     raise AssertionError("The view did not finish rendering.")
 
 
-def drawn(app: ui.TerrainApp) -> list[str]:
+def drawn(app: window.AppWindow) -> list[str]:
     run = app.world_workspace.planet_run
     assert run is not None
     return [label for label in run.maps.labels if run.maps.image(label) is not None]
 
 
-def globe_current(app: ui.TerrainApp) -> bool:
+def globe_current(app: window.AppWindow) -> bool:
     """The globe shows a frame of its current view."""
     globe = app.world_workspace.map_view.globe
     frame = globe.frame
     return frame is not None and frame.projection == globe.projection()
 
 
-def planet_app(app: ui.TerrainApp) -> None:
+def planet_app(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.load_world(EXAMPLES / "four-shores.world.json")
     wait(app)
@@ -85,7 +85,7 @@ def planet_app(app: ui.TerrainApp) -> None:
 
 
 def test_planet_maps_follow_the_registry_in_every_projection(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from map_maker.terrain import world_view
 
@@ -213,7 +213,7 @@ def test_planet_maps_follow_the_registry_in_every_projection(
     assert view.step == "generate" and not view.rail.enabled("explore")
 
 
-def test_globe_shows_a_map_once_it_is_drawn(app: ui.TerrainApp) -> None:
+def test_globe_shows_a_map_once_it_is_drawn(app: window.AppWindow) -> None:
     planet_app(app)
     maps = app.world_workspace.map_view
     run = app.world_workspace.planet_run
@@ -228,7 +228,7 @@ def test_globe_shows_a_map_once_it_is_drawn(app: ui.TerrainApp) -> None:
     assert maps.current_image() is not None
 
 
-def test_planet_cancel_and_changed_inputs_never_install_results(app: ui.TerrainApp) -> None:
+def test_planet_cancel_and_changed_inputs_never_install_results(app: window.AppWindow) -> None:
     view = app.world_workspace
     view.load_world(EXAMPLES / "four-shores.world.json")
     wait(app)
@@ -244,7 +244,7 @@ def test_planet_cancel_and_changed_inputs_never_install_results(app: ui.TerrainA
     assert view.map_view.display_layer.get() == "Source"
 
 
-def test_planet_panel_rejects_an_invalid_seed(app: ui.TerrainApp) -> None:
+def test_planet_panel_rejects_an_invalid_seed(app: window.AppWindow) -> None:
     panel = app.world_workspace.planet_panel
     panel.seed.set("not a number")
     panel.request_generate()
@@ -252,7 +252,7 @@ def test_planet_panel_rejects_an_invalid_seed(app: ui.TerrainApp) -> None:
     assert not app.world_workspace.busy
 
 
-def test_planet_panel_chooses_wonder_kinds(app: ui.TerrainApp) -> None:
+def test_planet_panel_chooses_wonder_kinds(app: window.AppWindow) -> None:
     panel = app.world_workspace.planet_panel
     assert panel.wonder_settings().random == ()
     panel.wonders["chasm"].set(True)
@@ -267,7 +267,7 @@ def test_planet_panel_chooses_wonder_kinds(app: ui.TerrainApp) -> None:
     panel.set_busy(False)
 
 
-def test_planet_probe_describes_sea_land_climate_and_lakes(app: ui.TerrainApp) -> None:
+def test_planet_probe_describes_sea_land_climate_and_lakes(app: window.AppWindow) -> None:
     from map_maker.terrain.map_probes import PlanetProbe
     from map_maker.terrain.pipeline.planet_koppen import KOPPEN
 
@@ -292,7 +292,7 @@ def test_planet_probe_describes_sea_land_climate_and_lakes(app: ui.TerrainApp) -
 
 
 def test_zoom_to_region_drills_down_in_the_map_and_reuses_cached_tiles(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from map_maker.terrain import world_ui
     from map_maker.terrain.domain.planet import RegionalSettings

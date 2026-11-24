@@ -1,4 +1,4 @@
-"""Planar geometry shared by the planet path and the local generator."""
+"""Planar geometry of drawn land: points and connected land polygons."""
 
 from dataclasses import dataclass
 from math import isfinite

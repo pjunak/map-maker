@@ -1,2 +1,2 @@
-# Saved terrain projects hash the original SVG bytes; preserve LF on checkout.
+# World sources hash the original SVG bytes; preserve LF on checkout.
 *.svg text eol=lf

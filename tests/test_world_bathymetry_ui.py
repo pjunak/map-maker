@@ -10,7 +10,7 @@ from typing import cast
 
 import pytest
 
-from map_maker.terrain import ui
+from map_maker.terrain import window
 from map_maker.terrain import world_bathymetry_ui as module
 from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.application.world import open_world
@@ -42,13 +42,13 @@ def wait(editor: BathymetryEditor) -> None:
 
 
 @pytest.fixture
-def app() -> Iterator[ui.TerrainApp]:
+def app() -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.withdraw()
-    application = ui.TerrainApp(root)
+    application = window.AppWindow(root)
     application.world_workspace.accept_world(
         open_world(EXAMPLES / "four-shores.world.json"), EXAMPLES / "four-shores.world.json"
     )
@@ -57,7 +57,7 @@ def app() -> Iterator[ui.TerrainApp]:
         application._close()
 
 
-def edit(app: ui.TerrainApp) -> BathymetryEditor:
+def edit(app: window.AppWindow) -> BathymetryEditor:
     workspace = app.world_workspace
     assert workspace.validated is not None
     workspace.context_run = generate_context(workspace.validated.project, WorldContextSettings(8))
@@ -68,7 +68,7 @@ def edit(app: ui.TerrainApp) -> BathymetryEditor:
     return editor
 
 
-def test_generates_missing_context_and_reuses_window(app: ui.TerrainApp) -> None:
+def test_generates_missing_context_and_reuses_window(app: window.AppWindow) -> None:
     workspace = app.world_workspace
     workspace.context_rows.set("8")
     workspace.edit_bathymetry()
@@ -88,7 +88,7 @@ def test_generates_missing_context_and_reuses_window(app: ui.TerrainApp) -> None
 
 
 def test_generate_stale_export_and_parent_source_isolation(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source = EXAMPLES / "four-shores.world.json"
     before = file_sha256(source)
@@ -125,7 +125,7 @@ def test_generate_stale_export_and_parent_source_isolation(
 
 
 def test_saved_inputs_external_change_and_generated_snapshot_save_target(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     editor = edit(app)
     editor.values["basin_depth_m"].set("5000")
@@ -159,7 +159,7 @@ def test_saved_inputs_external_change_and_generated_snapshot_save_target(
 
 
 def test_invalid_inputs_close_guard_and_save_before_continue(
-    app: ui.TerrainApp, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     editor = edit(app)
     editor.tree.selection_set(())
@@ -190,7 +190,7 @@ def test_invalid_inputs_close_guard_and_save_before_continue(
 
 
 def test_cancel_retains_previous_result_and_freezes_selection(
-    app: ui.TerrainApp, monkeypatch: pytest.MonkeyPatch
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     editor = edit(app)
     editor.generate()

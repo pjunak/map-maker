@@ -59,7 +59,7 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   - ADR-0087: map themes and projections.
 - Code lives in `src/map_maker/terrain/`:
   - `domain/`, `pipeline/`, `adapters/` and `application/`;
-  - the desktop UI in `*_ui.py`;
+  - the desktop UI in `window.py` and `*_ui.py`;
   - the map theme registry in `adapters/map_views.py`.
 
 ## Invariants

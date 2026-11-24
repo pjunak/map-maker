@@ -14,7 +14,6 @@ tests, schemas, examples, benchmarks and documentation here as well.
 - **Authoritative surfaces.**
   - Planet builds: node elevation on the sphere mesh, with triangle-linear
     interpolation (ADR-0085).
-  - Local terrain builds: a Float32 DEM in metres.
   - Everything else is derived and identifies its source build: rasters,
     contours, hillshade, map themes, rivers, regional windows.
 
@@ -28,10 +27,9 @@ tests, schemas, examples, benchmarks and documentation here as well.
   - `map_*.py`: theme renderers.
 - **`application/`** holds use cases for the CLI and UI: generate, export, region,
   views.
-- **`*_ui.py`, `workbench.py`, `viewport.py`** hold the Tkinter interface. They
-  call the application layer and never pipeline internals.
-- **Public schemas** under `/schemas/terrain/` and `/schemas/world/` own
-  serialized field names.
+- **`window.py`, `*_ui.py`, `world_view.py`, `map_canvas.py`, `viewport.py`** hold the
+  Tkinter interface. They call the application layer and never pipeline internals.
+- **Public schemas** under `/schemas/world/` own serialized field names.
 
 Domain code must not import adapters or UI frameworks. Stages take typed values,
 not loose dictionaries or global settings.

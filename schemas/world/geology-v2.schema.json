@@ -157,9 +157,52 @@
               "type": "null"
             },
             {
-              "$ref": "urn:map-maker:schema:terrain-project:9#/$defs/landformSettings"
+              "$ref": "#/$defs/landformSettings"
             }
           ]
+        }
+      }
+    },
+    "landformSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "character",
+        "elevation_m",
+        "relief_m",
+        "feature_size_km",
+        "transition_km",
+        "orientation_deg"
+      ],
+      "properties": {
+        "character": {
+          "enum": [
+            "plain",
+            "hills",
+            "plateau",
+            "mountains"
+          ]
+        },
+        "elevation_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "relief_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "feature_size_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "transition_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "orientation_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 180
         }
       }
     }

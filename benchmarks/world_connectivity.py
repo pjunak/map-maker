@@ -1,6 +1,7 @@
 """Measure source water-piece graph cost in a fresh process per resolution."""
 
 import argparse
+import ctypes
 import json
 import subprocess
 import sys
@@ -10,7 +11,6 @@ from time import perf_counter
 
 import numpy as np
 
-from benchmarks.terrain import peak_resident_bytes
 from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.world_context import SphericalContextGrid, WorldContextSettings
@@ -18,6 +18,43 @@ from map_maker.terrain.pipeline.world_context import source_water_connectivity
 
 DEFAULT_SOURCE = Path(__file__).resolve().parents[1] / "examples/world/four-shores.world.json"
 
+
+def peak_resident_bytes() -> int | None:
+    """Lifetime process high-water mark, including native allocations and imports."""
+    if sys.platform == "win32":
+
+        class Counters(ctypes.Structure):
+            _fields_ = [
+                ("cb", ctypes.c_ulong),
+                ("faults", ctypes.c_ulong),
+                ("peak", ctypes.c_size_t),
+                ("working", ctypes.c_size_t),
+                ("peak_paged", ctypes.c_size_t),
+                ("paged", ctypes.c_size_t),
+                ("peak_nonpaged", ctypes.c_size_t),
+                ("nonpaged", ctypes.c_size_t),
+                ("pagefile", ctypes.c_size_t),
+                ("peak_pagefile", ctypes.c_size_t),
+            ]
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong]
+        psapi.GetProcessMemoryInfo.restype = ctypes.c_int
+        counters = Counters()
+        counters.cb = ctypes.sizeof(counters)
+        if not psapi.GetProcessMemoryInfo(
+            kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb
+        ):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return int(counters.peak)
+    if sys.platform in ("linux", "darwin"):
+        import resource
+
+        value = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        return value if sys.platform == "darwin" else value * 1024
+    return None
 
 def measure(source: Path, rows: int) -> dict[str, object]:
     runtime = runtime_identity()

@@ -1,9 +1,7 @@
-"""Navigation preserves geography and allocates only a viewport-sized raster."""
+"""Navigation preserves geography."""
 
 import pytest
-from PIL import Image
 
-from map_maker.terrain.adapters.viewport import render_viewport
 from map_maker.terrain.viewport import MapViewport
 
 
@@ -50,14 +48,3 @@ def test_invalid_zoom_is_rejected(factor: float) -> None:
     with pytest.raises(ValueError):
         MapViewport().zoom_at(factor, (400., 300.), (800., 600.), (1., 1.))
 
-
-def test_raster_allocation_depends_on_canvas_not_magnification() -> None:
-    with Image.new("RGBA", (64, 64), (90, 140, 70, 255)) as source:
-        original = source.tobytes()
-        with render_viewport(source, (-50000, -50000, 50000, 50000), (800, 600)) as view:
-            assert view.size == (800, 600)
-            assert view.getpixel((400, 300)) == (90, 140, 70, 255)
-        with render_viewport(source, (10, 10, 50, 50), (60, 60)) as view:
-            assert view.getpixel((0, 0)) == (0, 0, 0, 0)
-            assert view.getpixel((30, 30)) == (90, 140, 70, 255)
-        assert source.tobytes() == original

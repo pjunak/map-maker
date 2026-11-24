@@ -1,16 +1,19 @@
 # Terrain adapters
 
-This package owns concrete file and rendering boundaries:
+This package owns concrete file and rendering boundaries.
 
-- load, dissolve, validate and fingerprint local-terrain SVG land geometry;
-- independently retain world SVG shapes/hierarchy and immutable source text,
-  atomically save portable world projects and render bounded source previews;
-- strictly read and atomically write the current JSON terrain project;
-- render relief, water and drainage review images and save PNG previews;
-- write Float32 local-metric GeoTIFF, NPY terrain/mask/coordinate arrays and
-  NPZ routing/water/basin-flow products; and
-- serialize diagnostics and publish a hashed completion manifest after the
-  build application verifies completion inputs.
+World inputs and their documents:
+- `world_svg.py` retains world SVG shapes, hierarchy and immutable source text;
+  `world_project.py` saves portable world projects atomically and `world_render.py`
+  renders bounded source previews; `world_refined_svg.py` exports the refined coast
+  as a new source map;
+- `world_geology.py` and `landform_inputs.py`, `world_wonders.py` and
+  `document_files.py` read and write geology recipes and wonder documents;
+- `world_context.py`, `world_context_load.py`, `world_connectivity.py` and
+  `world_context_render.py` export, verify and draw geographic context;
+  `world_bathymetry*.py` do the same for ocean-depth hypotheses;
+- `build_identity.py` holds canonical JSON, file hashes and the runtime fingerprint
+  every build records; `archives.py` and `numeric.py` hold shared array formats.
 
 Planet and map adapters:
 - `planet_build.py` and `planet_load.py` write and verify planet builds;
@@ -39,9 +42,8 @@ Planet and map adapters:
 
 See the [planet guide](../../../../docs/world-planet.md) and ADR-0087.
 
-Read the [build contract](../../../../docs/terrain-builds.md) for the product
-inventory and publication rules, and the [world guide](../../../../docs/terrain-worlds.md)
-for retained-source formats. Vector products other than river, lake and overlay GeoJSON, and
+Read the [world guide](../../../../docs/terrain-worlds.md) for retained-source
+formats. Vector products other than river, lake and overlay GeoJSON, and
 external scientific-engine exchange, remain future adapters.
 
 An adapter translates external behavior into domain contracts and reports its

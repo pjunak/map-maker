@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from map_maker.terrain import ui
+from map_maker.terrain import window
 from map_maker.terrain.adapters.map_overlays import (
     HISTORY,
     Labels,
@@ -74,7 +74,7 @@ def opened() -> list[Source]:
 
 
 @pytest.fixture
-def app(opened: list[Source]) -> Iterator[ui.TerrainApp]:
+def app(opened: list[Source]) -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
@@ -86,14 +86,14 @@ def app(opened: list[Source]) -> Iterator[ui.TerrainApp]:
         opened.append(Source(result))
         return opened[-1]
 
-    application = ui.TerrainApp(root, overlays=opener)
+    application = window.AppWindow(root, overlays=opener)
     root.update()
     yield application
     if not application._closed:
         application._close()
 
 
-def settle(app: ui.TerrainApp, condition: Callable[[], bool], seconds: float = 120) -> None:
+def settle(app: window.AppWindow, condition: Callable[[], bool], seconds: float = 120) -> None:
     view = app.world_workspace
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -114,7 +114,7 @@ def red(image: object) -> int:
 
 
 def test_a_history_opens_over_the_planet_with_its_year_and_layers(
-        app: ui.TerrainApp, opened: list[Source], tmp_path: Path) -> None:
+        app: window.AppWindow, opened: list[Source], tmp_path: Path) -> None:
     workspace = app.world_workspace
     view = workspace.map_view
     workspace.load_world(EXAMPLES / "four-shores.world.json")

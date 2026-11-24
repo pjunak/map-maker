@@ -1,14 +1,14 @@
 # Generate geographic world context
 
-The World workspace now implements the first WC1 stage: fractional land coverage,
+The World workspace's **Geographic context** tool measures fractional land coverage,
 connected water regions, separate water pieces and their shared intervals, shoreline distance,
 eight directional water-exposure fields and resolution support
 on a custom spherical planet. Completed context bundles can be reopened for inspection.
 It consumes the validated source and its reported preparation adjustments.
 Separate [geology inputs](world-geology.md) and [ocean-depth hypotheses](world-bathymetry.md)
-are implemented. M1 can bind this result to experimental rough terrain. Climate,
-runoff, aging and world-linked regional generation remain later stages. A context
-bundle is geographic input, not a generated terrain parent.
+are implemented. The planet does not read context: it measures its own coast
+distance, climate and runoff ([planet guide](world-planet.md)). A context bundle is
+geographic input, not a generated terrain parent.
 
 ## In the editor
 
@@ -18,7 +18,7 @@ bundle is geographic input, not a generated terrain parent.
    **Standard** or **Fine** have 90, 180 or 360 latitude rows. Longitude uses twice
    as many columns: 2°, 1° or 0.5° angular cells respectively. The planet does not
    need context; the Geology step offers it as a background, and the Ocean floor
-   and Local terrain tools use it.
+   tool uses it.
 3. Click **Generate context**. The worker validates the current inputs and shows
    row progress in the status bar. **Cancel** stops at a checkpoint. Individual SVG/GEOS
    operations cannot be interrupted mid-call; cancellation is cooperative.
@@ -61,38 +61,7 @@ exposes the three useful overview choices. Source/runtime changes during a build
 prevent completion. Exporting an in-memory result after software changes requires
 regeneration. No stochastic stage or seed is involved in this geographic analysis.
 
-## Bind context to rough terrain
-
-In the World workspace, generate or open context before using the **Local terrain** tool; the
-current matching context is passed automatically. The CLI accepts a completed
-manifest or its directory:
-
-```powershell
-.\.venv\Scripts\map-maker.exe world terrain examples/world/four-shores.world.json --continent Southmere --context artifacts/four-shores-context --output artifacts/southmere-terrain
-```
-
-Preparation requires the exact retained world, projection and optional geology
-recipe. It transforms a fixed support grid over the bounded AEQD terrain domain and
-stores the immutable samples in terrain project v9. Each axis is capped at 129
-samples; unsupported polar stencils fail instead of extrapolating beyond the source
-latitude-cell centres. Selecting a continent may include physically connected
-neighbours; domains beyond local projection/support limits are rejected, and M1
-does not produce an accepted world parent.
-
-Land fraction and the eight exposure/support fractions use bilinear interpolation.
-Water IDs and flags use nearest source support for display/provenance only. No water
-graph or raster land mask is interpolated: the projected source vectors remain the
-terrain land/coast authority. Shore distance retains a continuous conservative
-interval. Rough relief consumes only
-`min(projected-vector distance, spherical upper bound)`, which can reduce projection
-overestimates resolved by context and often has little or no effect on compact
-worlds. The lower bound is retained for review and never drives height.
-
-The saved binding separates three identities: `context_numeric_sha256` covers
-geographic metadata and actual arrays, independent of previews/container bytes;
-`producer_runtime_sha256` records the geographic producer runtime; and
-`binding_sha256` covers the transferred metadata and sampled fields. Climate,
-runoff, aging, bathymetry coupling and water transport are explicitly unsupported.
+## Verify a saved result
 
 Verify an existing result from a manifest or directory:
 
@@ -253,7 +222,7 @@ The largest supported grid contains 259,200 cells. Geometry is intersected one
 row at a time and pure cells avoid per-cell coastline operations. This bounds
 numeric grid allocation; it is not an OS memory cap on native geometry operations.
 North-south cell width is `pi * R / latitude_rows`; east-west width varies with
-latitude. This context does not reuse the local terrain endpoint-node grid.
+latitude.
 
 ## Export contract
 
@@ -319,14 +288,11 @@ Verification establishes internal consistency, not authenticity or an independen
 rerun of every geometric measurement. Preview layers are rebuilt from verified
 arrays when displayed. Loaded arrays are read-only.
 
-Generated results do not alter the world source. A matching result may be embedded
-as bounded support for experimental M1 rough terrain, but it is not an accepted
-world parent or a climate solver result. [Geology inputs](world-geology.md) can be drawn
+Generated results do not alter the world source. A result is not a world parent or
+a climate solver result. [Geology inputs](world-geology.md) can be drawn
 over this read-only context in a separate editor/recipe.
 [Bathymetry](world-bathymetry.md) consumes matching geography to build explicit
 ocean-floor hypotheses, refreshing the geographic producer when necessary.
-Full context bundles retain water-piece incidence; M1 does not transfer or solve
-that graph. Physical transport/capacity and geology forcing remain later work. See
-[the staged plan](strategy/world-context.md),
-[water-piece evidence](research/2026-09-25-water-piece-connectivity.md) and the
-[M1 binding report](research/2026-09-28-context-bound-rough-terrain.md).
+Full context bundles retain water-piece incidence; nothing solves transport over
+that graph yet. See [ADR-0073](adr/0073-generate-spherical-geographic-context.md)
+and the [water-piece evidence](research/2026-09-25-water-piece-connectivity.md).

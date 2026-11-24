@@ -24,7 +24,7 @@ def pytest_runtest_protocol(item: pytest.Item) -> Generator[None, bool | None, b
     try:
         return (yield)
     finally:
-        if item.path.stem.endswith(("_ui", "_workbench")):
+        if item.path.stem.endswith("_ui"):
             # Fixture teardown alone is too early: pytest still owns funcargs.
             # Once the protocol returns those references are released. Collect
             # on this UI thread so a later worker cannot finalize old Tk vars

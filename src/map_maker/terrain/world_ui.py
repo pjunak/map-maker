@@ -48,10 +48,6 @@ from map_maker.terrain.application.world_context import (
     generate_context,
     open_context,
 )
-from map_maker.terrain.application.world_terrain import (
-    WorldTerrainCreated,
-    create_world_terrain_project,
-)
 from map_maker.terrain.domain.planet import REGION_LEVEL_NAMES, PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import (
@@ -94,7 +90,6 @@ from map_maker.terrain.ui_jobs import JobRunner, JobState, LatestWorker, Report,
 from map_maker.terrain.ui_style import GAP, WARNING
 from map_maker.terrain.world_bathymetry_ui import BathymetryEditor
 from map_maker.terrain.world_geology_ui import GeologyEditor
-from map_maker.terrain.world_terrain_ui import WorldTerrainPanel
 from map_maker.terrain.world_view import CONTEXT, PLANET, SOURCE, SourceScene, WorldMapView
 from map_maker.terrain.world_wonders_ui import WonderEditor
 
@@ -107,7 +102,7 @@ STEPS = {
     "wonders": "Wonders",
     "explore": "Explore",
 }
-TOOLS = {"context": "Geographic context", "ocean": "Ocean floor", "terrain": "Local terrain"}
+TOOLS = {"context": "Geographic context", "ocean": "Ocean floor"}
 EARTH_RADIUS_KM = 6371.0
 RADIUS_PRESETS = (("Earth", 6371.0), ("Mars", 3390.0), ("Large", 9000.0))
 CONTEXT_DETAIL = (
@@ -123,13 +118,11 @@ type _Ownership = tuple[tuple[WorldContinent, ...], tuple[WorldAssignment, ...]]
 class WorldWorkspace(ttk.Frame):
     def __init__(
         self, parent: tk.Misc, on_change: Callable[[], None],
-        on_terrain_ready: Callable[[WorldTerrainCreated], None] | None = None,
         *, open_overlays: OverlayOpener | None = None,
     ) -> None:
         super().__init__(parent, style="Paper.TFrame", padding=(18, 12))
         self._open_overlays = open_overlays
         self.on_change = on_change
-        self.on_terrain_ready = on_terrain_ready
         self.source: WorldSource | None = None
         self.path: Path | None = None
         self.validated: WorldMap | None = None
@@ -283,10 +276,6 @@ class WorldWorkspace(ttk.Frame):
         self.result_panel.pack(fill="x")
         self._build_context(self.pages["context"].body)
         self._build_ocean(self.pages["ocean"].body)
-        self.terrain_panel = WorldTerrainPanel(
-            self.pages["terrain"].body, self.create_terrain, self._open_prepared_terrain
-        )
-        self.terrain_panel.pack(fill="x")
 
         self.map_area = ttk.Frame(self, style="Panel.TFrame")
         self.map_area.grid(row=1, column=2, sticky="nsew")
@@ -517,7 +506,7 @@ class WorldWorkspace(ttk.Frame):
         )
         hint(page, "The planet does not need it. Use it to check how well a grid resolves "
              "your straits and islands, as a background in the Geology step, and for the "
-             "Ocean floor and Local terrain tools.", style="Muted.TLabel")
+             "Ocean floor tool.", style="Muted.TLabel")
         detail = section(page, "Grid")
         self.context_choice = ChoiceList(
             detail, self.context_rows, [(rows, label, text) for rows, label, text in
@@ -661,14 +650,11 @@ class WorldWorkspace(ttk.Frame):
         )
         rail.set_status("context", "Generated" if self.context_run else "")
         rail.set_status("ocean", "Editor open" if self.bathymetry_editor else "")
-        rail.set_status("terrain", "Project prepared" if self.terrain_panel.created else "")
         for key in ("planet", "geology", "generate", "wonders", "context", "ocean"):
             rail.set_enabled(key, source is not None)
-        rail.set_enabled("terrain", bool(self.continents))
         rail.set_enabled("explore", self.planet_run is not None)
         summary = None if self.geology is None else self.geology.summary()
         self.planet_panel.set_geology(summary)
-        self.terrain_panel.set_geology(summary)
         self._show_document()
 
     def _show_document(self) -> None:
@@ -863,7 +849,6 @@ class WorldWorkspace(ttk.Frame):
         self.role_input.set_enabled("Mainland", not busy)
         self.role_input.set_enabled("Island", not busy)
         self.context_choice.set_enabled(not busy)
-        self.terrain_panel.set_busy(busy)
         self.planet_panel.set_busy(busy)
         self.result_panel.set_busy(busy)
         self.map_view.set_busy(busy)
@@ -1292,46 +1277,6 @@ class WorldWorkspace(ttk.Frame):
             lambda _report, _token: export_region(run, destination),
             lambda path: self.status.set(f"Region exported: {path}"),
             cancellable=False,
-        )
-
-    # Local terrain
-
-    def _open_prepared_terrain(self, created: WorldTerrainCreated) -> None:
-        if self.on_terrain_ready is not None:
-            self.on_terrain_ready(created)
-
-    def create_terrain(self, continent_id: str, output: Path) -> None:
-        if self.busy:
-            return
-        try:
-            project = self.project()
-            geology = self._geology_recipe(project)
-        except ValueError as error:
-            messagebox.showerror("Terrain needs a valid world", str(error), parent=self)
-            return
-        signature = self._signature()
-        context = self.context_run
-
-        def done(created: WorldTerrainCreated) -> None:
-            self.terrain_panel.show_created(created)
-            self.show_step("terrain")
-            self._refresh_steps()
-            self.status.set(f"Terrain project saved: {created.loaded.path}")
-            if signature == self._signature():
-                self._open_prepared_terrain(created)
-            else:
-                self.status.set(
-                    f"World inputs changed. Prepared project retained separately: "
-                    f"{created.loaded.path}"
-                )
-
-        self._run(
-            "Preparing world land for terrain generation",
-            lambda report, token: create_world_terrain_project(
-                project, continent_id, output, progress=report, cancellation=token,
-                geology=geology, context=context,
-            ),
-            done,
         )
 
     # Geology
@@ -1767,7 +1712,6 @@ class WorldWorkspace(ttk.Frame):
                     tags=("issue",) if feature.issue else (),
                 )
         self.owner_input.configure(values=sorted(owners.values(), key=str.casefold))
-        self.terrain_panel.set_continents(self.continents)
         self.tree.selection_set([key for key in selected if self.tree.exists(key)])
         self._update_map()
 

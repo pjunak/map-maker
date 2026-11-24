@@ -8,11 +8,6 @@ Only the current formats are supported:
   carries, so regional maps add only finer detail (ADR-0090). This is a validated
   source, not a climate/terrain build or generated parent.
 
-- [World terrain source v2](world/terrain-source-v2.schema.json): metadata embedded
-  in a canonical prepared SVG, retaining the world, selected/connected ownership,
-  metric polygons, custom-sphere projection and optional original geology recipe. Project v9 references this SVG
-  normally; runtime loading also checks its canonical visible paths and fixed scale.
-
 - [World context v4](world/context-v4.schema.json): generated spherical coverage using
   `spherical-geography-v5`, separate water-piece connectivity/support,
   vector-derived water regions, shared-edge widths, shore distance, eight-direction
@@ -21,8 +16,8 @@ Only the current formats are supported:
 
 - [World geology v2](world/geology-v2.schema.json): separate `.geology.json`
   input recipe with retained world identity, continent defaults, priority provinces
-  and independent ages/duration, plus optional explicit landform controls. Terrain
-  creation consumes those controls; categories/ages do not imply physical forcing.
+  and independent ages/duration, plus optional explicit landform controls. The planet
+  turns settings, ages and landforms into soft height targets and rock hardness.
   Wonders are not geology: a recipe holding the former `landmarks` is refused.
 
 - [World wonders v2](world/wonders-v2.schema.json): separate `.wonders.json`
@@ -52,24 +47,6 @@ Only the current formats are supported:
   extents as Morton ranges of world-fixed cells, memberships per node) and the
   manifest, written last, with the planet's `build_sha256`.
 
-- [Terrain context v1](terrain/context-v1.schema.json): bounded geographic support
-  serialized as a verified compressed sample binding, plus the metadata report
-  retained by a completed terrain build. It does not redefine the terrain land mask.
-- [Project v9](terrain/project-v9.schema.json): authored `.terrain.json` inputs,
-  including hole rings, line-owned ridge/valley profiles and an optional nullable
-  frozen world-context binding.
-- [Build v20](terrain/build-v20.schema.json): numeric products, coordinates,
-  algorithm identities, named stage seeds, output hashes and the nullable context
-  consumption/retention report.
-- [Regional samples v3](terrain/regional-samples-v3.schema.json): bounded
-  unchanged-field windows, source/runtime identity, halo/crop coordinates and
-  explicit capability limits.
-- [Input snapshot v4](terrain/input-snapshot-v4.schema.json): portable effective
-  geometry, typed constraints, settings, authoring state and the nullable frozen
-  world-context binding for current builds.
-- [Parent region v1](terrain/parent-region-v1.schema.json): verified-parent samples
-  or explicit experimental detail, fixed cell moments and hydrology limits.
-
 - [Record v1](history/record-v1.schema.json): one row of a history's record (an
   entity, event or fact, ADR-0158) as one line of JSON Lines; a file holds one row
   type in canonical form and order, so the same rows give the same bytes. An
@@ -89,24 +66,11 @@ Only the current formats are supported:
   for one observer (ADR-0166): its manifest, the rows of its century files cut to
   their level under opaque keys, its name rows and its calendars.
 
-Register all current schemas locally by `$id` for validation. The project,
-input snapshot and build reference the shared terrain-context definitions. The build
-references project settings; regional samples reuse current project settings
-and the build's runtime, seed and file-identity definitions. None depends on
-obsolete formats.
-Terrain numeric arrays use an endpoint-node SVG-local plane. GeoTIFF records the
-same samples in local metres with an upward y axis; neither raster format has
-a world CRS. A prepared world-derived SVG and an optional bound world context retain
-source projection and planetary scale; this is not encoded as build/GeoTIFF georeferencing.
-See the [build guide](../docs/terrain-builds.md) and
-[seed contract](../docs/terrain-seeds.md).
-
-The [world guide](../docs/terrain-worlds.md) describes the implemented source
-format and its independent geographic contract. The
-[context guide](../docs/world-context.md) owns the implemented geographic result.
-The [world-context plan](../docs/strategy/world-context.md) specifies future shared
-climate/history and regional boundary products. Those later products have no
-public schema yet; do not add placeholders to source or terrain formats.
+Register all current schemas locally by `$id` for validation; none depends on
+obsolete formats. The [world guide](../docs/terrain-worlds.md) describes the source
+format, the [context guide](../docs/world-context.md) the geographic result, the
+[planet guide](../docs/world-planet.md) planet builds and regions, and the
+[seed contract](../docs/terrain-seeds.md) the recorded stage seeds.
 
 During early development, replace obsolete formats and update the current
 example, tests and documentation. Version identifiers record provenance and

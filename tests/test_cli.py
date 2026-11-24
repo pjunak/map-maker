@@ -10,11 +10,13 @@ def test_root_help_is_available(capsys: pytest.CaptureFixture[str]) -> None:
     assert "terrain" in capsys.readouterr().out
 
 
-def test_terrain_help_is_available(capsys: pytest.CaptureFixture[str]) -> None:
+def test_terrain_help_lists_only_the_app(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["terrain"]) == 0
     output = capsys.readouterr().out
-    assert "Build and inspect deterministic terrain projects" in output
+    assert "Open the desktop app" in output
     assert "gui" in output
+    for retired in ("build", "water-budget", "sample-region", "sample-parent", "enrich-region"):
+        assert retired not in output
 
 
 def test_terrain_gui_help_is_available(capsys: pytest.CaptureFixture[str]) -> None:
@@ -22,18 +24,20 @@ def test_terrain_gui_help_is_available(capsys: pytest.CaptureFixture[str]) -> No
         main(["terrain", "gui", "--help"])
 
     assert exit_info.value.code == 0
-    assert "closed SVG land shapes" in " ".join(capsys.readouterr().out.split())
+    output = " ".join(capsys.readouterr().out.split())
+    assert "--world" in output and "--project" not in output
 
 
-def test_gui_accepts_a_startup_project(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gui_accepts_a_startup_world(monkeypatch: pytest.MonkeyPatch) -> None:
     from map_maker.history.application.overlays import open_overlays
-    from map_maker.terrain import ui
+    from map_maker.terrain import window
     opened: list[Path | None] = []
     openers: list[object] = []
-    def run(project: Path | None = None, *, overlays: object = None) -> None:
-        opened.append(project)
+    def run(*, world: Path | None = None, overlays: object = None) -> None:
+        opened.append(world)
         openers.append(overlays)
-    monkeypatch.setattr(ui, "run", run)
-    assert main(["terrain", "gui", "--project", "example.terrain.json"]) == 0
-    assert opened == [Path("example.terrain.json")]
-    assert openers == [open_overlays]  # the app opens history builds through history
+    monkeypatch.setattr(window, "run", run)
+    assert main(["terrain", "gui", "--world", "example.world.json"]) == 0
+    assert main(["terrain", "gui"]) == 0
+    assert opened == [Path("example.world.json"), None]
+    assert openers == [open_overlays] * 2  # the app opens history builds through history

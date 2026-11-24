@@ -1,4 +1,4 @@
-"""Cell-centred full-sphere geography, distinct from local terrain node grids."""
+"""Cell-centred full-sphere geography on a latitude-longitude grid."""
 
 from dataclasses import dataclass
 from math import ceil, cos, pi, sin

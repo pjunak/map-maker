@@ -21,7 +21,7 @@ terrain work; the limit of one experiment applies to terrain.
 
 | Milestone | State | Deliverable | Completion evidence |
 |---|---|---|---|
-| **M1** | implemented, experimental | Context-bound local rough terrain: one landmass, AEQD (ADR-0084). | [Evidence](../research/2026-09-28-context-bound-rough-terrain.md). |
+| **M1** | retired (ADR-0179) | Context-bound local rough terrain: one landmass, AEQD (ADR-0084), removed with the local composed generator. | [Evidence](../research/2026-09-28-context-bound-rough-terrain.md). |
 | **M2** | implemented, experimental | **Whole-planet relief** (ADR-0085), with geology recipes as uplift and erodibility. Includes plates, volcanism, sediment basins and ocean floor. `map-maker world planet` exports a GeoTIFF, a mesh archive, rivers and lakes. | Coast invariant, descending receivers, isotropic flow, mesh-converged statistics, deterministic repeats. See the [planet guide](../world-planet.md). |
 | **M3** | implemented, experimental | **Provisional climate:** seasonal temperature, winds from land–sea pressure contrasts with rain where air rises and where it flows poleward in the subtropics (ADR-0176 to ADR-0178), moisture with orographic lift and, below the moisture mesh, linear-theory orographic rain (ADR-0125), runoff, land cover (ADR-0168) and Köppen; ice sheets from mass balance and shallow-ice flow (ADR-0093). | Controlled windward/leeward and coastal/interior responses; closed water budget ([report](../research/2026-10-08-continentality-and-koppen.md)). |
 | **M4** | partly implemented | **Coupled, inspectable workflow:** runoff-weighted erosion and lakes (done); a World-tab stage with cancel and stale state (done); a single map view with background jobs and drill-down through every level (ADR-0089); guided steps with geology edited in place and following world edits (ADR-0096, done); wonders regenerated without eroding again (ADR-0097, done); switching between two builds in one view (open). | A user can run, inspect, change an input and regenerate, and sees nonconvergence. |
@@ -37,15 +37,14 @@ In order. Open details are in [TODO](../../TODO.md), what already works is in
 [status](../research/status.md), and each step's reasons are in its ADR and dated
 report; the history of finished steps is in Git.
 
-1. **Retire the local composed generator.** The planet path uses none of its
-   numerics. Record the decision as an ADR, then remove the generator, its editor,
-   parent regions, the world-to-terrain handoff and the landscape-evolution
-   reference with their tests, benchmarks, documents and backlog. What every build
-   shares has moved out (`adapters/build_identity.py`, `domain/geometry.py`,
-   `domain/landforms.py`); the app window in `ui.py`, which hosts the World tab
-   too, is replaced next. Geographic context stays: the Geology step shows it. Before a part is removed,
-   what it let the user do is carried into the planet path, improved, or recorded
-   as not wanted.
+1. **Carry over from the retired local generator.** The local composed generator,
+   its editor, parent regions, the world-to-terrain handoff and the
+   landscape-evolution reference are gone (ADR-0179); the app is the World
+   workspace alone. What they let the user do and the planet cannot comes to the
+   planet path: drawn mountain ranges, river courses and lakes as authored intent
+   beside the geology provinces (designed with the sea floor's control as one
+   recipe change), a memory check before a large planet or regional build, and
+   moving a province's vertices in the Geology step.
 2. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes
    over what it was for: authored control, as the land has through its geology
    recipe, and depths closer to Earth's (too little sea 200–3,000 m deep, too much
@@ -54,9 +53,8 @@ report; the history of finished steps is in Git.
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
-   leaves the interface. Rewrite the [architecture page](../architecture/README.md)
-   for the planet and history paths; shorten [status](../research/status.md), and
-   the update checklist and file inventory together with the living-world track.
+   leaves the interface. Shorten [status](../research/status.md), and the update
+   checklist and file inventory together with the living-world track.
 4. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. The existing
    measurements are the candidates; each becomes a gate or a recorded limit. Its

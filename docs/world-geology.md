@@ -4,9 +4,7 @@ The World workspace's **Geology** step holds the pre-generation instructions
 for a world. It resolves continent defaults and explicit provinces into
 inspectable land coverage. The planet turns each region's setting, ages and
 landform into soft height targets and rock hardness ([planet guide](world-planet.md)).
-Explicit landform controls also transfer into ordinary terrain projects through the
-**Local terrain** tool or `world terrain --geology`. These are procedural generation
-instructions, not reconstructed Earth history.
+These are procedural generation instructions, not reconstructed Earth history.
 
 The step is optional: without a recipe, mountain ranges are placed automatically.
 Wonders are not geology: they are placed in their own step and file
@@ -40,9 +38,6 @@ Wonders are not geology: they are placed in their own step and file
    step, saved or not. An edit that is not applied yet stops generation with a
    message rather than being left out. **Remove geology** goes back to automatic
    ranges.
-8. The **Local terrain** tool uses the same recipe. In the Terrain workspace,
-   transferred landforms are ordinary editable instructions; editing them and
-   generating again leaves the world recipe and earlier output unchanged.
 
 Editing the world after making geology (renaming it, changing its radius or
 frame, or reassigning shapes) does not lose the recipe: when you return to the
@@ -81,13 +76,12 @@ a western mountain belt, an eastern plateau and a higher-priority lowland inside
 the plateau. The geometry is deliberately simple so its guidance can be inspected.
 
 ```powershell
-map-maker world terrain examples/world/landform-world.world.json --continent Westreach --geology examples/world/landform-world.geology.json --output artifacts/landform-demo
-map-maker terrain gui --project artifacts/landform-demo/terrain.terrain.json
+map-maker world planet examples/world/landform-world.world.json --geology examples/world/landform-world.geology.json --output artifacts/landform-demo
 ```
 
-The command creates a project; **Generate terrain** produces its preview. Choose
-a fresh output folder for another transfer. Source, projected scale and physical
-land are identical with or without the optional recipe.
+The command builds the planet with the recipe's landforms as soft height targets.
+Choose a fresh output folder for each build. The coastline is the same with or
+without the optional recipe.
 
 ## Values and overlap rules
 
@@ -103,11 +97,12 @@ Each age/duration value is finite and in 0–1,000,000 Ma, or null/blank. This b
 admission bound is not geological calibration. Zero is distinct from unknown.
 The fields are independent: old crust may carry recent rejuvenation. No
 age-to-erodibility conversion, lithology or epoch schedule is inferred.
-Explicit `landform` controls use the existing [regional terrain recipe](terrain-regions.md):
+Explicit `landform` controls are a character (plain, hills, plateau or mountains),
 nonnegative base/relief in metres, positive feature/transition lengths in kilometres,
-and direction from 0 up to 180 degrees in the resulting local projected plane
-(0 east-west, 90 north-south). These are artistic physical-unit controls, not
-geological coefficients. Selecting a setting or changing an age never creates
+and a direction from 0 up to 180 degrees (0 east-west, 90 north-south). These are
+artistic physical-unit controls, not geological coefficients. The planet reads the
+character, base height, relief and transition; it keeps feature size and direction
+in the recipe but does not use them yet. Selecting a setting or changing an age never creates
 landform guidance automatically.
 
 Each continent has one complete default profile. A province overrides that
@@ -140,15 +135,6 @@ Self-intersections and degenerate polygons fail without geometric repair.
 
 There are at most 128 provinces. Coverage is a hard categorical partition.
 Its boundary is **not** an elevation discontinuity or a physical forcing taper.
-The terrain handoff resolves this partition first, merges equal landform controls
-across ownership/age boundaries, then projects its pieces through the exact same
-bounded projection as the coast. Priority cutouts become terrain-region holes.
-Adjacent recipes now blend through their shared boundary; only the outside of
-connected assigned coverage fades toward generic background. Blank overrides
-stay background, and established enclave interiors retain their own guidance.
-This is procedural composition, not calibrated geological forcing; large height
-contrasts can still form steep polygon-shaped slopes. See the
-[blending evidence](research/2026-09-27-shared-landform-blending.md).
 Vertex dragging, multipart/holed provinces, polar winding conventions and
 per-field inheritance are follow-ups. An open recipe follows edits of its own world
 (see [Try it](#try-it)); opening a file still requires its exact world.
@@ -162,12 +148,8 @@ A different world is rejected, even if it reuses the same SVG. Reordered world
 records have the same identity. Geographic context v4 and world-source v1 remain
 separate formats; no generated bundle is modified when saving geology.
 
-A prepared terrain source v2 embeds the chosen recipe and
-`explicit-geology-landforms@1` transfer identity. The projected coast is unchanged.
-Later edits to ordinary terrain-region inputs intentionally do not rewrite that
-original recipe snapshot. Terrain project v7 adds hole rings to those regions.
-Old geology/terrain/prepared-source formats are rejected; no migration is provided.
-World source projects keep their current format.
+Old geology formats are rejected; no migration is provided. World source projects
+keep their current format.
 
 Recipes are limited to 40 MiB; their embedded world still has its 32 MiB limit.
 Unknown fields, duplicate JSON keys and unsupported versions fail. Saving
@@ -184,8 +166,6 @@ time. Atomic saves finish before closing. Closing or replacing world input
 also checks the recipe's unsaved work. Save applies a valid pending edit first;
 invalid input cannot disappear through a Save confirmation.
 
-See [ADR-0080](adr/0080-transfer-geological-landform-guidance.md),
-[landform transfer evidence](research/2026-09-27-geological-landform-guidance.md),
-[ADR-0076](adr/0076-author-world-geology-inputs.md),
-[validation evidence](research/2026-09-25-authored-world-geology.md), and the
-[WC0–WC6 plan](strategy/world-context.md) for the remaining generation work.
+See [ADR-0076](adr/0076-author-world-geology-inputs.md),
+[validation evidence](research/2026-09-25-authored-world-geology.md) and the
+[planet guide](world-planet.md).
