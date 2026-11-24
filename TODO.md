@@ -39,11 +39,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ground is broad: rough land below 500 m is 16 % of Aethelara's land against 11 %,
     and land 1–2 km high with little relief 4 % of seed 1337's against 8 %
     ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
-  - [ ] **Fix:** overlapping regional windows can rank the two branches of a confluence
-    near a routing rim differently and draw it up to 310 m apart; the regional tests'
-    parent keeps its old rates and belts to stay clear of one
-    ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
-    [old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+  - [ ] **Research:** coastal land 25–100 km inland: 12 % nearly flat on 12 km cells
+    against Earth's 22 %; no uplift or rock change tried moved it more than three
+    points, as steady-state shields cannot be both as high and as smooth as Earth's
+    ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
   - [ ] **Fix:** rift shoulders run as twin ridges for 2,000 km without a break;
     Earth's rifts are chains of basins that step sideways
     ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
@@ -71,18 +70,42 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([east coasts](docs/research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
-- [ ] **M4 workflow:** compare and regenerate in the World tab.
+- [ ] **M4 workflow:** switch between two builds in one view in the World tab.
+- [ ] **Retire the local composed generator** (plan step 2):
+  - [ ] An ADR for the decision, superseding the local path's ADRs.
+  - [ ] Move `canonical_json`, `file_sha256` and `runtime_identity` out of
+    `adapters/build.py`; planet, region and history builds import them.
+  - [ ] Remove the generator, its editor, parent regions and the landscape-evolution
+    reference with their tests, benchmarks, schemas, examples, guides and the
+    backlog sections below that belong to them.
+  - [ ] Decide whether geographic context and bathymetry go too; they feed only the
+    local path.
+- [ ] **Planet path tidy** (plan step 3):
+  - [ ] Window relief, waters and flow out of `adapters/planet_region.py`, and meander
+    geometry out of `adapters/planet_natural.py`, into the pipeline.
+  - [ ] Map probes through the application layer; `MapViewport` out of the interface,
+    as four render adapters import it.
+  - [ ] Rewrite the architecture page; shorten status.
 - [ ] **M5 adoption:**
-  - [ ] Reference-world quality gates and an accepted planet parent. The T22
-    harness (`benchmarks/planet/interpolation.py`) already scores relief against
-    Earth windows of ETOPO 2022.
-  - [ ] Port the stable kernels to a native core.
-  - [ ] Decide what replaces the local composed generator.
+  - [ ] A scorecard in `benchmarks/planet`: one command that scores a build and a
+    regional window against Earth, with a threshold for each gate. The T22 harness
+    (`benchmarks/planet/interpolation.py`) already scores relief against Earth
+    windows of ETOPO 2022; the other measurements are in the dated reports.
+  - [ ] Settle as gates or accepted limits: steep ground gentler than Earth's on
+    12 km cells (ADR-0144), mountain ice three times Earth's volume (ADR-0142).
+  - [ ] Both seeds accepted against it, and an adoption ADR.
 - [ ] **M6 regional and local zoom:**
-  - [ ] **Research:** coastal land 25–100 km inland: 12 % nearly flat on 12 km cells
-    against Earth's 22 %; no uplift or rock change tried moved it more than three
-    points, as steady-state shields cannot be both as high and as smooth as Earth's
-    ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
+  - [ ] Acceptance thresholds for parent/child and neighbouring windows, in the
+    scorecard.
+  - [ ] **Fix:** overlapping regional windows can rank the two branches of a confluence
+    near a routing rim differently and draw it up to 310 m apart; the regional tests'
+    parent keeps its old rates and belts to stay clear of one
+    ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
+    [old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+  - [ ] Settle as a gate or an accepted limit: overlapping province tiles draw
+    different valleys where their drainage networks differ, 13–34 m RMS below the
+    parent's scale and up to 600 m at a point
+    ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
@@ -90,29 +113,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     lakes to other lakes than the planet's, so their rivers hold 0.15–0.17 of the
     planet's water where it runs
     ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)).
-    Small lakes below the planet mesh (ADR-0126), oxbow lakes (ADR-0127),
-    meanders that agree between overlapping windows (ADR-0128), inherited
-    rivers kept from leaving beside their entry (ADR-0129), runoff-weighted
-    inherited drainage (ADR-0130), meanders as sinuous as Earth's (ADR-0131),
-    display detail by erosion rate (ADR-0132), display detail without lattice
-    blocks ([report](docs/research/2026-11-11-lattice-blocks-in-display-detail.md)),
-    Earth's slopes and rock at every level (ADR-0133), rivers drawn by the
-    water they gather (ADR-0134), intermittent rivers drawn dashed (ADR-0135)
-    and on the world maps (ADR-0136), rivers drawn by the climate the maps
-    show (ADR-0137), climate passes that nearly settle (ADR-0138), moist air
-    that flows round high ground (ADR-0139), heights that follow Earth's land
-    without its ice sheets on any mesh (ADR-0140), steep channels that erode
-    as the square of slope (ADR-0141), ice that melts below its snowline as
-    fast as Earth's glaciers (ADR-0142), basin plains that rise in fans below
-    their ranges (ADR-0143), swells and plateaus that rise late (ADR-0144),
-    steep channels by steepness, not slope (ADR-0145), platforms that sag into
-    broad basins (ADR-0146), plains that rise inland between clustered ranges
-    (ADR-0147), plains that carry shallow valleys (ADR-0148), inherited rivers
-    that bring what they gathered beyond the rim (ADR-0149), delta plains
-    (ADR-0150), flood basalts stripped from rising ranges (ADR-0151), lake
-    basins scoured only where ice stood (ADR-0152), old and minor belts on the
-    sutures of older plates, with nothing ending at a plate seam (ADR-0154), and old
-    orogens worn low and broad (ADR-0155) are done.
 - [x] **Map views (ADR-0087):** political and history views from overlays
   (package LW-I3 of the living-world plan).
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
