@@ -44,7 +44,6 @@ report; the history of finished steps is in Git.
    in this order:
    - a memory check before a large planet or regional build, and moving, adding and
      removing vertices in the Geology step;
-   - the sea floor in its own pipeline module, output unchanged;
    - recipe version 3: a default sea profile, drawn sea areas, drawn ranges, river
      courses and lakes, without the two landform fields the planet never read
      (orientation and feature size); existing recipes are converted once, outside

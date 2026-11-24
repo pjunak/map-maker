@@ -18,7 +18,7 @@ from scipy.ndimage import binary_dilation
 from map_maker.terrain.adapters.planet_render import FrameRaster, PlanetRasters
 from map_maker.terrain.domain.planet import PLANET_FORCING_STAGE_ID
 from map_maker.terrain.pipeline.planet import PlanetResult
-from map_maker.terrain.pipeline.planet_forcing import plate_sea_floor_age_myr, sea_floor_age_myr
+from map_maker.terrain.pipeline.planet_sea_floor import plate_sea_floor_age_myr, sea_floor_age_myr
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics
 from map_maker.terrain.pipeline.planet_volcanism import SEAMOUNT
 

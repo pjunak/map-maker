@@ -34,7 +34,7 @@ history only through an `OverlayOpener` the command line hands it
    application/world.py, adapters/world_svg.py: retained SVG source, continents,
       full-sphere frame (ADR-0070 to ADR-0072)
    -> application/planet.py -> pipeline/planet.py: sphere mesh, plates and forcing
-      (planet_tectonics, planet_forcing), uplift and stream-power erosion
+      (planet_tectonics, planet_forcing), the sea floor (planet_sea_floor), uplift and stream-power erosion
       (planet_evolution, planet_kernels), climate coupling (planet_climate,
       planet_circulation), lakes, volcanoes and ice make the base planet; a separate
       pass adds wonders and works out ice and lakes again (ADR-0097)

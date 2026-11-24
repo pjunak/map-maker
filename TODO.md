@@ -69,7 +69,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] A memory check before a large planet or regional build.
   - [ ] Moving, adding and removing vertices in the Geology step (a province's can
     only be removed today).
-  - [ ] The sea floor in its own pipeline module, output unchanged.
   - [ ] Recipe version 3: a default sea profile and drawn sea areas; drawn ranges,
     river courses and lakes; the landform's orientation and feature size removed,
     as the planet never read them. No loader for version 2: existing recipes are
@@ -95,6 +94,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **Planet path tidy** (plan step 2):
   - [ ] Window relief, waters and flow out of `adapters/planet_region.py`, and meander
     geometry out of `adapters/planet_natural.py`, into the pipeline.
+  - [ ] One shared `smoothstep` in place of the six private copies in the planet
+    modules.
   - [ ] Map probes through the application layer; `MapViewport` out of the interface,
     as four render adapters import it.
   - [ ] Shorten status.

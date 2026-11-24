@@ -2,6 +2,7 @@
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 """Whole-planet relief: mesh geometry, erosion invariants, geology, climate and builds."""
 
+import hashlib
 import json
 from dataclasses import replace
 from math import pi
@@ -861,13 +862,13 @@ def test_basin_plains_rise_in_fans_towards_the_range_beside_them() -> None:
 
 
 def test_sea_floor_ages_away_from_spreading_ridges() -> None:
-    from map_maker.terrain.pipeline.planet_forcing import (
-        coast_distance,
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_sea_floor import (
         ocean_floor,
         plate_sea_floor_age_myr,
         sea_floor_age_myr,
     )
-    from map_maker.terrain.pipeline.planet_mesh import build_mesh
     from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
 
     mesh = build_mesh(20_000, RADIUS, 6)
@@ -894,8 +895,9 @@ def test_sea_floor_ages_away_from_spreading_ridges() -> None:
 
 
 def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor() -> None:
-    from map_maker.terrain.pipeline.planet_forcing import coast_distance, ocean_floor
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_sea_floor import ocean_floor
 
     # A small planet, so 60,000 nodes stand 29 km apart and resolve the slope.
     mesh = build_mesh(60_000, 2.0e6, 6)
@@ -1081,8 +1083,8 @@ def test_a_rift_is_a_floor_against_its_master_fault_between_broad_flanks() -> No
 
 
 def test_big_river_mouths_build_wider_shelves() -> None:
-    from map_maker.terrain.pipeline.planet_forcing import delta_shelf_width
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_sea_floor import delta_shelf_width
 
     mesh = build_mesh(20_000, RADIUS, 8)
     mouths = np.array([0, 5_000], dtype=np.int64)
@@ -1091,6 +1093,19 @@ def test_big_river_mouths_build_wider_shelves() -> None:
     assert 250e3 < big <= 350e3 and 10e3 < small < 40e3
     distance = np.arccos(np.clip(mesh.xyz @ mesh.xyz[mouths].T, -1, 1)) * RADIUS
     assert np.all(width[np.all(distance > 800e3, axis=1)] == 0)
+
+
+# The digest pins the sea floor of the small FAST build on the synthetic world: the
+# elevation of every water node (display bathymetry with seamounts) in whole
+# millimetres, so a last-bit difference between platforms does not move it. Update
+# it on purpose when the sea floor is meant to change, never to make a refactor pass.
+SEA_FLOOR_SHA256 = "41fc3927d3d09db67b11dc0c3a575054e5e749280b323b161b82bc5a300a35f5"
+
+
+def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
+    result = generate_planet(open_world(world_path), FAST)
+    millimetres = np.round(result.elevation_m[~result.land] * 1000).astype("<i8")
+    assert hashlib.sha256(millimetres.tobytes()).hexdigest() == SEA_FLOOR_SHA256
 
 
 def test_pit_catchments_are_found_from_receivers() -> None:

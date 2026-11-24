@@ -55,7 +55,6 @@ from map_maker.terrain.pipeline.planet_evolution import (
     calibrated_relief,
 )
 from map_maker.terrain.pipeline.planet_forcing import (
-    MIN_DELTA_FLUX_M3_YR,
     PLATEAU_PULSE_FRACTION,
     Forcing,
     GeologyRegions,
@@ -64,7 +63,6 @@ from map_maker.terrain.pipeline.planet_forcing import (
     fill_basins,
     geology_regions,
     land_on_mesh,
-    ocean_floor,
 )
 from map_maker.terrain.pipeline.planet_ice import IceSheets, glacial_cover, ice_sheets
 from map_maker.terrain.pipeline.planet_kernels import accumulate
@@ -73,6 +71,7 @@ from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, sampl
 from map_maker.terrain.pipeline.planet_metrics import relief_metrics
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_poles import planet_world
+from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, ocean_floor
 from map_maker.terrain.pipeline.planet_volcanism import (
     TITAN,
     VOLCANO_WONDERS,
