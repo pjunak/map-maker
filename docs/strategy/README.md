@@ -44,23 +44,33 @@ report; the history of finished steps is in Git.
    relief algorithm `sphere-mesh-stream-power-v56` (the drafts still name v53) and
    measure it on both seeds' 3.2M builds, or drop it. It answers the M2 item on rift
    shoulders.
-2. **Retire the local composed generator.** The planet path uses none of it. Record
-   the decision as an ADR, then remove the generator, its editor, parent regions and
-   the landscape-evolution reference with their tests, benchmarks, documents and
-   backlog. The helpers every build shares (`canonical_json`, `file_sha256`,
-   `runtime_identity` in `adapters/build.py`) move out first. Open: whether
-   geographic context and bathymetry, which feed only the local path, go too.
-3. **Tidy the planet path.** Window relief and waters move from
+2. **Retire the local composed generator.** The planet path uses none of its
+   numerics. Record the decision as an ADR, then remove the generator, its editor,
+   parent regions, the world-to-terrain handoff and the landscape-evolution
+   reference with their tests, benchmarks, documents and backlog. The shared parts
+   move out first: the helpers every build uses (`canonical_json`, `file_sha256`,
+   `runtime_identity` in `adapters/build.py`), the geometry and landform types of
+   `domain/models.py`, and the app window in `ui.py`, which hosts the World tab too.
+   Geographic context stays: the Geology step shows it. Before a part is removed,
+   what it let the user do is carried into the planet path, improved, or recorded
+   as not wanted.
+3. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes
+   over what it was for: authored control, as the land has through its geology
+   recipe, and depths closer to Earth's (too little sea 200–3,000 m deep, too much
+   at 5–6 km, no plateaus or marginal basins yet). Design first, as an ADR.
+4. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
    leaves the interface. Rewrite the [architecture page](../architecture/README.md)
    for the planet and history paths; shorten [status](../research/status.md), and
    the update checklist and file inventory together with the living-world track.
-4. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
+5. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. The existing
-   measurements are the candidates; each becomes a gate or a recorded limit.
-5. **M6 regional and local zoom** (active), judged by the scorecard.
+   measurements are the candidates; each becomes a gate or a recorded limit. Its
+   first run brings the figures up to date: the chained scorecards were last run on
+   relief v52, and the regional measures on planets of v31 to v47.
+6. **M6 regional and local zoom** (active), judged by the scorecard.
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.
    - Fix lake districts on held plains, where level-1 rivers run to other lakes than
@@ -68,11 +78,11 @@ report; the history of finished steps is in Git.
    - Fix confluences that overlapping windows draw up to 310 m apart near a routing
      rim; settle the valleys that overlapping province tiles draw differently.
    - Then accept parent/child and neighbouring windows.
-6. **M4 workflow:** switch between two builds in one view, the last M4 item.
-7. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
+7. **M4 workflow:** switch between two builds in one view, the last M4 item.
+8. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
    From then on relief and climate versions change in announced batches, because
    the living-world track pins its reference history to one planet build.
-8. **Realism research, only where a gate fails**, one experiment at a time:
+9. **Realism research, only where a gate fails**, one experiment at a time:
    - climate: great rivers under the new rain, then dry-land drawing; subtropical
      west coasts get five to seven times Earth's rain; mid-latitude rain shadows are
      weaker than Earth's; the winter high sits too far north
@@ -80,8 +90,8 @@ report; the history of finished steps is in Git.
    - relief: ranges run on less far and high ground is less broad than Earth's; the
      main seed has few minor belts; the coastal belt 25–100 km inland is half as
      often flat as Earth's.
-9. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
-10. **Living world**, beside the terrain work: land cover, a generated history with
+10. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
+11. **Living world**, beside the terrain work: land cover, a generated history with
    its notes, overlays above the themes and tools for tabletop play
    ([plan](living-world/README.md), ADR-0157 to ADR-0175). Its order and status are
    on its [board](living-world/work/README.md#board).
@@ -103,7 +113,7 @@ Each waits for its trigger, not for a milestone.
 | A native core | A build must ship without Numba, or a profile shows more than a constant factor to gain. The hot loops are already compiled ([build speed](../research/2026-10-19-planet-build-speed.md)). |
 | A project licence and a licence review | Before any distribution. |
 | Monthly climate outputs, an energy-balance check, basins below sea level, ice shelves and sea ice | A map or the living world needs them. |
-| Sediment deposition with flexure; sea depths (too little at 200–3,000 m, too much at 5–6 km); shear in the closing rate at plate boundaries | A gate of the scorecard fails on them. |
+| Sediment deposition with flexure; shear in the closing rate at plate boundaries | A gate of the scorecard fails on them. |
 | GIS and mesh exports, authored passes and breaklines | Wanted for use. |
 | GPU work, noise-certification bounds, speculative tuning | Not planned. |
 

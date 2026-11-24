@@ -28,12 +28,16 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
-  - [ ] Use the bathymetry product as the ocean floor, or record why not.
-  - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
-    200–3,000 m cover 13 % of the sea against Earth's 17 %, and 24–30 % of it lies
-    at 5–6 km against 20 %
-    ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains),
-    [ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#result)).
+  - [ ] **Sea floor** (plan step 3), which replaces the ocean-floor tool:
+    - [ ] Design, as an ADR: authored control of the sea floor as the geology recipe
+      gives for land, with unauthored sea left procedural.
+    - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
+      200–3,000 m cover 13 % of the sea against Earth's 17 %, and 24–30 % of it lies
+      at 5–6 km against 20 %
+      ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains),
+      [ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#result)).
+    - [ ] Remove `world_bathymetry*`, its commands, schemas, example and guide once
+      the planet's sea floor does what it was for.
   - [ ] **Research:** Earth's rough ground runs on further than Aethelara's (a step of
     400 km along strike stays on it 51 % of the time against 37–40 %), and its high
     ground is broad: rough land below 500 m is 16 % of Aethelara's land against 11 %,
@@ -73,14 +77,24 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Retire the local composed generator** (plan step 2):
   - [ ] An ADR for the decision, superseding the local path's ADRs.
-  - [ ] Move `canonical_json`, `file_sha256` and `runtime_identity` out of
-    `adapters/build.py`; planet, region and history builds import them.
-  - [ ] Remove the generator, its editor, parent regions and the landscape-evolution
-    reference with their tests, benchmarks, schemas, examples, guides and the
-    backlog sections below that belong to them.
-  - [ ] Decide whether geographic context and bathymetry go too; they feed only the
-    local path.
-- [ ] **Planet path tidy** (plan step 3):
+  - [ ] List what each retiring part let the user do, and carry each use into the
+    planet path, improved, or record it as not wanted.
+  - [ ] Move `canonical_json`, `file_sha256` and `runtime_identity` (with the GDAL
+    version helper it calls in `adapters/geotiff.py`) out of `adapters/build.py`;
+    planet, region and history builds import them.
+  - [ ] Split `domain/models.py`: `Point2D`, `LandComponent` and the landform
+    settings stay, as the world, geology, wonders and planet forcing use them. Move
+    `flatten_svg_path` to the world SVG adapter.
+  - [ ] A small app window for the World workspace in place of `ui.py`, which hosts
+    both tabs; six interface test files drive the app through it.
+  - [ ] Remove the generator, its editor, parent regions, the world-to-terrain
+    handoff with its context binding and the landscape-evolution reference, with
+    their commands, tests, benchmarks, schemas, examples, guides and the backlog
+    sections below that belong to them. `pipeline/feature_extents.py` stays: the
+    planet's named features use it.
+  - [x] Geographic context stays (owner, 2026-11-24): the Geology step shows it, and
+    its connected waters and straits can serve later parts.
+- [ ] **Planet path tidy** (plan step 4):
   - [ ] Window relief, waters and flow out of `adapters/planet_region.py`, and meander
     geometry out of `adapters/planet_natural.py`, into the pipeline.
   - [ ] Map probes through the application layer; `MapViewport` out of the interface,
