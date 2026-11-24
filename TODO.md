@@ -77,8 +77,20 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Retire the local composed generator** (plan step 2):
   - [ ] An ADR for the decision, superseding the local path's ADRs.
-  - [ ] List what each retiring part let the user do, and carry each use into the
-    planet path, improved, or record it as not wanted.
+  - [ ] Carry into the planet path what the retiring parts let the user do and the
+    planet cannot (listed 2026-11-24):
+    - [ ] Drawn mountain ranges, river courses and lakes, as authored intent beside
+      the geology provinces. Design first, together with the sea floor's, as one
+      recipe change. The planet reads a province's landform character, elevation,
+      relief and transition, but not its orientation or feature size.
+    - [ ] A memory check before a large planet or regional build, as the local path
+      had for regions.
+    - [ ] Moving a province's vertices in the Geology step (they can only be removed).
+    - Not carried: flat maps without a planet, look settings (height ceiling,
+      roughness, coastal rise), brush strokes and single height points, depression
+      and diagnostic overlays, the water-budget forecast, and context bound into
+      coastal relief. Provinces, wonders, regional maps and the planet's own coast
+      distance cover what they were for.
   - [ ] Move `canonical_json`, `file_sha256` and `runtime_identity` (with the GDAL
     version helper it calls in `adapters/geotiff.py`) out of `adapters/build.py`;
     planet, region and history builds import them.
