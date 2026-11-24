@@ -28,16 +28,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
-  - [ ] **Sea floor** (plan step 2), which replaces the ocean-floor tool:
-    - [ ] Design, as an ADR: authored control of the sea floor as the geology recipe
-      gives for land, with unauthored sea left procedural.
-    - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
-      200–3,000 m cover 13 % of the sea against Earth's 17 %, and 24–30 % of it lies
-      at 5–6 km against 20 %
-      ([continental slope and rise](docs/research/2026-11-18-continental-slope-and-rise.md#what-remains),
-      [ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#result)).
-    - [ ] Remove `world_bathymetry*`, its commands, schemas, example and guide once
-      the planet's sea floor does what it was for.
   - [ ] **Research:** Earth's rough ground runs on further than Aethelara's (a step of
     400 km along strike stays on it 51 % of the time against 37–40 %), and its high
     ground is broad: rough land below 500 m is 16 % of Aethelara's land against 11 %,
@@ -75,24 +65,34 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
-- [ ] **Retire the local composed generator** (plan step 1, ADR-0179):
-  - [ ] Carry into the planet path what the retiring parts let the user do and the
-    planet cannot (listed 2026-11-24):
-    - [ ] Drawn mountain ranges, river courses and lakes, as authored intent beside
-      the geology provinces. Design first, together with the sea floor's, as one
-      recipe change. The planet reads a province's landform character, elevation,
-      relief and transition, but not its orientation or feature size.
-    - [ ] A memory check before a large planet or regional build, as the local path
-      had for regions.
-    - [ ] Moving a province's vertices in the Geology step (they can only be removed).
-    - Not carried: flat maps without a planet, look settings (height ceiling,
-      roughness, coastal rise), brush strokes and single height points, depression
-      and diagnostic overlays, the water-budget forecast, and context bound into
-      coastal relief. Provinces, wonders, regional maps and the planet's own coast
-      distance cover what they were for.
-  - [x] Geographic context stays (owner, 2026-11-24): the Geology step shows it, and
-    its connected waters and straits can serve later parts.
-- [ ] **Planet path tidy** (plan step 3):
+- [ ] **Authored geography** (plan step 1; recipe version 3), in order:
+  - [ ] A memory check before a large planet or regional build.
+  - [ ] Moving, adding and removing vertices in the Geology step (a province's can
+    only be removed today).
+  - [ ] The sea floor in its own pipeline module, output unchanged.
+  - [ ] Recipe version 3: a default sea profile and drawn sea areas; drawn ranges,
+    river courses and lakes; the landform's orientation and feature size removed,
+    as the planet never read them. No loader for version 2: existing recipes are
+    converted once by a script outside the code.
+  - [ ] The Geology step on water, with a sea-floor preview; then remove
+    `world_bathymetry*`, its commands, schemas, example and guide.
+  - [ ] River courses: the rule that keeps a course the lowest line of its valley,
+    applied through erosion and again on the final ground; the captured area
+    reported; courses always drawn; a level-1 window over a course head crossing a
+    belt and over a plain reach.
+  - [ ] Lakes: an outline and an "always full" option; refused below eight nodes of
+    the final mesh.
+  - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
+    calibrated per 100 km stretch with two extra full-resolution relief runs by
+    default (about 5 % rms on a 3.2M trial, 25 % without).
+  - [ ] Sea realism, one relief version: broad rises on the old floor, a few
+    plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
+    13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.
+  - Not carried from the retired generator: flat maps without a planet, look
+    settings (height ceiling, roughness, coastal rise), brush strokes and single
+    height points, depression and diagnostic overlays, the water-budget forecast,
+    and context bound into coastal relief.
+- [ ] **Planet path tidy** (plan step 2):
   - [ ] Window relief, waters and flow out of `adapters/planet_region.py`, and meander
     geometry out of `adapters/planet_natural.py`, into the pipeline.
   - [ ] Map probes through the application layer; `MapViewport` out of the interface,

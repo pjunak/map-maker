@@ -37,30 +37,44 @@ In order. Open details are in [TODO](../../TODO.md), what already works is in
 [status](../research/status.md), and each step's reasons are in its ADR and dated
 report; the history of finished steps is in Git.
 
-1. **Carry over from the retired local generator.** The local composed generator,
-   its editor, parent regions, the world-to-terrain handoff and the
-   landscape-evolution reference are gone (ADR-0179); the app is the World
-   workspace alone. What they let the user do and the planet cannot comes to the
-   planet path: drawn mountain ranges, river courses and lakes as authored intent
-   beside the geology provinces (designed with the sea floor's control as one
-   recipe change), a memory check before a large planet or regional build, and
-   moving a province's vertices in the Geology step.
-2. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes
-   over what it was for: authored control, as the land has through its geology
-   recipe, and depths closer to Earth's (too little sea 200–3,000 m deep, too much
-   at 5–6 km, no plateaus or marginal basins yet). Design first, as an ADR.
-3. **Tidy the planet path.** Window relief and waters move from
+1. **Authored geography.** The local composed generator is gone (ADR-0179). What it
+   let the user draw comes to the planet path, together with control of the sea
+   floor, as one change of the geology recipe (version 3). It was designed and
+   trialled on 2026-11-24 and 25; the ADRs and dated reports land with the packages,
+   in this order:
+   - a memory check before a large planet or regional build, and moving, adding and
+     removing vertices in the Geology step;
+   - the sea floor in its own pipeline module, output unchanged;
+   - recipe version 3: a default sea profile, drawn sea areas, drawn ranges, river
+     courses and lakes, without the two landform fields the planet never read
+     (orientation and feature size); existing recipes are converted once, outside
+     the code;
+   - the Geology step on water, with a sea-floor preview; then the ocean-floor tool
+     goes;
+   - river courses, kept as the lowest line of their own valley through erosion and
+     on the final ground, and checked on regional maps. A course drawn against the
+     natural drainage becomes a trunk river, which the build reports;
+   - lakes: a drawn outline wears down to a basin and fills by the climate, or always
+     if so marked;
+   - ranges: a drawn belt replaces generated uplift under it, and its crests are
+     calibrated at full resolution (two extra relief runs by default);
+   - sea realism, as one relief version: broad rises on the old floor, a few
+     plateaus, basins behind island arcs and narrow openings.
+2. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
    leaves the interface. Shorten [status](../research/status.md), and the update
    checklist and file inventory together with the living-world track.
-4. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
-   regional window, against Earth with a threshold for each gate. The existing
-   measurements are the candidates; each becomes a gate or a recorded limit. Its
-   first run brings the figures up to date: the chained scorecards were last run on
-   relief v52, and the regional measures on planets of v31 to v47.
-5. **M6 regional and local zoom** (active), judged by the scorecard.
+3. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
+   regional window, against Earth with a threshold for each gate. A planet-wide
+   figure must lie within Earth's own figure with each large continent or ocean left
+   out in turn, widened by a tenth; each landmass of at least 17.4 M km² must lie
+   within the range of Earth's large continents. Each known miss is a gate or is
+   accepted for now with a bound, reopened at every batch of relief or climate
+   changes. The design and its three reviews are done; the regional measures still
+   date from planets of v31 to v52 and are refreshed with it.
+4. **M6 regional and local zoom** (active), judged by the scorecard.
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.
    - Fix lake districts on held plains, where level-1 rivers run to other lakes than
@@ -68,11 +82,11 @@ report; the history of finished steps is in Git.
    - Fix confluences that overlapping windows draw up to 310 m apart near a routing
      rim; settle the valleys that overlapping province tiles draw differently.
    - Then accept parent/child and neighbouring windows.
-6. **M4 workflow:** switch between two builds in one view, the last M4 item.
-7. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
+5. **M4 workflow:** switch between two builds in one view, the last M4 item.
+6. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
    From then on relief and climate versions change in announced batches, because
    the living-world track pins its reference history to one planet build.
-8. **Realism research, only where a gate fails**, one experiment at a time:
+7. **Realism research, only where a gate fails**, one experiment at a time:
    - climate: great rivers under the new rain, then dry-land drawing; subtropical
      west coasts get five to seven times Earth's rain; mid-latitude rain shadows are
      weaker than Earth's; the winter high sits too far north
@@ -81,8 +95,8 @@ report; the history of finished steps is in Git.
      main seed has few minor belts; the coastal belt 25–100 km inland is half as
      often flat as Earth's; rift flanks rise at one rate, which puts the main seed's
      rifts at the high end of Earth's.
-9. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
-10. **Living world**, beside the terrain work: land cover, a generated history with
+8. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
+9. **Living world**, beside the terrain work: land cover, a generated history with
    its notes, overlays above the themes and tools for tabletop play
    ([plan](living-world/README.md), ADR-0157 to ADR-0175). Its order and status are
    on its [board](living-world/work/README.md#board).
