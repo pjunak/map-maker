@@ -47,6 +47,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Fix:** rift shoulders run as twin ridges for 2,000 km without a break;
     Earth's rifts are chains of basins that step sideways
     ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+    An unfinished change for it is in the working tree, with a copy in `artifacts/wip/`;
+    it becomes relief `sphere-mesh-stream-power-v56`.
   - [ ] **Research:** the main seed has few minor belts, as the regional gate of
     ADR-0147 leaves most of its land without them
     ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).

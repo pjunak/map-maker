@@ -68,7 +68,7 @@ tile lattice's node jitter rises from 0.2 to 0.35 spacings, as on the planet
 mesh, because steepest descent at 0.2 still followed the lattice's three axes.
 The regional tile algorithm becomes `planet-blended-tiles-v8`, and the relief
 algorithm `sphere-mesh-stream-power-v27`, since wonder aging uses the same
-lattice ([regional facets report](../research/2026-10-13-regional-facets.md)).
+lattice ([faceted regional relief](../research/2026-10-12-straight-display-lines.md#faceted-regional-relief--2026-10-14)).
 
 ## Revision (2026-10-18)
 

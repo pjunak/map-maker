@@ -4,7 +4,7 @@
 [algorithm research](2026-09-03-terrain-algorithm-options.md) and
 [technology survey](2026-09-04-technology-and-world-systems.md). It does not
 select a new engine or change generated terrain. The actionable register is
-in [TODO.md](../../TODO.md#realism-research-register--2026-09-04), with stable
+in [TODO.md](../../TODO.md#realism-research-register-r01r48), with stable
 `R01`–`R33` identifiers used below. The
 [development strategy](../strategy/README.md) still owns execution order.
 

@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-11-18. This page says what works now. Order of work is owned by the
+Updated 2026-11-24. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
