@@ -196,6 +196,17 @@ SLOPE_LENGTH_SPREAD = 5.3
 SLOPE_LENGTH_RANGE_M = (15e3, 800e3)
 RISE_LENGTH_M = 350e3
 RIFT_DEPTH_M = 900.0
+# A rift's flanks are broad. Across six of Earth's rifts (Kenya, Ethiopia,
+# Tanganyika, Rhine, Baikal, Rio Grande) on 12 km cells, the higher flank stands
+# 440-480 m above the floor 50-70 km from the axis and still 220 m at 144 km, and
+# the lower flank 190 m. Flanks rise at RIFT_FLANK_UPLIFT (m/yr) at the border
+# faults, RIFT_LOW_FLANK of that on the side away from the master fault, and
+# fall away over RIFT_FLANK_M. The floor lies RIFT_STEP of its half-width
+# towards the master fault.
+RIFT_FLANK_UPLIFT = 4e-4
+RIFT_FLANK_M = 70e3
+RIFT_LOW_FLANK = 0.5
+RIFT_STEP = 0.8
 # Delta shelf radius R = DELTA_SHELF_COEFF * sqrt(Qs [m^3/yr]) in m, capped.
 DELTA_SHELF_COEFF = 15.0
 MAX_DELTA_SHELF_M = 350e3
@@ -426,6 +437,26 @@ def strike_lithology(
     return 1 + orogen * (core * bands - 1)
 
 
+def rift_profile(across_m: F64, half_m: F64, polarity: F64) -> tuple[F64, F64, F64]:
+    """A rift across strike: (distance from the valley's axis, floor 0..1, flank uplift 0..1).
+
+    Rifts are chains of half-grabens ~100-200 km long whose master fault switches
+    side at each accommodation zone (``polarity`` +1 or -1: the side it is on).
+    The floor lies against the master fault, so the valley steps from side to
+    side along strike. The flanks rise at the border faults and fall away over
+    RIFT_FLANK_M, the one behind the master fault higher than the other.
+    """
+    valley = across_m - RIFT_STEP * half_m * polarity
+    floor = ridge_profile(np.abs(valley), half_m)
+    behind = 0.5 * (1 + polarity * np.sign(valley))
+    flanks = (
+        _smoothstep(np.abs(valley), 0.6 * half_m, half_m)
+        * np.exp(-np.maximum(np.abs(valley) - half_m, 0.0) / RIFT_FLANK_M)
+        * (RIFT_LOW_FLANK + (1 - RIFT_LOW_FLANK) * behind)
+    )
+    return valley, floor, flanks
+
+
 @dataclass(frozen=True, slots=True)
 class OlderBelts:
     old: F64  # old orogens' uplift as a share of BELT_UPLIFT
@@ -540,7 +571,9 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # shoulders (East Africa, Rhine Graben); the graben fills with sediment.
     opening = _smoothstep(-closing, 0.004, 0.02) * inland_fade
     rift_half = 25e3 + 20e3 * _smoothstep(-closing, 0.01, 0.04)
-    unrifted = 1 - ridge_profile(np.abs(across), 3.0 * rift_half) * opening
+    polarity = plates.side * np.tanh(3.0 * fbm3(p, seed + 1511, 2, 14.0))
+    rift_across, floor, flanks = rift_profile(across, rift_half, polarity)
+    unrifted = 1 - ridge_profile(np.abs(rift_across), 3.0 * rift_half) * opening
     older = older_belts(mesh, coast_m, seed, active_belts, unrifted)
     minor = older.minor
     belts = np.maximum(active_belts, older.old)
@@ -567,21 +600,12 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # into a comb of identical valleys.
     gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
-    # Rifts are chains of half-grabens ~100-200 km long whose master fault
-    # switches side at each accommodation zone: one shoulder stands high and the
-    # other low, alternating along strike, and the floor deepens and shallows.
-    polarity = np.tanh(3.0 * fbm3(p, seed + 1511, 2, 14.0))
+    # The floor deepens and shallows along strike, and the flanks rise into
+    # massifs and fall to saddles.
     rift_floor = (
-        ridge_profile(np.abs(across), rift_half)
-        * opening
-        * (0.5 + 0.5 * _smoothstep(fbm3(p, seed + 1512, 3, 12.0), -0.4, 0.3))
+        floor * opening * (0.5 + 0.5 * _smoothstep(fbm3(p, seed + 1512, 3, 12.0), -0.4, 0.3))
     )
-    rift_shoulders = (
-        ridge_profile(np.abs(np.abs(across) - 1.6 * rift_half), rift_half)
-        * opening
-        * (0.6 + 0.4 * plates.side * polarity * np.sign(across))
-        * massif
-    )
+    rift_flanks = flanks * opening * massif
     margins = (
         gate
         * (0.35 + 0.65 * strike)
@@ -601,7 +625,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         + BELT_UPLIFT * belts
         + MINOR_UPLIFT * minor
         + MARGIN_UPLIFT * margins
-        + MINOR_UPLIFT * rift_shoulders
+        + RIFT_FLANK_UPLIFT * rift_flanks
     )
     traps = traps * (1 - _smoothstep(ranges, *TRAP_STRIP_UPLIFT))
     full, edge = (

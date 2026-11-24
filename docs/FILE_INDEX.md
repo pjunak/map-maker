@@ -5,7 +5,7 @@ plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**445 Markdown files + 1 legal notice = 446 documentation files.**
+**447 Markdown files + 1 legal notice = 448 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 30 |
 | User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
-| Architecture decision records | 177 |
-| Dated research reports | 195 |
+| Architecture decision records | 178 |
+| Dated research reports | 196 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **446** |
+| **Total** | **448** |
 
 ## Project entry and guidance (5)
 
@@ -122,7 +122,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (177)
+## Architecture decision records (178)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -283,6 +283,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) | Past the shelf the sea floor falls to a foot over a length that varies along the coast and rises to the plate-age floor, fitted to Earth's depths. |
 | [docs/adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md](adr/0154-old-and-minor-belts-follow-sutures-of-older-plates.md) | Old orogens and minor belts follow the sutures of older plates and terranes as open arcs, and nothing one-sided ends at a plate seam. |
 | [docs/adr/0155-old-orogens-are-worn-low-and-broad.md](adr/0155-old-orogens-are-worn-low-and-broad.md) | Old orogens rise slowly over broad belts, as high and wide as Earth's; minor belts vary along strike; younger structures cut older ones. |
+| [docs/adr/0156-rift-flanks-are-broad-and-the-floor-steps.md](adr/0156-rift-flanks-are-broad-and-the-floor-steps.md) | Rift flanks rise broadly and fall away over 70 km, the lower at half the rate; the floor lies against the master fault and steps from side to side. |
 | [docs/adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md](adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md) | History is a derived build of its own from a scenario and one planet build, in a package `history` beside terrain. |
 | [docs/adr/0158-history-is-a-record-of-entities-events-and-facts.md](adr/0158-history-is-a-record-of-entities-events-and-facts.md) | Rows with identities, written when they happen, stored as JSON Lines per century; search is a rebuildable index. |
 | [docs/adr/0159-one-scenario-document-with-overrides-and-authored-events.md](adr/0159-one-scenario-document-with-overrides-and-authored-events.md) | One authored JSON document; overrides by scope and period; authored events imposed forward with a fit note. |
@@ -306,7 +307,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
 | [docs/adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md](adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md) | Air flowing poleward in the subtropics rises and equatorward air sinks, and the rain constants are refitted, so subtropical east coasts get more of Earth's rain. |
 
-## Dated research reports (195)
+## Dated research reports (196)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
@@ -317,6 +318,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-11-21-rain-follows-rising-air.md](research/2026-11-21-rain-follows-rising-air.md) | The climate on Earth's relief with NCEP/NCAR winds and rising air, the planet's pressure as rising air, and the fit of winds from pressure and rain where air rises (ADR-0176). |
 | [docs/research/2026-11-19-great-rivers.md](research/2026-11-19-great-rivers.md) | Earth's great rivers (HydroRIVERS) against Aethelara's by discharge, basin size and wetness, and what Earth-like rain would make of the same drainage. |
 | [docs/research/2026-11-19-rain-inland-and-at-high-latitudes.md](research/2026-11-19-rain-inland-and-at-high-latitudes.md) | The planet's climate on Earth's own relief against WorldClim 2.1 by latitude, distance from the coast, season and region, and moisture-transport trials that mended one region and broke another. |
+| [docs/research/2026-11-18-rift-flanks.md](research/2026-11-18-rift-flanks.md) | Sections across six of Earth's rifts (ETOPO 2022) against Aethelara's, trials of flank rate and width, and v55 against v56 on both seeds at 800,000 and 3.2M nodes (ADR-0156). |
 | [docs/research/2026-11-18-old-ranges-low-and-broad.md](research/2026-11-18-old-ranges-low-and-broad.md) | Sections across Earth's old, minor and young ranges and rifts (ETOPO 2022) against Aethelara's belts, and trials of old-orogen height and width (ADR-0155). |
 | [docs/research/2026-11-18-ranges-as-open-arcs.md](research/2026-11-18-ranges-as-open-arcs.md) | How far Earth's rough ground keeps its strike (ETOPO 2022) against Aethelara's coiling belts, and belts laid on sutures of older plates (ADR-0154). |
 | [docs/research/2026-11-18-continental-slope-and-rise.md](research/2026-11-18-continental-slope-and-rise.md) | Earth's sea depths by distance past the shelf edge (ETOPO 2022) against Aethelara's wall, and slope and rise trials (ADR-0153). |

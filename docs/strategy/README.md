@@ -37,14 +37,7 @@ In order. Open details are in [TODO](../../TODO.md), what already works is in
 [status](../research/status.md), and each step's reasons are in its ADR and dated
 report; the history of finished steps is in Git.
 
-1. **Uncommitted rift work.** The working tree holds an unfinished change from
-   2026-11-18: rift flanks that are broad and floors that step from side to side
-   (`rift_profile` in `planet_forcing.py`, a test in `test_planet.py`, and untracked
-   drafts of ADR-0156 and its report). A copy is in `artifacts/wip/`. Finish it as
-   relief algorithm `sphere-mesh-stream-power-v56` (the drafts still name v53) and
-   measure it on both seeds' 3.2M builds, or drop it. It answers the M2 item on rift
-   shoulders.
-2. **Retire the local composed generator.** The planet path uses none of its
+1. **Retire the local composed generator.** The planet path uses none of its
    numerics. Record the decision as an ADR, then remove the generator, its editor,
    parent regions, the world-to-terrain handoff and the landscape-evolution
    reference with their tests, benchmarks, documents and backlog. The shared parts
@@ -54,23 +47,23 @@ report; the history of finished steps is in Git.
    Geographic context stays: the Geology step shows it. Before a part is removed,
    what it let the user do is carried into the planet path, improved, or recorded
    as not wanted.
-3. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes
+2. **Sea floor.** The ocean-floor tool goes, and the planet's own sea floor takes
    over what it was for: authored control, as the land has through its geology
    recipe, and depths closer to Earth's (too little sea 200–3,000 m deep, too much
    at 5–6 km, no plateaus or marginal basins yet). Design first, as an ADR.
-4. **Tidy the planet path.** Window relief and waters move from
+3. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
    leaves the interface. Rewrite the [architecture page](../architecture/README.md)
    for the planet and history paths; shorten [status](../research/status.md), and
    the update checklist and file inventory together with the living-world track.
-5. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
+4. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. The existing
    measurements are the candidates; each becomes a gate or a recorded limit. Its
    first run brings the figures up to date: the chained scorecards were last run on
    relief v52, and the regional measures on planets of v31 to v47.
-6. **M6 regional and local zoom** (active), judged by the scorecard.
+5. **M6 regional and local zoom** (active), judged by the scorecard.
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.
    - Fix lake districts on held plains, where level-1 rivers run to other lakes than
@@ -78,20 +71,21 @@ report; the history of finished steps is in Git.
    - Fix confluences that overlapping windows draw up to 310 m apart near a routing
      rim; settle the valleys that overlapping province tiles draw differently.
    - Then accept parent/child and neighbouring windows.
-7. **M4 workflow:** switch between two builds in one view, the last M4 item.
-8. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
+6. **M4 workflow:** switch between two builds in one view, the last M4 item.
+7. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
    From then on relief and climate versions change in announced batches, because
    the living-world track pins its reference history to one planet build.
-9. **Realism research, only where a gate fails**, one experiment at a time:
+8. **Realism research, only where a gate fails**, one experiment at a time:
    - climate: great rivers under the new rain, then dry-land drawing; subtropical
      west coasts get five to seven times Earth's rain; mid-latitude rain shadows are
      weaker than Earth's; the winter high sits too far north
      ([east coasts](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains));
    - relief: ranges run on less far and high ground is less broad than Earth's; the
      main seed has few minor belts; the coastal belt 25–100 km inland is half as
-     often flat as Earth's.
-10. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
-11. **Living world**, beside the terrain work: land cover, a generated history with
+     often flat as Earth's; rift flanks rise at one rate, which puts the main seed's
+     rifts at the high end of Earth's.
+9. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
+10. **Living world**, beside the terrain work: land cover, a generated history with
    its notes, overlays above the themes and tools for tabletop play
    ([plan](living-world/README.md), ADR-0157 to ADR-0175). Its order and status are
    on its [board](living-world/work/README.md#board).

@@ -28,7 +28,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
-  - [ ] **Sea floor** (plan step 3), which replaces the ocean-floor tool:
+  - [ ] **Sea floor** (plan step 2), which replaces the ocean-floor tool:
     - [ ] Design, as an ADR: authored control of the sea floor as the geology recipe
       gives for land, with unauthored sea left procedural.
     - [ ] Ocean plateaus, marginal basins and a shallower old floor: depths of
@@ -47,11 +47,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     against Earth's 22 %; no uplift or rock change tried moved it more than three
     points, as steady-state shields cannot be both as high and as smooth as Earth's
     ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
-  - [ ] **Fix:** rift shoulders run as twin ridges for 2,000 km without a break;
-    Earth's rifts are chains of basins that step sideways
-    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
-    An unfinished change for it is in the working tree, with a copy in `artifacts/wip/`;
-    it becomes relief `sphere-mesh-stream-power-v56`.
+  - [ ] **Research:** rift flanks rise at one rate for all rifts, which puts the main
+    seed's rifts at the high end of Earth's (shoulder 974 m, second only to Ethiopia's),
+    and the lower flank stands 0.20–0.30 of the higher one against Earth's 0.39; try a
+    rate that follows the opening speed
+    ([rift flanks](docs/research/2026-11-18-rift-flanks.md#what-remains)).
   - [ ] **Research:** the main seed has few minor belts, as the regional gate of
     ADR-0147 leaves most of its land without them
     ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
@@ -75,7 +75,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
-- [ ] **Retire the local composed generator** (plan step 2):
+- [ ] **Retire the local composed generator** (plan step 1):
   - [ ] An ADR for the decision, superseding the local path's ADRs.
   - [ ] Carry into the planet path what the retiring parts let the user do and the
     planet cannot (listed 2026-11-24):
@@ -106,7 +106,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     planet's named features use it.
   - [x] Geographic context stays (owner, 2026-11-24): the Geology step shows it, and
     its connected waters and straits can serve later parts.
-- [ ] **Planet path tidy** (plan step 4):
+- [ ] **Planet path tidy** (plan step 3):
   - [ ] Window relief, waters and flow out of `adapters/planet_region.py`, and meander
     geometry out of `adapters/planet_natural.py`, into the pipeline.
   - [ ] Map probes through the application layer; `MapViewport` out of the interface,

@@ -184,6 +184,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0153: Continental slopes vary and rise to the plate's floor](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)
 - [ADR-0154: Old and minor belts follow the sutures of older plates](0154-old-and-minor-belts-follow-sutures-of-older-plates.md)
 - [ADR-0155: Old orogens are worn low and broad](0155-old-orogens-are-worn-low-and-broad.md)
+- [ADR-0156: Rift flanks are broad and the floor steps](0156-rift-flanks-are-broad-and-the-floor-steps.md)
 - [ADR-0176: Rain follows rising air under winds from pressure](0176-rain-follows-rising-air-under-pressure-winds.md)
 - [ADR-0177: Winter highs weaken storms without stopping them](0177-winter-highs-weaken-storms-without-stopping-them.md)
 - [ADR-0178: Poleward air rises, and the rain constants are refitted](0178-poleward-air-rises-and-the-rain-constants-are-refitted.md)

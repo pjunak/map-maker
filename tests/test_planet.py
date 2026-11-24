@@ -1049,6 +1049,37 @@ def test_older_belts_rise_slowly_and_give_way_to_younger_structures() -> None:
     np.testing.assert_array_equal(cut.minor[~rift], free.minor[~rift])
 
 
+def test_a_rift_is_a_floor_against_its_master_fault_between_broad_flanks() -> None:
+    from map_maker.terrain.pipeline import planet_forcing as pf
+
+    across = np.linspace(-400e3, 400e3, 1601)
+    half = np.full(across.shape, 30e3)
+    valley, floor, flanks = pf.rift_profile(across, half, np.ones(across.shape))
+    # The floor lies towards the master fault, here on the positive side: its flat
+    # top and its weight are centred RIFT_STEP of the half-width that way ...
+    step = pf.RIFT_STEP * 30e3
+    np.testing.assert_allclose(valley, across - step)
+    top = across[floor == 1.0]
+    assert top.min() + top.max() == pytest.approx(2 * step, abs=1e3)
+    assert np.average(across, weights=floor) == pytest.approx(step, abs=1e3)
+    assert not floor[np.abs(valley) >= 30e3].any()
+    # ... between flanks that do not rise on it, are highest at the border faults
+    # and fall away over RIFT_FLANK_M: broad rises, not ridges beside the floor.
+    assert not flanks[np.abs(valley) <= 0.6 * 30e3].any()
+    high, low = flanks[valley > 0], flanks[valley < 0]
+    assert high.max() == pytest.approx(1.0, abs=0.01)
+    assert low.max() == pytest.approx(pf.RIFT_LOW_FLANK, abs=0.01)
+    out = valley >= 30e3
+    np.testing.assert_allclose(flanks[out], np.exp(-(valley[out] - 30e3) / pf.RIFT_FLANK_M))
+    # Still rising at a sixth of the rate 144 km from the axis, where Earth's stand 220 m.
+    assert flanks[np.argmin(np.abs(valley - 144e3))] > 1 / 6
+    # Where the master fault changes sides the whole valley steps across.
+    other = pf.rift_profile(across, half, -np.ones(across.shape))
+    assert np.average(across, weights=other[1]) == pytest.approx(-step, abs=1e3)
+    np.testing.assert_allclose(other[1], floor[::-1])
+    np.testing.assert_allclose(other[2], flanks[::-1])
+
+
 def test_big_river_mouths_build_wider_shelves() -> None:
     from map_maker.terrain.pipeline.planet_forcing import delta_shelf_width
     from map_maker.terrain.pipeline.planet_mesh import build_mesh

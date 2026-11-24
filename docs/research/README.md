@@ -50,6 +50,12 @@ in the current status or a new dated report.
   are right, but tropical and high-latitude interiors get a third to two thirds of
   Earth's rain and the Sahara and Arabia 10–15 times it. No tested change mended one
   without breaking another.
+- [Rifts in broad flanks — 2026-11-18](2026-11-18-rift-flanks.md) finds that Earth's rifts (Kenya, Ethiopia,
+  Tanganyika, Rhine, Baikal, Rio Grande) are troughs in broad rises, the higher flank 440–480 m above the
+  floor 50–70 km out and 220 m at 144 km, where Aethelara's shoulders were narrow ridges gone by 144 km.
+  Flanks now rise at 0.4 mm/yr and fall away over 70 km, the lower at half the rate, and the floor steps
+  towards the master fault; on both seeds' 3.2M builds the sections lie inside the range of Earth's six
+  (ADR-0156).
 - [Old ranges, low and broad — 2026-11-18](2026-11-18-old-ranges-low-and-broad.md) finds that Earth's old orogens
   (Urals, Appalachians, Scandes, Great Dividing Range) stand 0.4–0.7 km above the land
   beside them and are 85–130 km wide, where Aethelara's stood 1.7–1.9 km and 60 km:
