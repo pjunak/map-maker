@@ -1,6 +1,7 @@
 # Terrain method decisions and failed experiments
 
-Updated 2026-11-23 through T32 a second climate pass in which rain heats the air.
+Updated 2026-11-24 through T32 a second climate pass in which rain heats the air; its
+single-pass control is adopted as ADR-0178.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -1016,8 +1017,8 @@ rain departure built the same way is worth −0.1 to 0.8 hPa in summer. It adds 
 the winds rather than a physical low.
 
 **Disposition.** Not adopted. The single-pass refit, at 0.765 with the Ganges at 1.17,
-is the candidate change; it is not yet checked on Aethelara
-([report](2026-11-23-east-coasts-and-the-monsoon.md#a-second-climate-pass)).
+was adopted instead as ADR-0178 (`planet-climate-v14`)
+([report](2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
 
 ## What the failures change
 

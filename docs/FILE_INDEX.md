@@ -1,11 +1,11 @@
 # Complete documentation file inventory
 
-Updated 2026-11-23. Scope: every version-controlled Markdown document in Map Maker,
+Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Maker,
 plus the vendored license notice. Generated builds, caches, dependency
 documentation and private campaign files are excluded. Public JSON schemas and the
 reference dependency lock are listed separately as supporting contracts.
 
-**444 Markdown files + 1 legal notice = 445 documentation files.**
+**445 Markdown files + 1 legal notice = 446 documentation files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,11 +17,11 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 30 |
 | User guides and current contracts | 22 |
 | Developer and reference guides | 14 |
-| Architecture decision records | 176 |
+| Architecture decision records | 177 |
 | Dated research reports | 195 |
 | Maintenance reports | 2 |
 | Legal notice | 1 |
-| **Total** | **445** |
+| **Total** | **446** |
 
 ## Project entry and guidance (5)
 
@@ -122,7 +122,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (176)
+## Architecture decision records (177)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -304,6 +304,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0175-tools-that-shape-a-history-write-the-scenario.md](adr/0175-tools-that-shape-a-history-write-the-scenario.md) | Tools that see read builds; tools that say what is wanted write scenario entries. |
 | [docs/adr/0176-rain-follows-rising-air-under-pressure-winds.md](adr/0176-rain-follows-rising-air-under-pressure-winds.md) | Winds from sea-level pressure for each half-year; rain where air rises, heat lows rising only where the monsoon feeds them. |
 | [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
+| [docs/adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md](adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md) | Air flowing poleward in the subtropics rises and equatorward air sinks, and the rain constants are refitted, so subtropical east coasts get more of Earth's rain. |
 
 ## Dated research reports (195)
 

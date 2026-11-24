@@ -61,10 +61,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([winter snow](docs/research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
   - [ ] **Research:** mid-latitude rain shadows are weaker than Earth's (Patagonia's lee
     860 mm against 200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
-  - [ ] **Research:** subtropical east coasts get a third of Earth's rain or less and west
-    coasts five to nine times. Winds fitted to Earth's lost India's monsoon, and a second
-    pass in which rain heats the air needs an unphysical low. A single-pass refit with a
-    poleward-wind term wets the east coasts to 0.7–0.9 of Earth's; check it on Aethelara
+  - [ ] **Research:** subtropical west coasts get five to seven times Earth's rain
+    (Chile at 30°S, Namibia), and the Paraná and southern Brazil a tenth to a fifth.
+    Poleward air now rises (ADR-0178), which wets east coasts to 0.7–0.9 of Earth's;
+    winds fitted to Earth's lost India's monsoon, and a second pass in which rain heats
+    the air needed an unphysical low
     ([east coasts](docs/research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).

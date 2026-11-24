@@ -24,8 +24,8 @@ in the current status or a new dated report.
   better, but rain scores worse and India loses its monsoon; even Earth's own pressure
   scores worse. Not adopted. The climate's temperatures lack the dry-hot, wet-cool contrast.
   A second climate pass with a low west of the rain scores best only with a low about a
-  hundred times Earth's; not adopted. A single-pass refit of the rain constants is the
-  candidate.
+  hundred times Earth's; not adopted. A single-pass refit of the rain constants, in which
+  air flowing poleward rises, is adopted (ADR-0178).
 - [Winter snow under continental highs — 2026-11-22](2026-11-22-winter-snow-under-continental-highs.md)
   finds that Earth's winter highs halve the snow of the lowland beneath them but never
   stop it. High pressure now weakens storms instead of stopping them, so a third of

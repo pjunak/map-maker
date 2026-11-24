@@ -14,12 +14,13 @@ Every quantity follows a stated rule:
 * **Moisture.** Semi-Lagrangian transport along the wind plus eddy mixing.
   - Ocean evaporation relaxes column moisture towards a temperature capacity
     (Clausius-Clapeyron, about 7 %/°C).
-  - Storm tracks import moisture into land columns, fading inland.
+  - Storm tracks import moisture into land columns.
   - Rain removes a share set by rising air plus orographic lift over the moisture
     scale height. Air rises under low pressure (the equatorial trough, monsoon
-    lows fed by westerly or poleward inflow, subpolar lows). Under high pressure
-    it sinks, which dries the air (subtropical deserts) and weakens storm rain
-    without stopping it (winter snow under continental highs).
+    lows fed by westerly or poleward inflow, subpolar lows) and where the wind
+    flows poleward in the subtropics. Under high pressure it sinks, which dries
+    the air (subtropical deserts) and weakens storm rain without stopping it
+    (winter snow under continental highs).
   - Mid-latitude storms rain by latitude from the season's thermal equator.
   - Moist low-level air is lifted over high ground only to a depth of about
     U / N; over higher ground the rest flows round, so its lift and cooling do
@@ -50,6 +51,7 @@ from map_maker.terrain.pipeline.planet_circulation import (
     ascent_pressure,
     belt_pressure,
     frictional_winds,
+    poleward_ascent,
     sea_level_pressure,
 )
 from map_maker.terrain.pipeline.planet_kernels import neighbour_mix
@@ -64,8 +66,8 @@ type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 type I8 = NDArray[np.int8]
 
-LAND_RECYCLING = 0.81
-OCEAN_EVAPORATION = 0.2
+LAND_RECYCLING = 0.967
+OCEAN_EVAPORATION = 0.395
 BUDYKO_W = 2.6
 
 # (|latitude| degrees, value) tables. Linear interpolation between knots.
@@ -85,22 +87,21 @@ WIND_CAP = 1.35
 # season's thermal equator: the mid-latitude storm tracks.
 STORM_ASCENT = (
     (0, 25, 35, 45, 55, 65, 80, 90),
-    (0.0, 0.0, 0.62, 1.04, 1.35, 0.94, 0.42, 0.26),
+    (0.0, 0.0, 0.70, 1.17, 1.52, 1.06, 0.47, 0.29),
 )
 # Rain from rising air: share of the column per 1,000 km for each hPa that the
 # ascent pressure lies below zero.
-RAIN_PER_HPA = 0.11
+RAIN_PER_HPA = 0.166
 # Sinking air under high pressure: storm rain would stop this many hPa above zero,
 # so even the strongest winter highs only halve it, and the air loses this share
 # of its moisture per step for each hPa.
 STORM_STOP_HPA = 40.0
-DRYING_PER_HPA = 0.003
+DRYING_PER_HPA = 0.00176
 # Horizontal eddy diffusivity of moisture (m^2/s). Synoptic eddies mix moisture
 # at about 1e6 m^2/s, most strongly in the mid-latitude storm tracks. A physical
 # diffusivity keeps climate boundaries independent of mesh density.
-EDDY_DIFFUSIVITY = ((0, 20, 35, 50, 65, 90), (3.3e5, 3.3e5, 1.1e6, 1.5e6, 9.8e5, 4.4e5))
+EDDY_DIFFUSIVITY = ((0, 20, 35, 50, 65, 90), (4.0e5, 4.0e5, 1.33e6, 1.81e6, 1.18e6, 5.3e5))
 STORM_SUPPLY = ((0, 12, 18, 30, 36, 48, 62, 90), (0.01, 0.003, 0.0, 0.0, 0.02, 0.04, 0.025, 0.008))
-STORM_INLAND_DECAY_M = 8.0e6
 # Moisture travel per season: enough for steady state (16,000 km is within 6 % of
 # 60,000 km in the 2026-10-06 convergence check), independent of mesh density.
 MOISTURE_TRAVEL_M = 2.0e7
@@ -310,7 +311,8 @@ def season_winds(
         u = pressure_share * u + (1 - pressure_share) * ub
         v = pressure_share * v + (1 - pressure_share) * vb
         blended.append((u, v))
-        ascent.append(ascent_pressure(lat, pressure, belt_pressure(mesh, season), u, v))
+        rising = ascent_pressure(lat, pressure, belt_pressure(mesh, season), u, v)
+        ascent.append(rising + poleward_ascent(lat, v))
     return blended, ascent
 
 
@@ -463,8 +465,7 @@ def simulate_climate(
     # The share of the low-level air lifted over each node rather than round it.
     lifted = np.clip(s.wind_speed_m_s / (BLOCKING_STABILITY_HZ * np.maximum(ground, 1.0)), 0, 1)
     background = 0.6 * capacity(sea_temperature(lat, s))
-    inland = np.exp(-coast_m / STORM_INLAND_DECAY_M)
-    supply = np.where(land, _table(abs_lat, STORM_SUPPLY) * inland, 0.0)
+    supply = np.where(land, _table(abs_lat, STORM_SUPPLY), 0.0)
     evaporation = np.where(land, 0.0, OCEAN_EVAPORATION)
     recycling = np.where(land, LAND_RECYCLING, 0.0)
     count = steps or max(1, int(MOISTURE_TRAVEL_M / step_m))

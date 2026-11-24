@@ -584,8 +584,10 @@ and a finer mesh resolves more small ones. Names come later.
      lows that moist westerly or poleward air feeds (monsoons). Under easterly trades
      a heat low stays dry beneath sinking air, as the Sahara's does, and high pressure
      dries the air (subtropical deserts). Winter highs over cold continents weaken
-     storms but do not stop them, so interiors keep some winter snow (ADR-0177). Rain
-     leaves rain shadows behind ranges.
+     storms but do not stop them, so interiors keep some winter snow (ADR-0177). In the
+     subtropics air flowing poleward rises and air flowing equatorward sinks, so the
+     western flanks of the subtropical highs, over east coasts, are wetter than their
+     eastern flanks (ADR-0178). Rain leaves rain shadows behind ranges.
      Moisture is carried on a coarser mesh (about 48 km apart on a 3.2 million-node
      build); below it, windward slopes gain and lees lose rain by the linear theory
      of orographic precipitation, fitted to Earth's ranges, under each season's
@@ -677,7 +679,9 @@ and a finer mesh resolves more small ones. Names come later.
   simulation. Its constants are tuned to look Earth-like; change the planet
   assumptions in code until UI controls exist. In winter, continental interiors
   at 55–70° get too little snow and those at 40–50° too much, and mid-latitude
-  rain shadows are weaker than Earth's (ADR-0176, ADR-0177). Orographic rain
+  rain shadows are weaker than Earth's (ADR-0176, ADR-0177). Subtropical west coasts
+  get several times Earth's rain, and east coasts somewhat less than Earth's
+  (ADR-0178). Orographic rain
   below the moisture mesh is linear: round isolated high volcanoes, where air
   flows round rather than over, it overshoots.
   Builds of at most 200,000 nodes carry moisture on their own mesh and add none.

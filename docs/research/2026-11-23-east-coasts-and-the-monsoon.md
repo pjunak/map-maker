@@ -5,7 +5,10 @@ Catalog entry: D19 in the [decision catalog](decision-catalog.md); failed method
 and [T32](terrain-method-decisions.md#t32---a-second-climate-pass-in-which-rain-heats-the-air)
 in the method register.
 Follows [winter snow under continental highs](2026-11-22-winter-snow-under-continental-highs.md#what-remains).
-Decision: none. The climate stays at `planet-climate-v13`.
+Decision: the single-pass refit is adopted as
+[ADR-0178](../adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md)
+(`planet-climate-v14`, `sphere-mesh-stream-power-v55`); the circulation fitted to
+Earth's winds (T31) and the second pass (T32) are not.
 
 ## Question
 
@@ -256,7 +259,7 @@ Its constants:
 | Storm ascent, eddy diffusivity | × 1.13, × 1.21 | × 1 |
 | Inland decay of storm supply | none | 8,000 km |
 
-It has not been checked on Aethelara or against the other climate harnesses.
+It was adopted on 2026-11-24 after the checks [below](#adoption-of-the-single-pass-refit).
 
 ## Decision on the second pass
 
@@ -264,14 +267,65 @@ Not adopted. The second pass beats the single-pass refit only with a rain low ab
 hundred times Earth's. That low wrecks the pressure pattern and wets Arabia, and the
 pass doubles the climate's running time. Rain-aware temperatures alone give 0.1–0.3 °C.
 
+## Adoption of the single-pass refit
+
+The refit was written into the climate as
+[ADR-0178](../adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md), with
+its constants rounded to three figures. On Earth's relief the source scores as the fit
+did: overall 0.765, annual 0.263, coast term 0.599, Ganges 1.17, south-eastern US 0.72.
+
+On Aethelara's 200k climate mesh, with the relief of the v52 builds, against the
+current climate:
+
+| Measure | Seed 20261006, v13 | v14 | Seed 1337, v13 | v14 |
+|---|---:|---:|---:|---:|
+| East coasts (warm current) at 25–35°, median rain (mm) | 345 | 432 | 377 | 494 |
+| Their summer half-year (mm) | 151 | 226 | 177 | 247 |
+| West coasts (cold current) at 25–35° (mm) | 391 | 387 | 359 | 353 |
+| East coasts at 15–25° (mm) | 609 | 664 | 827 | 798 |
+| West coasts at 15–25° (mm) | 570 | 558 | 634 | 646 |
+| Land under 250 mm a year | 21.2 % | 21.5 % | 20.2 % | 20.5 % |
+| Köppen B (dry) share of land | 34.8 % | 35.2 % | 33.9 % | 34.2 % |
+| Land at 40–70° under 30 mm in its cold half-year | 8.6 % | 7.9 % | 8.6 % | 7.7 % |
+| Mean runoff on land (mm) | 274 | 270 | 262 | 258 |
+
+Coasts are land within 250 km of the sea, on a warm or cold boundary current.
+
+No 3.2M builds were made: with the machine's other programs holding most of its
+memory, a 3.2M build stalled with its own memory paged out. Instead, 800k builds of
+both versions were made from frozen copies of the repository with and without the change:
+
+| Build | Seed 20261006, v13 | v14 | Seed 1337, v13 | v14 |
+|---|---:|---:|---:|---:|
+| East coasts at 25–35°, median rain (mm) | 439 | 528 | 500 | 574 |
+| Their summer half-year (mm) | 234 | 313 | 277 | 326 |
+| West coasts at 25–35° (mm) | 422 | 375 | 351 | 345 |
+| Median rain at 20–30° (mm) | 249 | 239 | 279 | 262 |
+| Median rain at 50–60°S (mm) | 461 | 501 | 486 | 729 |
+| Land under 250 mm a year | 19.4 % | 19.7 % | 18.3 % | 18.9 % |
+| Köppen B (dry) share of land | 33.4 % | 34.0 % | 32.1 % | 32.6 % |
+| Land at 40–70° under 30 mm in its cold half-year | 8.7 % | 8.1 % | 8.4 % | 7.6 % |
+| Mean runoff on land (mm) | 257 | 257 | 245 | 247 |
+| Rivers over 5,000 / 10,000 m³/s | 27 / 6 | 26 / 9 | 21 / 8 | 21 / 10 |
+| Largest river (m³/s) | 16,900 | 19,500 | 20,600 | 21,800 |
+| Water through basins over 0.1 M km² | 48.7 % | 53.5 % | 49.5 % | 55.6 % |
+| Ice-free land: median height, above 1 km | 398 m, 16.4 % | 398 m, 16.2 % | 328 m, 11.3 % | 328 m, 11.3 % |
+
+The east coasts get 15–20 % more rain, the west coasts the same or less, and dry land
+and heights hold. More water reaches the great rivers: the share through basins over
+100,000 km² comes close to Earth's 53 % ([great rivers](2026-11-19-great-rivers.md)).
+Interior land at 50–60°S, 77 % of it over 300 km from the sea, gets more rain now that
+storm supply no longer fades inland. On Earth's relief the same change brings the Ob
+and Lena closer to Earth's rain (0.72 to 1.01 and 0.79 to 0.90).
+
 ## What remains
 
-- Subtropical east coasts stay at a third of Earth's rain or less, and west coasts at
-  five to nine times. The single-pass refit wets the east coasts to 0.7–0.9 of Earth's;
-  the west coasts stay too wet.
-- **Candidate change:** the single-pass refit, with the poleward-wind term. It needs
-  checks on Aethelara and against the other climate harnesses, and a new climate and
-  relief version.
+- **West coasts and the Paraná:** after the adopted refit, subtropical east coasts on
+  Earth's relief get 0.7–0.9 of Earth's rain. Chile at 30°S still gets 6.9 times
+  Earth's rain and Namibia 5.3, and the Paraná and southern Brazil a tenth to a fifth
+  of theirs. Earth's subtropical east-coast boxes get about five times the rain of its
+  west-coast boxes; Aethelara's east coasts at 25–35° get only 1.1–1.7 times its west
+  coasts'.
 - **Temperatures that know where it rains:** a correction after the rain is cheap but
   worth only 0.1–0.3 °C.
 - Low-latitude winds from sea-level pressure cannot reach NCEP's 850 hPa winds, even
@@ -285,6 +339,9 @@ repository:
 | `rainfit.py` | Scores and fits rain under a changed circulation, with hooks for each structural trial and the second pass |
 | `twocheck.py` | Rain and its summer share by box, and pressure against NCEP's |
 | `rgcalib.py` | Regresses Earth's pressure on the climate's thermal part and a rain departure moved west |
+| `srccheck.py` | Scores the climate as the source stands, with every coast box |
+| `aeth_c14.py` | Runs the climate on Aethelara's climate mesh: dry land, Köppen B, coasts by their current |
+| `builds_c14.py` | Compares planet builds' climate, coasts and heights; `great-rivers/rivers.py` gives their rivers |
 | `circfit.py` | Scores winds, pressure and rising air against NCEP |
 | `belts.py` | Fits the wind belts to NCEP |
 | `ascent_belts.py` | Fits the rising-air belts to NCEP |
@@ -295,4 +352,5 @@ repository:
 
 Logs: `rfit1.log`, `rfit2.log`, `temps1.log`, `obst1.log`, `gill1.log` and `orain.log`;
 for the second pass `tfit1.log`, `tfit2.log`, `ofit1.log`, `ofit2.log`, `checks1.log`,
-`rgcalib.log` and `rgcalib-model.log`.
+`rgcalib.log` and `rgcalib-model.log`; for the adoption `srccheck.log`, `aeth_c14.log`
+and `builds_c14.log`.

@@ -12,6 +12,9 @@
   the monsoon feeds it, with westerly or poleward inflow (South Asia, the Sahel).
   Under trade-wind inflow, easterly and equatorward, it stays shallow and dry
   under the sinking air above it (Sahara, Arabia; Rodwell and Hoskins 1996).
+  In the subtropics air flowing poleward rises and air flowing equatorward
+  sinks, on the western and eastern flanks of the subtropical highs (humid east
+  coasts, dry west coasts).
 """
 
 import numpy as np
@@ -39,9 +42,13 @@ THERMAL_REACH_M = 955e3
 # wind blows mostly down the pressure gradient, below it along the isobars.
 FRICTION_PER_S = 2.06e-4
 # Inflow (m/s, westerly or poleward) at which a heat low rises in full.
-MONSOON_INFLOW_M_S = 2.7
+MONSOON_INFLOW_M_S = 3.2
 # Within this band of latitudes (deg) the equatorial trough rises whatever its inflow.
 DEEP_TROPICS_DEG = (5.0, 15.0)
+# Ascent pressure (hPa) per m/s that the wind flows poleward of its latitude's mean,
+# faded in and out across these latitudes (deg).
+POLEWARD_ASCENT_HPA_PER_M_S = 0.167
+POLEWARD_ASCENT_LAT_DEG = ((8.0, 15.0), (40.0, 50.0))
 
 
 def _smoothstep(x: F64, a: float, b: float) -> F64:
@@ -114,3 +121,18 @@ def ascent_pressure(lat: F64, pressure: F64, belts: F64, east: F64, north: F64) 
     feeds = np.maximum(feeds, 1 - _smoothstep(np.abs(np.rad2deg(lat)), *DEEP_TROPICS_DEG))
     thermal = pressure - belts
     return belts + np.where(thermal < 0, thermal * feeds, thermal)
+
+
+def poleward_ascent(lat: F64, north: F64) -> F64:
+    """Ascent pressure (hPa) from the wind's flow poleward of its latitude's mean.
+
+    Below the subtropical highs the vorticity balance beta v = f dw/dz holds:
+    air flowing poleward rises and air flowing equatorward sinks (Rodwell and
+    Hoskins 2001). The relation does not depend on the direction of rotation.
+    """
+    lat_deg = np.rad2deg(lat)
+    a = np.abs(lat_deg)
+    (in_from, in_to), (out_from, out_to) = POLEWARD_ASCENT_LAT_DEG
+    band = _smoothstep(a, in_from, in_to) * (1 - _smoothstep(a, out_from, out_to))
+    poleward = (north - zonal_mean(lat_deg, north, 5.0)) * np.sign(lat_deg)
+    return -POLEWARD_ASCENT_HPA_PER_M_S * poleward * band

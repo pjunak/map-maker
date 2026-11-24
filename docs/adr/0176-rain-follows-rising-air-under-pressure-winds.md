@@ -8,6 +8,8 @@
 - Amended by [ADR-0177](0177-winter-highs-weaken-storms-without-stopping-them.md): high
   pressure weakens storm rain over 40 hPa instead of stopping it at 11 hPa, and dries
   the air at 0.003 per hPa.
+- Amended by [ADR-0178](0178-poleward-air-rises-and-the-rain-constants-are-refitted.md): air
+  flowing poleward in the subtropics rises, and the rain constants are refitted.
 - Evidence: [rain follows rising air](../research/2026-11-21-rain-follows-rising-air.md).
 
 ## Context

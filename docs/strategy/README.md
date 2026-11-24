@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-23. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-24. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -538,13 +538,20 @@ terrain work; the limit of one experiment applies to terrain.
      Now 7 % does (Earth 6 %), and Aethelara's share falls from 34 % to 9 %
      (ADR-0177, `planet-climate-v13`, `sphere-mesh-stream-power-v54`,
      [report](../research/2026-11-22-winter-snow-under-continental-highs.md)).
+   - Poleward air rises. In the subtropics air flowing poleward of its latitude's mean
+     rises and air flowing equatorward sinks, and the rain constants are refitted with
+     it. On Earth's relief the south-eastern US goes from 0.32 to 0.72 of Earth's rain
+     and eastern Australia from 0.36 to 0.85, the Ganges keeps its monsoon, and the
+     score falls from 0.856 to 0.765. Aethelara's subtropical east coasts get a sixth to
+     a third more rain and more of its water reaches great rivers (ADR-0178,
+     `planet-climate-v14`, `sphere-mesh-stream-power-v55`,
+     [report](../research/2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
    - **Next:** great rivers under the new rain, then dry-land drawing. The winter high
      sits too far north and mid-latitude rain shadows are weaker than Earth's
      ([report](../research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
-     Subtropical east coasts stay a third as wet as Earth's, and west coasts five to nine
-     times; a circulation fitted to Earth's winds did not mend them without losing India's
-     monsoon, and a second climate pass needed an unphysical low. A single-pass refit wets
-     the east coasts and is the candidate
+     Subtropical west coasts get five to seven times Earth's rain; a circulation fitted
+     to Earth's winds lost India's monsoon, and a second climate pass needed an
+     unphysical low
      ([report](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
    - Polar land is worked in true distance and a touched pole is covered, so the
      south polar ice sheet domes over the pole instead of ending in a spike

@@ -5,6 +5,8 @@
 - Amends [ADR-0176](0176-rain-follows-rising-air-under-pressure-winds.md), decision 4: how
   high pressure acts on storm rain. Climate algorithm `planet-climate-v13`, relief
   algorithm `sphere-mesh-stream-power-v54`.
+- Amended by [ADR-0178](0178-poleward-air-rises-and-the-rain-constants-are-refitted.md):
+  sinking air dries at 0.00176 per hPa, refitted with the other rain constants.
 - Evidence: [winter snow under continental highs](../research/2026-11-22-winter-snow-under-continental-highs.md).
 
 ## Context

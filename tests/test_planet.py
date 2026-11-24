@@ -1304,6 +1304,53 @@ def test_heat_lows_rise_only_where_the_monsoon_feeds_them() -> None:
     np.testing.assert_allclose(ascent_pressure(lat, belts + 3, belts, east, north), 7.0)
 
 
+def test_poleward_flow_rises_and_equatorward_flow_sinks_in_the_subtropics() -> None:
+    from map_maker.terrain.pipeline.planet_circulation import (
+        POLEWARD_ASCENT_HPA_PER_M_S,
+        poleward_ascent,
+    )
+
+    # Pairs of nodes at one latitude, each flowing 2 m/s poleward or equatorward of
+    # the mean meridional wind of its latitude.
+    lat = np.deg2rad(np.array([25.0, 25.0, -25.0, -25.0, 3.0, 3.0, 60.0, 60.0]))
+    north = np.array([3.0, -1.0, -3.0, 1.0, 3.0, -1.0, 3.0, -1.0])
+    rising = poleward_ascent(lat, north)
+    step = 2 * POLEWARD_ASCENT_HPA_PER_M_S
+    # In the subtropics of either hemisphere poleward air rises and equatorward air sinks ...
+    np.testing.assert_allclose(rising[:4], [-step, step, -step, step])
+    # ... but not in the deep tropics or poleward of the subtropical highs.
+    np.testing.assert_allclose(rising[4:], 0.0)
+    # A wind that is the same along a latitude neither lifts nor sinks the air.
+    np.testing.assert_allclose(poleward_ascent(lat, np.full(8, 4.0)), 0.0)
+
+
+def test_poleward_summer_wind_wets_a_subtropical_east_coast(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from map_maker.terrain.pipeline import planet_circulation
+
+    mesh = build_mesh(20_000, RADIUS, 12)
+    lon, lat = np.rad2deg(mesh.lon), np.rad2deg(mesh.lat)
+    land = (np.abs(lon) < 50) & (lat > 5) & (lat < 40)
+    elevation = np.where(land, 200.0, 0.0)
+    coast = coast_distance(mesh, land)
+    s = PlanetClimateSettings()
+    band = land & (lat > 20) & (lat < 35) & (coast < 600e3)
+    east, west = band & (lon > 35), band & (lon < -35)
+    climate = simulate_climate(mesh, elevation, land, coast, s, steps=200)
+    monkeypatch.setattr(planet_circulation, "POLEWARD_ASCENT_HPA_PER_M_S", 0.0)
+    plain = simulate_climate(mesh, elevation, land, coast, s, steps=200)
+    # On the western flank of the ocean's subtropical high the summer wind blows
+    # further poleward than on the west coast, under the eastern flank of the other.
+    v = climate.season_wind_north[1]
+    assert v[east].mean() > v[west].mean() + 2
+    # So the east coast's air rises and its summer rain grows by over a third,
+    # while the west coast's hardly changes.
+    warm, plain_warm = climate.precip_warm_mm, plain.precip_warm_mm
+    assert warm[east].mean() > 1.33 * plain_warm[east].mean()
+    assert warm[west].mean() == pytest.approx(plain_warm[west].mean(), rel=0.1)
+
+
 def test_a_subtropical_continent_has_a_monsoon_coast_and_a_desert_interior() -> None:
     from map_maker.terrain.pipeline.planet_climate import season_winds, temperatures
 
