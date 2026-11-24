@@ -68,14 +68,14 @@ current climate on its own.
     (Arabia 2.1, the Sahara 4.9);
   - the pressure field barely changes;
   - rain shadows score slightly worse (0.739 to 0.763).
-- **On Aethelara** (800k builds of both seeds against v13):
-  - subtropical east coasts at 25–35° get 15–20 % more rain (439 to 528 and 500 to
-    574 mm), and west coasts the same or less;
-  - dry climates (Köppen B) rise by half a point (33.4 to 34.0 %, 32.1 to 32.6 %), and
-    land at 40–70° with a dry cold half-year falls slightly (8.7 to 8.1 %, 8.4 to 7.6 %);
-  - water through basins over 100,000 km² rises from 49–50 % to 54–56 % (Earth 53 %),
-    and heights hold;
-  - interior land at 50–60°S gets more rain (median 461 to 501 and 486 to 729 mm).
+- **On Aethelara** (3.2M builds of both seeds against the ADR-0177 builds):
+  - subtropical east coasts at 25–35° get 17–19 % more rain (418 to 498 and 485 to
+    568 mm), and west coasts the same or less;
+  - dry climates (Köppen B) rise by under a point (33.9 to 34.7 %, 32.6 to 33.3 %), and
+    land at 40–70° with a dry cold half-year falls slightly (8.6 to 7.9 %, 8.5 to 7.8 %);
+  - water through basins over 100,000 km² rises from 47–50 % to 52–56 % (Earth 53 %);
+    seed 1337's largest river grows from 18,600 to 29,300 m³/s; heights hold;
+  - interior land at 50–60°S gets more rain (median 473 to 527 and 496 to 792 mm).
 - **What remains:** on Earth's relief subtropical west coasts still get five to seven
   times Earth's rain, and the Paraná and southern Brazil a tenth to a fifth. Aethelara's
   subtropical east coasts get 1.1–1.7 times its west coasts' rain, where Earth's get

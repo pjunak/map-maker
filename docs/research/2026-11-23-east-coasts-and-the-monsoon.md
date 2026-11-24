@@ -291,29 +291,29 @@ current climate:
 
 Coasts are land within 250 km of the sea, on a warm or cold boundary current.
 
-No 3.2M builds were made: with the machine's other programs holding most of its
-memory, a 3.2M build stalled with its own memory paged out. Instead, 800k builds of
-both versions were made from frozen copies of the repository with and without the change:
+The 3.2M builds (`planet-climate-v14`, `sphere-mesh-stream-power-v55`) against the
+ADR-0177 builds:
 
 | Build | Seed 20261006, v13 | v14 | Seed 1337, v13 | v14 |
 |---|---:|---:|---:|---:|
-| East coasts at 25–35°, median rain (mm) | 439 | 528 | 500 | 574 |
-| Their summer half-year (mm) | 234 | 313 | 277 | 326 |
-| West coasts at 25–35° (mm) | 422 | 375 | 351 | 345 |
-| Median rain at 20–30° (mm) | 249 | 239 | 279 | 262 |
-| Median rain at 50–60°S (mm) | 461 | 501 | 486 | 729 |
-| Land under 250 mm a year | 19.4 % | 19.7 % | 18.3 % | 18.9 % |
-| Köppen B (dry) share of land | 33.4 % | 34.0 % | 32.1 % | 32.6 % |
-| Land at 40–70° under 30 mm in its cold half-year | 8.7 % | 8.1 % | 8.4 % | 7.6 % |
-| Mean runoff on land (mm) | 257 | 257 | 245 | 247 |
-| Rivers over 5,000 / 10,000 m³/s | 27 / 6 | 26 / 9 | 21 / 8 | 21 / 10 |
-| Largest river (m³/s) | 16,900 | 19,500 | 20,600 | 21,800 |
-| Water through basins over 0.1 M km² | 48.7 % | 53.5 % | 49.5 % | 55.6 % |
-| Ice-free land: median height, above 1 km | 398 m, 16.4 % | 398 m, 16.2 % | 328 m, 11.3 % | 328 m, 11.3 % |
+| East coasts at 25–35°, median rain (mm) | 418 | 498 | 485 | 568 |
+| Their summer half-year (mm) | 216 | 276 | 264 | 332 |
+| West coasts at 25–35° (mm) | 423 | 392 | 374 | 368 |
+| Median rain at 20–30° (mm) | 240 | 230 | 273 | 255 |
+| Median rain at 50–60°S (mm) | 473 | 527 | 496 | 792 |
+| Land under 250 mm a year | 19.7 % | 20.1 % | 18.6 % | 19.1 % |
+| Köppen B (dry) share of land | 33.9 % | 34.7 % | 32.6 % | 33.3 % |
+| Land at 40–70° under 30 mm in its cold half-year | 8.6 % | 7.9 % | 8.5 % | 7.8 % |
+| Mean runoff on land (mm) | 258 | 259 | 247 | 249 |
+| Rivers over 5,000 / 10,000 m³/s | 26 / 4 | 25 / 6 | 23 / 7 | 20 / 8 |
+| Largest river (m³/s) | 18,100 | 17,600 | 18,600 | 29,300 |
+| Water through basins over 0.1 / 1 M km² | 47.2 %, 4.7 % | 51.9 %, 6.8 % | 50.2 %, 8.1 % | 55.7 %, 17.6 % |
+| Ice-free land: median height, above 1 km | 393 m, 16.2 % | 392 m, 16.1 % | 326 m, 10.5 % | 329 m, 10.5 % |
 
-The east coasts get 15–20 % more rain, the west coasts the same or less, and dry land
-and heights hold. More water reaches the great rivers: the share through basins over
-100,000 km² comes close to Earth's 53 % ([great rivers](2026-11-19-great-rivers.md)).
+800k builds of both versions agree. The east coasts get 17–19 % more rain, the west
+coasts the same or less, and dry land and heights hold. More water reaches the great
+rivers: the share through basins over 100,000 km² comes close to Earth's 53 %
+([great rivers](2026-11-19-great-rivers.md)).
 Interior land at 50–60°S, 77 % of it over 300 km from the sea, gets more rain now that
 storm supply no longer fades inland. On Earth's relief the same change brings the Ob
 and Lena closer to Earth's rain (0.72 to 1.01 and 0.79 to 0.90).
