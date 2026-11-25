@@ -256,21 +256,6 @@ class Entity:
             raise ValueError(f"Entity {self.id} lists a tag twice.")
 
 
-@dataclass(frozen=True)
-class Fit:
-    """How far the history supported an authored event: words, and a number from 0
-    (imposed against the history) to 1 (it would have happened). Written by a build."""
-
-    text: str
-    score: float
-
-    def __post_init__(self) -> None:
-        if not self.text.strip():
-            raise ValueError("A fit note needs words.")
-        if not (isfinite(self.score) and 0 <= self.score <= 1):
-            raise ValueError(f"A fit's score must be 0 to 1, not {self.score}.")
-
-
 STRENGTHS = ("must", "likely", "never")
 CAUSES = ("divine", "natural", "unexplained", "caused_by")
 
@@ -279,14 +264,14 @@ CAUSES = ("divine", "natural", "unexplained", "caused_by")
 class Authored:
     """What an authored event carries beside the fields of every event: how strongly it
     must happen (``must``, ``likely`` with ``odds``, ``never``), the kind of its cause
-    and who caused a divine one, its forced outcome and, after a build, its fit."""
+    and who caused a divine one, and its forced outcome. What became of it is its fate
+    (``domain/fates.py``), not part of the row."""
 
     strength: str = "must"
     odds: float | None = None
     cause: str | None = None
     cause_by: Identity | None = None
     outcome: Mapping[str, Value] = MappingProxyType({})
-    fit: Fit | None = None
 
     def __post_init__(self) -> None:
         if self.strength not in STRENGTHS:

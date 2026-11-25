@@ -47,6 +47,7 @@ from map_maker.history.pipeline import (
     towns,
     wards,
 )
+from map_maker.history.pipeline.authored import AuthoredError
 from map_maker.history.pipeline.levers import LeverError
 from map_maker.history.pipeline.troubles import Trouble
 from map_maker.history.pipeline.wards import Turned, Ward, WardError, Wards
@@ -84,7 +85,7 @@ def test_a_ward_on_a_generated_town_passes() -> None:
                  span_years=None)
 
 
-def test_bands_meet_and_bands_that_do_not_stop_the_build() -> None:
+def test_bands_meet_and_bands_that_do_not_are_refused_with_the_scenario() -> None:
     made = Wards((Ward(WARD, 800, TOWN, least=8000.0, most=20000.0),
                   Ward(WARD, 900, TOWN, least=10000.0),
                   Ward(WARD, 900, OTHER, frozenset({"raid"}))))
@@ -101,9 +102,8 @@ def test_bands_meet_and_bands_that_do_not_stop_the_build() -> None:
         {"id": "event-b", "kind": "custom", "start": {"year": 300}, "lasts": {"years": 10},
          "effects": [{"lever": "size_band", "target": str(TOWN), "least": 10000,
                       "most": 20000}]}]}
-    check_scenario(scenario(doc))  # each band alone is fine
-    with pytest.raises(WardError, match="do not meet"):
-        Wards.of(e for e in scenario(doc).events)
+    with pytest.raises(AuthoredError, match=r"event-a.*event-b.* contradict.*the size of"):
+        check_scenario(scenario(doc))  # refused with the scenario (LW-R5)
 
 
 def test_a_band_scales_trade_court_and_garrison_alike() -> None:
@@ -437,9 +437,10 @@ def test_one_spared_event_per_harm_turned_away(
             harms = {f.numbers["harms"] for f in event.effects}
             if harms & {"drought", "cold_spell"} and event.caused_by[0] in events:
                 assert events[event.caused_by[0]].kind.value in harms
-    authored = next(e for e in read_century(built, FIRST_WARDED).events if e.id == WARD)
-    assert authored.authored is not None and authored.authored.fit is not None
-    assert "the ward turned" in authored.authored.fit.text
+    first = read_century(built, FIRST_WARDED)
+    authored = next(e for e in first.events if e.id == WARD)
+    fate = next(f for f in first.fates if f.entry.id == WARD)  # the fit is in its fate
+    assert fate.fit is not None and "the ward turned" in fate.fit.text
     protect = next(f for f in authored.effects if f.lever is Lever.PROTECT)
     assert protect.numbers["harms"] == ", ".join(ALL)
 
@@ -479,3 +480,27 @@ def test_a_build_with_a_ward_is_repeated_byte_for_byte(
     first, second = read_build(ward_build[0]), read_build(again)
     assert [c.files for c in first.centuries[:4]] == [c.files for c in second.centuries]
     assert json.loads((ward_build[0] / "manifest.json").read_text(encoding="utf-8"))
+
+
+def test_a_ward_from_late_in_a_century_names_the_harms_it_turned_away_before_it(
+        ground: Any, warded: tuple[Identity, dict[str, Any]],
+        tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Harms are decided once a century: a ward from 299 turns away the century's harms,
+    and its fate names each whose cause began before it (LW-R5)."""
+    town, ward = warded
+    late = ward | {"start": {"year": FIRST_WARDED - 1}}
+    doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": [late]}
+    path = build(ground, doc, tmp_path_factory.mktemp("wards") / "late.history",
+                 last=FIRST_WARDED + 100)
+    built = read_build(path)
+    first = read_century(built, FIRST_WARDED)
+    spared = [e for e in first.events if e.kind is EventKind.SPARED]
+    assert spared  # the most-harmed town was spared in the ward's first century
+    fate = next(f for f in first.fates if f.entry.id == WARD)
+    noted = [n for n in fate.notes if n.code.value == "whole_century"]
+    assert noted and fate.fate.value == "in_part"
+    assert all(n.where == town and ("began in" in n.text or "no cause" in n.text)
+               for n in noted)
+    later = next(f for f in read_century(built, FIRST_WARDED + 100).fates
+                 if f.entry.id == WARD)
+    assert not [n for n in later.notes if n.code.value == "whole_century"]

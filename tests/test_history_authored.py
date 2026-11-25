@@ -30,7 +30,6 @@ from map_maker.history.domain.record import (
     EntityKind,
     Event,
     EventKind,
-    Fit,
     Origin,
     Place,
 )
@@ -208,8 +207,10 @@ def test_every_century_is_dated_by_the_rules_and_authored_rows_keep_their_dates(
         assert (row.start.year, row.start.day) == (start["year"], start.get("day"))
         assert row.start.precision is (Precision.DAY if "day" in start else Precision.YEAR)
         assert year - CENTURY_YEARS < row.start.year <= year  # written in its century once
-        assert row.authored is not None and row.authored.fit is not None
-        assert 0.0 <= row.authored.fit.score <= 1.0 and row.authored.fit.text
+        assert row.authored is not None
+        fates = {f.entry.id: f for f in read_century(read_build(made), year).fates}
+        fit = fates[row.id].fit  # the fit is part of the entry's fate, not of its row
+        assert fit is not None and 0.0 <= fit.score <= 1.0 and fit.text
 
 
 def test_the_facts_of_state_replay_to_every_snapshot(ground: Ground, made: Path) -> None:
@@ -487,7 +488,7 @@ def test_an_authored_row_keeps_what_was_authored_through_a_file(tmp_path: Path) 
                 StandardDate(310, None, Precision.YEAR), None, Place(at=Identity.parse(
                     "kingdom-0000000000ab")), (), (), None, (), Origin.AUTHORED, 0.5, 0.0,
                 Authored("must", None, "divine", Identity.parse("deity-the-dawn"),
-                         {"winner": "client"}, Fit("The rules had it.", 0.25)))
+                         {"winner": "client"}))
     path = tmp_path / "events.jsonl"
     path.write_bytes(encode_rows([row]))
     assert read_events(path) == (row,)

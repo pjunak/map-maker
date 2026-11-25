@@ -170,7 +170,7 @@ FULL["events"] = [
                                                    "events": ["event-battle-of-three-fords"]},
      "lead_up": {"overrides": [{"set": {"UNION_BREAKS": 0.0}, "from": 1300, "until": 1400}],
                  "events": ["event-battle-of-three-fords"]},
-     "fit": {"text": "the crowns were weak", "score": 0.4}, "importance": 0.9},
+     "importance": 0.9},
     {"id": "event-no-sack", "kind": "sack", "start": {"year": 1100}, "strength": "never",
      "who": [{"role": "target", "select": {"nearest": "town", "to": {"lon": 58, "lat": 25}}},
              {"role": "house", "select": {"house_of": {"crown_over": {"lon": 58, "lat": 25}}}}],

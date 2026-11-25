@@ -356,6 +356,7 @@ def _run_history_new(arguments: argparse.Namespace) -> int:
 def _run_history_build(arguments: argparse.Namespace) -> int:
     from map_maker.history.adapters.build_files import MANIFEST
     from map_maker.history.application.build import build_history
+    from map_maker.history.application.fates import summary
 
     def progress(fraction: float, message: str) -> None:
         print(f"{int(fraction * 100):3d}% {message}", file=sys.stderr, flush=True)
@@ -378,6 +379,8 @@ def _run_history_build(arguments: argparse.Namespace) -> int:
         print(f"History build failed: {error}", file=sys.stderr)
         return 1
     print(f"History build complete: {path}")
+    for line in summary(path):
+        print(line)
     return 0
 
 

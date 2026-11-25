@@ -70,9 +70,12 @@ On a world of 3.2 million mesh nodes the build first prepares the world in about
 20 seconds, then takes about a minute a century, so about half an hour for 3,000 years.
 It holds up to about 6 GB; start it with 8 GB of memory free.
 
-A build is a folder of centuries, each with the snapshot of the world at its end and
-the rows of what happened in it; `manifest.json` is written last with the hash of
-every file ([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)).
+A build is a folder of centuries, each with the snapshot of the world at its end, the
+rows of what happened in it and the fates of the scenario's entries in it; `manifest.json`
+is written last with the hash of every file
+([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)). When the
+scenario sets events or overrides, the build ends by printing what became of them (see
+[what became of an entry](#what-became-of-an-entry)).
 
 ### Set events and overrides by hand
 
@@ -99,9 +102,50 @@ and their bands and causes), absorbing (`ANNEX`, `UNION_BREAKS`, ...) and yieldi
 towns and facts set by hand, and the levers no rule reads yet are refused by name.
 
 Each authored event is a row of the record in the century of its start, with its own
-date and years, and a `fit`: what the rules would have done and what was imposed, with a
-score from 0 (imposed against the history) to 1 (it would have happened). The rows it
-causes (the wars of a union, the risings it forced) name it and are dated after its start.
+date and years. The rows it causes (the wars of a union, the risings it forced) name it
+and are dated after its start. What became of it, with its fit, is its fate.
+
+### What became of an entry
+
+Every century of a build holds `fates.jsonl`: one row for each event and override of the
+scenario whose years touch the century
+([ADR-0172](adr/0172-entries-have-an-order-and-report-their-fate.md)). A row says whether
+the entry was `honoured`, `in_part`, `overridden` or `not_reached` there, why (its notes),
+and for an event its fit: what the rules would have done and what was imposed, with a
+score from 0 (imposed against the history) to 1 (it would have happened), worked out in
+every century the event acts in. The build prints a summary, for example:
+
+```text
+Fates of 4 entries over 5 centuries (fates.jsonl in each century):
+  honoured 2, in part 1, overridden 0, not reached 1; outside the built years 0
+  in part      /events/0 event-the-long-war: honoured in 1 of 3 centuries; 1500: ... (whole_century) (+1 more)
+  not reached  /overrides/1: honoured in 0 of 5 centuries; 1500: No place or kingdom of its scope read ... (found_nothing)
+```
+
+An entry is named by its place in the resolved scenario (`/events/0`, `/overrides/1`,
+`/events/2/lead_up/overrides/0`). The pages say each authored event's fate under its
+title and list every entry, century by century, in `fates.md`.
+
+- **In part** names what did not hold: a relation the rules could not set (`not_held`),
+  a kingdom of a union's circle left outside its realm (`missed`), a strength whose own
+  years outlast its event (`cut_short`), and what an entry did outside its years because
+  a rule decides once a century (`whole_century`): a ward's harms turned away before its
+  start, an override's setting for the whole century its years cut, a relation the
+  century's end shows after its end.
+- **Overrides** keep their order: where both hold, the narrower scope wins, then the
+  later entry. An override told that another won there notes it (`narrower_scope`,
+  `later_entry`); one that won nowhere it was read is `overridden`; one whose scope no
+  rule read is `not_reached`. An event wins over an override where it acts, and the
+  override notes it (`against_setting`): a rising set by hand inside an override of
+  `REVOLT` 0, for example.
+- **Two events whose years meet and that set one thing apart stop the build**, naming
+  both: a kingdom's overlord or rising, how two kingdoms stand, the realm of a province, a
+  court's creed, a place's faith, a town's size. Of two whose years do not meet (one ends
+  before the other begins, though both touch one century), the later one's setting holds. Where the scenario names the thing (by identity, or a
+  province by the place it holds, or areas of belief that meet), the build is refused
+  before it starts; else it stops in the century that shows it. Equal settings agree, and
+  so do two size bands that meet. A rising whose outcome is drawn takes the one another
+  entry sets: a province rising in a union's circle is put down (`outcome_set`).
 
 ### Ward a town
 
@@ -134,12 +178,13 @@ flood) is no listed harm, and nothing keeps its market from failing: a warded to
 is not there in a century of the ward (not founded yet, or deserted) stops the build.
 
 A ward acts in whole centuries, in every century its years touch, so start it in the
-first year of a century: a ward from 800 spares the town from 701. Each harm it turns
-away is an event of kind `spared`: one per town and cause (the raid, war or trouble
-that would have harmed it), caused by that and by the ward, with a `protect` effect for
-each harm, dated no earlier than its cause and the ward's start. A drought or cold spell
-that runs into later centuries is turned away once in each. The ward's own row says in
-its fit how many harms it turned away in the century of its start and what its band did.
+first year of a century: a ward from 800 spares the town from 701, and its fate names
+each harm it turned away before its start, with the date its cause began. Each harm it
+turns away is an event of kind `spared`: one per town and cause (the raid, war or
+trouble that would have harmed it), caused by that and by the ward, with a `protect`
+effect for each harm, dated no earlier than its cause and the ward's start. A drought or
+cold spell that runs into later centuries is turned away once in each. The ward's fit,
+in every century, says how many harms it turned away and what its band did.
 Everything else in the history changes only as it follows from the town being spared: a
 raider's other prize, the people its market area kept.
 
@@ -162,7 +207,8 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
   LON,LAT,KM` or `--near ID,KM` (around a row's place) write a part without the
   indexes; with both, the rows of `--only` near the place. A page reads the same in a
   part as in a whole run. `--least-importance` leaves events less important than this
-  (0 to 1) out of the timelines.
+  (0 to 1) out of the timelines. An authored event's page says its fate, and
+  `fates.md` lists the fate of every entry of the scenario.
 - **`people`** lists the residents of a town in a year, with their families and
   trades; `--count` lists the first of them.
 - **`find`** finds things, events and facts by words, kind (`--kind`), years

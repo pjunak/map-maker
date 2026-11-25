@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://map-maker.local/schemas/history/build-v1.schema.json",
-  "title": "Map Maker history build manifest v1",
-  "description": "manifest.json of a history build (ADR-0157, ADR-0161), written last: a directory without it is not a build. The build holds scenario.resolved.json and, per century, centuries/<year as four digits>/ with state.npz and roads.npz (the snapshot's tables: zip members <table>.<column>.npy, sorted, at a fixed date; tables named road or road_* in roads.npz) and entities.jsonl, events.jsonl and facts.jsonl (record-v1 rows dated in that century). build_sha256 is the SHA-256 of this document in canonical JSON (sorted keys, two-space indent, final newline) without build_sha256.",
+  "$id": "https://map-maker.local/schemas/history/build-v2.schema.json",
+  "title": "Map Maker history build manifest v2",
+  "description": "manifest.json of a history build (ADR-0157, ADR-0161), written last: a directory without it is not a build. The build holds scenario.resolved.json and, per century, centuries/<year as four digits>/ with state.npz and roads.npz (the snapshot's tables: zip members <table>.<column>.npy, sorted, at a fixed date; tables named road or road_* in roads.npz) entities.jsonl, events.jsonl and facts.jsonl (record-v1 rows dated in that century) and fates.jsonl (fates-v1 rows: the fate of every entry of the scenario whose years touch that century). build_sha256 is the SHA-256 of this document in canonical JSON (sorted keys, two-space indent, final newline) without build_sha256.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -11,7 +11,7 @@
   ],
   "properties": {
     "schema": {"const": "map-maker.history-build"},
-    "version": {"const": 1},
+    "version": {"const": 2},
     "planet_sha256": {
       "description": "build_sha256 of the planet build the history was built on.",
       "$ref": "#/$defs/sha256"
@@ -90,11 +90,14 @@
         "files": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["entities.jsonl", "events.jsonl", "facts.jsonl", "roads.npz", "state.npz"],
+          "required": [
+            "entities.jsonl", "events.jsonl", "facts.jsonl", "fates.jsonl", "roads.npz", "state.npz"
+          ],
           "properties": {
             "entities.jsonl": {"$ref": "#/$defs/file"},
             "events.jsonl": {"$ref": "#/$defs/file"},
             "facts.jsonl": {"$ref": "#/$defs/file"},
+            "fates.jsonl": {"$ref": "#/$defs/file"},
             "roads.npz": {"$ref": "#/$defs/file"},
             "state.npz": {"$ref": "#/$defs/file"}
           }

@@ -159,8 +159,8 @@ begins. What changes about it later is a fact.
 - `effects` lists what the event did, each through one [lever](#levers).
 - `outcome` (optional): `{"winner": role, "how": word}` for a battle, a siege, or an
   authored event with a forced outcome (LW-F1).
-- An authored event also has `strength` and, after a build, `fit`
-  ([scenario](scenario.md#events)).
+- An authored event also has `strength` ([scenario](scenario.md#events)). What became
+  of it, with its fit, is its fate (below), not part of the row.
 
 **Fact:** a statement that holds for a time. Facts are written as changes, so no
 earlier century is rewritten when a fact ends.
@@ -409,6 +409,7 @@ continued from a century equal one that ran through.
     0100/
       state.npz  roads.npz
       entities.jsonl  events.jsonl  facts.jsonl
+      fates.jsonl          the fate of every entry whose years touch the century
     0200/ ...
   imposed.jsonl            rows a campaign imposed on a continued build; hashed
   index.sqlite             search index; a cache, not hashed
@@ -421,9 +422,36 @@ scenario's hash; the master seed; per century the algorithm identifiers and the 
 of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
 
-A build will also hold the fate of every entry of the scenario
-([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md)); LW-R5
-names the file.
+`fates.jsonl` holds one row per entry of the scenario (event, ward, override) whose
+years touch the century, sorted by document and pointer, empty when none does
+([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
+`schemas/history/fates-v1.schema.json`):
+
+```json
+{"entry": {"in": "scenario", "at": "/events/3", "id": "event-the-quiet-ward", "kind": "custom"},
+ "rank": "scenario", "from": null, "century": 900, "share": 0.51,
+ "fate": "in_part", "fit": {"score": 0.5, "text": "..."},
+ "notes": [{"code": "whole_century", "part": 0, "text": "...", "by": null,
+            "where": "town-g104rprpjz48", "when": {"year": 812, "day": 120, "precision": "day"}}]}
+```
+
+- `entry`: the document (`scenario`, the build's resolved scenario; later `campaign`), a
+  JSON pointer into it (`/events/3`, `/overrides/0`, `/events/2/lead_up/overrides/1`),
+  the identity if it has one, and its kind (an event's kind, or `override`).
+- `rank`: `campaign`, `scenario`, `situation`, `tone`, `goal` or `card`; `scenario`
+  until the other ranks are built. `from`: the situation or tone that expanded into it.
+- `share`: the part of the century its years cover (an instant: 0); `fate`: `honoured`,
+  `in_part`, `overridden` or `not_reached`; `fit`: an event's fit that century (null for
+  an override).
+- `notes`: a code, the part (an effect's index, an override's setting, or null), words,
+  `by` (the entry that won or decided, with its rank), `where` (an identity or a
+  position) and `when`. `whole_century`, `not_held`, `missed`, `cut_short`,
+  `narrower_scope`, `later_entry` and `against_setting` make a part `in_part`;
+  `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing` makes it
+  `not_reached`.
+- An entry's fate in a build folds its centuries: `overridden` or `not_reached` if so in
+  every century, `honoured` if every century is honoured or not reached, else `in_part`;
+  its fit is the mean of its centuries' fits weighted by `share`.
 
 On the reference world a century takes about 2 MB at first and 43 MB by the year 3000,
 and a history of 3,000 years 0.65 GB, half of it snapshots (measured on the first whole

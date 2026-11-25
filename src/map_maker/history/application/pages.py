@@ -12,6 +12,9 @@ come from the planet build unless it is given. The weights of that formula are t
 build's cache ``knowledge.npz``, written first when missing, as ``history know`` writes
 it.
 
+Each authored event's page says its fate, and ``fates.md`` lists the fate of every entry
+of the scenario (LW-R5).
+
 Pages go to ``pages/`` in the build, or to another folder that is new, empty or one of
 pages; nothing else in the build changes but that cache. A part is the pages of some
 kinds or rows (``only``), narrowed to the rows near a place (``near``); each page reads
@@ -25,6 +28,7 @@ from pathlib import Path
 from map_maker.history.adapters.build_files import read_build, read_resolved, read_rows
 from map_maker.history.adapters.pages import PAGES, write_pages
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
+from map_maker.history.application.fates import fates_of
 from map_maker.history.application.find import KINDS, parse_near
 from map_maker.history.application.knowledge import opened_from
 from map_maker.history.domain.dates import Precision, StandardDate
@@ -130,6 +134,6 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
         around = _near(book, near)
         among = around if among is None else among & around
     written = write_pages(folder, book, among, owned=folder.resolve() == own.resolve(),
-                          progress=progress)
+                          progress=progress, fates=fates_of(build))
     return Written(folder, written.written, written.unchanged, written.removed,
                    book.unused_texts)

@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/fates-v1.schema.json",
+  "title": "Map Maker history fate row v1",
+  "description": "One line of centuries/<year>/fates.jsonl in a history build (ADR-0172): the fate of one entry whose years touch that century. The file holds one row per entry in canonical form (sorted keys, compact), sorted by entry.in, then entry.at; it is empty when no entry acts in the century.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entry", "rank", "from", "century", "share", "fate", "fit", "notes"],
+  "properties": {
+    "entry": {"$ref": "#/$defs/entry"},
+    "rank": {"$ref": "#/$defs/rank"},
+    "from": {
+      "description": "The situation or tone that expanded into this entry; null for an entry set by itself.",
+      "oneOf": [{"type": "null"}, {"$ref": "#/$defs/entry"}]
+    },
+    "century": {
+      "description": "The century's year: its last year.",
+      "type": "integer",
+      "minimum": 100,
+      "multipleOf": 100
+    },
+    "share": {
+      "description": "The part of the century the entry's years cover; an instant covers none.",
+      "$ref": "#/$defs/share"
+    },
+    "fate": {"$ref": "#/$defs/fate"},
+    "fit": {
+      "description": "How far the history supported the event in this century: words, and a score from 0 (imposed against the history) to 1 (it would have happened). Null for an override.",
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "score"],
+          "properties": {
+            "text": {"type": "string", "minLength": 1},
+            "score": {"$ref": "#/$defs/share"}
+          }
+        }
+      ]
+    },
+    "notes": {
+      "description": "Why the fate is what it is.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/note"}
+    }
+  },
+  "$defs": {
+    "share": {"type": "number", "minimum": 0, "maximum": 1},
+    "identity": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*-[a-z0-9]+(?:[_-][a-z0-9]+)*$"
+    },
+    "rank": {
+      "description": "The order of precedence, highest first (ADR-0172); a build writes scenario until the other ranks are built.",
+      "enum": ["campaign", "scenario", "situation", "tone", "goal", "card"]
+    },
+    "fate": {"enum": ["honoured", "in_part", "overridden", "not_reached"]},
+    "entry": {
+      "description": "An entry: the document it stands in (scenario: the build's resolved scenario; campaign: a campaign's files), a JSON pointer into it, its identity if it has one, and its kind (an event's kind, or override).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["in", "at", "id", "kind"],
+      "properties": {
+        "in": {"enum": ["scenario", "campaign"]},
+        "at": {"type": "string", "pattern": "^/"},
+        "id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/identity"}]},
+        "kind": {"type": "string", "minLength": 1}
+      }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "precision"],
+      "properties": {
+        "year": {"type": "integer"},
+        "day": {"type": "integer", "minimum": 1},
+        "precision": {"enum": ["century", "decade", "year", "day"]}
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "part", "text", "by", "where", "when"],
+      "properties": {
+        "code": {
+          "description": "whole_century, not_held, missed, cut_short, narrower_scope, later_entry and against_setting make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. outlived, caused_late and under_way are reserved for entries inside a century (LW-R6), to_settle for a campaign.",
+          "enum": [
+            "whole_century", "not_held", "missed", "cut_short", "narrower_scope", "later_entry",
+            "against_setting", "outcome_set", "harm_without_rule", "found_nothing", "outlived",
+            "caused_late", "under_way", "to_settle"
+          ]
+        },
+        "part": {
+          "description": "The part of the entry it concerns: an effect's index, an override's setting, or null for the entry as a whole.",
+          "oneOf": [{"type": "null"}, {"type": "integer", "minimum": 0}, {"type": "string"}]
+        },
+        "text": {"type": "string", "minLength": 1},
+        "by": {
+          "description": "The entry that won or decided, with its rank.",
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["in", "at", "id", "kind", "rank"],
+              "properties": {
+                "in": {"enum": ["scenario", "campaign"]},
+                "at": {"type": "string", "pattern": "^/"},
+                "id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/identity"}]},
+                "kind": {"type": "string", "minLength": 1},
+                "rank": {"$ref": "#/$defs/rank"}
+              }
+            }
+          ]
+        },
+        "where": {
+          "description": "An identity or a position.",
+          "oneOf": [
+            {"type": "null"},
+            {"$ref": "#/$defs/identity"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lon", "lat"],
+              "properties": {
+                "lon": {"type": "number", "minimum": -180, "maximum": 180},
+                "lat": {"type": "number", "minimum": -90, "maximum": 90}
+              }
+            }
+          ]
+        },
+        "when": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/date"}]}
+      }
+    }
+  }
+}

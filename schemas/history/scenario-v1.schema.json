@@ -3306,7 +3306,7 @@
       }
     },
     "event": {
-      "description": "An event row set by hand: 'must' happen (the default), be 'likely' with odds on the rule's chance, or 'never'. A build writes 'fit'.",
+      "description": "An event row set by hand: 'must' happen (the default), be 'likely' with odds on the rule's chance, or 'never'. What became of it is its fate in the build (fates-v1).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -3451,29 +3451,6 @@
         },
         "lead_up": {
           "$ref": "#/$defs/lead_up"
-        },
-        "fit": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "text",
-                "score"
-              ],
-              "properties": {
-                "text": {
-                  "type": "string"
-                },
-                "score": {
-                  "$ref": "#/$defs/share"
-                }
-              }
-            }
-          ]
         },
         "importance": {
           "$ref": "#/$defs/share"

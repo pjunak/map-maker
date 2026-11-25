@@ -223,20 +223,39 @@ An authored event is an [event row](data-model.md#the-record) with three more fi
 An authored event is imposed forward: the centuries before the one it starts in are
 built as without it. It acts in every century its years touch (an instant in the century
 of its start), keeps its own date and duration, and is written once, in the century of
-its start, as a row of origin `authored` with `strength`, `cause`, `outcome` and `fit`.
+its start, as a row of origin `authored` with `strength`, `cause` and `outcome`.
 The rows it causes name it in `caused_by` and are dated no earlier than its start: it acts
 from its start on, also when its years run past them. An entry that cannot be honoured
 in a century (nobody holds the union's place, a kingdom that does not exist then, a
 client without an overlord to rise against, a selector that finds nothing) stops the
 build with a message that names the entry and the reason.
 
-The row carries `fit`: what the rules would have done and what was imposed, in words and
-a number from 0 (imposed against the history) to 1 (it would have happened), worked out
-in the century of its start. A union: the share of the circle's people the unifier's
-crown held before; a relation: whether the rules had it; a rising: the rule's chance,
-or 0 where strength alone would have decided otherwise; a court converted or belief: the
-share of its people that held the faith; an event that acts only through `people`,
-`harvest` or `strength`: 1, nothing in the history stood against it.
+What became of every entry (events, wards, overrides) is its fate, in every century its
+years touch ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
+the file in the [data model](data-model.md#the-build-on-disk)): `honoured`, `in_part`,
+`overridden` or `not_reached`, with notes that say why. An event's fate carries its fit:
+what the rules would have done and what was imposed, in words and a number from 0
+(imposed against the history) to 1 (it would have happened), worked out in every century
+it acts in. A union: the share of its circle's people the rules' own merge, run without
+the unions set by hand, gave the unifier (a union of clients: the share the relations
+without forcing made the unifier's or its clients); a relation: whether the rules had it;
+a rising: the rule's chance, or 0 where strength alone would have decided otherwise; a
+court converted or belief: the share of its people that held the faith; a ward: 1 / (1 +
+the harms it turned away + the sizes its band moved); an event that acts only through
+`people`, `harvest` or `strength`: 1, nothing in the history stood against it.
+
+Precedence (as built, LW-R5): an entry wins over the rules. Of two overrides that hold
+at one place, the narrower scope wins, then the later entry, and the one that lost says
+so. An event wins over an override where it acts, the narrowest scope there is, and the
+override says so. Two events whose years meet contradict when they set one thing apart in
+one century (of two whose years do not meet, the later one's setting holds): a
+kingdom's overlord or rising, how two kingdoms stand, the realm of a settled kingdom, a
+court's creed, a place's faith in the century of a belief's start, a town's size band
+(two bands that meet agree). The build is refused before it starts where the scenario
+names the thing (by identity, a province by the position it holds, areas of belief that
+meet), else it stops in the century that shows it, naming both. A rising whose outcome is
+drawn sets none: where another entry sets the overlord or the realm of its kingdom, that
+decides the outcome.
 
 An event of a built-in kind runs that rule with its participants and outcome forced.
 These kinds are built:

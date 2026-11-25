@@ -159,7 +159,7 @@
       }
     },
     "event": {
-      "description": "Something that happens. An instant event has no lasts. An authored event also gives its strength and may give its odds, cause and forced outcome; a build adds its fit.",
+      "description": "Something that happens. An instant event has no lasts. An authored event also gives its strength and may give its odds, cause and forced outcome; what became of it is its fate (fates-v1), not part of the row.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -213,16 +213,6 @@
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/name"},
           "additionalProperties": {"$ref": "#/$defs/value"}
-        },
-        "fit": {
-          "description": "How far the history supported an authored event: what the rules would have done and what was imposed, with a score from 0 (imposed against the history) to 1 (it would have happened).",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["text", "score"],
-          "properties": {
-            "text": {"type": "string", "minLength": 1},
-            "score": {"$ref": "#/$defs/share"}
-          }
         }
       }
     },

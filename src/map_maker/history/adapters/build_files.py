@@ -1,11 +1,12 @@
 # pyright: reportUnknownMemberType=false
-"""History build directories (data model, the build on disk; ``build-v1.schema.json``).
+"""History build directories (data model, the build on disk; ``build-v2.schema.json``).
 
 A build is a new directory with ``scenario.resolved.json``, one folder per century
 under ``centuries/`` and ``manifest.json``, which is written last, through an atomic
 rename, with the hash of every file. A directory without a manifest is not a build.
 A century folder holds the snapshot's arrays in ``state.npz`` (the roads in
-``roads.npz``) and the record's rows of that century in three JSON Lines files.
+``roads.npz``), the record's rows of that century in three JSON Lines files and the fates
+of the scenario's entries in it in a fourth (LW-R5).
 
 Archives are terrain's archives of tables (``terrain.adapters.archives``): equal tables
 give equal bytes. Every reader checks a file's hash against the manifest before it
@@ -24,11 +25,14 @@ from types import MappingProxyType
 from typing import cast
 
 from map_maker.history.adapters.record_files import (
+    encode_fates,
     encode_rows,
     read_entities,
     read_events,
     read_facts,
+    read_fates,
 )
+from map_maker.history.domain.fates import FateRow
 from map_maker.history.domain.record import Entity, Event, Fact
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
@@ -47,7 +51,7 @@ from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID, validate_master_seed
 
 BUILD_SCHEMA = "map-maker.history-build"
-BUILD_VERSION = 1
+BUILD_VERSION = 2
 MANIFEST = "manifest.json"
 SCENARIO = "scenario.resolved.json"
 CENTURIES = "centuries"
@@ -56,7 +60,8 @@ ROADS = "roads.npz"
 ENTITIES = "entities.jsonl"
 EVENTS = "events.jsonl"
 FACTS = "facts.jsonl"
-CENTURY_FILES = (ENTITIES, EVENTS, FACTS, ROADS, STATE)
+FATES = "fates.jsonl"
+CENTURY_FILES = (ENTITIES, EVENTS, FACTS, FATES, ROADS, STATE)
 MAX_MANIFEST_BYTES = 8 * 1024 * 1024
 
 _SHA256 = re.compile(r"[0-9a-f]{64}", re.ASCII)
@@ -226,6 +231,7 @@ class BuildWriter:
             ENTITIES: encode_rows(century.entities),
             EVENTS: encode_rows(century.events),
             FACTS: encode_rows(century.facts),
+            FATES: encode_fates(century.fates),
         }
         files = {name: _create(folder / name, data) for name, data in sorted(contents.items())}
         self.centuries.append(CenturyRecord(snapshot.year, century.algorithms, files))
@@ -447,11 +453,22 @@ def read_rows(build: HistoryBuild, year: int, *, events: bool = True
             read_facts(folder / FACTS))
 
 
+def read_century_fates(build: HistoryBuild, year: int) -> tuple[FateRow, ...]:
+    """The fates of the scenario's entries in century ``year``, checked against the
+    manifest."""
+    record = build.century(year)
+    path = build.path / record.folder / FATES
+    _verified(path, record.files[FATES])
+    return read_fates(path)
+
+
 def read_century(build: HistoryBuild, year: int) -> Century:
-    """Century ``year`` of the build: its snapshot, its rows and its algorithms."""
+    """Century ``year`` of the build: its snapshot, its rows, its algorithms and its
+    fates."""
     record = build.century(year)
     snapshot = _load_snapshot(build.path / record.folder, year, record.files)
-    return Century(snapshot, *read_rows(build, year), record.algorithms)
+    return Century(snapshot, *read_rows(build, year), record.algorithms,
+                   read_century_fates(build, year))
 
 
 def verify_build(build: HistoryBuild) -> None:

@@ -22,6 +22,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.history.domain.fates import FateRow
 from map_maker.history.domain.record import Entity, Event, Fact
 
 CENTURY_YEARS = 100
@@ -200,7 +201,8 @@ class Snapshot:
 @dataclass(frozen=True, eq=False)
 class Century:
     """What the step of one century makes: the snapshot at its end, the record's rows it
-    caused, and the algorithm identifiers of the stages that made them.
+    caused, the algorithm identifiers of the stages that made them, and the fates of the
+    scenario's entries in it (LW-R5).
 
     Every row is dated inside the hundred years up to the snapshot's year.
     """
@@ -210,6 +212,7 @@ class Century:
     events: tuple[Event, ...]
     facts: tuple[Fact, ...]
     algorithms: Mapping[str, str]
+    fates: tuple[FateRow, ...] = ()
 
     def __post_init__(self) -> None:
         year = check_century(self.snapshot.year)

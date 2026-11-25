@@ -32,7 +32,6 @@ from map_maker.history.domain.record import (
     EventKind,
     Fact,
     FactOp,
-    Fit,
     Lever,
     Origin,
     Predicate,
@@ -620,15 +619,9 @@ def _lead_up(value: object, path: str) -> LeadUp:
     ))
 
 
-def _fit(value: object, path: str) -> Fit:
-    item = _object(value, path, frozenset({"text", "score"}))
-    return _checked(path, lambda: Fit(_text(item["text"], _join(path, "text")),
-                                      _number(item["score"], _join(path, "score"))))
-
-
 _EVENT_KEYS = frozenset({
     "lasts", "where", "who", "cause", "part_of", "effects", "strength", "odds", "outcome",
-    "severity", "lead_up", "fit", "importance", "secrecy",
+    "severity", "lead_up", "importance", "secrecy",
 })
 
 
@@ -650,7 +643,6 @@ def _event(value: object, path: str) -> AuthoredEvent:
         {name: _scalar(v, _join(_join(path, "outcome"), name)) for name, v in outcome.items()},
         _optional(item, "severity", path, _number),
         _lead_up(item.get("lead_up", {}), _join(path, "lead_up")),
-        _optional(item, "fit", path, _fit),
         _number(item.get("importance", 0.0), _join(path, "importance")),
         _number(item.get("secrecy", 0.0), _join(path, "secrecy")),
     ))
@@ -961,8 +953,6 @@ def _write_event(event: AuthoredEvent) -> dict[str, object]:
         "severity": None if event.severity is None else float(event.severity),
         "lead_up": {"overrides": [_write_override(o) for o in event.lead_up.overrides],
                     "events": [str(e) for e in event.lead_up.events]},
-        "fit": None if event.fit is None else {"text": event.fit.text,
-                                               "score": float(event.fit.score)},
         "importance": float(event.importance), "secrecy": float(event.secrecy),
     }
 

@@ -117,17 +117,12 @@ class Wards:
 
     @classmethod
     def of(cls, events: Iterable[AuthoredEvent]) -> Wards:
-        """The ``protect`` and ``size_band`` effects of the century's active ``events``."""
-        found = tuple(_ward(event, n) for event in events
-                      for n, effect in enumerate(event.effects)
-                      if effect.lever in (Lever.PROTECT, Lever.SIZE_BAND))
-        out = cls(found)
-        for town in sorted({w.town for w in found}, key=str):
-            least, most = out.band_of(town)
-            if least > most:
-                raise WardError(f"The size bands of {town} in one century do not meet: at "
-                                f"least {least:g} and at most {most:g} people.")
-        return out
+        """The ``protect`` and ``size_band`` effects of the century's active ``events``.
+        Bands of one town that do not meet were refused with the scenario
+        (``authored.check``)."""
+        return cls(tuple(_ward(event, n) for event in events
+                         for n, effect in enumerate(event.effects)
+                         if effect.lever in (Lever.PROTECT, Lever.SIZE_BAND)))
 
     def __bool__(self) -> bool:
         return bool(self.wards)

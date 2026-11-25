@@ -1,9 +1,11 @@
-"""The record's rows as JSON Lines (ADR-0158, ``schemas/history/record-v1.schema.json``).
+"""The record's rows as JSON Lines (ADR-0158, ``schemas/history/record-v1.schema.json``),
+and the fates of a century's entries (``schemas/history/fates-v1.schema.json``).
 
 A file holds rows of one type, one canonical JSON object per line, sorted so that the
 same rows always give the same bytes: entities by identity, events by start and
-identity, facts by date, subject, predicate and operation (an end before a set). A
-reader accepts only files in that form. Files are created, never overwritten.
+identity, facts by date, subject, predicate and operation (an end before a set), fates by
+document and pointer. A reader accepts only files in that form. Files are created, never
+overwritten.
 """
 
 import json
@@ -12,6 +14,16 @@ from pathlib import Path
 from typing import cast
 
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.fates import (
+    By,
+    Code,
+    EntryRef,
+    Fate,
+    FateRow,
+    FitNote,
+    Note,
+    Rank,
+)
 from map_maker.history.domain.ids import Cell, Identity
 from map_maker.history.domain.record import (
     Authored,
@@ -22,7 +34,6 @@ from map_maker.history.domain.record import (
     EventKind,
     Fact,
     FactOp,
-    Fit,
     Lever,
     Origin,
     Participant,
@@ -31,6 +42,7 @@ from map_maker.history.domain.record import (
     Row,
     Value,
 )
+from map_maker.history.domain.selectors import Point
 
 type Json = dict[str, object]
 
@@ -112,8 +124,6 @@ def _authored(authored: Authored) -> Json:
         value["cause"] = cause
     if authored.outcome:
         value["outcome"] = dict(authored.outcome)
-    if authored.fit is not None:
-        value["fit"] = {"text": authored.fit.text, "score": float(authored.fit.score)}
     return value
 
 
@@ -159,6 +169,49 @@ def encode_rows(rows: Iterable[Row]) -> bytes:
             raise ValueError(f"A record file lists {name} twice.")
         names.add(name)
         keyed.append((key, line))
+    keyed.sort(key=lambda pair: pair[0])
+    return b"".join(line for _, line in keyed)
+
+
+def _entry(ref: EntryRef) -> Json:
+    return {"in": ref.document, "at": ref.at, "id": None if ref.id is None else str(ref.id),
+            "kind": ref.kind}
+
+
+def _fate(row: FateRow) -> Json:
+    def note(n: Note) -> Json:
+        where: object = None
+        if isinstance(n.where, Identity):
+            where = str(n.where)
+        elif n.where is not None:
+            where = {"lon": float(n.where.lon), "lat": float(n.where.lat)}
+        return {
+            "code": n.code.value, "part": n.part, "text": n.text,
+            "by": None if n.by is None else {**_entry(n.by.entry), "rank": n.by.rank.value},
+            "where": where, "when": None if n.when is None else _date(n.when),
+        }
+
+    return {
+        "entry": _entry(row.entry), "rank": row.rank.value,
+        "from": None if row.origin is None else _entry(row.origin),
+        "century": row.century, "share": float(row.share), "fate": row.fate.value,
+        "fit": None if row.fit is None else {"text": row.fit.text,
+                                             "score": float(row.fit.score)},
+        "notes": [note(n) for n in row.notes],
+    }
+
+
+def encode_fates(rows: Iterable[FateRow]) -> bytes:
+    """The canonical bytes of a century's fates, sorted by document and pointer; an entry
+    twice is refused."""
+    keyed: list[tuple[tuple[str, str], bytes]] = []
+    seen: set[tuple[str, str]] = set()
+    for row in rows:
+        key = row.entry.key
+        if key in seen:
+            raise ValueError(f"A fates file lists {row.entry.at} twice.")
+        seen.add(key)
+        keyed.append((key, _line(_fate(row))))
     keyed.sort(key=lambda pair: pair[0])
     return b"".join(line for _, line in keyed)
 
@@ -330,7 +383,7 @@ def _read_lasts(value: object, where: str) -> Duration:
     return _checked(where, lambda: Duration(_integer(amount, item.at(unit)), DurationUnit(unit)))
 
 
-_AUTHORED = frozenset({"strength", "odds", "cause", "outcome", "fit"})
+_AUTHORED = frozenset({"strength", "odds", "cause", "outcome"})
 
 
 def _read_authored(item: _Object) -> Authored | None:
@@ -339,7 +392,7 @@ def _read_authored(item: _Object) -> Authored | None:
         return None
     if "strength" not in item.value:
         raise _fail(item.where, "an authored event gives its strength.")
-    odds, cause, fit = item.get("odds"), item.get("cause"), item.get("fit")
+    odds, cause = item.get("odds"), item.get("cause")
     kind: str | None = None
     by: Identity | None = None
     if cause is not None:
@@ -349,16 +402,10 @@ def _read_authored(item: _Object) -> Authored | None:
         if said.get("by") is not None:
             by = _identity(said.get("by"), said.at("by"))
     outcome = _Object(item.get("outcome", {}), item.at("outcome"))
-    note: Fit | None = None
-    if fit is not None:
-        noted = _Object(fit, item.at("fit"))
-        noted.keys({"text", "score"})
-        note = _checked(noted.where, lambda: Fit(_text(noted.get("text"), noted.at("text")),
-                                                  _number(noted.get("score"), noted.at("score"))))
     return _checked(item.where, lambda: Authored(
         _text(item.get("strength"), item.at("strength")),
         None if odds is None else _number(odds, item.at("odds")),
-        kind, by, {k: _scalar(v, outcome.at(k)) for k, v in outcome.value.items()}, note,
+        kind, by, {k: _scalar(v, outcome.at(k)) for k, v in outcome.value.items()},
     ))
 
 
@@ -459,3 +506,97 @@ def read_events(path: Path) -> tuple[Event, ...]:
 
 def read_facts(path: Path) -> tuple[Fact, ...]:
     return _read(path, _read_fact)
+
+
+# Fates
+
+
+def _choice[E: (Rank, Code, Fate)](kind: type[E], value: object, where: str) -> E:
+    return _checked(where, lambda: kind(_text(value, where)))
+
+
+def _read_entry(value: object, where: str, *, rank: bool = False) -> tuple[EntryRef, Rank | None]:
+    item = _Object(value, where)
+    item.keys({"in", "at", "id", "kind", *(("rank",) if rank else ())})
+    ident = item.get("id")
+    ref = _checked(where, lambda: EntryRef(
+        _text(item.get("in"), item.at("in")), _text(item.get("at"), item.at("at")),
+        None if ident is None else _identity(ident, item.at("id")),
+        _text(item.get("kind"), item.at("kind")),
+    ))
+    return ref, (_choice(Rank, item.get("rank"), item.at("rank")) if rank else None)
+
+
+def _read_note(value: object, where: str) -> Note:
+    item = _Object(value, where)
+    item.keys({"code", "part", "text", "by", "where", "when"})
+    part = item.get("part")
+    if part is not None and (isinstance(part, bool) or not isinstance(part, int | str)):
+        raise _fail(item.at("part"), "expected an effect's index, a setting or null.")
+    by: By | None = None
+    if item.get("by") is not None:
+        ref, rank = _read_entry(item.get("by"), item.at("by"), rank=True)
+        assert rank is not None
+        by = By(ref, rank)
+    place = item.get("where")
+    found: Identity | Point | None = None
+    if isinstance(place, str):
+        found = _identity(place, item.at("where"))
+    elif place is not None:
+        spot = _Object(place, item.at("where"))
+        spot.keys({"lon", "lat"})
+        found = _checked(spot.where, lambda: Point(_number(spot.get("lon"), spot.at("lon")),
+                                                    _number(spot.get("lat"), spot.at("lat"))))
+    when = item.get("when")
+    return _checked(where, lambda: Note(
+        _choice(Code, item.get("code"), item.at("code")), part,
+        _text(item.get("text"), item.at("text")), by, found,
+        None if when is None else _read_date(when, item.at("when")),
+    ))
+
+
+def _read_fate(value: object, where: str) -> FateRow:
+    item = _Object(value, where)
+    item.keys({"entry", "rank", "from", "century", "share", "fate", "fit", "notes"})
+    entry, _ = _read_entry(item.get("entry"), item.at("entry"))
+    origin = None if item.get("from") is None else _read_entry(item.get("from"),
+                                                                 item.at("from"))[0]
+    fit: FitNote | None = None
+    if item.get("fit") is not None:
+        noted = _Object(item.get("fit"), item.at("fit"))
+        noted.keys({"text", "score"})
+        fit = _checked(noted.where, lambda: FitNote(
+            _text(noted.get("text"), noted.at("text")),
+            _number(noted.get("score"), noted.at("score"))))
+    notes = tuple(_read_note(n, f"{item.at('notes')}[{k}]")
+                  for k, n in enumerate(_list(item.get("notes"), item.at("notes"))))
+    return _checked(where, lambda: FateRow(
+        entry, _choice(Rank, item.get("rank"), item.at("rank")), origin,
+        _integer(item.get("century"), item.at("century")),
+        _number(item.get("share"), item.at("share")),
+        _choice(Fate, item.get("fate"), item.at("fate")), fit, notes,
+    ))
+
+
+def read_fates(path: Path) -> tuple[FateRow, ...]:
+    """A century's fates, which must be in canonical form and order."""
+    data = path.read_bytes()
+    source = str(path)
+    if data and not data.endswith(b"\n"):
+        raise RecordFileError(f"{source}: the last line has no line end.")
+    rows: list[FateRow] = []
+    for number, line in enumerate(data.splitlines(), start=1):
+        where = f"{source}:{number}"
+        try:
+            value = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_keys,
+                               parse_constant=_no_constant)
+        except (UnicodeDecodeError, ValueError) as error:
+            raise RecordFileError(f"{where}: not a JSON object ({error}).") from None
+        rows.append(_read_fate(value, where))
+    try:
+        canonical = encode_fates(rows)
+    except ValueError as error:
+        raise RecordFileError(f"{source}: {error}") from None
+    if canonical != data:
+        raise RecordFileError(f"{source}: fates are not in canonical form and order.")
+    return tuple(rows)

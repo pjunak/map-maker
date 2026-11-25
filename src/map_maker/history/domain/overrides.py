@@ -157,6 +157,23 @@ class Local:
         return value is not None and any(float(cast(float, v)) > least for v in value)
 
 
+def scope_key(scope: Scope, number: int) -> tuple[int, float, int]:
+    """How an override ranks where it holds: the narrower scope first (of two circles the
+    smaller), then the later entry."""
+    return (_RANK[scope.kind], -scope.circle.km if scope.circle else 0.0, number)
+
+
+@dataclass(frozen=True)
+class Decision:
+    """A setting resolved at a place: its value, the override that gave it (None: none
+    held there), and every other override that held there and lost, each with whether it
+    lost by its scope (else by its place in the list)."""
+
+    value: SettingValue
+    winner: int | None = None
+    lost: tuple[tuple[int, bool], ...] = ()
+
+
 @dataclass(frozen=True)
 class Resolver:
     """The value of a setting or trait at a place, for a kingdom, people and faith, in a
@@ -194,23 +211,39 @@ class Resolver:
         faith: Identity | None = None,
     ) -> SettingValue:
         """The value of ``setting`` (a setting's or a trait's name) there and then."""
+        return self.decide(setting, place, kingdom, people, year, faith).value
+
+    def decide(
+        self,
+        setting: str,
+        place: Point | None,
+        kingdom: Identity | None,
+        people: Identity | None,
+        year: int,
+        faith: Identity | None = None,
+    ) -> Decision:
+        """The value of ``setting`` there and then, with the override that gave it and
+        every other that holds there and sets it, each lost to the winner by its scope or
+        by its place in the list."""
         if setting in SETTINGS:
             value: SettingValue = self.settings.value(setting)
         elif setting in TRAITS:
             value = 1.0 if people is None else self.traits.get(people, {}).get(setting, 1.0)
         else:
             raise ValueError(f"{setting!r} is neither a setting nor a trait.")
-        best: tuple[int, float, int] | None = None
+        held: list[tuple[tuple[int, float, int], int]] = []
         for number, override in enumerate(self.overrides):
             if setting not in override.values or not override.active(year):
                 continue
             if not self._holds(number, override.scope, place, kingdom, people, faith):
                 continue
-            scope = override.scope
-            key = (_RANK[scope.kind], -scope.circle.km if scope.circle else 0.0, number)
-            if best is None or key > best:
-                best, value = key, override.values[setting]
-        return value
+            held.append((scope_key(override.scope, number), number))
+        if not held:
+            return Decision(value)
+        best_key, winner = max(held)
+        lost = tuple((number, key[:2] != best_key[:2]) for key, number in held
+                     if number != winner)
+        return Decision(self.overrides[winner].values[setting], winner, lost)
 
     def _holds(
         self,

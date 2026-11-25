@@ -15,6 +15,7 @@ from numpy.typing import NDArray
 
 from map_maker.cli import main
 from map_maker.history.adapters.build_files import (
+    CENTURY_FILES,
     MANIFEST,
     BuildFileError,
     HistoryBuild,
@@ -80,7 +81,7 @@ from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA: dict[str, Any] = json.loads(
-    (ROOT / "schemas/history/build-v1.schema.json").read_text(encoding="utf-8")
+    (ROOT / "schemas/history/build-v2.schema.json").read_text(encoding="utf-8")
 )
 RADIUS_M = 6_000_000.0
 SEED = 20261119
@@ -310,7 +311,8 @@ def test_a_changed_scenario_keeps_the_centuries_taken_from_the_parent(
     assert child["scenario"] != parent["scenario"]
     assert read_resolved(continued) == edited
     taken = [key for key in child if key != "scenario" and int(key.split("/")[0]) <= 500]
-    assert len(taken) == 25 and all(child[key] == parent[key] for key in taken)
+    assert len(taken) == 5 * len(CENTURY_FILES) and all(
+        child[key] == parent[key] for key in taken)
     assert [c.year for c in continued.centuries] == [100, 200, 300, 400, 500, 600, 700]
 
 

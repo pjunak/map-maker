@@ -52,6 +52,7 @@ from map_maker.history.domain.state import (
 )
 from map_maker.history.pipeline import authored, faith, state_facts, trades
 from map_maker.history.pipeline import step as steps
+from map_maker.history.pipeline.authored import check_areas
 from map_maker.history.pipeline.world import World, check_overrides
 from map_maker.terrain.adapters.build_identity import runtime_identity
 from map_maker.terrain.domain.seeds import stage_seed
@@ -291,6 +292,7 @@ def build_history(
     check_cancelled(cancellation)
     ground = _ground(planet_path(authored, scenario_file), progress)
     world = _world(ground, scenario, progress)
+    check_areas(scenario, world.xyz, world.radius_km)
     check_cancelled(cancellation)
     step = _Recorded(steps.Step(world, cancellation), {faith.PLAN_STAGE: faith.PLAN_ALGORITHM})
     return run(ground, scenario, step, scenario.span.first, last, resolved=resolved,
@@ -325,6 +327,7 @@ def continue_history(
         raise ValueError(f"The build at {parent.path} belongs to another planet build than "
                          "the one its scenario names.")
     world = _world(ground, scenario, progress)
+    check_areas(scenario, world.xyz, world.radius_km)
     check_cancelled(cancellation)
     step = _Recorded(steps.Step(world, cancellation),
                      {stage: taken_by[stage] for stage in RESOLVING if stage in taken_by})

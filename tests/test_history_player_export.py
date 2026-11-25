@@ -102,6 +102,7 @@ def test_the_export_holds_what_the_home_knows(world: World, home: Exported) -> N
              (folder / "names.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {"id": _shown(world, "c1"), "name": "Silverford",
             "by": str(opaque(Identity("people", "lowlanders"), bytes.fromhex(SECRET)))} in names
+    assert not list(folder.rglob("fates.jsonl"))  # the fates are the game master's (LW-R5)
     facts = _rows(folder, "facts.jsonl")
     assert {"s": _shown(world, "n1"), "p": "belongs_to", "o": _shown(world, "a")}.items() <= \
         next(f for f in facts if f["s"] == _shown(world, "n1") and f["p"] == "belongs_to").items()

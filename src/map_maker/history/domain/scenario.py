@@ -25,7 +25,7 @@ from map_maker.history.domain.names import (
     check_patterns,
 )
 from map_maker.history.domain.overrides import Area, Circle, Override, ScopeKind
-from map_maker.history.domain.record import EntityKind, EventKind, Fact, Fit, Lever, Value
+from map_maker.history.domain.record import EntityKind, EventKind, Fact, Lever, Value
 from map_maker.history.domain.selectors import Point, Role, Selector, roles_read
 from map_maker.history.domain.settings import TRAITS, Settings, check_trait
 from map_maker.history.domain.sounds import DEFAULT_SOUND_SETS, generated_sound_set
@@ -507,7 +507,6 @@ class AuthoredEvent:
     outcome: Mapping[str, Value] = field(default_factory=lambda: {})
     severity: float | None = None
     lead_up: LeadUp = field(default_factory=LeadUp)
-    fit: Fit | None = None
     importance: float = 0.0
     secrecy: float = 0.0
 
