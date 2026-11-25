@@ -54,8 +54,18 @@ from map_maker.terrain.pipeline.planet_courses import (
     place_courses,
     resolve_courses,
 )
+from map_maker.terrain.pipeline.planet_drawn_lakes import (
+    PlacedLakes,
+    cut_beds,
+    lake_report,
+    lowest_rims,
+    place_lakes,
+    resolve_lakes,
+    rims,
+)
 from map_maker.terrain.pipeline.planet_eruptions import erupt
 from map_maker.terrain.pipeline.planet_evolution import (
+    LAND_FLOOR_M,
     CalibratedRelief,
     FlowState,
     RegionRecord,
@@ -144,7 +154,11 @@ class _MeshInputs:
     regions: GeologyRegions | None
     initial: F64
     courses: PlacedCourses | None  # the drawn rivers on this mesh
+    lakes: PlacedLakes | None  # the drawn lakes on this mesh (ADR-0184)
 
+    def skip(self) -> B | None:
+        """The drawn-lake nodes this mesh holds, which courses leave out; None for none."""
+        return None if self.lakes is None or not self.lakes.mask.any() else self.lakes.mask
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +226,7 @@ class PlanetGround:
     drawn: tuple[DrawnCourse, ...] = ()  # the recipe's rivers, trunks first (ADR-0183)
     courses: PlacedCourses | None = None  # the drawn rivers on the mesh
     coarse_courses: tuple[PlacedCourses, ...] = ()  # and on the coarser meshes eroded first
+    lakes: PlacedLakes | None = None  # the recipe's drawn lakes on the mesh (ADR-0184)
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,7 +287,11 @@ def generate_base(
         and (not geology.sea.automatic or any(p.sea is not None for p in geology.provinces))
         else None
     )
-    # Drawn rivers too (ADR-0183).
+    # Drawn lakes (ADR-0184) and rivers (ADR-0183) too.
+    shapes = (
+        resolve_lakes(world, geology, cancellation)
+        if geology is not None and geology.lakes else ()
+    )
     drawn = (
         resolve_courses(world, geology, cancellation)
         if geology is not None and geology.rivers else ()
@@ -289,7 +308,9 @@ def generate_base(
     }
     radius_m = world.project.frame.radius_km * 1000
 
-    def sample(nodes: int) -> _MeshInputs:
+    def sample(nodes: int, built: tuple[bool, ...] | None = None) -> _MeshInputs:
+        """A mesh's inputs; ``built`` says which drawn lakes the final mesh holds
+        (None: this is the final mesh)."""
         mesh = build_mesh(nodes, radius_m, seeds[PLANET_MESH_STAGE_ID])
         land = land_on_mesh(world, mesh)
         if not land.any() or land.all():
@@ -305,11 +326,15 @@ def generate_base(
             1 + 5 * rng.random(mesh.size) + INITIAL_COAST_SLOPE * coast
             + np.where(land, inherited, 0.0)
         )
-        courses = place_courses(drawn, mesh, land, coast) if drawn else None
-        return _MeshInputs(mesh, land, coast, regions, initial, courses)
+        lakes = (
+            place_lakes(shapes, mesh, land, world.project.frame, built) if shapes else None
+        )
+        courses = place_courses(drawn, mesh, land, coast, lakes) if drawn else None
+        return _MeshInputs(mesh, land, coast, regions, initial, courses, lakes)
 
     say(0.0, f"Building a {settings.nodes:,}-node sphere mesh")
     fine = sample(settings.nodes)
+    built = None if fine.lakes is None else fine.lakes.held
     mesh, land, coast, regions = fine.mesh, fine.land, fine.coast_m, fine.regions
     water = ~land
     seas = (
@@ -324,12 +349,15 @@ def generate_base(
     # Relief statistics converge with mesh density, so region uplift can be calibrated
     # on a coarser mesh and applied once at full resolution.
     coarse = (
-        sample(CALIBRATION_NODES) if calibrating and settings.nodes > CALIBRATION_NODES else None
+        sample(CALIBRATION_NODES, built)
+        if calibrating and settings.nodes > CALIBRATION_NODES else None
     )
     # Climate coupling passes only feed runoff to the next pass, so they run on at
     # most COUPLING_NODES; only the final relief uses the full mesh.
     passes = settings.climate_passes
-    coupling = sample(COUPLING_NODES) if passes > 0 and settings.nodes > COUPLING_NODES else None
+    coupling = (
+        sample(COUPLING_NODES, built) if passes > 0 and settings.nodes > COUPLING_NODES else None
+    )
     climate_inputs = (
         sample(CLIMATE_NODES) if passes > 0 and settings.nodes > CLIMATE_NODES else None
     )
@@ -392,8 +420,11 @@ def generate_base(
             runoff=runoff, scale=scale,
             snowline_m=snowline_m(inputs.mesh, inputs.land, inputs.coast_m, settings.climate),
             courses=(
-                None if inputs.courses is None else inputs.courses.courses.held(inputs.mesh.size)
+                None if inputs.courses is None
+                else inputs.courses.courses.held(inputs.mesh.size, inputs.skip())
             ),
+            uplift_keep=None if inputs.lakes is None else inputs.lakes.uplift_keep,
+            unmeasured=inputs.skip(),
             cancellation=cancellation, on_step=on_step,
         )
 
@@ -474,6 +505,7 @@ def generate_base(
         climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
         drawn, fine.courses,
         tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
+        fine.lakes,
     )
 
     def tail(fraction: float, message: str) -> None:
@@ -672,11 +704,28 @@ def _complete(
         levelled = level_crater_floors(mesh, evolved, craters)
         crater_floor = np.where(land, levelled - evolved, 0.0)
         evolved = np.where(land, np.maximum(levelled + wonder_m, 1.0), evolved)
-    # Drawn rivers cut through basins, cones and wonders on the final ground, so
-    # they also hold after the wonder pass; young depressions keep off them.
-    held = None if ground.courses is None else ground.courses.courses.held(mesh.size)
-    if held is not None:
-        evolved = held.hold(mesh, evolved, water)
+    # Drawn rivers cut through basins, cones and wonders on the final ground, so they
+    # also hold after the wonder pass. Drawn lakes' beds are cut below their lowest
+    # rims, and a river through a lake starts again below that rim, at its outlet
+    # (ADR-0184). Young depressions keep off both.
+    drawn_lakes = ground.lakes
+    skip = None if drawn_lakes is None or not drawn_lakes.mask.any() else drawn_lakes.mask
+    rim_m = np.full(0 if drawn_lakes is None else len(drawn_lakes.shapes), np.nan)
+    held = (
+        None if ground.courses is None else ground.courses.courses.held(mesh.size, skip)
+    )
+    if drawn_lakes is None or skip is None:
+        if held is not None:
+            evolved = held.hold(mesh, evolved, water)
+    else:
+        rim_m = lowest_rims(mesh, drawn_lakes, evolved, land)
+        evolved = cut_beds(drawn_lakes, evolved, rim_m, LAND_FLOOR_M)
+        if held is not None:
+            # The rule reads each lake at its rim: a stretch from it starts below that.
+            level = rim_m[np.maximum(drawn_lakes.lake, 0)]
+            at_rim = skip & np.isfinite(level)
+            lifted = held.hold(mesh, np.where(at_rim, level, evolved), water)
+            evolved = np.where(skip, evolved, lifted)
     ice = IceSheets.none(mesh.size)
     if climate is not None:
         say(0.2, "Growing ice sheets")
@@ -695,11 +744,18 @@ def _complete(
         src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
         near[src[held.on_course[mesh.nbr]]] = True
         depressions = np.where(near, 0.0, depressions)
+    if skip is not None:
+        depressions = np.where(skip | rims(mesh, skip), 0.0, depressions)
     # Land stays at least 1 m above sea level (no below-sea-level basins yet).
     lakes = balance_lakes(
         mesh, land, np.where(land, np.maximum(evolved - depressions, 1.0), 0.0),
         None if climate is None else climate.runoff_mm,
         None if climate is None else climate.pet_mm,
+        None if drawn_lakes is None or skip is None
+        else skip & np.isin(
+            drawn_lakes.lake,
+            [k for k, shape in enumerate(drawn_lakes.shapes) if shape.always_full],
+        ),
     )
     # A splitting river divides on a low divide once the rivers are known. A
     # hand-placed one searches near its place with its own random stream.
@@ -800,12 +856,18 @@ def _complete(
             wonders.tepuis.xyz, wonders.tepuis.radius_m, wonders.tepuis.height_m, strict=True
         )
     ]
+    structures: dict[str, object] = {}
     if ground.courses is not None:
         # What each drawn river did, on the finished planet's own routing (ADR-0183).
-        metrics["structures"] = {"rivers": course_report(
+        structures["rivers"] = course_report(
             ground.drawn, ground.courses, ground.coarse_courses, mesh, land, lakes.ground_m,
-            lakes.flow, lakes.discharge_m3_s,
-        )}
+            lakes.flow, lakes.discharge_m3_s, drawn_lakes,
+        )
+    if drawn_lakes is not None:
+        # What each drawn lake became (ADR-0184).
+        structures["lakes"] = lake_report(drawn_lakes, mesh, lakes, rim_m)
+    if structures:
+        metrics["structures"] = structures
     metrics["lakes"] = {
         "count": len(lakes.level_m),
         "endorheic": int(lakes.endorheic.sum()),

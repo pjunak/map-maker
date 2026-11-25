@@ -295,14 +295,15 @@ file keeps them in its `rivers` list (at most 128):
   point inside the frame, the others unwrapped across the seam). Its legs are great
   circles on the planet.
 - Its **source** must be on land, and it must run on land to its **mouth**: let the
-  last leg run out into the sea, or end the river within 1 km of another river's line
-  to make it a **tributary** of that river (Brook above ends on Silverrun). Rivers
-  ending on each other in a loop are refused.
+  last leg run out into the sea, end it inside a drawn [lake](#lakes), or end the
+  river within 1 km of another river's line to make it a **tributary** of that river
+  (Brook above ends on Silverrun). Rivers ending on each other in a loop are refused.
 - Rivers may not cross themselves or each other, except where one ends on another.
-  A river ending in or crossing a drawn lake is refused until drawn lakes are built.
+  A river may run through a drawn lake, entering and leaving it at most once.
 - These are checked against the world before any heavy work, and a refusal names the
   river, for example *Silverrun: a river must run on land to its mouth; it crosses the
-  sea near 12.3°, -40.1°.*
+  sea near 12.3°, -40.1°.* or *Silverrun: a river may enter and leave Mirrormere at
+  most once.*
 
 **What the planet does.** During the whole erosion history, and once more on the
 finished ground after volcanoes and wonders, each river is kept the lowest
@@ -412,25 +413,96 @@ line whatever the map's river threshold, dashed where it runs dry. A river the b
 did not enforce drains as the land does on regional maps as well. Builds without
 rivers make exactly the regional maps they made before.
 
-## Ranges and lakes (not built yet)
+## Lakes
 
-A version 3 recipe also holds drawn ranges and lakes. The planet does not build them
-yet: it refuses a recipe that uses them, before any work, naming what it cannot build,
-for example *This version cannot yet build drawn ranges (1) or drawn lakes (1).* A
-recipe that uses none of them builds exactly the planet it built before. The editor
-does not offer them yet, but it keeps them when it saves a recipe.
+A version 3 recipe may draw lakes, and the planet builds them
+([ADR-0184](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)). The editor has
+no tool for drawing them yet: write them in the recipe file's `lakes` list (at most
+64), and the editor keeps them when it saves:
+
+```json
+"lakes": [
+  {"id": "lake-mirrormere", "name": "Mirrormere", "always_full": false,
+   "vertices": [[175.0, 90.0], [178.0, 90.0], [178.0, 93.0], [175.0, 93.0]]}
+]
+```
+
+- A lake is an outline of 3–128 distinct points, not repeating the first, placed like
+  a province outline, with an ID starting `lake-` and a name unique among lakes.
+- Its depth and level are not drawn. `always_full: false` lets the climate fill it;
+  `true` keeps it full in any climate, a fantastic lake fed by water from nowhere.
+- The outline must lie on land and not cross itself, and lakes may not overlap. These
+  are checked against the world before any heavy work, and a refusal names the lake,
+  for example *Mirrormere: a lake must lie on land and be a simple outline.* or
+  *Glassmere and Mirrormere overlap; lakes may not overlap.*
+
+**What the planet does.** While the planet erodes, the ground inside the outline gets
+no uplift, fading to the uplift around it over one mesh spacing outside, so the
+outline wears down into a low basin. On the finished ground its bed is cut as a bowl
+from just below its lowest rim at the shore to 100 m below that rim at the point
+farthest inside; the young basins of rifts, sags and glacial scour are left out of
+the lake and its shore. Then the planet's lakes fill it: by its climate, so a lake in
+a dry place may stay small or closed, or to its brim if it is always full. Its level
+is where it spills, not drawn; an open lake flows out at the lowest point of its rim.
+The outline's ground is left out of the measures of province height targets.
+
+**Rivers and lakes.** A river ending inside a lake ends at the lake's shore and drains
+into it. A river through a lake is held as two rivers: down to the lake, then from
+the lake's outlet (its first point past the lake) on, starting below the lake's
+lowest rim, so the lake drains there into the river. The lake's water is not part of
+any river. A drawn river falls at least 0.5 m from one mesh node to the next, so a
+long river across lowland can reach sea level before it reaches its lake; the lake
+then floods back up the river's valley, and its report shows the water outside its
+outline (`outside_km2`).
+
+**Build size.** A lake needs at least 8 nodes of the final mesh inside its outline:
+on an Earth-sized planet about 1,100 km² at 3.2 million nodes, 4,500 km² at 800,000
+and 18,000 km² at 200,000. A smaller lake is not refused: the build skips it (no
+basin, no water) and says so, with the size that would hold it. A river ending in a
+skipped lake is not enforced at that size; a river through it runs on as if it were
+not there. Coarser meshes eroded before the final one cut no basin but keep the
+outline free of uplift.
+
+**Report.** The command line prints one line per lake after the river lines, and the
+manifest lists each under `metrics.structures.lakes`: whether this build held it
+(`built`, with `nodes_inside`, and `needs_nodes` if not), the lake water over the
+outline (`level_m`, `area_km2`, `endorheic`, and `outflow_m3_s` for an open lake),
+the share of the outline under water (`filled_share`), water standing outside the
+outline (`outside_km2`) and the lowest rim the bed was cut below (`rim_m`). For
+example:
+
+```text
+Fullmere: built at this size (always full); level 769 m, 257,890 km² of water covering 100% of its outline; open, flowing out at 1,012 m³/s.
+```
+
+A lake is **honoured** when the build held it and water covers at least half its
+outline. Otherwise a warning follows the report lines, for example *WARNING: drawn
+lake Tinymere is not honoured: it is skipped at this size: its outline holds 0 nodes
+of this mesh, fewer than 8; it needs 370,000 nodes.* For a lake its climate leaves
+mostly dry the warning says to mark it always full or draw it where more water
+reaches it. The Generate step lists the lake lines and warnings after the river
+lines, and Explore's summary counts the honoured lakes.
+
+**Maps.** A drawn lake is a lake of the planet like the others: planet maps and
+regional maps show it as water at its level, and regional tiles hold a river through
+it on both sides.
+
+## Ranges (not built yet)
+
+A version 3 recipe also holds drawn ranges. The planet does not build them yet: it
+refuses a recipe that uses them, before any work, for example *This version cannot
+yet build drawn ranges (1).* A recipe without them builds exactly the planet it
+built before. The editor does not offer them yet, but it keeps them when it saves a
+recipe.
 
 - `ranges` (at most 64): a crest line of 2–64 vertices at least 100 km apart, one
   `crest_m` per vertex (300–9,000 m, or `null`: 3,000 m inside, 2,000 m at the
   ends), `width_km` (1–800) and `foreland` (`left`, `right` or `none`, seen from
   the first vertex).
-- `lakes` (at most 64): an outline of 3–128 distinct points, not repeating the
-  first, and `always_full` (a fantastic lake that stays full in any climate).
 
-Each has an ID with its kind as prefix (`range-`, `lake-`) and a name unique within
-its list. Lines and outlines are placed like provinces. Whether they lie on land and
-how large a build must be to honour each are checked when the package that builds
-that kind lands.
+A range's ID starts `range-` and its name is unique among ranges. Crest lines are
+placed like provinces. Whether a range lies on land and how large a build must be to
+honour it are checked when the package that builds ranges lands.
 
 ## Converting a version 2 recipe
 

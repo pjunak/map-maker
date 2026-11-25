@@ -70,8 +70,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     course, the last acceptance point of river courses on regional maps (scratch
     recipe in `artifacts/drawn-rivers/aethelara/rivers.geology.json`; the build
     needs about 15 GiB of free memory).
-  - [ ] Lakes: an outline and an "always full" option, simple outlines that do not
-    overlap; a lake under eight nodes of the final mesh is skipped and reported.
+  - [ ] Lakes on drawn rivers: a lake on a long river across lowland floods back up
+    the river's valley (four-shores Glassmere: 630,000 km² of water for a
+    114,000 km² outline), and a tile's lake can drain by another outlet than the
+    river's. Make the lake the base level of the river above it, and report the
+    water outside the outline.
+  - [ ] A tool to draw lakes in the Geology step (a lake kind and form on the
+    shared structure parts; `application/world_lakes.py` has the checks and
+    limits), with lakes counted in the step's summary.
   - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
     calibrated with four extra full-resolution relief runs by default (2 % rms on
     Aethelara at 3.2M, summits 35–60 % high without).

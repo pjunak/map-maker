@@ -35,7 +35,7 @@ history only through an `OverlayOpener` the command line hands it
       full-sphere frame (ADR-0070 to ADR-0072)
    -> application/planet.py (after application/build_memory.py has checked that the
       machine has the memory the build needs) -> pipeline/planet.py: sphere mesh, plates and forcing
-      (planet_tectonics, planet_forcing), the sea floor (planet_sea_floor, shaped by authored sea areas from planet_sea_areas), drawn river courses (planet_courses: checked against the world, snapped to each mesh and held by the one erosion hook in planet_evolution), uplift and stream-power erosion
+      (planet_tectonics, planet_forcing), the sea floor (planet_sea_floor, shaped by authored sea areas from planet_sea_areas), drawn river courses (planet_courses: checked against the world, snapped to each mesh and held by the one erosion hook in planet_evolution), drawn lakes (planet_drawn_lakes: checked against the world, an uplift-free outline on every mesh, a bed cut below the lowest rim before balance_lakes, which holds always-full lakes full), uplift and stream-power erosion
       (planet_evolution, planet_kernels), climate coupling (planet_climate,
       planet_circulation), lakes, volcanoes and ice make the base planet; a separate
       pass adds wonders and works out ice and lakes again (ADR-0097)
@@ -99,7 +99,7 @@ year, a named salt and the stage seed, so the order of a run never matters. The
 
 `map-maker terrain gui` opens `terrain/window.py`, which hosts the World workspace
 (`world_ui.py`): guided steps (Source map, Planet, Geology, Generate, Wonders,
-Explore) beside one map view (`world_view.py`, `map_canvas.py`), where outlines are edited through shared vertex handles (`vertex_edit.py`, `vertex_handles_ui.py`), sea profiles are edited with a shared form (`world_sea_ui.py`) and the sea floor is previewed through `application/world_geology.py`, drawn structures (rivers now) are listed, drafted, picked and drawn through shared structure parts (`world_structures_ui.py`, with `world_river_ui.py`) and checked through `application/world_rivers.py`, and the Geographic
+Explore) beside one map view (`world_view.py`, `map_canvas.py`), where outlines are edited through shared vertex handles (`vertex_edit.py`, `vertex_handles_ui.py`), sea profiles are edited with a shared form (`world_sea_ui.py`) and the sea floor is previewed through `application/world_geology.py`, drawn structures (rivers now) are listed, drafted, picked and drawn through shared structure parts (`world_structures_ui.py`, with `world_river_ui.py`) and checked through `application/world_rivers.py` (lakes through `application/world_lakes.py`, with no drawing tool yet), build reports on drawn structures are read through `application/structure_report.py`, and the Geographic
 context tool. Long jobs run on background workers (`ui_jobs.py`) with
 progress and cancellation (`pipeline/control.py`); maps are drawn when first shown.
 

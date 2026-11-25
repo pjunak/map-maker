@@ -1,14 +1,13 @@
-"""Drawn rivers for the editor and the build report (ADR-0183).
+"""Drawn rivers for the editor (ADR-0183).
 
 The editor checks a recipe's rivers against the world as a build does before any
 heavy work, and estimates, without building a mesh, which rivers a build of a given
-size would not enforce and why. The report lines are what a build recorded.
+size would not enforce and why. A build's report lines are in ``structure_report``.
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 from math import pi, sqrt
-from typing import cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -22,9 +21,9 @@ from map_maker.terrain.pipeline.planet_courses import (
     DrawnCourse,
     course_limits,
     line_coast_m,
-    node_words,
     resolve_courses,
 )
+from map_maker.terrain.pipeline.planet_drawn_lakes import node_words
 from map_maker.terrain.pipeline.world import WorldMap
 
 
@@ -118,37 +117,3 @@ def river_limits(courses: RiverCourses, nodes: int) -> RiverLimits:
             for c, limit in zip(courses.drawn, limits, strict=True)
         },
     )
-
-
-@dataclass(frozen=True, slots=True)
-class RiverReportLine:
-    """One drawn river in a build's report: the line printed, and a warning if any."""
-
-    name: str
-    message: str
-    warning: str | None
-
-
-def river_warning(river: Mapping[str, object]) -> str:
-    """The build's warning for a drawn river it did not honour (ADR-0183)."""
-    return f"WARNING: drawn river {river['name']} is not honoured: {river['not_honoured_because']}."
-
-
-def river_report(metrics: Mapping[str, object]) -> tuple[RiverReportLine, ...]:
-    """The drawn rivers' report lines a build recorded in its metrics; () without rivers."""
-    structures = metrics.get("structures")
-    if not isinstance(structures, dict):
-        return ()
-    rivers = cast(dict[str, object], structures).get("rivers")
-    if not isinstance(rivers, list):
-        return ()
-    lines: list[RiverReportLine] = []
-    for river in cast(list[object], rivers):
-        if not isinstance(river, dict):
-            raise ValueError("A build's river report entry must be an object.")
-        entry = cast(dict[str, object], river)
-        lines.append(RiverReportLine(
-            str(entry["name"]), str(entry["message"]),
-            None if entry["honoured"] else river_warning(entry),
-        ))
-    return tuple(lines)

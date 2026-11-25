@@ -18,7 +18,8 @@ Current coverage includes:
   context schema/output hashes, source/runtime guards and last-published completion;
 - geology recipes and their landform inputs, sea profiles, drawn ranges, rivers and
   lakes (`test_world_structures.py`), drawn rivers checked against the world with their
-  limits by build size (`test_world_rivers.py`), the sea-floor preview
+  limits by build size, and the report lines of drawn rivers and lakes
+  (`test_world_rivers.py`), the sea-floor preview
   (`test_sea_floor_preview.py`), wonder documents and
   portable named stage seeds;
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
@@ -26,7 +27,11 @@ Current coverage includes:
   (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
   (`test_planet_regional.py`); drawn rivers on the planet and on its regional tiles,
   levels and windows, including a tributary, a lake on a course, saved builds and
-  tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); natural features, map themes, projections, globe
+  tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); drawn
+  lakes always full at two sizes or filled by their climate, skipped below the build
+  size, left out of province calibration, with rivers into and through them, refused
+  against the world, on a tile and a window, and in the command line's report
+  (`test_planet_drawn_lakes.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures

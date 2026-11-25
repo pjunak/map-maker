@@ -1,4 +1,5 @@
-"""Drawn rivers for the editor: the world check, the limits by build size, the report."""
+"""Drawn rivers for the editor: the world check and the limits by build size; and the
+report lines of drawn rivers and lakes."""
 
 from dataclasses import replace
 from itertools import pairwise
@@ -7,13 +8,12 @@ from pathlib import Path
 
 import pytest
 
+from map_maker.terrain.application.structure_report import structure_report, structure_warning
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_rivers import (
     RiverCourses,
     check_rivers,
     river_limits,
-    river_report,
-    river_warning,
 )
 from map_maker.terrain.domain.planet import MAX_PLANET_NODES
 from map_maker.terrain.domain.world_geology import blank_geology
@@ -105,15 +105,22 @@ def test_the_report_lines_are_what_the_build_recorded() -> None:
             "not_honoured_because": None}
     lost = {"name": "Short", "message": "Short is not enforced at this size …",
             "honoured": False, "not_honoured_because": "it is not enforced at this size"}
-    lines = river_report({"structures": {"rivers": [held, lost]}})
-    assert [(line.name, line.message) for line in lines] == [
-        ("Trunk", held["message"]), ("Short", lost["message"])
+    dry = {"name": "Pond", "message": "Pond: built at this size …", "honoured": False,
+           "not_honoured_because": "water covers only 10% of its outline"}
+    # Lakes come after rivers, whatever the order the metrics hold them in.
+    lines = structure_report({"structures": {"lakes": [dry], "rivers": [held, lost]}})
+    assert [(line.kind, line.name, line.message) for line in lines] == [
+        ("rivers", "Trunk", held["message"]), ("rivers", "Short", lost["message"]),
+        ("lakes", "Pond", dry["message"]),
     ]
     assert lines[0].warning is None
-    assert lines[1].warning == river_warning(lost) == (
+    assert lines[1].warning == structure_warning("river", lost) == (
         "WARNING: drawn river Short is not honoured: it is not enforced at this size."
     )
-    assert river_report({"hypsometry_m": {}}) == ()
+    assert lines[2].warning == (
+        "WARNING: drawn lake Pond is not honoured: water covers only 10% of its outline."
+    )
+    assert structure_report({"hypsometry_m": {}}) == ()
 
 
 def test_a_great_circle_line_keeps_its_points_and_bows_towards_the_pole(

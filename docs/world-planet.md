@@ -129,7 +129,9 @@ on the map** in Explore:
 Regional, province and local maps of a planet built with drawn rivers follow those
 rivers as the planet does: each level holds them as the lowest line of their valley,
 and the map draws them whatever its river threshold, dashed where they run dry
-([rivers](world-geology.md#rivers)).
+([rivers](world-geology.md#rivers)). A drawn lake is one of the planet's lakes, water
+at its level on every map, and a river through it is held on both sides
+([lakes](world-geology.md#lakes)).
 
 The region opens in the same view, at about 5 km detail: ridges, valley networks,
 altitude zones and rivers. From a region, **Zoom to province** builds 1 km detail

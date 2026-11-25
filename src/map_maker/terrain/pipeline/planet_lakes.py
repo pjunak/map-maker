@@ -221,7 +221,14 @@ def balance_lakes(
     ground_m: F64,
     runoff_mm: F64 | None,
     lake_evaporation_mm: F64 | None,
+    full: B | None = None,
 ) -> Lakes:
+    """Lakes filled by the climate in the depressions of ``ground_m``.
+
+    A depression holding a ``full`` node (an always-full drawn lake, ADR-0184) is held
+    full to its spill whatever the balance; its outflow is its inflow less its
+    evaporation, never below zero.
+    """
     water = ~land
     runoff = (
         np.full(mesh.size, DEFAULT_RUNOFF_MM) if runoff_mm is None else runoff_mm
@@ -271,7 +278,7 @@ def balance_lakes(
             spill = float(exact[nodes].max())
             ranked = nodes[np.argsort(surface[nodes], kind="stable")]
             loss = np.cumsum(mesh.area_m2[ranked] * evaporation[ranked])
-            if total >= loss[-1]:
+            if total >= loss[-1] or (full is not None and bool(full[nodes].any())):
                 lake[nodes] = len(levels)  # open lake: full to the spill, surplus flows on
                 levels.append(spill)
                 continue

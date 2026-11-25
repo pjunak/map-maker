@@ -28,7 +28,7 @@ from map_maker.terrain.application.planet_region import ensure_level_tiles, regi
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, blank_geology
-from map_maker.terrain.domain.world_structures import DrawnLake, DrawnRiver
+from map_maker.terrain.domain.world_structures import DrawnRiver
 from map_maker.terrain.pipeline import planet as planet_module
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
@@ -382,17 +382,6 @@ def test_crossing_courses_are_refused(tmp_path: Path, monkeypatch: pytest.Monkey
     two = DrawnRiver("river-two", "Two", ((70.0, 85.0), (100.0, 50.0), (100.0, 20.0)))
     recipe = replace(example_recipe(), rivers=(one, two))
     _refused(recipe, "One and Two cross; a river may only end on another.", tmp_path, monkeypatch)
-
-
-def test_a_river_into_a_drawn_lake_waits_for_lakes() -> None:
-    from geology_structures import example_recipe
-
-    world = open_world(FOUR_SHORES)
-    lake = DrawnLake("lake-pool", "Pool", ((60.0, 55.0), (70.0, 55.0), (70.0, 65.0), (60.0, 65.0)))
-    river = DrawnRiver("river-in", "In", ((100.0, 60.0), (65.0, 60.0)))
-    recipe = replace(example_recipe(), rivers=(river,), lakes=(lake,))
-    with pytest.raises(ValueError, match="In: rivers that end in or cross a drawn lake"):
-        resolve_courses(world, recipe)
 
 
 def _refused(

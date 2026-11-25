@@ -9,7 +9,7 @@ reaches the sea and every receiver strictly descends.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -93,7 +93,8 @@ class CoursePaths:
     past a fixed node starts below ``heads[c]`` (-1: from its source). On the planet
     every course starts at its source; regional tiles cut a course into the
     stretches between their rim and lakes. ``on_course`` marks every node of every
-    course.
+    course. ``skip`` marks drawn-lake nodes the courses cross on the planet (ADR-0184):
+    held like fixed nodes, neither lowered nor used as neighbours; None for none.
     """
 
     nodes: I64
@@ -101,6 +102,7 @@ class CoursePaths:
     exits: I64
     heads: I64
     on_course: B
+    skip: B | None = None
 
     def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
         """``h`` with every course the lowest descending line of its valley."""
@@ -109,8 +111,8 @@ class CoursePaths:
     def hold_on(self, ptr: I64, nbr: I64, h: F64, fixed: B, step_m: float) -> F64:
         """``hold`` on any node graph (``ptr``, ``nbr``), each node ``step_m`` lower."""
         return hold_courses(
-            h, fixed, ptr, nbr, self.nodes, self.starts, self.exits, self.heads,
-            self.on_course, step_m, LAND_FLOOR_M,
+            h, fixed if self.skip is None else fixed | self.skip, ptr, nbr, self.nodes,
+            self.starts, self.exits, self.heads, self.on_course, step_m, LAND_FLOOR_M,
         )
 
 
@@ -340,6 +342,8 @@ def calibrated_relief(
     scale: F64 | None = None,
     snowline_m: F64 | None = None,
     courses: CoursePaths | None = None,
+    uplift_keep: F64 | None = None,
+    unmeasured: B | None = None,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> CalibratedRelief:
@@ -351,9 +355,14 @@ def calibrated_relief(
     showed, so a few multiplicative corrections approach soft targets while erosion
     keeps shaping every valley and divide. Without authored regions one run suffices.
     Drawn ``courses`` are held in every run and left out of the regions' measures,
-    so a gorge does not pull a region's height.
+    so a gorge does not pull a region's height. ``uplift_keep`` (0..1) scales the
+    uplift (drawn lakes, ADR-0184) and ``unmeasured`` nodes are left out of the
+    measures too (their outlines); None changes nothing.
     """
     water = ~land
+    exclude = None if courses is None else courses.on_course
+    if unmeasured is not None:
+        exclude = unmeasured if exclude is None else exclude | unmeasured
     count = len(regions.intents) if regions is not None else 0
     scale = np.ones(count) if scale is None else scale.astype(np.float64, copy=True)
     rounds = iterations if regions is not None and any(regions.intents) else 0
@@ -363,6 +372,11 @@ def calibrated_relief(
         forcing = build_forcing(
             mesh, land, coast_m, regions, scale, seed, erodibility, steps * step_yr
         )
+        if uplift_keep is not None:
+            forcing = replace(
+                forcing, steady_uplift=forcing.steady_uplift * uplift_keep,
+                pulse_uplift=forcing.pulse_uplift * uplift_keep,
+            )
         offset = iteration * steps
 
         def report(done: int, _: int, offset: int = offset) -> None:
@@ -378,9 +392,7 @@ def calibrated_relief(
         )
         if regions is None:
             return CalibratedRelief(run, forcing, (), scale)
-        measured = measure_regions(
-            run.elevation, regions, None if courses is None else courses.on_course
-        )
+        measured = measure_regions(run.elevation, regions, exclude)
         records.append(tuple(
             RegionRecord(name, None if intent is None else intent.target_m, value, float(s))
             for name, intent, value, s in zip(

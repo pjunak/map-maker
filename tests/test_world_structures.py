@@ -355,24 +355,23 @@ def test_seas_and_empty_lists_are_buildable() -> None:
     refuse_unbuilt(recipe)
     # Authored sea floors are built (ADR-0182).
     refuse_unbuilt(replace(full_recipe(), ranges=(), rivers=(), lakes=()))
-    # Drawn rivers are built (ADR-0183).
-    refuse_unbuilt(replace(recipe, rivers=(BROOK, SILVERRUN)))
-    assert unbuilt_parts(full_recipe()) == ("drawn ranges (1)", "drawn lakes (1)")
+    # Drawn rivers (ADR-0183) and lakes (ADR-0184) are built.
+    refuse_unbuilt(replace(recipe, rivers=(BROOK, SILVERRUN), lakes=(MIRRORMERE,)))
+    assert unbuilt_parts(full_recipe()) == ("drawn ranges (1)",)
     with pytest.raises(ValueError) as error:
-        refuse_unbuilt(replace(recipe, lakes=(MIRRORMERE,), rivers=(BROOK, SILVERRUN)))
+        refuse_unbuilt(full_recipe())
     assert str(error.value) == (
-        "This version cannot yet build drawn lakes (1). Remove them from "
+        "This version cannot yet build drawn ranges (1). Remove them from "
         "the geology recipe, or build with a version that supports them."
     )
-    assert {"ranges", "lakes"} == NOT_BUILT_YET
+    assert {"ranges"} == NOT_BUILT_YET
 
 
 def test_a_kind_withdrawn_from_the_refusal_is_built(monkeypatch: pytest.MonkeyPatch) -> None:
     from map_maker.terrain.domain import world_geology
 
-    monkeypatch.setattr(world_geology, "NOT_BUILT_YET", NOT_BUILT_YET - {"lakes"})
-    assert unbuilt_parts(replace(example_recipe(), lakes=(MIRRORMERE,))) == ()
-    assert unbuilt_parts(full_recipe()) == ("drawn ranges (1)",)
+    monkeypatch.setattr(world_geology, "NOT_BUILT_YET", NOT_BUILT_YET - {"ranges"})
+    assert unbuilt_parts(full_recipe()) == ()
 
 
 def test_landforms_no_longer_carry_feature_size_or_direction() -> None:

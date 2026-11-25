@@ -4,7 +4,7 @@ Updated 2026-11-25. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**437 Markdown files.**
+**439 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 183 |
-| Dated research reports | 198 |
+| Architecture decision records | 184 |
+| Dated research reports | 199 |
 | Maintenance reports | 2 |
-| **Total** | **437** |
+| **Total** | **439** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (183)
+## Architecture decision records (184)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -292,13 +292,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0181-geology-recipe-version-3.md](adr/0181-geology-recipe-version-3.md) | ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes; the two unused landform fields go; refused until each kind is built; no version 2 loader. |
 | [docs/adr/0182-the-sea-floor-takes-authored-profiles.md](adr/0182-the-sea-floor-takes-authored-profiles.md) | ADR-0182: The ocean default and the sea parts of provinces shape the planet's sea floor; targets are met on the composed floor; land and plates never change; recipes with nothing authored at sea build bit-identically. |
 | [docs/adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) | ADR-0183: Drawn rivers are held as the lowest descending line of their valley through erosion and on the final ground; coarser meshes skip courses they cannot separate; the build reports each course; regional tiles, levels and windows hold them too (revision 2026-11-25). |
+| [docs/adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) | ADR-0184: Drawn lakes get no uplift during erosion and a bed cut 100 m below their lowest rim; the climate fills them or they are held full; rivers end in and run through them; skipped below eight final-mesh nodes and reported. |
 
-## Dated research reports (198)
+## Dated research reports (199)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-25-drawn-lakes.md](research/2026-11-25-drawn-lakes.md) | Drawn lakes: always-full and climate-filled lakes at three mesh sizes in a wet and a dry place, the land around, a river through a lake, regional tiles and windows, and the backwater on lowland rivers (ADR-0184). |
 | [docs/research/2026-11-25-drawn-river-courses.md](research/2026-11-25-drawn-river-courses.md) | Drawn river courses: the mechanisms tried, the adopted rule's capture of drainage and its gorges, builds on the synthetic world and four-shores, when a course is not honoured, and regional tiles and windows over courses on an 80,000-node parent (ADR-0183). |
 | [docs/research/2026-11-25-planet-scorecard.md](research/2026-11-25-planet-scorecard.md) | The acceptance scorecard's rule, each relief and sea gate with Earth's figure and band, and both seeds' results on the v56 builds (ADR-0180). |
 | [docs/research/2026-11-23-east-coasts-and-the-monsoon.md](research/2026-11-23-east-coasts-and-the-monsoon.md) | The climate's subtropical winds fitted to NCEP/NCAR and the rain refitted, heat lows from the climate's and Earth's temperatures, rain under Earth's own pressure, and a second climate pass; not adopted. |

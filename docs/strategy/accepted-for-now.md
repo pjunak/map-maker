@@ -436,8 +436,8 @@ scripts are `mountain-ice/earth_glaciers.py`, `earth_ice.py` and `planet_share.p
 
 ## 5. Authored geography: limits accepted by design
 
-Drawn ranges, river courses, lakes and sea areas are **designed and reviewed, not yet
-built**. The designs are in the ignored
+Drawn ranges are **designed and reviewed, not yet built**; sea areas (ADR-0182), river
+courses (ADR-0183) and lakes (ADR-0184) are built. The designs are in the ignored
 `artifacts/research-notes/designs-2026-11-24/` (`structures/design-v3.md`,
 `structures/recipe-v3.md`, `seafloor/design-v3.md`, `seafloor/recipe-v3-sea.md` and the
 three reviews in `authoring-review/`). Plan step 1 builds them, and their ADRs land with
@@ -451,6 +451,40 @@ messages and the guide when built.
 - "Always full" (labelled fantastic in the editor) holds the lake at spill level
   whatever the climate supplies. It creates water the climate does not supply.
 - No raised rims or dams. A dam would be a new option if the owner wants it later.
+- Lakes are built since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md). They are written in the recipe
+  file: the Geology step has no tool to draw them yet, and its summary counts rivers,
+  not lakes. The editor's river limits do not know that a river ending in a lake is
+  not enforced where the lake is skipped.
+- **Open defect, to be fixed before lakes count as done:** a lake on a long drawn
+  river across lowland floods back up the river's valley. The river is cut down to the
+  1 m land floor before it reaches the lake, which stands at its lowest rim.
+  Four-shores Glassmere (a 114,233 km² outline on Ironflow): 630,371 km² of water at
+  200,000 nodes; at 50,000 nodes 899,823 km², of which 805,050 km² outside the outline
+  (rim 42.4 m, level 31.3 m, the course at 1.0 m about 20 nodes before the lake).
+  Reading the lake below the entering river emptied it. The lake's report line does
+  not print the water outside the outline and counts the lake as honoured
+  ([drawn lakes](../research/2026-11-25-drawn-lakes.md)).
+- **Open defect:** a tile holds parent-lake water at its level less sampled young
+  landforms, uneven by about 0.8 m. At one of three synthetic sites the tile's lake
+  drained by another outlet and the river below kept 0.53 of the course (1.00 above
+  it; windows showed the lake at its level within 0.2 m).
+- A climate-filled lake at the wet synthetic site stays closed, with 70–88 % of the
+  outline under water at 50,000–200,000 nodes: open-water evaporation of about
+  1,830 mm exceeds 360–560 mm of runoff. At the dry site it is a 2–4 % pan or empty,
+  and the build warns.
+- An always-full lake stands exactly at its lowest rim and may have no outflow (dry
+  site).
+- The outline and bed lower the land around: the rim by up to 275 m, land one to three
+  mesh steps out by 27–98 m on average (synthetic, 50,000–200,000 nodes).
+- A lake's water over its outline is measured by mesh-node areas: 91–109 % of the
+  drawn area.
+- A river into a lake has no level to stay above, so its last node may lie under the
+  lake's level. The lake drains onto the course one or two nodes past the drawn
+  outlet where the course runs along the shore.
+- A coarse mesh that skips a lake the final mesh holds (so a river ending in it is not
+  enforced there) is untested in a build. The size a skipped lake needs is an
+  estimate: 8 × sphere area / outline area.
+- Not run: builds with lakes above 200,000 nodes, and none on Aethelara.
 
 **Ranges**
 - A pass on a drawn range is reported, not guaranteed. At 3.2M after four correction runs
@@ -497,7 +531,8 @@ messages and the guide when built.
 - On land at the 1 m floor a course cannot lie below its neighbours, so routing there chooses among level nodes.
 - The report does not compare a course with the natural catchment at its mouth; that needs a second build.
 - A drawn river is not drawn where it lies under an ice sheet.
-- A river that ends in or crosses a drawn lake is refused until lakes are built.
+- When a tributary's water reaches the sea instead of its trunk, the report still says
+  it "ends inland" (seen in the river tests' dipping tributary).
 - The editor's marks for rivers a build size would not enforce are estimates from the
   drawn lines: the distance to the coast is measured from the drawn outline, not on
   the build's mesh, and a river that snaps to no land node of its own cannot be
@@ -536,7 +571,7 @@ messages and the guide when built.
   four-shores Quick build the gorge across the belt is hard to see in the region and
   province shading, although the planet reports it up to 1,034 m below its banks.
 - A parent lake on a course is tested only with a lake put on the course by hand in a
-  test, not one a build made there; drawn lakes on courses are still refused. A course
+  test and with drawn lakes at three synthetic sites (see Lakes). A course
   that meets a closed lake inside a tile ends there.
 - A window's carve can leave cells below the cell where a course leaves; routing fills
   them into a level reach, and how high that fill stands was not measured. The carve

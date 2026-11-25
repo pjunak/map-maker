@@ -20,7 +20,8 @@ Only the current formats are supported:
   (character, height, relief, transition). The planet turns settings, ages and
   landforms into soft height targets and rock hardness. It also carries the ocean
   default sea profile, a sea part per province, and drawn ranges, river courses and
-  lakes (ADR-0181), which the planet refuses until each is built; the domain also
+  lakes (ADR-0181); the planet builds rivers (ADR-0183) and lakes (ADR-0184) and
+  refuses ranges until they are built; the domain also
   checks one crest height per range vertex, range vertices 100 km apart and rivers
   ending on each other in a loop. Version 2 is refused. Wonders are not geology: a
   recipe holding the former `landmarks` is refused.

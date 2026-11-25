@@ -13,9 +13,9 @@ from test_world_geology_ui import click, edit, gesture, near, on_canvas, reply, 
 
 from map_maker.terrain import window, world_geology_ui
 from map_maker.terrain.adapters.world_geology import write_geology
+from map_maker.terrain.application.structure_report import structure_report
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_geology import open_geology
-from map_maker.terrain.application.world_rivers import river_report
 from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.world_structures import DrawnRiver, great_circle_line, river_outlets
 from map_maker.terrain.ui_style import MAP_WARNING
@@ -364,9 +364,9 @@ def test_the_generate_step_shows_the_report_and_warns_of_a_river_not_honoured(
         time.sleep(0.02)
     run = view.planet_run
     assert run is not None
-    report = river_report(run.result.metrics)
+    report = structure_report(run.result.metrics)
     panel = view.planet_panel
-    shown_text = [str(label.cget("text")) for label in panel.river_lines]
+    shown_text = [str(label.cget("text")) for label in panel.structure_lines]
     assert shown_text == [
         *(line.message for line in report), *(line.warning for line in report if line.warning)
     ]
@@ -376,14 +376,14 @@ def test_the_generate_step_shows_the_report_and_warns_of_a_river_not_honoured(
         "WARNING: drawn river Short is not honoured: it is not enforced at this size"
     )
     warnings = [
-        label for label in panel.river_lines if str(label.cget("style")) == "Warning.TLabel"
+        label for label in panel.structure_lines if str(label.cget("style")) == "Warning.TLabel"
     ]
     assert [str(label.cget("text")) for label in warnings] == [
         line.warning for line in report if line.warning
     ]
-    assert panel.river_title.winfo_manager() == "pack"
+    assert panel.structure_title.winfo_manager() == "pack"
     honoured = sum(line.warning is None for line in report)
     assert f"Drawn rivers: {honoured} of 2 honoured" in view.result_panel.detail.get()
     # Inputs changing clears the report with the planet.
     view._clear_planet()
-    assert panel.river_lines == [] and panel.river_title.winfo_manager() == ""
+    assert panel.structure_lines == [] and panel.structure_title.winfo_manager() == ""

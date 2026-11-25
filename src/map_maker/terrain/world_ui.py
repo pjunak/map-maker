@@ -34,6 +34,7 @@ from map_maker.terrain.application.planet import (
 )
 from map_maker.terrain.application.planet_region import RegionRun, export_region, region_window
 from map_maker.terrain.application.region_views import region_themes, render_region_theme
+from map_maker.terrain.application.structure_report import structure_report
 from map_maker.terrain.application.wonder_suggestions import SuggestedWonder, suggest
 from map_maker.terrain.application.world import (
     continent_from_name,
@@ -47,7 +48,6 @@ from map_maker.terrain.application.world_context import (
     generate_context,
     open_context,
 )
-from map_maker.terrain.application.world_rivers import river_report
 from map_maker.terrain.domain.planet import REGION_LEVEL_NAMES, PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import (
@@ -1061,7 +1061,7 @@ class WorldWorkspace(ttk.Frame):
         if self.planet_run is not None:
             self.planet_run = None
             self.result_panel.clear("Inputs changed. Generate the planet again.")
-            self.planet_panel.show_rivers(())
+            self.planet_panel.show_structures(())
             self.map_view.set_planet(None, None)
             self._planet_under_wonders()
             if self.step == "explore":
@@ -1176,7 +1176,7 @@ class WorldWorkspace(ttk.Frame):
         self.planet_run = run
         self._planet_wonders = wonders
         self.result_panel.show(run)
-        self.planet_panel.show_rivers(river_report(run.result.metrics))
+        self.planet_panel.show_structures(structure_report(run.result.metrics))
         self.map_view.set_planet(run, probe)
         self._planet_under_wonders()
         self._refresh_steps()

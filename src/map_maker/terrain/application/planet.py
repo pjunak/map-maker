@@ -110,7 +110,7 @@ def _check_wonders(project: WorldProject, wonders: WorldWonders | None) -> None:
 
 
 def _check_structures(geology: WorldGeologyRecipe | None) -> None:
-    """Refuse drawn ranges or lakes, which this version cannot build yet."""
+    """Refuse drawn ranges, which this version cannot build yet."""
     refuse_unbuilt(geology)
 
 

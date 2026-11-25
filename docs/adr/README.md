@@ -193,6 +193,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes](0181-geology-recipe-version-3.md)
 - [ADR-0182: The sea floor takes authored profiles](0182-the-sea-floor-takes-authored-profiles.md), superseding ADR-0077 (the ocean-floor tool is removed)
 - [ADR-0183: Drawn river courses are held as the lowest line of their valley](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)
+- [ADR-0184: Drawn lakes are cut below their lowest rim](0184-drawn-lakes-are-cut-below-their-lowest-rim.md)
 - [ADR-0157: A generated history is a scenario build beside the planet build](0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)
 - [ADR-0158: History is a record of entities, events and facts](0158-history-is-a-record-of-entities-events-and-facts.md)
 - [ADR-0159: One scenario document with generated defaults, overrides and authored events](0159-one-scenario-document-with-overrides-and-authored-events.md)

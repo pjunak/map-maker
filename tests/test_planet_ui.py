@@ -267,6 +267,27 @@ def test_planet_panel_chooses_wonder_kinds(app: window.AppWindow) -> None:
     panel.set_busy(False)
 
 
+def test_the_generate_step_reports_drawn_rivers_and_lakes_alike(app: window.AppWindow) -> None:
+    from map_maker.terrain.application.structure_report import structure_report
+
+    panel = app.world_workspace.planet_panel
+    river = {"name": "Trunk", "message": "Trunk: enforced at this size; …", "honoured": True,
+             "not_honoured_because": None}
+    lake = {"name": "Pond", "message": "Pond is skipped at this size …", "honoured": False,
+            "not_honoured_because": "it is skipped at this size"}
+    lines = structure_report({"structures": {"rivers": [river], "lakes": [lake]}})
+    panel.show_structures(lines)
+    shown = [(str(label.cget("text")), str(label.cget("style"))) for label in panel.structure_lines]
+    assert shown == [
+        (river["message"], "Body.TLabel"), (lake["message"], "Body.TLabel"),
+        ("WARNING: drawn lake Pond is not honoured: it is skipped at this size.",
+         "Warning.TLabel"),
+    ]
+    assert panel.structure_title.winfo_manager() == "pack"
+    panel.show_structures(())
+    assert panel.structure_lines == [] and panel.structure_title.winfo_manager() == ""
+
+
 def test_planet_probe_describes_sea_land_climate_and_lakes(app: window.AppWindow) -> None:
     from map_maker.terrain.map_probes import PlanetProbe
     from map_maker.terrain.pipeline.planet_koppen import KOPPEN

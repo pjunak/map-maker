@@ -1126,16 +1126,13 @@ def test_the_landform_example_builds_a_pinned_planet() -> None:
 
 
 def _unbuilt(kind: str) -> WorldGeologyRecipe:
-    from geology_structures import ASHPEAKS, MIRRORMERE, example_recipe
+    from geology_structures import ASHPEAKS, example_recipe
 
     recipe = example_recipe()
-    return {
-        "ranges": replace(recipe, ranges=(ASHPEAKS,)),
-        "lakes": replace(recipe, lakes=(MIRRORMERE,)),
-    }[kind]
+    return {"ranges": replace(recipe, ranges=(ASHPEAKS,))}[kind]
 
 
-UNBUILT_MESSAGES = {"ranges": "drawn ranges (1)", "lakes": "drawn lakes (1)"}
+UNBUILT_MESSAGES = {"ranges": "drawn ranges (1)"}
 
 
 @pytest.mark.parametrize("kind", list(UNBUILT_MESSAGES))
