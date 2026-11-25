@@ -49,8 +49,8 @@ report; the history of finished steps is in Git.
      courses since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)
      and its lakes since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md);
      it refuses ranges until their package lands;)
-   - tools in the Geology step to draw ranges and lakes (river courses are drawn
-     there already, through shared structure parts that the new kinds join);
+   - a tool in the Geology step to draw ranges (river courses and lakes are drawn
+     there already, through shared structure parts that the new kind joins);
    - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
      windows hold a course as the planet does since the ADR-0183 revision of
      2026-11-25, measured on an 80,000-node parent);

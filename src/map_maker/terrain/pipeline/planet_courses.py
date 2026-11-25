@@ -225,6 +225,12 @@ class CourseLimit:
     needs_nodes: int
 
 
+def lake_not_built(name: str, needs_nodes: int) -> CourseLimit:
+    """Why a course ending in the drawn lake ``name`` is not held: the size does not build
+    the lake, which ``needs_nodes`` would."""
+    return CourseLimit(f"it ends in {name}, which is not built at this size", needs_nodes)
+
+
 @dataclass(frozen=True, slots=True)
 class PlacedCourses:
     """Drawn courses snapped to one mesh, with why any is not held there."""
@@ -515,9 +521,8 @@ def place_courses(
                 end = lake if course.onward is None else None
             elif course.lake not in missing:
                 name = "its lake" if lakes is None else lakes.shapes[course.lake].name
-                missing[course.lake] = CourseLimit(
-                    f"it ends in {name}, which is not built at this size",
-                    0 if lakes is None else lakes.needs(course.lake, mesh.radius_m),
+                missing[course.lake] = lake_not_built(
+                    name, 0 if lakes is None else lakes.needs(course.lake, mesh.radius_m)
                 )
         line = course.line if course.onward is None else np.vstack([course.line, course.onward])
         path = snap_course(mesh, tree, land, line, trunk, end)

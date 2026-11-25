@@ -17,7 +17,7 @@ from map_maker.terrain.application.world_rivers import (
 )
 from map_maker.terrain.domain.planet import MAX_PLANET_NODES
 from map_maker.terrain.domain.world_geology import blank_geology
-from map_maker.terrain.domain.world_structures import DrawnRiver, great_circle_line
+from map_maker.terrain.domain.world_structures import DrawnLake, DrawnRiver, great_circle_line
 from map_maker.terrain.pipeline.world import WorldMap
 
 FOUR_SHORES = Path(__file__).parents[1] / "examples/world/four-shores.world.json"
@@ -98,6 +98,35 @@ def test_two_close_rivers_name_each_other_until_the_size_tells_them_apart(
     limit = river_limits(courses, 50_000).rivers["river-near"]
     assert limit is not None and "of Trunk" in limit.reason
     assert river_limits(courses, limit.needs_nodes).rivers["river-near"] is None
+
+
+def test_a_river_ending_in_a_lake_the_size_skips_is_not_enforced(world: WorldMap) -> None:
+    # Tinymere (about 12,000 km²) needs 360,000 nodes; Feeder ends in it, Trunk passes by.
+    tiny = DrawnLake(
+        "lake-tiny", "Tinymere", ((108.0, 78.0), (109.0, 78.0), (109.0, 79.0), (108.0, 79.0))
+    )
+    feeder = DrawnRiver("river-feeder", "Feeder", ((95.0, 85.0), (108.5, 78.5)))
+    recipe = replace(blank_geology(world.project), rivers=(TRUNK, feeder), lakes=(tiny,))
+    courses = check_rivers(world, recipe)
+    assert courses.ends_in == {"river-trunk": None, "river-feeder": "lake-tiny"}
+    assert courses.ends_on["river-feeder"] is None and courses.through["river-feeder"] == ()
+    assert [s.id for s in courses.lakes.shapes] == ["lake-tiny"]
+    standard = river_limits(courses, 200_000)
+    lake = standard.lakes.lakes["lake-tiny"]
+    assert lake is not None and lake.needs_nodes == 360_000
+    limit = standard.rivers["river-feeder"]
+    assert limit is not None and limit.reason == (
+        "it ends in Tinymere, which is not built at this size"
+    )
+    assert limit.needs_nodes == lake.needs_nodes and standard.rivers["river-trunk"] is None
+    held = river_limits(courses, lake.needs_nodes)
+    assert held.lakes.lakes["lake-tiny"] is None and held.rivers["river-feeder"] is None
+    # Lakes are checked without rivers too, and refused first.
+    alone = check_rivers(world, replace(recipe, rivers=()))
+    assert alone.drawn == () and [s.id for s in alone.lakes.shapes] == ["lake-tiny"]
+    at_sea = replace(tiny, vertices=((295.0, 95.0), (305.0, 95.0), (305.0, 105.0)))
+    with pytest.raises(ValueError, match="Tinymere: a lake must lie on land"):
+        check_rivers(world, replace(recipe, lakes=(at_sea,)))
 
 
 def test_the_report_lines_are_what_the_build_recorded() -> None:

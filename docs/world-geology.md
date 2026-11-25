@@ -374,9 +374,10 @@ What to do:
   last point; Escape or **Revert** discards the draft. A click within 6 pixels of
   another river puts the point on that river's line, so a river whose last point is
   placed there ends on it as a tributary.
-- Rivers are listed under **Rivers** by name, with what each ends in (*to the sea*, or
-  *ends on* the river it joins). Selecting one shows its form, its name and what it
-  ends in, and its points as small squares. Its points are moved, added on a leg and
+- Rivers are listed under **Rivers** by name, with what each ends in (*to the sea*,
+  *ends in* the lake it ends in, or *ends on* the river it joins). Selecting one shows
+  its form, its name, what it ends in and the lakes it runs through, and its points as
+  small squares. Its points are moved, added on a leg and
   deleted as a province's corners are (see [Try it](#try-it)); a river keeps at least
   two points. Rename it in the form and apply; **Delete** removes it. Each change is
   one Undo step.
@@ -385,16 +386,19 @@ What to do:
   between two points, so on a long leg click near that line, or add points first.
 - A change is checked against the world as a build checks it, and a refusal is shown
   in the status line with the build's message (a river starting at sea, crossing the
-  sea, without a mouth, crossing another, or rivers ending on each other in a loop):
-  a new river stays a draft to fix, and a moved point goes back. A recipe opened (or
-  carried to an edited world) whose rivers the world refuses still opens, and each
-  river's form says why a build would refuse them.
+  sea, without a mouth, crossing another, entering or leaving a lake twice, or rivers
+  ending on each other in a loop): a new river stays a draft to fix, and a moved point
+  goes back. A recipe opened (or carried to an edited world) whose rivers or lakes the
+  world refuses still opens, and each river's and lake's form says why a build would
+  refuse them.
 - The river form shows, for the build size chosen in the Generate step, how long a
   river must be and how far from earlier rivers to be enforced, in kilometres. A
   river that size would not enforce is marked in the list (*not enforced at this
   size*), in its form (why, and the size that would), and on the map, dashed in
-  orange with the size it needs. These are estimates from the drawn lines; nothing is
-  refused for size. The form also warns that a river drawn against the natural
+  orange with the size it needs. A river ending in a lake that size skips is not
+  enforced either, and its form says so (*it ends in Mirrormere, which is not built at
+  this size*) with the size that builds the lake. These are estimates from the drawn
+  lines and outlines; nothing is refused for size. The form also warns that a river drawn against the natural
   drainage captures it and cuts gorges through ranges.
 - After **Generate planet**, the Generate step lists each drawn river's report line
   as the command line prints it, then a warning for each river the build did not
@@ -416,9 +420,9 @@ rivers make exactly the regional maps they made before.
 ## Lakes
 
 A version 3 recipe may draw lakes, and the planet builds them
-([ADR-0184](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)). The editor has
-no tool for drawing them yet: write them in the recipe file's `lakes` list (at most
-64), and the editor keeps them when it saves:
+([ADR-0184](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)). Draw them in the
+Geology step ([below](#drawing-lakes-in-the-app)); the recipe file keeps them in its
+`lakes` list (at most 64):
 
 ```json
 "lakes": [
@@ -525,6 +529,38 @@ the lake, on the planet and on regional maps alike; where a river snapped to the
 planet's nodes would run on along the shore past the lake, it leaves the lake from the
 last node beside it instead. Regional maps keep the ground about such a lake no lower
 than the lake, as the planet does, so a river cannot slip past the lake along its shore.
+
+### Drawing lakes in the app
+
+- **New lake** (under the region list) starts a draft: click the corners of its shore,
+  at least three, then press Enter or **Apply changes**. Backspace removes the last
+  corner; Escape or **Revert** discards the draft. An outline may cross the map's
+  left/right edge, as a province's may.
+- Lakes are listed under **Lakes** by name, marked *always full* where they are.
+  Selecting one shows its form: its name, the checkbox *Always full (fantastic: water
+  from nowhere)*, the area of its outline and the drawn rivers ending in it or running
+  through it, and its corners as small squares. Its corners are moved, added on an
+  edge and deleted as a province's are; a lake keeps at least three. Rename it or
+  switch always full in the form and apply; **Delete** removes it. Each change is one
+  Undo step. The step list counts the lakes beside the rivers.
+- Lakes are drawn as aqua outlines with straight edges between their corners on the
+  source map, as the planet reads them (the outline is a polygon in the map's
+  coordinates; a river's legs are great circles instead).
+- A change is checked against the world as a build checks it, lakes before the rivers
+  that end in them or run through them, and a refusal is shown in the status line
+  with the build's message: an outline off the land or crossing itself, lakes that
+  overlap, a river entering or leaving a lake twice, fewer than 3 or more than 128
+  corners, a name another lake has, or more than 64 lakes. A new lake stays a draft
+  to fix, and a moved corner goes back.
+- The lake form shows, for the build size chosen in the Generate step, the area a
+  lake needs to be built (8 points of the mesh) in square kilometres. A lake that
+  size would skip is marked in the list (*skipped at this size*), in its form (its
+  area, the area needed and the size that builds it), and on the map, dashed in
+  orange with the size it needs; a river ending in it is marked not enforced. These
+  are estimates from the outline's area; nothing is refused for size.
+- After **Generate planet**, the Generate step lists each lake's report line after the
+  river lines, then a warning for each lake the build did not honour; Explore's
+  summary counts the honoured ones.
 
 ## Ranges (not built yet)
 

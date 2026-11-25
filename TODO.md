@@ -77,9 +77,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     lake lies within the 2 m a window lets lake water stand, so the lake may reach
     up its valley; drawn rivers are held to 2 level spacings since the ADR-0183
     revision of 2026-11-25, other rivers untested.
-  - [ ] A tool to draw lakes in the Geology step (a lake kind and form on the
-    shared structure parts; `application/world_lakes.py` has the checks and
-    limits), with lakes counted in the step's summary.
   - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
     calibrated with four extra full-resolution relief runs by default (2 % rms on
     Aethelara at 3.2M, summits 35–60 % high without).

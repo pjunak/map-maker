@@ -1,12 +1,13 @@
 # pyright: reportUnknownMemberType=false
 """Drawn structures in the Geology step: the parts every kind shares.
 
-A kind of structure (rivers now; ranges and lakes later) is a line or an outline in
+A kind of structure (rivers and lakes now; ranges later) is a line or an outline in
 the geology recipe. Its ``StructureKind`` says how it is listed, named, drafted,
-stored in the recipe and drawn; its ``StructureForm`` fills the form's structure slot.
-The editor uses these parts for the kind's group in the list, drafting by clicks,
-corner editing, picking it on the map and drawing it over the map, so a new kind adds
-a kind and a form rather than new editor code.
+stored in the recipe, drawn and how it stands at the chosen build size; its
+``StructureForm`` fills the form's structure slot from the checked structures
+(``Checked``). The editor uses these parts for the kind's group in the list, drafting
+by clicks, corner editing, picking it on the map and drawing it over the map, so a new
+kind adds a kind and a form rather than new editor code.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from tkinter import ttk
 from typing import Any, ClassVar, Protocol
 from uuid import uuid4
 
+from map_maker.terrain.application.world_rivers import RiverCourses, RiverLimits
 from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
@@ -48,6 +50,37 @@ class Structure(Protocol):
     def vertices(self) -> tuple[Point2D, ...]: ...
 
 
+class Limit(Protocol):
+    """Why the chosen build size would not honour a structure."""
+
+    @property
+    def needs(self) -> str:
+        """The size that would, in words."""
+        ...
+
+
+@dataclass(frozen=True)
+class Checked:
+    """The applied structures as a build would take them, at the chosen build size.
+
+    ``courses`` is None when a build would refuse the drawn rivers and lakes, and
+    ``problem`` then says why; ``limits`` are measured on what the world accepted.
+    """
+
+    recipe: WorldGeologyRecipe
+    courses: RiverCourses | None
+    limits: RiverLimits
+    problem: str | None
+
+    @property
+    def refusal(self) -> str:
+        """The build's refusal as a form shows it, or "" when there is none."""
+        return (
+            "" if self.problem is None
+            else f"A build would refuse the drawn rivers and lakes: {self.problem}"
+        )
+
+
 class StructureForm(ttk.Frame):
     """A structure's form in the editor's structure slot: its name, then the kind's own.
 
@@ -73,6 +106,9 @@ class StructureForm(ttk.Frame):
     def read(self, id_: str, vertices: tuple[Point2D, ...], current: Structure | None) -> Structure:
         raise NotImplementedError
 
+    def show(self, checked: Checked, item: Structure | None) -> None:
+        """Show what the checks say of ``item``, or of a new one being drafted (None)."""
+
     def set_busy(self, busy: bool) -> None:
         self.name_entry["state"] = "disabled" if busy else "normal"
 
@@ -82,7 +118,9 @@ class StructureKind:
     """One kind of drawn structure as the editor lists, drafts, stores and draws it.
 
     ``key`` is the ID prefix (IDs are ``key-…``); ``items`` and ``store`` read and
-    replace the kind's list in a recipe; ``form`` makes the kind's form.
+    replace the kind's list in a recipe; ``form`` makes the kind's form. ``label`` is a
+    structure's line in the list and ``limit`` why the chosen build size would not
+    honour it (None when it would).
     """
 
     key: str
@@ -90,11 +128,14 @@ class StructureKind:
     group: str  # the list's group row
     closed: bool  # an outline (True) or a line from its first point to its last
     great_circles: bool  # its legs are great circles on the planet, not straight on the map
+    joins: bool  # a point placed on another of its kind's lines lands on it (a tributary)
     max_points: int
     colour: str  # on the map
     items: Callable[[WorldGeologyRecipe], Sequence[Structure]]
     store: Callable[[WorldGeologyRecipe, tuple[Structure, ...]], WorldGeologyRecipe]
     form: Callable[[tk.Misc], StructureForm]
+    label: Callable[[Checked, Structure], str]
+    limit: Callable[[RiverLimits, str], Limit | None]
     draft_status: str  # what to do while drafting one
 
     @property

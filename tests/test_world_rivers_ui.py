@@ -304,7 +304,7 @@ def test_saving_and_reopening_keeps_every_field(
     path = tmp_path / "rivers.geology.json"
     write_geology(recipe, path, None)
     editor = shown(app, path)
-    assert editor.recipe == recipe and editor.river_problem is None
+    assert editor.recipe == recipe and editor.structure_problem is None
     editor.tree.selection_set("river-branch")
     editor.update()
     assert form(editor).ends.get() == "Ends on Trunk: a tributary of it."
@@ -332,10 +332,12 @@ def test_a_recipe_whose_rivers_the_world_refuses_opens_and_says_why(
     write_geology(full_recipe(), path, None)
     editor = edit(app, path)
     problem = "Silverrun: a river must end in the sea, in a drawn lake or on another river."
-    assert editor.river_problem == problem and problem in editor.status.get()
+    assert editor.structure_problem == problem and problem in editor.status.get()
     editor.tree.selection_set("river-brook")
     editor.update()
-    assert form(editor).standing.get() == f"A build would refuse these rivers: {problem}"
+    assert form(editor).standing.get() == (
+        f"A build would refuse the drawn rivers and lakes: {problem}"
+    )
 
 
 def test_the_generate_step_shows_the_report_and_warns_of_a_river_not_honoured(

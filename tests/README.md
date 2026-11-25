@@ -17,8 +17,9 @@ Current coverage includes:
   split-water support, context cancellation and deterministic read-only arrays;
   context schema/output hashes, source/runtime guards and last-published completion;
 - geology recipes and their landform inputs, sea profiles, drawn ranges, rivers and
-  lakes (`test_world_structures.py`), drawn rivers checked against the world with their
-  limits by build size, and the report lines of drawn rivers and lakes
+  lakes (`test_world_structures.py`), drawn rivers and lakes checked against the world
+  with their limits by build size (a river ending in a lake the size skips is not
+  enforced), and the report lines of drawn rivers and lakes
   (`test_world_rivers.py`), the sea-floor preview
   (`test_sea_floor_preview.py`), wonder documents and
   portable named stage seeds;
@@ -48,8 +49,8 @@ Current coverage includes:
   pages, search, knowledge and the player export, against the reference figures
   (`test_history*.py`); and
 - the desktop app through a real Tk root (`test_world_ui.py`, `test_planet_ui.py`,
-  `test_world_geology_ui.py`, `test_world_rivers_ui.py`, `test_world_wonders_ui.py`,
-  `test_overlay_ui.py`): steps, document guards,
+  `test_world_geology_ui.py`, `test_world_rivers_ui.py`, `test_world_lakes_ui.py`,
+  `test_world_wonders_ui.py`, `test_overlay_ui.py`): steps, document guards,
   shortcuts, close and cleanup. They skip where no display is available and do not
   replace visual inspection.
 

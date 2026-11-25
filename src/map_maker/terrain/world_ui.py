@@ -263,7 +263,7 @@ class WorldWorkspace(ttk.Frame):
             lambda: self.show_step("geology"),
         )
         self.planet_panel.pack(fill="x")
-        # River limits in the Geology step follow the build size chosen here.
+        # River and lake limits in the Geology step follow the build size chosen here.
         self.planet_panel.detail_preset.trace_add("write", self._size_chosen)
         self._build_wonders(self.pages["wonders"].body)
         self.result_panel = PlanetResultPanel(

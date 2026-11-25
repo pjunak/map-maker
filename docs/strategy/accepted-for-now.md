@@ -451,10 +451,12 @@ messages and the guide when built.
 - "Always full" (labelled fantastic in the editor) holds the lake at spill level
   whatever the climate supplies. It creates water the climate does not supply.
 - No raised rims or dams. A dam would be a new option if the owner wants it later.
-- Lakes are built since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md). They are written in the recipe
-  file: the Geology step has no tool to draw them yet, and its summary counts rivers,
-  not lakes. The editor's river limits do not know that a river ending in a lake is
-  not enforced where the lake is skipped.
+- Lakes are built since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) and drawn in the Geology step, which
+  checks them as a build does and marks a lake the chosen size would skip, and a
+  river ending in it as not enforced.
+  - The marks are estimates from the outline's area; the build counts mesh nodes,
+    which can differ by a node or two at the limit.
+  - The tool was inspected in the running app at one window size, on four-shores.
 - A drawn river through a lake is held while the planet erodes as one descending line
   through it, and the bed is cut below the rim where the river leaves it
   ([ADR-0184 revision](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-25-a-lake-on-a-long-river)):
