@@ -89,19 +89,28 @@ class CoursePaths:
 
     Course ``c`` is ``nodes[starts[c]:starts[c + 1]]``: its land nodes from the
     source, trunks before their tributaries, draining into ``exits[c]`` (a fixed
-    node or a node of its trunk). ``on_course`` marks every node of every course.
+    node or a node of its trunk; -1: no level to stay above). A course entering
+    past a fixed node starts below ``heads[c]`` (-1: from its source). On the planet
+    every course starts at its source; regional tiles cut a course into the
+    stretches between their rim and lakes. ``on_course`` marks every node of every
+    course.
     """
 
     nodes: I64
     starts: I64
     exits: I64
+    heads: I64
     on_course: B
 
     def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
         """``h`` with every course the lowest descending line of its valley."""
+        return self.hold_on(mesh.ptr, mesh.nbr, h, fixed, COURSE_STEP_M)
+
+    def hold_on(self, ptr: I64, nbr: I64, h: F64, fixed: B, step_m: float) -> F64:
+        """``hold`` on any node graph (``ptr``, ``nbr``), each node ``step_m`` lower."""
         return hold_courses(
-            h, fixed, mesh.ptr, mesh.nbr, self.nodes, self.starts, self.exits,
-            self.on_course, COURSE_STEP_M, LAND_FLOOR_M,
+            h, fixed, ptr, nbr, self.nodes, self.starts, self.exits, self.heads,
+            self.on_course, step_m, LAND_FLOOR_M,
         )
 
 

@@ -126,8 +126,9 @@ on the map** in Explore:
 2. Click the map, flat, globe or polar. A circle shows the area before you click;
    Esc cancels.
 
-A planet built from a recipe with drawn rivers has no regional maps yet: opening a
-region is refused until regional tiles follow drawn rivers
+Regional, province and local maps of a planet built with drawn rivers follow those
+rivers as the planet does: each level holds them as the lowest line of their valley,
+and the map draws them whatever its river threshold, dashed where they run dry
 ([rivers](world-geology.md#rivers)).
 
 The region opens in the same view, at about 5 km detail: ridges, valley networks,

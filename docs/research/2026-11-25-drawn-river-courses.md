@@ -165,14 +165,74 @@ three rivers of `rivers-2` are all honoured; a test draws a tributary across low
 ground up into course 2's belt crossing on the synthetic world and asserts the flag,
 the reason and the warning.
 
+## Regional maps
+
+Regional tiles, levels and windows hold the courses since the revision of ADR-0183
+(2026-11-25). Each enforced course is walked over a tile's nodes and cut into stretches
+from where it enters (or its source) to where it leaves, reaches the sea or a lake, or
+joins its trunk; the planet's own hook holds them after every step and once more after
+the tile's closing steps. Windows carve the same stretches 0.1 m per cell into their
+routed relief.
+
+**Trial at 80,000 nodes** (79.8 km spacing; synthetic world `WorldSpec(seed=7,
+columns=512)`, default settings without climate, the test file's three courses and
+tributary). The planet's final routing followed Course-2 and Course-3 at 1.00 and
+Course-1 at 0.96 (reported not honoured at this size: with that share, by where its
+water reaches the sea). Tiles:
+`enrich` on a `world_patch` of 250 km radius at 5 km, 600 km² process area, 3
+calibration iterations. Windows: level-1 tiles of 5 km (600 km tiles) and the window's
+routing cells at 1.67 km (`window_hydrology`, routed over 312 km). Measured as in the
+design (§4.4): the share of the parent's own course links (1 km apart, inside 85 % of
+the radius) within 10 km (two spacings) of the river traced from the course node
+nearest the first link point; for windows the river's cells are carried to where the
+window's relief shows them.
+
+| Place | Course km inside | Tile without / with | Window without / with |
+|---|---|---|---|
+| Course-2 crossing its belt (parent 244 m on the course) | 540 | 0.04 / **1.00** | 0.75 / **1.00** |
+| Course-1 head (730 m) | 306 | 0.71 / **1.00** | 0.66 / **1.00** |
+| Course-1 low inland reach (234 m) | 623 | 0.74 / **1.00** | 0.76 / **1.00** |
+
+- Within one spacing (5 km) the windows with the courses keep 1.00, 1.00 and 0.995.
+- **Non-descending receivers** away from fixed nodes (sea, rim, lakes), on the filled
+  surface that routing returns: 0 in every tile and window, with and without the
+  courses. On a window's routed relief before filling there are 700–1,100 pits in
+  every window, with or without the courses; routing fills them as it always has.
+- The course head and the belt crossing match the design trial without the courses
+  (0.71 there too at the head; 0.10 there, 0.04 here, at the belt crossing).
+- Tiles took 2 s each; a window with its 5 km tiles about 1–2 minutes in one process.
+
+**Tests** (`tests/test_planet_rivers.py`, 20,000-node parent, 20 km tiles on 400 km
+patches, windows of 30, 10 and 3 km levels): tiles keep 0.95 or more of the course at a
+belt crossing, a course head and a mid reach with no non-descending receiver (a tile
+without the courses keeps less than half across the belt); a tributary's stretch ends
+0.5 m above its trunk's and its water reaches the trunk; a parent lake put on the trunk
+stops a stretch at the lake and starts the next below its level; windows at levels 1,
+2 and 3 follow the course within two of their spacings with no non-descending
+receiver; a saved build traces the same stretches as the planet in memory and makes
+regional maps. A tile and level-1 and level-2 windows of the planet without rivers keep
+the digests they had before this change (`5881edf`).
+
+**Departures from the design.**
+- Levels trace the planet's own course lines at their nodes carried into the planet's
+  relief (as channels are traced), instead of carrying the level above's region-node
+  sequences down as points. Both put a finer level's course in the coarser level's
+  valley; the planet's lines need no new field on the level parent.
+- Windows hold only the last cell before the sea or a lake above it, as tiles do
+  (§3.0's adopted setting), not 0.1 m per remaining cell: that floor held a tile's
+  course above a gorge the tile cut below its exit and lost it (0.13 kept). A course
+  leaving across the window's routing reach is held above nothing there.
+
 ## What remains
 
-- **Regional maps** of builds with drawn rivers are refused. Without the regional
-  remedy a level-1 window kept only 10 % of a course crossing a rising belt within two
-  window spacings (71 % of a course head); with the rule applied to the course's node
-  sequence in each tile, 100 % (design trials, 80,000-node parent). That is the next
-  package.
-- **The editor** cannot draw rivers yet; they are written in the recipe file.
+- **Regional maps on a 3.2M planet** are not checked; the trials above are on an
+  80,000-node parent. The check is one build of the Aethelara world at 3.2 million
+  nodes with three rivers of 2,200–2,500 km drawn in a scratch recipe, and a level-1
+  window over one course. The build refused for memory (it needs about 15.1 GiB;
+  6.0 GiB was free), and nothing smaller stands in for it.
+- **The fill along a course in a window**: a window's carve can leave cells cut below
+  the cell where the course leaves; routing fills them into a level reach. How high
+  that fill stands was not measured.
 - **Rivers and drawn lakes** wait for the lakes package; a river ending in or crossing
   a drawn lake is refused.
 - **The natural catchment for comparison.** The report gives each course's drainage
@@ -210,6 +270,24 @@ this `rivers` list:
 ```
 
 The first draft of Brook was `[[225.0, 58.0], [200.0, 90.0]]`.
+
+The regional trial (from the repository root in Git Bash; `S` is
+`artifacts/research-notes/designs-2026-11-24/structures`, which keeps the scripts):
+
+```text
+PYTHONPATH="$(cygpath -m "$PWD")" .venv/Scripts/python.exe tools/heavy.py --timeout 120 -- .venv/Scripts/python.exe $S/w4_regional.py 80000 5 250 --window
+```
+
+It prints one line per tile and window and writes `$S/results/w4_regional_80000_5_250.json`;
+without `--window` it measures the tiles alone (a few seconds each). The digests the
+tests pin come from `$S/w4_pin_hashes.py`, run once with `PYTHONPATH` on an extract of
+the tree before the change (`git archive 5881edf src benchmarks`) and once on the
+working tree; both printed tile `f34c9f1a9b1d10d7`, level-1 window `c87bcd4da50c785f`
+and level-2 window `5ed9378ff38e9757`.
+
+The scratch recipe for the 3.2M check is written by `$S/w4_aethelara_recipe.py` to
+`artifacts/drawn-rivers/aethelara/rivers.geology.json`; it needs the owner's world
+file, which is not in the repository.
 
 The table of the synthetic courses comes from the test file's courses: a scratch
 script built each size with and without them and printed each course's report entry,

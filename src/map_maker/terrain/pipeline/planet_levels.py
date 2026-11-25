@@ -171,6 +171,9 @@ def level_parent(
         mean_runoff_mm=planet.mean_runoff_mm,
         present_weight=present,
         present_m2=present_m2,
+        # Drawn rivers stay on the planet mesh, as its river links do; each level
+        # traces them where its relief carries its nodes (``region_courses``).
+        courses=planet.courses,
     )
     # Coarser tiles leave out volcanoes and wonders, which windows redraw sharply
     # from the planet's lists. The patch carries them as young relief on top of

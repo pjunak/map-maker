@@ -43,10 +43,11 @@ from map_maker.terrain.pipeline.planet_coast import (
     level_finest_m,
     noise_octaves,
 )
-from map_maker.terrain.pipeline.planet_courses import Courses
+from map_maker.terrain.pipeline.planet_courses import Courses, course_sequences
 from map_maker.terrain.pipeline.planet_evolution import (
     FILL_EPS_M,
     LAND_FLOOR_M,
+    CoursePaths,
     EvolutionRun,
     FlowState,
     evolve,
@@ -207,7 +208,9 @@ class RegionalParent:
     # Drainage weighted by ``present_weight``, as ``runoff_m2``; None: worked out
     # when needed.
     present_m2: F64 | None = None
-    # The build's drawn rivers on the planet mesh (ADR-0183); None without any.
+    # The build's drawn rivers on the planet mesh (ADR-0183; ``planet_mesh`` for a
+    # level parent); None without any. Every level holds them where they cross its
+    # tiles (``region_courses``).
     courses: Courses | None = None
 
     def runoff_area_m2(self) -> F64:
@@ -685,6 +688,23 @@ def parent_channels(
     return Channels(depth, bed)
 
 
+def region_courses(parent: RegionalParent, region: Region, fixed: B) -> CoursePaths | None:
+    """The parent's drawn rivers where they cross ``region``, cut at its ``fixed`` nodes.
+
+    Like channels, every level traces the planet's own course lines, at its nodes
+    carried into the planet's relief (``planet_points``), so a finer level's
+    course lies in the coarser level's. None without drawn rivers in the region.
+    """
+    if parent.courses is None:
+        return None
+    planet = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
+    at, _ = on_parent(region, parent.planet_points, planet.radius_m)
+    mesh = region.mesh
+    return course_sequences(
+        parent.courses, planet, mesh.ptr, mesh.nbr, at, region.spacing_m, fixed
+    )
+
+
 def entry_walls(
     parent: RegionalParent,
     region: Region,
@@ -897,6 +917,9 @@ def enrich(
     fixed = water | (region.boundary & land) | lake
     # Breaches end only where water leaves, so open lakes keep a way out.
     outlet = fixed & (crossed < 0)
+    # Drawn rivers are held as on the planet, by the same rule after every step
+    # (ADR-0183), on their stretches between the rim, the sea and lakes.
+    courses = region_courses(parent, region, fixed)
     # Planet rivers keep their bankfull channels below the parent surface, on beds
     # that fall as the planet's river does. On a held basin plain the channel is
     # all that tells a tile, and the level below, where a river runs: on the flat
@@ -1022,7 +1045,8 @@ def enrich(
             area_exponent=settings.area_exponent, process_area_m2=process_area_m2,
             runoff=runoff, fixed_level=level, inflow_m2=inflow, floor_m=floor,
             max_slope=THRESHOLD_SLOPE, first_step=0 if whole else resume_step,
-            snapshot_step=pulse_step, crossed=crossed, cancellation=cancellation,
+            snapshot_step=pulse_step, crossed=crossed, courses=courses,
+            cancellation=cancellation,
         )
         resumed = run.snapshot
         relief = smooth(np.where(land, run.elevation, 0.0))
@@ -1061,6 +1085,9 @@ def enrich(
     moved = limit_slopes(
         moved, fixed, mesh.ptr, mesh.nbr, mesh.length_m, THRESHOLD_SLOPE, LAND_FLOOR_M, deposit
     )
+    if courses is not None:
+        # The closure, breach and slope limit moved the ground the courses lie in.
+        moved = courses.hold(mesh, moved, fixed)
     state = route(mesh, moved, fixed, runoff, inflow, crossed)
     run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)
     relief = smooth(np.where(land, run.elevation, 0.0))

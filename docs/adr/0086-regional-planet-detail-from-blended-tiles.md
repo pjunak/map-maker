@@ -313,6 +313,17 @@ median rises from 0.02 to 0.26. Those tiles take 15–22 s instead of 6–11 s. 
 regional algorithm becomes `planet-blended-tiles-v34`; cached tiles of every
 level are rebuilt on first use.
 
+## Revision (2026-11-25): drawn river courses
+
+A tile is enriched from its parent's drawn river courses as well
+([ADR-0183](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md),
+revision 2026-11-25): each enforced course crossing the tile is cut into stretches
+between its rim, the sea and lakes and held by the planet's own erosion hook after
+every step and once more after the closing steps. Windows carve the same stretches
+into their routed relief. A tile without a course is unchanged bit for bit, so the
+algorithm keeps `planet-blended-tiles-v36`; tiles stay cached under the planet's
+identity, which includes the recipe's rivers.
+
 ## Consequences
 
 - Detail is reproducible and independent of the requested window. Tiles are

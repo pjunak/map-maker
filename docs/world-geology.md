@@ -399,9 +399,18 @@ What to do:
   as the command line prints it, then a warning for each river the build did not
   honour; Explore's summary counts the honoured ones.
 
-**Regional maps** do not follow drawn rivers yet: a regional map of a build whose
-recipe has rivers is refused (*Regional maps do not yet follow drawn rivers; this build
-has 2.*). Builds without rivers are unaffected.
+**Regional maps** follow drawn rivers too
+([ADR-0183](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md),
+revision 2026-11-25). Every regional, province and local tile traces each river the
+build enforced over its own nodes and holds it by the same rule as the planet, after
+every erosion step and once more on its finished ground: from where the river enters
+the tile (or its source) to where it leaves it, reaches the sea or a lake, or joins
+its trunk. Only the node just before such an exit is held above it, by 0.5 m. A
+regional map's rivers are routed over the river's line carved 0.1 m per cell below its
+banks (the drawn relief is not changed), and the map draws a drawn river from its own
+line whatever the map's river threshold, dashed where it runs dry. A river the build
+did not enforce drains as the land does on regional maps as well. Builds without
+rivers make exactly the regional maps they made before.
 
 ## Ranges and lakes (not built yet)
 

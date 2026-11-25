@@ -1,29 +1,37 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
-"""Drawn river courses on the planet (ADR-0183)."""
+"""Drawn river courses on the planet and its regional maps (ADR-0183)."""
 
 import json
 import re
 from collections.abc import Sequence
 from dataclasses import replace
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import pytest
+from scipy.spatial import KDTree
 
 from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
 from map_maker.terrain.adapters.planet_build import river_features
 from map_maker.terrain.adapters.planet_load import read_planet_parent
+from map_maker.terrain.adapters.planet_region import (
+    ROUTE_PAD,
+    window_hydrology,
+    window_lake_sites,
+)
 from map_maker.terrain.adapters.world_geology import write_geology
 from map_maker.terrain.application.planet import build_planet
-from map_maker.terrain.application.planet_region import region_window
+from map_maker.terrain.application.planet_region import ensure_level_tiles, region_window
 from map_maker.terrain.application.world import open_world
-from map_maker.terrain.domain.planet import PlanetSettings
+from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, blank_geology
 from map_maker.terrain.domain.world_structures import DrawnLake, DrawnRiver
 from map_maker.terrain.pipeline import planet as planet_module
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
+from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
 from map_maker.terrain.pipeline.planet_courses import (
     place_courses,
     resolve_courses,
@@ -35,8 +43,18 @@ from map_maker.terrain.pipeline.planet_forcing import (
     land_on_mesh,
     measure_regions,
 )
+from map_maker.terrain.pipeline.planet_levels import level_parent, level_parent_radius
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
-from map_maker.terrain.pipeline.planet_regional import RegionalParent
+from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
+from map_maker.terrain.pipeline.planet_patch import Region, world_patch
+from map_maker.terrain.pipeline.planet_regional import (
+    LAKE_CORE_COVER,
+    RegionalParent,
+    RegionalResult,
+    enrich,
+    region_courses,
+)
+from map_maker.terrain.pipeline.planet_tiles import ReliefWarp, TileGrid
 from map_maker.terrain.pipeline.world import WorldMap
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -402,14 +420,253 @@ def test_drawn_courses_are_drawn_whatever_the_threshold(drawn: PlanetResult) -> 
     assert all(f["properties"]["authored"] for f in features)  # pyright: ignore[reportIndexIssue]
 
 
-def test_regional_maps_of_a_build_with_drawn_rivers_are_refused(
-    drawn: PlanetResult, plain: PlanetResult, tmp_path: Path
+# Regional maps hold the courses as the planet does (ADR-0183, revision 2026-11-25).
+# Tiles of 20 km on a 400 km patch and windows of three levels (30, 10 and 3 km) keep the
+# tests cheap; the 80,000-node trial at 5 km is in the research report.
+TILE_KM = 20.0
+LEVELS = (
+    RegionalSettings(
+        spacing_km=30, process_area_km2=3_000, calibration_iterations=1, tile_km=1500,
+        halo_km=200,
+    ),
+    RegionalSettings(
+        spacing_km=10, process_area_km2=300, calibration_iterations=2, tile_km=300,
+        halo_km=60,
+    ),
+    RegionalSettings(
+        spacing_km=3, process_area_km2=30, calibration_iterations=1, tile_km=90,
+        halo_km=20,
+    ),
+)
+# Every share measured so far was 1.00; the rest allows a stretch near the patch's rim.
+KEPT = 0.95
+
+
+def _tile(parent: RegionalParent, node: int, mesh_radius_m: float) -> tuple[RegionalResult, Region]:
+    lon, lat = _lonlat(parent.mesh.xyz[node])
+    region = world_patch(lon, lat, 400.0, TILE_KM, mesh_radius_m, 1)
+    return enrich(parent, region, process_area_km2=600.0, iterations=3, seed=1), region
+
+
+def _tile_fixed(parent: RegionalParent, region: Region, result: RegionalResult) -> np.ndarray:
+    """Sea, rim and lake nodes of a tile: where routing ends or crosses fixed water."""
+    cover, _, _ = parent.lakes_at(region.mesh.xyz, level_finest_m(region.spacing_m))
+    return ~result.land | region.boundary | (result.land & (cover > LAKE_CORE_COVER))
+
+
+def _links(
+    result: PlanetResult, path: np.ndarray, centre: np.ndarray, radius_m: float
+) -> np.ndarray:
+    """The parent's course links 1 km apart, within ``radius_m`` of ``centre``."""
+    from map_maker.terrain.pipeline.planet_courses import densify
+
+    mesh = result.mesh
+    links = densify(mesh.xyz[path], 1e3 / mesh.radius_m)
+    return links[np.arccos(np.clip(links @ centre, -1, 1)) * mesh.radius_m <= radius_m]
+
+
+def _trace(receiver: np.ndarray, start: int) -> np.ndarray:
+    out = [start]
+    for _ in range(len(receiver)):
+        if receiver[out[-1]] < 0:
+            break
+        out.append(int(receiver[out[-1]]))
+    return np.array(out)
+
+
+def _kept(river_xyz: np.ndarray, links: np.ndarray, within_m: float, radius_m: float) -> float:
+    """Share of the course links within ``within_m`` of the traced river."""
+    return float(np.mean(np.asarray(KDTree(river_xyz).query(links)[0]) * radius_m <= within_m))
+
+
+def _held_in_tile(
+    parent: RegionalParent, result: PlanetResult, path: np.ndarray, node: int,
+    *, past_lakes: bool = False,
+) -> tuple[float, int, RegionalResult]:
+    """Share of the course kept in a tile about ``node``, and its non-descending receivers.
+
+    The river is traced from the course's own tile node nearest the first link (as the
+    build's courses place it, also for a parent without them). With ``past_lakes``,
+    links within two spacings of a lake's water are left out: a river crosses a lake to
+    its outlet, not along the drawn line.
+    """
+    radius_m = result.mesh.radius_m
+    tile, region = _tile(parent, node, radius_m)
+    fixed = _tile_fixed(parent, region, tile)
+    links = _links(result, path, result.mesh.xyz[node], 0.85 * region.radius_m)
+    held = region_courses(replace(parent, courses=result.courses), region, fixed)
+    assert held is not None and len(links) > 100
+    own = np.flatnonzero(held.on_course)
+    first = int(own[np.argmin(np.linalg.norm(region.mesh.xyz[own] - links[0], axis=1))])
+    if past_lakes:
+        water = fixed & tile.land & ~region.boundary
+        assert water.any()
+        near = np.asarray(KDTree(region.mesh.xyz[water]).query(links)[0]) * radius_m
+        links = links[near > 2 * TILE_KM * 1e3]
+    flow = tile.run.flow
+    river = _trace(flow.receiver, first)
+    share = _kept(region.mesh.xyz[river], links, 2 * TILE_KM * 1e3, radius_m)
+    return share, non_descending_receivers(flow.filled, flow.receiver, fixed), tile
+
+
+def test_tiles_hold_a_course_across_a_belt_at_its_head_and_on_a_plain(
+    drawn: PlanetResult,
 ) -> None:
-    message = "Regional maps do not yet follow drawn rivers; this build has 4."
-    with pytest.raises(ValueError, match=message):
-        region_window(RegionalParent.from_result(drawn), "x", tmp_path, (0.0, -40.0), 200.0)
-    # A planet without rivers passes the gate (it fails later only on its own checks).
-    assert RegionalParent.from_result(plain).courses is None
+    assert drawn.courses is not None
+    names = list(drawn.courses.names)
+    belt = drawn.courses.paths[names.index("Course-2")]
+    head = drawn.courses.paths[names.index("Course-1")]
+    crossing = int(belt[:-1][np.argmax(drawn.forcing.steady_uplift[belt[:-1]])])
+    parent = RegionalParent.tiles_from(drawn)
+    for path, node in ((belt, crossing), (head, int(head[0])), (head, int(head[len(head) // 2]))):
+        share, rising, _ = _held_in_tile(parent, drawn, path, node)
+        assert share >= KEPT
+        assert rising == 0
+    # Without the rule a tile does not keep the course across the belt.
+    share, _, _ = _held_in_tile(replace(parent, courses=None), drawn, belt, crossing)
+    assert share < 0.5
+
+
+def test_a_tile_holds_a_tributary_into_its_trunk_and_a_course_through_a_lake(
+    drawn: PlanetResult,
+) -> None:
+    assert drawn.courses is not None
+    names = list(drawn.courses.names)
+    trunk = drawn.courses.paths[names.index("Course-1")]
+    tributary = drawn.courses.paths[names.index("Tributary")]
+    parent = RegionalParent.tiles_from(drawn)
+    # A tributary ends on its trunk's stretch, 0.5 m above the node it joins.
+    confluence = int(tributary[-1])
+    share, rising, tile = _held_in_tile(parent, drawn, tributary, confluence)
+    assert share >= KEPT and rising == 0
+    region = tile.region
+    held = region_courses(parent, region, _tile_fixed(parent, region, tile))
+    assert held is not None
+    joins = [
+        c for c in range(len(held.exits))
+        if held.exits[c] >= 0 and held.on_course[held.exits[c]]
+    ]
+    assert len(joins) == 1
+    c = joins[0]
+    last, exit_ = int(held.nodes[held.starts[c + 1] - 1]), int(held.exits[c])
+    assert tile.elevation_m[last] >= tile.elevation_m[exit_] + 0.5 - 1e-9
+    assert exit_ in _trace(tile.run.flow.receiver, int(held.nodes[held.starts[c]]))
+    # A parent lake on the trunk: the course stops at it and starts again below it.
+    k = len(trunk) // 2
+    lake = drawn.lakes.lake.copy()
+    new = int(lake.max()) + 1
+    lake[trunk[k:k + 2]] = new
+    level = float(drawn.lakes.surface_m[trunk[k:k + 2]].max())
+    lakes = replace(
+        parent,
+        lake=lake,
+        lake_level_m=np.r_[drawn.lakes.level_m, level],
+        lake_endorheic=np.r_[drawn.lakes.endorheic, False],
+    )
+    share, rising, tile = _held_in_tile(lakes, drawn, trunk, int(trunk[k]), past_lakes=True)
+    assert share >= KEPT and rising == 0
+    fixed = _tile_fixed(lakes, tile.region, tile)
+    held = region_courses(lakes, tile.region, fixed)
+    assert held is not None
+    water = fixed & tile.land & ~tile.region.boundary
+    assert np.any(water[held.exits[held.exits >= 0]]) and np.any(water[held.heads[held.heads >= 0]])
+    # Below the lake the course starts below the lake's level.
+    after = [c for c in range(len(held.heads)) if held.heads[c] >= 0 and water[held.heads[c]]]
+    for c in after:
+        first = int(held.nodes[held.starts[c]])
+        assert tile.elevation_m[first] < tile.elevation_m[held.heads[c]]
+
+
+def _window_flow(
+    planet: RegionalParent, centre: tuple[float, float], radius_km: float, level: int,
+    cache: Path,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, int, np.ndarray]:
+    """A window's routed cells as ``region_window`` makes them: where each cell shows the
+    planet's relief, its receivers, its course cells, non-descending receivers and filled."""
+    radius_m = planet.mesh.radius_m
+    spacing_m = LEVELS[level - 1].spacing_km * 1e3
+    reach_m = radius_km * 1e3 * ROUTE_PAD
+    relief = ReliefWarp.for_window(LEVELS, level, planet.settings.seed)
+    grid = TileGrid.for_planet(radius_m, LEVELS[level - 1])
+    grid, tiles = ensure_level_tiles(
+        planet, "p" * 64, cache, level, grid.tiles_near(centre, reach_m + relief.reach_m),
+        LEVELS, workers=1,
+    )
+    parent = planet
+    if level > 1:
+        coarse = TileGrid.for_planet(radius_m, LEVELS[level - 2])
+        warp = ReliefWarp.for_parent(LEVELS, level, planet.settings.seed)
+        _, coarse_tiles = ensure_level_tiles(
+            planet, "p" * 64, cache, level - 1,
+            coarse.tiles_near(
+                centre, level_parent_radius(planet, reach_m, LEVELS[level - 2].spacing_km)
+                + warp.reach_m,
+            ),
+            LEVELS, workers=1,
+        )
+        parent = level_parent(
+            planet, coarse, coarse_tiles, centre, reach_m, LEVELS[level - 2].spacing_km, warp
+        )
+    hydrology = window_hydrology(
+        parent, grid, tiles, relief, coastline(planet.world), centre, radius_km * 1e3, reach_m,
+        spacing_m / 3, 2_000.0, spacing_m, window_lake_sites(parent, centre, reach_m, spacing_m),
+    )
+    flow, waters = hydrology.waters.flow, hydrology.waters
+    at = parent.on_planet(relief(hydrology.cells.xyz, radius_m))
+    fixed = flow.outlet | waters.lakes
+    rising = non_descending_receivers(flow.filled, flow.receiver, fixed)
+    return at, flow.receiver, waters.courses, rising, flow.filled
+
+
+def test_windows_at_every_level_follow_a_course(drawn: PlanetResult, tmp_path: Path) -> None:
+    assert drawn.courses is not None
+    path = drawn.courses.paths[list(drawn.courses.names).index("Course-2")]
+    node = int(path[:-1][np.argmax(drawn.forcing.steady_uplift[path[:-1]])])
+    centre = _lonlat(drawn.mesh.xyz[node])
+    planet = RegionalParent.from_result(drawn)
+    radius_m = drawn.mesh.radius_m
+    for level, radius_km in ((1, 300.0), (2, 100.0), (3, 40.0)):
+        at, receiver, on_course, rising, _ = _window_flow(
+            planet, centre, radius_km, level, tmp_path
+        )
+        links = _links(drawn, path, drawn.mesh.xyz[node], 0.85 * radius_km * 1e3)
+        cells = np.flatnonzero(on_course)
+        assert len(cells) and len(links) > 30
+        first = int(cells[np.argmin(np.linalg.norm(at[cells] - links[0], axis=1))])
+        river = _trace(receiver, first)
+        # Within two of the level's spacings, as its tiles hold it.
+        assert _kept(at[river], links, 2 * LEVELS[level - 1].spacing_km * 1e3, radius_m) >= KEPT
+        assert rising == 0
+
+
+def _digest(*arrays: np.ndarray) -> str:
+    h = sha256()
+    for a in arrays:
+        h.update(np.ascontiguousarray(a).tobytes())
+    return h.hexdigest()[:16]
+
+
+# Pinned on the tree before regional maps held drawn rivers (5881edf): a build without
+# rivers makes exactly the tiles and windows it made before.
+PLAIN_CENTRE = (69.7, -43.8132)
+PLAIN_TILE = "f34c9f1a9b1d10d7"
+PLAIN_WINDOWS = {1: "c87bcd4da50c785f", 2: "5ed9378ff38e9757"}
+
+
+def test_tiles_and_windows_without_rivers_are_unchanged(
+    plain: PlanetResult, tmp_path: Path
+) -> None:
+    region = world_patch(*PLAIN_CENTRE, 400.0, TILE_KM, plain.mesh.radius_m, 1)
+    tile = enrich(
+        RegionalParent.tiles_from(plain), region, process_area_km2=600.0, iterations=3, seed=1
+    )
+    assert _digest(tile.elevation_m, tile.run.flow.receiver) == PLAIN_TILE
+    for level, expected in PLAIN_WINDOWS.items():
+        window = region_window(
+            RegionalParent.from_result(plain), "p" * 64, tmp_path, PLAIN_CENTRE, 150.0,
+            level=level, levels=LEVELS, pixels=64, workers=1,
+        ).window
+        assert _digest(window.elevation_m, window.rivers, window.lakes) == expected
 
 
 def test_a_build_with_rivers_saves_and_loads_its_courses(tmp_path: Path) -> None:
@@ -435,11 +692,28 @@ def test_a_build_with_rivers_saves_and_loads_its_courses(tmp_path: Path) -> None
         assert np.array_equal(a, b)
     features = json.loads((target / "rivers.geojson").read_text(encoding="utf-8"))["features"]
     assert any(f["properties"]["authored"] for f in features)
-    with pytest.raises(ValueError, match="this build has 3"):
-        region_window(
-            loaded.parent, loaded.build_sha256, tmp_path / "cache", (0.0, -40.0), 200.0,
-            tiles_parent=loaded.tiles, tiles_sha256=loaded.base_sha256,
-        )
+    # Regional maps of the build are made, and a tile traces the same course stretches
+    # from the saved build as from the planet in memory. (The saved build keeps some
+    # fields as 32-bit floats, so its tiles are not bit-identical to the memory's.)
+    middle = result.mesh.xyz[result.courses.paths[0][len(result.courses.paths[0]) // 2]]
+    region = world_patch(*_lonlat(middle), 400.0, TILE_KM, result.mesh.radius_m, 1)
+    fixed = region.boundary.copy()
+    found = [
+        region_courses(p, region, fixed)
+        for p in (loaded.tiles, RegionalParent.tiles_from(result))
+    ]
+    assert found[0] is not None and found[1] is not None
+    for a, b in zip(
+        (found[0].nodes, found[0].starts, found[0].exits, found[0].heads),
+        (found[1].nodes, found[1].starts, found[1].exits, found[1].heads), strict=True,
+    ):
+        assert np.array_equal(a, b)
+    window = region_window(
+        loaded.parent, loaded.build_sha256, tmp_path / "cache", _lonlat(middle), 200.0,
+        tiles_parent=loaded.tiles, tiles_sha256=loaded.base_sha256, levels=LEVELS[:1],
+        pixels=64, workers=1,
+    ).window
+    assert window.rivers.max() > 0.5
 
 
 # A tributary drawn across low ground 250-500 km from the coast and up into course 2's

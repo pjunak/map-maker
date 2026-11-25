@@ -111,6 +111,7 @@ class Courses:
             np.concatenate([p[:-1] for p in kept]).astype(np.int64),
             np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
             np.array([p[-1] for p in kept], dtype=np.int64),
+            np.full(len(kept), -1, dtype=np.int64),
             self.authored(size),
         )
 
@@ -472,18 +473,21 @@ def line_coast_m(world: WorldMap, drawn: Sequence[DrawnCourse]) -> list[F64]:
     ]
 
 
-def _walk(mesh: SphereMesh, targets: I64) -> list[int]:
-    """Neighbouring nodes from the first target through every other, without loops."""
+def _walk(ptr: I64, nbr: I64, xyz: F64, targets: I64) -> list[int]:
+    """Neighbouring nodes from the first target through every other, without loops.
+
+    ``ptr`` and ``nbr`` list each node's neighbours; ``xyz`` places the nodes.
+    """
     path = [int(targets[0])]
     for goal in targets[1:].tolist():
         guard = 0
         while path[-1] != goal and guard < 10_000:
             guard += 1
-            around = mesh.nbr[mesh.ptr[path[-1]]:mesh.ptr[path[-1] + 1]]
+            around = nbr[ptr[path[-1]]:ptr[path[-1] + 1]]
             if goal in around:
                 path.append(goal)
                 break
-            path.append(int(around[np.argmax(mesh.xyz[around] @ mesh.xyz[goal])]))
+            path.append(int(around[np.argmax(xyz[around] @ xyz[goal])]))
     clean: list[int] = []
     seen: dict[int, int] = {}
     for node in path:
@@ -496,7 +500,7 @@ def _walk(mesh: SphereMesh, targets: I64) -> list[int]:
     return clean
 
 
-def _search(mesh: SphereMesh, start: int, target: B, avoid: set[int]) -> list[int]:
+def _search(ptr: I64, nbr: I64, start: int, target: B, avoid: set[int]) -> list[int]:
     """The nodes after ``start`` on a shortest hop path to a ``target`` node."""
     previous = {start: -1}
     queue = deque([start])
@@ -508,7 +512,7 @@ def _search(mesh: SphereMesh, start: int, target: B, avoid: set[int]) -> list[in
                 tail.append(node)
                 node = previous[node]
             return tail[::-1]
-        for n in mesh.nbr[mesh.ptr[node]:mesh.ptr[node + 1]].tolist():
+        for n in nbr[ptr[node]:ptr[node + 1]].tolist():
             if n not in previous and n not in avoid:
                 previous[n] = node
                 queue.append(n)
@@ -526,7 +530,7 @@ def snap_course(
     the trunk, at the trunk's neighbour farthest downstream.
     """
     points = densify(line, SNAP_STEP_SPACINGS * mesh.spacing_m / mesh.radius_m)
-    path = _walk(mesh, np.asarray(tree.query(points)[1], dtype=np.int64))
+    path = _walk(mesh.ptr, mesh.nbr, mesh.xyz, np.asarray(tree.query(points)[1], dtype=np.int64))
     water = ~land
     target = water.copy()
     along = np.full(mesh.size, -1, dtype=np.int64)
@@ -550,10 +554,126 @@ def snap_course(
 
     found = cut(path)
     if found is None:
-        found = cut(path + _search(mesh, path[-1], target, set(path)))
+        found = cut(path + _search(mesh.ptr, mesh.nbr, path[-1], target, set(path)))
     if found is None:  # a mesh with no reachable water: the course holds nothing
         return np.array(path[-1:], dtype=np.int64)
     return found
+
+
+def course_sequences(
+    courses: Courses,
+    planet: SphereMesh,
+    ptr: I64,
+    nbr: I64,
+    at: F64,
+    spacing_m: float,
+    fixed: B,
+    open_rim: B | None = None,
+) -> CoursePaths | None:
+    """The enforced courses where they cross a regional graph of nodes, for ``hold``.
+
+    ``courses`` lie on the ``planet`` mesh; ``at`` places each node of the graph
+    (``ptr``, ``nbr``, about ``spacing_m`` apart) among the planet's rivers. Each
+    course's line, node to node on the planet, is walked over the graph a
+    neighbour at a time, trunks first, and cut into stretches between ``fixed``
+    nodes (rim, sea, lakes): a stretch starts at the course's source or past the
+    fixed node it enters by, and starts below that node; it ends at the fixed node
+    it reaches, or on an earlier course it steps onto or beside (its trunk), at
+    that course's node farthest downstream. A stretch that would stop inside runs
+    on to the nearest such node: ending inside, its last node was a pit that
+    routing filled back up (a trial kept 25 % of the course). Fixed nodes in
+    ``open_rim`` give no level to start below or stay above. None where no
+    course crosses the graph.
+    """
+    size = len(at)
+    centre = at.mean(axis=0)
+    centre /= np.linalg.norm(centre)
+    reach = float(np.arccos(np.clip(at @ centre, -1, 1)).max())
+    near_cos = np.cos(min(reach + 2 * planet.spacing_m / planet.radius_m, np.pi))
+    tree = KDTree(at)
+    gap = 2 * np.sin(spacing_m / planet.radius_m / 2)  # one spacing, as a chord
+    along = np.full(size, -1, dtype=np.int64)  # order along the courses held so far
+    nodes: list[I64] = []
+    exits: list[int] = []
+    heads: list[int] = []
+    counter = 0
+    rim = np.zeros(size, dtype=bool) if open_rim is None else open_rim
+
+    def cut(walk: list[int], pieces: list[tuple[int, list[int], int]], own: set[int]) -> bool:
+        """``walk`` cut into ``pieces`` (head, nodes, exit); True where the course ends."""
+        head, piece = -1, []
+
+        def close(exit_: int) -> None:
+            if exit_ < 0:  # run on to the nearest node it can drain to
+                tail = _search(ptr, nbr, piece[-1], fixed | (along >= 0), own | set(piece))
+                if not tail:
+                    return  # nothing to drain to: the stretch holds nothing
+                piece.extend(tail[:-1])
+                exit_ = tail[-1]
+            pieces.append((head, piece, exit_))
+            own.update(piece)
+
+        for node in walk:
+            if along[node] >= 0:  # stepped onto an earlier course: it ends there
+                if piece:
+                    close(node)
+                return True
+            if fixed[node] or node in own:  # past a fixed node, or back over itself
+                if piece:
+                    close(node if fixed[node] else -1)
+                head, piece = (node if fixed[node] else -1), []
+                continue
+            piece.append(node)
+            around = nbr[ptr[node]:ptr[node + 1]]
+            joined = around[along[around] >= 0]
+            if len(joined):  # beside an earlier course: into its farthest node down
+                close(int(joined[np.argmax(along[joined])]))
+                return True
+        if piece:
+            close(-1)
+        return False
+
+    for path, held in zip(courses.paths, courses.enforced, strict=True):
+        if not held or len(path) < 2:
+            continue
+        near = planet.xyz[path] @ centre >= near_cos
+        segment = (near[:-1] | near[1:]).astype(np.int8)
+        pieces: list[tuple[int, list[int], int]] = []
+        own: set[int] = set()
+        runs = np.flatnonzero(np.diff(np.r_[0, segment, 0]))
+        ended = False
+        for a, b in zip(runs[::2], runs[1::2], strict=True):
+            points = densify(
+                planet.xyz[path[a:b + 1]], SNAP_STEP_SPACINGS * spacing_m / planet.radius_m
+            )
+            chord, found = tree.query(points)
+            index = np.asarray(found, dtype=np.int64)
+            inside = (np.asarray(chord) <= gap).astype(np.int8)
+            # Each run of points over the graph is walked on its own.
+            edges = np.flatnonzero(np.diff(np.r_[0, inside, 0]))
+            for first, stop in zip(edges[::2], edges[1::2], strict=True):
+                targets = index[first:stop]
+                targets = targets[np.r_[True, targets[1:] != targets[:-1]]]
+                ended = cut(_walk(ptr, nbr, at, targets), pieces, own)
+                if ended:
+                    break
+            if ended:
+                break
+        for head, piece, exit_ in pieces:
+            along[piece] = np.arange(counter, counter + len(piece))
+            counter += len(piece)
+            nodes.append(np.asarray(piece, dtype=np.int64))
+            exits.append(-1 if rim[exit_] else exit_)
+            heads.append(-1 if head < 0 or rim[head] else head)
+    if not nodes:
+        return None
+    return CoursePaths(
+        np.concatenate(nodes),
+        np.cumsum([0, *(len(n) for n in nodes)]).astype(np.int64),
+        np.array(exits, dtype=np.int64),
+        np.array(heads, dtype=np.int64),
+        along >= 0,
+    )
 
 
 def trace(receiver: I64, start: int, stop: B) -> I64:

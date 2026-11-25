@@ -66,12 +66,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] River courses on regional maps: tiles, levels and windows hold a course
-    (ordered course sequences from the parent running on to a fixed node, the
-    shared hook, re-application after a tile's closing steps, the window carve,
-    lakes and tributaries in tiles); accepted on a level-1 window over a course
-    head crossing a belt and over a plain reach, with no non-descending receivers
-    away from fixed nodes; then remove the refusal in `region_window`.
+  - [ ] One 3.2M Aethelara build with drawn rivers and a level-1 window over a
+    course, the last acceptance point of river courses on regional maps (scratch
+    recipe in `artifacts/drawn-rivers/aethelara/rivers.geology.json`; the build
+    needs about 15 GiB of free memory).
   - [ ] Lakes: an outline and an "always full" option, simple outlines that do not
     overlap; a lake under eight nodes of the final mesh is skipped and reported.
   - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests

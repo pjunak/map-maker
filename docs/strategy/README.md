@@ -50,8 +50,9 @@ report; the history of finished steps is in Git.
      it refuses ranges and lakes until their packages land;)
    - tools in the Geology step to draw ranges and lakes (river courses are drawn
      there already, through shared structure parts that the new kinds join);
-   - river courses on regional maps: tiles, levels and windows hold a course as the
-     planet does. Until then a regional map of a build with drawn rivers is refused;
+   - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
+     windows hold a course as the planet does since the ADR-0183 revision of
+     2026-11-25, measured on an 80,000-node parent);
    - lakes: a drawn outline wears down to a basin and fills by the climate, or always
      if so marked;
    - ranges: a drawn belt replaces generated uplift under it, and its crests are

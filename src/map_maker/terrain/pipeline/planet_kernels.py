@@ -665,6 +665,7 @@ def hold_courses(
     nodes: I64,
     starts: I64,
     exits: I64,
+    heads: I64,
     on_course: B,
     step: float,
     floor: float,
@@ -679,10 +680,16 @@ def hold_courses(
     last node stays at least ``step`` above its exit, so a tributary drains into
     its trunk and no course node falls below the level it drains to. Only lowers,
     except where those floors hold a node up.
+
+    A course that enters past a fixed node (a regional tile's rim, or a lake it
+    leaves) starts below that node, ``heads[c]`` (-1: from its source). An exit
+    of -1 holds the last node above nothing but ``floor`` (a window's routing rim).
     """
     out = h.copy()
     for c in range(starts.size - 1):
         above = np.inf
+        if heads[c] >= 0:
+            above = out[heads[c]]
         last = starts[c + 1] - 1
         for k in range(starts[c], starts[c + 1]):
             i = nodes[k]
@@ -693,7 +700,7 @@ def hold_courses(
                     low = out[n]
             value = min(out[i], low - step)
             bottom = floor
-            if k == last:
+            if k == last and exits[c] >= 0:
                 bottom = max(floor, out[exits[c]] + step)
             out[i] = max(value, bottom)
             above = out[i]

@@ -104,3 +104,44 @@ inland to a coast in the direction opposite to the natural river; one crossed a
 - Regional maps of such builds are refused until the regional package lands; the
   editor's tools for drawing rivers come in a later package, so rivers are written in
   the recipe file for now.
+
+## Revision (2026-11-25): regional maps hold the courses
+
+Decision 9 is replaced: regional maps of a build with drawn rivers are made, and their
+tiles, levels and windows hold each enforced course as the planet does. Evidence:
+[drawn river courses, regional maps](../research/2026-11-25-drawn-river-courses.md#regional-maps).
+
+1. **What tiles get.** `RegionalParent.courses` already carries each course's ordered
+   node path on the planet mesh, from source to the sea or trunk node it ends in, in
+   memory and from a saved build alike; level parents keep it on the planet mesh, as
+   they keep the planet's river links.
+2. **Stretches in a tile.** `course_sequences` walks each enforced course's line, node
+   to node on the planet, over the tile's nodes a neighbour at a time (at every level,
+   where its nodes lie in the planet's relief, as channels are traced), trunks first.
+   It cuts the walk into stretches between fixed nodes: a stretch starts at the
+   course's source or past the rim node or lake it enters by, and ends at the rim
+   node, sea or lake it reaches, or on the trunk's stretch it steps onto or beside, at
+   the trunk node farthest downstream. A stretch that would stop inside runs on to the
+   nearest node it can drain to, so no stretch ends in a pit.
+3. **One hook.** Tiles pass the stretches to the same `CoursePaths.hold` in `evolve`
+   as the planet. The kernel gains `heads`: a stretch past a rim node or lake starts
+   below that node (on the planet every course starts at its source, so nothing
+   changes there). It is applied again after `enrich`'s closure, breach and slope
+   limit, before the final routing.
+4. **Exit level.** Only the node that drains straight to a fixed node or the trunk
+   stays 0.5 m above it; nodes a tile cut below their exit are left to routing, which
+   fills them into a level reach.
+5. **Windows.** The same stretches are traced over the window's routing cells (where
+   the window's relief shows each cell, carried into the planet's) and held by the same
+   kernel with 0.1 m per cell on the routed relief only; cells beyond the routing reach
+   give no level to stay above. The drawn relief is not changed. Authored courses are
+   drawn from their cells whatever the window's river threshold, dashed where they run
+   dry.
+6. **Versions.** Without courses tiles and windows are bit-identical (pinned digests
+   of a tile and level-1 and level-2 windows), so `planet-blended-tiles` keeps its
+   version. Tiles are cached under the planet's identity, whose inputs include the
+   geology recipe and so its rivers (`base_identity`).
+
+Consequences: regional maps of builds with drawn rivers are no longer refused; the
+course's valley at each level comes from the level's own erosion around the held line.
+

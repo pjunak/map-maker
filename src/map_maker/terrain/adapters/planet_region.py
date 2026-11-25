@@ -76,6 +76,7 @@ from map_maker.terrain.pipeline.planet_coast import (
     level_finest_m,
     window_finest_m,
 )
+from map_maker.terrain.pipeline.planet_courses import course_sequences
 from map_maker.terrain.pipeline.planet_cover import (
     LandCover,
     LocalClimate,
@@ -143,6 +144,9 @@ TRAP_SEED = 79
 # where ground rises as fast as a minor range (the planet strips them from faster ground).
 TRAP_FOLDED_UPLIFT_M_YR = (3e-4, 1e-3)
 ROUTE_PAD = 1.25  # rivers are routed over this multiple of a window's radius
+# A drawn river's cell stands this far below its lowest neighbour off every course
+# in the routed relief (ADR-0183); tiles hold it 0.5 m per node.
+WINDOW_COURSE_STEP_M = 0.1
 ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cells
 WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds its walls
 RIVER_MARK_SEED = 47  # route cells' marks, which fix river bends to the place
@@ -607,6 +611,42 @@ class WindowWaters:
     depth: F64  # how far ground lies below its hollow's spill level
     level: F64  # the parent's lake level at each cell
     edge: F64  # how far below its spill level a pond's water starts
+    courses: B  # cells on drawn rivers (ADR-0183), drawn whatever the threshold
+
+
+def course_carve(
+    parent: RegionalParent,
+    cells: GridCells,
+    elevation: F64,
+    held: B,
+    relief_points: F64,
+) -> tuple[F64, B]:
+    """``elevation`` with the parent's drawn rivers carved for routing, and their cells.
+
+    The courses are traced over the cells where the window's relief shows them
+    (``relief_points``, carried into the planet's relief as tiles trace them) and
+    held as on the planet (``CoursePaths.hold``): each course cell at most
+    WINDOW_COURSE_STEP_M below its lowest neighbour of ``held`` ground off every
+    course and below the cell before it. Cells off ``held`` (sea, lakes, beyond
+    the routing reach) are fixed; where a course leaves across the reach it stays
+    above nothing there. Only routing sees the carve: the tiles already hold the
+    course's valley.
+    """
+    planet = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
+    outside = ~np.isfinite(elevation)
+    courses = (
+        None if parent.courses is None
+        else course_sequences(
+            parent.courses, planet, cells.ptr, cells.nbr, parent.on_planet(relief_points),
+            cells.cell_m, ~held, open_rim=outside,
+        )
+    )
+    if courses is None:
+        return elevation, np.zeros(cells.size, dtype=bool)
+    carved = courses.hold_on(
+        cells.ptr, cells.nbr, np.nan_to_num(elevation, nan=0.0), ~held, WINDOW_COURSE_STEP_M
+    )
+    return np.where(outside, elevation, carved), courses.on_course
 
 
 def window_waters(
@@ -628,16 +668,23 @@ def window_waters(
     them, not at the cells themselves.
     """
     land = ground.land
-    flow = window_flow(parent, centre, reach_m, cells, ground.elevation, land, inside, river_km2)
+    cover, level, closed = parent.lakes_at(relief_points, level_finest_m(spacing_m))
+    core = cover > LAKE_CORE_COVER
+    # Drawn rivers are carved into the routed relief only (ADR-0183).
+    routed, courses = course_carve(
+        parent, cells, ground.elevation, land & inside & ~core, relief_points
+    )
+    flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
     # Lakes fill the regional relief up to the parent lake level, so shores
     # follow the fine terrain (and a crater's sharp trough) instead of the
     # coarse parent mesh.
-    cover, level, closed = parent.lakes_at(relief_points, level_finest_m(spacing_m))
-    lakes = lake_water(cells, flow.z, land & inside, flow.filled, cover > LAKE_CORE_COVER, level)
+    lakes = lake_water(cells, flow.z, land & inside, flow.filled, core, level)
     salt = lakes & closed
     # Hollows of the tiles' blend are filled plains; only the relief drawn on
-    # top of the tiles holds ponds (``drawn_hollows``).
-    tiles_z = np.where(land, np.maximum(ground.blended, 1.0), flow.z)
+    # top of the tiles holds ponds (``drawn_hollows``). The tiles' relief takes
+    # the carve too, so a course's carve holds no pond.
+    carve = np.nan_to_num(routed - ground.elevation, nan=0.0)
+    tiles_z = np.where(land, np.maximum(ground.blended, 1.0) + carve, flow.z)
     flow, depth = lake_flow(flow, lakes, salt, level, tiles_z)
     # Deep hollows (crater troughs, chasm floors, calderas) hold water or a
     # playa, and rivers end there; rivers cross the others on a filled flat.
@@ -645,7 +692,7 @@ def window_waters(
     ponds, spills, edge = window_ponds(
         flow, depth, land & inside & ~lakes, climate, ground.basins > 0
     )
-    return WindowWaters(flow, lakes, salt, ponds, spills, depth, level, edge)
+    return WindowWaters(flow, lakes, salt, ponds, spills, depth, level, edge, courses)
 
 
 @dataclass(frozen=True)
@@ -766,6 +813,7 @@ def window_hydrology(
     network = river_network(
         flow, waters.lakes | waters.ponds, river_km2,
         np.stack(((x + radius_m) / pixel_m, (radius_m - y) / pixel_m), axis=1), pixel_m, marks,
+        authored=waters.courses,
     )
     return WindowHydrology(cells, waters, network, WaterCells(cells, lake, salt, playa, top))
 
@@ -1328,6 +1376,8 @@ def river_network(
     xy_px: F64,
     pixel_m: float,
     marks: F64 | None = None,
+    *,
+    authored: B | None = None,
 ) -> RiverNetwork:
     """The rivers of ``flow`` drawn as lines; rivers end in ``water``.
 
@@ -1338,7 +1388,8 @@ def river_network(
     river once it drains ``river_km2`` or gathers that much water. ``xy_px``
     places each cell in the drawing, whose pixels are ``pixel_m`` across.
     ``marks`` (0..1 per cell) fix their bends to the place (``meander``); without
-    them bends follow the cells' indices.
+    them bends follow the cells' indices. Rivers run from every ``authored`` cell
+    (drawn rivers, ADR-0183) whatever their size, dashed where they run dry.
     """
     z, receiver = flow.z, flow.receiver
     # Runoff-weighted drainage: drainage area times runoff over the land's mean.
@@ -1348,6 +1399,8 @@ def river_network(
     # The basin's runoff: the mean runoff times its runoff-weighted share.
     dry = runs_dry(flow.area_m2, 1000 * mean_m_yr * gathered / np.maximum(flow.area_m2, 1.0))
     big = (gathered >= river_km2 * 1e6) | (dry & (flow.area_m2 >= river_km2 * 1e6))
+    if authored is not None:
+        big = big | authored
     major = ~stop & (receiver >= 0) & big
     # Hydraulic geometry: channel width ~4.8 sqrt(Q) m (Leopold and Maddock
     # 1953), meander wavelength ~11 widths; rivers meander on gentle ground. A

@@ -24,7 +24,9 @@ Current coverage includes:
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
   poles, volcanoes and wonders, deterministic repeats and manifest schemas
   (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
-  (`test_planet_regional.py`); natural features, map themes, projections, globe
+  (`test_planet_regional.py`); drawn rivers on the planet and on its regional tiles,
+  levels and windows, including a tributary, a lake on a course, saved builds and
+  tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures

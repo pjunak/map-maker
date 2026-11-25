@@ -51,7 +51,9 @@ history only through an `OverlayOpener` the command line hands it
       (planet_patch.py) from the verified build, composes them into windows
       (adapters/planet_region.py, ADR-0086) whose waters are worked out on
       world-fixed cells (planet_grid.py, ADR-0112); each level is enriched from
-      the one above (planet_levels.py, ADR-0088)
+      the one above (planet_levels.py, ADR-0088); drawn river courses are traced over
+      each tile and window (planet_courses.course_sequences) and held by the same
+      erosion hook as the planet (ADR-0183)
    -> features: application/features.py names seas, ranges, peaks, lakes and other
       natural features beside a build (pipeline/planet_features.py,
       feature_extents.py)

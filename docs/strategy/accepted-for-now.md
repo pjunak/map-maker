@@ -520,11 +520,38 @@ messages and the guide when built.
   gorge ran up to 986 m (80k mesh) and 1,347 m (40k) below the lowest bank, like the
   Arun through the Himalaya. A course also cuts through a crater rim, a chasm wall or a
   hand-placed volcano it crosses.
-- The regional fix is untested at province and local levels, and on a real 12 km
-  parent. The trial was a level-1 window over an 80k parent: a course across a rising belt
-  kept 10 % of its length within two window spacings without the fix and 100 % with it.
-  One check on the real 3.2M planet is planned before the package is accepted, and until
-  the regional half lands, regional maps are refused for recipes with courses.
+- Regional maps hold drawn rivers since the ADR-0183 revision (2026-11-25). Measured on
+  an 80,000-node synthetic parent at 5 km: tiles and level-1 windows keep 1.00 of a
+  course across a rising belt, at a course head and on a low reach (without the rule:
+  tiles 0.04 / 0.71 / 0.74, windows 0.75 / 0.66 / 0.76). Levels 2 and 3 are tested only
+  on small synthetic levels (10 and 3 km on a 20,000-node parent), not at the real 1 km
+  and 200 m.
+- **Not run: the one 3.2M Aethelara check** with drawn rivers and a level-1 window over
+  a course, the last acceptance point of the design. The build needs 15.1 GiB and
+  6.0 GiB was free. The scratch recipe (three rivers of 2,200–2,500 km) is in
+  `artifacts/drawn-rivers/aethelara/`; nothing smaller stands in for it.
+- On regional maps a drawn river follows its drawn great-circle legs closely, so long
+  straight reaches and sharp corners at the drawn points show, with only small
+  meanders. A very large drawn river's belt is drawn as a uniform wide band. In the
+  four-shores Quick build the gorge across the belt is hard to see in the region and
+  province shading, although the planet reports it up to 1,034 m below its banks.
+- A parent lake on a course is tested only with a lake put on the course by hand in a
+  test, not one a build made there; drawn lakes on courses are still refused. A course
+  that meets a closed lake inside a tile ends there.
+- A window's carve can leave cells below the cell where a course leaves; routing fills
+  them into a level reach, and how high that fill stands was not measured. The carve
+  beside lake outflows and drawn hollows was run only on courses without lakes.
+- A window holds no exit level where a course leaves across its routing rim; tiles
+  hold the last node 0.5 m above the rim node they leave by.
+- Levels trace the planet's own course lines at their nodes carried into the planet's
+  relief, not the stretches of the level above; agreement between levels is measured
+  only through each level following the planet's course within two of its spacings.
+- A walk that comes back over its own stretch restarts the stretch there; no test
+  exercises that case.
+- A saved build makes regional maps that are not bit-identical to the same planet in
+  memory, with or without rivers (the build stores some fields as 32-bit floats: the
+  surface differs by about 0.0001 m, coast distance by about 0.12 m); the course
+  stretches are identical.
 
 **Sea** (profiles are built since [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md); they are edited in the Geology step)
 - The editor checks sea parts against the drawn coast; a build checks them against the
