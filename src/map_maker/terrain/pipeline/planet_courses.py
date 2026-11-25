@@ -566,12 +566,12 @@ def carry_through_lakes(
     carried course. A lake a drawn river runs through drains by that river.
 
     The route is picked once, on ``mesh`` (the final mesh), and handed to every mesh
-    as a line. It keeps ``apart_m`` (per lake) from the drawn lines of the rivers that
-    do not reach the sea (those ending in lakes, this one's included) beyond that
-    distance from the lake's outline, crosses none of their nodes, and keeps off other
-    drawn lakes and their rims. The courses come back trunks first; a lake for which
-    no route exists is reported (``LakeOutlet.mouth`` None) and its rivers stay dead
-    ends.
+    as a line. It keeps ``apart_m`` (per lake) from the whole drawn line of the river
+    it carries on, and from the drawn lines of the other rivers that do not reach the
+    sea (those ending in lakes) beyond that distance from the lake's outline; it
+    crosses none of their nodes and keeps off other drawn lakes and their rims. The
+    courses come back trunks first; a lake for which no route exists is reported
+    (``LakeOutlet.mouth`` None) and its rivers stay dead ends.
     """
     if not any(c.lake >= 0 and lakes.held[c.lake] for c in drawn):
         return tuple(drawn), ()
@@ -616,7 +616,11 @@ def carry_through_lakes(
                 KDTree(lakes.shapes[k].outline).query(dead, distance_upper_bound=chord)[0],
                 dtype=np.float64,
             )
-            far = dead[~np.isfinite(shore)]
+            # The river carried on keeps its whole line: the route leaves the lake clear of
+            # it. Exempt near the shore, the route left Glassmere at 50,000 nodes by the
+            # node the river entered by, and regional maps ran the river past the lake
+            # straight into its outlet.
+            far = np.vstack([dead[~np.isfinite(shore)], drawn[first].line])
             near = np.zeros(mesh.size, dtype=bool) if not len(far) else np.isfinite(
                 np.asarray(KDTree(far).query(mesh.xyz, distance_upper_bound=chord)[0],
                            dtype=np.float64)

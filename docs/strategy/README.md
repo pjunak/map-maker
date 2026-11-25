@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-25. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-11-26. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -54,10 +54,6 @@ report; the history of finished steps is in Git.
    - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
      windows hold a course as the planet does since the ADR-0183 revision of
      2026-11-25, measured on an 80,000-node parent);
-   - a river ending in a small lake on a coarse planet: at 50,000 nodes regional maps
-     draw it past the lake into the outlet the planet picked (rivers reach and leave
-     their lakes on regional maps otherwise, tiles `planet-blended-tiles-v37`;
-     [drawn lakes](../research/2026-11-25-drawn-lakes.md));
    - ranges: a drawn belt replaces generated uplift under it, and its crests are
      calibrated at full resolution (four extra relief runs by default);
    - sea realism, as one relief version: broad rises on the old floor, a few

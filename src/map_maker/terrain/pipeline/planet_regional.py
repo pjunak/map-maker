@@ -729,6 +729,38 @@ def below_lakes(courses: CoursePaths, group: I64, level: F64) -> CoursePaths:
     return replace(courses, heads=heads)
 
 
+def lake_floors(
+    mesh: SphereMesh, land: B, lake: B, cover: F64, level: F64, courses: CoursePaths
+) -> F64 | None:
+    """A floor (-inf elsewhere) at each lake a stretch of ``courses`` enters or leaves:
+    the lake's lowest node's ``level``, on the land off the courses that the parent's
+    lake ``cover`` reaches (inside the planet's triangles at the lake), joined to it.
+
+    A tile holds a parent lake as fixed water at its level, and the ground beside it
+    erodes freely. At 50,000 nodes with Ironflow ending in Glassmere the tile cut the
+    lake's outlet 120 m below the lake and a channel along the shore to it, and the river
+    ran down that channel past the lake. On the planet that ground stands no lower than
+    the lake's lowest rim. None where no stretch meets a lake.
+    """
+    ends = np.r_[courses.heads, courses.exits]
+    ends = ends[ends >= 0]
+    touched = ends[lake[ends]]
+    if not len(touched):
+        return None
+    band = (land & (cover > 0) & ~courses.on_course) | lake
+    owner = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    joined = band[owner] & band[mesh.nbr]
+    graph = coo_matrix(
+        (np.ones(int(joined.sum())), (owner[joined], mesh.nbr[joined])), (mesh.size, mesh.size)
+    )
+    _, part = connected_components(graph, directed=False)
+    out = np.full(mesh.size, -np.inf)
+    for p in np.unique(part[touched]).tolist():
+        here = band & (part == p)
+        out[here & ~lake] = float(level[here & lake].min())
+    return out
+
+
 def entry_walls(
     parent: RegionalParent,
     region: Region,
@@ -1008,6 +1040,12 @@ def enrich(
         )
         floor = np.where(basin_depth > 0, held - (1 - basin) * BASIN_FULL_M, -np.inf)
         rough = 1 - basin
+    if courses is not None:
+        # The ground about a lake a drawn river enters or leaves stands no lower than
+        # the lake, as the planet's does about its lowest rim.
+        shore = lake_floors(mesh, land, lake, lake_cover, level, courses)
+        if shore is not None:
+            floor = shore if floor is None else np.maximum(floor, shore)
     runoff = (
         None if parent.runoff_weight is None
         else np.maximum(smoothly(parent.runoff_weight), MIN_RUNOFF_WEIGHT)

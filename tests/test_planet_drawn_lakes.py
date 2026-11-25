@@ -78,7 +78,12 @@ from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
 from map_maker.terrain.pipeline.planet_patch import world_patch
 from map_maker.terrain.pipeline.planet_poles import planet_world
-from map_maker.terrain.pipeline.planet_regional import RegionalParent, enrich, region_courses
+from map_maker.terrain.pipeline.planet_regional import (
+    RegionalParent,
+    enrich,
+    lake_floors,
+    region_courses,
+)
 from map_maker.terrain.pipeline.world import WorldMap
 
 # On the synthetic world: course 1 of the river tests runs through Fullmere, an always-
@@ -281,10 +286,11 @@ def _xyz(lon: float, lat: float) -> np.ndarray:
 
 
 def _bare_lakes(
-    mesh: SphereMesh, land: np.ndarray, centres: Sequence[tuple[float, float]]
+    mesh: SphereMesh, land: np.ndarray, centres: Sequence[tuple[float, float]],
+    radius_m: float = 350e3,
 ) -> PlacedLakes:
-    """Lakes 350 km across about ``centres`` (lon, lat) on a bare mesh."""
-    radius = 350e3 / mesh.radius_m
+    """Lakes of ``radius_m`` about ``centres`` (lon, lat) on a bare mesh."""
+    radius = radius_m / mesh.radius_m
     lake = np.full(mesh.size, -1, dtype=np.int64)
     shapes: list[LakeShape] = []
     for k, (lon, lat) in enumerate(centres):
@@ -357,6 +363,30 @@ def test_the_planet_picks_one_route_from_a_lake_to_the_sea() -> None:
     assert not finer_land[path[-1]] and np.any(finer_lakes.lake[path] == 0)
     authored = placed.courses.authored(finer.size)
     assert authored[path[:n]].all() and not authored[path[n:]].any()
+
+
+def test_an_outlet_leaves_a_lake_clear_of_the_river_it_carries_on() -> None:
+    # A lake of the least size the build holds (8 nodes, 220 km about Amere) and Feeder
+    # ending in it from the sea's side, the south. Near the shore the river's own line
+    # counted as free ground, and the shortest route left the lake beside the river.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE], 220e3)
+    inside = lakes.lake == 0
+    assert int(inside.sum()) == MIN_LAKE_NODES
+    feeder = _drawn("Feeder", [(0.0, 5.0), (0.0, 18.3)], mesh.radius_m, lake=0)
+    apart = 3 * mesh.spacing_m
+    drawn, outlets = carry_through_lakes((feeder,), mesh, land, lakes, [apart])
+    assert outlets[0].mouth is not None
+    route = _outlet_nodes(mesh, drawn[0])
+    off = route[~inside[route]]
+    clear = np.asarray(KDTree(feeder.line).query(mesh.xyz[off])[0]) * mesh.radius_m
+    assert clear.min() >= apart
+    # The river enters by one lake node and the route leaves by another.
+    assert np.flatnonzero(inside[route]).size >= 2
+    # Where no route keeps clear of the river, the build reports none.
+    kept, missing = carry_through_lakes((feeder,), mesh, land, lakes, [1_500e3])
+    assert missing[0].mouth is None and kept[0].onward is None
 
 
 def test_an_outlet_keeps_off_other_lakes_joins_a_river_or_is_reported_missing() -> None:
@@ -788,6 +818,12 @@ def _tile_holds_the_lake(built: PlanetResult, path: np.ndarray, on: np.ndarray) 
     leaving = flow.receiver[members[flow.receiver[members] >= 0]]
     leaving = leaving[~water[leaving]]
     assert np.array_equal(np.unique(leaving), outlet[:1])
+    # No ground beside the lake off the courses lies below it (``lake_floors``).
+    owner = np.repeat(np.arange(region.mesh.size), np.diff(region.mesh.ptr))
+    shore = np.zeros(region.mesh.size, dtype=bool)
+    shore[region.mesh.nbr[lake[owner]]] = True
+    shore &= tile.land & ~water & ~held.on_course & ~region.boundary
+    assert np.all(flow.filled[shore] >= flow.filled[lake].min())
     # Held on both sides: the river traced from the course's head in the tile follows
     # its links off the lake, above and below it.
     links = _links(built, path, built.mesh.xyz[node], 0.85 * region.radius_m)
@@ -888,6 +924,29 @@ def test_a_window_lake_reaches_no_way_up_a_drawn_river_and_drains_only_into_one(
     near_first = np.linalg.norm(cells.xyz - cells.xyz[first], axis=1) * radius_m <= reach
     assert np.all(walled[shore & ~near_first & ~out] > 10.0 + LAKE_SHORE_M)
     assert np.array_equal(walled[~shore | near_first | out], z[~shore | near_first | out])
+
+
+def test_a_tile_floors_the_ground_about_a_lake_a_course_meets_at_its_level() -> None:
+    # Amere's ground on a bare mesh: the parent lake's cover falls from 1 inside to 0 at
+    # its rim. A course leaving the lake floors the land the cover reaches, off the
+    # course, at the lake's lowest node; with no course meeting a lake there is none.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    inside = _bare_lakes(mesh, land, [AMERE]).lake == 0
+    distance = np.arccos(np.clip(mesh.xyz @ _xyz(*AMERE), -1, 1)) * mesh.radius_m
+    cover = np.clip(1 - (distance - 350e3) / mesh.spacing_m, 0, 1)
+    level = np.where(inside, 100.0 + np.arange(mesh.size) % 3, 0.0)
+    head = int(np.flatnonzero(inside)[0])
+    out = np.flatnonzero(~inside & land & (cover > 0) & rims(mesh, inside))[:3]
+    on = np.zeros(mesh.size, dtype=bool)
+    on[out] = True
+    courses = CoursePaths(out, np.array([0, len(out)]), np.array([-1]), np.array([head]), on)
+    floor = lake_floors(mesh, land, inside, cover, level, courses)
+    assert floor is not None
+    band = land & ~inside & (cover > 0) & ~on
+    assert np.all(floor[band] == 100.0) and np.all(np.isneginf(floor[~band]))
+    away = CoursePaths(out, np.array([0, len(out)]), np.array([-1]), np.array([-1]), on)
+    assert lake_floors(mesh, land, inside, cover, level, away) is None
 
 
 def test_a_named_exit_drains_only_the_part_of_a_lake_it_lies_beside() -> None:

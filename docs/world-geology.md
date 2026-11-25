@@ -460,8 +460,9 @@ river leaves the lake, the planet picks one: the first river ending in it (in re
 order) is held on across the lake and on to the sea by the shortest route over land,
 as if it had been drawn through the lake. The route is picked once on the final mesh
 and kept by every mesh; it keeps three mesh spacings (of the coarsest mesh holding the
-lake) from every river that ends in a lake, except near this lake's shore, crosses
-none of them, keeps off other drawn lakes and their shores, and may instead end on a
+lake) from the whole line of the river it carries on, so it crosses the lake and leaves
+it clear of that river, and from every other river that ends in a lake except near this
+lake's shore; it crosses none of them, keeps off other drawn lakes and their shores, and may instead end on a
 drawn river that reaches the sea, joining it as a tributary. It is not a drawn river:
 the river report does not list it, maps mark only the drawn part of the river as
 drawn, and the lake's line says where it reaches the sea (*…; the planet picked its
@@ -522,7 +523,8 @@ within the 2 m of the lake's level that a lake's shore may stand. A lake a drawn
 leaves, or the river the planet picked for it, drains into that river where it leaves
 the lake, on the planet and on regional maps alike; where a river snapped to the
 planet's nodes would run on along the shore past the lake, it leaves the lake from the
-last node beside it instead.
+last node beside it instead. Regional maps keep the ground about such a lake no lower
+than the lake, as the planet does, so a river cannot slip past the lake along its shore.
 
 ## Ranges (not built yet)
 

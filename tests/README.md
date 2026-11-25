@@ -34,7 +34,9 @@ Current coverage includes:
   river across four-shores without flooding, one or two rivers ending in a lake that
   drains by a course the planet picks (the route's rule on a bare mesh: to the sea,
   off other lakes, onto a river, or none; and a tile over the outlet), a course leaving
-  a lake from the last node beside it on a bare mesh, reported not honoured when they
+  a lake from the last node beside it on a bare mesh, an outlet leaving a lake of the
+  least size clear of the river it carries on (or none reported), a tile's floor about
+  a lake a course meets, reported not honoured when they
   flood or have no bed, refused against the world, on tiles that hold the river up to
   the lake and drain it into the river leaving it at three sites and on four-shores'
   Glassmere (through and ending in it), on windows (their lake water up a drawn river

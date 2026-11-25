@@ -450,6 +450,85 @@ this variant was not measured.
   southern shore at 50,000 nodes (1,535 lake cells more than 20 km from the parent's
   lake, up to 58 km). Lake water computed on the ground under the walls did the same.
 
+### A river ending in a small lake on a coarse planet
+
+Four-shores, Ironflow cut to end in Glassmere, climate on, 50,000 nodes (Glassmere holds
+8 nodes), the app's level-1 tiles and window as above.
+
+**The route.** The planet's path entered the lake by node 20693 (16 km inside the
+outline) and the picked route left by the same node: one lake node on the path. Its
+first land node (21070) lay 0.4 km outside the outline and 146 km from Ironflow's line.
+Distances to the river's line here are to the line the rule uses: the drawn line cut at
+its first point inside the lake (`resolve_courses`), not the drawn line on to the lake's
+middle. The route keeps 309 km (three spacings of this mesh) from the lines of rivers
+ending in lakes only beyond 309 km of the lake's outline, and 320 km of Ironflow's line
+lay within that reach, so the river's own approach counted as free ground. At 200,000 nodes the
+route crossed 5 lake nodes and left 161 km from where the river entered, its first land
+node 216 km from the line. The coordinator's reading was right for the route.
+
+**The tile.** With the route crossing the lake (3 lake nodes, leaving 243 km from the
+entry, its first land node 349 km from the line), the tile's river still never entered
+the lake: the tile had cut the outlet 120 m below the lake (first node 394.4 m against
+514.0 m), 140 of the lake's 279 shore nodes lay below the lake down to 394.9 m, and the
+river's reach above the lake was cut to 394.9 m and left its last node into a shore
+channel that ran along the lake's south-western shore to the outlet. At 50,000 nodes
+through the lake 123 of 278 shore nodes lay below it too, but there the outlet is on the
+far side and the river's reach drained into the lake. The window followed the tiles:
+half the river's water left the course 12 km before the lake.
+
+**Adopted.** (1) The route keeps the separation from the whole line of the river it
+carries on (ADR-0184, revision of 2026-11-26). (2) A tile floors the land off the
+courses that the parent lake's cover reaches, joined to a lake a drawn river's stretch
+enters or leaves, at that lake's lowest node (`lake_floors`; ADR-0183, revision of
+2026-11-26). The tile identifier moves to `planet-blended-tiles-v38`.
+
+| Ending in Glassmere | 50,000 before | route only | both | 200,000 before | both |
+|---|---|---|---|---|---|
+| Lake nodes the route crosses | 1 | 3 | 3 | 5 | 7 |
+| Planet level (m) | 515.1 | 514.0 | 514.0 | 567.5 | 561.8 |
+| Water outside the outline (km²) / Ironflow followed | 0 / 100 % | 0 / 100 % | 0 / 100 % | 0 / 100 % | 0 / 100 % |
+| Tile: shore nodes off the courses below the lake | — | 140 of 279 | 0 | 0 of 306 | 0 |
+| Tile: river from 150 km up enters the lake, km from the course | never | never | 0 | 0 | 0 |
+| Tile: lake exit, km from the outlet stretch's first node | 0 | 0 | 0 | 0 | 0 |
+| Window: inflow, half the river's water to the lake water (km) | 12 | 12 | 1 | 1 | 1 |
+| Window: lake's main exit, km from where the path leaves its water | 8.4 | 7.7 | 1.2 | 2.8 | 1.7 |
+| Non-descending receivers (planet, tiles, window) | 0 | 0 | 0 | 0 | 0 |
+
+The through variants keep their figures with the floor (the planets do not change):
+at 50,000 nodes the lake's main exit lies 3.2 km from where the path leaves (2.3
+before), at 200,000 nodes 3.2 km (6.6 before); river into the lake 0 km and the lake
+draining at the outlet stretch's first node in all four tiles.
+
+**The least lake.** On a bare 20,000-node mesh a lake of 8 nodes (220 km about its
+centre) with a river ending in it from the sea's side: the old route left 186 km from the
+river's line; the new one keeps the 479 km separation. Asked for 1,500 km, no route
+exists and the outlet is reported missing (`found: false`).
+
+**Tried and dropped.** The route rule alone (the "route only" column): the river still
+ran past the lake in the tile and the window.
+
+### The ending variant's rivers without a belt
+
+The level-1 windows of 400 km about Glassmere at 200,000 nodes, through and ending:
+
+| | through | ending |
+|---|---|---|
+| Belt coverage over land (pixels) | 8,993 | 9,694 |
+| River ink / intermittent ink (pixels) | 3,622 / 853 | 4,635 / 531 |
+| Precipitation / PET / P÷PET over land (shown climate) | 842 / 1,885 mm / 0.45 | 1,088 / 1,851 mm / 0.59 |
+| Tree / grass cover over land | 0.16 / 0.69 | 0.46 / 0.52 |
+| Mean height over land (m) | 1,014 | 1,132 |
+| Planet over the disc: precipitation / runoff (mm) / height (m) | 801 / 84 / 882 | 1,045 / 158 / 1,020 |
+| Ironflow above the lake: drainage (million km²), slope (m/km) | 8.7–8.9, 0.31 | 8.6–8.8, 0.13 |
+| Lake level (m) | 357.2 | 567.5 |
+
+The belts are drawn, slightly more of them in the ending variant; they are a band of
+riparian green, and on ground with three times the tree cover they do not stand out.
+The ending variant's planet stands 140 m higher over the region and gets 30 % more rain
+(runoff nearly doubled): a different recipe (Ironflow's last two legs not drawn, the
+outlet running south-west instead of east) eroded a different planet, whose climate is
+wetter there. Nothing is changed for it.
+
 ## Bit-identity
 
 - Without drawn lakes the pinned planet (`test_the_landform_example_builds_a_pinned_planet`),
@@ -489,9 +568,10 @@ this variant was not measured.
   joins a drawn river, is held as a tributary; the dead-end variant was kept for the
   former because the tributary junction dammed its trench. A route ending on a drawn
   river is checked on a bare mesh only.
-- **Tiles cached** before `planet-blended-tiles-v37` are no longer used: the regional
-  rules of [a river reaching its lake](#a-river-reaching-its-lake-on-a-region-map) moved
-  the identifier.
+- **Tiles cached** before `planet-blended-tiles-v38` are no longer used: the regional
+  rules of [a river reaching its lake](#a-river-reaching-its-lake-on-a-region-map) and
+  [a river ending in a small lake](#a-river-ending-in-a-small-lake-on-a-coarse-planet)
+  moved the identifier.
 - **The app check** (Standard, 200,000 nodes, Ironflow ending in Glassmere): the lake
   line reads *level 567 m … open, flowing out at 27,232 m³/s; the planet picked its
   outlet: a 2,153 km course to the sea near -8.5°, 1.8°*; Glassmere is full on the
@@ -519,10 +599,11 @@ this variant was not measured.
   into planet lakes keep the 2 m shore rule, untested for the arm seen here. The
   window's walls stand on the routed relief only, so a tributary reaching such a lake
   through a low shore cell is filled up to 4 m behind the wall before it spills in. At
-  50,000 nodes with Ironflow ending in Glassmere the planet's route leaves the lake by
-  the node the river enters by, and regional maps show the river running past the lake
-  into its outlet; at 50,000 nodes through the lake a small river runs along the lake's
-  southern shore in the valley the lake drained by before.
+  50,000 nodes through the lake a small river runs along the lake's southern shore in
+  the valley the lake drained by before. A tile floors the ground about a lake a drawn
+  river meets at the lake's lowest node, so a lake's outlet can stand as a fall below
+  the floored band (120 m at 50,000 nodes ending in Glassmere, as before); the floor
+  reaches as far as the planet's lake cover, about one planet spacing past the outline.
 - **The editor** has no lake tool; its river limits do not know that a river ending in
   a lake is not enforced where the lake is skipped.
 
@@ -638,4 +719,30 @@ nodes and ending in it at 200,000.) The app images
 come from `$S/w7_app_shots.py through|end TAG` (PYTHONPATH on a tree, through the guard):
 Standard, climate on, the build's tile stores cleared, a level-1 region of 400 km about
 Glassmere, saved with zooms of 240 km about where Ironflow enters and leaves the lake.
+
+The small-lake package (W8), with `L=$(cygpath -m $PWD/$S/w7_L/repo)` the changed tree
+(`$S/w7_freeze.sh L`) and the planets pickled as in W7 (tag L in place of I; the through
+planets are those of W7):
+
+```text
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_planet.py end 50000|200000 L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w8_route.py 50000|200000 L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w8_route_cut.py 50000|200000 L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_tile.py end|through 50000|200000 L L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w8_inflow.py end|through 50000|200000 L L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_window.py end|through 50000|200000 L L
+PYTHONPATH="$L/src;$L;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w8_belts.py through|end 200000 L L
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 5 -- .venv/Scripts/python.exe $S/w8_smalllake.py
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w8_app_shots.py end TAG
+```
+
+`w8_route.py` prints the course's path around the lake and where the route leaves
+(its distances are to the drawn line on to the lake's middle); `w8_route_cut.py` the
+route's distance from the line the rule uses, cut at its first point in the lake, and
+how much of that line lies within the separation of the outline (the figures above); `w8_inflow.py` the last nodes of the stretch into the
+lake in a cached tile, where the river leaves the course and how many shore nodes lie
+below the lake; `w8_belts.py` the window's belts, river ink, shown climate and land cover
+and the planet's climate over the window; `w8_smalllake.py` the route from lakes of 8 to
+31 nodes on a bare mesh; `w8_app_shots.py` the app images at Quick detail (50,000 nodes).
+The "route only" figures are from tree J (the route rule without the floor).
 

@@ -297,3 +297,51 @@ synthetic trials' lakes at 0.5 and 0.7 along course 1, whose courses ran along t
 (not measured; their tests pass). A course that comes back beside its lake far
 downstream is cut through the lake to there, so a drawn line that does so loses that
 loop; the lake would spill there anyway, since the course descends.
+
+## Revision (2026-11-26): a picked outlet leaves the lake clear of the river it carries on
+
+Evidence: [drawn lakes, a river ending in a small lake](../research/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
+
+On four-shores at 50,000 nodes with Ironflow ending in Glassmere (8 lake nodes), the
+route the planet picked left the lake by the lake node the river entered by: the route
+kept apart from the lines of rivers ending in lakes only beyond that distance (309 km,
+three spacings of the coarsest eroded mesh) from the lake's outline, and the 320 km of
+Ironflow's line within it counted as free ground. Its first land node lay 0.4 km
+outside the outline and 146 km from the river's line (the drawn line the rule uses, cut
+at its first point in the lake; so are the distances below). On regional maps the river's
+stretch into the lake and the outlet's stretch touched, and the river ran past the lake
+into its outlet.
+
+Decision 2 of the second revision changes: the route keeps the separation from the
+whole drawn line of the river it carries on (up to its mouth, the first point of its
+line in the lake), not only beyond the outline's reach; other rivers ending in the lake
+keep the exemption near the outline. Where no route keeps clear, the lake keeps no
+outlet and the report says so, as before. No new constant: the separation is the one
+the route already used.
+
+| Ironflow ending in Glassmere | 50,000 nodes before / after | 200,000 nodes before / after |
+|---|---|---|
+| Lake nodes the route crosses | 1 / 3 | 5 / 7 |
+| Where it leaves, km from where the river enters | 0 / 243 | 161 / 219 |
+| First land node of the route, km from the river's line | 146 / 349 | 216 / 268 |
+| Level (m) | 515.1 / 514.0 | 567.5 / 561.8 |
+| Water outside the outline (km²) | 0 / 0 | 0 / 0 |
+| Ironflow followed | 100 % / 100 % | 100 % / 100 % |
+| Outlet length (km) | 2,216 / 2,184 | 2,153 / 2,168 |
+
+At 200,000 nodes the old route's first land node lay 216 km from the line, within the
+218 km the route keeps there (three spacings of the 100,000-node calibration mesh),
+so that planet changes too. On a bare 20,000-node mesh a
+lake of the least size the build holds (8 nodes, 220 km about its centre) with a river
+ending in it from the sea's side finds a route that keeps the 479 km separation (three
+spacings) from the river; asked for 1,500 km, it reports none.
+
+The route alone did not take the river into the lake on regional maps: the tiles held
+the lake as fixed water while the ground beside it eroded 120 m below it, and the river
+ran along the shore to the outlet. Tiles now floor that ground at the lake's level
+([ADR-0183, revision](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md#revision-2026-11-26-the-ground-about-a-lake-a-river-meets-stands-no-lower-than-the-lake)).
+
+Consequences: planets with a river ending in a drawn lake change where the old route
+came within the separation of the river's line (both Glassmere builds above); every other
+planet is bit-identical, since the rule touches only the picked outlet.
+

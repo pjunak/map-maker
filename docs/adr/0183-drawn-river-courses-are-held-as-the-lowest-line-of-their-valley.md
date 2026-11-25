@@ -197,3 +197,33 @@ level-1 window are unchanged, and its level-2 window changes through rule 1 alon
 Because tiles of builds with drawn rivers change, and a tile store is keyed by its parent
 build and the regional settings, the regional algorithm moves to
 `planet-blended-tiles-v37`; stores made before are no longer used.
+
+## Revision (2026-11-26): the ground about a lake a river meets stands no lower than the lake
+
+Evidence: [drawn lakes, a river ending in a small lake](../research/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
+
+A tile holds a parent lake as fixed water at its level, and the ground beside it erodes
+freely. On four-shores at 50,000 nodes with Ironflow ending in Glassmere, the level-1
+tile cut the outlet 120 m below the lake and 140 of the lake's 279 shore nodes below its
+level, down to the outlet's 394.9 m; the river's reach above the lake was cut to that
+level too and ran along the shore to the outlet, past the lake. On the planet that
+ground stands no lower than the lake's lowest rim.
+
+Decision 2 of the first revision gains a floor: in a tile, the land off the courses that
+the parent lake's cover reaches (inside the planet's triangles at the lake), joined to a
+lake a drawn river's stretch enters or leaves, never erodes below that lake's lowest
+node (`lake_floors`, through the floor sediment basins already use). No new constant.
+
+| Level-1 tile and window, ending in Glassmere at 50,000 nodes | before | after |
+|---|---|---|
+| Shore nodes off the courses below the lake (of 279) | 140 | 0 |
+| River from 150 km up enters the lake, km from the course | never | 0 |
+| Window: inflow, half the river's water to the lake water (km) | 12 | 1 |
+| Window: lake's main exit, km from where the path leaves its water | 7.7 | 1.2 |
+
+The through variants at 50,000 and 200,000 nodes and the ending variant at 200,000 keep
+their figures (shore nodes below the lake: 123 of 278 before at 50,000 nodes through the
+lake, none after in all three). Tiles of builds
+whose drawn rivers meet a parent lake change, so the regional algorithm moves to
+`planet-blended-tiles-v38`.
+

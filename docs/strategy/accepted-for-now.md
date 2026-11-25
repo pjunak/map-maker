@@ -479,7 +479,7 @@ messages and the guide when built.
     200,000 nodes and none on Aethelara.
 - Regional maps draw a drawn river up to its lake and from it
   ([ADR-0183 revision](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md), [ADR-0184 revision](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md),
-  [measurements](../research/2026-11-25-drawn-lakes.md); tiles `planet-blended-tiles-v37`). On four-shores at
+  [measurements](../research/2026-11-25-drawn-lakes.md); tiles `planet-blended-tiles-v38`). On four-shores at
   50,000 and 200,000 nodes tiles hold Ironflow to one tile node from Glassmere and
   drain the lake into the river leaving it; the level-1 window's lake water reaches
   5–17 km up the river (before: 154–363 km) and its main exit lies 2–7 km from where
@@ -493,13 +493,26 @@ messages and the guide when built.
     southern shore in the valley the lake drained by before.
   - Planet rivers into planet lakes are untested for the same arm of lake water.
   - Measured on four-shores only; no window below level 1, none on Aethelara.
-- **Open defect:** at 50,000 nodes a river ending in Glassmere runs past the lake into
-  the outlet the planet picked: the route leaves the lake by the node the river enters
-  by, so on tiles and windows the two stretches touch (about 157 m apart in height);
-  in the tile the river never enters the lake, and in the window half its water is
-  lost 12 km before it. The lake still drains into the outlet.
-- **Open defect:** regional maps draw the rivers of the build where Ironflow ends in
-  Glassmere without a belt, unlike the build where it runs through. Not investigated.
+- A lake's picked outlet leaves it clear of the river it carries on, and tiles hold the
+  ground about a lake a drawn river meets no lower than the lake
+  ([ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) and [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) revisions of 2026-11-26,
+  [measurements](../research/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet)).
+  At 50,000 nodes Ironflow ending in Glassmere (8 lake nodes) now enters the lake in
+  the tile and the window: half its water reaches the lake within 1 km (12 km before),
+  and the lake's main exit lies 1.2 km from where the path leaves (8.4 km before).
+  - A lake's outlet may still stand as a fall just past the floored ground: 120 m at
+    50,000 nodes. The floor reaches only as far as the planet's lake cover, about one
+    planet spacing past the outline.
+  - A route that cannot keep clear of its river is reported as missing, not taken; the
+    lake then has no outlet and its river stays a dead end. No four-shores build
+    produced this; it is pinned on a bare mesh only.
+  - Planets with a river ending in a drawn lake changed where the old route came
+    within the separation of the river (both four-shores sizes).
+- Not a defect: the build where Ironflow ends in Glassmere draws its belts as the other
+  does (9,694 belt pixels against 8,993 at 200,000 nodes), but they do not stand out.
+  Ending the river in the lake eroded a different planet over the region: 140 m
+  higher, runoff 158 mm against 84 mm, tree cover 0.46 against 0.16, the lake at 568 m
+  against 357 m. How a river is drawn changes the land and climate around it.
 - A tile's stretch leaving a lake starts below the lowest node of that lake's water; three
   synthetic sites keep 1.00 of the course above and below the lake.
 - A lake counts as honoured with water outside its outline up to a quarter of the
