@@ -1,0 +1,597 @@
+# Planet scorecard reference: Earth's figures, bands, bounds, classes and provenance.
+#
+# The single place for every threshold of the scorecard (ADR-0180). The command
+# recomputes each Earth figure here from the caches it is given and stops with exit
+# status 2 when one drifts by more than `drift_tolerance` (relative). Loading checks that
+# every band follows the rule from the figures below and every bound from its worst value.
+#
+# The rule (a): a planet-wide figure must lie between the lowest and the highest of
+# Earth's figure with each large region left out in turn, widened at both ends by
+# `allowance` x |Earth's whole figure|. (b), land gates only: each landmass of the planet
+# (connected land without ice sheets of at least `landmass_cutoff_km2`) must lie between
+# the lowest and the highest of Earth's large continents, widened alike.
+#
+# Classes, as the owner chose them on 2026-11-25: "gate" must pass; "accepted for now"
+# may miss but not cross its bound (today's worst value made one allowance worse, rounded
+# toward the stricter side to `bound_significant_figures`); "informational" never fails;
+# "blocked" waits for a data source. Items without `measure` are scored by a later work
+# package and appear as "not yet scored".
+#
+# Provenance: relief gates read caches.relief; sea gates read caches.relief (mesh, land,
+# node areas) and caches.sea (depths). Earth's figures here were computed by this package
+# on those caches; the bounds' worst values on the builds in `bounds_measured_on`.
+
+[scorecard]
+allowance = 0.1
+landmass_cutoff_km2 = 17.4e6  # Earth's smallest large continent, South America
+landmass_warning = 0.1  # warn when a landmass lies within this share of the cut-off
+mesh_spacing_km = 11.9031  # mean node spacing of Earth's cached mesh
+mesh_tolerance = 0.05
+drift_tolerance = 1e-4
+bound_significant_figures = 3
+bounds_measured_on = [
+  "artifacts/aethelara/planet-3200k-v56-rift (seed 20261006)",
+  "artifacts/aethelara/planet-3200k-v56-rift-s1337 (seed 1337)",
+  "relief sphere-mesh-stream-power-v56 (commit 8e012e8), climate planet-climate-v14, 3.2M nodes",
+]
+
+[fields]
+relief_radius_km = 50  # local relief: highest minus lowest ground within this, in mesh hops
+flat_slope = 0.001  # flat: steepest descent below this
+strike_smooth_km = 25  # ground smoothed over land before the gradient
+strike_tensor_km = 60  # gradient structure tensor smoothed over land
+coherence_min = 0.3  # strike coherence of ranges for continuity
+shelf_depth_m = 200  # shelf: sea shallower than this; the shelf edge is its outer edge
+ice_sheet_latitude_deg = 55  # planet: land with ice poleward of this is ice sheet
+
+[earth]
+radius_km = 6371
+mesh_seed = 1  # build_mesh(nodes, radius, seed): the planet's own mesh code
+nodes = 3600000
+ice_sheets = "Antarctica (south of 60 S) and Greenland, flagged in the relief cache"
+large_continents = ["Eurasia", "Africa", "North America", "South America"]
+large_oceans = ["Atlantic", "Indian", "Pacific"]
+regions = "boxes in benchmarks/planet/scorecard/regions.py; New Guinea falls in Eurasia, New Zealand and Australia in none"
+
+[earth.continent_land_Mkm2]
+"Eurasia" = 54.9607
+"Africa" = 29.1642
+"North America" = 22.1962
+"South America" = 17.4331
+
+[earth.ocean_sea_Mkm2]
+"Atlantic" = 83.0668
+"Indian" = 67.9533
+"Pacific" = 175.958
+
+[caches.relief]
+path = "hypsometry/earth-3600000.npz"
+dataset = "ETOPO 2022 60 arc-second surface heights (NOAA NCEI, doi:10.25921/fd45-gt74), ETOPO_2022_v1_60s_N90W180_surface.tif, 466 MB, https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif"
+made_by = "artifacts/research-notes/hypsometry/earth_hyps.py ETOPO.tif 3600000 OUT (python -I): 3 x 3 pixel blocks to the nearest node of build_mesh(3600000, 6371 km, seed 1); a node is land when most of its pixels stand above 0 m and takes the mean of its land; coast distance from the pipeline's coast_distance; ice = Antarctica and Greenland. Report: docs/research/2026-11-12-hypsometry.md"
+sha256 = "d7473710d813d5c00eb6044aa1f392ee4d1565dfbb1a768665feec61f921178a"
+
+[caches.sea]
+path = "continental-slope/earth-sea-3600000.npz"
+dataset = "ETOPO 2022 60 arc-second surface heights, as caches.relief"
+made_by = "artifacts/research-notes/continental-slope/earth_sea.py ETOPO.tif RELIEF_CACHE OUT (python -I): heights at or below 0 m averaged over 3 x 3 pixel blocks to the nearest node of the relief cache's mesh, its land mask kept; depth_m positive down. Report: docs/research/2026-11-18-continental-slope-and-rise.md"
+sha256 = "467a6681daa8800e92cacaf5de487e17d93620ac42a79cc44b5ba4e4271863ac"
+
+# ---------------------------------------------------------------- relief (package 1)
+
+[[gate]]
+id = "R1"
+name = "Median land height"
+group = "relief"
+class = "gate"
+unit = "m"
+package = 1
+measure = "height_quantile"
+params = { q = 0.5 }
+earth = 378.909
+without = { "Eurasia" = 382.177, "Africa" = 331.172, "North America" = 378.743, "South America" = 399.581 }
+band = [293.281, 437.472]
+regions = { "Eurasia" = 371.897, "Africa" = 494.236, "North America" = 379.513, "South America" = 249.425 }
+regional_band = [211.534, 532.127]
+
+[[gate]]
+id = "R2"
+name = "Land above 1 km"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "share_above"
+params = { height_m = 1000 }
+earth = 19.8763
+without = { "Eurasia" = 17.5225, "Africa" = 19.428, "North America" = 19.4689, "South America" = 20.9124 }
+band = [15.5349, 22.9]
+regions = { "Eurasia" = 23.1675, "Africa" = 21.4541, "North America" = 21.8883, "South America" = 13.0791 }
+regional_band = [11.0915, 25.1551]
+
+[[gate]]
+id = "R3a"
+name = "Land above 1.5 km"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "share_above"
+params = { height_m = 1500 }
+earth = 9.48225
+without = { "Eurasia" = 6.89451, "Africa" = 11.0369, "North America" = 9.09729, "South America" = 9.53033 }
+band = [5.94629, 11.9851]
+regions = { "Eurasia" = 13.1005, "Africa" = 4.01055, "North America" = 11.3832, "South America" = 9.16675 }
+regional_band = [3.06233, 14.0487]
+
+[[gate]]
+id = "R3b"
+name = "Land above 2 km"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "share_above"
+params = { height_m = 2000 }
+earth = 5.66657
+without = { "Eurasia" = 3.39691, "Africa" = 7.01281, "North America" = 5.88322, "South America" = 5.37683 }
+band = [2.83025, 7.57947]
+regions = { "Eurasia" = 8.84005, "Africa" = 0.928463, "North America" = 4.5967, "South America" = 7.56747 }
+regional_band = [0.361806, 9.40671]
+
+[[gate]]
+id = "R4"
+name = "Flat land"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "flat_share"
+note = "steepest descent below fields.flat_slope"
+earth = 26.0198
+without = { "Eurasia" = 28.0067, "Africa" = 25.158, "North America" = 27.03, "South America" = 24.8837 }
+band = [22.2817, 30.6087]
+regions = { "Eurasia" = 23.2417, "Africa" = 29.0531, "North America" = 21.0312, "South America" = 33.4737 }
+regional_band = [18.4292, 36.0757]
+
+[[gate]]
+id = "R5"
+name = "Slope p90"
+group = "relief"
+class = "gate"
+unit = "slope"
+package = 1
+measure = "slope_quantile"
+params = { q = 0.9 }
+earth = 0.0223666
+without = { "Eurasia" = 0.0176685, "Africa" = 0.0251638, "North America" = 0.0218586, "South America" = 0.0221615 }
+band = [0.0154318, 0.0274005]
+regions = { "Eurasia" = 0.0277562, "Africa" = 0.0120577, "North America" = 0.024493, "South America" = 0.0241243 }
+regional_band = [0.00982104, 0.0299929]
+
+[[gate]]
+id = "R6"
+name = "Steep ground: slope p90, relief 1-2 km"
+group = "relief"
+class = "accepted for now"
+unit = "slope"
+package = 1
+measure = "slope_quantile"
+params = { q = 0.9, relief_min_m = 1000, relief_max_m = 2000 }
+note = "docs/strategy/accepted-for-now.md section 3.1"
+earth = 0.0447876
+without = { "Eurasia" = 0.0441938, "Africa" = 0.0454531, "North America" = 0.0443724, "South America" = 0.0447647 }
+band = [0.039715, 0.0499319]
+regions = { "Eurasia" = 0.045232, "Africa" = 0.0400071, "North America" = 0.0462069, "South America" = 0.0453068 }
+regional_band = [0.0355283, 0.0506857]
+bound = { side = "min", planet = 0.0296, landmass = 0.0291, worst_planet = 0.0339814, worst_landmass = 0.0335706 }
+
+[[gate]]
+id = "R7"
+name = "Rough land, relief >= 500 m"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "share_where"
+params = { relief_min_m = 500 }
+earth = 36.9334
+without = { "Eurasia" = 29.073, "Africa" = 40.5889, "North America" = 36.3019, "South America" = 37.726 }
+band = [25.3797, 44.2822]
+regions = { "Eurasia" = 47.9239, "Africa" = 24.0677, "North America" = 40.0519, "South America" = 31.7332 }
+regional_band = [20.3744, 51.6172]
+
+[[gate]]
+id = "R8"
+name = "Rough land below 500 m"
+group = "relief"
+class = "accepted for now"
+unit = "%"
+package = 1
+measure = "share_where"
+params = { relief_min_m = 500, height_max_m = 500 }
+note = "docs/strategy/accepted-for-now.md section 3.2"
+earth = 10.9587
+without = { "Eurasia" = 8.27819, "Africa" = 12.5725, "North America" = 10.883, "South America" = 11.0787 }
+band = [7.18232, 13.6684]
+regions = { "Eurasia" = 14.7066, "Africa" = 5.27882, "North America" = 11.3325, "South America" = 10.1716 }
+regional_band = [4.18295, 15.8025]
+bound = { side = "max", planet = 17.9, landmass = 17.0, worst_planet = 16.8047, worst_landmass = 15.9154 }
+
+[[gate]]
+id = "R9"
+name = "Broad high ground: 1-2 km, relief < 1 km"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "share_where"
+params = { relief_max_m = 1000, height_min_m = 1000, height_max_m = 2000 }
+earth = 7.99095
+without = { "Eurasia" = 8.94972, "Africa" = 5.60895, "North America" = 7.89073, "South America" = 9.03174 }
+band = [4.80985, 9.83083]
+regions = { "Eurasia" = 6.65039, "Africa" = 16.3744, "North America" = 8.48586, "South America" = 1.16258 }
+regional_band = [0.363485, 17.1735]
+
+[[gate]]
+id = "R10"
+name = "Coastal belt: flat land 25-100 km inland"
+group = "relief"
+class = "accepted for now"
+unit = "%"
+package = 1
+measure = "coastal_flat"
+params = { coast_min_km = 25, coast_max_km = 100 }
+note = "docs/strategy/accepted-for-now.md section 3.3"
+earth = 22.0485
+without = { "Eurasia" = 21.8657, "Africa" = 22.1976, "North America" = 22.5203, "South America" = 21.7606 }
+band = [19.5557, 24.7251]
+regions = { "Eurasia" = 22.2872, "Africa" = 21.204, "North America" = 20.4318, "South America" = 24.2851 }
+regional_band = [18.2269, 26.49]
+bound = { side = "min", planet = 10.4, landmass = 5.34, worst_planet = 12.547, worst_landmass = 7.53703 }
+
+[[gate]]
+id = "R11"
+name = "Range continuity at 400 km"
+group = "relief"
+class = "gate"
+unit = "%"
+package = 1
+measure = "continuity"
+params = { step_km = 400, relief_min_m = 500 }
+note = "from rough ground with strike coherence above fields.coherence_min, steps both ways along strike"
+earth = 50.7546
+without = { "Eurasia" = 47.1117, "Africa" = 52.4599, "North America" = 49.8899, "South America" = 50.3463 }
+band = [42.0362, 57.5354]
+regions = { "Eurasia" = 53.5181, "Africa" = 38.7763, "North America" = 54.1566, "South America" = 52.7732 }
+regional_band = [33.7008, 59.2321]
+
+# ------------------------------------------------------------------- sea (package 1)
+# S1 to S3 score the whole sea; FS1 to FS9 the sea past the shelf edge (the sea design's
+# S1 to S9). The total shares S2 and S3 depend on how much coastline is drawn, so they
+# are informational.
+
+[[gate]]
+id = "S1"
+name = "Shelf, 0-200 m"
+group = "sea"
+class = "gate"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_max_m = 200 }
+earth = 7.07967
+without = { "Atlantic" = 6.88506, "Indian" = 7.13245, "Pacific" = 9.03872 }
+band = [6.17709, 9.74669]
+
+[[gate]]
+id = "S2"
+name = "Sea 200-3,000 m, total"
+group = "sea"
+class = "informational"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_min_m = 200, depth_max_m = 3000 }
+earth = 17.3619
+without = { "Atlantic" = 17.3368, "Indian" = 17.1484, "Pacific" = 20.8693 }
+band = [15.4122, 22.6055]
+
+[[gate]]
+id = "S3"
+name = "Sea 5-6 km, total"
+group = "sea"
+class = "informational"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_min_m = 5000, depth_max_m = 6000 }
+earth = 20.1922
+without = { "Atlantic" = 20.2395, "Indian" = 21.3797, "Pacific" = 15.6678 }
+band = [13.6486, 23.3989]
+
+[[gate]]
+id = "FS1"
+name = "Far sea at 200-3,000 m"
+group = "sea"
+class = "gate"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_min_m = 200, depth_max_m = 3000, far_km = 200 }
+earth = 8.52984
+without = { "Atlantic" = 8.48604, "Indian" = 8.33213, "Pacific" = 10.3427 }
+band = [7.47915, 11.1957]
+
+[[gate]]
+id = "FS2"
+name = "Far sea at 5-6 km"
+group = "sea"
+class = "gate"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_min_m = 5000, depth_max_m = 6000, far_km = 200 }
+earth = 26.2276
+without = { "Atlantic" = 26.0076, "Indian" = 27.6988, "Pacific" = 21.8496 }
+band = [19.2268, 30.3216]
+
+[[gate]]
+id = "FS3"
+name = "Far sea at 4-5 km"
+group = "sea"
+class = "gate"
+unit = "%"
+package = 1
+measure = "sea_share"
+params = { depth_min_m = 4000, depth_max_m = 5000, far_km = 200 }
+earth = 39.3804
+without = { "Atlantic" = 39.0877, "Indian" = 38.4936, "Pacific" = 41.5953 }
+band = [34.5556, 45.5333]
+
+[[gate]]
+id = "FS4"
+name = "Median depth 0-25 km past the shelf edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 0, past_max_km = 25 }
+earth = 471.306
+without = { "Atlantic" = 473.86, "Indian" = 447.942, "Pacific" = 390.409 }
+band = [343.278, 520.991]
+
+[[gate]]
+id = "FS5"
+name = "Median depth 25-50 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 25, past_max_km = 50 }
+earth = 1531.67
+without = { "Atlantic" = 1555.19, "Indian" = 1489.3, "Pacific" = 1219.69 }
+band = [1066.52, 1708.36]
+
+[[gate]]
+id = "FS6"
+name = "Median depth 50-75 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 50, past_max_km = 75 }
+earth = 2418.81
+without = { "Atlantic" = 2459.55, "Indian" = 2437.58, "Pacific" = 2032.6 }
+band = [1790.72, 2701.43]
+
+[[gate]]
+id = "FS7"
+name = "Median depth 100-150 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 100, past_max_km = 150 }
+earth = 3459.43
+without = { "Atlantic" = 3487.83, "Indian" = 3491.69, "Pacific" = 3132.97 }
+band = [2787.03, 3837.63]
+
+[[gate]]
+id = "FS8"
+name = "Median depth 300-500 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 300, past_max_km = 500 }
+earth = 4336.49
+without = { "Atlantic" = 4298.18, "Indian" = 4356.58, "Pacific" = 4277.8 }
+band = [3844.15, 4790.23]
+
+[[gate]]
+id = "FS9p10"
+name = "Depth p10 at 800-1,200 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.1, past_min_km = 800, past_max_km = 1200 }
+earth = 3354.28
+without = { "Atlantic" = 3405.15, "Indian" = 3367.43, "Pacific" = 3218.99 }
+band = [2883.56, 3740.58]
+
+[[gate]]
+id = "FS9p50"
+name = "Depth p50 at 800-1,200 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.5, past_min_km = 800, past_max_km = 1200 }
+earth = 4619.14
+without = { "Atlantic" = 4598.65, "Indian" = 4659.6, "Pacific" = 4568.58 }
+band = [4106.67, 5121.51]
+
+[[gate]]
+id = "FS9p90"
+name = "Depth p90 at 800-1,200 km past the edge"
+group = "sea"
+class = "gate"
+unit = "m"
+package = 1
+measure = "depth_quantile"
+params = { q = 0.9, past_min_km = 800, past_max_km = 1200 }
+earth = 5494.02
+without = { "Atlantic" = 5493.82, "Indian" = 5540.38, "Pacific" = 5368.72 }
+band = [4819.32, 6089.78]
+
+# ------------------------------------------------------- later work packages (not yet scored)
+# Classes as the owner chose them; their figures, bands and bounds arrive with the package.
+
+[[gate]]
+id = "W1"
+name = "Lakes of two nodes and more"
+group = "water"
+class = "gate"
+package = 3
+
+[[gate]]
+id = "W2"
+name = "Water through basins over 1 M km2"
+group = "water"
+class = "accepted for now"
+package = 3
+note = "docs/strategy/accepted-for-now.md section 3.4"
+
+[[gate]]
+id = "W3"
+name = "Water through basins over 0.1 M km2"
+group = "water"
+class = "gate"
+package = 3
+
+[[gate]]
+id = "W4"
+name = "Sea-bound runoff"
+group = "water"
+class = "gate"
+package = 3
+
+[[gate]]
+id = "W5"
+name = "Dry land, under 250 mm, below 70 degrees"
+group = "water"
+class = "gate"
+package = 3
+
+[[gate]]
+id = "C1"
+name = "Annual rain error on Earth's relief"
+group = "climate"
+class = "gate"
+package = 4
+
+[[gate]]
+id = "C2"
+name = "Deserts"
+group = "climate"
+class = "accepted for now"
+package = 4
+note = "docs/strategy/accepted-for-now.md section 3.5.1"
+
+[[gate]]
+id = "C3"
+name = "Winter rain"
+group = "climate"
+class = "accepted for now"
+package = 4
+note = "docs/strategy/accepted-for-now.md section 3.5.2"
+
+[[gate]]
+id = "C4"
+name = "Subtropical coasts and basins"
+group = "climate"
+class = "accepted for now"
+package = 4
+note = "docs/strategy/accepted-for-now.md section 3.5.3"
+
+[[gate]]
+id = "C5"
+name = "Rain shadows"
+group = "climate"
+class = "accepted for now"
+package = 4
+note = "docs/strategy/accepted-for-now.md section 3.5.4"
+
+[[gate]]
+id = "C6"
+name = "Half-year temperature"
+group = "climate"
+class = "blocked"
+package = 4
+note = "the NCEP source is not recorded; accepted-for-now section 4"
+
+[[gate]]
+id = "W6"
+name = "Mountain ice"
+group = "water"
+class = "blocked"
+package = 5
+note = "needs the planet climate on Earth's 3.6M mesh and recorded RGI and Farinotti sources"
+
+[[gate]]
+id = "G1"
+name = "Overlapping windows draw the same rivers"
+group = "regional"
+class = "gate"
+package = 6
+
+[[gate]]
+id = "G2"
+name = "Heights nest between levels"
+group = "regional"
+class = "gate"
+package = 6
+
+[[gate]]
+id = "G3"
+name = "Overlapping province tiles agree"
+group = "regional"
+class = "gate"
+package = 6
+note = "its RMS below half the parent spacing is accepted for now, bound 40 m"
+
+[[gate]]
+id = "G4"
+name = "Held basin plains stay put"
+group = "regional"
+class = "gate"
+package = 7
+
+[[gate]]
+id = "G5"
+name = "Lake districts pass their water on"
+group = "regional"
+class = "gate"
+package = 7
+
+[[gate]]
+id = "G6"
+name = "Colour slopes"
+group = "regional"
+class = "gate"
+package = 8
+
+[[gate]]
+id = "G7"
+name = "Rivers nest between province and local"
+group = "regional"
+class = "gate"
+package = 8

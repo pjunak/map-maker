@@ -189,6 +189,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0177: Winter highs weaken storms without stopping them](0177-winter-highs-weaken-storms-without-stopping-them.md)
 - [ADR-0178: Poleward air rises, and the rain constants are refitted](0178-poleward-air-rises-and-the-rain-constants-are-refitted.md)
 - [ADR-0179: Retire the local composed generator](0179-retire-the-local-composed-generator.md), superseding the local path's ADRs it lists
+- [ADR-0180: Accept the planet against an Earth scorecard](0180-accept-the-planet-against-an-earth-scorecard.md)
 - [ADR-0157: A generated history is a scenario build beside the planet build](0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)
 - [ADR-0158: History is a record of entities, events and facts](0158-history-is-a-record-of-entities-events-and-facts.md)
 - [ADR-0159: One scenario document with generated defaults, overrides and authored events](0159-one-scenario-document-with-overrides-and-authored-events.md)

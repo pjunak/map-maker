@@ -71,8 +71,12 @@ report; the history of finished steps is in Git.
    sea-floor depths, high ground and the agreement of regional maps are gates; steep
    ground, rough lowlands, the coastal belt, great river basins and the rain are
    accepted for now, each within a bound. Every such item, with its figures, what was
-   tried and what would reopen it, is in [Accepted for now](accepted-for-now.md). The design and its three reviews are done; the regional measures still
-   date from planets of v31 to v52 and are refreshed with it.
+   tried and what would reopen it, is in [Accepted for now](accepted-for-now.md). The first package is built: the rule, the
+   reference file and the relief and sea gates
+   ([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md),
+   [report](../research/2026-11-25-planet-scorecard.md)). Still to come: water and
+   climate gates, the tools that rebuild Earth's caches, and the regional gates,
+   whose figures still date from planets of v31 to v52.
 4. **M6 regional and local zoom** (active), judged by the scorecard.
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.

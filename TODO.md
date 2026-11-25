@@ -97,10 +97,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     as four render adapters import it.
   - [ ] Shorten status.
 - [ ] **M5 adoption:**
-  - [ ] A scorecard in `benchmarks/planet`: one command that scores a build and a
-    regional window against Earth, with a threshold for each gate. The T22 harness
-    (`benchmarks/planet/interpolation.py`) already scores relief against Earth
-    windows of ETOPO 2022; the other measurements are in the dated reports.
+  - [ ] The scorecard (`python -m benchmarks.planet.scorecard`, ADR-0180) scores
+    relief and sea gates. Remaining packages: move Earth's caches to
+    `artifacts/earth/` with a tutorial and tools that rebuild each from public
+    data; water gates (lakes, basins, runoff, dry land); climate gates, with the
+    NCEP source recorded; mountain ice on Earth's relief; regional gates on
+    refreshed windows (agreement of overlapping and nested maps, ponds on held
+    plains, lake districts, colour slopes, nesting); then the first full run and
+    the adoption ADR.
   - [ ] Gates and bounds as the owner chose on 2026-11-25, recorded in
     [accepted for now](docs/strategy/accepted-for-now.md): gates are sea-floor depths,
     high ground and the agreement of regional maps; steep ground, rough lowlands, the

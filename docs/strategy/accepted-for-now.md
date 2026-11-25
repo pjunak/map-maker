@@ -46,7 +46,8 @@ sheets. Where a figure is older, its vintage is named.
   km²), is under the cut-off and is not checked on its own. Three misses came only from
   it, and are informational: lakes 2.78 %, flat land 38.0 %, dry land 5.0 %.
 - A bound for an item accepted for now is today's worst value, made one tenth of
-  Earth's value worse. A lower bound that would fall below zero is no bound.
+  Earth's value worse and rounded toward the stricter side to three significant
+  figures. A lower bound that would fall below zero is no bound.
 
 ## 2. The gates, for orientation
 
@@ -80,7 +81,7 @@ shares are reported and not gated.
 |---|---:|---:|---:|---|
 | FS1 share at 200–3,000 m | 8.53 % | 6.29 | 6.12 | 7.48–11.20 |
 | FS2 share at 5–6 km | 26.2 % | 31.1 | 38.1 | 19.2–30.3 |
-| FS3 share at 4–5 km | 39.4 % | 41.8 | 36.9 | 34.6–45.5, and at most 2 points above today's value of the same seed |
+| FS3 share at 4–5 km | 39.4 % | 41.8 | 36.9 | 34.6–45.5 |
 | FS4 median depth 0–25 km past the edge | 471 m | 638 | 599 | 343–521 |
 | FS5 median depth 25–50 km | 1,532 m | 1,857 | 1,676 | 1,067–1,708 |
 | FS6 median depth 50–75 km | 2,419 m | 2,737 | 2,531 | 1,791–2,701 |
@@ -89,10 +90,12 @@ shares are reported and not gated.
 | FS9 p10 / p50 / p90 at 800–1,200 km | 3,354 / 4,619 / 5,494 m | 3,545 / 4,754 / 5,401 | 3,630 / 4,938 / 5,489 | all three inside |
 
 FS1, FS2, FS4 fail on both seeds; FS5 and FS6 fail on the main seed. These bands were
-proposed in the sea design and are fixed before any fitting; the exact measures are
-settled when the scorecard is built. Totals reported for reference (Earth / main /
+proposed in the sea design and are fixed before any fitting; they are measured by
+`python -m benchmarks.planet.scorecard`
+([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)). Totals reported for reference (Earth / main /
 1337): sea at 200–3,000 m 17.4 / 13.2 / 13.4 %, sea at 5–6 km 20.2 / 24.3 / 30.1 %. The
-shelf (0–200 m) passes (7.1 / 7.6 / 7.7 %). Source:
+shelf (0–200 m) passes (7.1 / 7.5 / 7.6 %; sea nodes standing above 0 m, mostly volcanic
+islands outside the drawn land, are not counted). Source:
 `artifacts/research-notes/designs-2026-11-24/seafloor/design-v3.md`.
 
 ### Agreement of regional maps
@@ -134,9 +137,9 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
 
   | | Earth | Main | 1337 | Band | Bound |
   |---|---:|---:|---:|---|---|
-  | Planet-wide | 0.0448 | 0.0340 | 0.0348 | 0.0397–0.0499 | at least 0.0295 |
-  | Largest landmass | | 0.0336 | 0.0352 | 0.0355–0.0507 | set with the scorecard |
-  | Second landmass | | 0.0348 | 0.0349 | 0.0355–0.0507 | set with the scorecard |
+  | Planet-wide | 0.0448 | 0.0340 | 0.0348 | 0.0397–0.0499 | at least 0.0296 |
+  | Largest landmass | | 0.0336 | 0.0352 | 0.0355–0.0507 | at least 0.0291 |
+  | Second landmass | | 0.0348 | 0.0349 | 0.0355–0.0507 | at least 0.0291 |
 
   Planets built before v56 (climate v14, relief v55) gave 0.0348 and 0.0356, so the gap
   has widened a little. The planet's whole-land slope p90 is Earth-like (0.0211 and
@@ -162,11 +165,9 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
 - **Not tried yet.** No next trial is recorded. The by-height match of v43 has not been
   re-measured on v56; do that first, since the scorecard's by-relief figure and the
   by-height figure may differ.
-- **Measured by.** `scorecard/v3_figures.py` (logs `v3_planet.log`, `v3_earth.log`),
-  with `steep-ground/context.py` for the definition of relief within 50 km, and
-  `scorecard/steep-planet-3200k-*.log`.
+- **Measured by.** `python -m benchmarks.planet.scorecard`, gate R6.
 - **Reopens when.** A relief batch for the high-ground gates lands (it changes erosion
-  and uplift, so it moves this figure), or the figure falls below 0.0295.
+  and uplift, so it moves this figure), or the figure falls below 0.0296.
 
 ### 3.2 Rough land below 500 m
 
@@ -179,7 +180,7 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
   | | Earth | Main | 1337 | Band | Bound |
   |---|---:|---:|---:|---|---|
   | Planet-wide | 11.0 % | 16.6 | 16.8 | 7.2–13.7 | at most 17.9 % |
-  | Landmasses | | 15.4, 14.2 | 12.8, 15.9 | 4.2–15.8 | set with the scorecard |
+  | Landmasses | | 15.4, 14.2 | 12.8, 15.9 | 4.2–15.8 | at most 17.0 % |
 
   The old ranges report (v52, unweighted) gave 15.6 % and 16.3 % against 10.9 %.
 - **Tried.**
@@ -198,8 +199,7 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
   plateaus, not ranges. A plateau-building mechanism, so that high ground is broad and
   the land below it smooth, has no trial. It is also the open question of the high-ground
   gates, so this item will probably move with them.
-- **Measured by.** `scorecard/v3_figures.py`, with `mid-height/relief_table.py` for
-  the height-by-relief classes.
+- **Measured by.** `python -m benchmarks.planet.scorecard`, gate R8.
 - **Reopens when.** The high-ground work lands (if it builds plateaus this item may close
   without further work), or the figure passes 17.9 %.
 
@@ -213,8 +213,8 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
 
   | | Earth | Main | 1337 | Band | Bound |
   |---|---:|---:|---:|---|---|
-  | Planet-wide | 22.1 % | 12.6 | 12.6 | 19.6–24.7 | at least 10.3 % |
-  | Landmasses | | 7.5, 16.6 | 12.7, 12.5 | 18.2–26.5 | at least 5.3 % |
+  | Planet-wide | 22.1 % | 12.6 | 12.6 | 19.6–24.7 | at least 10.4 % |
+  | Landmasses | | 7.5, 16.6 | 12.7, 12.5 | 18.2–26.5 | at least 5.34 % |
 
   The coastal belt report (v47) gave 12 % against 22 %, and its trials 11.8–14.7 %.
 - **Tried** ([coastal belt report](../research/2026-11-17-coastal-belt.md),
@@ -238,9 +238,9 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
     It is a [TODO](../../TODO.md) item under M2.
   - Passive-margin plains away from river mouths and plains emerged since the ice age.
     The coastal plains report names them and does not test them.
-- **Measured by.** `scorecard/v3_figures.py`, with `coastal-belt/band.py`.
+- **Measured by.** `python -m benchmarks.planet.scorecard`, gate R10.
 - **Reopens when.** A sediment scheme or a plateau mechanism exists, or the figure falls
-  below 10.3 %.
+  below 10.4 %.
 
 ### 3.4 Water through very large river basins
 
@@ -254,7 +254,7 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
 
   | | Earth | Main | 1337 | Band | Bound |
   |---|---:|---:|---:|---|---|
-  | Planet-wide | 34.7 % | 8.8 | 17.2 | 18.1–48.8 | at least 5.3 % |
+  | Planet-wide | 34.7 % | 8.8 | 17.2 | 18.1–48.8 | at least 5.4 % |
   | Landmasses | | 10.0, 5.0 | 19.8, 12.8 | 13.9–71.9 | at least 1.5 % |
 
   The great rivers report (v52 builds) gave 2.5 and 3.5 %. The new rain raised it to 5
@@ -280,7 +280,7 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
 - **Measured by.** `scorecard/v3_figures.py` with `great-rivers/rivers.py`;
   `great-rivers/rain_fix.py` for the Earth-like rain estimate.
 - **Reopens when.** The wet-tropics rain is changed, or a world is drawn with a wet
-  interior, or the figure falls below 5.3 %.
+  interior, or the figure falls below 5.4 %.
 
 ### 3.5 Rain
 

@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The planet scorecard, first package — 2026-11-25](2026-11-25-planet-scorecard.md)
+  builds one command that scores a planet build against Earth with the leave-one-out band
+  rule and per-landmass bands, and scores the relief and sea gates on the v56 builds: both
+  seeds fail high ground and the far sea; steep ground, rough lowland and the coastal belt
+  stay within their bounds (ADR-0180).
 - [East coasts and the monsoon — 2026-11-23](2026-11-23-east-coasts-and-the-monsoon.md)
   fits the climate's subtropical winds to NCEP's and refits the rain. Winds agree far
   better, but rain scores worse and India loses its monsoon; even Earth's own pressure

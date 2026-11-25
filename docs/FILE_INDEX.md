@@ -4,7 +4,7 @@ Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**432 Markdown files.**
+**434 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 9 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 179 |
-| Dated research reports | 196 |
+| Architecture decision records | 180 |
+| Dated research reports | 197 |
 | Maintenance reports | 2 |
-| **Total** | **432** |
+| **Total** | **434** |
 
 ## Project entry and guidance (5)
 
@@ -104,7 +104,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (179)
+## Architecture decision records (180)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -289,13 +289,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0177-winter-highs-weaken-storms-without-stopping-them.md](adr/0177-winter-highs-weaken-storms-without-stopping-them.md) | High pressure weakens storm rain over 40 hPa instead of stopping it, so winters under continental highs keep their snow. |
 | [docs/adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md](adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md) | Air flowing poleward in the subtropics rises and equatorward air sinks, and the rain constants are refitted, so subtropical east coasts get more of Earth's rain. |
 | [docs/adr/0179-retire-the-local-composed-generator.md](adr/0179-retire-the-local-composed-generator.md) | Retire the local composed generator, its editor, builds, parent regions, the world-to-terrain handoff and the landscape-evolution reference; what is carried into the planet path and what is not; supersedes the local path's ADRs. |
+| [docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md](adr/0180-accept-the-planet-against-an-earth-scorecard.md) | ADR-0180: Accept the planet against an Earth scorecard: the band rule, the owner's classes and what later packages add. |
 
-## Dated research reports (196)
+## Dated research reports (197)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-25-planet-scorecard.md](research/2026-11-25-planet-scorecard.md) | The acceptance scorecard's rule, each relief and sea gate with Earth's figure and band, and both seeds' results on the v56 builds (ADR-0180). |
 | [docs/research/2026-11-23-east-coasts-and-the-monsoon.md](research/2026-11-23-east-coasts-and-the-monsoon.md) | The climate's subtropical winds fitted to NCEP/NCAR and the rain refitted, heat lows from the climate's and Earth's temperatures, rain under Earth's own pressure, and a second climate pass; not adopted. |
 | [docs/research/2026-11-22-winter-snow-under-continental-highs.md](research/2026-11-22-winter-snow-under-continental-highs.md) | Earth's winter rain under its continental highs (WorldClim, NCEP/NCAR), the climate's winter pressure against Earth's, and trials of how highs act on storms (ADR-0177). |
 | [docs/research/2026-11-21-rain-follows-rising-air.md](research/2026-11-21-rain-follows-rising-air.md) | The climate on Earth's relief with NCEP/NCAR winds and rising air, the planet's pressure as rising air, and the fit of winds from pressure and rain where air rises (ADR-0176). |
