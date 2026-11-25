@@ -24,9 +24,8 @@ See the [planet guide](../../../../docs/world-planet.md) and ADR-0085/0086.
 
 `planet_features.py` and `feature_extents.py` find a build's named natural features.
 `world_context.py`, `world_connectivity.py`, `world_exposure.py` and
-`world_gateways.py` measure geographic context on a latitude-longitude grid, and
-`world_bathymetry.py` builds ocean-depth hypotheses. `control.py` holds the
-cancellation token every long stage checks.
+`world_gateways.py` measure geographic context on a latitude-longitude grid.
+`control.py` holds the cancellation token every long stage checks.
 
 The independent `world.py` source-inspection stage validates typed world ownership,
 periodic geometry and overlaps, then measures sampled land on the declared sphere.

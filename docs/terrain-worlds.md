@@ -21,8 +21,7 @@ shows a status line, and **Next** at the foot of a page moves on:
    file and applied to the planet without eroding it again ([wonder guide](wonders.md)).
 6. **Explore**: maps, projections, regional zoom and export.
 
-**More tools** follow: [Geographic context](world-context.md),
-[Ocean floor](world-bathymetry.md). The map on the
+**More tools** follow: [Geographic context](world-context.md). The map on the
 right follows the open step; the Geology and Wonders steps show their own maps.
 
 ## Try the public example
@@ -224,10 +223,7 @@ The [Context page](world-context.md) now implements spherical coverage, connecte
 water, shared-edge openings, shoreline distance, directional exposure, resolution
 support and verified bundle reopening. The **Geology** step holds the
 [geology inputs](world-geology.md): continent defaults and drawable provinces
-over source/context backgrounds, saved as their own recipe. The
-**Ocean floor** tool opens the separate [ocean-depth workflow](world-bathymetry.md)
-from matching geographic context: select oceans, author a margin profile, generate
-and inspect depth/error/support, then export or reopen a verified result.
+over source/context backgrounds, saved as their own recipe.
 Context bundles retain separate water pieces and finite shared intervals; nothing
 solves transport over that graph yet. The [planet guide](world-planet.md) covers
 relief, climate, regional detail and map views. See

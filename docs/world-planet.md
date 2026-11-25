@@ -719,8 +719,7 @@ and a finer mesh resolves more small ones. Names come later.
   between maps where the ground calls for them alike: mountains and hills follow
   each map's own ruggedness, and tree symbols each level's cover, so these differ
   between zooms at forest edges and in mountains.
-- **Ocean floor.** It is display only and does not use the separate bathymetry
-  product, which is being retired. Past the shelf its slope is a wall on some coasts
+- **Ocean floor.** It is display only. Past the shelf its slope is a wall on some coasts
   and a broad borderland on others, and a rise deepens to the plate's floor, as
   Earth's depths do
   ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)).

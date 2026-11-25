@@ -12,8 +12,7 @@ This package owns dependency-light terrain concepts and invariants:
   ranges, river courses and lakes, with their limits and frame checks (ADR-0181);
 - `wonders.py` and `world_wonders.py`: the wonder catalog and hand-placed wonders;
 - `features.py`: natural-feature families and the finder's limits;
-- `world_context.py` and `world_bathymetry.py`: the context grid and ocean-margin
-  hypotheses;
+- `world_context.py`: the geographic-context grid;
 - `seeds.py`: the named-stage seed policy ([seed contract](../../../../docs/terrain-seeds.md)).
 
 Domain code must not read files, call external tools, render images, or depend on

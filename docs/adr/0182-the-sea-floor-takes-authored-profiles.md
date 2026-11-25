@@ -8,8 +8,8 @@
   [ADR-0153](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md). A recipe
   whose sea profiles are all automatic builds exactly what it built before, so the
   relief algorithm stays `sphere-mesh-stream-power-v56`.
-- The ocean-floor tool of [ADR-0077](0077-generate-authored-ocean-depths.md) stays
-  until the editor sets sea depths; the package that removes it supersedes ADR-0077.
+- Supersedes [ADR-0077](0077-generate-authored-ocean-depths.md): the stand-alone
+  ocean-floor tool is removed (see the revision of 2026-11-25).
 
 ## Context
 
@@ -100,3 +100,27 @@ chosen by clicking a point would select all of it.
   checks them against Earth and may change them as a documented default change.
 - The editor for sea profiles comes next; until then they are written in the recipe
   file.
+
+## Revision (2026-11-25): the ocean-floor tool is removed
+
+The Geology step now edits sea profiles and previews the sea floor they make, and the
+planet builds that floor, so the stand-alone ocean-floor tool of ADR-0077 has nothing
+left to do; its result never reached a map. It is removed, and ADR-0182 supersedes
+ADR-0077.
+
+Removed:
+
+- the `world_bathymetry*` modules of the domain, pipeline, adapter and application
+  layers, and `world_bathymetry_ui.py`;
+- the commands `map-maker world bathymetry` and `map-maker world inspect-bathymetry`;
+- the **Ocean floor** tool of the World workspace, with its page, its editor window and
+  its part of the unsaved-changes guard;
+- the schemas `world/bathymetry-inputs-v1` and `world/bathymetry-v1`, the example
+  `four-shores.bathy.json`, the bathymetry guide and the tests of all of these.
+
+Kept: geographic context and its commands, tool, schema and guide. It stays a check on
+how well a grid resolves straits and islands and a background in the Geology step, and
+the helpers the removed code shared with it (`water_topology`, `read_numeric_archive`)
+still serve it. Saved `.bathy.json` inputs and bathymetry results no longer open; early
+development carries no old-format loaders. Dated reports and ADR-0077 keep their links
+to the removed guide and code as a record. Sea profiles are edited in the Geology step, which also previews the sea floor, so the Consequences' note that they are written in the recipe file until an editor exists no longer applies.

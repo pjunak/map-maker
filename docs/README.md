@@ -12,7 +12,6 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
 | Add fantastical landmarks, at random or by hand | [Wonder guide](wonders.md) |
 | Generate geographic context (coverage, water, shore distance, exposure) | [Context guide](world-context.md) |
 | Author geology provinces and landform intent | [Geology guide](world-geology.md) |
-| Generate ocean-depth hypotheses | [Bathymetry guide](world-bathymetry.md) |
 | Start the desktop app and find the terrain code | [Terrain tool guide](../src/map_maker/terrain/README.md) |
 | Understand how builds derive their random streams | [Seeds](terrain-seeds.md) |
 

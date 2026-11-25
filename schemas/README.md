@@ -31,12 +31,6 @@ Only the current formats are supported:
   size and age (ADR-0097), and the settings it fixes, named by the catalog
   (ADR-0098).
 
-- [Bathymetry inputs v1](world/bathymetry-inputs-v1.schema.json): portable
-  `.bathy.json` world snapshot, explicit water IDs and shelf/slope/basin assumptions.
-- [Bathymetry v1](world/bathymetry-v1.schema.json): negative ocean-floor centre
-  samples, numerical error/support, a retained verified geographic dependency and
-  result hashes. Neither a land DEM nor physical transport/heat capacity.
-
 - [Planet build v2](world/planet-build-v2.schema.json): experimental whole-planet relief
   (`sphere-mesh-stream-power-v56`), provisional climate and ice sheets
   (`planet-climate-v14`), with wonder settings and the identity of the planet

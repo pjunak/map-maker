@@ -28,8 +28,8 @@ obsolete features are not supported.
   wherever they overlap.
 - **World authoring:** World workspace in the app. Numbered steps take an SVG world
   from import and continents through planet size, optional geology and generation
-  to exploring the planet; further tools generate geographic context and
-  ocean-depth hypotheses ([world guide](docs/terrain-worlds.md)).
+  to exploring the planet; a further tool generates geographic context
+  ([world guide](docs/terrain-worlds.md)).
   `map-maker world refine-coast` exports the
   coast as zoomed maps draw it as a new SVG source map.
 - **Generated history:** `map-maker history build` and the app's history overlays.

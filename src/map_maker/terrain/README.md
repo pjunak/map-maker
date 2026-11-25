@@ -30,10 +30,7 @@ build of the planet shown can be opened over the map
 **More tools** follow the steps. **Geographic context** generates spherical coverage,
 connected water and resolution support, shared-edge openings, separate water-piece
 links, shore distance and exposure, with verified saved-context inspection; see
-[geographic context](../../../docs/world-context.md). **Ocean floor** opens a separate
-[ocean-floor workflow](../../../docs/world-bathymetry.md) from matching context,
-with explicit ocean selection, shelf/slope/basin inputs, numerical error/support
-views and independent saves/results.
+[geographic context](../../../docs/world-context.md).
 
 | Action | Control |
 |---|---|

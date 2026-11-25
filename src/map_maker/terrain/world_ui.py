@@ -19,7 +19,6 @@ from uuid import uuid4
 from PIL import Image
 from shapely.geometry import Point, Polygon
 
-from map_maker.terrain.adapters.world_geology import world_fingerprint
 from map_maker.terrain.adapters.world_project import WORLD_EXTENSION
 from map_maker.terrain.adapters.world_svg import drawn_coast_detail_km, load_world_svg
 from map_maker.terrain.application.build_memory import NotEnoughMemory
@@ -42,7 +41,6 @@ from map_maker.terrain.application.world import (
     propose_group_assignments,
     save_world,
 )
-from map_maker.terrain.application.world_bathymetry import BathymetryFile
 from map_maker.terrain.application.world_context import (
     WorldContextRun,
     export_context,
@@ -90,7 +88,6 @@ from map_maker.terrain.ui_components import (
 )
 from map_maker.terrain.ui_jobs import JobRunner, JobState, LatestWorker, Report, TkPump
 from map_maker.terrain.ui_style import GAP, WARNING
-from map_maker.terrain.world_bathymetry_ui import BathymetryEditor
 from map_maker.terrain.world_geology_ui import GeologyEditor
 from map_maker.terrain.world_view import CONTEXT, PLANET, SOURCE, SourceScene, WorldMapView
 from map_maker.terrain.world_wonders_ui import WonderEditor
@@ -104,7 +101,7 @@ STEPS = {
     "wonders": "Wonders",
     "explore": "Explore",
 }
-TOOLS = {"context": "Geographic context", "ocean": "Ocean floor"}
+TOOLS = {"context": "Geographic context"}
 EARTH_RADIUS_KM = 6371.0
 RADIUS_PRESETS = (("Earth", 6371.0), ("Mars", 3390.0), ("Large", 9000.0))
 CONTEXT_DETAIL = (
@@ -130,8 +127,6 @@ class WorldWorkspace(ttk.Frame):
         self.validated: WorldMap | None = None
         self.geology: GeologyEditor | None = None
         self.wonders: WonderEditor | None = None
-        self.bathymetry_editor: BathymetryEditor | None = None
-        self._bathymetry_file: BathymetryFile | None = None
         self.context_run: WorldContextRun | None = None
         self.planet_run: PlanetRun | None = None
         self._planet_geology: WorldGeologyRecipe | None = None
@@ -180,7 +175,6 @@ class WorldWorkspace(ttk.Frame):
         self.context_detail = tk.StringVar(
             self, value="Generate geographic context from the current world."
         )
-        self.ocean_detail = tk.StringVar(self)
         self._build()
         self.context_rows.trace_add("write", self._context_settings_changed)
         for value in self.values.values():
@@ -277,7 +271,6 @@ class WorldWorkspace(ttk.Frame):
         )
         self.result_panel.pack(fill="x")
         self._build_context(self.pages["context"].body)
-        self._build_ocean(self.pages["ocean"].body)
 
         self.map_area = ttk.Frame(self, style="Panel.TFrame")
         self.map_area.grid(row=1, column=2, sticky="nsew")
@@ -507,8 +500,8 @@ class WorldWorkspace(ttk.Frame):
             "connected seas, distance to the shore and exposure to open water.",
         )
         hint(page, "The planet does not need it. Use it to check how well a grid resolves "
-             "your straits and islands, as a background in the Geology step, and for the "
-             "Ocean floor tool.", style="Muted.TLabel")
+             "your straits and islands and as a background in the Geology step.",
+             style="Muted.TLabel")
         detail = section(page, "Grid")
         self.context_choice = ChoiceList(
             detail, self.context_rows, [(rows, label, text) for rows, label, text in
@@ -544,19 +537,6 @@ class WorldWorkspace(ttk.Frame):
         self.context_text.configure(yscrollcommand=details_scroll.set)
         self.context_detail.trace_add("write", self._context_detail_changed)
         self._context_detail_changed()
-
-    def _build_ocean(self, page: ttk.Frame) -> None:
-        page_title(
-            page, "Ocean floor",
-            "Design ocean depths by hand: continental shelves, slopes and deep basins for "
-            "the seas you choose, saved as separate scenarios.",
-        )
-        hint(page, "The planet already makes its own sea floor; this is a hand-tuned "
-             "alternative. It works on geographic context, which is generated first if "
-             "there is none.", style="Muted.TLabel")
-        self._button(page, "Open the ocean-floor editor…", self.edit_bathymetry,
-                     style="Accent").pack(fill="x", pady=(2 * GAP, 0))
-        hint(page, textvariable=self.ocean_detail)
 
     # Steps
 
@@ -651,8 +631,7 @@ class WorldWorkspace(ttk.Frame):
             done=self.planet_run is not None,
         )
         rail.set_status("context", "Generated" if self.context_run else "")
-        rail.set_status("ocean", "Editor open" if self.bathymetry_editor else "")
-        for key in ("planet", "geology", "generate", "wonders", "context", "ocean"):
+        for key in ("planet", "geology", "generate", "wonders", "context"):
             rail.set_enabled(key, source is not None)
         rail.set_enabled("explore", self.planet_run is not None)
         summary = None if self.geology is None else self.geology.summary()
@@ -980,7 +959,7 @@ class WorldWorkspace(ttk.Frame):
             "grid resolutions before drawing conclusions."
         )
 
-    def generate_context(self, then: Callable[[], None] | None = None) -> None:
+    def generate_context(self) -> None:
         if self.busy:
             return
         try:
@@ -1004,8 +983,6 @@ class WorldWorkspace(ttk.Frame):
                 "Geographic context ready. Review land, water and resolution support; "
                 "export to retain a reproducible result."
             )
-            if then is not None:
-                then()
 
         self._run(
             "Generating geographic context",
@@ -1679,15 +1656,6 @@ class WorldWorkspace(ttk.Frame):
         )
 
     def guard(self, action: Callable[[], None]) -> None:
-        if self.bathymetry_editor is not None:
-            floor_editor = self.bathymetry_editor
-
-            def continue_after_bathymetry() -> None:
-                floor_editor.close()
-                self.guard(action)
-
-            floor_editor.guard(continue_after_bathymetry)
-            return
         if self.busy:
             self.status.set("Wait for the world operation to finish before continuing.")
             return
@@ -1904,43 +1872,6 @@ class WorldWorkspace(ttk.Frame):
     def select_all(self) -> None:
         self.tree.selection_set(self.tree.get_children())
 
-    # Ocean floor
-
-    def edit_bathymetry(self) -> None:
-        if self.busy:
-            return
-        if self.bathymetry_editor is not None:
-            self.bathymetry_editor.lift()
-            return
-        if self.context_run is None:
-            self.ocean_detail.set("Generating geographic context first…")
-            self.generate_context(then=self._open_bathymetry)
-            return
-        self._open_bathymetry()
-
-    def _open_bathymetry(self) -> None:
-        run = self.context_run
-        if run is None:
-            return
-        if not run.context.water_bodies:
-            self.ocean_detail.set("This world has no water at the context's grid detail.")
-            self.show_step("ocean")
-            return
-        saved = self._bathymetry_file
-        if saved and world_fingerprint(saved.inputs.world) != world_fingerprint(self.project()):
-            saved = None
-
-        def closed(file: BathymetryFile | None) -> None:
-            self._bathymetry_file = file
-            self.bathymetry_editor = None
-
-        self.bathymetry_editor = BathymetryEditor(self, run, on_close=closed, saved=saved)
-        self.show_step("ocean")
-        self.ocean_detail.set("The ocean-floor editor is open in its own window.")
-        self.status.set(
-            "Ocean-floor inputs open; depths are generated from explicit hypotheses."
-        )
-
     # World check
 
     def _clear_check(self) -> None:
@@ -1995,8 +1926,6 @@ class WorldWorkspace(ttk.Frame):
         if self.wonders is not None:
             self.wonders.close()
             self.wonders = None
-        if self.bathymetry_editor is not None:
-            self.bathymetry_editor.close()
         self.jobs.close()
         self.renders.cancel()
         self.pump.close()

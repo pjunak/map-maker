@@ -40,10 +40,3 @@ chasm and a tepui. Open it with **World → Wonders → Open wonders…**, or pa
 `map-maker world planet examples/world/four-shores.world.json --wonders examples/world/four-shores.wonders.json --output artifacts/four-shores-wonders`.
 The [wonder guide](../docs/wonders.md) explains each kind.
 
-The separate [`four-shores.bathy.json`](world/four-shores.bathy.json) selects
-Water 1 with an illustrative 100 km / 200 m shelf, 200 km slope and 4,000 m basin,
-at 90 latitude rows. Open it with **World → Ocean floor → Open the ocean-floor editor… → Open inputs…** after
-matching context is available, or run
-`map-maker world bathymetry examples/world/four-shores.bathy.json --output artifacts/four-shores-ocean`.
-See the [bathymetry guide](../docs/world-bathymetry.md) for numerical limits and
-reopening/export commands. The profile is a scenario, not calibrated geology.

@@ -1,10 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-11-25. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**436 Markdown files.**
+**435 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -14,12 +14,12 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 |---|---:|
 | Project entry and guidance | 5 |
 | Active plans and indexes | 28 |
-| User guides and current contracts | 9 |
+| User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 182 |
 | Dated research reports | 197 |
 | Maintenance reports | 2 |
-| **Total** | **436** |
+| **Total** | **435** |
 
 ## Project entry and guidance (5)
 
@@ -68,7 +68,7 @@ Current direction and navigation. Plans mark unimplemented features explicitly; 
 | [docs/strategy/living-world/work/k-shaping-tools.md](strategy/living-world/work/k-shaping-tools.md) | Track K packages: finder, what changed, keep, draw again, dooms, situations, tones, goals, draft builds. |
 | [docs/strategy/living-world/work/r-rework.md](strategy/living-world/work/r-rework.md) | Track R packages: rework owed on what is built, done before any other package. |
 
-## User guides and current contracts (9)
+## User guides and current contracts (8)
 
 Current user workflows and numeric/file semantics, with future limits labelled in each guide.
 
@@ -79,7 +79,6 @@ Current user workflows and numeric/file semantics, with future limits labelled i
 | [docs/world-planet.md](world-planet.md) | Experimental whole-planet relief, climate and biomes: command, options, outputs, alignment with the SVG and limits. |
 | [docs/world-history.md](world-history.md) | Experimental generated history on a planet build: starting a scenario, building it (what a build refuses, time and memory), reading a build with pages, residents and search, setting events by hand, and giving players what they know (`know`, `export`, masked maps). |
 | [docs/wonders.md](wonders.md) | Wonder catalog: what each kind is, random placement, the Wonders step with per-wonder seeds and settings, suggested sites, and age. |
-| [docs/world-bathymetry.md](world-bathymetry.md) | Explicit ocean selection, shelf/slope/basin hypotheses, numerical depth/error/support and portable input/result workflow. |
 | [docs/world-context.md](world-context.md) | Generate spherical geography, inspect water/resolution support and export context products. |
 | [docs/world-geology.md](world-geology.md) | Author continent defaults and independent province hypotheses; priority, time, coverage and portable recipe contracts. |
 | [src/map_maker/terrain/README.md](../src/map_maker/terrain/README.md) | Starting the desktop app, its World workspace, shortcuts and the terrain code layout. |
@@ -94,7 +93,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep of prototype histories and product builds. |
 | [benchmarks/planet/README.md](../benchmarks/planet/README.md) | Whole-planet sphere-mesh erosion harness, synthetic test worlds and metrics. |
 | [examples/README.md](../examples/README.md) | Public example projects and their supported behaviors. |
-| [schemas/README.md](../schemas/README.md) | Current world, planet, context, geology, wonders, bathymetry and history formats. |
+| [schemas/README.md](../schemas/README.md) | Current world, planet, context, geology, wonders and history formats. |
 | [src/map_maker/history/adapters/README.md](../src/map_maker/history/adapters/README.md) | History file boundaries: record rows, scenarios, builds and planet fields read. |
 | [src/map_maker/history/application/README.md](../src/map_maker/history/application/README.md) | History use cases for the command line and the desktop app. |
 | [src/map_maker/history/domain/README.md](../src/map_maker/history/domain/README.md) | Dependency-light history values: identities, dates, local calendars, rows, chance, snapshots, ground, placement, settings, overrides, selectors and the scenario. |
@@ -506,18 +505,16 @@ Historical documentation, structure and performance audit evidence.
 | [docs/maintenance/2026-09-10-sanity-and-performance.md](maintenance/2026-09-10-sanity-and-performance.md) | Repository sanity and performance review - 2026-09-10 |
 | [docs/maintenance/2026-09-13-documentation-and-research-status.md](maintenance/2026-09-13-documentation-and-research-status.md) | Documentation and research-status audit - 2026-09-13 |
 
-## Supporting machine-readable contracts (13)
+## Supporting machine-readable contracts (11)
 
 These are operational specifications rather than prose documentation. They
 are included for a complete route from plans to the current usable formats.
 
 | File | Purpose |
 |---|---|
-| [schemas/world/bathymetry-inputs-v1.schema.json](../schemas/world/bathymetry-inputs-v1.schema.json) | Retained-world ocean selection and explicit physical shelf/slope/basin assumptions. |
 | [schemas/world/planet-region-v1.schema.json](../schemas/world/planet-region-v1.schema.json) | Experimental regional detail window: parent identity, tiles, settings, local CRS and output hashes. |
 | [schemas/world/planet-build-v2.schema.json](../schemas/world/planet-build-v2.schema.json) | Experimental planet build manifest: settings, wonder settings, stage seeds, inputs, mesh/raster mapping, calibration, metrics, output hashes and base and build identities. |
 | [schemas/world/planet-features-v1.schema.json](../schemas/world/planet-features-v1.schema.json) | Planet features manifest (LW-I6): planet identity, algorithm, extent level, counts per family and the hash of `features.npz`, whose tables it describes. |
-| [schemas/world/bathymetry-v1.schema.json](../schemas/world/bathymetry-v1.schema.json) | Completed depth/error arrays, verified geography dependency and source/runtime/product identity. |
 | [schemas/world/context-v4.schema.json](../schemas/world/context-v4.schema.json) | Spherical context products, source/runtime identity, coverage/topology/support, shared-edge widths, water-piece incidence/unresolved support, shore distance, exposure and hashes. |
 | [schemas/world/geology-v3.schema.json](../schemas/world/geology-v3.schema.json) | Authored continent profiles, explicit landform controls, priority polygons with sea parts, the ocean default sea, and drawn ranges, rivers and lakes, with retained world identity and a common present (ADR-0181). |
 | [schemas/world/project-v1.schema.json](../schemas/world/project-v1.schema.json) | Portable retained world-source snapshot, explicit spherical frame/radius and semantic ownership. |

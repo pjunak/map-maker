@@ -11,7 +11,6 @@ World inputs and their documents:
   `document_files.py` read and write geology recipes and wonder documents;
 - `world_context.py`, `world_context_load.py`, `world_connectivity.py` and
   `world_context_render.py` export, verify and draw geographic context;
-  `world_bathymetry*.py` do the same for ocean-depth hypotheses;
 - `build_identity.py` holds canonical JSON, file hashes and the runtime fingerprint
   every build records; `archives.py` and `numeric.py` hold shared array formats.
 

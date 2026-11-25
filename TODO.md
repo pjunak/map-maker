@@ -66,8 +66,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Remove `world_bathymetry*`, its commands, schemas, example and guide: the
-    Geology step edits sea profiles and previews the sea floor.
   - [ ] River courses (refused by the planet until built; with them the checks
     against the world: on land, the mouth in the sea, a drawn lake or another
     river, no self-crossing or crossing courses): the rule that keeps a course the

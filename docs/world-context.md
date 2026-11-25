@@ -5,9 +5,8 @@ connected water regions, separate water pieces and their shared intervals, shore
 eight directional water-exposure fields and resolution support
 on a custom spherical planet. Completed context bundles can be reopened for inspection.
 It consumes the validated source and its reported preparation adjustments.
-Separate [geology inputs](world-geology.md) and [ocean-depth hypotheses](world-bathymetry.md)
-are implemented. The planet does not read context: it measures its own coast
-distance, climate and runoff ([planet guide](world-planet.md)). A context bundle is
+Separate [geology inputs](world-geology.md) are implemented. The planet does not read
+context: it measures its own coast distance, climate and runoff ([planet guide](world-planet.md)). A context bundle is
 geographic input, not a generated terrain parent.
 
 ## In the editor
@@ -17,8 +16,7 @@ geographic input, not a generated terrain parent.
 2. Open **Geographic context** under **More tools**. Choose the grid: **Coarse**,
    **Standard** or **Fine** have 90, 180 or 360 latitude rows. Longitude uses twice
    as many columns: 2°, 1° or 0.5° angular cells respectively. The planet does not
-   need context; the Geology step offers it as a background, and the Ocean floor
-   tool uses it.
+   need context; the Geology step offers it as a background.
 3. Click **Generate context**. The worker validates the current inputs and shows
    row progress in the status bar. **Cancel** stops at a checkpoint. Individual SVG/GEOS
    operations cannot be interrupted mid-call; cancellation is cooperative.
@@ -75,7 +73,7 @@ mismatch. Export still requires the exact producing runtime: regenerate to creat
 new results under changed software. Reopening also rebuilds water incidence from
 source: a changed geometry runtime that produces different ordered graph arrays
 requires regeneration. Context v1-v3 are superseded; regenerate from retained world
-snapshots. Recreate v3-linked bathymetry recipes/results against current geography.
+snapshots.
 There is no compatibility loader or migration.
 
 ## What the layers mean
@@ -130,8 +128,7 @@ Several face openings can touch different disconnected water pieces inside a
 cell. The split-water flag remains authoritative: joining all those faces through
 one raster node would create false routes. Use the separate water-piece graph
 below for incidence. Physical sill/capacity geometry and conservation gates are
-still required before a flow solver uses these data. [Bathymetry](world-bathymetry.md) now supplies explicit depth scenarios,
-but its centre samples alone cannot establish exchange capacity.
+still required before a flow solver uses these data.
 
 ## Water-piece connectivity
 
@@ -291,8 +288,6 @@ arrays when displayed. Loaded arrays are read-only.
 Generated results do not alter the world source. A result is not a world parent or
 a climate solver result. [Geology inputs](world-geology.md) can be drawn
 over this read-only context in a separate editor/recipe.
-[Bathymetry](world-bathymetry.md) consumes matching geography to build explicit
-ocean-floor hypotheses, refreshing the geographic producer when necessary.
 Full context bundles retain water-piece incidence; nothing solves transport over
 that graph yet. See [ADR-0073](adr/0073-generate-spherical-geographic-context.md)
 and the [water-piece evidence](research/2026-09-25-water-piece-connectivity.md).
