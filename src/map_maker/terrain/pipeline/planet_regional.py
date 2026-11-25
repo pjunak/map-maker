@@ -43,6 +43,7 @@ from map_maker.terrain.pipeline.planet_coast import (
     level_finest_m,
     noise_octaves,
 )
+from map_maker.terrain.pipeline.planet_courses import Courses
 from map_maker.terrain.pipeline.planet_evolution import (
     FILL_EPS_M,
     LAND_FLOOR_M,
@@ -206,6 +207,8 @@ class RegionalParent:
     # Drainage weighted by ``present_weight``, as ``runoff_m2``; None: worked out
     # when needed.
     present_m2: F64 | None = None
+    # The build's drawn rivers on the planet mesh (ADR-0183); None without any.
+    courses: Courses | None = None
 
     def runoff_area_m2(self) -> F64:
         """Drainage area weighted by the runoff where it fell (``runoff_weight``).
@@ -336,6 +339,7 @@ class RegionalParent:
                 if climate is None or mean is None
                 else np.maximum(climate.runoff_mm, 0.0) / max(mean, 1e-9)
             ),
+            courses=result.courses,
         )
 
     @classmethod

@@ -32,6 +32,7 @@ from map_maker.terrain.domain.planet import (
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.planet import land_mean
 from map_maker.terrain.pipeline.planet_aging import AgedPatch, Aging
+from map_maker.terrain.pipeline.planet_courses import Courses
 from map_maker.terrain.pipeline.planet_eruptions import Eruptions
 from map_maker.terrain.pipeline.planet_ice import IceSheets
 from map_maker.terrain.pipeline.planet_mesh import mesh_from_triangles
@@ -94,6 +95,19 @@ def paths_from_archive(
         tuple(data[f"{name}_xyz"][a:b].astype(np.float64) for a, b in spans),
         tuple(data[f"{name}_profile"][a:b].astype(np.float64) for a, b in spans),
     )
+
+def courses_from_archive(data: Mapping[str, NDArray[Any]]) -> Courses | None:
+    """The build's drawn rivers (ADR-0183); None for a build without any."""
+    if "course_id" not in data:
+        return None
+    nodes = data["course_nodes"].astype(np.int64)
+    return Courses(
+        tuple(str(v) for v in data["course_id"]),
+        tuple(str(v) for v in data["course_name"]),
+        tuple(nodes[a:b] for a, b in itertools.pairwise(data["course_offsets"].tolist())),
+        tuple(bool(v) for v in data["course_enforced"]),
+    )
+
 
 def read_planet_parent(path: Path) -> LoadedPlanet:
     """Verify the manifest and output hashes, then rebuild the parent fields."""
@@ -257,6 +271,7 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
                 if mean_runoff is None
                 else np.maximum(data["runoff_mm"].astype(np.float64), 0.0) / max(mean_runoff, 1e-9)
             ),
+            courses=courses_from_archive(data),
         )
         tiles = replace(parent, ice=None)
         if "base_water_surface_m" in data:

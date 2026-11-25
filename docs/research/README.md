@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Drawn river courses — 2026-11-25](2026-11-25-drawn-river-courses.md) builds the
+  recipe's rivers on the planet: each course is held as the lowest descending line of
+  its valley through erosion and on the final ground, so the planet's own routing
+  follows it (1.00 on the synthetic courses at 20,000 and 40,000 nodes); courses drawn
+  across the grain become trunk rivers and cut gorges through rising belts
+  (ADR-0183).
 - [The planet scorecard, first package — 2026-11-25](2026-11-25-planet-scorecard.md)
   builds one command that scores a planet build against Earth with the leave-one-out band
   rule and per-landmass bands, and scores the relief and sea gates on the v56 builds: both

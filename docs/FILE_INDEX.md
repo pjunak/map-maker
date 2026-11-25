@@ -4,7 +4,7 @@ Updated 2026-11-25. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**435 Markdown files.**
+**437 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 182 |
-| Dated research reports | 197 |
+| Architecture decision records | 183 |
+| Dated research reports | 198 |
 | Maintenance reports | 2 |
-| **Total** | **435** |
+| **Total** | **437** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (182)
+## Architecture decision records (183)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -291,13 +291,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md](adr/0180-accept-the-planet-against-an-earth-scorecard.md) | ADR-0180: Accept the planet against an Earth scorecard: the band rule, the owner's classes and what later packages add. |
 | [docs/adr/0181-geology-recipe-version-3.md](adr/0181-geology-recipe-version-3.md) | ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes; the two unused landform fields go; refused until each kind is built; no version 2 loader. |
 | [docs/adr/0182-the-sea-floor-takes-authored-profiles.md](adr/0182-the-sea-floor-takes-authored-profiles.md) | ADR-0182: The ocean default and the sea parts of provinces shape the planet's sea floor; targets are met on the composed floor; land and plates never change; recipes with nothing authored at sea build bit-identically. |
+| [docs/adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) | ADR-0183: Drawn rivers are held as the lowest descending line of their valley through erosion and on the final ground; coarser meshes skip courses they cannot separate; the build reports each course; regional maps refused until tiles hold them. |
 
-## Dated research reports (197)
+## Dated research reports (198)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-25-drawn-river-courses.md](research/2026-11-25-drawn-river-courses.md) | Drawn river courses: the mechanisms tried, the adopted rule's capture of drainage and its gorges, builds on the synthetic world and four-shores, and when a course is not honoured (ADR-0183). |
 | [docs/research/2026-11-25-planet-scorecard.md](research/2026-11-25-planet-scorecard.md) | The acceptance scorecard's rule, each relief and sea gate with Earth's figure and band, and both seeds' results on the v56 builds (ADR-0180). |
 | [docs/research/2026-11-23-east-coasts-and-the-monsoon.md](research/2026-11-23-east-coasts-and-the-monsoon.md) | The climate's subtropical winds fitted to NCEP/NCAR and the rain refitted, heat lows from the climate's and Earth's temperatures, rain under Earth's own pressure, and a second climate pass; not adopted. |
 | [docs/research/2026-11-22-winter-snow-under-continental-highs.md](research/2026-11-22-winter-snow-under-continental-highs.md) | Earth's winter rain under its continental highs (WorldClim, NCEP/NCAR), the climate's winter pressure against Earth's, and trials of how highs act on storms (ADR-0177). |

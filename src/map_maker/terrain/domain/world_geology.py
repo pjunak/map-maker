@@ -59,7 +59,6 @@ MAX_AGE_MA = 1_000_000.0
 # kind removes its line here in the same commit.
 NOT_BUILT_YET: frozenset[str] = frozenset({
     "ranges",
-    "rivers",
     "lakes",
 })
 

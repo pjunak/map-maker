@@ -29,6 +29,7 @@ from map_maker.terrain.pipeline.planet_kernels import (
     downstream_order,
     draining_to,
     erosion_step,
+    hold_courses,
     limit_slopes,
     priority_flood,
     steepest_receivers,
@@ -68,6 +69,9 @@ STEEP_STEEPNESS = 190.0
 GLACIAL_BOOST = 1.5
 GLACIAL_SCALE_M = 1000.0
 GLACIAL_CAP = 5.0
+# A drawn course stands at least this far below its lowest neighbour off every
+# course and below the course node above it (ADR-0183); 0.5 m in every trial.
+COURSE_STEP_M = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +81,28 @@ class FlowState:
     distance_m: F64  # edge length to the receiver
     order: I64  # land nodes, downstream first
     area_m2: F64  # contributing (optionally runoff-weighted) area
+
+
+@dataclass(frozen=True, slots=True)
+class CoursePaths:
+    """Drawn courses held during erosion, as node sequences of one mesh (ADR-0183).
+
+    Course ``c`` is ``nodes[starts[c]:starts[c + 1]]``: its land nodes from the
+    source, trunks before their tributaries, draining into ``exits[c]`` (a fixed
+    node or a node of its trunk). ``on_course`` marks every node of every course.
+    """
+
+    nodes: I64
+    starts: I64
+    exits: I64
+    on_course: B
+
+    def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
+        """``h`` with every course the lowest descending line of its valley."""
+        return hold_courses(
+            h, fixed, mesh.ptr, mesh.nbr, self.nodes, self.starts, self.exits,
+            self.on_course, COURSE_STEP_M, LAND_FLOOR_M,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,6 +231,7 @@ def evolve(
     first_step: int = 0,
     snapshot_step: int | None = None,
     crossed: I64 | None = None,
+    courses: CoursePaths | None = None,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> EvolutionRun:
@@ -225,6 +252,10 @@ def evolve(
     resumed there takes the remaining steps, with the pulse timed as in the whole
     history. ``snapshot_step`` keeps the surface where that step begins
     (``EvolutionRun.snapshot``), to resume from later.
+
+    ``courses`` are held as the lowest descending lines of their valleys after
+    every step (``CoursePaths.hold``); drainage then follows them by steepest
+    descent, with no forced flow direction.
     """
     if not 0 <= first_step < steps:
         raise ValueError("An evolution starts within its history of steps.")
@@ -256,6 +287,8 @@ def evolve(
             h = limit_slopes(
                 h, water, mesh.ptr, mesh.nbr, mesh.length_m, max_slope, LAND_FLOOR_M, deposit
             )
+        if courses is not None:
+            h = courses.hold(mesh, h, water)
         if step == steps - 1 and not water.all():
             change = float(np.mean(np.abs(h[~water] - before[~water]))) / step_yr
         if on_step is not None:
@@ -297,6 +330,7 @@ def calibrated_relief(
     runoff: F64 | None = None,
     scale: F64 | None = None,
     snowline_m: F64 | None = None,
+    courses: CoursePaths | None = None,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> CalibratedRelief:
@@ -307,6 +341,8 @@ def calibrated_relief(
     takes target/measured; later ones divide by the power its last correction
     showed, so a few multiplicative corrections approach soft targets while erosion
     keeps shaping every valley and divide. Without authored regions one run suffices.
+    Drawn ``courses`` are held in every run and left out of the regions' measures,
+    so a gorge does not pull a region's height.
     """
     water = ~land
     count = len(regions.intents) if regions is not None else 0
@@ -328,12 +364,14 @@ def calibrated_relief(
             mesh, water, forcing, initial, steps=steps, step_yr=step_yr,
             area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
             snowline_m=snowline_m, length_scale=river_length_scale(mesh),
-            steep_steepness=STEEP_STEEPNESS,
+            steep_steepness=STEEP_STEEPNESS, courses=courses,
             cancellation=cancellation, on_step=report,
         )
         if regions is None:
             return CalibratedRelief(run, forcing, (), scale)
-        measured = measure_regions(run.elevation, regions)
+        measured = measure_regions(
+            run.elevation, regions, None if courses is None else courses.on_course
+        )
         records.append(tuple(
             RegionRecord(name, None if intent is None else intent.target_m, value, float(s))
             for name, intent, value, s in zip(

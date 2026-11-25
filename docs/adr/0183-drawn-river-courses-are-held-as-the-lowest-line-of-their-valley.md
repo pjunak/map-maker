@@ -1,0 +1,106 @@
+# ADR-0183: Drawn river courses are held as the lowest line of their valley
+
+- Status: accepted (experimental product path)
+- Date: 2026-11-25
+- Builds the rivers of the geology recipe of
+  [ADR-0181](0181-geology-recipe-version-3.md) on the planet relief of
+  [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md). A recipe without rivers
+  builds exactly what it built before, so the relief algorithm stays
+  `sphere-mesh-stream-power-v56`.
+- Evidence: [drawn river courses](../research/2026-11-25-drawn-river-courses.md).
+
+## Context
+
+Recipe version 3 carries rivers, each a line from a source to a mouth in the sea or on
+another river, but the planet refused them. The planet makes its rivers by
+steepest descent over relief that uplift and stream-power erosion shape on a sphere
+mesh, and lays them down again after wonders, young depressions and lakes. A drawn
+course must therefore become a river of that routing, on every mesh a build erodes
+(a 100,000-node calibration mesh, an 800,000-node coupling mesh, the final mesh), and
+must survive the finishing steps.
+
+Trials on a synthetic world drew three courses against the natural drainage, from far
+inland to a coast in the direction opposite to the natural river; one crossed a
+2,580 m belt. Without help the planet's rivers followed 2–5 % of them.
+
+## Decision
+
+1. **The rule.** After every erosion step and slope limit, each course's nodes are
+   walked from the source: every node goes to at most 0.5 m (`COURSE_STEP_M`) below
+   its lowest neighbour that lies on no course and is not water, and below the
+   course node above it, never below the 1 m land floor. Steepest descent then picks
+   the next course node by itself; no flow direction is forced and the implicit
+   solver is untouched, so the course acts as a moving base level. One hook in
+   `evolve` (`CoursePaths.hold`, a compiled kernel over node sequences and mesh
+   adjacency) serves every mesh and is written for regional tiles to reuse.
+2. **Courses that meet.** A river whose mouth lies within 1 km of another's line ends
+   on it. Trunks are held before their tributaries, "off every course" excludes all
+   held courses, and a course's last node stays 0.5 m above the node it drains into,
+   so a tributary drains into its trunk and no course falls below its exit.
+3. **On the final ground.** `_complete` applies the rule once more after volcano
+   cones, wonder relief and crater floors and before ice and lakes, so it also holds
+   after the wonder pass; a course cuts through whatever stands on it. Young
+   depressions are zero on a course and its neighbours.
+4. **On every mesh.** Each drawn line is snapped to each mesh as a chain of
+   neighbouring nodes: to its first water node, or to where it first reaches its
+   trunk. A mesh holds a course when the drawn line is at least three spacings long
+   and at least three spacings from every earlier course, except within six spacings
+   of a confluence or the coast (a tributary joining at 30° or more), and its trunk is held. Otherwise that mesh lets it
+   drain as the land does. The final mesh decides what the build reports; nothing is
+   refused for size, and a course the final mesh cannot hold is reported with the
+   build size that would hold it.
+5. **Province calibration** leaves held course nodes out of its measures, so a gorge
+   does not pull a province's height.
+6. **Checks against the world**, before any heavy work: a source at sea, a course
+   crossing the sea on its way, a mouth reaching neither the sea nor another river,
+   a course crossing itself or another (except where it ends on it) are refused with
+   a message naming the river. A river ending in or crossing a drawn lake waits for
+   the lakes package.
+7. **Report.** `metrics.structures.rivers` lists every course: held or not and why,
+   the size that would hold it, whether each coarser mesh held it, the share of the
+   drawn line within one spacing of the river traced from its source by the finished
+   planet's own routing, the drainage area and discharge where that river reaches the
+   sea or its trunk, its distance from the drawn mouth, and the deepest cut below the
+   banks. The command line prints one line per course.
+8. **Maps and builds.** Held courses are drawn on every planet map and written to
+   `rivers.geojson` whatever the river threshold, dashed where the climate leaves them
+   dry; `PlanetResult.courses` and the `course_*` arrays of `planet.npz` mark them as
+   authored, and the loader reads them back.
+9. **Regional maps** of a build with drawn rivers are refused in `region_window`, keyed
+   off the build's own courses, until regional tiles hold courses too.
+
+## Alternatives considered
+
+- **A groove in the starting surface:** uplift and erosion outlive it; the planet's
+  rivers followed 5–53 % of the courses at 40,000 nodes and 2–65 % at 80,000.
+- **A weak-rock corridor** (erodibility ×3): a valley forms but water leaves it where
+  the slope says; 5–71 % and 2–68 %. Added to the rule it changed nothing and only
+  lowered the course 150–160 m further.
+- **Forced flow directions along the course:** the implicit solver raises a node
+  towards a higher receiver, so the course became a causeway with its source
+  1,000–3,000 m up (5 % followed); without deposition, barriers of 2,500 m stayed;
+  kept descending, neighbours still lay lower and water left (5–67 %).
+- **A pass on the finished planet, like a wonder:** no valley forms around the course,
+  and regional tiles start from the planet without wonders, so they would not see it.
+- **The rule only during erosion:** basin filling, cones and young depressions broke
+  the course afterwards (4–93 % followed on the final routing).
+- **"Off this course only":** a tributary's end and the trunk beside it lowered each
+  other every step (end node 210 m against 120 m).
+- **Two spacings between courses:** the snapped courses touched and water crossed
+  between them (0.79 and 0.26 followed).
+- **Separation from the 100,000-node calibration mesh** (about 140 km): too coarse for
+  drawing a world; coarser meshes skip what they cannot resolve instead.
+
+## Consequences
+
+- A recipe without rivers builds the same planet bit for bit; no version moves.
+- A course drawn across the natural drainage becomes a trunk river and beheads the
+  rivers it crosses: in the 40,000-node review run three courses drained 4.11, 7.39
+  and 1.77 million km² where the natural rivers at the same mouths drained 0.18, 3.69
+  and 0.018 million km².
+- Where a course crosses a rising range it cuts an antecedent gorge, up to about
+  1,000–1,350 m below its lowest bank in the trials.
+- Heights along a river and a river's size cannot be authored.
+- Regional maps of such builds are refused until the regional package lands; the
+  editor's tools for drawing rivers come in a later package, so rivers are written in
+  the recipe file for now.

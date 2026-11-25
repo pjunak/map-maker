@@ -1,6 +1,7 @@
 """Command-line entry point for Map Maker."""
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -445,6 +446,11 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def river_warning(river: dict[str, object]) -> str:
+    """The build's warning for a drawn river it did not honour (ADR-0183)."""
+    return f"WARNING: drawn river {river['name']} is not honoured: {river['not_honoured_because']}."
+
+
 def _run_world_planet(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.application.build_memory import NotEnoughMemory
     from map_maker.terrain.application.planet import build_planet
@@ -486,6 +492,13 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
         return 1
     print(f"Planet build complete: {path}")
     print("Experimental relief and provisional climate; see relief.png / atlas.png.")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    rivers = manifest["metrics"].get("structures", {}).get("rivers", [])
+    for river in rivers:
+        print(river["message"])
+    for river in rivers:
+        if not river["honoured"]:
+            print(river_warning(river))
     return 0
 
 

@@ -654,3 +654,47 @@ def limit_slopes(
                 out[j] = lowered
                 heapq.heappush(heap, (lowered, j))
     return out
+
+
+@njit(cache=True)
+def hold_courses(
+    h: F64,
+    fixed: B,
+    ptr: I64,
+    nbr: I64,
+    nodes: I64,
+    starts: I64,
+    exits: I64,
+    on_course: B,
+    step: float,
+    floor: float,
+) -> F64:
+    """``h`` with each course the lowest descending line of its valley (ADR-0183).
+
+    Course ``c`` is ``nodes[starts[c]:starts[c + 1]]``, land nodes from its source
+    on, draining into ``exits[c]`` (a fixed node or a node of an earlier course).
+    Courses are walked in order, each from its source: every node goes to at most
+    ``step`` below its lowest neighbour that is on no course (``on_course``) and
+    not fixed, and below the course node before it, never below ``floor``. The
+    last node stays at least ``step`` above its exit, so a tributary drains into
+    its trunk and no course node falls below the level it drains to. Only lowers,
+    except where those floors hold a node up.
+    """
+    out = h.copy()
+    for c in range(starts.size - 1):
+        above = np.inf
+        last = starts[c + 1] - 1
+        for k in range(starts[c], starts[c + 1]):
+            i = nodes[k]
+            low = above
+            for j in range(ptr[i], ptr[i + 1]):
+                n = nbr[j]
+                if not on_course[n] and not fixed[n] and out[n] < low:
+                    low = out[n]
+            value = min(out[i], low - step)
+            bottom = floor
+            if k == last:
+                bottom = max(floor, out[exits[c]] + step)
+            out[i] = max(value, bottom)
+            above = out[i]
+    return out

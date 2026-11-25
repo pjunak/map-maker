@@ -270,11 +270,106 @@ shelf width acts only along coasts inside an area):
   detail. On four-shores it takes about 2 seconds. An edit marks the preview as made
   with an earlier recipe.
 
-## Ranges, rivers and lakes (not built yet)
+## Rivers
 
-A version 3 recipe also holds drawn structures. The planet does not build them yet:
-it refuses a recipe that uses them, before any work, naming what it cannot build,
-for example *This version cannot yet build drawn rivers (2) or drawn lakes (1).* A
+A version 3 recipe may draw rivers, and the planet builds them
+([ADR-0183](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)).
+The editor does not draw them yet, but keeps them when it saves a recipe; write them
+in the recipe file's `rivers` list (at most 128):
+
+```json
+"rivers": [
+  {"id": "river-silverrun", "name": "Silverrun",
+   "vertices": [[110.0, 60.0], [140.0, 72.0], [165.0, 95.0], [172.0, 112.0]]},
+  {"id": "river-brook", "name": "Brook",
+   "vertices": [[165.0, 80.0], [155.0, 70.0], [140.0, 72.0]]}
+]
+```
+
+- A river is 2–256 points, source first, placed like a province outline (the first
+  point inside the frame, the others unwrapped across the seam). Its legs are great
+  circles on the planet.
+- Its **source** must be on land, and it must run on land to its **mouth**: let the
+  last leg run out into the sea, or end the river within 1 km of another river's line
+  to make it a **tributary** of that river (Brook above ends on Silverrun). Rivers
+  ending on each other in a loop are refused.
+- Rivers may not cross themselves or each other, except where one ends on another.
+  A river ending in or crossing a drawn lake is refused until drawn lakes are built.
+- These are checked against the world before any heavy work, and a refusal names the
+  river, for example *Silverrun: a river must run on land to its mouth; it crosses the
+  sea near 12.3°, -40.1°.*
+
+**What the planet does.** During the whole erosion history, and once more on the
+finished ground after volcanoes and wonders, each river is kept the lowest
+descending line of its own valley: every point of it at least 0.5 m below the land
+beside it and below the point upstream. The planet's own drainage then follows it;
+nothing forces the water. Heights along a river and its size cannot be drawn: the
+climate and the land it gathers decide them.
+
+- **Against the grain.** A river drawn across the natural drainage becomes a trunk
+  river: it gathers the land it crosses and cuts off the rivers that drained it, so
+  it can become one of the planet's largest rivers. Draw rivers with the slope of the
+  land if you want the rest of the drainage kept.
+- **Across a range.** Where a river crosses a rising range it cuts a gorge through it,
+  hundreds of metres to over a kilometre below its banks, as the Arun cuts through
+  the Himalaya.
+- **On the maps.** Drawn rivers are drawn on every planet map and written to
+  `rivers.geojson` (with `"authored": true`) whatever the river threshold, dashed
+  where the climate leaves them dry, except under ice sheets.
+
+**Build size.** A build erodes on coarser meshes before its final one. A mesh holds a
+river when its drawn line is at least three mesh spacings long and at least three
+spacings from every earlier river (trunks come before their tributaries), except
+within six spacings of a confluence or the coast, so a tributary joining its trunk at
+30° or more is held. At 3.2 million nodes on an
+Earth-sized planet that is about 36 km; at 800,000 about 71 km; at 200,000 about
+143 km. A river the final mesh cannot hold is not refused: the build drains it as the
+land does and says so, with the size that would hold it.
+
+**Report.** The command line prints one line per river after the build, and the
+manifest lists each under `metrics.structures.rivers`: whether this build held it
+(`enforced`, with the reason and `needs_nodes` if not), whether each coarser mesh did
+(`coarser_meshes`), the share of the drawn line within one mesh spacing of the river
+the finished planet routes from its source (`followed_share`), the drainage area and
+discharge where that river reaches the sea or its trunk (`mouth_area_km2`,
+`mouth_discharge_m3_s`), how far that is from where the drawn line reaches the sea or
+its trunk (`mouth_distance_km`, usually within two mesh spacings) and how far the
+river lies at most below its lowest bank (`deepest_cut_m`). For example:
+
+```text
+Ironflow: enforced at this size; the planet's rivers follow 100% of it; where it reaches the sea it drains 19,343,812 km² (65,856 m³/s), 29 km from the drawn mouth; it lies up to 1,223 m below its banks.
+```
+
+**Honoured or not.** Each river's entry also says whether the build **honoured** it
+(`honoured`, with the reason in `not_honoured_because` if not). A river is honoured
+when this build enforced it, the planet's rivers follow at least 95 % of it, and its
+water reaches its outlet (the sea, or the river it ends on) within two mesh spacings
+of the drawn mouth. The build still completes when one is not; after the river lines
+the command line prints a warning for each, for example:
+
+```text
+WARNING: drawn river Brook is not honoured: its water does not reach Ironflow: it ends inland near 18.1°, 15.0°, because its valley falls lower than Ironflow where it joins; redraw it to fall towards the confluence.
+```
+
+What to do:
+
+- *Not enforced at this size*: build at the size the reason names, or draw the river
+  farther from the earlier one.
+- *Its valley falls lower than the river it joins*: a tributary has to run downhill to
+  its trunk. Redraw it so its land falls towards the confluence, join it to the trunk
+  farther downstream, or let it reach the sea on its own.
+- *The planet's rivers leave it near …*, or *it reaches its outlet far from the drawn
+  mouth*: check the place named; a finer build follows a course more closely.
+
+**Regional maps** do not follow drawn rivers yet: a regional map of a build whose
+recipe has rivers is refused (*Regional maps do not yet follow drawn rivers; this build
+has 2.*). Builds without rivers are unaffected.
+
+## Ranges and lakes (not built yet)
+
+A version 3 recipe also holds drawn ranges and lakes. The planet does not build them
+yet: it refuses a recipe that uses them, before any work, naming what it cannot build,
+for example *This version cannot yet build drawn ranges (1) or drawn lakes (1).* A
 recipe that uses none of them builds exactly the planet it built before. The editor
 does not offer them yet, but it keeps them when it saves a recipe.
 
@@ -282,17 +377,13 @@ does not offer them yet, but it keeps them when it saves a recipe.
   `crest_m` per vertex (300–9,000 m, or `null`: 3,000 m inside, 2,000 m at the
   ends), `width_km` (1–800) and `foreland` (`left`, `right` or `none`, seen from
   the first vertex).
-- `rivers` (at most 128): a course of 2–256 points from source to mouth. A river
-  may end in the sea, in a drawn lake or on another river (its mouth within 1 km
-  of that river's line); rivers ending on each other in a loop are refused.
 - `lakes` (at most 64): an outline of 3–128 distinct points, not repeating the
   first, and `always_full` (a fantastic lake that stays full in any climate).
 
-Each has an ID with its kind as prefix (`range-`, `river-`, `lake-`) and a name
-unique within its list. Lines and outlines are placed like provinces: the first
-point inside the frame, the others unwrapped across the seam. Whether they lie on
-land, where a mouth reaches and how large a build must be to honour each are
-checked when the package that builds that kind lands.
+Each has an ID with its kind as prefix (`range-`, `lake-`) and a name unique within
+its list. Lines and outlines are placed like provinces. Whether they lie on land and
+how large a build must be to honour each are checked when the package that builds
+that kind lands.
 
 ## Converting a version 2 recipe
 

@@ -489,7 +489,15 @@ messages and the guide when built.
 - A river drawn against the natural drainage becomes a trunk river and cuts off the rivers
   it crosses. In the first design's 40k trial the three courses drained 4.11, 7.39 and
   1.77 million km² where the natural rivers at the same mouths drained 0.18, 3.69 and
-  0.018. The build reports each course's captured area; the editor warns.
+  0.018. The build reports each course's drainage at its mouth; there is no warning in the editor yet. On the four-shores example at 200,000 nodes a river drawn across the continent's belt drained 19.3 million km² where the largest natural rivers drain 5–7, cut the highest ground on its path from 5,593 m to 805 m, and changed land height by 115 m on average over the planet ([drawn river courses](../research/2026-11-25-drawn-river-courses.md)).
+- Rivers are built on the planet since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md); they are written in the recipe file, as the Geology step has no tool to draw them yet.
+- A course is reported as honoured or not, with the reason, and the command line warns for each one that is not; the app does not show the warning yet.
+- A tributary whose own valley falls lower than its confluence cannot be honoured: its water runs back from the confluence into a lake. The build says so and suggests redrawing it to fall towards the confluence.
+- Courses may come closer than three spacings only within six spacings of a confluence or the coast, so a tributary joining at under about 30° is not enforced.
+- On land at the 1 m floor a course cannot lie below its neighbours, so routing there chooses among level nodes.
+- The report does not compare a course with the natural catchment at its mouth; that needs a second build.
+- A drawn river is not drawn where it lies under an ice sheet.
+- A river that ends in or crosses a drawn lake is refused until lakes are built.
 - Where a course crosses a range it cuts a gorge. In the first design's trials the
   gorge ran up to 986 m (80k mesh) and 1,347 m (40k) below the lowest bank, like the
   Arun through the Himalaya. A course also cuts through a crater rim, a chasm wall or a

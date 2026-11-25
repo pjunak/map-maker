@@ -46,6 +46,14 @@ from map_maker.terrain.pipeline.planet_climate import (
     snowline_m,
     with_islands,
 )
+from map_maker.terrain.pipeline.planet_courses import (
+    Courses,
+    DrawnCourse,
+    PlacedCourses,
+    course_report,
+    place_courses,
+    resolve_courses,
+)
 from map_maker.terrain.pipeline.planet_eruptions import erupt
 from map_maker.terrain.pipeline.planet_evolution import (
     CalibratedRelief,
@@ -135,6 +143,7 @@ class _MeshInputs:
     coast_m: F64
     regions: GeologyRegions | None
     initial: F64
+    courses: PlacedCourses | None  # the drawn rivers on this mesh
 
 
 
@@ -165,6 +174,7 @@ class PlanetResult:
     metrics: dict[str, object]
     wonder_settings: WonderSettings  # random wonders and the default wonder age
     placed: WorldWonders | None  # the hand-placed wonders, as authored
+    courses: Courses | None  # the drawn rivers on the mesh, authored (ADR-0183)
 
     def mean_runoff_mm(self) -> float | None:
         """The land's mean runoff in the climate (mm/yr), None without a climate."""
@@ -199,6 +209,9 @@ class PlanetGround:
     stage_seeds: dict[str, int]
     glaciated: F64 | None  # cover (0..1) of the ice sheets of a colder age; None without climate
     seas: SeaAreas | None  # authored sea profiles on the mesh; None when all are automatic
+    drawn: tuple[DrawnCourse, ...] = ()  # the recipe's rivers, trunks first (ADR-0183)
+    courses: PlacedCourses | None = None  # the drawn rivers on the mesh
+    coarse_courses: tuple[PlacedCourses, ...] = ()  # and on the coarser meshes eroded first
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,6 +272,11 @@ def generate_base(
         and (not geology.sea.automatic or any(p.sea is not None for p in geology.provinces))
         else None
     )
+    # Drawn rivers too (ADR-0183).
+    drawn = (
+        resolve_courses(world, geology, cancellation)
+        if geology is not None and geology.rivers else ()
+    )
     seeds = {
         stage: stage_seed(settings.seed, stage)
         for stage in (
@@ -287,7 +305,8 @@ def generate_base(
             1 + 5 * rng.random(mesh.size) + INITIAL_COAST_SLOPE * coast
             + np.where(land, inherited, 0.0)
         )
-        return _MeshInputs(mesh, land, coast, regions, initial)
+        courses = place_courses(drawn, mesh, land, coast) if drawn else None
+        return _MeshInputs(mesh, land, coast, regions, initial, courses)
 
     say(0.0, f"Building a {settings.nodes:,}-node sphere mesh")
     fine = sample(settings.nodes)
@@ -372,6 +391,9 @@ def generate_base(
             process_area_m2=settings.process_area_km2 * 1e6, iterations=iterations,
             runoff=runoff, scale=scale,
             snowline_m=snowline_m(inputs.mesh, inputs.land, inputs.coast_m, settings.climate),
+            courses=(
+                None if inputs.courses is None else inputs.courses.courses.held(inputs.mesh.size)
+            ),
             cancellation=cancellation, on_step=on_step,
         )
 
@@ -450,6 +472,8 @@ def generate_base(
     ground = PlanetGround(
         world, settings, geology, mesh, land, coast, forcing, regions, calibration,
         climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
+        drawn, fine.courses,
+        tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
     )
 
     def tail(fraction: float, message: str) -> None:
@@ -648,6 +672,11 @@ def _complete(
         levelled = level_crater_floors(mesh, evolved, craters)
         crater_floor = np.where(land, levelled - evolved, 0.0)
         evolved = np.where(land, np.maximum(levelled + wonder_m, 1.0), evolved)
+    # Drawn rivers cut through basins, cones and wonders on the final ground, so
+    # they also hold after the wonder pass; young depressions keep off them.
+    held = None if ground.courses is None else ground.courses.courses.held(mesh.size)
+    if held is not None:
+        evolved = held.hold(mesh, evolved, water)
     ice = IceSheets.none(mesh.size)
     if climate is not None:
         say(0.2, "Growing ice sheets")
@@ -661,6 +690,11 @@ def _complete(
         None if climate is None else climate.precipitation_mm / np.maximum(climate.pet_mm, 1.0),
         ice.thickness_m, evolved, seeds[PLANET_FORCING_STAGE_ID],
     )
+    if held is not None:
+        near = held.on_course.copy()
+        src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+        near[src[held.on_course[mesh.nbr]]] = True
+        depressions = np.where(near, 0.0, depressions)
     # Land stays at least 1 m above sea level (no below-sea-level basins yet).
     lakes = balance_lakes(
         mesh, land, np.where(land, np.maximum(evolved - depressions, 1.0), 0.0),
@@ -766,6 +800,12 @@ def _complete(
             wonders.tepuis.xyz, wonders.tepuis.radius_m, wonders.tepuis.height_m, strict=True
         )
     ]
+    if ground.courses is not None:
+        # What each drawn river did, on the finished planet's own routing (ADR-0183).
+        metrics["structures"] = {"rivers": course_report(
+            ground.drawn, ground.courses, ground.coarse_courses, mesh, land, lakes.ground_m,
+            lakes.flow, lakes.discharge_m3_s,
+        )}
     metrics["lakes"] = {
         "count": len(lakes.level_m),
         "endorheic": int(lakes.endorheic.sum()),
@@ -777,5 +817,6 @@ def _complete(
         world, settings, ground.geology, mesh, land, coast, elevation, lakes.flow, forcing,
         ground.regions, ground.calibration, climate, runoff, lakes, volcanoes, volcanic,
         islands, wonders, wonder_m, crater_floor, ice, seeds, metrics, wonder_settings, placed,
+        None if ground.courses is None else ground.courses.courses,
     )
 

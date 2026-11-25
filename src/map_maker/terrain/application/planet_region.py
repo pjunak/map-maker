@@ -263,6 +263,17 @@ def detail_levels(settings: RegionalSettings | None) -> tuple[RegionalSettings, 
     return (settings or REGION_LEVELS[0], *REGION_LEVELS[1:])
 
 
+def refuse_drawn_rivers(*parents: RegionalParent) -> None:
+    """Refuse regional maps of a build with drawn rivers until tiles follow them.
+
+    Every regional entry point passes through ``region_window``, which asks this of
+    the build's own parents (from memory or from disk), never of an open recipe.
+    """
+    count = max((len(p.courses) for p in parents if p.courses is not None), default=0)
+    if count:
+        raise ValueError(f"Regional maps do not yet follow drawn rivers; this build has {count}.")
+
+
 def region_window(
     parent: RegionalParent,
     parent_sha256: str,
@@ -294,6 +305,7 @@ def region_window(
     """
     tiles_parent = tiles_parent or parent
     tiles_sha256 = tiles_sha256 or parent_sha256
+    refuse_drawn_rivers(parent, tiles_parent)
     levels = levels or detail_levels(settings)
     if type(level) is not int or not 1 <= level <= len(levels):
         raise ValueError(f"Detail level must be from 1 to {len(levels)}.")

@@ -34,6 +34,7 @@ from map_maker.terrain.adapters.world_wonders import wonders_document
 from map_maker.terrain.domain.planet import PLANET_CLIMATE_ALGORITHM, PLANET_RELIEF_ALGORITHM
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID
 from map_maker.terrain.pipeline.planet import PlanetResult, has_wonders
+from map_maker.terrain.pipeline.planet_courses import Courses
 from map_maker.terrain.pipeline.planet_koppen import KOPPEN, koppen_group_share
 from map_maker.terrain.pipeline.planet_mesh import sample_field
 from map_maker.terrain.pipeline.planet_volcanism import GUYOT_DEPTH_M, SEAMOUNT
@@ -104,8 +105,13 @@ def river_features(result: PlanetResult, threshold_m3_s: float) -> dict[str, obj
     discharge = result.lakes.discharge_m3_s
     on_lake = result.lakes.lake >= 0
     water = ~result.land | on_lake
+    authored = (
+        np.zeros(mesh.size, dtype=bool) if result.courses is None
+        else result.courses.authored(mesh.size)
+    )
+    # Drawn rivers are written whatever the threshold (ADR-0183).
     major = (~water) & ~ice_covered(result) & (flow.receiver >= 0) & (
-        discharge >= threshold_m3_s
+        (discharge >= threshold_m3_s) | authored
     )
     donors = np.zeros(mesh.size, dtype=np.int64)
     np.add.at(donors, flow.receiver[major], 1)
@@ -138,18 +144,21 @@ def river_features(result: PlanetResult, threshold_m3_s: float) -> dict[str, obj
         if not lines:
             continue
         end = chain[-2]
+        properties: dict[str, object] = {
+            "contributing_area_km2": round(float(flow.area_m2[end]) / 1e6, 1),
+            "discharge_m3_s": round(float(discharge[end]), 2),
+            "mouth": (
+                "lake" if bool(on_lake[chain[-1]])
+                else "sea" if not bool(result.land[chain[-1]])
+                else "inland"
+            ),
+        }
+        if result.courses is not None:
+            properties["authored"] = bool(authored[chain[:-1]].any())
         features.append({
             "type": "Feature",
             "geometry": {"type": "MultiLineString", "coordinates": lines},
-            "properties": {
-                "contributing_area_km2": round(float(flow.area_m2[end]) / 1e6, 1),
-                "discharge_m3_s": round(float(discharge[end]), 2),
-                "mouth": (
-                    "lake" if bool(on_lake[chain[-1]])
-                    else "sea" if not bool(result.land[chain[-1]])
-                    else "inland"
-                ),
-            },
+            "properties": properties,
         })
     return {"type": "FeatureCollection", "features": features}
 
@@ -269,6 +278,8 @@ def write_planet_build(
     }
     if result.regions is not None:
         arrays["geology_region"] = result.regions.region.astype("<i4")
+    if result.courses is not None:
+        arrays |= course_arrays(result.courses)
     if result.runoff_weight is not None:
         arrays["runoff_weight"] = result.runoff_weight.astype("<f8")
     if result.forcing.basin_depth_m is not None:
@@ -461,6 +472,18 @@ def write_planet_build(
     complete = target / "manifest.json"
     pending.replace(complete)
     return complete
+
+
+def course_arrays(courses: Courses) -> dict[str, NDArray[Any]]:
+    """The drawn rivers on the mesh: each course's nodes, source first, then the node
+    it ends in, and whether this build enforced it (ADR-0183)."""
+    return {
+        "course_id": np.array(courses.ids, dtype=np.str_),
+        "course_name": np.array(courses.names, dtype=np.str_),
+        "course_nodes": np.concatenate(courses.paths).astype("<i4"),
+        "course_offsets": np.cumsum([0, *(len(p) for p in courses.paths)]).astype("<i8"),
+        "course_enforced": np.array(courses.enforced, dtype=bool),
+    }
 
 
 def base_arrays(base: PlanetResult) -> dict[str, NDArray[Any]]:

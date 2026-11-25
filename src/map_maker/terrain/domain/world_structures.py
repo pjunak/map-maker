@@ -5,7 +5,8 @@ point anchors it in the world frame and the others may unwrap across the
 longitude seam. This module holds the types, the list limits and the checks that
 need only the recipe's frame. Whether a structure lies on land, where a river's
 mouth is and how large a build must be to honour it are decided against the
-world when the structure is built. The planet does not build any of them yet.
+world when the structure is built. The planet builds rivers (ADR-0183); ranges
+and lakes not yet.
 """
 
 from collections.abc import Sequence

@@ -761,9 +761,10 @@ def river_layer(
     and of the drawn rivers' belts (``draw_belts``) on the world-frame raster.
 
     A river is drawn where it carries the water of ``river_km2`` of land at the
-    land's mean runoff. One whose basin runs off so little that a river of its size
-    runs dry part of the year (``runs_dry``) is drawn dashed once it drains
-    ``river_km2``, as regional maps draw theirs. Belts are measured across the
+    land's mean runoff, and along every drawn course the build enforced. One whose
+    basin runs off so little that a river of its size runs dry part of the year
+    (``runs_dry``) is drawn dashed once it drains ``river_km2``, as regional maps
+    draw theirs; a drawn course is dashed where it runs dry. Belts are measured across the
     frame's rows, which keep their height on the ground.
     """
     mesh, flow = result.mesh, result.flow
@@ -774,6 +775,9 @@ def river_layer(
     dry = runs_dry(area, 1000 * discharge * SECONDS_PER_YEAR / np.maximum(area, 1.0))
     threshold = river_threshold_m3_s(result, river_km2)
     shown = (discharge >= threshold) | (dry & (area >= river_km2 * 1e6))
+    if result.courses is not None:
+        # Drawn rivers show whatever the threshold, dashed where dry (ADR-0183).
+        shown |= result.courses.authored(mesh.size)
     stop = ~result.land | (result.lakes.lake >= 0)
     major = (~stop) & ~ice_covered(result) & (flow.receiver >= 0) & shown
     lon = np.degrees(np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0]))

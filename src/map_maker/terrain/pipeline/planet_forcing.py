@@ -935,10 +935,14 @@ def fill_basins(
     return graded_flood(cut, water, mesh.ptr, mesh.nbr, mesh.length_m, slope, 1e-3)
 
 
-def measure_regions(h: F64, regions: GeologyRegions) -> tuple[float | None, ...]:
+def measure_regions(
+    h: F64, regions: GeologyRegions, exclude: B | None = None
+) -> tuple[float | None, ...]:
+    """Each region's height by its statistic, leaving out ``exclude`` (drawn courses)."""
     values: list[float | None] = []
     for index, intent in enumerate(regions.intents):
-        z = h[regions.region == index]
+        inside = regions.region == index
+        z = h[inside if exclude is None else inside & ~exclude]
         if intent is None or not len(z):
             values.append(None)
         elif intent.statistic == "p90":

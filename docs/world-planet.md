@@ -126,6 +126,10 @@ on the map** in Explore:
 2. Click the map, flat, globe or polar. A circle shows the area before you click;
    Esc cancels.
 
+A planet built from a recipe with drawn rivers has no regional maps yet: opening a
+region is refused until regional tiles follow drawn rivers
+([rivers](world-geology.md#rivers)).
+
 The region opens in the same view, at about 5 km detail: ridges, valley networks,
 altitude zones and rivers. From a region, **Zoom to province** builds 1 km detail
 (30–300 km radius); from a province, **Zoom to local** builds 200 m detail
@@ -340,7 +344,7 @@ leaves no `manifest.json`, so it never looks complete.
 | Option | Default | Meaning |
 |---|---:|---|
 | `--nodes` | 200,000 | Sphere mesh size. On an Earth-size world, 200,000 nodes are about 50 km apart, 800,000 about 25 km and 3,200,000 about 12 km. Use 3,200,000 for a final map: coarser meshes cannot resolve Earth-scale ranges and valleys and are previews, though they stand about as high. |
-| `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. |
+| `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. Rivers drawn in it become rivers of the planet, and the build prints a line for each ([rivers](world-geology.md#rivers)). |
 | `--calibrate` | 3 | How many times each geology region's uplift is corrected towards its target elevation. |
 | `--climate-passes` | 1 | Climate → erosion couplings. 0 skips climate and land cover. |
 | `--wonders` | none | A `.wonders.json` file of wonders placed by hand for this exact world, from the Wonders step. See the [wonder guide](wonders.md). |
@@ -503,7 +507,7 @@ overlapping tiles agree and a local map's snowline follows its province's
 | `plates.png`, `seafloor.png` | Tectonic plates with boundary types and motion; ocean-crust age. |
 | `basins.png`, `geology.png` | Drainage basins with divides; geological provinces. |
 | `elevation.tif` | Float32 elevation in metres (land, and an ocean floor with mid-ocean ridges, sea-floor ageing and trenches), on a geographic CRS for your world's sphere radius. |
-| `rivers.geojson` | Polylines of the rivers that run all year, in world longitude/latitude, with discharge, contributing area and mouth (sea or lake). |
+| `rivers.geojson` | Polylines of the rivers that run all year, in world longitude/latitude, with discharge, contributing area and mouth (sea or lake). Rivers drawn in the geology recipe are written whatever the threshold and marked `"authored": true`. |
 | `lakes.geojson` | Lake polygons with surface level, area and whether the lake is closed (endorheic). Outlines are the map's, refined below the mesh spacing. |
 | `volcanoes.geojson` | Volcano points with kind (stratovolcano, shield, caldera, seamount), setting (arc, hotspot, rift, intraplate), activity, age, summit height and size. |
 | `planet.npz` | The authoritative mesh: nodes, triangles, land, elevation, receivers, drainage area, forcing and climate fields, and ice thickness and mass balance. With wonders, also the surface, routing, lakes and volcanic relief of the planet without them, which regional tiles start from. |
