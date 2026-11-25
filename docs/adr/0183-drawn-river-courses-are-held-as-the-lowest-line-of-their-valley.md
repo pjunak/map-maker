@@ -155,3 +155,45 @@ to about 0.8 m, and a stretch starting below a higher node could start above the
 lowest. Builds without drawn rivers, and drawn rivers that leave no lake in a tile, make
 the same tiles as before. Evidence and the decision on the planet:
 [ADR-0184, revision](0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-25-a-lake-on-a-long-river).
+
+## Revision (2026-11-25): a river reaches its lake on regional maps
+
+Evidence: [drawn lakes, regional maps](../research/2026-11-25-drawn-lakes.md#regional-maps).
+On four-shores at 200,000 nodes (Standard, climate on) a level-1 region over Glassmere
+drew Ironflow's river ending about 150 km before the lake, then a thin arm of lake water
+up its valley, and the lake's water leaving 72 km along its shore from the river. The
+held course itself reached the lake in every tile measured; three other rules failed.
+
+1. **A walk across holes.** A level's world-fixed nodes leave holes: a level-1 tile over
+   Glassmere had a point of Ironflow's line 1.00 tile spacings from every node. A
+   course's walk broke there (a point counted as over the graph within one spacing),
+   its first stretch ran on to the nearest fixed node, the lake 85 km off the line, and
+   the tile's river took that way. A point now counts within `GRAPH_REACH_SPACINGS` =
+   2 spacings (`course_sequences`).
+2. **A tile's lake drains into the stretch leaving it.** A tile holds a parent lake as
+   fixed water at its level while the ground beside it erodes, so the lake's lowest exit
+   lay 13.5–24.7 km from where the river leaves it, up to 9 m lower than the river's
+   first node. Routing now drains such a lake into that stretch's first node, once it
+   stands below the lake (`course_exits`, `single_outlets`): the lake's nodes joined to
+   that exit inside the lake drain by it, and a part not joined to it (a lake cut in two
+   by the tile's rim) drains as before. A stretch across an island back into the same
+   lake does not count.
+3. **Windows.** A big river graded to its lake lies within the 2 m a window lets lake
+   water stand above its level for 150 km, so the lake reached up its valley as a thin
+   arm and the river stopped there. Lake water now reaches no farther up a drawn river
+   than `LAKE_COURSE_SPACINGS` = 2 level spacings from the parent's lake
+   (`up_courses`). The tiles' blend left ground beside the lake's water a few metres
+   below its level far from the river, and the lake ran out there; every cell beside
+   the water of a lake a drawn river leaves, off the courses and farther than those 2
+   level spacings from the river's first cell, now stands twice `LAKE_SHORE_M` (4 m)
+   above the lake's level in the routed relief, above any shore (`outlet_walls`). The
+   drawn relief is not changed.
+
+Consequences: builds without drawn rivers make the same tiles and windows (the pinned
+digests). With drawn rivers, tiles and windows change where a river's line crosses a
+hole of the level's nodes, leaves a parent lake (drawn or not) or runs near one: of the
+river tests' build (no lakes drawn), the planet, twelve tiles along its courses and a
+level-1 window are unchanged, and its level-2 window changes through rule 1 alone.
+Because tiles of builds with drawn rivers change, and a tile store is keyed by its parent
+build and the regional settings, the regional algorithm moves to
+`planet-blended-tiles-v37`; stores made before are no longer used.

@@ -66,6 +66,12 @@ CHECK_STEP_M = 2e3  # drawn lines are checked against the world at this step
 SNAP_STEP_SPACINGS = 0.25  # and snapped to a mesh from points this far apart
 FOLLOW_STEP_M = 10e3  # the followed share samples the drawn line this often
 RIVER_STEP_M = 5e3  # and the planet's river this often
+# A regional graph covers a course's line where a point of it lies within this many
+# graph spacings of a node. The world-fixed nodes of a level leave holes: a level-1
+# tile over Glassmere had a point 1.00 spacings from every node, and at one spacing
+# the course's walk broke there, its first stretch ran on to the lake 85 km off the
+# line and the river followed that instead.
+GRAPH_REACH_SPACINGS = 2.0
 # A course is honoured when the planet's final routing follows at least this share of
 # it within one spacing (every trial gave 1.00; the rest allows the last leg to reach
 # the sea a node aside) and reaches its outlet within this many spacings of the drawn
@@ -515,6 +521,8 @@ def place_courses(
                 )
         line = course.line if course.onward is None else np.vstack([course.line, course.onward])
         path = snap_course(mesh, tree, land, line, trunk, end)
+        if lakes is not None:
+            path = leave_from_shore(mesh, path, lakes.lake)
         paths.append(path)
         # A carried course follows its drawn line to the first node of its lake.
         carried = course.onward is not None and lake is not None
@@ -856,6 +864,68 @@ def snap_course(
     return found
 
 
+def leave_from_shore(mesh: SphereMesh, path: I64, lake: I64) -> I64:
+    """``path`` leaving each lake it crosses from the last node beside it.
+
+    ``lake`` numbers the drawn lakes' nodes (-1 elsewhere). A path snapped out of a lake
+    may run on along the shore, over nodes beside the lake, before it turns away. Held
+    descending, the last of them is the lowest rim, so the lake spilled there and the
+    first ran back into the lake: on four-shores at 200,000 nodes Glassmere drained
+    45 km along its shore from where Ironflow left it, and regional maps drew the
+    river along the shore. The path past the lake up to its last node beside the lake
+    (before the path's end or a return into the lake) is replaced by a walk through
+    the lake (shortest in hops, ties to the lower index) to the lake node beside it.
+    The walk keeps off every node the path holds before and after it, so a path that
+    returns into the lake later visits no node twice; where no such walk exists the
+    path is kept.
+    """
+    out = path.tolist()
+    k = 0
+    while k < len(out) - 2:
+        here = int(lake[out[k]])
+        if here < 0 or lake[out[k + 1]] >= 0:
+            k += 1
+            continue
+        last, j = k + 1, k + 2
+        while j < len(out) - 1 and lake[out[j]] != here:
+            if len(_beside(mesh, lake, out[j], here)):
+                last = j
+            j += 1
+        if last == k + 1:
+            k += 1
+            continue
+        goal = set(_beside(mesh, lake, out[last], here).tolist())
+        avoid = set(out[:k]) | set(out[last:])
+        previous = {out[k]: -1}
+        queue = deque([out[k]])
+        found = -1
+        while queue:
+            node = queue.popleft()
+            if node in goal:
+                found = node
+                break
+            for n in _beside(mesh, lake, node, here).tolist():
+                if n not in previous and n not in avoid:
+                    previous[n] = node
+                    queue.append(n)
+        if found < 0:
+            k += 1
+            continue
+        walk: list[int] = []
+        while found != out[k]:
+            walk.append(found)
+            found = previous[found]
+        out = out[:k + 1] + walk[::-1] + out[last:]
+        k += len(walk) + 1
+    return np.array(out, dtype=np.int64)
+
+
+def _beside(mesh: SphereMesh, lake: I64, node: int, k: int) -> I64:
+    """The neighbours of ``node`` in lake ``k``, in index order."""
+    around = mesh.nbr[mesh.ptr[node]:mesh.ptr[node + 1]]
+    return np.sort(around[lake[around] == k])
+
+
 def course_sequences(
     courses: Courses,
     planet: SphereMesh,
@@ -887,7 +957,7 @@ def course_sequences(
     reach = float(np.arccos(np.clip(at @ centre, -1, 1)).max())
     near_cos = np.cos(min(reach + 2 * planet.spacing_m / planet.radius_m, np.pi))
     tree = KDTree(at)
-    gap = 2 * np.sin(spacing_m / planet.radius_m / 2)  # one spacing, as a chord
+    gap = 2 * np.sin(GRAPH_REACH_SPACINGS * spacing_m / planet.radius_m / 2)  # as a chord
     along = np.full(size, -1, dtype=np.int64)  # order along the courses held so far
     nodes: list[I64] = []
     exits: list[int] = []

@@ -33,6 +33,9 @@ from map_maker.terrain.pipeline import planet as planet_module
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
 from map_maker.terrain.pipeline.planet_courses import (
+    Courses,
+    course_sequences,
+    densify,
     place_courses,
     resolve_courses,
 )
@@ -514,6 +517,28 @@ def test_tiles_hold_a_course_across_a_belt_at_its_head_and_on_a_plain(
     # Without the rule a tile does not keep the course across the belt.
     share, _, _ = _held_in_tile(replace(parent, courses=None), drawn, belt, crossing)
     assert share < 0.5
+
+
+def test_a_course_is_walked_across_holes_between_a_graphs_nodes() -> None:
+    # A course along the equator over a graph whose nodes leave holes wider than its
+    # stated spacing, as a level's world-fixed nodes do (a level-1 tile over Glassmere
+    # left a point 1.00 spacings from every node). At one spacing the walk broke at
+    # such holes, and each piece before one ran off to the nearest fixed node.
+    planet = build_mesh(20_000, 6.371e6, 2)
+    graph = build_mesh(2_000, 6.371e6, 3)
+    line = densify(np.array([_unit(0.0, 0.0), _unit(30.0, 0.0), _unit(60.0, 0.0)]),
+                   planet.spacing_m / planet.radius_m)
+    path = np.asarray(KDTree(planet.xyz).query(line)[1], dtype=np.int64)
+    path = path[np.r_[True, path[1:] != path[:-1]]]
+    courses = Courses(("river-c",), ("C",), (path,), (True,), (len(path) - 1,))
+    stated = graph.spacing_m / 2
+    near = np.asarray(KDTree(graph.xyz).query(densify(line, 1e3 / planet.radius_m))[0])
+    assert near.max() * graph.radius_m > stated  # the line crosses holes
+    lon = np.degrees(np.arctan2(graph.xyz[:, 1], graph.xyz[:, 0]))
+    fixed = lon > 65.0
+    held = course_sequences(courses, planet, graph.ptr, graph.nbr, graph.xyz, stated, fixed)
+    assert held is not None and len(held.exits) == 1 and fixed[held.exits[0]]
+    assert held.heads[0] == -1
 
 
 def test_a_tile_holds_a_tributary_into_its_trunk_and_a_course_through_a_lake(

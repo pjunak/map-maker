@@ -259,3 +259,41 @@ Consequences:
   lowland into Glassmere, the lake stood at 10 m at 50,000 nodes and at the land floor,
   with no water, at 200,000; reported not honoured.
 - Rivers converging on a lake may be held closer together near it than before.
+
+## Revision (2026-11-25): a course leaves a lake from the last shore node it runs along
+
+Evidence: [drawn lakes, regional maps](../research/2026-11-25-drawn-lakes.md#regional-maps).
+
+Snapped to a mesh, a river's path out of a lake may run on along the shore, over nodes
+beside the lake, before it turns away. Held as one descending line, the last of those
+nodes is then the lowest rim, the lake spills there, and the first runs back into the
+lake. On four-shores at 200,000 nodes (Ironflow through Glassmere, climate on) the path's
+first node past the lake stood 0.5 m above the lake and drained into it; the lake left
+by the next path node, 45 km along the shore, and regional maps drew the river along the
+shore.
+
+Decision 6 changes: on every mesh, where a course past a lake runs on over nodes beside
+it, it is taken instead through the lake to the last of them, by the shortest walk in
+hops over the lake's nodes, ties to the lower index, keeping off every node the path
+holds before and after it, so a path that comes back into the lake visits no node twice
+(where no such walk exists the path is kept) (`leave_from_shore`, in `place_courses`).
+The lake's lowest rim is then the course's first node past the lake.
+
+Ironflow through Glassmere, climate on, before / after:
+
+| | 50,000 nodes | 200,000 nodes |
+|---|---|---|
+| Level (m) | 336.4 / 336.4 (unchanged) | 351.3 / 357.2 |
+| Water outside the outline (km²) | 0 / 0 | 0 / 0 |
+| The lake drains at the path's first node past it | yes / yes | no, 45 km on / yes |
+| Ironflow followed | 100 % / 100 % | 100 % / 100 % |
+
+Consequences: builds without drawn lakes, and builds whose courses do not pass beside a
+lake after leaving it, are bit-identical (Glassmere on Ironflow at 50,000 nodes and
+Ironflow ending in it at 200,000: same elevation and path); no algorithm identifier
+moves. Planets where a course passes beside a lake after leaving it change, and so do
+their regional tiles: Ironflow through Glassmere at 200,000 nodes, and probably the
+synthetic trials' lakes at 0.5 and 0.7 along course 1, whose courses ran along the shore
+(not measured; their tests pass). A course that comes back beside its lake far
+downstream is cut through the lake to there, so a drawn line that does so loses that
+loop; the lake would spill there anyway, since the course descends.

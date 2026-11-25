@@ -143,13 +143,15 @@ def route(
     runoff: F64 | None = None,
     inflow_m2: F64 | None = None,
     crossed: I64 | None = None,
+    exits: I64 | None = None,
 ) -> FlowState:
     """Drainage of ``h``, ending at ``water`` (fixed) nodes.
 
     Water crosses the fixed nodes that ``crossed`` puts in a group (0 and up,
     -1 for none), such as open lakes, on to where they drain, gathering their
     area too; they keep their height. Each group drains by one outlet
-    (``single_outlets``).
+    (``single_outlets``): ``exits`` names it for a group a drawn river leaves
+    (``course_exits``).
     """
     outlet = water if crossed is None else water & (crossed < 0)
     # Implicit stream power leaves almost no pits once drainage is established,
@@ -168,7 +170,7 @@ def route(
             filled, outlet, mesh.ptr, mesh.nbr, mesh.length_m, parent
         )
     if crossed is not None and np.any(crossed >= 0):
-        receiver, distance = single_outlets(mesh, filled, receiver, distance, crossed)
+        receiver, distance = single_outlets(mesh, filled, receiver, distance, crossed, exits)
     # Fixed nodes keep their height, also where drainage crosses them.
     filled = np.where(water, h, filled)
     order = downstream_order(receiver, outlet)
@@ -179,8 +181,48 @@ def route(
     return FlowState(filled, receiver, distance, order, area)
 
 
+def _joined(mesh: SphereMesh, group: I64, start: int) -> I64:
+    """The members of ``start``'s group joined to it through the group's own nodes."""
+    g = group[start]
+    seen = {start}
+    queue = [start]
+    while queue:
+        node = queue.pop()
+        for n in mesh.nbr[mesh.ptr[node]:mesh.ptr[node + 1]].tolist():
+            if n not in seen and group[n] == g:
+                seen.add(n)
+                queue.append(n)
+    return np.array(sorted(seen), dtype=np.int64)
+
+
+def course_exits(courses: CoursePaths | None, group: I64 | None) -> I64 | None:
+    """Per ``group`` (``route``), the first node of the first course stretch that leaves
+    it (-1 for none); None where no stretch leaves a group.
+
+    A regional tile holds a lake as fixed water at its level while the ground beside
+    it erodes, so its lowest exit lay up to 25 km from where the drawn river leaves it
+    (Glassmere's tiles), lower than the river's first node. The lake drains there.
+    """
+    if courses is None or group is None or not len(courses.heads):
+        return None
+    heads, ends = courses.heads, courses.exits
+    leaving = np.flatnonzero(heads >= 0)
+    leaving = leaving[group[heads[leaving]] >= 0]
+    # Not a stretch across an island in the group, back into it.
+    back = ends[leaving] >= 0
+    back[back] = group[ends[leaving][back]] == group[heads[leaving][back]]
+    leaving = leaving[~back]
+    if not len(leaving):
+        return None
+    exits = np.full(int(group.max()) + 1, -1, dtype=np.int64)
+    for c in leaving[::-1].tolist():  # the first stretch wins
+        exits[group[heads[c]]] = courses.nodes[courses.starts[c]]
+    return exits
+
+
 def single_outlets(
-    mesh: SphereMesh, filled: F64, receiver: I64, distance: F64, group: I64
+    mesh: SphereMesh, filled: F64, receiver: I64, distance: F64, group: I64,
+    exits: I64 | None = None,
 ) -> tuple[I64, F64]:
     """Receivers with each ``group`` (-1: none) of nodes draining by one outlet.
 
@@ -189,16 +231,42 @@ def single_outlets(
     its nodes drain to outside it, the lowest on ``filled`` (ties to the lower
     index), along shortest paths inside the group. Every route on ``filled``
     descends and the whole group stands above that outlet, so no path returns.
+    ``exits`` (per group, -1 for none) names a group's outlet instead: a node
+    beside it, which its lowest member beside it drains to once it stands lower.
+    The members joined to that one inside the group drain by it; a part of the
+    group not joined to it (a lake cut in two by a tile's rim) drains as it did.
     """
     member = group >= 0
+    named: dict[int, int] = {}  # group -> its member that drains by the named exit
+    if exits is not None:
+        receiver = receiver.copy()
+        for g in np.flatnonzero(exits >= 0).tolist():
+            at = int(exits[g])
+            around = mesh.nbr[mesh.ptr[at]:mesh.ptr[at + 1]]
+            beside = around[group[around] == g]
+            if not len(beside):
+                continue
+            lowest = int(beside[np.lexsort((beside, filled[beside]))][0])
+            if filled[at] >= filled[lowest]:
+                continue  # not yet below the group (before a course is first held)
+            # The members joined to that one drain inside the group, towards it.
+            part = _joined(mesh, group, lowest)
+            others = part[receiver[part] >= 0]
+            receiver[others[group[receiver[others]] != g]] = -1
+            receiver[lowest] = at
+            named[g] = lowest
     leaving = np.flatnonzero(member & (receiver >= 0))
     leaving = leaving[group[receiver[leaving]] != group[leaving]]
     if not len(leaving):
         return receiver, distance
     exit_ = receiver[leaving]
-    # Each group's lowest exit first, then the lower index.
+    # Each group's lowest exit first, then the lower index; a named exit instead.
     leaving = leaving[np.lexsort((exit_, filled[exit_], group[leaving]))]
     starts = leaving[np.r_[True, group[leaving][1:] != group[leaving][:-1]]]
+    if named:
+        starts = np.array(
+            [named.get(int(group[s]), int(s)) for s in starts.tolist()], dtype=np.int64
+        )
     # One breadth-first search over each group's own edges, from a node joined to
     # every group's start.
     n = mesh.size
@@ -247,7 +315,8 @@ def evolve(
     on_step: StepCallback | None = None,
 ) -> EvolutionRun:
     """``water`` marks fixed nodes held at ``fixed_level`` (default: sea level).
-    Drainage crosses those that ``crossed`` groups (``route``).
+    Drainage crosses those that ``crossed`` groups (``route``), and a group a stretch
+    of ``courses`` leaves drains into that stretch (``course_exits``).
 
     ``inflow_m2`` adds drainage area entering from outside the domain (regional
     boundaries), at the nodes where those rivers enter. ``snowline_m`` enables
@@ -273,6 +342,7 @@ def evolve(
     if snapshot_step is not None and not first_step <= snapshot_step < steps:
         raise ValueError("An evolution keeps a snapshot only of a step it runs.")
     base = np.zeros(mesh.size) if fixed_level is None else fixed_level
+    exits = course_exits(courses, crossed)
     deposit = np.zeros(0) if floor_m is None else np.ascontiguousarray(floor_m)
     h = np.where(water, base, np.maximum(initial, LAND_FLOOR_M))
     pulse_from = pulse_start(steps)
@@ -284,7 +354,7 @@ def evolve(
         check_cancelled(cancellation)
         if step == snapshot_step:
             snapshot = h.copy()
-        state = route(mesh, h, water, runoff, inflow_m2, crossed)
+        state = route(mesh, h, water, runoff, inflow_m2, crossed, exits)
         before = state.filled
         uplift = forcing.steady_uplift if step < pulse_from else pulsed
         h = erosion_step(
@@ -304,7 +374,7 @@ def evolve(
             change = float(np.mean(np.abs(h[~water] - before[~water]))) / step_yr
         if on_step is not None:
             on_step(step + 1, steps)
-    state = route(mesh, h, water, runoff, inflow_m2, crossed)
+    state = route(mesh, h, water, runoff, inflow_m2, crossed, exits)
     return EvolutionRun(state.filled, state, change, snapshot)
 
 

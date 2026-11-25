@@ -335,6 +335,121 @@ among its lake pixels.
 - At 0.5 and 0.7 on the planet the lake drains onto the course one or two nodes past
   the outlet, where the course runs along the shore.
 
+### A river reaching its lake on a region map
+
+The app check (four-shores, example geology, Standard detail of 200,000 nodes, climate
+on, Ironflow through Glassmere) showed a level-1 region over the lake with Ironflow's
+river band ending about 100–150 km before the lake's western shore, thin streams of
+lake colour from there to the lake, and the lake's water leaving at its south-eastern
+shore and running along it before turning onto the drawn line. Measured on the app's
+own level-1 tiles (5 km nodes, 630 km patches, the level-1 grid's tiles nearest where
+Ironflow enters and leaves the lake) and its level-1 window (400 km radius about the
+lake, 0.86 km routing cells), 50,000 and 200,000-node parents, climate on:
+
+**Inflow.** The guess that a tile stops holding the course a planet spacing before its
+lake was wrong: in every tile the stretch into the lake ends one tile node from the
+lake's water (3.1 km at 50,000 nodes, 4.8–5.2 km at 200,000). Two other causes:
+
+- At 200,000 nodes the tile's walk of the course broke at a hole in the level's
+  world-fixed nodes: a point of the course's link 1.00 tile spacings from every node, the
+  limit at which a point counted as over the tile. The piece before the hole ran on by
+  breadth-first search to the nearest fixed node, the lake 85 km off the line (35
+  nodes), and the next piece started afresh. The tile's river from 150 km up the course
+  took the run-on branch: 157 km off the course, entering the lake 73 km from it. Holes
+  measured along Glassmere's tiles reach 1.00–1.22 spacings inside the patch.
+- The window's lake water covered the last 154 km (200,000) and 363 km (50,000) of the
+  river: a river draining 9–17 million km² graded to its lake lies within the 2 m above
+  the lake's level that a window lets lake water stand, and the window's carve takes
+  it lower still (to 15 m below the level 40 km up). Rivers end where lake water
+  starts, so the band ended there and the lake's thin arm along the carve was drawn on.
+
+**Outflow.**
+
+- On the 200,000-node planet the path's first node past the lake ran along the shore:
+  it and the next both border the lake. Held descending, the second was the lowest rim
+  (351.3 m); the first stood 0.5 m above the lake and drained back into it, and the lake
+  left 45 km along the shore. At 50,000 nodes the path leaves directly.
+- A tile's lake drained at its lowest exit, not into the stretch leaving it: 24.7 km
+  from the stretch's first node and 8.6 m lower at 50,000 nodes, 13.5 km away at the
+  same height at 200,000. The ground beside a lake held as fixed water erodes freely.
+- The window's lake water left 130 km (200,000) and 397 km (50,000) from where the
+  path leaves it and ran along the shore to the course: at 200,000 nodes the course
+  carried half the river's water only from 151 km past the lake; at 50,000 nodes the
+  river ran round the lake's southern half. With the tiles draining into the river it
+  still left 72 km away at 200,000 nodes, by a cell 2.1 m below the level where the
+  tiles' blend left the shore low.
+
+**Adopted** (planet: ADR-0184 revision; regional: ADR-0183 revision):
+
+1. A course past a lake leaves it from the last node beside it: the path between is
+   replaced by a walk through the lake that keeps off the rest of the path
+   (`leave_from_shore`).
+2. A tile walk counts a point as over the graph within 2 spacings, not 1
+   (`GRAPH_REACH_SPACINGS`).
+3. A tile's lake drains into the first node of the stretch leaving it, once that node
+   stands below the lake (`course_exits` into `route`'s `single_outlets`); a part of
+   the lake not joined to that node inside the lake drains as before.
+4. A window's lake water reaches no farther up a drawn river than 2 level spacings from
+   the parent's lake (`up_courses`), and a lake a drawn river leaves is walled 4 m
+   above its level, in the routed relief only, on every shore cell more than 2 level
+   spacings from the river's first cell (`outlet_walls`).
+5. The regional algorithm moves to `planet-blended-tiles-v37`, since tiles of builds
+   with drawn rivers change.
+
+| Ironflow through Glassmere | 50,000 before | 50,000 after | 200,000 before | 200,000 after |
+|---|---|---|---|---|
+| Planet: lake drains at the path's first node past it | yes | yes | no, 45 km on | yes |
+| Planet level (m) | 336.4 | 336.4 | 351.3 | 357.2 |
+| Tile: stretches into the lake (run-on branches) | 1 (0) | 1 (0) | 2 (1) | 1 (0) |
+| Tile: last held node to the lake's water (km) | 3.1 | 3.1 | 5.2 | 4.8 |
+| Tile: river from 150 km up enters the lake, km from the course | 0 | 0 | 73 | 0 |
+| Tile: lake drains, km from the outlet stretch's first node | 24.7 | 0 | 13.5 | 0 |
+| Tile: river from the lake's exit follows the course below | 0.992 | 0.992 | 1.00 | 1.00 |
+| Window: lake water up the course from the parent's lake (km) | 363 | 17 | 154 | 5 |
+| Window: inflow, half the river's water to the lake water (km) | — | 1 | 1 | 1 |
+| Window: lake's main exit, km from where the path leaves its water | 397 | 2.3 | 130 | 6.6 |
+| Window: course carries half the water from (km past the lake) | 10 | 1 | 151 | 4 |
+| Non-descending receivers (tiles, windows) | 0 | 0 | 0 | 0 |
+
+"Before" is the 53259d0 tree. The "half the water" rows measure the largest discharge
+within two cells along the planet's path every kilometre (a gap of 1 km is the step);
+at 50,000 nodes before, the course 150 km above the lake carried almost none of the
+river (1 m³/s), which ran beside it.
+
+Ironflow ending in Glassmere, carried on by the outlet the planet picks (the planet is
+the same before and after: digest `f19cbee29c4c977b` at 200,000 nodes):
+
+| Ironflow ending in Glassmere | 200,000 before | 200,000 after | 50,000 after |
+|---|---|---|---|
+| Tile: stretches into the lake (run-on branches) | 2 (1) | 1 (0) | 1 (0) |
+| Tile: river from 150 km up enters the lake, km from the course | 73 | 0 | never: it joins the outlet stretch beside the mouth |
+| Tile: lake drains, km from the outlet stretch's first node | 0 | 0 | 0 |
+| Tile: river from the lake's exit follows the course below | 1.00 | 1.00 | 1.00 |
+| Window: lake water up the course from the parent's lake (km) | 289 | 5 | 17 |
+| Window: inflow, half the river's water to the lake water (km) | 1 | 1 | 12 |
+| Window: lake's main exit, km from where the path leaves its water | 2.8 | 2.8 | 8.4 |
+| Window: course carries half the water from (km past the lake) | 8 | 8 | 4 |
+| Non-descending receivers (tiles, windows) | 0 | 0 | 0 |
+
+At 50,000 nodes the planet's route leaves Glassmere (8 nodes) from the one lake node
+the river enters by, so in tiles and windows the river's stretch into the lake and the
+outlet's stretch out of it touch beside the mouth, 157 m apart in height, and the river
+runs straight into the outlet past the lake; the lake drains into the outlet there. Not
+changed here (the route is ADR-0184's second revision); the 50,000-node "before" of
+this variant was not measured.
+
+**Tried and dropped.**
+
+- Starting the outlet stretch in the window below the lowest cell beside the parent's
+  lake (the tiles' `below_lakes` rule for windows), and again below the lowest cell
+  beside the lake's water: no change at all (the same exit 72 km away), because the
+  cells between the water and the river's first cell were parent-lake cells 31–39 m
+  below the level, not lake water, so the lake's water never reached them.
+- Walls 2 m above the level (the shore's own limit): lake water still stood on them,
+  reached past them the valley the lake had run out by and drew a thin arm round its
+  southern shore at 50,000 nodes (1,535 lake cells more than 20 km from the parent's
+  lake, up to 58 km). Lake water computed on the ground under the walls did the same.
+
 ## Bit-identity
 
 - Without drawn lakes the pinned planet (`test_the_landform_example_builds_a_pinned_planet`),
@@ -352,6 +467,18 @@ among its lake pixels.
   builds with a drawn river through a drawn lake. Builds with lakes and no rivers change
   only in their report.
 
+- **The regional package (W7).** Without drawn rivers the pinned tile and windows are
+  unchanged (`test_tiles_and_windows_without_rivers_are_unchanged`). With drawn rivers
+  and no lakes drawn (the river tests' planet, three courses and a tributary, 20,000
+  nodes, 84 planet-lake nodes): the planet (`2a041c32b0119ebb`), twelve 20 km tiles at a
+  quarter, half and three quarters along each course and the level-1 window are the
+  same as on 53259d0; the level-2 window changes (`a179f95ccbcf4099` →
+  `028d0dedc4ef0826`), through the walk's reach alone (with it at one spacing the digest
+  is the old one; the lake rules and lake exits off change nothing there). Planets:
+  Glassmere on Ironflow at 50,000 nodes `6afcddccef1f2940` and Ironflow ending in it at
+  200,000 nodes `f19cbee29c4c977b` unchanged (elevation and path); Ironflow through it at
+  200,000 nodes changes (`879e327c29c09672` → `1215f1cf3403e7e0`).
+
 ## What remains
 
 - **A lake a river ends in** drains by a course the planet picks; where no route keeps
@@ -362,8 +489,9 @@ among its lake pixels.
   joins a drawn river, is held as a tributary; the dead-end variant was kept for the
   former because the tributary junction dammed its trench. A route ending on a drawn
   river is checked on a bare mesh only.
-- **Tiles cached** under a planet's identity from before this change are reused for a
-  recipe with a river ending in a lake (the identity does not move); clear them.
+- **Tiles cached** before `planet-blended-tiles-v37` are no longer used: the regional
+  rules of [a river reaching its lake](#a-river-reaching-its-lake-on-a-region-map) moved
+  the identifier.
 - **The app check** (Standard, 200,000 nodes, Ironflow ending in Glassmere): the lake
   line reads *level 567 m … open, flowing out at 27,232 m³/s; the planet picked its
   outlet: a 2,153 km course to the sea near -8.5°, 1.8°*; Glassmere is full on the
@@ -381,10 +509,20 @@ among its lake pixels.
   there; no build tested a coarse mesh skipping a lake the final mesh holds.
 - **No build produced a lake with no bed** (its rim at the land floor); the report's
   rule for it is pinned on a bare mesh only.
-- **The level-1 region over Glassmere** (the app check, 200,000 nodes) shows Ironflow's
-  river ending about 100 km before the lake's western shore, its water spreading in thin
-  streams over the last reach; the outlet river runs about 150 km along the lake's
-  south-eastern shore before it turns east. Not investigated.
+- **The level-1 region over Glassmere** now draws Ironflow's band up to the lake and
+  from it ([a river reaching its lake](#a-river-reaching-its-lake-on-a-region-map)).
+  Still: the river leaves the lake along the planet's path, which zigzags up to 35 km
+  off the drawn line over its first nodes at 200,000 nodes, so the band turns north and
+  back south within the first 100 km; a window's lake water still reaches up to 2 level
+  spacings up a drawn river (17 km measured at 50,000 nodes, along the parent lake's
+  refined outline), and the walls hold only lakes a drawn river leaves: planet rivers
+  into planet lakes keep the 2 m shore rule, untested for the arm seen here. The
+  window's walls stand on the routed relief only, so a tributary reaching such a lake
+  through a low shore cell is filled up to 4 m behind the wall before it spills in. At
+  50,000 nodes with Ironflow ending in Glassmere the planet's route leaves the lake by
+  the node the river enters by, and regional maps show the river running past the lake
+  into its outlet; at 50,000 nodes through the lake a small river runs along the lake's
+  southern shore in the valley the lake drained by before.
 - **The editor** has no lake tool; its river limits do not know that a river ending in
   a lake is not enforced where the lake is skipped.
 
@@ -461,3 +599,43 @@ Glassmere (`$S/w5_app/glassmere.geology.json`), Standard detail, climate on; for
 outlet the same with Ironflow cut to end in Glassmere
 (`$S/w5_app/glassmere-end.geology.json`) and a level-1 region a third of the way along
 the outlet.
+
+The regional package (W7), with `W7=$(cygpath -m $PWD/$S/w7_base/repo)` the 53259d0
+tree and `I=$(cygpath -m $PWD/$S/w7_I/repo)` the changed tree, both extracted there by
+`$S/w7_freeze.sh` (which archives the working tree into `$S/w7_TAG/repo`); `X` as above.
+Each planet is pickled once per case, size and tree (`results/w7_planet_CASE_N_TAG.pkl`)
+and reused by the tile and window scripts:
+
+```text
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_planet.py through|end 50000|200000 base
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_tile.py through|end 50000|200000 base base
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_window.py through|end 50000|200000 base base
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w7_walk.py through 200000 base base inflow
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w7_gaps.py through 200000 base base inflow|outflow
+PYTHONPATH="$I/src;$I;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_planet.py through|end 50000|200000 I
+PYTHONPATH="$I/src;$I;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_tile.py through|end 50000|200000 I I
+PYTHONPATH="$I/src;$I;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w7_window.py through|end 50000|200000 I I
+PYTHONPATH="$W7/src;$W7;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w7_tile_bitid.py base
+PYTHONPATH="$I/src;$I;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w7_tile_bitid.py I
+PYTHONPATH="$I/src;$I;$X" .venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w7_bitid_probe.py
+```
+
+`w7_planet.py` prints Ironflow's path around the lake (inside the outline, lake water,
+heights, distance to the drawn line) and where the lake's water leaves; `w7_tile.py` makes
+the level-1 tiles nearest Ironflow's entry and exit, prints the stretches, the river traced
+from 150 km up the course, where the lake drains and the share followed below, and saves a
+picture of each; `w7_window.py` makes the 400 km level-1 window about the lake, prints the
+profile along the path every 10 km and the inflow and outflow measures, and saves the
+window image and its routing cells (`.npz`); `w7_walk.py` prints the tile's walk of the
+course near the lake; `w7_gaps.py` lists the links whose points lie farther than a spacing
+from every tile node; `w7_tile_bitid.py` writes digests of the river tests' planet, twelve
+tiles along its courses and two windows (`results/w7_bitid_TAG.json`), and
+`w7_bitid_probe.py` the level-2 window with each rule switched off; `w7_return_probe.py`
+and `w7_twopart_probe.py` run the returning-path and two-part-lake test geometries on a
+tree. (Most figures were measured on intermediate trees G and H, whose planets, tiles and
+windows the final tree I reproduces where rerun: Glassmere through at 50,000 and 200,000
+nodes and ending in it at 200,000.) The app images
+come from `$S/w7_app_shots.py through|end TAG` (PYTHONPATH on a tree, through the guard):
+Standard, climate on, the build's tile stores cleared, a level-1 region of 400 km about
+Glassmere, saved with zooms of 240 km about where Ironflow enters and leaves the lake.
+

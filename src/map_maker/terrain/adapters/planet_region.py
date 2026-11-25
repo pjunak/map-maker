@@ -85,6 +85,7 @@ from map_maker.terrain.pipeline.planet_cover import (
     river_belt_m,
 )
 from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, graph_flow
+from map_maker.terrain.pipeline.planet_evolution import CoursePaths
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
 from map_maker.terrain.pipeline.planet_ice import equilibrium_line_c
 from map_maker.terrain.pipeline.planet_kernels import accumulate, downstream_order
@@ -167,6 +168,11 @@ PLAYA_MIN_M = 20.0
 PLAYA_MAX_M = 400.0
 POND_LAKE_ARIDITY = 0.65  # ponds hold standing water above this P/PET
 LAKE_SHORE_M = 2.0  # lake pixels lie at most this far above the lake level
+# A drawn river near its lake runs within LAKE_SHORE_M of the lake's level for 150 km
+# (a big river's floodplain graded to the lake), and the lake reached up its valley
+# as a thin arm, where the river stopped. Lake water reaches no farther up a drawn
+# river than this many level spacings from the parent's lake.
+LAKE_COURSE_SPACINGS = 2.0
 # Pixel slopes at ~0.5 km are ~4x those of the same terrain on ~7 km world pixels.
 REGION_SLOPE_SCALE = 3.5
 LOCAL_SPACING_M = REGION_LEVELS[-1].spacing_km * 1e3  # single trees belong to the local level
@@ -620,7 +626,7 @@ def course_carve(
     elevation: F64,
     held: B,
     relief_points: F64,
-) -> tuple[F64, B]:
+) -> tuple[F64, CoursePaths | None]:
     """``elevation`` with the parent's drawn rivers carved for routing, and their cells.
 
     The courses are traced over the cells where the window's relief shows them
@@ -630,7 +636,7 @@ def course_carve(
     course and below the cell before it. Cells off ``held`` (sea, lakes, beyond
     the routing reach) are fixed; where a course leaves across the reach it stays
     above nothing there. Only routing sees the carve: the tiles already hold the
-    course's valley.
+    course's valley. None without courses on the cells.
     """
     planet = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
     outside = ~np.isfinite(elevation)
@@ -642,11 +648,70 @@ def course_carve(
         )
     )
     if courses is None:
-        return elevation, np.zeros(cells.size, dtype=bool)
+        return elevation, None
     carved = courses.hold_on(
         cells.ptr, cells.nbr, np.nan_to_num(elevation, nan=0.0), ~held, WINDOW_COURSE_STEP_M
     )
-    return np.where(outside, elevation, carved), courses.on_course
+    return np.where(outside, elevation, carved), courses
+
+
+def outlet_walls(
+    cells: GridCells, z: F64, lakes: B, core: B, courses: CoursePaths, level: F64,
+    reach_m: float,
+) -> F64:
+    """Routed relief ``z`` with each lake a drawn river leaves walled off but where it does.
+
+    A stretch of ``courses`` leaving the parent's lake (``core``) drains the water of
+    ``lakes`` nearest its first cell. The tiles' blend left ground beside Glassmere's
+    water a few metres below its level 72 km from that river, and the lake ran out
+    there and along its shore to the river. Every cell beside that water, off the
+    courses and farther than ``reach_m`` from the stretch's first cell, stands at least
+    twice LAKE_SHORE_M above the lake's level (``level`` there) in the routed relief:
+    above any shore, so lake water does not stand on the wall and reach past it.
+    """
+    heads = courses.heads
+    leaving = np.flatnonzero(heads >= 0)
+    leaving = leaving[core[heads[leaving]]]
+    if not len(leaving) or not lakes.any():
+        return z
+    labels, _ = cells.label(lakes)
+    wet = np.flatnonzero(lakes)
+    tree = KDTree(cells.xyz[wet])
+    owner = np.repeat(np.arange(cells.size), np.diff(cells.ptr))
+    chord = 2 * np.sin(reach_m / cells.planet_m / 2)
+    out = z.copy()
+    for c in leaving.tolist():
+        first = int(courses.nodes[courses.starts[c]])
+        lake = labels == labels[wet[int(tree.query(cells.xyz[first])[1])]]
+        shore = np.zeros(cells.size, dtype=bool)
+        shore[cells.nbr[lake[owner]]] = True
+        shore &= ~lake & ~courses.on_course
+        far = np.linalg.norm(cells.xyz - cells.xyz[first], axis=1) > chord
+        wall = shore & far
+        top = float(level[first]) + 2 * LAKE_SHORE_M
+        out[wall] = np.maximum(out[wall], top)
+    return out
+
+
+def up_courses(cells: GridCells, courses: B, lakes: B, reach_m: float) -> B:
+    """Cells within ``reach_m`` of a ``courses`` cell lying farther than that from
+    every ``lakes`` cell."""
+    out = np.zeros(cells.size, dtype=bool)
+    on = np.flatnonzero(courses)
+    if not len(on):
+        return out
+    chord = 2 * np.sin(reach_m / cells.planet_m / 2)
+    if lakes.any():
+        near = np.asarray(KDTree(cells.xyz[lakes]).query(
+            cells.xyz[on], distance_upper_bound=chord, workers=-1
+        )[0])
+        on = on[~np.isfinite(near)]
+    if not len(on):
+        return out
+    found = np.asarray(KDTree(cells.xyz[on]).query(
+        cells.xyz, distance_upper_bound=chord, workers=-1
+    )[0])
+    return np.isfinite(found)
 
 
 def window_waters(
@@ -671,14 +736,29 @@ def window_waters(
     cover, level, closed = parent.lakes_at(relief_points, level_finest_m(spacing_m))
     core = cover > LAKE_CORE_COVER
     # Drawn rivers are carved into the routed relief only (ADR-0183).
-    routed, courses = course_carve(
+    routed, held = course_carve(
         parent, cells, ground.elevation, land & inside & ~core, relief_points
     )
+    courses = np.zeros(cells.size, dtype=bool) if held is None else held.on_course
     flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
     # Lakes fill the regional relief up to the parent lake level, so shores
     # follow the fine terrain (and a crater's sharp trough) instead of the
-    # coarse parent mesh.
-    lakes = lake_water(cells, flow.z, land & inside, flow.filled, core, level)
+    # coarse parent mesh. They reach no farther up a drawn river's valley than
+    # LAKE_COURSE_SPACINGS from the parent's lake.
+    up = up_courses(cells, courses, core, LAKE_COURSE_SPACINGS * spacing_m) & ~core
+    lakes = lake_water(cells, flow.z, land & inside & ~up, flow.filled, core, level)
+    if held is not None:
+        # A lake a drawn river leaves drains into it alone.
+        walled = outlet_walls(
+            cells, routed, lakes, core, held, level, LAKE_COURSE_SPACINGS * spacing_m
+        )
+        if np.any(walled > routed):
+            # The walls hold the water in: with them as its shore, the lake no longer
+            # reaches the valleys it ran out by (a thin arm 400 km round Glassmere at
+            # 50,000 nodes).
+            routed = walled
+            flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
+            lakes = lake_water(cells, flow.z, land & inside & ~up, flow.filled, core, level)
     salt = lakes & closed
     # Hollows of the tiles' blend are filled plains; only the relief drawn on
     # top of the tiles holds ponds (``drawn_hollows``). The tiles' relief takes

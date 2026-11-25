@@ -31,6 +31,7 @@ from test_planet_rivers import (
 
 from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
+from map_maker.terrain.adapters.planet_region import LAKE_SHORE_M, outlet_walls, up_courses
 from map_maker.terrain.application.planet_region import region_window
 from map_maker.terrain.application.structure_report import structure_report
 from map_maker.terrain.application.world import open_world
@@ -46,10 +47,12 @@ from map_maker.terrain.pipeline.planet_courses import (
     carry_through_lakes,
     densify,
     followed_share,
+    leave_from_shore,
     line_coast_m,
     line_length_m,
     place_courses,
     resolve_courses,
+    snap_course,
 )
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
     LAKE_BED_M,
@@ -62,13 +65,14 @@ from map_maker.terrain.pipeline.planet_drawn_lakes import (
     resolve_lakes,
     rims,
 )
-from map_maker.terrain.pipeline.planet_evolution import calibrated_relief
+from map_maker.terrain.pipeline.planet_evolution import CoursePaths, calibrated_relief, route
 from map_maker.terrain.pipeline.planet_forcing import (
     coast_distance,
     geology_regions,
     land_on_mesh,
     measure_regions,
 )
+from map_maker.terrain.pipeline.planet_grid import WorldGrid
 from map_maker.terrain.pipeline.planet_lakes import balance_lakes
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
@@ -379,6 +383,113 @@ def test_an_outlet_keeps_off_other_lakes_joins_a_river_or_is_reported_missing() 
     assert kept.onward is None and outlets[0].mouth is None
 
 
+def test_a_course_leaves_a_lake_from_the_last_shore_node_it_runs_along() -> None:
+    # Through Amere from the north to its eastern shore, then 90 degrees round the shore
+    # nine tenths of a spacing outside it before turning south to the sea.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    inside = lakes.lake == 0
+    centre = _xyz(*AMERE)
+    east = np.cross([0.0, 0.0, 1.0], centre)
+    east /= np.linalg.norm(east)
+    north = np.cross(centre, east)
+    a = (350e3 + 0.9 * mesh.spacing_m) / mesh.radius_m
+    shore = [
+        _lonlat(np.cos(a) * centre + np.sin(a) * (np.cos(t) * east + np.sin(t) * north))
+        for t in np.linspace(0.0, -np.pi / 2, 10)
+    ]
+    through = _drawn("Through", [(0.0, 30.0), AMERE, *shore, (0.0, -20.0)], mesh.radius_m)
+    tree = KDTree(mesh.xyz)
+    snapped = snap_course(mesh, tree, land, through.line, None)
+    path = place_courses((through,), mesh, land, np.full(mesh.size, 1e7), lakes).courses.paths[0]
+    beside = rims(mesh, inside)
+    for p in (snapped, path):
+        assert not land[p[-1]] and np.sum(np.diff(inside[p].astype(int)) != 0) == 2
+    # Snapped alone, the path ran on along the shore; it now leaves through the lake from
+    # the last node beside the lake, the only one it passes.
+    past = np.flatnonzero(inside[snapped])[-1] + 1
+    assert beside[snapped[past:past + 2]].all()
+    out = np.flatnonzero(inside[path])[-1] + 1
+    assert np.sum(beside[path[out:]]) == 1 and path[out] in snapped[past + 1:].tolist()
+    assert np.array_equal(path[out:], snapped[np.flatnonzero(snapped == path[out])[0]:])
+    assert all(path[k + 1] in mesh.nbr[mesh.ptr[path[k]]:mesh.ptr[path[k] + 1]]
+               for k in range(len(path) - 1))
+
+
+def _hops(mesh: SphereMesh, start: int, goal: np.ndarray, allowed: np.ndarray) -> list[int]:
+    """The nodes after ``start`` on a shortest hop path over ``allowed`` to a ``goal``."""
+    previous = {start: -1}
+    queue = [start]
+    while queue:
+        node = queue.pop(0)
+        if goal[node] and node != start:
+            out: list[int] = []
+            while node != start:
+                out.append(node)
+                node = previous[node]
+            return out[::-1]
+        for n in mesh.nbr[mesh.ptr[node]:mesh.ptr[node + 1]].tolist():
+            if allowed[n] and n not in previous:
+                previous[n] = node
+                queue.append(n)
+    raise AssertionError("no path")
+
+
+def _returning_path(mesh: SphereMesh, land: np.ndarray, inside: np.ndarray) -> np.ndarray:
+    """From Amere's middle out at its eastern shore, along the shore outside it 90 degrees
+    south, back in, along the shore inside it north past where it left, out again and
+    round to the sea."""
+    centre = _xyz(*AMERE)
+    east = np.cross([0.0, 0.0, 1.0], centre)
+    east /= np.linalg.norm(east)
+    north = np.cross(centre, east)
+    angle = np.degrees(np.arctan2(mesh.xyz @ north, mesh.xyz @ east))
+    beside = rims(mesh, inside)
+    used = np.zeros(mesh.size, dtype=bool)
+
+    def go(start: int, goal: np.ndarray, allowed: np.ndarray) -> list[int]:
+        step = _hops(mesh, start, goal, allowed & ~used)
+        used[step] = True
+        return step
+
+    path = [int(np.argmax(mesh.xyz @ centre))]
+    used[path] = True
+    rim = _near_rim(mesh, inside)
+    path += go(path[-1], inside & (np.abs(angle) < 15) & rim, inside)
+    path += go(path[-1], beside & (np.abs(angle) < 15), beside)
+    path += go(path[-1], beside & (np.abs(angle + 90) < 15), beside & (angle < 20) & (angle > -110))
+    path += go(path[-1], inside & rim, inside)
+    path += go(path[-1], inside & rim & (np.abs(angle - 35) < 10), inside & rim)
+    path += go(path[-1], beside & (angle > 25), beside)
+    path += go(path[-1], ~land, ~inside & ~beside | ~land)
+    return np.array(path, dtype=np.int64)
+
+
+def _near_rim(mesh: SphereMesh, inside: np.ndarray) -> np.ndarray:
+    """Lake nodes beside the lake's rim."""
+    return inside & rims(mesh, rims(mesh, inside))
+
+
+def test_a_course_that_returns_into_its_lake_visits_no_node_twice() -> None:
+    # The walk through the lake keeps off the nodes the path holds after it: the path
+    # comes back into Amere along the shore it would otherwise walk under. Kept off the
+    # path before it only, the walk used one of them and the path held it twice.
+    mesh = build_mesh(80_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    inside = lakes.lake == 0
+    path = _returning_path(mesh, land, inside)
+    assert len(set(path.tolist())) == len(path)
+    assert np.sum(np.diff(inside[path].astype(int)) != 0) == 3
+    left = leave_from_shore(mesh, path, lakes.lake)
+    assert len(set(left.tolist())) == len(left)
+    assert all(left[k + 1] in mesh.nbr[mesh.ptr[left[k]]:mesh.ptr[left[k] + 1]]
+               for k in range(len(left) - 1))
+    assert left[0] == path[0] and left[-1] == path[-1]
+    assert np.sum(np.diff(inside[left].astype(int)) != 0) == 3
+
+
 def test_lake_nodes_are_left_out_of_province_calibration(
     world: WorldMap, tmp_path: Path
 ) -> None:
@@ -495,12 +606,14 @@ def test_a_lake_on_a_long_river_holds_its_water_in_its_outline() -> None:
     assert np.all(built.elevation_m[path[: on[0]]] > level)
     walk = _trace(built.flow.receiver, int(path[on[len(on) // 2]]))
     leaves = int(walk[np.flatnonzero(built.lakes.lake[walk] < 0)[0]])
-    assert leaves in path[on[-1] + 1:].tolist()
+    assert leaves == path[on[-1] + 1]
     # Once the bed is cut, no lake node is on a course.
     held = built.courses.held(built.mesh.size, placed.mask, cut=True)
     assert held is not None and not np.any(held.on_course & placed.mask)
     # The river through it is its outlet: the planet picks none.
     assert entry["outlet"] is None and "picked" not in str(entry["message"])
+    # A tile over the lake holds the river up to it and drains it into the river.
+    _tile_holds_the_lake(built, path, on)
 
 
 def _ends_in_glassmere(built: PlanetResult, names: Sequence[str]) -> np.ndarray:
@@ -557,6 +670,12 @@ def test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks() -> No
         RegionalParent.tiles_from(built), built, past, int(past[len(past) // 2])
     )
     assert share >= KEPT and rising == 0
+    # A tile over the lake holds the river up to it and drains it into the outlet.
+    assert built.courses is not None and built.geology is not None
+    path = built.courses.paths[0]
+    shapes = resolve_lakes(planet_world(open_world(FOUR_SHORES), SHORES.seed), built.geology)
+    inside = place_lakes(shapes, built.mesh, built.land, built.world.project.frame).lake == 0
+    _tile_holds_the_lake(built, path, np.flatnonzero(inside[path]))
 
 
 def test_two_rivers_ending_in_a_lake_drain_by_one_outlet() -> None:
@@ -668,7 +787,7 @@ def _tile_holds_the_lake(built: PlanetResult, path: np.ndarray, on: np.ndarray) 
     members = np.flatnonzero(lake)
     leaving = flow.receiver[members[flow.receiver[members] >= 0]]
     leaving = leaving[~water[leaving]]
-    assert len(leaving) and np.all(np.isin(leaving, outlet))
+    assert np.array_equal(np.unique(leaving), outlet[:1])
     # Held on both sides: the river traced from the course's head in the tile follows
     # its links off the lake, above and below it.
     links = _links(built, path, built.mesh.xyz[node], 0.85 * region.radius_m)
@@ -729,6 +848,69 @@ def test_the_command_line_prints_the_lake_report(
     assert printed[-len(warnings):] == warnings
     assert any(w.startswith("WARNING: drawn lake Mirrormere is not honoured: it is skipped")
                for w in warnings)
+
+
+def test_a_window_lake_reaches_no_way_up_a_drawn_river_and_drains_only_into_one() -> None:
+    # Window cells of 5 km about a lake 50 km across, a river coming in from the west
+    # and one leaving to the east, on flat ground 1 m above the lake: lake water would
+    # reach up the first and run out anywhere.
+    radius_m = 6.371e6
+    grid = WorldGrid.for_pixels(5e3, radius_m, 1)
+    centre = _xyz(0.0, 0.0)
+    cells = grid.disc(centre, 200e3)
+    km = np.arccos(np.clip(cells.xyz @ centre, -1, 1)) * radius_m / 1e3
+    east = np.degrees(np.arctan2(cells.xyz[:, 1], cells.xyz[:, 0]))
+    lat = np.degrees(np.arcsin(cells.xyz[:, 2]))
+    lake = km <= 50.0
+    row = np.abs(lat) <= 0.6 * grid.cell_m / radius_m * 180 / np.pi
+    into = row & (east < 0) & ~lake & (km < 180)
+    out = row & (east > 0) & ~lake & (km < 180)
+    reach = 2 * 5e3
+    up = up_courses(cells, into | out, lake, reach)
+    lakeward = into & (km < 50 + reach / 1e3 - 2 * grid.cell_m / 1e3)
+    assert not up[lake].any() and not up[lakeward].any() and up[into & (km > 70)].all()
+    # The river leaving the lake: walls on every shore cell but near its first cell.
+    nodes = np.flatnonzero(out)
+    nodes = nodes[np.argsort(km[nodes])]
+    first = int(nodes[0])
+    around = cells.nbr[cells.ptr[first]:cells.ptr[first + 1]]
+    head = int(around[lake[around]][0])
+    held = CoursePaths(
+        nodes, np.array([0, len(nodes)]), np.array([-1]), np.array([head]), out,
+    )
+    level = np.full(cells.size, 10.0)
+    z = np.where(lake, 10.0, 11.0)
+    walled = outlet_walls(cells, z, lake, lake, held, level, reach)
+    owner = np.repeat(np.arange(cells.size), np.diff(cells.ptr))
+    shore = np.zeros(cells.size, dtype=bool)
+    shore[cells.nbr[lake[owner]]] = True
+    shore &= ~lake
+    near_first = np.linalg.norm(cells.xyz - cells.xyz[first], axis=1) * radius_m <= reach
+    assert np.all(walled[shore & ~near_first & ~out] > 10.0 + LAKE_SHORE_M)
+    assert np.array_equal(walled[~shore | near_first | out], z[~shore | near_first | out])
+
+
+def test_a_named_exit_drains_only_the_part_of_a_lake_it_lies_beside() -> None:
+    # One crossed group in two parts, as a lake cut by a tile's rim: the exit named
+    # beside one part drains that part; the other keeps its own way to the sea.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    h = np.where(land, 1000.0 * (mesh.xyz[:, 2] + 0.2), 0.0)
+    group = np.full(mesh.size, -1, dtype=np.int64)
+    parts = [land & (mesh.xyz @ _xyz(lon, 30.0) > np.cos(400e3 / mesh.radius_m))
+             for lon in (0.0, 40.0)]
+    for part in parts:
+        group[part] = 0
+        h[part] = h[part].max()
+    a, b = parts
+    shore = np.flatnonzero(rims(mesh, a) & land)
+    at = int(shore[np.argmin(h[shore])])
+    water = ~land | a | b
+    flow = route(mesh, h, water, crossed=group, exits=np.array([at]))
+    for start in np.flatnonzero(a | b).tolist():
+        walk = _trace(flow.receiver, start)
+        assert not land[walk[-1]]  # every member reaches the sea
+        assert (at in walk.tolist()) == bool(a[start])
 
 
 @pytest.mark.parametrize("fraction", [0.5, 0.7])

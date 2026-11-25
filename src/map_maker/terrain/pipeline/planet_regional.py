@@ -50,6 +50,7 @@ from map_maker.terrain.pipeline.planet_evolution import (
     CoursePaths,
     EvolutionRun,
     FlowState,
+    course_exits,
     evolve,
     pulse_start,
     route,
@@ -1040,7 +1041,8 @@ def enrich(
     # drainage settles to, without an erosion run. Level parents carry the
     # planet's uplift, which builds finer levels two to three times too high.
     surface = np.where(fixed, level, np.maximum(initial, LAND_FLOOR_M))
-    start = route(mesh, surface, fixed, runoff, inflow, crossed)
+    exits = course_exits(courses, crossed)
+    start = route(mesh, surface, fixed, runoff, inflow, crossed, exits)
     first = steps_of(start, steady, pulse)
     correction = np.clip(
         calibration.factor(
@@ -1115,7 +1117,7 @@ def enrich(
     if courses is not None:
         # The closure, breach and slope limit moved the ground the courses lie in.
         moved = courses.hold(mesh, moved, fixed)
-    state = route(mesh, moved, fixed, runoff, inflow, crossed)
+    state = route(mesh, moved, fixed, runoff, inflow, crossed, exits)
     run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)
     relief = smooth(np.where(land, run.elevation, 0.0))
     history.append(_calibration_record(iterations + 1, run.elevation, relief, calibration))

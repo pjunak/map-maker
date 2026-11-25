@@ -515,7 +515,14 @@ lines, and Explore's summary counts the honoured lakes.
 
 **Maps.** A drawn lake is a lake of the planet like the others: planet maps and
 regional maps show it as water at its level, and regional tiles hold a river through
-it on both sides.
+it on both sides. A river drawn into a lake is drawn as a river up to the lake's shore:
+a regional map lets the lake's water reach no farther than two of its level's spacings
+up a drawn river's valley (10 km on a region map), where a big river near its lake lies
+within the 2 m of the lake's level that a lake's shore may stand. A lake a drawn river
+leaves, or the river the planet picked for it, drains into that river where it leaves
+the lake, on the planet and on regional maps alike; where a river snapped to the
+planet's nodes would run on along the shore past the lake, it leaves the lake from the
+last node beside it instead.
 
 ## Ranges (not built yet)
 

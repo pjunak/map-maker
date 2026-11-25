@@ -73,9 +73,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] A second river drawn into a lake from low ground pulls the lake down
     (four-shores Eastfeed into Glassmere: at the land floor at 200,000 nodes, no
     water); reported, not prevented (ADR-0184, second revision).
-  - [ ] Lakes on drawn rivers on regional maps: the level-1 region over Glassmere
-    shows Ironflow ending about 100 km before the lake's shore and the outlet
-    river running about 150 km along the shore.
+  - [ ] A river ending in a small lake on a coarse planet: at 50,000 nodes the
+    route Glassmere drains by leaves by the node Ironflow enters by, and regional
+    maps show the river running past the lake into its outlet (ADR-0184 route).
+  - [ ] Regional maps draw the rivers of the build where Ironflow ends in Glassmere
+    without a belt, unlike the build where it runs through; cause not known.
+  - [ ] Planet rivers into planet lakes on regional maps: a big river graded to its
+    lake lies within the 2 m a window lets lake water stand, so the lake may reach
+    up its valley; drawn rivers are held to 2 level spacings since the ADR-0183
+    revision of 2026-11-25, other rivers untested.
   - [ ] A tool to draw lakes in the Geology step (a lake kind and form on the
     shared structure parts; `application/world_lakes.py` has the checks and
     limits), with lakes counted in the step's summary.
