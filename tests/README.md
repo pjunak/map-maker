@@ -16,8 +16,9 @@ Current coverage includes:
   periodic vector water topology, polar barriers, subcell islands/holes/straits,
   split-water support, context cancellation and deterministic read-only arrays;
   context schema/output hashes, source/runtime guards and last-published completion;
-- geology recipes and their landform inputs, wonder documents, ocean-depth
-  hypotheses and portable named stage seeds;
+- geology recipes and their landform inputs, sea profiles, drawn ranges, rivers and
+  lakes (`test_world_structures.py`), wonder documents, ocean-depth hypotheses and
+  portable named stage seeds;
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
   poles, volcanoes and wonders, deterministic repeats and manifest schemas
   (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement

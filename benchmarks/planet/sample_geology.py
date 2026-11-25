@@ -90,7 +90,7 @@ def sample_recipe(world_path: Path) -> WorldGeologyRecipe:
             _ellipse(frame, (lon + 2, lat - 6), 6, 4, 0), 30,
             GeologyProfile(
                 "stable-interior", 2000.0,
-                landform=LandformSettings("plateau", 2200.0, 200.0, 200.0, 60.0),
+                landform=LandformSettings("plateau", 2200.0, 200.0, 60.0),
             ),
         ))
         provinces.append(GeologyProvince(

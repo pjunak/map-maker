@@ -4,6 +4,7 @@
 
 import hashlib
 import json
+import re
 from dataclasses import replace
 from math import pi
 from pathlib import Path
@@ -18,11 +19,13 @@ from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
 from map_maker.terrain.adapters.build_identity import file_sha256
 from map_maker.terrain.adapters.planet_load import read_planet_parent
-from map_maker.terrain.adapters.world_geology import write_geology
+from map_maker.terrain.adapters.world_geology import read_geology, write_geology
 from map_maker.terrain.application.planet import build_planet, input_identity
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetClimateSettings, PlanetSettings
+from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.domain.wonders import WonderSettings
+from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet import generate_planet
 from map_maker.terrain.pipeline.planet_climate import boundary_currents, simulate_climate
@@ -1106,6 +1109,69 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
     result = generate_planet(open_world(world_path), FAST)
     millimetres = np.round(result.elevation_m[~result.land] * 1000).astype("<i8")
     assert hashlib.sha256(millimetres.tobytes()).hexdigest() == SEA_FLOOR_SHA256
+
+
+# The digest pins every node's elevation, in whole millimetres, of the small FAST build
+# of the landform example world and recipe. Geology recipe version 3 changed the file
+# (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
+# it moves only when the planet is meant to change.
+LANDFORM_EXAMPLE_SHA256 = "6544989cf074b2388138444c7f458e3d8e7b59bc57db638d43c1927d2b91c24e"
+
+
+def test_the_landform_example_builds_a_pinned_planet() -> None:
+    examples = ROOT / "examples/world"
+    recipe = read_geology(examples / "landform-world.geology.json")[0]
+    result = generate_planet(open_world(examples / "landform-world.world.json"), FAST, recipe)
+    millimetres = np.round(result.elevation_m * 1000).astype("<i8")
+    assert hashlib.sha256(millimetres.tobytes()).hexdigest() == LANDFORM_EXAMPLE_SHA256
+
+
+def _unbuilt(kind: str) -> WorldGeologyRecipe:
+    from geology_structures import ASHPEAKS, BROOK, MIRRORMERE, SILVERRUN, example_recipe
+
+    recipe = example_recipe()
+    first, *others = recipe.provinces
+    return {
+        "sea": replace(recipe, sea=SeaProfile("deep-basin")),
+        "province sea": replace(
+            recipe, provinces=(replace(first, sea=SeaProfile(floor_depth_m=3000)), *others)
+        ),
+        "ranges": replace(recipe, ranges=(ASHPEAKS,)),
+        "rivers": replace(recipe, rivers=(BROOK, SILVERRUN)),
+        "lakes": replace(recipe, lakes=(MIRRORMERE,)),
+    }[kind]
+
+
+UNBUILT_MESSAGES = {
+    "sea": "authored sea floors (1)", "province sea": "authored sea floors (1)",
+    "ranges": "drawn ranges (1)", "rivers": "drawn rivers (2)", "lakes": "drawn lakes (1)",
+}
+
+
+@pytest.mark.parametrize("kind", list(UNBUILT_MESSAGES))
+def test_a_planet_refuses_what_it_cannot_build_yet_before_any_work(
+    kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from map_maker.terrain.application import planet as application
+
+    recipe = _unbuilt(kind)
+    path = tmp_path / "unbuilt.geology.json"
+    write_geology(recipe, path, None)
+    destination = tmp_path / "build"
+
+    def no_work(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("the build started")
+
+    monkeypatch.setattr(application, "prepare_world_map", no_work)
+    message = re.escape(f"cannot yet build {UNBUILT_MESSAGES[kind]}. Remove them")
+    with pytest.raises(ValueError, match=message):
+        build_planet(ROOT / "examples/world/four-shores.world.json", destination, path, FAST)
+    assert not destination.exists() and sorted(tmp_path.iterdir()) == [path]
+    # Scripts calling the pipeline directly meet the same refusal.
+    world = open_world(ROOT / "examples/world/four-shores.world.json")
+    monkeypatch.setattr("map_maker.terrain.pipeline.planet.planet_world", no_work)
+    with pytest.raises(ValueError, match=message):
+        generate_planet(world, FAST, recipe)
 
 
 def test_pit_catchments_are_found_from_receivers() -> None:

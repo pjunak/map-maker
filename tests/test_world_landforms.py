@@ -61,13 +61,15 @@ def test_landform_recipe_round_trips_and_matches_the_schema(kind: LandformKind) 
     registry = Registry[Any]().with_resources(
         (d["$id"], Resource.from_contents(d)) for d in schemas
     )
-    schema = next(d for d in schemas if d["$id"].endswith("geology-v2.schema.json"))
+    schema = next(d for d in schemas if d["$id"].endswith("geology-v3.schema.json"))
     validate(json.loads(json.dumps(document)), schema, cls=Draft202012Validator, registry=registry)
 
 
 @pytest.mark.parametrize("field,bad", [
-    ("relief_m", True), ("feature_size_km", 0), ("elevation_m", -1),
-    ("orientation_deg", 180), ("transition_km", "10"), ("character", "desert"),
+    ("relief_m", True), ("transition_km", 0), ("elevation_m", -1),
+    ("transition_km", "10"), ("character", "desert"),
+    # Removed in version 3: the planet never read them.
+    ("feature_size_km", 150.0), ("orientation_deg", 0.0),
 ])
 def test_landform_input_is_strict(field: str, bad: object) -> None:
     document = json.loads(canonical_json(geology_document(recipe(world()))))

@@ -27,8 +27,9 @@ confirming ownership/frame. Use **Geographic context → Generate context** or t
 coverage, connected exterior water, inland hole and seam-island support.
 
 The separate [`four-shores.geology.json`](world/four-shores.geology.json)
-recipe adds invented stable-interior defaults, a cross-continent active belt and
-an explicit seam-crossing rift. Open it with **World → Geology → Open a recipe…**
+recipe (version 3) adds invented stable-interior defaults, a cross-continent active
+belt and an explicit seam-crossing rift; its sea is automatic and it draws no ranges,
+rivers or lakes. Open it with **World → Geology → Open a recipe…**
 or inspect with `map-maker world inspect-geology examples/world/four-shores.geology.json`.
 The [geology guide](../docs/world-geology.md) explains priorities and age/duration
 semantics. It does not run erosion or change the source coastlines.

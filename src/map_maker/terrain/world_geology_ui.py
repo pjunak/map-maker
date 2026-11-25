@@ -514,6 +514,8 @@ class GeologyEditor(ttk.Frame):
                 else (),
                 priority,
                 profile,
+                # The editor does not offer sea parts yet; an edit keeps the one read.
+                None if current is None else current.sea,
             )
             self._next_selected = province.id
             return replace(

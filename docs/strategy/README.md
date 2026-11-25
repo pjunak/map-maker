@@ -42,10 +42,10 @@ report; the history of finished steps is in Git.
    floor, as one change of the geology recipe (version 3). It was designed and
    trialled on 2026-11-24 and 25; the ADRs and dated reports land with the packages,
    in this order:
-   - recipe version 3: a default sea profile, drawn sea areas, drawn ranges, river
-     courses and lakes, without the two landform fields the planet never read
-     (orientation and feature size); existing recipes are converted once, outside
-     the code;
+   - sea control in the pipeline. The recipe (version 3,
+     [ADR-0181](../adr/0181-geology-recipe-version-3.md)) already carries a default
+     sea profile, sea parts of provinces, drawn ranges, river courses and lakes; the
+     planet refuses each kind until its package lands;
    - the Geology step on water, with a sea-floor preview; then the ocean-floor tool
      goes;
    - river courses, kept as the lowest line of their own valley through erosion and

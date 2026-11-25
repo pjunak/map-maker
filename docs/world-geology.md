@@ -23,8 +23,8 @@ Wonders are not geology: they are placed in their own step and file
    smoother ranges. **Apply changes** validates the complete coverage.
    Under **Exact landform (optional)**, choose plain, hills, plateau or mountains
    to set heights directly instead of the setting's usual ones. **Use starting
-   values** fills editable base height, relief, feature size, transition and
-   direction. **Use background terrain** leaves this region to the setting.
+   values** fills editable base height, relief and transition. **Use background
+   terrain** leaves this region to the setting.
 4. Choose **Draw province**, click at least three corners, enter a name and
    priority, then **Apply changes** or press Enter on the map.
    Backspace removes the last corner; Escape or **Revert** discards the draft.
@@ -114,12 +114,11 @@ admission bound is not geological calibration. Zero is distinct from unknown.
 The fields are independent: old crust may carry recent rejuvenation. No
 age-to-erodibility conversion, lithology or epoch schedule is inferred.
 Explicit `landform` controls are a character (plain, hills, plateau or mountains),
-nonnegative base/relief in metres, positive feature/transition lengths in kilometres,
-and a direction from 0 up to 180 degrees (0 east-west, 90 north-south). These are
-artistic physical-unit controls, not geological coefficients. The planet reads the
-character, base height, relief and transition; it keeps feature size and direction
-in the recipe but does not use them yet. Selecting a setting or changing an age never creates
-landform guidance automatically.
+nonnegative base height and relief in metres, and a positive transition length in
+kilometres. These are artistic physical-unit controls, not geological coefficients,
+and the planet reads all of them. Version 3 removed the landform's feature size and
+direction, which the planet never read: a range's direction is drawn as a range.
+Selecting a setting or changing an age never creates landform guidance automatically.
 
 Each continent has one complete default profile. A province overrides that
 **entire profile**, including unspecified settings, blank ages and background-only
@@ -155,17 +154,65 @@ Vertex dragging, multipart/holed provinces, polar winding conventions and
 per-field inheritance are follow-ups. An open recipe follows edits of its own world
 (see [Try it](#try-it)); opening a file still requires its exact world.
 
+## Seas, ranges, rivers and lakes (not built yet)
+
+A version 3 recipe ([ADR-0181](adr/0181-geology-recipe-version-3.md)) also holds
+what the owner will author beside provinces. The planet does not build any of them
+yet: it refuses a recipe that uses them, before any work, naming what it cannot
+build, for example *This version cannot yet build drawn rivers (2) or drawn lakes
+(1).* A recipe that uses none of them builds exactly the planet it built before.
+The editor does not offer them yet, but it opens, edits and saves a recipe that
+holds them without losing them.
+
+- `sea`, the **ocean default**, is required: the sea profile of all water that no
+  province claims. Each province also has a `sea` part, or `null` to claim no water.
+  A sea profile has a `setting` (automatic, shelf-sea, marginal-basin,
+  ocean-plateau or deep-basin) and five numbers, each `null` for the setting's
+  default or the procedural value: `floor_depth_m` (metres below sea level,
+  20–7,000), `shelf_width_km` (coast to shelf edge, 0–1,000; 0 is no shelf),
+  `slope_length_km` (e-folding length of the continental slope, 10–800),
+  `relief_m` (abyssal-hill amplitude, 0–2,000) and `transition_km` (full blend
+  width across the area's edge, 10–1,000). A shelf sea is at most 200 m deep. An
+  automatic profile with every number `null` is what the planet builds today.
+- `ranges` (at most 64): a crest line of 2–64 vertices at least 100 km apart, one
+  `crest_m` per vertex (300–9,000 m, or `null`: 3,000 m inside, 2,000 m at the
+  ends), `width_km` (1–800) and `foreland` (`left`, `right` or `none`, seen from
+  the first vertex).
+- `rivers` (at most 128): a course of 2–256 points from source to mouth. A river
+  may end in the sea, in a drawn lake or on another river (its mouth within 1 km
+  of that river's line); rivers ending on each other in a loop are refused.
+- `lakes` (at most 64): an outline of 3–128 distinct points, not repeating the
+  first, and `always_full` (a fantastic lake that stays full in any climate).
+
+Each has an ID with its kind as prefix (`range-`, `river-`, `lake-`) and a name
+unique within its list. Lines and outlines are placed like provinces: the first
+point inside the frame, the others unwrapped across the seam. Whether they lie on
+land, where a mouth reaches and how large a build must be to honour each are
+checked when the package that builds that kind lands.
+
+## Converting a version 2 recipe
+
+Version 2 recipes are refused with a message pointing here; the repository has no
+loader for them. Convert one by hand: set `version` to 3; delete
+`feature_size_km` and `orientation_deg` from every `landform`; add the automatic
+ocean default `"sea": {"setting": "automatic", "floor_depth_m": null,
+"shelf_width_km": null, "slope_length_km": null, "relief_m": null,
+"transition_km": null}`; add `"sea": null` to every province; and add empty
+`ranges`, `rivers` and `lakes` lists. The converted recipe builds the same
+planet; its input identity changes because the document does.
+
 ## Persistence and cancellation
 
-The [current v2 schema](../schemas/world/geology-v2.schema.json) embeds the
+The [current v3 schema](../schemas/world/geology-v3.schema.json) embeds the
 retained world and a canonical SHA-256 identity of its entire source document:
 SVG bytes, importer/preparation, frame/radius/meridian, names and assignments.
 A different world is rejected, even if it reuses the same SVG. Reordered world
 records have the same identity. Geographic context v4 and world-source v1 remain
 separate formats; no generated bundle is modified when saving geology.
 
-Old geology formats are rejected; no migration is provided. World source projects
-keep their current format.
+Old geology formats are rejected; no migration is provided (see
+[Converting a version 2 recipe](#converting-a-version-2-recipe)). World source
+projects keep their current format.
 
 Recipes are limited to 40 MiB; their embedded world still has its 32 MiB limit.
 Unknown fields, duplicate JSON keys and unsupported versions fail. Saving
@@ -183,5 +230,6 @@ also checks the recipe's unsaved work. Save applies a valid pending edit first;
 invalid input cannot disappear through a Save confirmation.
 
 See [ADR-0076](adr/0076-author-world-geology-inputs.md),
+[ADR-0181](adr/0181-geology-recipe-version-3.md),
 [validation evidence](research/2026-09-25-authored-world-geology.md) and the
 [planet guide](world-planet.md).

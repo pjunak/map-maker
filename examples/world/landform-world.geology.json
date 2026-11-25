@@ -8,8 +8,6 @@
         "landform": {
           "character": "plain",
           "elevation_m": 250.0,
-          "feature_size_km": 220.0,
-          "orientation_deg": 0.0,
           "relief_m": 150.0,
           "transition_km": 50.0
         },
@@ -25,8 +23,6 @@
         "landform": {
           "character": "plain",
           "elevation_m": 250.0,
-          "feature_size_km": 220.0,
-          "orientation_deg": 0.0,
           "relief_m": 150.0,
           "transition_km": 50.0
         },
@@ -35,6 +31,7 @@
       }
     }
   ],
+  "lakes": [],
   "provinces": [
     {
       "id": "province-belt",
@@ -46,8 +43,6 @@
         "landform": {
           "character": "mountains",
           "elevation_m": 1000.0,
-          "feature_size_km": 160.0,
-          "orientation_deg": 60.0,
           "relief_m": 3500.0,
           "transition_km": 65.0
         },
@@ -75,7 +70,8 @@
           157.0,
           85.0
         ]
-      ]
+      ],
+      "sea": null
     },
     {
       "id": "province-lowland",
@@ -87,8 +83,6 @@
         "landform": {
           "character": "plain",
           "elevation_m": 180.0,
-          "feature_size_km": 150.0,
-          "orientation_deg": 0.0,
           "relief_m": 70.0,
           "transition_km": 40.0
         },
@@ -112,7 +106,8 @@
           182.0,
           89.0
         ]
-      ]
+      ],
+      "sea": null
     },
     {
       "id": "province-plateau",
@@ -124,8 +119,6 @@
         "landform": {
           "character": "plateau",
           "elevation_m": 1900.0,
-          "feature_size_km": 200.0,
-          "orientation_deg": 0.0,
           "relief_m": 200.0,
           "transition_km": 75.0
         },
@@ -153,12 +146,23 @@
           177.0,
           94.0
         ]
-      ]
+      ],
+      "sea": null
     }
   ],
+  "ranges": [],
+  "rivers": [],
   "schema": "map-maker.world-geology",
+  "sea": {
+    "setting": "automatic",
+    "floor_depth_m": null,
+    "shelf_width_km": null,
+    "slope_length_km": null,
+    "relief_m": null,
+    "transition_km": null
+  },
   "time_reference": "Ma-before-common-present",
-  "version": 2,
+  "version": 3,
   "world": {
     "assignments": [
       {

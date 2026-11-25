@@ -4,7 +4,7 @@ Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**434 Markdown files.**
+**435 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 9 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 180 |
+| Architecture decision records | 181 |
 | Dated research reports | 197 |
 | Maintenance reports | 2 |
-| **Total** | **434** |
+| **Total** | **435** |
 
 ## Project entry and guidance (5)
 
@@ -104,7 +104,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (180)
+## Architecture decision records (181)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -290,6 +290,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md](adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md) | Air flowing poleward in the subtropics rises and equatorward air sinks, and the rain constants are refitted, so subtropical east coasts get more of Earth's rain. |
 | [docs/adr/0179-retire-the-local-composed-generator.md](adr/0179-retire-the-local-composed-generator.md) | Retire the local composed generator, its editor, builds, parent regions, the world-to-terrain handoff and the landscape-evolution reference; what is carried into the planet path and what is not; supersedes the local path's ADRs. |
 | [docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md](adr/0180-accept-the-planet-against-an-earth-scorecard.md) | ADR-0180: Accept the planet against an Earth scorecard: the band rule, the owner's classes and what later packages add. |
+| [docs/adr/0181-geology-recipe-version-3.md](adr/0181-geology-recipe-version-3.md) | ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes; the two unused landform fields go; refused until each kind is built; no version 2 loader. |
 
 ## Dated research reports (197)
 
@@ -517,7 +518,7 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/world/planet-features-v1.schema.json](../schemas/world/planet-features-v1.schema.json) | Planet features manifest (LW-I6): planet identity, algorithm, extent level, counts per family and the hash of `features.npz`, whose tables it describes. |
 | [schemas/world/bathymetry-v1.schema.json](../schemas/world/bathymetry-v1.schema.json) | Completed depth/error arrays, verified geography dependency and source/runtime/product identity. |
 | [schemas/world/context-v4.schema.json](../schemas/world/context-v4.schema.json) | Spherical context products, source/runtime identity, coverage/topology/support, shared-edge widths, water-piece incidence/unresolved support, shore distance, exposure and hashes. |
-| [schemas/world/geology-v2.schema.json](../schemas/world/geology-v2.schema.json) | Authored continent profiles, explicit landform controls and priority polygons with retained world identity and a common present. |
+| [schemas/world/geology-v3.schema.json](../schemas/world/geology-v3.schema.json) | Authored continent profiles, explicit landform controls, priority polygons with sea parts, the ocean default sea, and drawn ranges, rivers and lakes, with retained world identity and a common present (ADR-0181). |
 | [schemas/world/project-v1.schema.json](../schemas/world/project-v1.schema.json) | Portable retained world-source snapshot, explicit spherical frame/radius and semantic ownership. |
 | [schemas/world/wonders-v2.schema.json](../schemas/world/wonders-v2.schema.json) | Hand-placed wonders with retained world identity: kind, position, seed, size, ends, age and the settings each fixes. |
 | [schemas/history/record-v1.schema.json](../schemas/history/record-v1.schema.json) | One row of a history's record: an entity, event or fact with identities, standard dates, places and effects. |

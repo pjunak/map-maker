@@ -8,6 +8,8 @@ This package owns dependency-light terrain concepts and invariants:
 - `planet.py`: whole-planet and regional settings and stage identifiers;
 - `world_geology.py` and `landforms.py`: geology recipes and explicit landform
   controls with their presets;
+- `sea_floor.py` and `world_structures.py`: the recipe's sea profiles and its drawn
+  ranges, river courses and lakes, with their limits and frame checks (ADR-0181);
 - `wonders.py` and `world_wonders.py`: the wonder catalog and hand-placed wonders;
 - `features.py`: natural-feature families and the finder's limits;
 - `world_context.py` and `world_bathymetry.py`: the context grid and ocean-margin

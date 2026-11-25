@@ -66,18 +66,22 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Recipe version 3: a default sea profile and drawn sea areas; drawn ranges,
-    river courses and lakes; the landform's orientation and feature size removed,
-    as the planet never read them. No loader for version 2: existing recipes are
-    converted once by a script outside the code.
+  - [ ] Sea control in the pipeline: the default sea profile and the sea parts of
+    provinces act on the planet's sea floor (the recipe carries them since
+    ADR-0181; the planet refuses them until this lands). With it the checks
+    against the world: sea parts cover water, the 10,000 km² minimum, overlaps of
+    equal priority.
   - [ ] The Geology step on water, with a sea-floor preview; then remove
     `world_bathymetry*`, its commands, schemas, example and guide.
-  - [ ] River courses: the rule that keeps a course the lowest line of its valley,
+  - [ ] River courses (refused by the planet until built; with them the checks
+    against the world: on land, the mouth in the sea, a drawn lake or another
+    river, no self-crossing or crossing courses): the rule that keeps a course the
+    lowest line of its valley,
     applied through erosion and again on the final ground; the captured area
     reported; courses always drawn; a level-1 window over a course head crossing a
     belt and over a plain reach.
-  - [ ] Lakes: an outline and an "always full" option; refused below eight nodes of
-    the final mesh.
+  - [ ] Lakes: an outline and an "always full" option, simple outlines that do not
+    overlap; a lake under eight nodes of the final mesh is skipped and reported.
   - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
     calibrated with four extra full-resolution relief runs by default (2 % rms on
     Aethelara at 3.2M, summits 35–60 % high without).

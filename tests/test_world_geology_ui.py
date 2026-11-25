@@ -11,6 +11,7 @@ import pytest
 
 from map_maker.terrain import window, world_geology_ui
 from map_maker.terrain.adapters.build_identity import file_sha256
+from map_maker.terrain.adapters.world_geology import write_geology
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_context import generate_context
 from map_maker.terrain.application.world_geology import open_geology
@@ -315,12 +316,12 @@ def test_explicit_landforms_are_guarded_saved_and_exposed_to_the_planet(
     panel.character.set("mountains")
     panel.set_busy(False)
     panel.preset_button.invoke()
-    panel.values["orientation_deg"].set("37")
+    panel.values["transition_km"].set("37")
     assert editor.form_dirty
     editor.apply()
     wait(editor)
     accepted = panel.read()
-    assert accepted is not None and accepted.orientation_deg == 37
+    assert accepted is not None and accepted.transition_km == 37
     assert editor.recipe.defaults[0].profile.landform == accepted
     editor.undo()
     assert panel.read() is None
@@ -338,8 +339,46 @@ def test_explicit_landforms_are_guarded_saved_and_exposed_to_the_planet(
     app.root.update()
     assert panel.preset_button.winfo_ismapped()
     page = app.world_workspace.pages["geology"]
-    assert page.body.winfo_reqheight() > page.canvas.winfo_height()
+    # The scroll region reaches the last control, whether or not the page overflows.
+    region = [float(v) for v in str(page.canvas.cget("scrollregion")).split()]
+    assert region[3] >= page.body.winfo_reqheight() > 0
     assert "From the Geology step" in app.world_workspace.planet_panel.geology_label.get()
+
+
+def test_a_version_3_recipe_keeps_its_seas_and_structures_through_edits(
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from geology_structures import full_recipe
+
+    full = full_recipe()
+    path = tmp_path / "full.geology.json"
+    write_geology(full, path, None)
+    editor = edit(app, path)
+    assert editor.recipe == full and not editor.dirty
+    # A continent default and the province with a sea part, each edited and applied.
+    editor.values["crust"].set("1800")
+    editor.apply()
+    wait(editor)
+    province = full.provinces[0]
+    assert province.sea is not None
+    editor.tree.selection_set(province.id)
+    editor.update()
+    assert editor._selected == province.id
+    editor.values["name"].set("Renamed belt")
+    editor.apply()
+    wait(editor)
+    edited = next(p for p in editor.recipe.provinces if p.id == province.id)
+    assert edited.name == "Renamed belt" and edited.sea == province.sea
+    monkeypatch.setattr(world_geology_ui.filedialog, "asksaveasfilename", reply(str(path)))
+    editor.save()
+    wait(editor)
+    assert not editor.dirty
+    saved = open_geology(path).coverage.recipe
+    assert saved != full
+    assert saved.provinces == tuple(sorted(editor.recipe.provinces, key=lambda p: p.id))
+    assert (saved.sea, saved.ranges, saved.rivers, saved.lakes) == (
+        full.sea, full.ranges, full.rivers, full.lakes
+    )
 
 
 def test_invalid_landform_keeps_pending_form_and_busy_controls_lock(app: window.AppWindow) -> None:

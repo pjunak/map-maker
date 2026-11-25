@@ -14,11 +14,16 @@ Only the current formats are supported:
   water exposure, resolution support and hashes of the numeric
   arrays, previews and original world snapshot. This is not a terrain parent.
 
-- [World geology v2](world/geology-v2.schema.json): separate `.geology.json`
+- [World geology v3](world/geology-v3.schema.json): separate `.geology.json`
   input recipe with retained world identity, continent defaults, priority provinces
-  and independent ages/duration, plus optional explicit landform controls. The planet
-  turns settings, ages and landforms into soft height targets and rock hardness.
-  Wonders are not geology: a recipe holding the former `landmarks` is refused.
+  and independent ages/duration, plus optional explicit landform controls
+  (character, height, relief, transition). The planet turns settings, ages and
+  landforms into soft height targets and rock hardness. It also carries the ocean
+  default sea profile, a sea part per province, and drawn ranges, river courses and
+  lakes (ADR-0181), which the planet refuses until each is built; the domain also
+  checks one crest height per range vertex, range vertices 100 km apart and rivers
+  ending on each other in a loop. Version 2 is refused. Wonders are not geology: a
+  recipe holding the former `landmarks` is refused.
 
 - [World wonders v2](world/wonders-v2.schema.json): separate `.wonders.json`
   document of wonders placed by hand, with retained world identity. Each has a kind,

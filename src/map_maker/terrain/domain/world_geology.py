@@ -1,13 +1,27 @@
-"""Authored geological hypotheses, independent of any terrain simulation."""
+"""Authored geological hypotheses, independent of any terrain simulation.
 
-from dataclasses import dataclass
-from math import isfinite
+A recipe (ADR-0181) holds continent defaults and priority provinces, the ocean's
+default sea profile and sea profiles of provinces, and drawn ranges, river courses
+and lakes.
+"""
+
+from dataclasses import dataclass, field
 from re import fullmatch
 from typing import Literal
 
 from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.landforms import LandformSettings
+from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.domain.world import WorldProject
+from map_maker.terrain.domain.world_structures import (
+    DrawnLake,
+    DrawnRange,
+    DrawnRiver,
+    check_placement,
+    check_structures,
+    finite_number,
+    require_name,
+)
 
 type GeologicalSetting = Literal[
     "unspecified", "stable-interior", "active-belt", "rift", "volcanic", "sedimentary-basin"
@@ -41,15 +55,14 @@ SETTING_TEXT: dict[GeologicalSetting, tuple[str, str]] = {
 MAX_PROVINCES = 128
 MAX_PROVINCE_VERTICES = 256
 MAX_AGE_MA = 1_000_000.0
-
-
-def _name(value: object, label: str) -> None:
-    if not isinstance(value, str) or not value.strip() or len(value) > 256:
-        raise ValueError(f"{label} needs 1-256 non-blank characters.")
-
-
-def _finite_number(value: object) -> bool:
-    return not isinstance(value, bool) and isinstance(value, (int, float)) and isfinite(value)
+# What a recipe may hold that the planet cannot build yet. The package that builds a
+# kind removes its line here in the same commit.
+NOT_BUILT_YET: frozenset[str] = frozenset({
+    "sea floors",
+    "ranges",
+    "rivers",
+    "lakes",
+})
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,7 +83,7 @@ class GeologyProfile:
             ("Rejuvenation age", self.rejuvenation_age_ma),
             ("Simulation duration", self.evolution_duration_ma),
         ):
-            if value is not None and (not _finite_number(value) or not 0 <= value <= MAX_AGE_MA):
+            if value is not None and (not finite_number(value) or not 0 <= value <= MAX_AGE_MA):
                 raise ValueError(f"{label} must be blank or 0-{MAX_AGE_MA:g} Ma.")
 
 
@@ -82,26 +95,30 @@ class ContinentGeology:
 
 @dataclass(frozen=True, slots=True)
 class GeologyProvince:
-    """Source-linear polygon; unwrapped x coordinates permit a seam crossing."""
+    """Source-linear polygon; unwrapped x coordinates permit a seam crossing.
+
+    ``sea`` is the province's sea part, which claims its water; ``None`` claims none.
+    """
 
     id: str
     name: str
     vertices: tuple[Point2D, ...]
     priority: int = 0
     profile: GeologyProfile = GeologyProfile()
+    sea: SeaProfile | None = None
 
     def __post_init__(self) -> None:
-        _name(self.id, "Province ID")
+        require_name(self.id, "Province ID")
         if not fullmatch(r"province-[A-Za-z0-9][A-Za-z0-9_-]*", self.id):
             raise ValueError(
                 "Province ID must start with province- and use letters, digits, _ or -."
             )
-        _name(self.name, "Province name")
+        require_name(self.name, "Province name")
         if type(self.priority) is not int or not 0 <= self.priority <= 100:
             raise ValueError("Province priority must be an integer from 0 to 100.")
         if not 3 <= len(self.vertices) <= MAX_PROVINCE_VERTICES:
             raise ValueError(f"A province needs 3-{MAX_PROVINCE_VERTICES} vertices.")
-        if any(len(p) != 2 or any(not _finite_number(v) for v in p) for p in self.vertices):
+        if any(len(p) != 2 or any(not finite_number(v) for v in p) for p in self.vertices):
             raise ValueError("Province vertices must be finite coordinate pairs.")
         if len(set(self.vertices)) != len(self.vertices):
             raise ValueError("Province vertices must be distinct; do not repeat the closing point.")
@@ -109,9 +126,15 @@ class GeologyProvince:
 
 @dataclass(frozen=True, slots=True)
 class WorldGeologyRecipe:
+    """``sea`` is the ocean default: the sea profile of all water no province claims."""
+
     world: WorldProject
     defaults: tuple[ContinentGeology, ...]
     provinces: tuple[GeologyProvince, ...] = ()
+    sea: SeaProfile = field(default_factory=SeaProfile)
+    ranges: tuple[DrawnRange, ...] = ()
+    rivers: tuple[DrawnRiver, ...] = ()
+    lakes: tuple[DrawnLake, ...] = ()
 
     def __post_init__(self) -> None:
         owners = {c.id for c in self.world.continents}
@@ -123,23 +146,9 @@ class WorldGeologyRecipe:
             raise ValueError("Province IDs must be unique.")
         if len({p.name.casefold() for p in self.provinces}) != len(self.provinces):
             raise ValueError("Province names must be unique.")
-        frame = self.world.frame
-        x0, y0, x1, y1 = frame.bounds
         for province in self.provinces:
-            xs, ys = zip(*province.vertices, strict=True)
-            # Anchor one copy in the world and allow the remaining points to unwrap.
-            if not x0 <= xs[0] <= x1 or min(ys) < y0 or max(ys) > y1:
-                raise ValueError(f"{province.name}: anchor/latitude is outside the world frame.")
-            if max(xs) - min(xs) > frame.width:
-                raise ValueError(f"{province.name}: polygon spans more than one world width.")
-            pairs = zip(
-                province.vertices, (*province.vertices[1:], province.vertices[0]), strict=True
-            )
-            if any(abs(a[0] - b[0]) > frame.width / 2 for a, b in pairs):
-                raise ValueError(
-                    f"{province.name}: each edge must span at most half the world; "
-                    "add intermediate vertices or unwrap across the longitude seam."
-                )
+            check_placement(province.name, province.vertices, self.world.frame, closed=True)
+        check_structures(self.ranges, self.rivers, self.lakes, self.world.frame)
 
 
 def blank_geology(world: WorldProject) -> WorldGeologyRecipe:
@@ -151,8 +160,8 @@ def follow_world(recipe: WorldGeologyRecipe, world: WorldProject) -> WorldGeolog
 
     Renaming, rescaling or reassigning shapes keeps the geology: continent defaults
     follow their continents, new continents start unspecified and removed ones drop
-    out. Provinces stay where they were drawn on the source map, so they must still
-    fit the edited frame.
+    out. Provinces, seas and drawn structures stay where they were drawn on the
+    source map, so they must still fit the edited frame.
     """
     if world.source.sha256 != recipe.world.source.sha256:
         raise ValueError("This geology was drawn on another source map; it cannot follow it.")
@@ -162,4 +171,33 @@ def follow_world(recipe: WorldGeologyRecipe, world: WorldProject) -> WorldGeolog
         tuple(ContinentGeology(c.id, profiles.get(c.id, GeologyProfile()))
               for c in world.continents),
         recipe.provinces,
+        recipe.sea,
+        recipe.ranges,
+        recipe.rivers,
+        recipe.lakes,
     )
+
+
+def unbuilt_parts(recipe: WorldGeologyRecipe) -> tuple[str, ...]:
+    """What the recipe holds that the planet cannot build yet, with counts."""
+    seas = (recipe.sea, *(p.sea for p in recipe.provinces if p.sea is not None))
+    counts = (
+        ("sea floors", "authored sea floors", sum(not s.automatic for s in seas)),
+        ("ranges", "drawn ranges", len(recipe.ranges)),
+        ("rivers", "drawn rivers", len(recipe.rivers)),
+        ("lakes", "drawn lakes", len(recipe.lakes)),
+    )
+    return tuple(
+        f"{label} ({count})" for kind, label, count in counts if kind in NOT_BUILT_YET and count
+    )
+
+
+def refuse_unbuilt(recipe: WorldGeologyRecipe | None) -> None:
+    """Refuse, before any work, a recipe holding what the planet cannot build yet."""
+    parts = () if recipe is None else unbuilt_parts(recipe)
+    if parts:
+        listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} or {parts[-1]}"
+        raise ValueError(
+            f"This version cannot yet build {listed}. Remove them from the geology recipe, "
+            "or build with a version that supports them."
+        )

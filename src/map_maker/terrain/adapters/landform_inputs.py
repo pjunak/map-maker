@@ -7,7 +7,7 @@ from map_maker.terrain.domain.landforms import LandformSettings
 
 
 def landform_from_json(value: object) -> LandformSettings:
-    fields = ("elevation_m", "relief_m", "feature_size_km", "transition_km", "orientation_deg")
+    fields = ("elevation_m", "relief_m", "transition_km")
     if not isinstance(value, dict):
         raise ValueError("Landform settings must be an object.")
     data = cast(dict[str, object], value)

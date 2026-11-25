@@ -280,11 +280,16 @@ def test_failed_replace_preserves_existing_recipe(
     [
         ("version", True),
         ("version", 0),
+        ("version", 4),
         ("time_reference", "local-present"),
         ("world_sha256", "0" * 64),
         ("extra", 1),
         ("provinces", None),
         ("defaults", []),
+        ("ranges", None),
+        ("rivers", {}),
+        ("lakes", "none"),
+        ("sea", []),
     ],
 )
 def test_strict_current_recipe_fields(field: str, value: object) -> None:
@@ -307,7 +312,7 @@ def geology_validator() -> Draft202012Validator:
         json.loads(path.read_text(encoding="utf-8"))
         for path in (
             ROOT / "schemas/world/project-v1.schema.json",
-            ROOT / "schemas/world/geology-v2.schema.json",
+            ROOT / "schemas/world/geology-v3.schema.json",
         )
     ]
     registry = Registry[Any]().with_resources(

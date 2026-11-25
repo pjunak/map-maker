@@ -10,9 +10,7 @@ DEFAULT_TERRAIN = "Use background terrain"
 _FIELDS = (
     ("elevation_m", "Base elevation (m)"),
     ("relief_m", "Relief (m)"),
-    ("feature_size_km", "Feature size (km)"),
     ("transition_km", "Transition (km)"),
-    ("orientation_deg", "Direction (0-180°)"),
 )
 
 
@@ -37,11 +35,11 @@ class WorldLandformForm(ttk.Frame):
             entry.grid(row=row, column=1, sticky="ew", pady=3)
             self.entries.append(entry)
         self.preset_button = ttk.Button(self, text="Use starting values", command=self.preset)
-        self.preset_button.grid(row=6, column=0, columnspan=2, sticky="ew", pady=4)
+        row = len(_FIELDS) + 1
+        self.preset_button.grid(row=row, column=0, columnspan=2, sticky="ew", pady=4)
         ttk.Label(
-            self, text="Direction: 0° east-west, 90° north-south. The planet does not use "
-            "feature size or direction yet. Ages do not set these controls.", wraplength=310,
-        ).grid(row=7, column=0, columnspan=2, sticky="ew")
+            self, text="Ages do not set these controls.", wraplength=310,
+        ).grid(row=row + 1, column=0, columnspan=2, sticky="ew")
         self.load(None)
 
     def snapshot(self) -> tuple[str, ...]:

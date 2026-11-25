@@ -41,6 +41,7 @@
       }
     }
   ],
+  "lakes": [],
   "provinces": [
     {
       "id": "province-cross-border-belt",
@@ -70,7 +71,8 @@
           150.0,
           108.0
         ]
-      ]
+      ],
+      "sea": null
     },
     {
       "id": "province-seam-rift",
@@ -100,12 +102,23 @@
           360.0,
           115.0
         ]
-      ]
+      ],
+      "sea": null
     }
   ],
+  "ranges": [],
+  "rivers": [],
   "schema": "map-maker.world-geology",
+  "sea": {
+    "setting": "automatic",
+    "floor_depth_m": null,
+    "shelf_width_km": null,
+    "slope_length_km": null,
+    "relief_m": null,
+    "transition_km": null
+  },
   "time_reference": "Ma-before-common-present",
-  "version": 2,
+  "version": 3,
   "world": {
     "assignments": [
       {

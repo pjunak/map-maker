@@ -29,7 +29,7 @@ from map_maker.terrain.domain.planet import (
 )
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.domain.wonders import WonderSettings
-from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
+from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, refuse_unbuilt
 from map_maker.terrain.domain.world_wonders import WorldWonders
 from map_maker.terrain.pipeline.control import (
     CancellationToken,
@@ -246,6 +246,7 @@ def generate_base(
             report(min(max(fraction, 0.0), 1.0), message)
 
     check_cancelled(cancellation)
+    refuse_unbuilt(geology)
     # The planet sees the drawn land with true-distance polar coasts and covered poles.
     world = planet_world(world, settings.seed)
     seeds = {
