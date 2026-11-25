@@ -31,7 +31,7 @@ Statuses:
 | Package | Title | Status | After |
 |---|---|---|---|
 | [LW-R1](r-rework.md#lw-r1-facts-of-ended-kingdoms) | Facts of ended kingdoms | done | B10 |
-| [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | ready | G1, C5, R3, R7 |
+| [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | done | G1, C5, R3, R7 |
 | [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers) | Pages and search, leftovers | done | C2, C3, C5 |
 | [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | done | B9c, E1 |
 | [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | ready | E1, E2, R2, R3 |
@@ -45,9 +45,9 @@ Statuses:
 | [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | done | A3, B0 |
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | done | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | done | A3, B0 |
-| [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | done; rework R2 | A3, B0 |
-| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | done; rework R2 | B3, B4, F0 |
-| [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done; rework R2 | B3, F0 |
+| [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | done | A3, B0 |
+| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | done | B3, B4, F0 |
+| [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
 | [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
@@ -57,16 +57,16 @@ Statuses:
 | [LW-B11](b-history-engine.md#lw-b11-world-fullness) | World fullness | design first | B9c |
 | [LW-C1](c-names-notes-search.md#lw-c1-names) | Names | done | A2 |
 | [LW-C2](c-names-notes-search.md#lw-c2-notes-and-pages) | Notes and pages | done | A3, C1 |
-| [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | done; rework R2 | A3 |
+| [LW-C3](c-names-notes-search.md#lw-c3-search) | Search | done | A3 |
 | [LW-C4](c-names-notes-search.md#lw-c4-local-calendars) | Local calendars | done | A2 |
-| [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history) | Pages of a whole history | done; rework R2 | C2, B9c |
+| [LW-C5](c-names-notes-search.md#lw-c5-pages-of-a-whole-history) | Pages of a whole history | done | C2, B9c |
 | [LW-C6](c-names-notes-search.md#lw-c6-ages-and-festivals) | Ages and festivals | design first | C2, C4 |
 | [LW-D1](d-persons.md#lw-d1-temperament-and-reigns) | Temperament and reigns | ready | B9c, D2 |
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done; rework R5, R6 | B3, B7 |
-| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R2, R5, R6 | B5, E1 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R5, R6 | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
@@ -74,7 +74,7 @@ Statuses:
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | design first | G0 |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
 | [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | design first | G1, C4 |
-| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done; rework R2 | B9c, C2, C3, C4, I3 |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | ready | G0, G1, G2, D3, E1, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | design first | F2, G2, G6 |
@@ -86,7 +86,7 @@ Statuses:
 | [LW-H2](h-races.md#lw-h2-several-races) | Several races | ready | H0, H1, D1 |
 | [LW-I1](i-map-content.md#lw-i1-land-cover) | Land cover | done | |
 | [LW-I2](i-map-content.md#lw-i2-symbols-and-trees) | Symbols and trees | done | I1 |
-| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | done; rework R2 | A3, C1 |
+| [LW-I3](i-map-content.md#lw-i3-overlays-labels-and-the-political-theme) | Overlays, labels and the political theme | done | A3, C1 |
 | [LW-I4](i-map-content.md#lw-i4-land-use) | Land use | ready | I1, B4 |
 | [LW-I5](i-map-content.md#lw-i5-villages-and-road-links) | Villages and road links | ready | B4 |
 | [LW-I6](i-map-content.md#lw-i6-natural-features) | Natural features | done for every kind but rivers; rivers wait for river identity | I1 |
@@ -124,7 +124,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R2, then R5, then R6 |
+| first | R5, then R6 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

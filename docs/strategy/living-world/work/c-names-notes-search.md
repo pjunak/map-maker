@@ -45,7 +45,6 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C3: Search
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-A3.
 - **Read:** [data model, search](../data-model.md#search);
   [ADR-0158](../../../adr/0158-history-is-a-record-of-entities-events-and-facts.md).
@@ -71,7 +70,6 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C5: Pages of a whole history
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** done (2026-11-21, commits f3964d8 and 122cb29; the gate's numbers are in
   their messages).
 - **As built:**
@@ -84,8 +82,8 @@ can be built on a small hand-written record before track B is done.
     date under its centuries) and `_list/event/<key>-effects.md`;
   - lists are cut by the importance of the knowledge formula at the page's date
     (LW-G1: a town by its people, a kingdom by the people of its land, an event by its
-    table row), read through the build's `knowledge.npz`, because the record's own
-    importance is a placeholder per kind. A timeline first keeps the events that begin
+    table row), read through the build's `knowledge.npz`, because a generated row
+    writes none of its own (LW-R2). A timeline first keeps the events that begin
     or end the thing, then its other events as first participant, then those it takes
     part in otherwise, then those that only changed a fact about it; identity breaks
     ties. `--least-importance` compares the same value;

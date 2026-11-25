@@ -106,7 +106,6 @@ Common to B1 to B8:
 
 ## LW-B4: Towns, courts and houses
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-A3, LW-B0.
 - **Read:** [settlement gazetteer](../../../research/2026-11-10-settlement-gazetteer.md);
   [towns that recover](../../../research/2026-11-11-towns-that-recover.md);
@@ -125,7 +124,6 @@ Common to B1 to B8:
 
 ## LW-B5: Wars, raids and strongholds
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-B3, LW-B4, LW-F0.
 - **Read:** the reports from [costly wars](../../../research/2026-11-11-costly-wars.md)
   to [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md) listed
@@ -142,7 +140,6 @@ Common to B1 to B8:
 
 ## LW-B6: Faith
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-B3, LW-F0.
 - **Read:** [faith and division](../../../research/2026-11-13-faith-and-division.md);
   [frontiers of faith](../../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).

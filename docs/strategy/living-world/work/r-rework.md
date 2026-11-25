@@ -40,6 +40,27 @@ package here is done. Each package also corrects the
 
 ## LW-R2: One importance
 
+- **Status:** done (2026-11-25, commit b7d9631; the gate's numbers are in its message).
+- **As built:**
+  - the refusal is `domain/record.py::refuse_own_importance`; the step calls it
+    where it gathers a century's rows, in a full century and in one without
+    kingdoms;
+  - the readers test (`tests/test_history_importance.py`) also allows
+    `domain/record.py` and `domain/scenario.py`, which check their own field, does
+    not count a call of `Knowledge.importance`, and fails on a stale entry of its
+    list;
+  - `ENDS` and `AGAIN` (`resettled`) are defined in `domain/record.py`;
+  - marker ranks: conquest and war of faith 0.6, yielded 0.5, a rising 0.4; sack
+    0.3, raid 0.2, turned back 0.1;
+  - the level that changed in the gate is the planned faith's founding event
+    (detailed before, known after, from one home of three); the faith's own level
+    is unchanged;
+  - of the events at or above a bound, a timeline can hold those that touch a
+    thing (509, 392 and 211 of 526, 409 and 226); the others are droughts and cold
+    spells;
+  - `strongholds` and `wards` are bumped with the rest: the strongholds' rows sit
+    among the raids', and the reference build has no ward to confirm on;
+  - the export is `history-knowledge-v2`, the index `INDEX_VERSION` 3.
 - **After:** LW-G1, LW-C5, LW-R3, LW-R7 (both change files named here).
   Reworks the rules that write a fixed importance (LW-B4, LW-B5, LW-B6, LW-E2) and its
   readers (LW-C3, LW-C5, LW-G1, LW-I3).

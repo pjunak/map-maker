@@ -35,7 +35,6 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I3: Overlays, labels and the political theme
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** built (2026-11-20, commits a6c3a98, c9a57c6, c1a809a and the app's; the
   gate's numbers are in their messages). Marches and raids are marked where they were
   decided: a build does not store their ways. User guide:

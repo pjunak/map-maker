@@ -47,7 +47,7 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
+- **Rework:** [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**

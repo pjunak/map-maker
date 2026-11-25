@@ -10,13 +10,10 @@ the local events offered to the game master
 
 ## LW-G1: Knowledge and the player export
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
   numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
 - **As built,** where it departs from the text below:
-  - generated rows take the tables' importance and secrecy alone, because the rules of
-    track B still write fixed placeholders; once they write 0 the greater of the two
-    may return;
+  - generated rows write 0 and take the tables' importance and secrecy (LW-R2);
   - the snapshot keeps only freight links of class 2 and more, so the network of hours
     adds a walk from every town to its nearest towns of the same landmass; one search
     runs per home;
@@ -152,9 +149,9 @@ fewer than 500 people (up to 0.12), 1,160 have 10,000 or more, three a million
 (0.67–0.71); its 553 kingdoms hold 0.3 to 24.5 million people (0.59–0.90).
 
 - Every importance and secrecy is clamped to 0..1 after the tables' additions.
-- A generated row takes the greater of its written value and the tables, so the rules
-  of track B may write 0. An authored or stored row, or one named in `knowledge.rows`,
-  keeps its value as set; an authored row without one takes the tables.
+- A generated row writes 0 and takes the tables (LW-R2). An authored or stored row's
+  own value above 0 replaces the tables', and 0 means not set; a row named in
+  `knowledge.rows` takes that value over both.
 - Weights are read from the snapshot at or before the date in question.
 - A sub-kind is the entity's attribute `sub_kind`. A key of the tables is a kind, or a
   kind and sub-kind, which wins over the kind alone.
@@ -234,7 +231,8 @@ The cut of a row to its level; anything not listed is left out.
 
 The rows at rumour or above for the home's observer with the source `common`. Whatever
 the formula gives, the home town and the facts holding about it at the date are
-detailed, and the home's kingdom, its ruling house and its capital are at least known.
+detailed, and the home's people, its kingdom, its ruling house and its capital are at
+least known.
 
 On the reference history, a town of 5,981 people in a kingdom of 2,336 towns that spans
 181 hours, sharing kingdom and people with it, knows 101 towns (one in detail) and
@@ -313,7 +311,7 @@ belongs to LW-G2.
   observer (homes, date, people, faith, kingdom, orders, as opaque keys; the people is
   always named: the one asked for, else the home's); the hash of
   the resolved `knowledge` settings; the campaign's hash when one is given (LW-G3); the
-  algorithm `history-knowledge-v1`; the hash of every file but `index.sqlite`. No times
+  algorithm `history-knowledge-v2`; the hash of every file but `index.sqlite`. No times
   and no absolute paths, so the same inputs give the same bytes.
 
 **Leak check,** run after `index.sqlite` is built and before the manifest is written.
@@ -379,7 +377,7 @@ theme, flat grey on the others) where a map may not draw. `map-maker world view`
   - The `knowledge` key and the `players` field of `text` rows in
     `schemas/history/scenario-v1.schema.json`; `schemas/history/player-v1.schema.json`
     (the manifest and the rows cut to each level).
-  - Algorithm identifier `history-knowledge-v1`.
+  - Algorithm identifier `history-knowledge-v2`.
 - **Gate:**
   - the reference history exported from three homes passes the leak check, and the
     check catches each of: a hidden row's name planted in a page, in a JSON string, in
