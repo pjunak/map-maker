@@ -506,10 +506,21 @@ messages and the guide when built.
 - The sea's total share at 200–3,000 m stays below Earth's by about 2.7 points because
   Aethelara has less coastline than Earth. That is authored, so the gates score the sea
   more than 200 km past the shelf edge (section 2).
-- Sea realism waits on a comparison of depth by plate age against the Seton et al. 2020
-  age grid (`age.2020.1.GTS2012.6m.nc`, 7.7 MB, fetched for the experiment and kept out
-  of Git). The rule for choosing the fix after that comparison is in
-  `seafloor/design-v3.md` section 5. The lift-only noise field of version 2 is withdrawn.
+- Sea realism is designed, not built (`seafloor/design-v4.md`). Earth's depth by plate age
+  (Seton et al. 2020 ages on the Earth mesh; the grid was fetched for the experiment and
+  deleted) shows the planet's floor too deep for its age, not wrongly placed: Earth levels
+  off at 5.0–5.1 km past 80 Myr, the planet's curve ran on to 5.4–5.6 km. The design refits
+  the depth-for-age curve and a spread about it, the upper slope, plateaus on 1 % of the
+  sea, and basins behind island arcs and narrow openings. Scored on the saved floors of
+  both v56 builds, every sea gate then passes; a real build has still to confirm it.
+- Two things the sea design leaves as they are, to be entered in section 3 when the
+  package lands:
+  - On the oldest floor (140–160 Myr, 1.4 % of the main seed's far sea and 2.6 % of seed
+    1337's) the depth by age misses its tolerance in one band: the main seed's median is
+    325 m shallower than Earth's against a tolerance of 300 m.
+  - Sea deeper than 6 km would cover 0.99 % (main) and 1.74 % (1337) of the sea against
+    Earth's 0.9 %. A symmetric spread gave 3.3–4.0 %; halving its deep side is the
+    compromise.
 
 ## 6. Research items recorded, not gated
 
