@@ -4,7 +4,7 @@ Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**431 Markdown files.**
+**432 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -13,13 +13,13 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Group | Files |
 |---|---:|
 | Project entry and guidance | 5 |
-| Active plans and indexes | 27 |
+| Active plans and indexes | 28 |
 | User guides and current contracts | 9 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 179 |
 | Dated research reports | 196 |
 | Maintenance reports | 2 |
-| **Total** | **431** |
+| **Total** | **432** |
 
 ## Project entry and guidance (5)
 
@@ -33,7 +33,7 @@ Contribution instructions and repository entry points; these are not terrain set
 | [src/map_maker/history/AGENTS.md](../src/map_maker/history/AGENTS.md) | History-specific contract, layers, import direction, chance by hash and testing instructions. |
 | [src/map_maker/terrain/AGENTS.md](../src/map_maker/terrain/AGENTS.md) | Terrain-specific contracts and implementation/testing instructions. |
 
-## Active plans and indexes (27)
+## Active plans and indexes (28)
 
 Current direction and navigation. Plans mark unimplemented features explicitly; code, schemas, tests and accepted decisions own shipped behavior.
 
@@ -49,6 +49,7 @@ Current direction and navigation. Plans mark unimplemented features explicitly; 
 | [docs/research/terrain-method-decisions.md](research/terrain-method-decisions.md) | Living failed-method record, causes, retained work, alternatives and revisit gates. |
 | [docs/research/status.md](research/status.md) | Current implemented, experimental and unimplemented research status. |
 | [docs/strategy/README.md](strategy/README.md) | Sole M1-M8 implementation order, stage connections, completion checks and continuous-update rule. |
+| [docs/strategy/accepted-for-now.md](strategy/accepted-for-now.md) | Known misses left within a bound until every gate passes: figures, what was tried, what would reopen them; blocked checks; limits of authored geography. |
 | [docs/strategy/living-world/README.md](strategy/living-world/README.md) | Living-world plan: purpose, principles, words, document map and open points. |
 | [docs/strategy/living-world/data-model.md](strategy/living-world/data-model.md) | Planned data model: identities, dates, record rows, kinds, levers, snapshots, files on disk. |
 | [docs/strategy/living-world/scenario.md](strategy/living-world/scenario.md) | Planned scenario document: what the owner sets, with a worked example and the mapping of prototype pins. |

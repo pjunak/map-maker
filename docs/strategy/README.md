@@ -55,7 +55,7 @@ report; the history of finished steps is in Git.
    - lakes: a drawn outline wears down to a basin and fills by the climate, or always
      if so marked;
    - ranges: a drawn belt replaces generated uplift under it, and its crests are
-     calibrated at full resolution (two extra relief runs by default);
+     calibrated at full resolution (four extra relief runs by default);
    - sea realism, as one relief version: broad rises on the old floor, a few
      plateaus, basins behind island arcs and narrow openings.
 2. **Tidy the planet path.** Window relief and waters move from
@@ -68,9 +68,11 @@ report; the history of finished steps is in Git.
    regional window, against Earth with a threshold for each gate. A planet-wide
    figure must lie within Earth's own figure with each large continent or ocean left
    out in turn, widened by a tenth; each landmass of at least 17.4 M km² must lie
-   within the range of Earth's large continents. Each known miss is a gate or is
-   accepted for now with a bound, reopened at every batch of relief or climate
-   changes. The design and its three reviews are done; the regional measures still
+   within the range of Earth's large continents. The owner's choice of 2026-11-25:
+   sea-floor depths, high ground and the agreement of regional maps are gates; steep
+   ground, rough lowlands, the coastal belt, great river basins and the rain are
+   accepted for now, each within a bound. Every such item, with its figures, what was
+   tried and what would reopen it, is in [Accepted for now](accepted-for-now.md). The design and its three reviews are done; the regional measures still
    date from planets of v31 to v52 and are refreshed with it.
 4. **M6 regional and local zoom** (active), judged by the scorecard.
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
@@ -84,15 +86,18 @@ report; the history of finished steps is in Git.
 6. **M5 adoption.** Both seeds accepted against the scorecard, and an adoption ADR.
    From then on relief and climate versions change in announced batches, because
    the living-world track pins its reference history to one planet build.
-7. **Realism research, only where a gate fails**, one experiment at a time:
-   - climate: great rivers under the new rain, then dry-land drawing; subtropical
-     west coasts get five to seven times Earth's rain; mid-latitude rain shadows are
-     weaker than Earth's; the winter high sits too far north
-     ([east coasts](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains));
-   - relief: ranges run on less far and high ground is less broad than Earth's; the
-     main seed has few minor belts; the coastal belt 25–100 km inland is half as
-     often flat as Earth's; rift flanks rise at one rate, which puts the main seed's
-     rifts at the high end of Earth's.
+7. **Realism research**, one experiment at a time.
+   - First, where a gate fails: high ground (too little land above 1.5 and 2 km, ranges
+     that run on less far than Earth's, the main seed's high ground gathered on one
+     landmass). The sea floor's gates are met by step 1's sea realism.
+   - Then, once every gate passes, return to each item
+     [accepted for now](accepted-for-now.md) and look for a solution or a patch: steep
+     ground, rough lowlands, the coastal belt, great river basins (with great rivers
+     under the new rain and dry-land drawing), and the rain (deserts too wet,
+     continental winters, subtropical west coasts, rain shadows;
+     [east coasts](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
+   - Recorded on that page without a gate: few minor belts on the main seed, and rift
+     flanks that rise at one rate.
 8. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
 9. **Living world**, beside the terrain work: land cover, a generated history with
    its notes, overlays above the themes and tools for tabletop play

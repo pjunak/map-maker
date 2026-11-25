@@ -20,6 +20,8 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
 
 - [Implementation plan](strategy/README.md): execution order and the same-commit
   update checklist.
+- [Accepted for now](strategy/accepted-for-now.md): the known misses left within a
+  bound until every gate passes, with figures, trials and what would reopen them.
 - [Living-world plan](strategy/living-world/README.md): generated history, persons,
   notes and play; planned, with work packages.
 - [Current status](research/status.md): what works now, with limits.

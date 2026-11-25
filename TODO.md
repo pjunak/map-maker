@@ -80,8 +80,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Lakes: an outline and an "always full" option; refused below eight nodes of
     the final mesh.
   - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
-    calibrated per 100 km stretch with two extra full-resolution relief runs by
-    default (about 5 % rms on a 3.2M trial, 25 % without).
+    calibrated with four extra full-resolution relief runs by default (2 % rms on
+    Aethelara at 3.2M, summits 35–60 % high without).
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.
@@ -102,8 +102,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     regional window against Earth, with a threshold for each gate. The T22 harness
     (`benchmarks/planet/interpolation.py`) already scores relief against Earth
     windows of ETOPO 2022; the other measurements are in the dated reports.
-  - [ ] Settle as gates or accepted limits: steep ground gentler than Earth's on
-    12 km cells (ADR-0144), mountain ice three times Earth's volume (ADR-0142).
+  - [ ] Gates and bounds as the owner chose on 2026-11-25, recorded in
+    [accepted for now](docs/strategy/accepted-for-now.md): gates are sea-floor depths,
+    high ground and the agreement of regional maps; steep ground, rough lowlands, the
+    coastal belt, great river basins and the rain are accepted for now within bounds.
+  - [ ] Unblock two checks: record the NCEP source of the temperature check, and
+    rerun the planet's climate on Earth's relief for mountain ice (ADR-0142).
+  - [ ] After every gate passes, return to each accepted item for a solution or a
+    patch (plan step 7).
   - [ ] Both seeds accepted against it, and an adoption ADR.
 - [ ] **M6 regional and local zoom:**
   - [ ] Acceptance thresholds for parent/child and neighbouring windows, in the
@@ -113,10 +119,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     parent keeps its old rates and belts to stay clear of one
     ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
     [old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
-  - [ ] Settle as a gate or an accepted limit: overlapping province tiles draw
-    different valleys where their drainage networks differ, 13–34 m RMS below the
-    parent's scale and up to 600 m at a point
-    ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md)).
+  - [ ] Accepted for now within 40 m RMS (the spread of shared tiles is a gate):
+    overlapping province tiles draw different valleys where their drainage networks
+    differ, 13–34 m RMS below the parent's scale and up to 600 m at a point
+    ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md),
+    [accepted for now](docs/strategy/accepted-for-now.md)).
   - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
