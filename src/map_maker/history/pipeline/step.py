@@ -44,7 +44,13 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
-from map_maker.history.domain.record import EntityKind, Event, EventKind, Fact
+from map_maker.history.domain.record import (
+    EntityKind,
+    Event,
+    EventKind,
+    Fact,
+    refuse_own_importance,
+)
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import (
     CENTURY_YEARS,
@@ -462,6 +468,7 @@ def century(
     work.snapshot = Snapshot.of(year, work.columns)
     clock(state_facts.STAGE)
     work.rows[state_facts.STAGE] = Rows(facts=_state_facts(work, world, previous, year))
+    _refuse_own_importance(work.rows)
     clock(dating.STAGE)
     dated = dating.date(dating.Undated(
         year, scenario.seed, work.rows, work.drafts, work.results, work.same_date, work.fixed,
@@ -469,6 +476,13 @@ def century(
     work.rows, work.plans = dated.rows, dated.plans
     clock.done()
     return work
+
+
+def _refuse_own_importance(rows: Mapping[str, Rows]) -> None:
+    """The century's rows by stage hold no generated row with an importance of its own."""
+    for stage, written in rows.items():
+        refuse_own_importance((*written.entities, *written.events, *written.facts),
+                              f"Stage {stage}")
 
 
 def _empty(work: Work, world: World, year: int) -> None:
@@ -486,6 +500,7 @@ def _empty(work: Work, world: World, year: int) -> None:
         work.rows[authored.STAGE] = Rows(events=tuple(
             work.plan.row(entry, work.people.killed, world.lon, world.lat)
             for entry in work.plan.begun()))
+    _refuse_own_importance(work.rows)
     values: dict[Column[Any], NDArray[Any]] = dict(work.people.columns())
     for column in HAPPENED:
         if previous.has(column):

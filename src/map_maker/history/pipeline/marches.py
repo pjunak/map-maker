@@ -65,7 +65,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.wars"
-ALGORITHM = "wars@2"
+ALGORITHM = "wars@3"
 
 SACK = chance.salt("history.wars.sack")  # the capital of a court taken in a holy or a union war
 
@@ -74,8 +74,6 @@ TOWN_PEOPLE = 20_000.0  # people of the town the chances of plunder are quoted f
 UNION_SACK = 0.5  # chance a capital taken in a war of unification is sacked without faiths
 PROVINCE_PUT_DOWN = 5  # march kinds of a province that rose (the prototype's numbers)
 PROVINCE_BROKE_AWAY = 6
-CONQUEST_IMPORTANCE = 0.6
-YIELDED_IMPORTANCE = 0.5
 
 
 class Stand(StrEnum):
@@ -489,7 +487,6 @@ def wars(
         event = rows.event(
             kind, year, rows.place_of(float(lon[heart]), float(lat[heart])),
             [(realm.ids_before[f.by], "attacker"), (realm.ids_before[f.on], "defender")],
-            importance=YIELDED_IMPORTANCE if kind is EventKind.YIELDED else CONQUEST_IMPORTANCE,
         )
         events.append(event)
         f.cause = event.id

@@ -25,11 +25,13 @@ from PIL import Image
 from map_maker.history.adapters.build_files import read_build, read_century, read_resolved
 from map_maker.history.adapters.overlays import OverlayPlanet, PlayerOverlays
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
-from map_maker.history.application.knowledge import export_player
+from map_maker.history.application.knowledge import export_player, open_knowledge
 from map_maker.history.application.overlays import is_player_export
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
-from map_maker.history.domain.knowledge import opaque
+from map_maker.history.domain.knowledge import Level, opaque
 from map_maker.history.domain.names import NAMES_STAGE
+from map_maker.history.pipeline.knowledge import Observer
 from map_maker.history.pipeline.pages import naming
 from map_maker.terrain.adapters.archives import decode_archive
 from map_maker.terrain.adapters.known_mask import UNKNOWN_GREY, known_level, read_mask
@@ -228,19 +230,29 @@ def test_the_manifest_names_the_reader_without_being_asked(export: Path,
     assert manifest["observer"]["people"] == reader == player.people
 
 
-def test_an_export_is_refused_when_the_party_does_not_know_its_people(
-        tmp_path: Path) -> None:
-    world = make_world()  # levels so high that only the home's common knowledge is held
+def test_the_party_knows_its_own_people_however_high_the_levels(tmp_path: Path) -> None:
+    """Under levels so high that only the home's common knowledge is held (once refused:
+    the people fell below rumour), the party's own people is known, as its home's
+    kingdom, ruler and capital are, and the export names it."""
+    world = make_world()
     assert world.scenario is not None
     world.scenario = replace(world.scenario, knowledge={
         **world.scenario.knowledge, "levels": {"rumour": 50.0, "known": 60.0, "detailed": 70.0}})
     build = write_world(world, tmp_path / "world.history",
                         write_planet(world, tmp_path / "planet"))
+    opened = open_knowledge(build, planet=world.planet)
+    found = opened.knowledge.assess(Observer((world.ids["h"],), StandardDate(200, None,
+                                                                             Precision.YEAR)))
+    assert found.level_of(world.ids["h"]) == Level.DETAILED
+    for name in ("a", "ha", "c1"):  # the kingdom, its ruling house and its capital
+        assert found.level_of(world.ids[name]) == Level.KNOWN
+    assert found.level_of(PEOPLE) == Level.KNOWN
+    assert found.level_of(world.ids["n1"]) == Level.UNKNOWN  # nothing else is held
     folder = tmp_path / "home.player"
-    with pytest.raises(ValueError, match="does not know its own people"):
-        export_player(build, [str(world.ids["h"])], "200", folder, secret=SECRET,
-                      planet=world.planet)
-    assert not (folder / "manifest.json").exists()
+    export_player(build, [str(world.ids["h"])], "200", folder, secret=SECRET,
+                  planet=world.planet)
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["observer"]["people"] == str(opaque(PEOPLE, bytes.fromhex(SECRET)))
 
 
 def test_the_map_names_things_as_the_reader_does(export: Path, planet: OverlayPlanet,

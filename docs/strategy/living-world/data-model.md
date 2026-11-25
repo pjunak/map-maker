@@ -124,10 +124,12 @@ A standard date is a year and, where known, a day of the year
 Three kinds of row
 ([ADR-0158](../../adr/0158-history-is-a-record-of-entities-events-and-facts.md)).
 Every row has `origin` (`generated`, `authored`, `derived`, `stored`), `importance`
-(0 to 1) and `secrecy` (0 to 1). A generated row's importance and secrecy are at
-least those of the knowledge tables (LW-G1), so a rule may write 0. A fact's
-importance is not used; its own secrecy applies after the level of its subject and
-object.
+(0 to 1) and `secrecy` (0 to 1). A generated or derived row writes 0, none of its own:
+the knowledge tables (LW-G1) give both at a date, and the importance changes with the
+date (`Knowledge.importance`, the one function every reader takes it from). An
+authored or stored row's own value is the owner's: above 0 it replaces the tables', 0
+means not set; the scenario's `knowledge.rows` wins over both. A fact's importance is
+not used; its own secrecy applies after the level of its subject and object.
 
 **Entity:** something with an identity. Its row is written once, in the century it
 begins. What changes about it later is a fact.
@@ -135,7 +137,7 @@ begins. What changes about it later is a fact.
 ```json
 {"id": "town-7k2m9qx4hd3f", "kind": "town", "born": {"year": 412, "precision": "century"},
  "where": {"lon": 58.384, "lat": 24.983, "cell": "12/2/609/3353"},
- "origin": "generated", "importance": 0.42, "secrecy": 0,
+ "origin": "generated", "importance": 0, "secrecy": 0,
  "attrs": {"site": "river crossing"}, "tags": ["port"]}
 ```
 
@@ -149,7 +151,7 @@ begins. What changes about it later is a fact.
          {"id": "town-7k2m9qx4hd3f", "role": "target"}],
  "caused_by": ["event-4hz0n7d2v9sm"], "part_of": null,
  "effects": [{"lever": "town_damage", "target": "town-7k2m9qx4hd3f", "share": 0.4}],
- "origin": "generated", "importance": 0.6, "secrecy": 0}
+ "origin": "generated", "importance": 0, "secrecy": 0}
 ```
 
 - `who` lists participants with roles; `caused_by` lists events; `part_of` names the
@@ -457,8 +459,8 @@ build.
 
 | Table | Columns |
 |---|---|
-| `entity` | id, kind, born, ended (each a year, day and precision), lon, lat (a thing placed at another takes its position), at, importance, secrecy, century |
-| `event` | id, kind, start, end (the first day after it), last (the last year it lasts into), lon, lat, at, importance, secrecy, century |
+| `entity` | id, kind, born, ended (each a year, day and precision), lon, lat (a thing placed at another takes its position), at, secrecy, century |
+| `event` | id, kind, start, end (the first day after it), last (the last year it lasts into), lon, lat, at, secrecy, century |
 | `link` | from id, role, to id: participants by role, `caused_by`, `part_of`, `at`, the targets of effects by lever and identities among their numbers, identities among attributes; a fact's subject to its object by predicate, and the event that changed it to both |
 | `fact` | s, the kind of s, p, o or v, since, until (empty while it holds), set by, ended by: one row per span in which it held |
 | `text` | id, name (the game master's at the build's last year; an event's title), body (the kinds' words, the names it names, its place, other name rows, the owner's text), with a full-text index |

@@ -13,6 +13,7 @@ A's crown keeps a calendar with a feast named after that town, and the island ci
 called Thaw, as the crown's first month is.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from hashlib import sha256
 from math import asin, atan2, degrees
@@ -287,14 +288,15 @@ def write_planet(world: World, folder: Path) -> str:
     return str(manifest["build_sha256"])
 
 
-def write_world(world: World, folder: Path, planet_sha256: str = "0" * 64) -> Path:
-    """The world as a history build in the new folder ``folder``; its scenario names the
-    planet build ``../planet`` beside it."""
+def write_world(world: World, folder: Path, planet_sha256: str = "0" * 64,
+                years: Sequence[int] = (100, 200)) -> Path:
+    """The world's centuries ``years`` as a history build in the new folder ``folder``;
+    its scenario names the planet build ``../planet`` beside it."""
     assert world.scenario is not None
     writer = BuildWriter(folder, planet_sha256=planet_sha256, seed=world.scenario.seed,
                          resolved=encode_scenario(world.scenario), parent=None,
                          runtime={"test": "knowledge"})
-    for year in (100, 200):
+    for year in years:
         entities, events, facts = world.rows[year]
         writer.write_century(Century(world.snapshots[year], tuple(entities), tuple(events),
                                      tuple(facts), {"history.test": "knowledge@1"}))

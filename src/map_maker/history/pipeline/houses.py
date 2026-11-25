@@ -45,7 +45,7 @@ type U64 = NDArray[np.uint64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.houses"
-ALGORITHM = "houses@1"
+ALGORITHM = "houses@2"
 SEAT_STAGE = "history.house-seat"
 SEAT_ALGORITHM = "house-seat@1"
 LEAST_YEARS = 10.0  # a house rules at least this long
@@ -157,7 +157,6 @@ def rule_houses(
             events.append(rows.event(
                 EventKind.HOUSE_FELL, year, where(int(before.heart[x])),
                 ((house, "house"), (realm.ids_before[x], "kingdom")),
-                importance=rows.HOUSE_IMPORTANCE,
             ))
     for y in range(n):
         x = int(realm.pred[y]) if linked else -1
@@ -179,17 +178,15 @@ def rule_houses(
             start = rows.event(
                 EventKind.HOUSE_BEGAN, year, where(h),
                 ((house, "house"), (realm.ids[y], "kingdom")),
-                importance=rows.HOUSE_IMPORTANCE,
             )
             events.append(start)
-            entities.append(rows.entity(EntityKind.HOUSE, house, start, rows.HOUSE_IMPORTANCE))
+            entities.append(rows.entity(EntityKind.HOUSE, house, start))
             began[y] = start
             years[start.id] = since_y
         while falls_y <= year:  # the house fell in this century and the next took the throne
             end = rows.event(
                 EventKind.HOUSE_FELL, year, where(heart_y),
                 ((house, "house"), (realm.ids[y], "kingdom")),
-                importance=rows.HOUSE_IMPORTANCE,
             )
             life = _house_life(settings, draws, h, falls_y)
             heart_y, since_y, falls_y, number_y = (
@@ -200,10 +197,10 @@ def rule_houses(
             start = rows.event(
                 EventKind.HOUSE_BEGAN, year, where(h),
                 ((house, "house"), (realm.ids[y], "kingdom")),
-                caused_by=(end.id,), importance=rows.HOUSE_IMPORTANCE,
+                caused_by=(end.id,),
             )
             events += (end, start)
-            entities.append(rows.entity(EntityKind.HOUSE, house, start, rows.HOUSE_IMPORTANCE))
+            entities.append(rows.entity(EntityKind.HOUSE, house, start))
             began[y] = start
             years[end.id] = years[start.id] = since_y
             fell[y] += 1

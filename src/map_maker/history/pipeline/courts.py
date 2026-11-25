@@ -351,6 +351,6 @@ def court_moves(
         cause = causes[y]
         out.append(rows.event(
             EventKind.COURT_MOVED, century, rows.place_of(float(lon[new]), float(lat[new])),
-            who, caused_by=() if cause is None else (cause,), importance=rows.COURT_IMPORTANCE,
+            who, caused_by=() if cause is None else (cause,),
         ))
     return tuple(out)

@@ -70,10 +70,11 @@ from map_maker.history.domain.knowledge import (
     years_between,
 )
 from map_maker.history.domain.record import (
+    AGAIN,
+    ENDS,
     Entity,
     EntityKind,
     Event,
-    EventKind,
     Fact,
     Lever,
     Origin,
@@ -90,9 +91,6 @@ type I8 = NDArray[np.int8]
 type I32 = NDArray[np.int32]
 type I64 = NDArray[np.int64]
 
-ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
-                  EventKind.DIED_OUT})
-AGAIN = frozenset({EventKind.RESETTLED})
 NEAREST_QUERY = 32  # towns asked for a point, of which the nearest of its part count
 SECRET_CAUSES = frozenset({CauseKind.DIVINE, CauseKind.UNEXPLAINED})
 
@@ -669,6 +667,12 @@ class Importance:
             return max(self.best[identity], self.now.get(identity, 0.0))
         return self.of(identity)
 
+    def values(self) -> Mapping[Identity, float]:
+        """The one importance of every row up to the date: an entity's and a scenario
+        row's as it is ranked (``ranked``), an event's (``event``). Readers take a row's
+        importance from here, never from the row itself."""
+        return MappingProxyType({**{i: self.ranked(i) for i in self.now}, **self.event})
+
 
 def _ends(record: Record) -> dict[Identity, list[tuple[StandardDate, bool]]]:
     """For each entity the dates of the events that end it (True) or take it back."""
@@ -1143,7 +1147,8 @@ class Knowledge:
         chosen_hours = hours[best_home, rows_all] if n else np.zeros(0)
         chosen_bonds = bonds[best_home, rows_all] if n else np.zeros(0)
 
-        # The common knowledge of a home.
+        # The common knowledge of a home: its town, its people, its kingdom, ruler and
+        # capital.
         forced = np.zeros(n, dtype=bool)
         held = holds_at([f for f in facts if f.p in (Predicate.RULED_BY, Predicate.CAPITAL_OF)],
                         date)
@@ -1153,10 +1158,9 @@ class Knowledge:
             k = index[home.town]
             best_level[k] = Level.DETAILED
             forced[k] = True
-            if home.kingdom is None:
-                continue
-            for other in (home.kingdom, rulers.get(home.kingdom),
-                          capitals.get(home.kingdom)):
+            ours = (home.people,) if home.kingdom is None else (
+                home.people, home.kingdom, rulers.get(home.kingdom), capitals.get(home.kingdom))
+            for other in ours:
                 if other is not None and other in index:
                     k = index[other]
                     if best_level[k] < Level.KNOWN:

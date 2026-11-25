@@ -83,7 +83,7 @@
           "const": "history-player-v1"
         },
         "algorithm": {
-          "const": "history-knowledge-v1"
+          "const": "history-knowledge-v2"
         },
         "build_sha256": {
           "$ref": "#/$defs/sha256"

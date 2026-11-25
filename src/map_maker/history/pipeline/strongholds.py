@@ -55,10 +55,9 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.strongholds"
-ALGORITHM = "strongholds@1"
+ALGORITHM = "strongholds@2"
 
 RIVER_M3_S = 50.0  # discharge from which a stream crossed off its own course is a river
-STRONGHOLD_IMPORTANCE = 0.3
 SUB_KINDS = {
     Barrier.OPEN: "open town", Barrier.RIVER: "river", Barrier.DIVIDE: "divide",
     Barrier.LANDING: "landing",
@@ -328,12 +327,11 @@ def keep(
         born = rows.event(
             EventKind.FOUNDED, year, place, who,
             effects=(Effect(Lever.SITE, identity, {"found": True}),),
-            importance=STRONGHOLD_IMPORTANCE,
         )
         events.append(born)
         entities.append(Entity(
             identity, EntityKind.STRONGHOLD, born.start, born.where, born.origin,
-            STRONGHOLD_IMPORTANCE, 0.0, {"sub_kind": SUB_KINDS[Barrier(s.kind)]}, (),
+            0.0, 0.0, {"sub_kind": SUB_KINDS[Barrier(s.kind)]}, (),
         ))
     for node in left:
         s = standing.pop(node)
@@ -342,6 +340,5 @@ def keep(
             EventKind.ABANDONED, year, rows.place_of(float(lon[node]), float(lat[node])),
             [(identity, "stronghold")],
             effects=(Effect(Lever.SITE, identity, {"abandon": True}),),
-            importance=STRONGHOLD_IMPORTANCE,
         ))
     return Kept(Strongholds.from_items(standing), tuple(entities), tuple(events))

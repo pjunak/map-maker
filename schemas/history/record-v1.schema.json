@@ -32,6 +32,10 @@
       "minimum": 0,
       "maximum": 1
     },
+    "importance": {
+      "$ref": "#/$defs/share",
+      "description": "A generated or derived row writes 0, none of its own: the knowledge tables give its importance at a date. An authored or stored row's value is the owner's: above 0 it replaces the tables', 0 means not set. The scenario's knowledge.rows wins over both. A fact's importance is not used."
+    },
     "value": {
       "type": ["string", "number", "boolean"]
     },
@@ -144,7 +148,7 @@
         "born": {"$ref": "#/$defs/date"},
         "where": {"$ref": "#/$defs/place"},
         "origin": {"$ref": "#/$defs/origin"},
-        "importance": {"$ref": "#/$defs/share"},
+        "importance": {"$ref": "#/$defs/importance"},
         "secrecy": {"$ref": "#/$defs/share"},
         "attrs": {
           "type": "object",
@@ -184,7 +188,7 @@
         "part_of": {"oneOf": [{"$ref": "#/$defs/event_identity"}, {"type": "null"}]},
         "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}},
         "origin": {"$ref": "#/$defs/origin"},
-        "importance": {"$ref": "#/$defs/share"},
+        "importance": {"$ref": "#/$defs/importance"},
         "secrecy": {"$ref": "#/$defs/share"},
         "strength": {
           "description": "An authored event: it must happen, is likely (with odds), or never happens.",
@@ -236,7 +240,7 @@
         "at": {"$ref": "#/$defs/date"},
         "by": {"oneOf": [{"$ref": "#/$defs/event_identity"}, {"type": "null"}]},
         "origin": {"$ref": "#/$defs/origin"},
-        "importance": {"$ref": "#/$defs/share"},
+        "importance": {"$ref": "#/$defs/importance"},
         "secrecy": {"$ref": "#/$defs/share"}
       },
       "oneOf": [

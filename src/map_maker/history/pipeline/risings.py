@@ -58,7 +58,6 @@ CLIENT_RISES = chance.salt("history.risings.client")  # a client rises against i
 
 LEAST_BAND_KM = 1.0  # a band of distances is never narrower than this
 
-IMPORTANCE = 0.0  # the knowledge tables (LW-G1) raise it
 
 
 def km_between(unit: Units, a: int, b: int, radius_km: float) -> float:
@@ -209,7 +208,7 @@ def record_provinces(
             effects.append(Effect(Lever.RELATION, kingdoms[rising.kingdom],
                                   {"relation": "hostile", "with": str(crown)}))
         event = rows.event(EventKind.PROVINCE_ROSE, year, place_at(unit, rising.seat), who,
-                           effects=effects, importance=IMPORTANCE)
+                           effects=effects)
         events.append(event)
         if enemy:
             foes.append(Forced(rising.crown, rising.kingdom, Forcing.HOSTILE, by=event))
@@ -377,7 +376,7 @@ def record_clients(
                    ) if enemy else ()
         event = rows.event(
             EventKind.CLIENT_ROSE, year, place_at(unit, int(hearts[rising.client])),
-            ((client, "client"), (crown, "overlord")), effects=effects, importance=IMPORTANCE,
+            ((client, "client"), (crown, "overlord")), effects=effects,
         )
         events.append(event)
         rose[rising.client] = event

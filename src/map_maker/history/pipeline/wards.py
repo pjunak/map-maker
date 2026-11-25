@@ -57,9 +57,8 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.wards"
-ALGORITHM = "wards@1"
+ALGORITHM = "wards@2"
 
-SPARED_IMPORTANCE = 0.3
 
 RAID, SACK, CONQUEST, UNREST = "raid", "sack", "conquest", "unrest"
 TROUBLES: Mapping[EventKind, str] = {
@@ -286,7 +285,7 @@ def spared(year: int, turned: Iterable[Turned], wards: Wards, nodes: Mapping[Ide
         effects = tuple(Effect(Lever.PROTECT, town, {"harms": harm}) for harm in harms)
         events.append(Event(
             identity, EventKind.SPARED, StandardDate(year, None, Precision.CENTURY), None,
-            where, who, causes, None, effects, Origin.GENERATED, SPARED_IMPORTANCE, 0.0))
+            where, who, causes, None, effects, Origin.GENERATED, 0.0, 0.0))
         if cause is not None:
             fixed[identity] = _clamp(year, max(start for _, start in by))
     return tuple(events), fixed

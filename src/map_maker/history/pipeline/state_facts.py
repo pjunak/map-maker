@@ -57,6 +57,7 @@ from numpy.typing import NDArray
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity, generated_of, key_number
 from map_maker.history.domain.record import (
+    ENDS,
     EntityKind,
     Event,
     EventKind,
@@ -382,10 +383,6 @@ OF_STATE = frozenset({
 })
 """Predicates whose facts hold of a thing while it lasts and end with their subject or
 object. A town's ``state`` (deserted, in ruins) and a renaming stay after its end."""
-
-ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
-                  EventKind.DIED_OUT})
-"""Events that end their first participant."""
 
 type _Object = Identity | Value
 type _Key = tuple[Identity, Predicate, _Object]

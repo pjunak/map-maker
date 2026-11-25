@@ -268,7 +268,7 @@ def test_rows_of_the_end_of_a_century() -> None:
     kingdoms = ids("kingdom", 2)
     unit = equator(0, 100, 300, 400)
     fell = town_records.event(EventKind.HOUSE_FELL, 1000, town_records.place_of(0.0, 0.0),
-                              ((kingdoms[0], "kingdom"),), importance=0.0)
+                              ((kingdoms[0], "kingdom"),))
     broke = end(Settings().with_values({"UNION_BREAKS": 1.0}), two_kingdoms(house_falls=1))
     (event,) = unions.record_after(1000, union(0, 0, [0]), broke, kingdoms, i64(0, 2), unit,
                                    {0: fell})

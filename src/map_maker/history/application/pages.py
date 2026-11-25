@@ -109,7 +109,7 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
                                            for c in centuries), planet=planet)
     year = centuries[-1].year
     found = opened.knowledge.importance(StandardDate(year, None, Precision.YEAR))
-    importance = {**{i: found.ranked(i) for i in found.now}, **found.event}
+    importance = found.values()
     if progress is not None:
         progress(0.0, f"importance of {len(importance):,} rows at {year}")
     radius_km = opened.planet.radius_km

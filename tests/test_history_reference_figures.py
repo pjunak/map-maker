@@ -315,7 +315,7 @@ def _event(kind: EventKind, number: int, *roles: str) -> Event:
     cell = cell_of(10.0, 20.0)
     who = [(generated(EntityKind.KINGDOM, 100, cell, number + n), role)
            for n, role in enumerate(roles)]
-    return town_records.event(kind, 100, Place(10.0, 20.0, cell), who, importance=0.0)
+    return town_records.event(kind, 100, Place(10.0, 20.0, cell), who)
 
 
 def test_a_history_build_reads_into_a_view(tmp_path: Path) -> None:

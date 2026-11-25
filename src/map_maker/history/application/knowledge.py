@@ -57,7 +57,7 @@ from map_maker.history.domain.knowledge import (
     parse_secret,
 )
 from map_maker.history.domain.names import NAMES_STAGE
-from map_maker.history.domain.record import Entity, Event, Fact
+from map_maker.history.domain.record import AGAIN, ENDS, Entity, Event, Fact
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import Snapshot
 from map_maker.history.domain.text import PAGES_STAGE
@@ -70,7 +70,7 @@ from map_maker.history.pipeline.knowledge import (
     make_weights,
 )
 from map_maker.history.pipeline.names import Names
-from map_maker.history.pipeline.pages import AGAIN, ENDS, Book, CenturyRows, naming
+from map_maker.history.pipeline.pages import Book, CenturyRows, naming
 from map_maker.history.pipeline.player import (
     Positions,
     Selection,

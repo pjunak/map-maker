@@ -55,7 +55,7 @@ from map_maker.history.domain.knowledge import (
     date_allowed,
     date_plus,
 )
-from map_maker.history.domain.record import EntityKind, EventKind
+from map_maker.history.domain.record import ENDS, EntityKind
 from map_maker.terrain.adapters.archives import encode_archive
 
 SCHEMA = "history-player-v1"
@@ -79,8 +79,6 @@ _FRONT_DATE = re.compile(r"^(born|ended): \{year: (-?[0-9]+)(?:, day: ([0-9]+))?
                          r"precision: ([a-z]+)\}$", re.MULTILINE)
 _FRONT_ID = re.compile(r'^id: "([^"]+)"$', re.MULTILINE)
 _PRECISION_RANK = {precision: rank for rank, precision in enumerate(Precision)}
-ENDING_KINDS = frozenset({EventKind.KINGDOM_ENDED.value, EventKind.HOUSE_FELL.value,
-                          EventKind.ABANDONED.value, EventKind.DIED_OUT.value})
 _TEXT_TOKEN = re.compile(r"\{(?:date:[a-z_]+|[a-z][a-z0-9_]*-[a-z0-9_-]+(?::plain)?)\}")
 
 type Json = dict[str, object]
@@ -522,7 +520,7 @@ class _Check:
             if identity in self.born and self.born[identity] != date:
                 raise self.fail(where, f"{identity} begins otherwise than its row shows.")
         for where, identity, date in self.ended:
-            if not any(kind in ENDING_KINDS and self.secrets.subjects.get(event) == identity
+            if not any(kind in ENDS and self.secrets.subjects.get(event) == identity
                        and start == date for event, (kind, start) in self.events.items()):
                 raise self.fail(where, f"{identity} ends by no event of its own.")
 

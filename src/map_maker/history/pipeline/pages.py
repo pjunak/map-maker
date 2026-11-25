@@ -53,6 +53,8 @@ from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import date_plus
 from map_maker.history.domain.record import (
+    AGAIN,
+    ENDS,
     EVENT_KIND,
     Effect,
     Entity,
@@ -108,10 +110,6 @@ MAX_EFFECTS = 50  # effects an event's page tells; all of them are on a list pag
 MAX_CHANGES = 5  # changes to a thing a line of its timeline tells; the rest are counted
 MAX_NAMED = 5  # things a sentence names; more are counted
 NEAR_KM = 100.0  # a place that names no entity is told by a town this near
-ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
-                  EventKind.DIED_OUT})
-"""Events that end their first participant; ``resettled`` takes a town back."""
-AGAIN = frozenset({EventKind.RESETTLED})
 BEGINS = frozenset({EventKind.FOUNDED, EventKind.KINGDOM_BEGAN, EventKind.HOUSE_BEGAN,
                     EventKind.LEAGUE_FORMED, EventKind.FAITH_FOUNDED})
 """Events that begin their first participant."""

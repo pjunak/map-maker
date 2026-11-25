@@ -215,9 +215,12 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
 
 - **`know`** prints what the people of the homes know of one row: `unknown`, `rumour`,
   `known` or `detailed`, with each term of its score: its importance (from the people it
-  concerns), the travel hours from the home over the roads and sea lanes of the time,
-  its age in years, the bonds the home shares with it (kingdom, people, faith, an order)
-  and its secrecy.
+  concerns, at the date), the travel hours from the home over the roads and sea lanes of
+  the time, its age in years, the bonds the home shares with it (kingdom, people, faith,
+  an order) and its secrecy. The home town is always `detailed`; its people, its
+  kingdom, the house that rules it and its capital are always at least `known`. An
+  importance you give an authored row (above 0) replaces the reckoned one, and the
+  scenario's `knowledge.rows` replaces both.
 - **`export`** writes a new folder with every row the party knows, cut to its level: a
   rumour gives the century and a place to about 37 km and names one participant; known
   rows give the decade, the true place and every participant, and the facts that hold;
@@ -235,8 +238,7 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   (hexadecimal, at least 32 digits) overrides it.
 - `--home` may be repeated for a party from several towns; `--people`, `--faith`,
   `--kingdom` and `--order` give the party's own in place of the homes'. The manifest
-  names the party's people either way, and the map shows that people's names; an export
-  whose party does not know its own people is refused.
+  names the party's people either way, and the map shows that people's names.
 - **Leak check.** Before its manifest is written, every file of the export is read back
   by its type and the export is refused, naming the file and the row, if anything holds
   a true identity, the key or the name of a row the players do not get, the secret of

@@ -63,7 +63,7 @@ from map_maker.history.domain.record import (
 type F64 = NDArray[np.float64]
 type Json = object
 
-ALGORITHM = "history-knowledge-v1"
+ALGORITHM = "history-knowledge-v2"
 COMMON = "common"  # the one source of LW-G1; LW-G2 adds the others
 RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this level, about 37 km
 DECADE_YEARS = 10
@@ -452,13 +452,10 @@ def event_secrecy(kind: EventKind, secret_cause: bool, settings: KnowledgeSettin
 
 
 def settled(written: float, table: float, origin: Origin) -> float:
-    """A row's importance or secrecy: a generated row takes the table's; an authored or
-    stored row keeps its own, and takes the table's when it was written as 0.
-
-    LW-G1 lets a generated row keep a written value above the table's, so that the rules
-    may write 0. The rules of track B write fixed placeholders instead (every town 0.3,
-    every house 0.5), which would make a village of 300 people as known as a city of
-    60,000; until they write 0, the tables alone decide."""
+    """A row's importance or secrecy: a generated or derived row writes 0 and takes the
+    table's, which changes with the date; an authored or stored row keeps its own above
+    0, the owner's, and takes the table's when it was written as 0 (not set).
+    ``knowledge.rows`` wins over both where the caller applies it."""
     table = clamp_share(table)
     if origin in (Origin.GENERATED, Origin.DERIVED):
         return table

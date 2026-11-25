@@ -25,10 +25,6 @@ from map_maker.history.domain.record import (
 
 _EVENT_DOMAIN = b"map-maker.history-event@1\x00"
 
-TOWN_IMPORTANCE = 0.3
-HOUSE_IMPORTANCE = 0.5
-COURT_IMPORTANCE = 0.6
-
 
 def place_of(lon: float, lat: float) -> Place:
     """A position with its identity cell."""
@@ -55,9 +51,9 @@ def event(
     *,
     caused_by: Iterable[Identity] = (),
     effects: Iterable[Effect] = (),
-    importance: float,
 ) -> Event:
-    """An undated event of the century ending in ``century`` (data model, dates)."""
+    """An undated event of the century ending in ``century`` (data model, dates),
+    with importance 0: the knowledge tables give it at a date (LW-R2)."""
     participants = tuple(Participant(identity, role) for identity, role in who)
     causes = tuple(caused_by)
     if where.cell is None:
@@ -66,10 +62,10 @@ def event(
     return Event(
         identity, kind, StandardDate(century, None, Precision.CENTURY), None, where,
         participants, causes,
-        None, tuple(effects), Origin.GENERATED, importance, 0.0,
+        None, tuple(effects), Origin.GENERATED, 0.0, 0.0,
     )
 
 
-def entity(kind: EntityKind, identity: Identity, born: Event, importance: float) -> Entity:
-    """A generated entity that begins with ``born``."""
-    return Entity(identity, kind, born.start, born.where, Origin.GENERATED, importance, 0.0, {}, ())
+def entity(kind: EntityKind, identity: Identity, born: Event) -> Entity:
+    """A generated entity that begins with ``born``, with importance 0."""
+    return Entity(identity, kind, born.start, born.where, Origin.GENERATED, 0.0, 0.0, {}, ())

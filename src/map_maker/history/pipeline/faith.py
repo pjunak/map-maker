@@ -92,7 +92,7 @@ type F64 = NDArray[np.float64]
 PLAN_STAGE = "history.faiths"
 PLAN_ALGORITHM = "faiths@2"
 COURT_STAGE = "history.faith-court"
-COURT_ALGORITHM = "faith-court@2"
+COURT_ALGORITHM = "faith-court@3"
 LAND_STAGE = "history.faith-land"
 LAND_ALGORITHM = "faith-land@1"
 
@@ -102,9 +102,6 @@ LEAST_PEOPLE = 1e-9  # a court's people are never taken below this in a share
 # cell (a whole face of the cube) and its number among the faiths planned for that year.
 PLANNED_CELL = Cell(0, 0, 0, 0)
 
-FOUNDED_IMPORTANCE = 0.9
-CONVERTED_IMPORTANCE = 0.5
-WAR_IMPORTANCE = 0.6
 
 ZEAL = chance.salt("history.faith.zeal")  # a planned faith's zeal, keyed by its number
 MISSION = chance.salt("history.faith.mission")  # its mission hours
@@ -733,12 +730,11 @@ def court_record(
             EventKind.SCHISM if schism else EventKind.FAITH_FOUNDED, year, where, who,
             effects=(Effect(Lever.BELIEF, where, {"faith": str(ident), "share": 1.0,
                                                   "hours": float(book.found_h[faith])}),),
-            importance=FOUNDED_IMPORTANCE,
         )
         events.append(event)
         founding[faith] = event
         entities.append(Entity(ident, EntityKind.FAITH, date, where, _origin(ident),
-                               FOUNDED_IMPORTANCE, 0.0,
+                               0.0, 0.0,
                                {"sub_kind": "schism"} if schism else {}, ()))
         town = town_at.get(node)
         if town is None:
@@ -764,8 +760,7 @@ def court_record(
             if was > 0:
                 who.append((book.ids[was - 1], "former_faith"))
             by = rows.event(EventKind.COURT_CONVERTED, year, _place(ground, int(realm.hearts[y])),
-                            who, caused_by=() if cause is None else (cause.id,),
-                            importance=CONVERTED_IMPORTANCE)
+                            who, caused_by=() if cause is None else (cause.id,))
             events.append(by)
             converted[y] = by
         if now > 0:
@@ -807,7 +802,6 @@ def war_record(
             ((overlord, "attacker"), (client, "defender")), caused_by=causes,
             effects=(Effect(Lever.RELATION, client, {"relation": "client",
                                                       "with": str(overlord)}),),
-            importance=WAR_IMPORTANCE,
         ))
     return Record((), tuple(events), ())
 

@@ -93,7 +93,6 @@ type F64 = NDArray[np.float64]
 STAGE = "history.authored"
 ALGORITHM = "authored@1"
 
-IMPORTANCE = 0.0  # of the wars of unification it writes; the knowledge tables raise it
 
 # A kingdom scope found by a selector, resolved in the first century it holds: the
 # override's number among the scenario's overrides and the kingdom's key.
@@ -1165,7 +1164,7 @@ def unification_wars(year: int, taken: Iterable[tuple[int, int, Identity]],
         out[who] = rows.event(
             EventKind.CONQUEST, year, rows.place_of(float(lon[heart]), float(lat[heart])),
             ((attacker, "attacker"), (defender, "defender")), caused_by=(union,),
-            effects=(effect,), importance=IMPORTANCE,
+            effects=(effect,),
         )
     return out
 

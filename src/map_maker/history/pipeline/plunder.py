@@ -58,15 +58,13 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.plunder"
-ALGORITHM = "plunder@2"
+ALGORITHM = "plunder@3"
 
 DRAW = chance.salt("history.plunder.draw")  # a town is plundered by an army
 UNREST = chance.salt("history.plunder.unrest")  # a town is plundered in unrest
 
 ON_MARCH, STRONGHOLD_FELL, PRIZE, STORMED, IN_UNREST = 1, 2, 4, 8, 16
 BY_ARMS = ON_MARCH | STRONGHOLD_FELL | PRIZE
-SACK_IMPORTANCE = 0.3
-UNREST_IMPORTANCE = 0.2
 
 
 @dataclass(frozen=True, eq=False)
@@ -226,7 +224,6 @@ def _rows(
             event = rows.event(
                 EventKind.SACK, year, place, who,
                 caused_by=() if blame is None else (blame.cause,), effects=effects,
-                importance=SACK_IMPORTANCE,
             )
             events.append(event)
             if blame is not None and blame.cause in by_parent:
@@ -239,8 +236,7 @@ def _rows(
         if why[t] & IN_UNREST:
             kingdom = int(peace.town_kingdom[t])
             who = [(town, "town")] + ([(kingdom_ids[kingdom], "kingdom")] if kingdom >= 0 else [])
-            events.append(rows.event(EventKind.UNREST, year, place, who, effects=(lasting,),
-                                     importance=UNREST_IMPORTANCE))
+            events.append(rows.event(EventKind.UNREST, year, place, who, effects=(lasting,)))
     return tuple(events), sacks
 
 
@@ -304,7 +300,7 @@ def storm(
                 who.append((plans[mine].attacker, "attacker"))
             sack = rows.event(
                 EventKind.SACK, year, place, who, caused_by=() if taking is None else (taking,),
-                effects=(_lasting(town, float(shock[t])),), importance=SACK_IMPORTANCE,
+                effects=(_lasting(town, float(shock[t])),),
             )
             at[sack.id] = len(out)
             out.append(sack)

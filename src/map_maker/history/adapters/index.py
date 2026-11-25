@@ -19,7 +19,8 @@ Tables:
 
 - ``entity`` and ``event``: one row per row of the record, with its dates as year, day
   and precision, its position (an event or entity placed ``at`` an entity takes that
-  entity's), importance, secrecy and century folder. An entity ends with the last event
+  entity's), secrecy and century folder (no importance: it changes with the date, and
+  ``Knowledge.importance`` gives it). An entity ends with the last event
   that ends it, as on its page; an event's ``last`` is the last year it lasts into.
 - ``link``: what a row names: participants by role, causes (``caused_by``), the event
   it is part of, its place (``at``), the targets of its effects (by lever) and
@@ -51,6 +52,8 @@ from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE, NameRow
 from map_maker.history.domain.record import (
+    AGAIN,
+    ENDS,
     EVENT_KIND,
     Entity,
     EntityKind,
@@ -64,8 +67,6 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.text import PAGES_STAGE, DateToken, parse_text, place_phrase, words
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import (
-    AGAIN,
-    ENDS,
     NearTowns,
     end_of,
     event_title,
@@ -77,7 +78,7 @@ from map_maker.terrain.domain.seeds import stage_seed
 
 INDEX = "index.sqlite"
 PENDING = "index.sqlite.pending"
-INDEX_VERSION = 2  # raise whenever the tables or what goes into them change
+INDEX_VERSION = 3  # raise whenever the tables or what goes into them change
 BATCH = 10_000  # rows inserted at once
 
 _ENTITY_KINDS = frozenset(kind.value for kind in EntityKind)
@@ -89,14 +90,12 @@ CREATE TABLE entity (
     id TEXT PRIMARY KEY, kind TEXT NOT NULL,
     born INTEGER NOT NULL, born_day INTEGER, born_precision TEXT NOT NULL,
     ended INTEGER, ended_day INTEGER, ended_precision TEXT,
-    lon REAL, lat REAL, at TEXT,
-    importance REAL NOT NULL, secrecy REAL NOT NULL, century INTEGER NOT NULL);
+    lon REAL, lat REAL, at TEXT, secrecy REAL NOT NULL, century INTEGER NOT NULL);
 CREATE TABLE event (
     id TEXT PRIMARY KEY, kind TEXT NOT NULL,
     start INTEGER NOT NULL, start_day INTEGER, start_precision TEXT NOT NULL,
     "end" INTEGER, end_day INTEGER, end_precision TEXT, last INTEGER NOT NULL,
-    lon REAL, lat REAL, at TEXT,
-    importance REAL NOT NULL, secrecy REAL NOT NULL, century INTEGER NOT NULL);
+    lon REAL, lat REAL, at TEXT, secrecy REAL NOT NULL, century INTEGER NOT NULL);
 CREATE TABLE link (
     from_id TEXT NOT NULL, role TEXT NOT NULL, to_id TEXT NOT NULL,
     PRIMARY KEY (from_id, role, to_id)) WITHOUT ROWID;
@@ -126,8 +125,8 @@ CREATE INDEX fact_since ON fact (since);
 """
 
 _INSERT = {
-    "entity": "INSERT INTO entity VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?, ?, ?, ?)",
-    "event": "INSERT INTO event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "entity": "INSERT INTO entity VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?, ?, ?)",
+    "event": "INSERT INTO event VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     "link": "INSERT OR IGNORE INTO link VALUES (?, ?, ?)",
     "fact": "INSERT INTO fact VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     "text": "INSERT INTO text VALUES (?, ?, ?, ?)",
@@ -283,7 +282,7 @@ class _Loader:
         where = entity.where
         self._add("entity", (str(entity.id), entity.kind.value, *_columns(entity.born),
                              where.lon, where.lat, None if where.at is None else str(where.at),
-                             entity.importance, entity.secrecy, century))
+                             entity.secrecy, century))
         if where.at is not None:
             self._link(entity.id, "at", where.at)
         body = [words(entity.kind)]
@@ -307,8 +306,8 @@ class _Loader:
         end = end_of(event, self._days)
         self._add("event", (str(event.id), event.kind.value, *_columns(event.start),
                             *_columns(end), last_year(event.start, end), where.lon, where.lat,
-                            None if where.at is None else str(where.at), event.importance,
-                            event.secrecy, century))
+                            None if where.at is None else str(where.at), event.secrecy,
+                            century))
         for participant in event.who:
             self._link(event.id, participant.role, participant.id)
         for cause in event.caused_by:

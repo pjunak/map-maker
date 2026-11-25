@@ -70,9 +70,9 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 SITES_STAGE = "history.town-sites"
-SITES_ALGORITHM = "town-sites@1"
+SITES_ALGORITHM = "town-sites@2"
 TOWNS_STAGE = "history.towns-courts"
-TOWNS_ALGORITHM = "towns-courts@2"
+TOWNS_ALGORITHM = "towns-courts@3"
 ROADS_STAGE = "history.roads"
 ROADS_ALGORITHM = "roads@1"
 ORDERS = 3  # orders above the market town: 2, 3 and 4
@@ -208,7 +208,7 @@ def _town_event(
     where = rows.place_of(float(ground.lon[node]), float(ground.lat[node]))
     return rows.event(
         kind, century, where, ((town, "town"),),
-        effects=(Effect(Lever.SITE, town, {effect: True}),), importance=rows.TOWN_IMPORTANCE,
+        effects=(Effect(Lever.SITE, town, {effect: True}),),
     )
 
 
@@ -270,7 +270,7 @@ def place_sites(
     for node, town in zip(new.tolist(), town_ids(ground, new, founded_new), strict=True):
         born = _town_event(EventKind.FOUNDED, year, ground, node, town, "found")
         events.append(born)
-        entities.append(rows.entity(EntityKind.TOWN, town, born, rows.TOWN_IMPORTANCE))
+        entities.append(rows.entity(EntityKind.TOWN, town, born))
     count_held, count_back = int(held.sum()), int(back.sum())
     nodes = np.concatenate((kept, new))
     return Sites(

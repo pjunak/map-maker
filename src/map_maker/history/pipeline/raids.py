@@ -74,7 +74,7 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.raids"
-ALGORITHM = "raids@1"
+ALGORITHM = "raids@2"
 
 COUNT = chance.salt("history.raids.count")  # the raids over a border beyond the whole ones
 TAKES = chance.salt("history.raids.takes")  # the towns a raid takes beyond the whole ones
@@ -87,7 +87,6 @@ WAY_KEY = 7919  # each further way over one border adds this times its number to
 SIDE_SCALE = 4.0  # km off the way per hour of march when a prize is weighed
 STRETCH = 3.0  # a stronghold defends a way within this many DEPTH_H of march of the border
 LEAST_VALUE = 1e-12  # a prize's worth is never taken below this in its logarithm
-RAID_IMPORTANCE = 0.2
 
 GATE = Column(TOWN, "gate", np.dtype(np.bool_))  # a stronghold of a way stands at the town
 HELD = Column(TOWN, "held", np.dtype(np.bool_))  # it held against a raid
@@ -575,8 +574,7 @@ def _rows(
            (stronghold, "stronghold")]
     for at in (*range(i0, len(path)), *range(i0 - 1, -1, -1)):
         node = int(path[at])
-        event = rows.event(kind, year, rows.place_of(float(lon[node]), float(lat[node])), who,
-                           importance=RAID_IMPORTANCE)
+        event = rows.event(kind, year, rows.place_of(float(lon[node]), float(lat[node])), who)
         if event.id not in used:
             break
     else:

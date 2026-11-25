@@ -260,8 +260,7 @@ def halves(left: int, right: int) -> I64:
 
 def event(kind: EventKind, *who: tuple[Identity, str], caused_by: Sequence[Identity] = (),
           year: int = YEAR) -> Event:
-    return rows.event(kind, year, rows.place_of(0.0, 0.0), who, caused_by=caused_by,
-                      importance=0.5)
+    return rows.event(kind, year, rows.place_of(0.0, 0.0), who, caused_by=caused_by)
 
 
 type Said = tuple[FactOp, Identity, Predicate, Identity | Value, Identity | None]

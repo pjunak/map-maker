@@ -130,17 +130,20 @@ STRONGHOLD_STYLE = {
     0: (Shape.SQUARE, (120, 120, 120, 255)), 1: (Shape.SQUARE, (40, 130, 140, 255)),
     2: (Shape.TRIANGLE, (142, 92, 40, 255)), 3: (Shape.DIAMOND, (40, 80, 170, 255)),
 }
-WAR_STYLE = {
-    EventKind.CONQUEST: (Shape.STAR, (200, 30, 30, 255)),
-    EventKind.YIELDED: (Shape.CIRCLE, (240, 140, 20, 255)),
-    EventKind.WAR_OF_FAITH: (Shape.DIAMOND, (130, 60, 170, 255)),
-    EventKind.PROVINCE_ROSE: (Shape.TRIANGLE, (30, 30, 30, 255)),
-    EventKind.CLIENT_ROSE: (Shape.TRIANGLE, (30, 30, 30, 255)),
+type EventStyle = tuple[Shape, tuple[int, int, int, int], float]
+"""A marker's shape, fill and rank: a higher rank is drawn above a lower one. The map
+opens no knowledge, so the rank is fixed per kind, not the importance of the event."""
+WAR_STYLE: Mapping[EventKind, EventStyle] = {
+    EventKind.CONQUEST: (Shape.STAR, (200, 30, 30, 255), 0.6),
+    EventKind.WAR_OF_FAITH: (Shape.DIAMOND, (130, 60, 170, 255), 0.6),
+    EventKind.YIELDED: (Shape.CIRCLE, (240, 140, 20, 255), 0.5),
+    EventKind.PROVINCE_ROSE: (Shape.TRIANGLE, (30, 30, 30, 255), 0.4),
+    EventKind.CLIENT_ROSE: (Shape.TRIANGLE, (30, 30, 30, 255), 0.4),
 }
-RAID_STYLE = {
-    EventKind.RAID: (Shape.TRIANGLE, (226, 60, 40, 255)),
-    EventKind.SACK: (Shape.DIAMOND, (130, 16, 16, 255)),
-    EventKind.RAID_TURNED_BACK: (Shape.TRIANGLE, (140, 140, 140, 255)),
+RAID_STYLE: Mapping[EventKind, EventStyle] = {
+    EventKind.SACK: (Shape.DIAMOND, (130, 16, 16, 255), 0.3),
+    EventKind.RAID: (Shape.TRIANGLE, (226, 60, 40, 255), 0.2),
+    EventKind.RAID_TURNED_BACK: (Shape.TRIANGLE, (140, 140, 140, 255), 0.1),
 }
 LABEL_INK = (52, 36, 26, 255)
 MISSING_WAYS = (
@@ -767,8 +770,7 @@ class _State:
                            ids=ids)
         return STRONGHOLDS, points, None
 
-    def _events(self, layer: str, styles: Mapping[EventKind, tuple[Shape, tuple[int, ...]]]
-                ) -> Made:
+    def _events(self, layer: str, styles: Mapping[EventKind, EventStyle]) -> Made:
         chosen: list[tuple[Event, float, float]] = []
         for event in self.rows.events:
             if event.kind not in styles or event.start.year > self.year:
@@ -780,11 +782,11 @@ class _State:
             if where.lon is None or where.lat is None:
                 continue
             chosen.append((event, where.lon, where.lat))
-        style: list[Any] = [styles[e.kind] for e, _, _ in chosen]
+        style = [styles[e.kind] for e, _, _ in chosen]
         points = Points.of([c[1] for c in chosen], [c[2] for c in chosen], radius=4.5,
                            fill=np.array([s[1] for s in style], np.uint8).reshape(-1, 4),
                            outline=TOWN_OUTLINE, shape=[s[0] for s in style],
-                           rank=[e.importance for e, _, _ in chosen],
+                           rank=[s[2] for s in style],
                            ids=[str(e.id) for e, _, _ in chosen],
                            names=[e.kind.value for e, _, _ in chosen])
         return layer, points, None

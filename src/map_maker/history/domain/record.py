@@ -6,7 +6,7 @@ Adding one changes no existing row.
 """
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from math import isfinite
@@ -85,6 +85,13 @@ class EventKind(StrEnum):
     SIEGE = "siege"
     REIGN = "reign"
     DIED_OUT = "died_out"
+
+
+ENDS = frozenset({EventKind.KINGDOM_ENDED, EventKind.HOUSE_FELL, EventKind.ABANDONED,
+                  EventKind.DIED_OUT})
+"""Events that end their first participant."""
+AGAIN = frozenset({EventKind.RESETTLED})
+"""Events that take their first participant back after an end."""
 
 
 class Predicate(StrEnum):
@@ -359,3 +366,14 @@ class Fact:
 
 
 type Row = Entity | Event | Fact
+
+
+def refuse_own_importance(rows: Iterable[Row], source: str) -> None:
+    """Refuse a generated row with an importance of its own: a generated row writes 0
+    and the knowledge tables give its importance at a date (data model, the record).
+    ``source`` names what wrote the rows."""
+    for row in rows:
+        if row.origin is Origin.GENERATED and row.importance != 0.0:
+            what = row.s if isinstance(row, Fact) else row.id
+            raise ValueError(f"{source} wrote the generated row {what} with importance "
+                             f"{row.importance}; a generated row writes 0.")

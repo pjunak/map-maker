@@ -56,7 +56,6 @@ ALGORITHM = "unions@3"
 BREAKS = chance.salt("history.unions.breaks")  # a union breaks up when its house falls
 ABSORB = chance.salt("history.unions.absorb")  # a client held long enough is absorbed
 
-IMPORTANCE = 0.0  # the knowledge tables (LW-G1) raise it
 
 # One row per union: the place it is known by, the year it began and its kingdom in the
 # century of the snapshot.
@@ -455,7 +454,7 @@ def record_after(
             () if fell is None else (fell.id,))
         events.append(rows.event(
             EventKind.UNION_BROKE, year, place_at(unit, int(merged.place[i])),
-            ((kingdoms[m], "kingdom"),), caused_by=cause, importance=IMPORTANCE,
+            ((kingdoms[m], "kingdom"),), caused_by=cause,
         ))
     by_crown: dict[int, list[Identity]] = {}
     for y, c in done.absorbed:
@@ -463,7 +462,6 @@ def record_after(
             EventKind.ABSORBED, year, place_at(unit, int(hearts[y])),
             ((kingdoms[y], "client"), (kingdoms[c], "crown")),
             effects=(Effect(Lever.RULE, kingdoms[y], {"to": str(kingdoms[c])}),),
-            importance=IMPORTANCE,
         )
         if event.id != absorbed_identity(year, kingdoms[y], int(hearts[y]), unit):
             raise AssertionError("An absorbed event's identity follows absorbed_identity.")
@@ -473,6 +471,6 @@ def record_after(
         c = int(done.unions.kingdom[j])
         events.append(rows.event(
             EventKind.UNION, year, place_at(unit, int(done.unions.place[j])),
-            ((kingdoms[c], "kingdom"),), caused_by=by_crown.get(c, ()), importance=IMPORTANCE,
+            ((kingdoms[c], "kingdom"),), caused_by=by_crown.get(c, ()),
         ))
     return tuple(events)
