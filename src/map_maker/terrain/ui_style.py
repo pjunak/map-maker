@@ -27,6 +27,8 @@ MAP_TEXT_MUTED = "#9bb4b3"
 MAP_GRID = "#476068"
 MAP_FRAME = "#87a6a5"
 MAP_HIGHLIGHT = "#f2c14e"
+MAP_RIVER = "#7cc8ff"  # drawn rivers
+MAP_WARNING = "#ff8a5c"  # drawn structures the chosen build size would not honour
 
 FONT = ("Segoe UI", 9)
 FONT_SMALL = ("Segoe UI", 8)

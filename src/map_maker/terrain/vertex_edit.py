@@ -128,6 +128,7 @@ def delete_vertex(vertices: Sequence[Point], index: int, *, closed: bool) -> tup
     floor = minimum_vertices(closed)
     if len(vertices) <= floor:
         raise ValueError(
-            f"{'An outline' if closed else 'A line'} keeps at least {floor} corners."
+            f"{'An outline' if closed else 'A line'} keeps at least {floor} "
+            f"{'corners' if closed else 'points'}."
         )
     return (*vertices[:index], *vertices[index + 1:])

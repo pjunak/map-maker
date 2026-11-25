@@ -378,7 +378,6 @@ def place_courses(
     ``COURSE_EXCEPT_SPACINGS`` of a confluence or the coast), and its trunk is held.
     """
     tree = KDTree(mesh.xyz)
-    spacing, radius = mesh.spacing_m, mesh.radius_m
     paths: list[I64] = []
     for course in drawn:
         trunk = None if course.outlet < 0 else paths[course.outlet]
@@ -386,35 +385,91 @@ def place_courses(
     coast = [
         coast_m[np.asarray(tree.query(c.line)[1], dtype=np.int64)] for c in drawn
     ]
-    separation = _Separation(drawn, coast)
-    limits: list[CourseLimit | None] = []
-    for k, course in enumerate(drawn):
-        limit = None
-        if course.length_m < COURSE_APART_SPACINGS * spacing:
-            limit = f"it is {course.length_m / 1e3:,.0f} km long"
-        else:
-            distance, other = separation.closest(k, spacing, radius)
-            if distance < COURSE_APART_SPACINGS * spacing:
-                limit = f"it comes within {distance / 1e3:,.0f} km of {drawn[other].name}"
-        if limit is None and len(paths[k]) < 2:
-            limit = "it snaps to no land node of its own"
-        needs = 0
-        if limit is not None:
-            needs = _rounded_up(nodes_for(separation.needs(k, spacing, radius), radius))
-        trunk_limit = limits[course.outlet] if course.outlet >= 0 else None
-        if trunk_limit is not None:
-            trunk = drawn[course.outlet].name
-            limit = limit or f"it ends on {trunk}, which is not enforced at this size"
-            needs = max(needs, trunk_limit.needs_nodes)
-        limits.append(None if limit is None else CourseLimit(limit, needs))
+    limits = course_limits(
+        drawn, coast, mesh.spacing_m, mesh.radius_m, [len(p) >= 2 for p in paths]
+    )
     return PlacedCourses(
         mesh.size,
         Courses(
             tuple(c.id for c in drawn), tuple(c.name for c in drawn), tuple(paths),
             tuple(limit is None for limit in limits),
         ),
-        tuple(limits),
+        limits,
     )
+
+
+def course_limits(
+    drawn: Sequence[DrawnCourse],
+    coast_of: Sequence[F64],
+    spacing_m: float,
+    radius_m: float,
+    snapped: Sequence[bool] | None = None,
+) -> tuple[CourseLimit | None, ...]:
+    """Why a mesh of ``spacing_m`` would not hold each course, None where it would.
+
+    ``coast_of`` gives each course's distance (m) to the coast at every point of its
+    line. ``snapped`` says whether each course snapped to land nodes of its own on the
+    mesh; without a mesh (None) that is assumed.
+    """
+    separation = _Separation(drawn, coast_of)
+    limits: list[CourseLimit | None] = []
+    for k, course in enumerate(drawn):
+        limit = None
+        if course.length_m < COURSE_APART_SPACINGS * spacing_m:
+            limit = f"it is {course.length_m / 1e3:,.0f} km long"
+        else:
+            distance, other = separation.closest(k, spacing_m, radius_m)
+            if distance < COURSE_APART_SPACINGS * spacing_m:
+                limit = f"it comes within {distance / 1e3:,.0f} km of {drawn[other].name}"
+        if limit is None and snapped is not None and not snapped[k]:
+            limit = "it snaps to no land node of its own"
+        needs = 0
+        if limit is not None:
+            needs = _rounded_up(nodes_for(separation.needs(k, spacing_m, radius_m), radius_m))
+        trunk_limit = limits[course.outlet] if course.outlet >= 0 else None
+        if trunk_limit is not None:
+            trunk = drawn[course.outlet].name
+            limit = limit or f"it ends on {trunk}, which is not enforced at this size"
+            needs = max(needs, trunk_limit.needs_nodes)
+        limits.append(None if limit is None else CourseLimit(limit, needs))
+    return tuple(limits)
+
+
+COAST_STEP_M = 5e3  # the drawn coast is sampled this often for ``line_coast_m``
+
+
+def line_coast_m(world: WorldMap, drawn: Sequence[DrawnCourse]) -> list[F64]:
+    """Distance (m) on the sphere from every point of each drawn line to the coast.
+
+    Measured from the world's land outline without a mesh, so it stands in for a
+    mesh's coast distance when no mesh is built. The frame's edges (the longitude
+    seam and the poles) are not coast.
+    """
+    frame = world.project.frame
+    radius_m = frame.radius_km * 1000
+    land = unary_union(
+        [Polygon(c.exterior, c.holes) for view in world.land for c in view.components]
+    )
+    step = min(frame.width / (2 * math.pi * radius_m), frame.height / (math.pi * radius_m))
+    xy = shapely.get_coordinates(shapely.segmentize(land.boundary, step * COAST_STEP_M))
+    x0, y0, x1, y1 = frame.bounds
+    edge = 1e-9 * max(frame.width, frame.height)
+    keep = (
+        (np.abs(xy[:, 0] - x0) > edge) & (np.abs(xy[:, 0] - x1) > edge)
+        & (np.abs(xy[:, 1] - y0) > edge) & (np.abs(xy[:, 1] - y1) > edge)
+    )
+    xy = xy[keep]
+    if not len(xy):
+        return [np.full(len(c.line), np.inf) for c in drawn]
+    lon = frame.central_meridian_deg + (xy[:, 0] - x0) / frame.width * 360 - 180
+    lat = 90 - (xy[:, 1] - y0) / frame.height * 180
+    tree = KDTree(unit(lon, lat))
+    return [
+        2 * radius_m * np.arcsin(np.minimum(
+            np.asarray(tree.query(c.line)[0], dtype=np.float64) / 2, 1.0
+        ))
+        for c in drawn
+    ]
 
 
 def _walk(mesh: SphereMesh, targets: I64) -> list[int]:

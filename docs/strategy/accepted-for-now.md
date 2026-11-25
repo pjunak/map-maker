@@ -489,15 +489,33 @@ messages and the guide when built.
 - A river drawn against the natural drainage becomes a trunk river and cuts off the rivers
   it crosses. In the first design's 40k trial the three courses drained 4.11, 7.39 and
   1.77 million km² where the natural rivers at the same mouths drained 0.18, 3.69 and
-  0.018. The build reports each course's drainage at its mouth; there is no warning in the editor yet. On the four-shores example at 200,000 nodes a river drawn across the continent's belt drained 19.3 million km² where the largest natural rivers drain 5–7, cut the highest ground on its path from 5,593 m to 805 m, and changed land height by 115 m on average over the planet ([drawn river courses](../research/2026-11-25-drawn-river-courses.md)).
-- Rivers are built on the planet since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md); they are written in the recipe file, as the Geology step has no tool to draw them yet.
-- A course is reported as honoured or not, with the reason, and the command line warns for each one that is not; the app does not show the warning yet.
+  0.018. The build reports each course's drainage at its mouth; the river form in the Geology step warns of it. On the four-shores example at 200,000 nodes a river drawn across the continent's belt drained 19.3 million km² where the largest natural rivers drain 5–7, cut the highest ground on its path from 5,593 m to 805 m, and changed land height by 115 m on average over the planet ([drawn river courses](../research/2026-11-25-drawn-river-courses.md)).
+- Rivers are built on the planet since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md); they are drawn and edited in the Geology step.
+- A course is reported as honoured or not, with the reason, and the command line warns for each one that is not; the app lists the report and the warnings in the Generate step, one click back from Explore, whose summary counts the honoured rivers.
 - A tributary whose own valley falls lower than its confluence cannot be honoured: its water runs back from the confluence into a lake. The build says so and suggests redrawing it to fall towards the confluence.
 - Courses may come closer than three spacings only within six spacings of a confluence or the coast, so a tributary joining at under about 30° is not enforced.
 - On land at the 1 m floor a course cannot lie below its neighbours, so routing there chooses among level nodes.
 - The report does not compare a course with the natural catchment at its mouth; that needs a second build.
 - A drawn river is not drawn where it lies under an ice sheet.
 - A river that ends in or crosses a drawn lake is refused until lakes are built.
+- The editor's marks for rivers a build size would not enforce are estimates from the
+  drawn lines: the distance to the coast is measured from the drawn outline, not on
+  the build's mesh, and a river that snaps to no land node of its own cannot be
+  foreseen. On the four-shores example at 50,000 nodes the size the editor named
+  matched the build's report in two trials; nothing wider was compared.
+- The editor checks rivers against the drawn coast; a build checks them against the
+  planet's world, where land that reaches a pole covers it. A river near polar water
+  that the cover takes can pass the editor and differ in the build.
+- Rivers are drawn along great-circle legs, but adding a point to a leg uses the
+  straight line between its two points on the map, so on a long leg the click must
+  fall near that straight line.
+- While an opened recipe holds rivers the world refuses, every edit that changes
+  rivers is refused until the refused river is fixed or deleted.
+- At coarse build sizes a drawn river does not show on the atlas at full view (seen
+  at 50,000 nodes).
+- Changing the build size while a geology edit is being resolved is not tested. The
+  limits are worked out on the interface thread and were tried with three rivers
+  only, not with a recipe near the 128-river maximum.
 - Where a course crosses a range it cuts a gorge. In the first design's trials the
   gorge ran up to 986 m (80k mesh) and 1,347 m (40k) below the lowest bank, like the
   Arun through the Himalaya. A course also cuts through a crater rim, a chasm wall or a
@@ -614,7 +632,9 @@ These are not misses in the planet. They are known costs, kept on purpose.
 - **Interface rough edges in the Geology step,** seen in screenshots at this machine's
   display scaling: the Undo button's label is clipped, a draft keeps the title "New
   province" after it is named, the draft's label can run into a neighbour's, and the
-  list needs scrolling to reach its last rows at the default window height.
+  list needs scrolling to reach its last rows at the default window height. A river's
+  label on the map is cut where it reaches the map's edge, and the Geology legend
+  fills four lines.
 - **Long orchestration functions:** `generate_base` (209 lines),
   `procedural_forcing` (146) and `enrich` (207).
 - **Window relief and waters** live in `adapters/planet_region.py`, meander geometry in

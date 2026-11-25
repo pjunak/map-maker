@@ -66,9 +66,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Draw river courses in the Geology step, with the build-size limits shown
-    and a warning that a course against the natural drainage becomes a trunk river;
-    show a build's river warnings (not honoured, with the reason) in the app.
   - [ ] River courses on regional maps: tiles, levels and windows hold a course
     (ordered course sequences from the parent running on to a fixed node, the
     shared hook, re-application after a tile's closing steps, the window carve,

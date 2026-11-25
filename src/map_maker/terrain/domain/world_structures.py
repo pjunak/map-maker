@@ -12,7 +12,7 @@ and lakes not yet.
 from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from math import asin, atan2, cos, isfinite, radians, sin, sqrt
+from math import asin, atan2, ceil, cos, degrees, isfinite, radians, sin, sqrt
 from re import fullmatch
 from typing import Literal
 
@@ -207,6 +207,33 @@ def _arc_angle(p: _Vector, a: _Vector, b: _Vector) -> float:
         if _dot(q, q) > 0 and _dot(_cross(a, q), n) >= 0 and _dot(_cross(q, b), n) >= 0:
             return asin(min(abs(s), 1.0))
     return min(_angle(p, a), _angle(p, b))
+
+
+def great_circle_line(
+    frame: WorldFrame, vertices: Sequence[Point2D], step_km: float
+) -> tuple[Point2D, ...]:
+    """A line's points along its great-circle legs, at most ``step_km`` apart.
+
+    In source coordinates, unwrapped from the first point as the line is stored, so it
+    can be drawn on the source map as the planet sees it. Every vertex is kept.
+    """
+    if len(vertices) < 2:
+        return tuple(vertices)
+    out: list[Point2D] = [vertices[0]]
+    units = [_unit(frame, p) for p in vertices]
+    for a, b, end in zip(units, units[1:], vertices[1:], strict=False):
+        angle = _angle(a, b)
+        steps = max(1, ceil(angle * frame.radius_km / step_km))
+        for k in range(1, steps):
+            t = k / steps
+            wa, wb = sin((1 - t) * angle) / sin(angle), sin(t * angle) / sin(angle)
+            x, y, z = (wa * a[i] + wb * b[i] for i in range(3))
+            lon, lat = degrees(atan2(y, x)), degrees(asin(max(-1.0, min(1.0, z))))
+            sx, sy = frame.lonlat_to_source((lon, lat))
+            sx += round((out[-1][0] - sx) / frame.width) * frame.width
+            out.append((sx, sy))
+        out.append(end)
+    return tuple(out)
 
 
 def _ranges_spaced(ranges: Sequence[DrawnRange], frame: WorldFrame) -> None:

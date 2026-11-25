@@ -6,7 +6,8 @@ is editable now (``shape``), how its map coordinates reach the canvas and back, 
 at which east-west offsets the shape is drawn; it draws the shape itself (using
 ``shown`` so a drag in progress is seen) and calls ``draw`` to add the handles.
 Finished edits go to ``commit`` with the shape's new vertices, once per gesture; the
-screen validates and applies them and calls ``reset`` when it is done.
+screen validates and applies them and calls ``reset`` when it is done. ``snap`` may
+place a dragged vertex on something else, such as the line a river joins.
 
 Gestures: a press within ``HANDLE_PX`` of a handle drags that vertex; a press within
 ``EDGE_PX`` of an edge (and not on a handle) inserts a vertex there, dragged on if
@@ -44,6 +45,11 @@ class EditableShape:
     closed: bool
 
 
+def _word(shape: EditableShape) -> str:
+    """What a vertex is called in messages: an outline's corner, a line's point."""
+    return "Corner" if shape.closed else "Point"
+
+
 class VertexHandles:
     def __init__(
         self,
@@ -54,6 +60,7 @@ class VertexHandles:
         to_map: Callable[[Point], Point],
         offsets: Callable[[], Sequence[float]],
         commit: Callable[[str, tuple[Point, ...]], None],
+        snap: Callable[[Point], Point | None] = lambda _point: None,
     ) -> None:
         self.canvas = canvas
         self._shape = shape
@@ -61,6 +68,7 @@ class VertexHandles:
         self.to_map = to_map
         self._offsets = offsets
         self.commit = commit
+        self.snap = snap  # a canvas position to the map point a dragged vertex snaps to
         self.preview: tuple[Point, ...] | None = None  # a drag, or an edit being applied
         self.active: int | None = None  # the vertex last grabbed or inserted
         self.hovered: int | None = None
@@ -115,7 +123,7 @@ class VertexHandles:
         vertices = delete_vertex(shape.vertices, target, closed=shape.closed)
         self.active = self.hovered = None
         self.preview = vertices
-        self.commit("Corner deleted", vertices)
+        self.commit(f"{_word(shape)} deleted", vertices)
         return True
 
     # Pointer
@@ -145,7 +153,7 @@ class VertexHandles:
             self.preview = vertices
         self.active = index
         self.canvas.draw_overlay()
-        return _VertexDrag(self, shape.vertices, vertices, index, self._offsets()[copy],
+        return _VertexDrag(self, shape, vertices, index, self._offsets()[copy],
                            inserted is not None)
 
     def _motion(self, event: tk.Event[tk.Misc]) -> None:
@@ -167,14 +175,16 @@ class _VertexDrag:
     """One press on a handle or an edge, until the button is let go."""
 
     def __init__(
-        self, handles: VertexHandles, before: tuple[Point, ...], vertices: tuple[Point, ...],
+        self, handles: VertexHandles, shape: EditableShape, vertices: tuple[Point, ...],
         index: int, offset: float, inserted: bool,
     ) -> None:
-        self.handles, self.before, self.vertices = handles, before, vertices
+        self.handles, self.before, self.vertices = handles, shape.vertices, vertices
+        self.word = _word(shape)
         self.index, self.offset, self.inserted = index, offset, inserted
 
     def move(self, point: Point) -> None:
-        x, y = self.handles.to_map(point)
+        snapped = self.handles.snap(point)
+        x, y = snapped if snapped is not None else self.handles.to_map(point)
         # The copy grabbed is drawn ``offset`` east of the stored shape.
         self.vertices = move_vertex(self.vertices, self.index, (x - self.offset, y))
         self.handles.preview = self.vertices
@@ -188,7 +198,7 @@ class _VertexDrag:
             return
         self.handles.preview = self.vertices
         self.handles.commit(
-            "Corner added" if self.inserted else "Corner moved", self.vertices
+            f"{self.word} added" if self.inserted else f"{self.word} moved", self.vertices
         )
 
     def cancel(self) -> None:

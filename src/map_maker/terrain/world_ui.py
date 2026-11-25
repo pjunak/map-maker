@@ -47,6 +47,7 @@ from map_maker.terrain.application.world_context import (
     generate_context,
     open_context,
 )
+from map_maker.terrain.application.world_rivers import river_report
 from map_maker.terrain.domain.planet import REGION_LEVEL_NAMES, PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import (
@@ -70,7 +71,7 @@ from map_maker.terrain.map_probes import PlanetProbe
 from map_maker.terrain.pipeline.control import CancellationToken
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.world import WorldMap, prepare_world_map
-from map_maker.terrain.planet_ui import PlanetPanel, PlanetResultPanel
+from map_maker.terrain.planet_ui import NODES, PlanetPanel, PlanetResultPanel
 from map_maker.terrain.ui_components import (
     ChoiceList,
     Collapsible,
@@ -262,6 +263,8 @@ class WorldWorkspace(ttk.Frame):
             lambda: self.show_step("geology"),
         )
         self.planet_panel.pack(fill="x")
+        # River limits in the Geology step follow the build size chosen here.
+        self.planet_panel.detail_preset.trace_add("write", self._size_chosen)
         self._build_wonders(self.pages["wonders"].body)
         self.result_panel = PlanetResultPanel(
             self.pages["explore"].body, export=self.export_planet,
@@ -1058,6 +1061,7 @@ class WorldWorkspace(ttk.Frame):
         if self.planet_run is not None:
             self.planet_run = None
             self.result_panel.clear("Inputs changed. Generate the planet again.")
+            self.planet_panel.show_rivers(())
             self.map_view.set_planet(None, None)
             self._planet_under_wonders()
             if self.step == "explore":
@@ -1162,12 +1166,17 @@ class WorldWorkspace(ttk.Frame):
 
         self._run("Adding the wonders to the planet", work, done)
 
+    def _size_chosen(self, *_args: str) -> None:
+        if self.geology is not None:
+            self.geology.refresh_limits()
+
     def _show_planet(
         self, run: PlanetRun, probe: PlanetProbe, wonders: WorldWonders | None
     ) -> None:
         self.planet_run = run
         self._planet_wonders = wonders
         self.result_panel.show(run)
+        self.planet_panel.show_rivers(river_report(run.result.metrics))
         self.map_view.set_planet(run, probe)
         self._planet_under_wonders()
         self._refresh_steps()
@@ -1427,6 +1436,7 @@ class WorldWorkspace(ttk.Frame):
                 self.geology_holder, self.map_area, world, self.context_run, jobs=self.jobs,
                 status=self.status, on_change=self._refresh_steps,
                 seed=lambda: self.planet_panel.settings().seed,
+                nodes=lambda: NODES[self.planet_panel.detail_preset.get()],
             )
             editor.pack(fill="x")
             self.geology = editor

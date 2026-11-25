@@ -446,14 +446,10 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
     return 0
 
 
-def river_warning(river: dict[str, object]) -> str:
-    """The build's warning for a drawn river it did not honour (ADR-0183)."""
-    return f"WARNING: drawn river {river['name']} is not honoured: {river['not_honoured_because']}."
-
-
 def _run_world_planet(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.application.build_memory import NotEnoughMemory
     from map_maker.terrain.application.planet import build_planet
+    from map_maker.terrain.application.world_rivers import river_report
     from map_maker.terrain.domain.planet import PlanetSettings
     from map_maker.terrain.domain.wonders import WonderSettings
 
@@ -493,12 +489,12 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
     print(f"Planet build complete: {path}")
     print("Experimental relief and provisional climate; see relief.png / atlas.png.")
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    rivers = manifest["metrics"].get("structures", {}).get("rivers", [])
+    rivers = river_report(manifest["metrics"])
     for river in rivers:
-        print(river["message"])
+        print(river.message)
     for river in rivers:
-        if not river["honoured"]:
-            print(river_warning(river))
+        if river.warning is not None:
+            print(river.warning)
     return 0
 
 

@@ -44,16 +44,18 @@ Wonders are not geology: they are placed in their own step and file
    why. Each edit is one **Undo** step. While a draft is open, or the region's
    form has edits not yet applied, the corners cannot be edited: apply or revert
    first. Delete acts only when the map has the keyboard, never in a text field.
-5. Shape the sea floor (see [Seas](#seas)): select **Ocean default** in the list, or
+5. Draw rivers (see [Drawing rivers in the app](#drawing-rivers-in-the-app)) with
+   **New river**: click from the source to the mouth.
+6. Shape the sea floor (see [Seas](#seas)): select **Ocean default** in the list, or
    click water no sea part claims, and choose its sea setting; or give a province a
    **Sea part**. **Preview sea floor** shows the resulting depths in a few seconds.
-6. Review **Geology coverage** colours, effective land area and numeric hover.
+7. Review **Geology coverage** colours, effective land area and numeric hover.
    Use **Source** or an available geographic context layer as the background.
    **Look** selects the direction for exposure/support backgrounds. The
    Geographic context page owns their numeric scales and geographic limitations.
-7. **Save** a separate **`.geology.json`** recipe. **Open…** restores one against
+8. **Save** a separate **`.geology.json`** recipe. **Open…** restores one against
    the currently open world.
-8. **Next** goes to the Generate step, which uses the recipe as it stands in this
+9. **Next** goes to the Generate step, which uses the recipe as it stands in this
    step, saved or not. An edit that is not applied yet stops generation with a
    message rather than being left out. **Remove geology** goes back to automatic
    ranges.
@@ -79,11 +81,14 @@ map-maker terrain gui --world examples/world/four-shores.world.json
 map-maker world inspect-geology examples/world/four-shores.geology.json
 ```
 
-Use the tree or click the map to select a region. Drawing an outline or dragging a
-corner takes the click; otherwise a click selects what governs that point after
-priority: on land the province whose land coverage holds it, else its continent
-default; on water the province whose sea part holds it, else the ocean default. **Redraw outline** replaces
-a province boundary after validation; **Delete** removes it. Defaults cannot be
+Use the tree or click the map to select a region or a river. Drawing an outline or a
+river takes every click, and a press on the selected shape's corner (within 6 pixels)
+or edge (within 5) edits it. Otherwise a click within 6 pixels of a drawn river's line
+selects the nearest river; else it selects what governs that point after priority: on
+land the province whose land coverage holds it, else its continent default; on water
+the province whose sea part holds it, else the ocean default. **Redraw outline**
+replaces the selected province's boundary, or the selected river's points, after
+validation; **Delete** removes it. Defaults cannot be
 deleted, and continent names/ownership are edited in the Source map step.
 Twenty accepted edits are retained for Undo/Redo during a session. Apply or revert
 an unfinished edit before changing selection or using history. Zoom and pan move
@@ -274,8 +279,8 @@ shelf width acts only along coasts inside an area):
 
 A version 3 recipe may draw rivers, and the planet builds them
 ([ADR-0183](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)).
-The editor does not draw them yet, but keeps them when it saves a recipe; write them
-in the recipe file's `rivers` list (at most 128):
+Draw them in the Geology step ([below](#drawing-rivers-in-the-app)); the recipe
+file keeps them in its `rivers` list (at most 128):
 
 ```json
 "rivers": [
@@ -360,6 +365,39 @@ What to do:
   farther downstream, or let it reach the sea on its own.
 - *The planet's rivers leave it near …*, or *it reaches its outlet far from the drawn
   mouth*: check the place named; a finer build follows a course more closely.
+
+### Drawing rivers in the app
+
+- **New river** (under the region list) starts a draft: click its points from the
+  source to the mouth, then press Enter or **Apply changes**. Backspace removes the
+  last point; Escape or **Revert** discards the draft. A click within 6 pixels of
+  another river puts the point on that river's line, so a river whose last point is
+  placed there ends on it as a tributary.
+- Rivers are listed under **Rivers** by name, with what each ends in (*to the sea*, or
+  *ends on* the river it joins). Selecting one shows its form, its name and what it
+  ends in, and its points as small squares. Its points are moved, added on a leg and
+  deleted as a province's corners are (see [Try it](#try-it)); a river keeps at least
+  two points. Rename it in the form and apply; **Delete** removes it. Each change is
+  one Undo step.
+- Rivers are drawn along their great-circle legs, as the planet sees them, with a dot
+  at the source and an arrow at the mouth. Adding a point uses the straight line
+  between two points, so on a long leg click near that line, or add points first.
+- A change is checked against the world as a build checks it, and a refusal is shown
+  in the status line with the build's message (a river starting at sea, crossing the
+  sea, without a mouth, crossing another, or rivers ending on each other in a loop):
+  a new river stays a draft to fix, and a moved point goes back. A recipe opened (or
+  carried to an edited world) whose rivers the world refuses still opens, and each
+  river's form says why a build would refuse them.
+- The river form shows, for the build size chosen in the Generate step, how long a
+  river must be and how far from earlier rivers to be enforced, in kilometres. A
+  river that size would not enforce is marked in the list (*not enforced at this
+  size*), in its form (why, and the size that would), and on the map, dashed in
+  orange with the size it needs. These are estimates from the drawn lines; nothing is
+  refused for size. The form also warns that a river drawn against the natural
+  drainage captures it and cuts gorges through ranges.
+- After **Generate planet**, the Generate step lists each drawn river's report line
+  as the command line prints it, then a warning for each river the build did not
+  honour; Explore's summary counts the honoured ones.
 
 **Regional maps** do not follow drawn rivers yet: a regional map of a build whose
 recipe has rivers is refused (*Regional maps do not yet follow drawn rivers; this build

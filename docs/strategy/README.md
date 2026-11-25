@@ -48,7 +48,8 @@ report; the history of finished steps is in Git.
      [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md) and its river
      courses since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md);
      it refuses ranges and lakes until their packages land;)
-   - tools in the Geology step to draw river courses, and later ranges and lakes;
+   - tools in the Geology step to draw ranges and lakes (river courses are drawn
+     there already, through shared structure parts that the new kinds join);
    - river courses on regional maps: tiles, levels and windows hold a course as the
      planet does. Until then a regional map of a build with drawn rivers is refused;
    - lakes: a drawn outline wears down to a basin and fills by the climate, or always

@@ -2,7 +2,7 @@
 
 import random
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from tkinter import filedialog, ttk
 from uuid import uuid4
@@ -11,6 +11,7 @@ import numpy as np
 
 from map_maker.terrain.adapters.map_views import THEMES
 from map_maker.terrain.application.planet import PlanetRun
+from map_maker.terrain.application.world_rivers import RiverReportLine, river_report
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.seeds import MAX_MASTER_SEED
 from map_maker.terrain.domain.wonders import AGE_PRESETS, WONDER_KINDS, WONDERS, WonderSettings
@@ -135,7 +136,30 @@ class PlanetPanel(ttk.Frame):
         self.generate_button.pack(fill="x", pady=(2 * GAP, 0))
         hint(self, textvariable=self.message, style="Warning.TLabel")
         hint(self, "It runs in the background: the status bar shows progress and Cancel.")
+        # The last planet's report on drawn rivers, shown only when it has some.
+        self.river_title = ttk.Label(self, text="Drawn rivers in the last planet",
+                                     style="Section.TLabel")
+        self.river_box = ttk.Frame(self, style="Panel.TFrame")
+        self.river_lines: list[WrappingLabel] = []
         self.set_busy(False)
+
+    def show_rivers(self, lines: Sequence[RiverReportLine]) -> None:
+        """Show what the last build did with each drawn river; nothing when it had none."""
+        for label in self.river_lines:
+            label.destroy()
+        self.river_lines = []
+        if not lines:
+            self.river_title.pack_forget()
+            self.river_box.pack_forget()
+            return
+        self.river_title.pack(anchor="w", pady=(2 * GAP, GAP // 2))
+        self.river_box.pack(fill="x")
+        for line in lines:
+            self.river_lines.append(hint(self.river_box, line.message, style="Body.TLabel"))
+        for line in lines:
+            if line.warning is not None:
+                self.river_lines.append(hint(self.river_box, line.warning,
+                                             style="Warning.TLabel"))
 
     def settings(self) -> PlanetSettings:
         try:
@@ -321,6 +345,12 @@ class PlanetResultPanel(ttk.Frame):
                 worst = max(abs(r.measured_m - r.target_m) / r.target_m for r in final
                             if r.measured_m is not None and r.target_m is not None)
                 lines.append(f"Geology heights met within {worst:.0%}")
+        rivers = river_report(metrics)
+        if rivers:
+            kept = sum(r.warning is None for r in rivers)
+            lines.append(
+                f"Drawn rivers: {kept} of {len(rivers)} honoured (report in the Generate step)"
+            )
         shown = len(run.maps.labels)
         if shown < len(THEMES):
             lines.append(f"{shown} of {len(THEMES)} maps: the others need climate.")
