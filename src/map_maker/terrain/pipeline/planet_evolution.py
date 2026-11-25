@@ -93,7 +93,7 @@ class CoursePaths:
     past a fixed node starts below ``heads[c]`` (-1: from its source). On the planet
     every course starts at its source; regional tiles cut a course into the
     stretches between their rim and lakes. ``on_course`` marks every node of every
-    course. ``skip`` marks drawn-lake nodes the courses cross on the planet (ADR-0184):
+    course. ``skip`` marks drawn-lake nodes off the courses on the planet (ADR-0184):
     held like fixed nodes, neither lowered nor used as neighbours; None for none.
     """
 

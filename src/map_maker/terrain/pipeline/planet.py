@@ -157,7 +157,7 @@ class _MeshInputs:
     lakes: PlacedLakes | None  # the drawn lakes on this mesh (ADR-0184)
 
     def skip(self) -> B | None:
-        """The drawn-lake nodes this mesh holds, which courses leave out; None for none."""
+        """The drawn-lake nodes this mesh holds; None for none."""
         return None if self.lakes is None or not self.lakes.mask.any() else self.lakes.mask
 
 
@@ -711,13 +711,17 @@ def _complete(
     drawn_lakes = ground.lakes
     skip = None if drawn_lakes is None or not drawn_lakes.mask.any() else drawn_lakes.mask
     rim_m = np.full(0 if drawn_lakes is None else len(drawn_lakes.shapes), np.nan)
-    held = (
-        None if ground.courses is None else ground.courses.courses.held(mesh.size, skip)
-    )
+    courses = None if ground.courses is None else ground.courses.courses
+    held = None if courses is None else courses.held(mesh.size, skip, cut=True)
     if drawn_lakes is None or skip is None:
         if held is not None:
             evolved = held.hold(mesh, evolved, water)
     else:
+        through = None if courses is None else courses.held(mesh.size, skip)
+        if through is not None:
+            # One descending line through each lake first, as during erosion, so the
+            # lowest rim is taken where the river leaves the lake, below its reach above.
+            evolved = through.hold(mesh, evolved, water)
         rim_m = lowest_rims(mesh, drawn_lakes, evolved, land)
         evolved = cut_beds(drawn_lakes, evolved, rim_m, LAND_FLOOR_M)
         if held is not None:
@@ -865,7 +869,7 @@ def _complete(
         )
     if drawn_lakes is not None:
         # What each drawn lake became (ADR-0184).
-        structures["lakes"] = lake_report(drawn_lakes, mesh, lakes, rim_m)
+        structures["lakes"] = lake_report(drawn_lakes, mesh, lakes, rim_m, LAND_FLOOR_M)
     if structures:
         metrics["structures"] = structures
     metrics["lakes"] = {

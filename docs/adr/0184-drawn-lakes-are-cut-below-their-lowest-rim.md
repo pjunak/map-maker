@@ -100,3 +100,74 @@ outline without uplift during erosion followed by a cut (100 % open in a wet cli
   lake can then leave the tile's lake by another outlet (one of three synthetic sites;
   accepted for now).
 - The editor has no tool to draw lakes yet; lakes are written in the recipe file.
+
+## Revision (2026-11-25): a lake on a long river
+
+Evidence: [drawn lakes, a lake on a long river](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
+
+The consequence above (a lake on a long lowland river floods back up its valley) had
+another cause than the 1 m land floor. During erosion the lake's nodes were left out of
+the course, neither lowered nor used as neighbours, while the rule took the course above
+them below its banks. The lake stood as a dam on the line; the course above it was a
+closed depression, filled every step and drained backwards near the river's source, and
+erosion took the whole valley down to that outlet: on four-shores at 50,000 nodes
+Ironflow above Glassmere ended at 25 m, against 516–677 m without the lake. On the
+finished ground the rule then cut the course 0.5 m a node from that filled plain to the
+land floor, and the lake's water filled the trench.
+
+Decision 6 changes:
+
+1. **During erosion** a course through a lake is held as one descending line, its lake
+   nodes held like the rest (`Courses.held(size, lakes)`); the lake's other nodes are
+   neither lowered nor used as neighbours. A course ending in a lake drains into it with
+   no level to stay above, as before.
+2. **On the finished ground** the same rule runs first, so the lowest rim is taken where
+   the river leaves the lake, below its reach above. Then the bed is cut below that rim
+   and the course is cut at the lake (`held(size, lakes, cut=True)`): the stretch into
+   the lake has no level to stay above, the stretch from the outlet starts below the lake
+   read at its rim, and no lake node is on a course.
+
+Decision 7 changes: the lake line prints the water standing outside the outline when
+any stands beyond the outline's ring of rim nodes, and a lake is honoured only when that
+water covers at most `OUTSIDE_SHARE` = a quarter of the outline's area (one rim node is
+an eighth of a lake of 8 nodes). A lake whose lowest rim lies less than `LAKE_EDGE_M`
+above the land floor has no bed; its warning says so and advises higher ground.
+
+Decision 8 changes for tiles: a stretch leaving a lake starts below the lowest node of
+that lake's water in the tile ([ADR-0183, revision](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md#revision-2026-11-25-a-stretch-leaving-a-lake-starts-below-its-lowest-node)).
+
+Glassmere on Ironflow (climate on, one pass):
+
+| | 50,000 nodes, before / after | 200,000 nodes, before / after |
+|---|---|---|
+| Level (m) | 31.3 closed / 336.4 open | 18.4 open / 351.3 open |
+| Water inside / outside the outline (km²) | 94,773 / 805,050 → 94,773 / 0 | 110,206 / 520,165 → 110,206 / 0 |
+| Ironflow above the lake, finished ground (m) | 1.0–271 / 358–751 | 1.0–739 / 361–805 |
+| Ironflow followed | 20 % / 100 % | 100 % / 100 % |
+
+Considered and not adopted:
+
+- **A per-stretch floor at the lake's level** for a river ending in a lake (the lake's
+  lowest rim off the courses, during erosion and on the finished ground), with the lake
+  held below the river's last node: on four-shores the basin then stood at its plateau's
+  spill (1,046–1,055 m) and the river followed 0–5 % of its line; held as a raising
+  floor it built a second lake on the river. A non-raising floor still flooded an
+  always-full lake's basin (436,000 km² outside). Not adopted; the case stays open.
+- **The outlet stretch below the lowest node of the tile's lake alone** did not cure the
+  tile that kept 0.53 below its lake on the old planet: that tile's ground beside the
+  lake stood 40 m below the lake (the planet's dam), and the lake drained there. On the
+  revised planet every site keeps 1.00 with or without it; it is kept as the rule that
+  a lake's water drains at the course's outlet.
+
+Consequences:
+
+- Builds without drawn lakes are bit-identical, and so are builds with drawn rivers and
+  no lakes; no algorithm identifier moves. Planets with a river through a drawn lake
+  change (the synthetic lakes trials' Fullmere: 434 m instead of 769 m), and so do their
+  regional tiles.
+- **A river ending in a lake** far inland still floods: the lake has no outlet below
+  the river's valley, and its basin fills the river's lower reach (Ironflow ended in
+  Glassmere: 1,051,712 km² outside the outline at 50,000 nodes). The build reports the
+  lake not honoured with the water outside; an open defect.
+- A lake whose river reaches the land floor before it has no bed and holds no water; it
+  is reported so.

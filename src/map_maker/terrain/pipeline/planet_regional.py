@@ -705,6 +705,29 @@ def region_courses(parent: RegionalParent, region: Region, fixed: B) -> CoursePa
     )
 
 
+def below_lakes(courses: CoursePaths, group: I64, level: F64) -> CoursePaths:
+    """``courses`` with each stretch that leaves a lake starting below its lowest node.
+
+    ``group`` numbers each lake's nodes (-1 elsewhere) and ``level`` holds them. A
+    stretch starts below the lake node it enters by; a tile holds a parent lake uneven
+    by the young landforms sampled there, so that node may stand above the lake's
+    lowest and the stretch start above the lake's water. The lake's lowest node, ties
+    to the lower index, stands in for it, so the lake drains at the course's outlet.
+    """
+    heads = courses.heads.copy()
+    leaving = np.flatnonzero(heads >= 0)
+    leaving = leaving[group[heads[leaving]] >= 0]
+    if not len(leaving):
+        return courses
+    nodes = np.flatnonzero(group >= 0)
+    order = nodes[np.lexsort((nodes, level[nodes]))]
+    groups, first = np.unique(group[order], return_index=True)
+    lowest = np.full(int(group.max()) + 1, -1, dtype=np.int64)
+    lowest[groups] = order[first]
+    heads[leaving] = lowest[group[heads[leaving]]]
+    return replace(courses, heads=heads)
+
+
 def entry_walls(
     parent: RegionalParent,
     region: Region,
@@ -917,9 +940,6 @@ def enrich(
     fixed = water | (region.boundary & land) | lake
     # Breaches end only where water leaves, so open lakes keep a way out.
     outlet = fixed & (crossed < 0)
-    # Drawn rivers are held as on the planet, by the same rule after every step
-    # (ADR-0183), on their stretches between the rim, the sea and lakes.
-    courses = region_courses(parent, region, fixed)
     # Planet rivers keep their bankfull channels below the parent surface, on beds
     # that fall as the planet's river does. On a held basin plain the channel is
     # all that tells a tile, and the level below, where a river runs: on the flat
@@ -930,6 +950,13 @@ def enrich(
         water, 0.0,
         np.where(lake, lake_level - parent.sample(mesh.xyz, young), channels.cut(target)),
     )
+    # Drawn rivers are held as on the planet, by the same rule after every step
+    # (ADR-0183), on their stretches between the rim, the sea and lakes. A stretch
+    # leaving a lake starts below the lowest node of that lake's water, which the
+    # young landforms leave uneven, so the lake drains at the course's outlet.
+    courses = region_courses(parent, region, fixed)
+    if courses is not None:
+        courses = below_lakes(courses, lake_groups(mesh, lake, lake_level), level)
     # Sampled between parent nodes, the parent surface has sills where a river
     # runs between two nodes and a higher third corner weighs in. Tiles start
     # from it with those sills breached, as the parent drains: behind a sill the

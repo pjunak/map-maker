@@ -55,6 +55,11 @@ MIN_LAKE_NODES = 8
 # A lake the climate fills over less than this share of its outline is reported as
 # mostly dry.
 DRY_SHARE = 0.5
+# A lake whose water outside its outline covers more than this share of the outline's
+# area floods past it and is not honoured. Water on the rim nodes is the mesh's
+# sampling of the outline (one rim node is an eighth of a lake of MIN_LAKE_NODES
+# nodes); water beyond them is printed whatever its area.
+OUTSIDE_SHARE = 0.25
 OUTLINE_STEP_M = 2e3  # outlines are sampled this often to measure distances to them
 
 
@@ -271,16 +276,18 @@ def cut_beds(
 
 
 def lake_report(
-    placed: PlacedLakes, mesh: SphereMesh, lakes: Lakes, rim_m: F64
+    placed: PlacedLakes, mesh: SphereMesh, lakes: Lakes, rim_m: F64, floor_m: float
 ) -> list[dict[str, object]]:
     """What each drawn lake became on the finished planet.
 
     Whether this build holds it (else the size that would), and for a held lake the
     lowest rim its bed was cut below (``rim_m``), the level, area and closure of the lake
     water over its outline, the share of the outline under water, water standing
-    outside the outline and the open lake's outflow. A lake is ``honoured`` when held
-    and under water over at least ``DRY_SHARE`` of its outline; otherwise
-    ``not_honoured_because`` says why.
+    outside the outline and the open lake's outflow. A lake is ``honoured`` when held,
+    under water over at least ``DRY_SHARE`` of its outline and with no more than
+    ``OUTSIDE_SHARE`` of the outline's area in water outside it; otherwise
+    ``not_honoured_because`` says why. A lake whose lowest rim lies less than
+    ``LAKE_EDGE_M`` above the land floor ``floor_m`` has no bed to hold water.
     """
     entries: list[dict[str, object]] = []
     area_km2 = mesh.area_m2 / 1e6
@@ -314,8 +321,10 @@ def lake_report(
             wet = ids >= 0
             share = float(np.mean(wet))
             entry["filled_share"] = round(share, 3)
-            entry["rim_m"] = round(float(rim_m[k]), 1)
+            rim = float(rim_m[k])
+            entry["rim_m"] = round(rim, 1)
             kind = "always full" if shape.always_full else "filled by its climate"
+            outside = 0.0
             if not wet.any():
                 message = f"{shape.name}: built at this size ({kind}); it holds no water."
             else:
@@ -323,10 +332,11 @@ def lake_report(
                 water = lakes.lake == main
                 level = float(lakes.level_m[main])
                 closed = bool(lakes.endorheic[main])
+                outside = float(area_km2[water & ~nodes].sum())
                 entry.update(
                     level_m=round(level, 1),
                     area_km2=round(float(lakes.area_m2[main]) / 1e6, 1),
-                    outside_km2=round(float(area_km2[water & ~nodes].sum()), 1),
+                    outside_km2=round(outside, 1),
                     endorheic=closed,
                 )
                 outflow = None if closed else float(lakes.discharge_m3_s[water].max())
@@ -335,17 +345,35 @@ def lake_report(
                     "closed: its water never reaches the sea" if closed
                     else f"open, flowing out at {outflow:,.0f} m³/s"
                 )
+                beyond = (water & ~nodes & ~rims(mesh, nodes)).any()
                 message = (
                     f"{shape.name}: built at this size ({kind}); level {level:,.0f} m, "
                     f"{float(lakes.area_m2[main]) / 1e6:,.0f} km² of water covering "
-                    f"{share:.0%} of its outline; {drains}."
+                    f"{share:.0%} of its outline"
+                    + (f", {outside:,.0f} km² of it outside the outline" if beyond else "")
+                    + f"; {drains}."
                 )
             if share < DRY_SHARE:
+                if rim - LAKE_EDGE_M < floor_m:
+                    advice = (
+                        f"; its lowest rim stands at {rim:,.1f} m, at the land floor (land "
+                        f"stays {floor_m:g} m above sea level), so it has no bed to hold "
+                        "water: draw it on higher ground, higher up its river or off it"
+                    )
+                elif shape.always_full:
+                    advice = ""
+                else:
+                    advice = (
+                        "; the climate does not fill it: mark it always full (fantastic) or "
+                        "draw it where more water reaches it"
+                    )
+                why = f"water covers only {share:.0%} of its outline{advice}"
+            elif outside > OUTSIDE_SHARE * shape.area_km2:
                 why = (
-                    f"water covers only {share:.0%} of its outline"
-                    + ("" if shape.always_full else
-                       "; the climate does not fill it: mark it always full (fantastic) or "
-                       "draw it where more water reaches it")
+                    f"{outside:,.0f} km² of its water stands outside its outline, "
+                    f"{outside / shape.area_km2:.0%} of the outline's area: its basin fills "
+                    "above its rim; draw it where its river runs on through it, or off "
+                    "the river"
                 )
         entry["honoured"] = why is None
         entry["not_honoured_because"] = why

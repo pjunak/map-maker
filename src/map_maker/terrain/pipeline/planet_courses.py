@@ -111,18 +111,33 @@ class Courses:
                 out[path[:-1]] = True
         return out
 
-    def held(self, size: int, skip: B | None = None) -> CoursePaths | None:
+    def held(self, size: int, lakes: B | None = None, *, cut: bool = False) -> CoursePaths | None:
         """The enforced courses for erosion; None when none is.
 
-        ``skip`` marks drawn-lake nodes (ADR-0184): a course is cut where it crosses
-        them into a stretch that drains into the lake and one that starts below it, at
-        its outlet; the lake's nodes are on no course and the rule leaves them alone.
+        ``lakes`` marks drawn-lake nodes (ADR-0184). A course runs through a lake as one
+        descending line, its lake nodes held like the rest: with the lake's nodes left
+        out, the lake stood as a dam on the line, the river above it filled and drained
+        backwards, and the lake flooded its valley. A course ending in a lake drains into
+        it with no level to stay above. The lake's other nodes are neither lowered nor
+        used as neighbours. With ``cut`` (the final ground once the beds are cut) a
+        course is cut where it crosses a lake into a stretch that drains into the lake
+        and one that starts below it, at its outlet; then no lake node is on a course.
         """
         kept = [p for p, held in zip(self.paths, self.enforced, strict=True) if held]
         if not kept:
             return None
-        if skip is not None:
-            return _stretches(kept, self.authored(size) & ~skip, skip)
+        if lakes is not None:
+            if cut:
+                return _stretches(kept, self.authored(size) & ~lakes, lakes)
+            on_course = self.authored(size)
+            return CoursePaths(
+                np.concatenate([p[:-1] for p in kept]).astype(np.int64),
+                np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
+                np.array([-1 if lakes[p[-1]] else p[-1] for p in kept], dtype=np.int64),
+                np.full(len(kept), -1, dtype=np.int64),
+                on_course,
+                lakes & ~on_course,
+            )
         return CoursePaths(
             np.concatenate([p[:-1] for p in kept]).astype(np.int64),
             np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),

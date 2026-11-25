@@ -145,3 +145,13 @@ tiles, levels and windows hold each enforced course as the planet does. Evidence
 Consequences: regional maps of builds with drawn rivers are no longer refused; the
 course's valley at each level comes from the level's own erosion around the held line.
 
+## Revision (2026-11-25): a stretch leaving a lake starts below its lowest node
+
+Decision 3 of the revision above changes for lakes: in a tile, a stretch leaving a lake
+starts below the lowest node of that lake's water (the parent lake's nodes, ties to the
+lower index), not below the node it enters by (`below_lakes`). A tile holds a parent
+lake at its level less the young landforms sampled there, so its water is uneven by up
+to about 0.8 m, and a stretch starting below a higher node could start above the lake's
+lowest. Builds without drawn rivers, and drawn rivers that leave no lake in a tile, make
+the same tiles as before. Evidence and the decision on the planet:
+[ADR-0184, revision](0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-25-a-lake-on-a-long-river).

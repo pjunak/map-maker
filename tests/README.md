@@ -29,8 +29,10 @@ Current coverage includes:
   levels and windows, including a tributary, a lake on a course, saved builds and
   tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); drawn
   lakes always full at two sizes or filled by their climate, skipped below the build
-  size, left out of province calibration, with rivers into and through them, refused
-  against the world, on a tile and a window, and in the command line's report
+  size, left out of province calibration, with rivers into and through them, on a long
+  river across four-shores without flooding, reported not honoured when they flood or
+  have no bed, refused against the world, on tiles that drain them at the course's
+  outlet at three sites, on a window, and in the command line's report
   (`test_planet_drawn_lakes.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,

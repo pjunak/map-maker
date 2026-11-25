@@ -447,13 +447,19 @@ is where it spills, not drawn; an open lake flows out at the lowest point of its
 The outline's ground is left out of the measures of province height targets.
 
 **Rivers and lakes.** A river ending inside a lake ends at the lake's shore and drains
-into it. A river through a lake is held as two rivers: down to the lake, then from
-the lake's outlet (its first point past the lake) on, starting below the lake's
-lowest rim, so the lake drains there into the river. The lake's water is not part of
-any river. A drawn river falls at least 0.5 m from one mesh node to the next, so a
-long river across lowland can reach sea level before it reaches its lake; the lake
-then floods back up the river's valley, and its report shows the water outside its
-outline (`outside_km2`).
+into it. A river through a lake is held while the planet erodes as one line falling
+through the lake, so the lake never stands as a dam above the river's reach upstream;
+on the finished ground the lake's bed is cut below its lowest rim, which is then where
+the river leaves it, and the river is held as two rivers: down to the lake, then from
+the lake's outlet (its first point past the lake) on, starting below that rim, so the
+lake drains there into the river. The lake's water is not part of any river, and no
+node of the river above the lake lies below the lake's level.
+
+A river *ending* in a lake far inland can still flood: the lake has no outlet below the
+river's valley, so its basin fills up the river's lower reach. On four-shores, Ironflow
+ended in Glassmere left 1,050,000 km² of water outside a 114,000 km² outline. The
+build then reports the lake not honoured (below); draw such a lake where its river runs
+on through it, or off the river.
 
 **Build size.** A lake needs at least 8 nodes of the final mesh inside its outline:
 on an Earth-sized planet about 1,100 km² at 3.2 million nodes, 4,500 km² at 800,000
@@ -472,15 +478,20 @@ outline (`outside_km2`) and the lowest rim the bed was cut below (`rim_m`). For
 example:
 
 ```text
-Fullmere: built at this size (always full); level 769 m, 257,890 km² of water covering 100% of its outline; open, flowing out at 1,012 m³/s.
+Fullmere: built at this size (always full); level 434 m, 257,890 km² of water covering 100% of its outline; open, flowing out at 905 m³/s.
 ```
 
-A lake is **honoured** when the build held it and water covers at least half its
-outline. Otherwise a warning follows the report lines, for example *WARNING: drawn
-lake Tinymere is not honoured: it is skipped at this size: its outline holds 0 nodes
-of this mesh, fewer than 8; it needs 370,000 nodes.* For a lake its climate leaves
-mostly dry the warning says to mark it always full or draw it where more water
-reaches it. The Generate step lists the lake lines and warnings after the river
+Water standing beyond the ring of mesh nodes round the outline is printed in the line
+(*…covering 100% of its outline, 1,051,712 km² of it outside the outline…*). A lake
+is **honoured** when the build held it, water covers at least half its outline and
+the water outside it covers at most a quarter of the outline's area. Otherwise a
+warning follows the report lines, for example *WARNING: drawn lake Tinymere is not
+honoured: it is skipped at this size: its outline holds 0 nodes of this mesh, fewer
+than 8; it needs 370,000 nodes.* For a lake its climate leaves mostly dry the warning
+says to mark it always full or draw it where more water reaches it; for a lake whose
+lowest rim is at the land floor (land stays 1 m above sea level, so it has no bed) it
+says to draw it on higher ground; for a lake flooding past its outline it says how
+much water stands outside. The Generate step lists the lake lines and warnings after the river
 lines, and Explore's summary counts the honoured lakes.
 
 **Maps.** A drawn lake is a lake of the planet like the others: planet maps and

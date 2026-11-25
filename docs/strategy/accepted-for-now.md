@@ -455,19 +455,28 @@ messages and the guide when built.
   file: the Geology step has no tool to draw them yet, and its summary counts rivers,
   not lakes. The editor's river limits do not know that a river ending in a lake is
   not enforced where the lake is skipped.
-- **Open defect, to be fixed before lakes count as done:** a lake on a long drawn
-  river across lowland floods back up the river's valley. The river is cut down to the
-  1 m land floor before it reaches the lake, which stands at its lowest rim.
-  Four-shores Glassmere (a 114,233 km² outline on Ironflow): 630,371 km² of water at
-  200,000 nodes; at 50,000 nodes 899,823 km², of which 805,050 km² outside the outline
-  (rim 42.4 m, level 31.3 m, the course at 1.0 m about 20 nodes before the lake).
-  Reading the lake below the entering river emptied it. The lake's report line does
-  not print the water outside the outline and counts the lake as honoured
-  ([drawn lakes](../research/2026-11-25-drawn-lakes.md)).
-- **Open defect:** a tile holds parent-lake water at its level less sampled young
-  landforms, uneven by about 0.8 m. At one of three synthetic sites the tile's lake
-  drained by another outlet and the river below kept 0.53 of the course (1.00 above
-  it; windows showed the lake at its level within 0.2 m).
+- A drawn river through a lake is held while the planet erodes as one descending line
+  through it, and the bed is cut below the rim where the river leaves it
+  ([ADR-0184 revision](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-25-a-lake-on-a-long-river)):
+  four-shores Glassmere on Ironflow holds 94,773 km² (50,000 nodes) and 110,206 km²
+  (200,000) inside its outline and none outside; Ironflow is followed 100 %. Not run
+  with two rivers into one lake.
+- **Open defect:** a drawn river ending in a lake far inland floods its own lower reach
+  when the lake has no outlet below the river's valley (Ironflow ended in Glassmere:
+  1,051,712 km² of water outside the outline at 50,000 nodes, 771,066 km² at 200,000;
+  the river followed 8 %). The build reports the lake not honoured with the water
+  outside. A lake held below the river's end and a floor on the river at the lake's rim
+  were tried and undone ([drawn lakes](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river)).
+- **Open defect:** the level-1 region over Glassmere shows Ironflow ending about 100 km
+  before the lake's shore, its water spreading in thin streams, and the outlet river
+  running about 150 km along the shore before it turns onto the drawn line. Not
+  investigated.
+- A tile's stretch leaving a lake starts below the lowest node of that lake's water; three
+  synthetic sites keep 1.00 of the course above and below the lake.
+- A lake counts as honoured with water outside its outline up to a quarter of the
+  outline's area (`OUTSIDE_SHARE`), a judged limit: floods measured 382–921 %, sound
+  lakes 0. A lake with no bed (lowest rim at the 1 m land floor) is reported so, but no
+  build has produced one; the warning is pinned on a bare mesh only.
 - A climate-filled lake at the wet synthetic site stays closed, with 70–88 % of the
   outline under water at 50,000–200,000 nodes: open-water evaporation of about
   1,830 mm exceeds 360–560 mm of runoff. At the dry site it is a 2–4 % pan or empty,

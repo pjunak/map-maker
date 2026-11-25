@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scipy.spatial import KDTree
+from shapely.geometry import Point
 from test_planet_rivers import (
     COURSES,
     FOUR_SHORES,
@@ -42,9 +43,13 @@ from map_maker.terrain.pipeline.planet_courses import line_coast_m, resolve_cour
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
     LAKE_BED_M,
     MIN_LAKE_NODES,
+    OUTSIDE_SHARE,
+    LakeShape,
     PlacedLakes,
+    lake_report,
     place_lakes,
     resolve_lakes,
+    rims,
 )
 from map_maker.terrain.pipeline.planet_evolution import calibrated_relief
 from map_maker.terrain.pipeline.planet_forcing import (
@@ -53,6 +58,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     land_on_mesh,
     measure_regions,
 )
+from map_maker.terrain.pipeline.planet_lakes import balance_lakes
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
 from map_maker.terrain.pipeline.planet_patch import world_patch
@@ -213,6 +219,47 @@ def test_a_lake_too_small_for_the_build_is_skipped_and_reported(built: PlanetRes
     assert _report(built, "rivers")["Through"]["honoured"] is True
 
 
+def test_the_report_prints_water_outside_the_outline_and_a_lake_without_a_bed() -> None:
+    # A 300 km always-full lake on a bare mesh, its ground and water from balance_lakes.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.5
+    centre = np.array([1.0, 0.0, 0.0])
+    angle = np.arccos(np.clip(mesh.xyz @ centre, -1, 1)) * mesh.radius_m / 1e3  # km
+    inside = angle < RADIUS_KM
+    nodes = int(inside.sum())
+    shape = LakeShape("lake-a", "Amere", True, Point(0, 0), centre[None, :],
+                      float(mesh.area_m2[inside].sum() / 1e6))
+    placed = PlacedLakes(
+        (shape,), mesh.size, np.where(inside, 0, -1).astype(np.int64), (nodes,), (True,),
+        np.zeros(mesh.size), None,
+    )
+    rim = rims(mesh, inside) & land
+
+    def report(ground: np.ndarray) -> dict[str, object]:
+        lakes = balance_lakes(mesh, land, ground, None, None, inside)
+        return lake_report(placed, mesh, lakes, np.array([ground[rim].min()]), 1.0)[0]
+
+    # A bowl in ground falling away to the sea: the water stays in its outline and the
+    # line says nothing of outside water.
+    bowl = np.where(land, np.where(inside, 50.0, 400.0 - 0.05 * (angle - RADIUS_KM)), 0.0)
+    entry = report(bowl)
+    assert entry["honoured"] is True and entry["outside_km2"] == 0.0
+    assert "outside" not in str(entry["message"])
+    # A valley at the bowl's floor leading out of it: the water stands in it too.
+    east = np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0])
+    valley = land & ~inside & (np.abs(mesh.xyz[:, 2]) < 0.02) & (east > 0) & (angle < 4 * RADIUS_KM)
+    entry = report(np.where(valley, 60.0, bowl))
+    outside = float(entry["outside_km2"])  # pyright: ignore[reportArgumentType]
+    assert outside > OUTSIDE_SHARE * shape.area_km2
+    assert f"{outside:,.0f} km² of it outside the outline" in str(entry["message"])
+    assert entry["honoured"] is False
+    assert "stands outside its outline" in str(entry["not_honoured_because"])
+    # At the land floor the lake has no bed: no water, and the warning says why.
+    entry = report(np.where(land, 1.0, 0.0))
+    assert entry["honoured"] is False and entry["area_km2"] is None
+    assert "at the land floor" in str(entry["not_honoured_because"])
+
+
 def test_lake_nodes_are_left_out_of_province_calibration(
     world: WorldMap, tmp_path: Path
 ) -> None:
@@ -258,9 +305,9 @@ def test_rivers_into_and_through_lakes_hold_their_courses(
     assert built.courses is not None
     placed = _placed(world, built)
     skip = placed.mask
-    held = built.courses.held(built.mesh.size, skip)
+    held = built.courses.held(built.mesh.size, skip, cut=True)
     assert held is not None
-    # No lake node on a course.
+    # No lake node on a course once the beds are cut.
     assert not np.any(held.on_course & skip) and not np.any(skip[held.nodes])
     feeder = built.courses.paths[built.courses.names.index("Feeder")]
     assert placed.lake[feeder[-1]] == 1 and not np.any(skip[feeder[:-1]])
@@ -280,6 +327,68 @@ def test_rivers_into_and_through_lakes_hold_their_courses(
     assert float(built.lakes.level_m[lake_id]) == pytest.approx(level, abs=0.05)
     # The river into the lake stands above its level.
     assert float(built.elevation_m[path[on[0] - 1]]) >= level
+
+
+# On four-shores with its example geology: Ironflow, a 13,000 km river across the belt,
+# through Glassmere, an always-full lake of 114,000 km² on its middle bend. With the
+# lake's nodes left out of the course the lake was a dam on it: the river above filled
+# and drained backwards, and the lake's water covered 1,050,000 km² outside its outline.
+IRONFLOW = ((125.0, 100.0), (165.0, 88.0), (200.0, 90.0), (232.0, 100.0), (246.0, 112.0))
+GLASSMERE = DrawnLake("lake-glassmere", "Glassmere", tuple(
+    (200.0 + 2.0 * np.cos(t), 90.5 + 1.5 * np.sin(t))
+    for t in np.linspace(0, 2 * np.pi, 12, endpoint=False).tolist()
+), True)
+SHORES = replace(SETTINGS, nodes=50_000)
+
+
+def _glassmere(river: tuple[tuple[float, float], ...]) -> PlanetResult:
+    from geology_structures import example_recipe
+
+    recipe = replace(
+        example_recipe(), rivers=(DrawnRiver("river-ironflow", "Ironflow", river),),
+        lakes=(GLASSMERE,),
+    )
+    return generate_planet(open_world(FOUR_SHORES), SHORES, recipe)
+
+
+def test_a_lake_on_a_long_river_holds_its_water_in_its_outline() -> None:
+    built = _glassmere(IRONFLOW)
+    entry = _report(built, "lakes")["Glassmere"]
+    assert entry["built"] is True and entry["honoured"] is True
+    assert entry["outside_km2"] == 0.0 and float(entry["filled_share"]) >= 0.9  # pyright: ignore[reportArgumentType]
+    assert "outside" not in str(entry["message"])
+    river = _report(built, "rivers")["Ironflow"]
+    assert river["honoured"] is True
+    assert float(river["followed_share"]) >= 0.95  # pyright: ignore[reportArgumentType]
+    assert built.metrics["non_descending_receivers"] == 0
+    assert built.courses is not None and built.geology is not None
+    shapes = resolve_lakes(planet_world(open_world(FOUR_SHORES), SHORES.seed), built.geology)
+    placed = place_lakes(shapes, built.mesh, built.land, built.world.project.frame)
+    path = built.courses.paths[0]
+    on = np.flatnonzero(placed.lake[path] == 0)
+    assert len(on) and np.all(np.diff(on) == 1)
+    # No node of the river above the lake lies below the lake's level, and the water
+    # leaves onto the course below it.
+    level = float(built.lakes.level_m[built.lakes.lake[path[on[0]]]])
+    assert np.all(built.elevation_m[path[: on[0]]] > level)
+    walk = _trace(built.flow.receiver, int(path[on[len(on) // 2]]))
+    leaves = int(walk[np.flatnonzero(built.lakes.lake[walk] < 0)[0]])
+    assert leaves in path[on[-1] + 1:].tolist()
+    # Once the bed is cut, no lake node is on a course.
+    held = built.courses.held(built.mesh.size, placed.mask, cut=True)
+    assert held is not None and not np.any(held.on_course & placed.mask)
+
+
+def test_a_lake_flooding_past_its_outline_is_reported_not_honoured() -> None:
+    # Ironflow ending in Glassmere: the lake has no outlet below the river's valley,
+    # whose lower reach the lake's basin holds (an open defect); the report says so.
+    built = _glassmere(IRONFLOW[:3])
+    entry = _report(built, "lakes")["Glassmere"]
+    outside = float(entry["outside_km2"])  # pyright: ignore[reportArgumentType]
+    assert outside > OUTSIDE_SHARE * float(entry["outline_km2"])  # pyright: ignore[reportArgumentType]
+    assert entry["honoured"] is False
+    assert f"{outside:,.0f} km² of it outside the outline" in str(entry["message"])
+    assert "stands outside its outline" in str(entry["not_honoured_because"])
 
 
 # Refusals, on the four-shores example, before any heavy work and writing nothing.
@@ -350,16 +459,12 @@ LEVEL_1 = RegionalSettings(
 )
 
 
-def test_a_tile_and_a_window_show_the_lake_at_its_level_and_hold_the_course(
-    world: WorldMap, built: PlanetResult, tmp_path: Path
-) -> None:
-    assert built.courses is not None
-    path = built.courses.paths[built.courses.names.index("Through")]
-    placed = _placed(world, built)
-    on = np.flatnonzero(placed.lake[path] == 0)
+def _tile_holds_the_lake(built: PlanetResult, path: np.ndarray, on: np.ndarray) -> float:
+    """A tile over the lake the course ``path`` crosses at ``on``: its water at the planet's
+    level, drained at the course's outlet, and the course kept above and below the lake.
+    Returns the lake's planet level."""
     node = int(path[on[len(on) // 2]])
     level = float(built.lakes.level_m[built.lakes.lake[node]])
-    assert level == pytest.approx(float(_report(built, "lakes")["Fullmere"]["level_m"]), abs=0.05)  # pyright: ignore[reportArgumentType]
     parent = RegionalParent.tiles_from(built)
     radius_m = built.mesh.radius_m
     region = world_patch(*_lonlat(built.mesh.xyz[node]), 800.0, TILE_KM, radius_m, 1)
@@ -374,8 +479,16 @@ def test_a_tile_and_a_window_show_the_lake_at_its_level_and_hold_the_course(
     heads = [c for c in range(len(held.heads)) if held.heads[c] >= 0 and water[held.heads[c]]]
     exits = [c for c in range(len(held.exits)) if held.exits[c] >= 0 and water[held.exits[c]]]
     assert len(heads) == 1 and len(exits) == 1
-    first = int(held.nodes[held.starts[heads[0]]])
-    assert tile.elevation_m[first] < tile.elevation_m[held.heads[heads[0]]]
+    outlet = held.nodes[held.starts[heads[0]]:held.starts[heads[0] + 1]]
+    # The lake drains at the course's outlet, below the lowest of its uneven water.
+    flow = tile.run.flow
+    reach = np.cos(1.3 * RADIUS_KM * 1e3 / radius_m)
+    lake = water & (region.mesh.xyz @ built.mesh.xyz[node] > reach)
+    assert flow.filled[outlet[0]] < flow.filled[lake].min()
+    members = np.flatnonzero(lake)
+    leaving = flow.receiver[members[flow.receiver[members] >= 0]]
+    leaving = leaving[~water[leaving]]
+    assert len(leaving) and np.all(np.isin(leaving, outlet))
     # Held on both sides: the river traced from the course's head in the tile follows
     # its links off the lake, above and below it.
     links = _links(built, path, built.mesh.xyz[node], 0.85 * region.radius_m)
@@ -384,11 +497,23 @@ def test_a_tile_and_a_window_show_the_lake_at_its_level_and_hold_the_course(
     near = np.asarray(KDTree(region.mesh.xyz[water]).query(links)[0]) * radius_m
     off = near > 2 * TILE_KM * 1e3
     lake_links = np.flatnonzero(~off)
-    river = region.mesh.xyz[_trace(tile.run.flow.receiver, start)]
+    river = region.mesh.xyz[_trace(flow.receiver, start)]
     for part in (links[: lake_links[0]], links[lake_links[-1] + 1:]):
         assert len(part) > 50
         assert _kept(river, part, 2 * TILE_KM * 1e3, radius_m) >= 0.95
-    assert non_descending_receivers(tile.run.flow.filled, tile.run.flow.receiver, fixed) == 0
+    assert non_descending_receivers(flow.filled, flow.receiver, fixed) == 0
+    return level
+
+
+def test_a_tile_and_a_window_show_the_lake_at_its_level_and_hold_the_course(
+    world: WorldMap, built: PlanetResult, tmp_path: Path
+) -> None:
+    assert built.courses is not None
+    path = built.courses.paths[built.courses.names.index("Through")]
+    on = np.flatnonzero(_placed(world, built).lake[path] == 0)
+    node = int(path[on[len(on) // 2]])
+    level = _tile_holds_the_lake(built, path, on)
+    assert level == pytest.approx(float(_report(built, "lakes")["Fullmere"]["level_m"]), abs=0.05)  # pyright: ignore[reportArgumentType]
     window = region_window(
         RegionalParent.from_result(built), "p" * 64, tmp_path, _lonlat(built.mesh.xyz[node]),
         150.0, level=1, levels=(LEVEL_1,), pixels=64, workers=1,
@@ -424,3 +549,21 @@ def test_the_command_line_prints_the_lake_report(
     assert printed[-len(warnings):] == warnings
     assert any(w.startswith("WARNING: drawn lake Mirrormere is not honoured: it is skipped")
                for w in warnings)
+
+
+@pytest.mark.parametrize("fraction", [0.5, 0.7])
+def test_a_tile_drains_the_lake_at_the_course_outlet_along_the_course(
+    world: WorldMap, fraction: float
+) -> None:
+    # Fullmere halfway and seven-tenths along course 1's first leg, where the course runs
+    # along the shore below the lake (630c85f's tile kept 0.53 below the lake halfway).
+    lake = replace(_lakes(world)[0], vertices=_circle(world.project.frame, _point(fraction),
+                                                      RADIUS_KM))
+    recipe = replace(blank_geology(world.project), rivers=(_river(world, "through", COURSES[0]),),
+                     lakes=(lake,))
+    built = generate_planet(world, SETTINGS, recipe)
+    assert built.courses is not None
+    path = built.courses.paths[0]
+    on = np.flatnonzero(_placed(world, built).lake[path] == 0)
+    assert _report(built, "lakes")["Fullmere"]["honoured"] is True
+    _tile_holds_the_lake(built, path, on)

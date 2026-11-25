@@ -70,11 +70,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     course, the last acceptance point of river courses on regional maps (scratch
     recipe in `artifacts/drawn-rivers/aethelara/rivers.geology.json`; the build
     needs about 15 GiB of free memory).
-  - [ ] Lakes on drawn rivers: a lake on a long river across lowland floods back up
-    the river's valley (four-shores Glassmere: 630,000 km² of water for a
-    114,000 km² outline), and a tile's lake can drain by another outlet than the
-    river's. Make the lake the base level of the river above it, and report the
-    water outside the outline.
+  - [ ] A river ending in a drawn lake far inland floods its lower reach when the
+    lake has no outlet below the river's valley (four-shores Ironflow ended in
+    Glassmere: 1,050,000 km² of water outside a 114,000 km² outline); the build
+    reports it. Rivers through lakes hold since the ADR-0184 revision.
+  - [ ] Lakes on drawn rivers on regional maps: the level-1 region over Glassmere
+    shows Ironflow ending about 100 km before the lake's shore and the outlet
+    river running about 150 km along the shore.
   - [ ] A tool to draw lakes in the Geology step (a lake kind and form on the
     shared structure parts; `application/world_lakes.py` has the checks and
     limits), with lakes counted in the step's summary.
