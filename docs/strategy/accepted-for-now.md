@@ -559,6 +559,13 @@ These are not misses in the planet. They are known costs, kept on purpose.
   of the plan merges them ([TODO](../../TODO.md)).
 - **About 400 tuned module constants and unnamed seed offsets** in the planet pipeline.
   Naming or moving them would change every output, so they stay.
+- **Drawing the planet's maps at 4,096 px holds about 3.7 GiB,** so even a 50,000-node
+  build peaks near 5 GiB (measured for the memory check,
+  [`build_memory.py`](../../src/map_maker/terrain/application/build_memory.py)).
+  Nothing has been tried to lower it.
+- **The memory check covers planet and regional builds only.** Saving 4,096 px maps
+  from a planet already made is not checked, and the regional estimate is measured
+  only for level 1 on planets up to 800,000 nodes with up to four processes.
 - **Long orchestration functions:** `generate_base` (209 lines),
   `procedural_forcing` (146) and `enrich` (207).
 - **Window relief and waters** live in `adapters/planet_region.py`, meander geometry in

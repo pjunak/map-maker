@@ -19,6 +19,14 @@ os.environ["PYTHONPATH"] = os.pathsep.join(
 )
 
 
+@pytest.fixture(autouse=True)
+def plenty_of_memory(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Builds in tests never depend on how much memory the machine has free."""
+    from map_maker.terrain.application import build_memory
+
+    monkeypatch.setattr(build_memory, "available_memory_bytes", lambda: 2**50)
+
+
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_runtest_protocol(item: pytest.Item) -> Generator[None, bool | None, bool | None]:
     try:

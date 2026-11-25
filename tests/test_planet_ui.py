@@ -407,3 +407,88 @@ def test_zoom_to_region_drills_down_in_the_map_and_reuses_cached_tiles(
     assert view.planet_run is not None
     maps.set_planet(replace(view.planet_run), maps.probe)
     assert maps.level == 0 and not maps.levels
+
+
+def short_of_memory(monkeypatch: pytest.MonkeyPatch, answers: list[bool]) -> list[str]:
+    """The machine has 1 MiB free; the "Build anyway" dialog gives ``answers`` in turn."""
+    from map_maker.terrain import world_ui
+    from map_maker.terrain.application import build_memory
+
+    monkeypatch.setattr(build_memory, "available_memory_bytes", lambda: 2**20)
+    asked: list[str] = []
+
+    def ask(_parent: object, message: str) -> bool:
+        asked.append(message)
+        return answers.pop(0)
+
+    monkeypatch.setattr(world_ui, "ask_build_anyway", ask)
+    return asked
+
+
+def test_planet_generation_asks_before_starting_without_enough_memory(
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    view = app.world_workspace
+    view.load_world(EXAMPLES / "four-shores.world.json")
+    wait(app)
+    asked = short_of_memory(monkeypatch, [False, True])
+    view.generate_planet(SMALL)
+    wait(app)
+    assert len(asked) == 1 and "only 0.0 GiB is available" in asked[0]
+    assert view.planet_run is None and "not enough memory" in view.status.get()
+    view.generate_planet(SMALL)  # this time the user chooses Build anyway
+    wait(app)
+    assert len(asked) == 2 and view.planet_run is not None
+
+
+def test_zoom_asks_before_starting_without_enough_memory(
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from map_maker.terrain import world_ui
+    from map_maker.terrain.pipeline.control import GenerationCancelled
+
+    monkeypatch.setattr(world_ui, "user_tile_cache", lambda: tmp_path / "cache")
+    view = app.world_workspace
+    view.region_workers = 1
+    planet_app(app)
+    asked = short_of_memory(monkeypatch, [False, True])
+    view.zoom_region(10.0, 20.0, 300)
+    wait(app)
+    assert len(asked) == 1 and "regional build" in asked[0] and not view.map_view.levels
+    assert not (tmp_path / "cache").exists()
+    started: list[object] = []
+
+    original = world_ui.region_window
+
+    def window_stub(*args: object, **kwargs: object) -> object:
+        if not kwargs["low_memory_ok"]:
+            return original(*args, **kwargs)  # type: ignore[arg-type]  # refuses
+        started.append(kwargs["low_memory_ok"])
+        raise GenerationCancelled
+
+    monkeypatch.setattr(world_ui, "region_window", window_stub)
+    view.zoom_region(10.0, 20.0, 300)  # Build anyway: the build starts without a check
+    wait(app)
+    assert len(asked) == 2 and started == [True]
+
+
+def test_build_anyway_dialog_answers_by_its_buttons(app: window.AppWindow) -> None:
+    from tkinter import ttk
+
+    from map_maker.terrain.ui_components import ask_build_anyway
+
+    def press(label: str) -> None:
+        dialogs = [w for w in app.root.winfo_children() if isinstance(w, tk.Toplevel)]
+        assert len(dialogs) == 1
+        pending: list[tk.Misc] = [dialogs[0]]
+        while pending:
+            widget = pending.pop()
+            if isinstance(widget, ttk.Button) and widget.cget("text") == label:
+                widget.invoke()
+                return
+            pending.extend(widget.winfo_children())
+        raise AssertionError(f"No {label} button.")
+
+    for label, expected in (("Build anyway", True), ("Cancel", False)):
+        app.root.after(50, press, label)
+        assert ask_build_anyway(app.root, "This build needs more memory.") is expected

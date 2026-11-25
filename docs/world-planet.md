@@ -351,6 +351,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
 | `--width` | 4,096 | Width of the GeoTIFF and images. Height follows your SVG frame's aspect. |
 | `--river-km2` | 25,000 | River size threshold, as a catchment area at the planet's mean runoff. Rivers are selected by discharge, so dry regions show fewer; rivers draining that area whose basin runs off too little to flow all year are drawn dashed ([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). |
+| `--allow-low-memory` | off | Build even when less memory is available than the [memory check](#run-it-from-the-command-line) expects the build to need. |
 
 Typical times with geology, the default single climate pass and 4,096 px maps, on
 an 8-core, 16-thread desktop running other jobs
@@ -360,9 +361,31 @@ an 8-core, 16-thread desktop running other jobs
 |---|---:|---:|
 | 200k nodes | about 3 min | 5.4 GiB |
 | 800k nodes | about 4.5 min | 5.8 GiB |
-| 3.2M nodes | about 8.5 min | 7.7 GiB |
+| 3.2M nodes | about 8.5 min | about 15 GiB |
 
 About 70 s of each is drawing and saving the maps, whatever the mesh size.
+
+**Memory check.** Before it starts, a planet or regional build estimates its peak memory
+and refuses when the machine has less available, saying what it needs, what is free and
+what to do. Add `--allow-low-memory` (both commands) to go ahead anyway; the app asks
+with a "Build anyway" dialog. When the available memory cannot be read, nothing is
+checked. The estimate
+([`build_memory.py`](../src/map_maker/terrain/application/build_memory.py)) is fitted to
+peak working sets measured with the `four-shores` example and its geology (one process,
+4,096 px maps unless noted; with the latest code, so newer than the table above):
+
+| Planet nodes | 50k | 200k | 800k | 1.6M |
+|---|---:|---:|---:|---:|
+| Peak memory | 5.1 GiB (1.5 with 2,048 px maps) | 5.3 GiB (1.6) | 5.8 GiB | 7.3 GiB |
+
+Map width matters as much as the mesh, because the maps are drawn at that width: peak
+memory is about 0.2 GiB plus 0.3 GiB per megapixel of map, plus 0.3 GiB per million nodes
+and 0.6 GiB per million nodes squared. The estimate adds 20% and comes to about 15 GiB
+at 3.2M nodes with 4,096 px maps; that size was not measured, so it rests on the fit.
+Regional builds (level 1, one process) peaked at 1.3-2.3 GiB: about 1.1 GiB plus 0.5 GiB
+per million planet nodes plus 0.03 GiB per tile, and each further tile process holds the
+parent planet again. Trust the regional estimate only for level 1 on planets up to 800k
+nodes; levels 2 and 3 and larger planets were not measured.
 
 Regional detail for an exported planet:
 
@@ -416,6 +439,8 @@ Options:
 - `--pixels` sets the image size (1,024 by default).
 - `--cache` puts the tile cache elsewhere.
 - `--workers` sets how many tile processes run (0 = automatic).
+- `--allow-low-memory` builds even when less memory is available than the memory check
+  expects it to need.
 
 A region writes `elevation.tif` (the blended tile relief, with its winding
 valleys), `relief.png` and

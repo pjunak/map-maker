@@ -19,6 +19,7 @@ from map_maker.terrain.adapters.world_geology import geology_document, read_geol
 from map_maker.terrain.adapters.world_project import read_world_project, world_project_document
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.adapters.world_wonders import read_wonders, wonders_sha256
+from map_maker.terrain.application.build_memory import planet_need, require_memory
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import WorldProject
@@ -132,6 +133,7 @@ def generate_planet_run(
     preview_width: int | None = None,
     river_km2: float = DEFAULT_RIVER_KM2,
     cancellation: CancellationToken | None = None,
+    low_memory_ok: bool = False,
 ) -> PlanetRun:
     """Generate a planet from a world.
 
@@ -139,8 +141,15 @@ def generate_planet_run(
     drawn before returning, for the caller to show at once. The other maps are drawn
     when first asked for (``PlanetRun.maps``), ``preview_width`` pixels wide
     (``app_map_width`` by default).
+
+    Raises ``NotEnoughMemory`` before any work when the machine has less memory
+    available than the planet is expected to need, unless ``low_memory_ok``.
     """
     check_cancelled(cancellation)
+    require_memory(
+        planet_need(settings.nodes, preview_width or app_map_width(settings)),
+        low_memory_ok=low_memory_ok,
+    )
     runtime = runtime_identity()
     if parse_world_svg(project.source.svg, project.source.name) != project.source:
         raise ValueError("World source snapshot and geometry disagree; import again.")
@@ -248,13 +257,24 @@ def build_planet(
     river_km2: float = DEFAULT_RIVER_KM2,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
+    low_memory_ok: bool = False,
 ) -> Path:
-    """Generate and publish a new planet build; the destination must not exist."""
+    """Generate and publish a new planet build; the destination must not exist.
+
+    Raises ``NotEnoughMemory`` before anything is read or written when the machine has
+    less memory available than the build is expected to need, unless ``low_memory_ok``.
+    """
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Planet destination already exists: {destination}")
     if not river_km2 > 0:
         raise ValueError("River threshold must be a positive area in km².")
     check_cancelled(cancellation)
+    settings = settings or PlanetSettings()
+    # The build draws its maps at the preview width, then writes them at ``width``.
+    require_memory(
+        planet_need(settings.nodes, max(width, app_map_width(settings))),
+        low_memory_ok=low_memory_ok,
+    )
     files = {
         path: file_sha256(path)
         for path in (world_path, geology_path, wonders_path) if path is not None
@@ -262,10 +282,10 @@ def build_planet(
     run = generate_planet_run(
         read_world_project(world_path),
         None if geology_path is None else read_geology(geology_path)[0],
-        settings or PlanetSettings(), progress,
+        settings, progress,
         wonder_settings=wonder_settings,
         wonders=None if wonders_path is None else read_wonders(wonders_path)[0],
-        river_km2=river_km2, cancellation=cancellation,
+        river_km2=river_km2, cancellation=cancellation, low_memory_ok=True,  # checked above
     )
     for path, digest in files.items():
         if file_sha256(path) != digest:

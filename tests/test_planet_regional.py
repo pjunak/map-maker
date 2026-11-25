@@ -3254,3 +3254,59 @@ def test_flood_basalt_benches_lie_flat_and_wander_off_the_contours(
     assert np.array_equal(trap_benches(replace(flat, climate=climate(-10.0)), relief), relief)
     warm = trap_benches(replace(flat, climate=climate(20.0)), relief) - relief
     assert np.allclose(warm, cut)
+
+
+def test_region_window_refuses_before_making_tiles_when_memory_is_short(
+    parent: PlanetResult, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from map_maker.terrain.application import build_memory
+    from map_maker.terrain.application.build_memory import NotEnoughMemory
+    from map_maker.terrain.application.planet_region import region_window
+
+    monkeypatch.setattr(build_memory, "available_memory_bytes", lambda: 2**20)
+    planet = RegionalParent.from_result(parent)
+    cache = tmp_path / "tiles"
+    centre = _land_centre(parent)
+    with pytest.raises(NotEnoughMemory, match="regional build needs about"):
+        region_window(
+            planet, "p" * 64, cache, centre, 200.0, levels=TINY_LEVELS, pixels=96, workers=1
+        )
+    assert not cache.exists()
+    run = region_window(
+        planet, "p" * 64, cache, centre, 200.0, levels=TINY_LEVELS, pixels=96, workers=1,
+        low_memory_ok=True,
+    )
+    assert run.window.pixels == 96 and cache.exists()
+
+
+def test_cli_region_refuses_without_the_option_and_writes_nothing(
+    parent: PlanetResult, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from map_maker.cli import main
+    from map_maker.terrain.application import build_memory, planet_region
+    from map_maker.terrain.application.planet import export_planet, generate_planet_run
+
+    run = generate_planet_run(parent.world.project, None, parent.settings)
+    planet = export_planet(run, tmp_path / "planet", width=256).parent
+    monkeypatch.setattr(build_memory, "available_memory_bytes", lambda: 2**20)
+    lon, lat = _land_centre(parent)
+    command = [
+        "world", "region", str(planet), "--lon", str(lon), "--lat", str(lat), "--radius-km", "400",
+        "--workers", "1", "--pixels", "128", "--cache", str(tmp_path / "tiles"),
+        "--output", str(tmp_path / "region"),
+    ]
+    assert main(command) == 1
+    error = capsys.readouterr().err
+    assert "only 0.0 GiB is available" in error and "--allow-low-memory" in error
+    assert not (tmp_path / "region").exists() and not (tmp_path / "tiles").exists()
+
+    started: list[bool] = []
+
+    def tiles(*_args: object, **_kwargs: object) -> None:
+        started.append(True)
+        raise RuntimeError("stopped here")
+
+    monkeypatch.setattr(planet_region, "ensure_level_tiles", tiles)
+    assert main([*command, "--allow-low-memory"]) == 1
+    assert started == [True] and "stopped here" in capsys.readouterr().err

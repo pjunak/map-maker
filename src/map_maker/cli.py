@@ -110,6 +110,9 @@ def create_parser() -> argparse.ArgumentParser:
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
     planet.add_argument("--river-km2", type=float, default=25_000.0,
                         help="Contributing area for drawn and exported rivers.")
+    planet.add_argument("--allow-low-memory", action="store_true",
+                        help="Build even when less memory is available than the build is "
+                             "expected to need.")
     planet.set_defaults(_handler=_run_world_planet)
     region = world_commands.add_parser(
         "region",
@@ -131,6 +134,9 @@ def create_parser() -> argparse.ArgumentParser:
     region.add_argument("--mask", type=Path,
                         help="A player export (or its map/known.npz): draw only the land the "
                              "party knows at the window's level.")
+    region.add_argument("--allow-low-memory", action="store_true",
+                        help="Build even when less memory is available than the build is "
+                             "expected to need.")
     region.set_defaults(_handler=_run_world_region)
     view = world_commands.add_parser(
         "view", help="Show a saved planet build's map as a globe, polar or flat view."
@@ -450,6 +456,7 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
 
 
 def _run_world_planet(arguments: argparse.Namespace) -> int:
+    from map_maker.terrain.application.build_memory import NotEnoughMemory
     from map_maker.terrain.application.planet import build_planet
     from map_maker.terrain.domain.planet import PlanetSettings
     from map_maker.terrain.domain.wonders import WonderSettings
@@ -478,7 +485,12 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
             wonders_path=arguments.wonders,
             wonder_settings=WonderSettings(arguments.random_wonders, arguments.wonder_age),
             width=arguments.width, river_km2=arguments.river_km2, progress=progress,
+            low_memory_ok=arguments.allow_low_memory,
         )
+    except NotEnoughMemory as error:
+        print(f"Planet generation not started: {error}", file=sys.stderr)
+        print("Add --allow-low-memory to build anyway.", file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Planet generation failed: {error}", file=sys.stderr)
         return 1
@@ -489,6 +501,7 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
 
 def _run_world_region(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.adapters.known_mask import read_mask
+    from map_maker.terrain.application.build_memory import NotEnoughMemory
     from map_maker.terrain.application.planet_region import build_region
     from map_maker.terrain.domain.planet import RegionalSettings
 
@@ -504,7 +517,12 @@ def _run_world_region(arguments: argparse.Namespace) -> int:
             pixels=arguments.pixels,
             workers=arguments.workers or None, progress=progress,
             mask=None if arguments.mask is None else read_mask(arguments.mask),
+            low_memory_ok=arguments.allow_low_memory,
         )
+    except NotEnoughMemory as error:
+        print(f"Region generation not started: {error}", file=sys.stderr)
+        print("Add --allow-low-memory to build anyway.", file=sys.stderr)
+        return 1
     except (OSError, ValueError, RuntimeError) as error:
         print(f"Region generation failed: {error}", file=sys.stderr)
         return 1

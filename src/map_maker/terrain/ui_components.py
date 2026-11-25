@@ -59,6 +59,36 @@ class SegmentedChoice(ttk.Frame):
         self.buttons[value].configure(state="normal" if enabled else "disabled")
 
 
+def ask_build_anyway(parent: tk.Misc, message: str) -> bool:
+    """Show ``message`` in a modal dialog; True when the user chooses "Build anyway"."""
+    dialog = tk.Toplevel(parent)
+    dialog.title("Not enough memory")
+    dialog.transient(parent.winfo_toplevel())
+    dialog.resizable(False, False)
+    answer = [False]
+
+    def close(build: bool) -> None:
+        answer[0] = build
+        dialog.destroy()
+
+    body = ttk.Frame(dialog, padding=GAP * 2)
+    body.grid(sticky="nsew")
+    ttk.Label(body, text=message, wraplength=420, justify="left").grid(
+        row=0, column=0, columnspan=2, sticky="w"
+    )
+    buttons = ttk.Frame(body)
+    buttons.grid(row=1, column=0, columnspan=2, sticky="e", pady=(GAP, 0))
+    cancel = ttk.Button(buttons, text="Cancel", command=lambda: close(False))
+    cancel.grid(row=0, column=0, padx=(0, GAP))
+    ttk.Button(buttons, text="Build anyway", command=lambda: close(True)).grid(row=0, column=1)
+    dialog.protocol("WM_DELETE_WINDOW", lambda: close(False))
+    dialog.bind("<Escape>", lambda _event: close(False))
+    cancel.focus_set()
+    dialog.grab_set()
+    parent.wait_window(dialog)
+    return answer[0]
+
+
 def section(parent: tk.Misc, title: str, *, first: bool = False) -> ttk.Frame:
     """A titled group in a sidebar page; returns the frame to fill (packed)."""
     ttk.Label(parent, text=title, style="Section.TLabel").pack(

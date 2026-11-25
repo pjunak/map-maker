@@ -27,6 +27,7 @@ from map_maker.terrain.adapters.planet_region import (
     compose_window,
     write_region,
 )
+from map_maker.terrain.application.build_memory import region_need, require_memory
 from map_maker.terrain.domain.planet import (
     REGION_LEVEL_MAX_RADIUS_KM,
     REGION_LEVELS,
@@ -279,8 +280,12 @@ def region_window(
     workers: int | None = None,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
+    low_memory_ok: bool = False,
 ) -> RegionRun:
     """A window of nested detail ``level`` (1 region, 2 province, 3 local).
+
+    Raises ``NotEnoughMemory`` before any tile is made when the machine has less memory
+    available than the window is expected to need, unless ``low_memory_ok``.
 
     ``tiles_parent`` is the planet without wonders that tiles are enriched from,
     cached under ``tiles_sha256`` (ADR-0097); both default to ``parent``, for a
@@ -308,6 +313,9 @@ def region_window(
     reach_m = radius_km * 1e3 * ROUTE_PAD
     relief = ReliefWarp.for_window(levels, level, tiles_parent.settings.seed)
     needed = grid.tiles_near(centre, reach_m + relief.reach_m)
+    require_memory(
+        region_need(parent.mesh.size, len(needed), workers), low_memory_ok=low_memory_ok
+    )
 
     def tile_progress(at: int, done: int, total: int) -> None:
         if progress is not None:
@@ -365,6 +373,7 @@ def build_region(
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
     mask: KnownMask | None = None,
+    low_memory_ok: bool = False,
 ) -> Path:
     """Build a regional window of the planet and write it to ``destination``. With
     ``mask`` (a party's known land), the window shows only where its known level is the
@@ -376,7 +385,7 @@ def build_region(
         loaded.parent, loaded.build_sha256, cache or default_cache(loaded.path), centre,
         radius_km, settings, tiles_parent=loaded.tiles, tiles_sha256=loaded.base_sha256,
         level=level, pixels=pixels, river_km2=river_km2, workers=workers, progress=progress,
-        cancellation=cancellation,
+        cancellation=cancellation, low_memory_ok=low_memory_ok,
     )
     unknown = None
     if mask is not None:

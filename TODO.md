@@ -66,7 +66,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] A memory check before a large planet or regional build.
   - [ ] Recipe version 3: a default sea profile and drawn sea areas; drawn ranges,
     river courses and lakes; the landform's orientation and feature size removed,
     as the planet never read them. No loader for version 2: existing recipes are

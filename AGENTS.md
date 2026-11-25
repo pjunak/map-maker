@@ -34,7 +34,9 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   `python tools/heavy.py -- <command>`: it waits until no other heavy run is going,
   keeps the command on half the processor and ends it after `--timeout` minutes.
   `ruff` and `pyright` need no guard. A 3.2M-node planet build can reach about 15 GB;
-  when other programs hold most of the memory it stalls paging, so check first.
+  when other programs hold most of the memory it stalls paging. Planet and region
+  builds check free memory before they start and refuse when it is short;
+  `--allow-low-memory` overrides (see the [planet guide](docs/world-planet.md)).
 - **No source edits during a test run:** do not change `.py` files under
   `src/map_maker/` or `benchmarks/` while pytest runs, including a background run.
   Builds and benchmark comparisons fingerprint those sources at start and finish

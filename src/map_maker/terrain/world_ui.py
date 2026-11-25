@@ -22,6 +22,7 @@ from shapely.geometry import Point, Polygon
 from map_maker.terrain.adapters.world_geology import world_fingerprint
 from map_maker.terrain.adapters.world_project import WORLD_EXTENSION
 from map_maker.terrain.adapters.world_svg import drawn_coast_detail_km, load_world_svg
+from map_maker.terrain.application.build_memory import NotEnoughMemory
 from map_maker.terrain.application.overlay_views import OverlayOpener
 from map_maker.terrain.application.planet import (
     PlanetRun,
@@ -80,6 +81,7 @@ from map_maker.terrain.ui_components import (
     StatusBar,
     StepRail,
     WrappingLabel,
+    ask_build_anyway,
     button_row,
     field,
     hint,
@@ -873,8 +875,18 @@ class WorldWorkspace(ttk.Frame):
         done: Callable[[T], None],
         *,
         cancellable: bool = True,
+        failed: Callable[[Exception], None] | None = None,
     ) -> None:
-        self.jobs.start(label, work, done, cancellable=cancellable)
+        self.jobs.start(label, work, done, cancellable=cancellable, failed=failed)
+
+    def _ask_low_memory(self, error: Exception, retry: Callable[[], None]) -> None:
+        """A job refused to start for lack of memory: build anyway if the user says so."""
+        if not isinstance(error, NotEnoughMemory):
+            self._job_failed(error)
+        elif ask_build_anyway(self, str(error)):
+            retry()
+        else:
+            self.status.set("Not started: not enough memory available.")
 
     def _job_failed(self, error: Exception) -> None:
         self._after_save = None
@@ -1075,9 +1087,13 @@ class WorldWorkspace(ttk.Frame):
                 self.show_step("generate")
 
     def generate_planet(
-        self, settings: PlanetSettings, wonder_settings: WonderSettings | None = None
+        self, settings: PlanetSettings, wonder_settings: WonderSettings | None = None,
+        *, low_memory_ok: bool = False,
     ) -> None:
-        """Generate the planet; with unchanged inputs and settings only its wonders change."""
+        """Generate the planet; with unchanged inputs and settings only its wonders change.
+
+        With too little memory available the user is asked whether to build anyway.
+        """
         if self.busy:
             return
         wonder_settings = wonder_settings or WonderSettings()
@@ -1101,7 +1117,7 @@ class WorldWorkspace(ttk.Frame):
         def work(report: Report, token: CancellationToken) -> tuple[PlanetRun, PlanetProbe]:
             run = generate_planet_run(
                 project, geology, settings, report, wonder_settings=wonder_settings,
-                wonders=wonders, shown=shown, cancellation=token,
+                wonders=wonders, shown=shown, cancellation=token, low_memory_ok=low_memory_ok,
             )
             report(None, "Preparing the map readout")
             return run, PlanetProbe(run.result)
@@ -1118,7 +1134,12 @@ class WorldWorkspace(ttk.Frame):
                 "reproducible build."
             )
 
-        self._run("Generating the planet", work, done)
+        self._run(
+            "Generating the planet", work, done,
+            failed=lambda error: self._ask_low_memory(
+                error, lambda: self.generate_planet(settings, wonder_settings, low_memory_ok=True)
+            ),
+        )
 
     def apply_wonders(self) -> None:
         """Add the Wonders step's wonders and the chosen random ones to the planet."""
@@ -1231,9 +1252,13 @@ class WorldWorkspace(ttk.Frame):
         self.map_view.choose_save_spin()
 
     def zoom_region(
-        self, longitude: float, latitude: float, radius_km: float, level: int = 1
+        self, longitude: float, latitude: float, radius_km: float, level: int = 1,
+        *, low_memory_ok: bool = False,
     ) -> None:
-        """Build detail of ``level`` (1 region, 2 province, 3 local) around a point."""
+        """Build detail of ``level`` (1 region, 2 province, 3 local) around a point.
+
+        With too little memory available the user is asked whether to build anyway.
+        """
         run = self.planet_run
         if self.busy or run is None:
             return
@@ -1248,6 +1273,7 @@ class WorldWorkspace(ttk.Frame):
                 tiles_parent=RegionalParent.tiles_from(run.base.planet),
                 tiles_sha256=run.base_sha256, level=level, pixels=REGION_PIXELS,
                 workers=workers, progress=report, cancellation=token,
+                low_memory_ok=low_memory_ok,
             )
             report(0.96, "Drawing the map")
             theme = region_themes(region.window)[0].id
@@ -1267,6 +1293,10 @@ class WorldWorkspace(ttk.Frame):
         self._run(
             f"Generating {REGION_LEVEL_NAMES[level - 1]} detail ({radius_km:,.0f} km radius)",
             work, done,
+            failed=lambda error: self._ask_low_memory(
+                error,
+                lambda: self.zoom_region(longitude, latitude, radius_km, level, low_memory_ok=True),
+            ),
         )
 
     def export_region(self, run: RegionRun, destination: Path) -> None:
