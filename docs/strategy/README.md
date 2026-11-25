@@ -42,8 +42,7 @@ report; the history of finished steps is in Git.
    floor, as one change of the geology recipe (version 3). It was designed and
    trialled on 2026-11-24 and 25; the ADRs and dated reports land with the packages,
    in this order:
-   - a memory check before a large planet or regional build, and moving, adding and
-     removing vertices in the Geology step;
+   - a memory check before a large planet or regional build;
    - recipe version 3: a default sea profile, drawn sea areas, drawn ranges, river
      courses and lakes, without the two landform fields the planet never read
      (orientation and feature size); existing recipes are converted once, outside

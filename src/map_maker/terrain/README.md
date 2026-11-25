@@ -62,6 +62,7 @@ supported ([schema index](../../../schemas/README.md)).
 | `window.py` | The app window: the World workspace, its shortcuts and close guard |
 | `world_ui.py`, `world_view.py`, `planet_ui.py`, `world_*_ui.py` | The World workspace, its map view, steps and tool editors |
 | `map_canvas.py`, `map_probes.py`, `viewport.py` | Flat and globe map canvases, cursor readouts and navigation |
+| `vertex_edit.py`, `vertex_handles_ui.py` | Moving, adding and deleting the vertices of drawn outlines and lines: the geometry, and its handles on a flat map |
 | `ui_components.py`, `ui_jobs.py`, `ui_style.py` | Shared widgets, background jobs and styles |
 
 Interfaces call the application layer, which depends on the pipeline, which

@@ -27,8 +27,9 @@ tests, schemas, examples, benchmarks and documentation here as well.
   - `map_*.py`: theme renderers.
 - **`application/`** holds use cases for the CLI and UI: generate, export, region,
   views.
-- **`window.py`, `*_ui.py`, `world_view.py`, `map_canvas.py`, `viewport.py`** hold the
-  Tkinter interface. They call the application layer and never pipeline internals.
+- **`window.py`, `*_ui.py`, `world_view.py`, `map_canvas.py`, `viewport.py`,
+  `vertex_edit.py`** hold the Tkinter interface. They call the application layer and
+  never pipeline internals.
 - **Public schemas** under `/schemas/world/` own serialized field names.
 
 Domain code must not import adapters or UI frameworks. Stages take typed values,

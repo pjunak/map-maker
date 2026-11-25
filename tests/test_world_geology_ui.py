@@ -432,3 +432,178 @@ def test_geology_closes_when_another_source_map_opens(app: window.AppWindow) -> 
         '</g></svg>', "other.svg",
     ))
     assert view.geology is None and editor._closed
+
+
+def shown(app: window.AppWindow) -> GeologyEditor:
+    """The Geology step in a visible window, so the map has its real size."""
+    app.root.deiconify()
+    app.root.geometry("1160x760")
+    editor = edit(app)
+    app.root.update()
+    return editor
+
+
+def on_canvas(editor: GeologyEditor, point: tuple[float, float]) -> tuple[int, int]:
+    x, y = editor._canvas_point(point)
+    return round(x), round(y)
+
+
+def gesture(editor: GeologyEditor, *points: tuple[int, int], finish: bool = True) -> None:
+    """Press at the first canvas point, drag through the rest, and let go at the last."""
+    canvas = editor.canvas
+    canvas.event_generate("<ButtonPress-1>", x=points[0][0], y=points[0][1])
+    for x, y in points[1:]:
+        canvas.event_generate("<B1-Motion>", x=x, y=y)
+    if finish:
+        canvas.event_generate("<ButtonRelease-1>", x=points[-1][0], y=points[-1][1])
+        wait(editor)
+
+
+def near(a: tuple[float, float], b: tuple[float, float], tolerance: float = 1.0) -> bool:
+    return abs(a[0] - b[0]) <= tolerance and abs(a[1] - b[1]) <= tolerance
+
+
+def test_province_corners_move_insert_and_delete_with_one_undo_step_each(
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    editor = shown(app)
+    draw(editor)
+    province = editor.recipe.provinces[0]
+    assert editor._selected == province.id and province.vertices[1] == (205, 75)
+    resolved: list[int] = []
+    original = world_geology_ui.resolve_geology
+
+    def counted(
+        world: WorldMap, candidate: WorldGeologyRecipe,
+        cancellation: CancellationToken | None = None,
+    ) -> GeologyCoverage:
+        resolved.append(len(candidate.provinces[0].vertices))
+        return original(world, candidate, cancellation)
+
+    monkeypatch.setattr(world_geology_ui, "resolve_geology", counted)
+    history = [editor.recipe]
+    # Move: the outline follows the drag, and the coverage is resolved once, on release.
+    start, middle, end = (on_canvas(editor, p) for p in ((205, 75), (210, 72), (215, 70)))
+    gesture(editor, start, middle, end, finish=False)
+    preview = editor.handles.preview
+    assert preview is not None and near(preview[1], (215, 70))
+    assert editor.recipe == history[0] and not editor.busy and not resolved
+    editor.canvas.event_generate("<ButtonRelease-1>", x=end[0], y=end[1])
+    wait(editor)
+    vertices = editor.recipe.provinces[0].vertices
+    assert near(vertices[1], (215, 70)) and vertices[0] == (150, 75) and resolved == [4]
+    assert editor.handles.preview is None and editor.dirty and "unsaved" in editor.summary()
+    history.append(editor.recipe)
+    # Insert: a click on an edge, off the handles, adds a corner there.
+    (ax, ay), (bx, by) = vertices[1], vertices[2]
+    middle = ((ax + bx) / 2, (ay + by) / 2)
+    gesture(editor, on_canvas(editor, middle))
+    vertices = editor.recipe.provinces[0].vertices
+    assert len(vertices) == 5 and near(vertices[2], middle)
+    history.append(editor.recipe)
+    # Delete: the corner under the pointer goes with the Delete key.
+    editor.canvas.focus_force()
+    x, y = on_canvas(editor, (150, 105))
+    editor.canvas.event_generate("<Motion>", x=x, y=y)
+    assert editor.handles.hovered == 4
+    editor.canvas.event_generate("<Delete>")
+    wait(editor)
+    assert editor.recipe.provinces[0].vertices == history[-1].provinces[0].vertices[:4]
+    assert resolved == [4, 5, 4]
+    # Each edit is one undo step, and redo restores it.
+    for expected in reversed(history):
+        editor.undo()
+        assert editor.recipe == expected
+    editor.redo()
+    assert editor.recipe == history[1]
+
+
+def test_corner_floor_and_invalid_edits_are_undone_with_a_reason(app: window.AppWindow) -> None:
+    editor = shown(app)
+    draw(editor)
+    accepted = editor.recipe
+    undo_steps = len(editor._undo)
+    # Off the top of the world: the province refuses it before anything is resolved.
+    start = on_canvas(editor, (205, 75))
+    left, top, _right, _bottom = editor.canvas.map_rect()
+    gesture(editor, start, (start[0], round(top) - 4))
+    assert editor.recipe == accepted and editor.handles.preview is None
+    assert "Outline edit undone" in editor.status.get() and "outside" in editor.status.get()
+    # A crossed outline is refused by the coverage resolve and undone too.
+    gesture(editor, start, on_canvas(editor, (180, 115)))
+    assert editor.recipe == accepted and editor.handles.preview is None
+    assert "Outline edit undone" in editor.status.get() and len(editor._undo) == undo_steps
+    # Down to three corners, and no further.
+    x, y = on_canvas(editor, (150, 105))
+    editor.canvas.event_generate("<Motion>", x=x, y=y)
+    editor.delete_corner()
+    wait(editor)
+    assert len(editor.recipe.provinces[0].vertices) == 3
+    gesture(editor, on_canvas(editor, (150, 75)))  # a click chooses a corner
+    assert editor.handles.active == 0
+    editor.canvas.event_generate("<Motion>", x=round(left) + 2, y=round(top) + 2)
+    editor.delete_corner()
+    assert len(editor.recipe.provinces[0].vertices) == 3 and not editor.busy
+    assert "at least 3" in editor.status.get()
+    # Drafting keeps Delete away from the outline; Backspace edits the draft.
+    editor.start_drawing()
+    editor.delete_corner()
+    assert len(editor.recipe.provinces[0].vertices) == 3 and editor._draft == []
+    editor.revert()
+
+
+def test_a_handle_on_the_seam_copy_moves_the_one_stored_corner(app: window.AppWindow) -> None:
+    editor = shown(app)
+    editor.start_drawing()
+    editor.values["name"].set("Seam")
+    editor._draft = [(365, 92), (375, 92), (375, 113), (365, 113)]
+    editor.apply()
+    wait(editor)
+    before = editor.recipe.provinces[0].vertices
+    frame = editor.world.project.frame
+    assert before[1][0] > frame.bounds[2]  # stored east of the frame, drawn at its west edge
+    start = on_canvas(editor, (375 - frame.width, 92))
+    end = on_canvas(editor, (380 - frame.width, 96))
+    gesture(editor, start, end)
+    after = editor.recipe.provinces[0].vertices
+    assert len(after) == 4 and near(after[1], (380, 96))
+    assert (after[0], after[2], after[3]) == (before[0], before[2], before[3])
+    # An edge seen only on the seam copy takes an inserted corner as well.
+    (ax, ay), (bx, by) = after[1], after[2]
+    gesture(editor, on_canvas(editor, ((ax + bx) / 2 - frame.width, (ay + by) / 2)))
+    assert len(editor.recipe.provinces[0].vertices) == 5
+
+
+def test_escape_cancels_a_corner_drag_and_otherwise_reverts(app: window.AppWindow) -> None:
+    editor = shown(app)
+    draw(editor)
+    accepted, undo_steps = editor.recipe, len(editor._undo)
+    canvas = editor.canvas
+    canvas.focus_force()
+    start, end = on_canvas(editor, (205, 75)), on_canvas(editor, (215, 70))
+    gesture(editor, start, end, finish=False)
+    assert editor.handles.preview is not None
+    canvas.event_generate("<Escape>")
+    assert editor.handles.preview is None and "cancelled" in editor.status.get()
+    # The rest of the press does nothing: no edit, no pan, no click.
+    centre = editor.viewport.centre
+    canvas.event_generate("<B1-Motion>", x=end[0] + 20, y=end[1])
+    canvas.event_generate("<ButtonRelease-1>", x=end[0] + 20, y=end[1])
+    wait(editor)
+    assert editor.recipe == accepted and len(editor._undo) == undo_steps
+    assert editor.handles.preview is None and editor.viewport.centre == centre
+    # An insert being dragged is cancelled the same way.
+    (ax, ay), (bx, by) = accepted.provinces[0].vertices[:2]
+    middle = on_canvas(editor, ((ax + bx) / 2, (ay + by) / 2))
+    gesture(editor, middle, (middle[0], middle[1] - 15), finish=False)
+    preview = editor.handles.preview
+    assert preview is not None and len(preview) == 5
+    canvas.event_generate("<Escape>")
+    canvas.event_generate("<ButtonRelease-1>", x=middle[0], y=middle[1] - 15)
+    wait(editor)
+    assert editor.recipe == accepted and len(editor._undo) == undo_steps
+    # Without a drag, Escape still reverts an unapplied edit.
+    editor.values["crust"].set("1234")
+    assert editor.form_dirty
+    canvas.event_generate("<Escape>")
+    assert not editor.form_dirty and "discarded" in editor.status.get()

@@ -166,12 +166,27 @@ class MapImages:
             self._on_drawn(label)
 
 
+class PointerGrab(Protocol):
+    """A left-button press that a tool took over from panning (``FlatMapCanvas.grab``)."""
+
+    def move(self, point: Point) -> None:
+        """The pointer moved to canvas ``point`` while dragging."""
+
+    def release(self, point: Point, *, dragged: bool) -> None:
+        """The button was let go at ``point``; ``dragged`` is False for a plain click."""
+
+    def cancel(self) -> None:
+        """The press ended without completing (another button took over)."""
+
+
 class FlatMapCanvas(tk.Canvas):
     """A rectangular map with wheel zoom and drag panning.
 
     A left click without dragging goes to ``on_click`` with the normalized map
     position (0-1 across, 0-1 down); hovering goes to ``on_hover``. ``overlay``
-    draws vector marks over the image in canvas coordinates.
+    draws vector marks over the image in canvas coordinates. ``grab``, when set, is
+    asked about every left press at its canvas point: a ``PointerGrab`` it returns
+    receives that press's drag and release instead of panning and ``on_click``.
     """
 
     def __init__(
@@ -189,6 +204,7 @@ class FlatMapCanvas(tk.Canvas):
         self.world_size: Point = (2.0, 1.0)
         self.renderer: Renderer | None = None
         self.overlay: Callable[[FlatMapCanvas, Rect], None] | None = None
+        self.grab: Callable[[Point], PointerGrab | None] | None = None
         self.placeholder: tuple[str, str] = ("", "")
         self.photo: ImageTk.PhotoImage | None = None
         self._on_click = on_click
@@ -197,6 +213,7 @@ class FlatMapCanvas(tk.Canvas):
         self._draw_id: str | None = None
         self._press: Point | None = None
         self._dragging = False
+        self._grabbed: PointerGrab | None = None
         self.bind("<Configure>", lambda _e: self.redraw())
         self.bind("<MouseWheel>", self._wheel)
         self.bind("<Motion>", self._motion)
@@ -299,11 +316,29 @@ class FlatMapCanvas(tk.Canvas):
             self._on_hover(self.to_map(event.x, event.y))
 
     def _press_left(self, event: tk.Event[tk.Misc]) -> None:
+        self._start_press(event)
+        if self.grab is not None and self.renderer is not None:
+            self._grabbed = self.grab((float(event.x), float(event.y)))
+
+    def cancel_grab(self) -> bool:
+        """End a grabbed press without completing it; False when none is active.
+
+        The rest of that press (its drag and release) then does nothing.
+        """
+        if self._grabbed is None:
+            return False
+        grabbed, self._grabbed = self._grabbed, None
+        self._press, self._dragging = None, False
+        grabbed.cancel()
+        return True
+
+    def _start_press(self, event: tk.Event[tk.Misc]) -> None:
         self.focus_set()
+        self.cancel_grab()
         self._press, self._dragging = (event.x, event.y), False
 
     def _press_pan(self, event: tk.Event[tk.Misc]) -> None:
-        self._press_left(event)
+        self._start_press(event)
         self._dragging = True
         self.configure(cursor="fleur")
 
@@ -313,6 +348,10 @@ class FlatMapCanvas(tk.Canvas):
         dx, dy = event.x - self._press[0], event.y - self._press[1]
         if not self._dragging and max(abs(dx), abs(dy)) < DRAG_THRESHOLD_PX:
             return
+        if self._grabbed is not None:
+            self._dragging = True
+            self._grabbed.move((float(event.x), float(event.y)))
+            return
         if not self._dragging:
             self._dragging = True
             self.configure(cursor="fleur")
@@ -321,6 +360,11 @@ class FlatMapCanvas(tk.Canvas):
         self._changed()
 
     def _release_left(self, event: tk.Event[tk.Misc]) -> None:
+        if self._grabbed is not None:
+            grabbed, dragged = self._grabbed, self._dragging
+            self._grabbed, self._press, self._dragging = None, None, False
+            grabbed.release((float(event.x), float(event.y)), dragged=dragged)
+            return
         clicked = self._press is not None and not self._dragging
         self._release_pan(event)
         if clicked and self._on_click is not None and self.renderer is not None:

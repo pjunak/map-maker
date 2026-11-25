@@ -11,6 +11,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from math import floor
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Literal, cast
@@ -57,6 +58,7 @@ from map_maker.terrain.ui_components import (
 )
 from map_maker.terrain.ui_jobs import JobRunner, Report
 from map_maker.terrain.ui_style import GAP, MAP_FRAME, MAP_HIGHLIGHT, MAP_TEXT
+from map_maker.terrain.vertex_handles_ui import EditableShape, VertexHandles
 from map_maker.terrain.viewport import MapViewport
 from map_maker.terrain.world_landform_ui import WorldLandformForm
 from map_maker.terrain.world_view import CONTEXT_LEGENDS
@@ -74,6 +76,10 @@ LEGENDS = {
     **CONTEXT_LEGENDS,
 }
 HINT = "Drag to pan · wheel to zoom · F fits · click a region to select it"
+EDIT_HINT = (
+    "Drag a corner to move it · click an edge to add one · Delete removes the corner "
+    "under the pointer"
+)
 DRAW_HINT = "Click to add corners · Enter finishes · Backspace removes · Escape cancels"
 
 
@@ -138,8 +144,9 @@ class GeologyEditor(ttk.Frame):
         self._load_form()
         self._show_file()
         self.canvas.bind("<Return>", lambda _e: self._key(self.apply))
-        self.canvas.bind("<Escape>", lambda _e: self._key(self.revert))
+        self.canvas.bind("<Escape>", lambda _e: self._key(self._escape))
         self.canvas.bind("<BackSpace>", lambda _e: self._key(self.remove_vertex))
+        self.canvas.bind("<Delete>", lambda _e: self._key(self.delete_corner))
         self.canvas.bind("f", lambda _e: self._key(self.fit))
 
     def start(self) -> None:
@@ -334,6 +341,10 @@ class GeologyEditor(ttk.Frame):
         )
         self.canvas.configure(takefocus=True)
         self.canvas.overlay = self._overlay
+        self.handles = VertexHandles(
+            self.canvas, shape=self._editable_outline, to_canvas=self._canvas_point,
+            to_map=self._map_point, offsets=self._copy_offsets, commit=self._edit_outline,
+        )
         self.canvas.show(self._render, (frame.width, frame.height))
         self.canvas.grid(row=1, column=0, sticky="nsew")
         MapInfoStrip(frame_widget, self.legend, self.inspection).grid(
@@ -469,6 +480,7 @@ class GeologyEditor(ttk.Frame):
         if selection[0] in ("defaults", "provinces"):
             return
         self._selected = selection[0]
+        self.handles.forget()
         self._load_form()
         self.canvas.redraw()
 
@@ -551,6 +563,7 @@ class GeologyEditor(ttk.Frame):
             return
         self._draft = []
         self._draft_id = self._selected if redraw else "province-" + uuid4().hex
+        self.handles.forget()
         if not redraw:
             self._selected = self._draft_id
             self.tree.selection_remove(*self.tree.selection())
@@ -573,6 +586,68 @@ class GeologyEditor(ttk.Frame):
         if not self.busy and self._draft:
             self._draft.pop()
             self.canvas.redraw()
+
+    def delete_corner(self) -> None:
+        """Delete the selected province's corner under the pointer, else the last one chosen."""
+        if self.busy or self._draft is not None:
+            return  # a draft's corners go with Backspace
+        if self._editable_outline() is None:
+            self.status.set(
+                "Apply or revert the current edit first."
+                if self.form_dirty and not self._selected.startswith("continent:")
+                else "Select a province to edit its corners."
+            )
+            return
+        try:
+            deleted = self.handles.delete()
+        except ValueError as error:
+            self.status.set(str(error))
+            return
+        if not deleted:
+            self.status.set("Point at a corner of the selected province, then press Delete.")
+
+    def _selected_province(self) -> GeologyProvince | None:
+        return next((p for p in self.recipe.provinces if p.id == self._selected), None)
+
+    def _editable_outline(self) -> EditableShape | None:
+        """The selected province's outline, when nothing else is being edited."""
+        if self.busy or self._draft is not None or self.form_dirty:
+            return None
+        province = self._selected_province()
+        return None if province is None else EditableShape(province.vertices, closed=True)
+
+    def _edit_outline(self, description: str, vertices: tuple[Point2D, ...]) -> None:
+        """Apply a moved, added or deleted corner, or undo it when the province refuses it."""
+        province = self._selected_province()
+        assert province is not None
+        frame = self.world.project.frame
+        # The first corner anchors the outline in the frame; the rest unwrap from it.
+        shift = floor((vertices[0][0] - frame.bounds[0]) / frame.width) * frame.width
+        vertices = tuple((x - shift, y) for x, y in vertices)
+        try:
+            edited = replace(province, vertices=vertices)
+            candidate = replace(
+                self.recipe,
+                provinces=tuple(edited if p.id == edited.id else p for p in self.recipe.provinces),
+            )
+        except ValueError as error:
+            self.handles.reset()
+            self.canvas.draw_overlay()
+            self.status.set(f"Outline edit undone: {error}")
+            return
+        self._next_selected = edited.id
+        world = self.world
+        self._work(
+            f"{description}; resolving land coverage",
+            lambda token: _Result(resolve_geology(world, candidate, token), "edit"),
+        )
+
+    def _escape(self) -> None:
+        """Escape ends a corner drag in progress; otherwise it reverts the current edit."""
+        if self.canvas.cancel_grab():
+            self.status.set("Corner edit cancelled.")
+        else:
+            self.revert()
 
     def revert(self) -> None:
         if self.busy:
@@ -616,6 +691,7 @@ class GeologyEditor(ttk.Frame):
             target.append(self.coverage)
             self.coverage = source.pop()
             self.recipe = self.coverage.recipe
+            self.handles.forget()
             if not self._selected.startswith("continent:") and not any(
                 p.id == self._selected for p in self.recipe.provinces
             ):
@@ -663,6 +739,7 @@ class GeologyEditor(ttk.Frame):
 
     def _followed(self, world: WorldMap, result: _Result) -> None:
         self.world = world
+        self.handles.forget()
         self._undo.clear()
         self._redo.clear()
         known = {"continent:" + c.id for c in world.continents}
@@ -696,9 +773,14 @@ class GeologyEditor(ttk.Frame):
         self._lock_identity_fields()
 
     def _job_failed(self, error: Exception) -> None:
-        self.status.set(str(error))
+        edited = self.handles.preview is not None
+        self.handles.reset()
+        self.canvas.draw_overlay()
+        self.status.set(f"Outline edit undone: {error}" if edited else str(error))
 
     def _job_cancelled(self) -> None:
+        self.handles.reset()
+        self.canvas.draw_overlay()
         self.status.set("Cancelled; previous geology retained.")
 
     def _finished(self, event: _Result, after: Callable[[], None] | None) -> None:
@@ -710,9 +792,11 @@ class GeologyEditor(ttk.Frame):
         if event.mode in ("open", "save"):
             self.file = event.file
             self._saved_recipe = self.recipe
+        self.handles.reset()
         if event.mode == "open":
             self._undo.clear()
             self._redo.clear()
+            self.handles.forget()
             self._next_selected = "continent:" + self.world.continents[0].id
         if event.mode in ("edit", "open"):
             self._selected = self._next_selected
@@ -736,7 +820,7 @@ class GeologyEditor(ttk.Frame):
                 else "Applied."
             )
         )
-        self.inspection.set(HINT)
+        self.inspection.set(self._idle_hint())
         self.canvas.redraw()
         self._changed()
         if after:
@@ -847,6 +931,28 @@ class GeologyEditor(ttk.Frame):
         return (frame.bounds[0] + point[0] * frame.width,
                 frame.bounds[1] + point[1] * frame.height)
 
+    def _canvas_point(self, point: Point2D) -> tuple[float, float]:
+        """Canvas position of a source point (east of the frame: off the right edge)."""
+        frame = self.world.project.frame
+        return self.canvas.to_canvas((point[0] - frame.bounds[0]) / frame.width,
+                                     (point[1] - frame.bounds[1]) / frame.height)
+
+    def _map_point(self, point: tuple[float, float]) -> Point2D:
+        """Source point under a canvas position, also beyond the frame."""
+        left, top, right, bottom = self.canvas.map_rect()
+        return self._source_point(((point[0] - left) / (right - left),
+                                   (point[1] - top) / (bottom - top)))
+
+    def _copy_offsets(self) -> tuple[float, ...]:
+        """Outlines are drawn once a world width west and east of their stored place too."""
+        width = self.world.project.frame.width
+        return (-width, 0.0, width)
+
+    def _idle_hint(self) -> str:
+        if self._draft is not None:
+            return DRAW_HINT
+        return EDIT_HINT if self._selected_province() is not None else HINT
+
     def _click(self, point: tuple[float, float], _event: tk.Event[tk.Misc]) -> None:
         if self.busy:
             return
@@ -874,7 +980,7 @@ class GeologyEditor(ttk.Frame):
 
     def _hover(self, point: tuple[float, float] | None) -> None:
         if point is None or self.coverage is None:
-            self.inspection.set(DRAW_HINT if self._draft is not None else HINT)
+            self.inspection.set(self._idle_hint())
             return
         position = self._source_point(point)
         region = self.coverage.at(position)
@@ -915,7 +1021,11 @@ class GeologyEditor(ttk.Frame):
         def at(x: float, y: float) -> tuple[float, float]:
             return left + (x - frame.bounds[0]) * sx, top + (y - frame.bounds[1]) * sy
 
-        outlines = [(p.vertices, p.name, p.id == self._selected) for p in self.recipe.provinces]
+        outlines = [
+            (self.handles.shown(p.vertices) if p.id == self._selected else p.vertices, p.name,
+             p.id == self._selected)
+            for p in self.recipe.provinces
+        ]
         if self._draft:
             outlines.append((tuple(self._draft), "Draft", True))
         for vertices, name, selected in outlines:
@@ -923,7 +1033,7 @@ class GeologyEditor(ttk.Frame):
                 x, y = at(*vertices[0])
                 canvas.create_oval(x - 4, y - 4, x + 4, y + 4, fill=MAP_HIGHLIGHT, outline=OCEAN)
                 continue
-            for offset in (-frame.width, 0.0, frame.width):
+            for offset in self._copy_offsets():
                 points = [at(x + offset, y) for x, y in vertices]
                 canvas.create_line(
                     *(v for point in (*points, points[0]) for v in point),
@@ -934,6 +1044,7 @@ class GeologyEditor(ttk.Frame):
                 x, y = points[0]
                 if left <= x <= right and top <= y <= bottom:
                     canvas.create_text(x + 5, y - 9, text=name, fill=MAP_HIGHLIGHT, anchor="sw")
+        self.handles.draw(canvas)
         if self.coverage and self._selected.startswith("continent:"):
             selected_region = next(
                 (r for r in self.coverage.regions if r.id == self._selected), None

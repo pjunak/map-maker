@@ -94,6 +94,51 @@ def test_flat_canvas_maps_between_canvas_and_map_positions(root: tk.Tk) -> None:
     assert len(clicks) == 1 and np.allclose(canvas.to_map(x + 40, y) or (0, 0), (0.25, 0.75))
 
 
+class Recorder:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, object]] = []
+
+    def move(self, point: tuple[float, float]) -> None:
+        self.events.append(("move", point))
+
+    def release(self, point: tuple[float, float], *, dragged: bool) -> None:
+        self.events.append(("release", dragged))
+
+    def cancel(self) -> None:
+        self.events.append(("cancel", None))
+
+
+def test_flat_canvas_grab_takes_a_press_from_panning_and_clicks(root: tk.Tk) -> None:
+    clicks: list[tuple[float, float]] = []
+    canvas = FlatMapCanvas(root, background="#000000",
+                           on_click=lambda point, _e: clicks.append(point))
+    canvas.pack(fill="both", expand=True)
+    root.update()
+    canvas.show(ImagePyramid(gradient(512, 256)).renderer((2.0, 1.0), "#000000"), (2.0, 1.0))
+    grab = Recorder()
+    canvas.grab = lambda point: grab if point[0] < 200 else None
+    centre = canvas.viewport.centre
+    canvas._press_left(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    canvas._drag(SimpleNamespace(x=102, y=150))  # type: ignore[arg-type]  # under the threshold
+    canvas._drag(SimpleNamespace(x=140, y=150))  # type: ignore[arg-type]
+    canvas._release_left(SimpleNamespace(x=140, y=150))  # type: ignore[arg-type]
+    assert grab.events == [("move", (140.0, 150.0)), ("release", True)]
+    assert canvas.viewport.centre == centre and not clicks  # no pan, no click
+    canvas._press_left(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    canvas._release_left(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    assert grab.events[-1] == ("release", False) and not clicks
+    # Another button pressed mid-grab cancels it and pans.
+    canvas._press_left(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    canvas._press_pan(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    assert grab.events[-1] == ("cancel", None)
+    canvas._release_pan(SimpleNamespace(x=100, y=150))  # type: ignore[arg-type]
+    # Where the hook declines, presses pan and click as before.
+    canvas.zoom_by(2.0)
+    canvas._press_left(SimpleNamespace(x=300, y=150))  # type: ignore[arg-type]
+    canvas._release_left(SimpleNamespace(x=300, y=150))  # type: ignore[arg-type]
+    assert len(clicks) == 1
+
+
 def test_globe_canvas_renders_off_the_tk_thread_and_follows_the_cursor(root: tk.Tk) -> None:
     worker = LatestWorker(TkPump(root), lambda error: (_ for _ in ()).throw(error))
     hovered: list[tuple[float, float] | None] = []

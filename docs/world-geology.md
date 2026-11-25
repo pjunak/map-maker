@@ -28,6 +28,22 @@ Wonders are not geology: they are placed in their own step and file
 4. Choose **Draw province**, click at least three corners, enter a name and
    priority, then **Apply changes** or press Enter on the map.
    Backspace removes the last corner; Escape or **Revert** discards the draft.
+   A selected province shows its corners as small squares, and its outline can be
+   edited on the map:
+
+   - drag a corner to move it; the outline follows the pointer, and the coverage
+     is worked out again when you let go;
+   - click on an edge (within a few pixels, away from the corners) to add a corner
+     there, and keep the button down to drag it at once;
+   - point at a corner, or click one, and press Delete to remove it. An outline
+     keeps at least three corners.
+
+   Corners drawn again across the map's left/right edge edit the same corner. An
+   edit that would make an invalid province (a corner outside the world, two
+   corners in one place, a crossed outline) is undone and the status line says
+   why. Each edit is one **Undo** step. While a draft is open, or the region's
+   form has edits not yet applied, the corners cannot be edited: apply or revert
+   first. Delete acts only when the map has the keyboard, never in a text field.
 5. Review **Geology coverage** colours, effective land area and numeric hover.
    Use **Source** or an available geographic context layer as the background.
    **Look** selects the direction for exposure/support backgrounds. The

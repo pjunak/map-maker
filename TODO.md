@@ -67,8 +67,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
   - [ ] A memory check before a large planet or regional build.
-  - [ ] Moving, adding and removing vertices in the Geology step (a province's can
-    only be removed today).
   - [ ] Recipe version 3: a default sea profile and drawn sea areas; drawn ranges,
     river courses and lakes; the landform's orientation and feature size removed,
     as the planet never read them. No loader for version 2: existing recipes are
