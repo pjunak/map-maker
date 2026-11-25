@@ -15,8 +15,10 @@ from shapely.geometry import Point
 from test_planet_rivers import (
     COURSES,
     FOUR_SHORES,
+    KEPT,
     SETTINGS,
     TILE_KM,
+    _held_in_tile,
     _kept,
     _links,
     _lonlat,
@@ -39,7 +41,16 @@ from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, blank_geology
 from map_maker.terrain.domain.world_structures import DrawnLake, DrawnRiver
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
-from map_maker.terrain.pipeline.planet_courses import line_coast_m, resolve_courses
+from map_maker.terrain.pipeline.planet_courses import (
+    DrawnCourse,
+    carry_through_lakes,
+    densify,
+    followed_share,
+    line_coast_m,
+    line_length_m,
+    place_courses,
+    resolve_courses,
+)
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
     LAKE_BED_M,
     MIN_LAKE_NODES,
@@ -59,7 +70,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     measure_regions,
 )
 from map_maker.terrain.pipeline.planet_lakes import balance_lakes
-from map_maker.terrain.pipeline.planet_mesh import build_mesh
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
 from map_maker.terrain.pipeline.planet_patch import world_patch
 from map_maker.terrain.pipeline.planet_poles import planet_world
@@ -260,6 +271,114 @@ def test_the_report_prints_water_outside_the_outline_and_a_lake_without_a_bed() 
     assert "at the land floor" in str(entry["not_honoured_because"])
 
 
+def _xyz(lon: float, lat: float) -> np.ndarray:
+    lo, la = np.radians(lon), np.radians(lat)
+    return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+
+
+def _bare_lakes(
+    mesh: SphereMesh, land: np.ndarray, centres: Sequence[tuple[float, float]]
+) -> PlacedLakes:
+    """Lakes 350 km across about ``centres`` (lon, lat) on a bare mesh."""
+    radius = 350e3 / mesh.radius_m
+    lake = np.full(mesh.size, -1, dtype=np.int64)
+    shapes: list[LakeShape] = []
+    for k, (lon, lat) in enumerate(centres):
+        c = _xyz(lon, lat)
+        inside = land & (mesh.xyz @ c > np.cos(radius))
+        lake[inside] = k
+        east = np.cross([0.0, 0.0, 1.0], c)
+        east /= np.linalg.norm(east)
+        t = np.linspace(0, 2 * np.pi, 720, endpoint=False)[:, None]
+        north = np.cross(c, east)
+        ring = np.cos(radius) * c + np.sin(radius) * (np.cos(t) * east + np.sin(t) * north)
+        shapes.append(LakeShape(f"lake-{k}", f"Mere{k}", False, Point(0, 0), ring,
+                                float(mesh.area_m2[inside].sum() / 1e6)))
+    counts = tuple(int(np.sum(lake == k)) for k in range(len(centres)))
+    held = tuple(n >= MIN_LAKE_NODES for n in counts)
+    return PlacedLakes(tuple(shapes), mesh.size, lake, counts, held, np.zeros(mesh.size), None)
+
+
+def _drawn(name: str, points: Sequence[tuple[float, float]], radius_m: float,
+           lake: int = -1) -> DrawnCourse:
+    line = densify(np.array([_xyz(*p) for p in points]), 2e3 / radius_m)
+    return DrawnCourse(f"river-{name.lower()}", name, line, line[-1], -1,
+                       line_length_m(line, radius_m), lake)
+
+
+# A bare planet with sea south of 11.5° S, Amere 350 km about 0°, 20° N, and Feeder from
+# 50° N ending just inside its northern shore.
+AMERE = (0.0, 20.0)
+FEEDER = ((0.0, 50.0), (0.0, 22.9))
+
+
+def _outlet_nodes(mesh: SphereMesh, course: DrawnCourse) -> np.ndarray:
+    assert course.onward is not None
+    return np.asarray(KDTree(mesh.xyz).query(course.onward)[1], dtype=np.int64)
+
+
+def test_the_planet_picks_one_route_from_a_lake_to_the_sea() -> None:
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    inside = lakes.lake == 0
+    apart = 3 * mesh.spacing_m
+    feeder = _drawn("Feeder", FEEDER, mesh.radius_m, lake=0)
+    drawn, outlets = carry_through_lakes((feeder,), mesh, land, lakes, [apart])
+    assert len(outlets) == 1 and outlets[0].mouth is not None and outlets[0].joins is None
+    assert outlets[0].river == "Feeder" and outlets[0].length_m > 3_000e3
+    (carried,) = drawn
+    assert carried.onward_to == -1 and carried.line is feeder.line
+    route = _outlet_nodes(mesh, carried)
+    # Across the lake from where the river enters, out of it once, and on to the sea.
+    flags = inside[route]
+    assert flags[0] and not flags[-1] and np.sum(np.diff(flags.astype(int)) != 0) == 1
+    assert not land[route[-1]] and land[route[:-1]].all()
+    # Off the river's line beyond its separation from the outline.
+    off = route[~flags & land[route]]
+    shore = np.asarray(KDTree(lakes.shapes[0].outline).query(mesh.xyz[off])[0]) * mesh.radius_m
+    line = np.asarray(KDTree(feeder.line).query(mesh.xyz[off])[0]) * mesh.radius_m
+    assert np.all(line[shore > apart] >= apart * 0.99)
+    # The same route every time.
+    again = carry_through_lakes((feeder,), mesh, land, lakes, [apart])[0][0]
+    assert again.onward is not None and carried.onward is not None
+    assert np.array_equal(again.onward, carried.onward)
+    # Another mesh snaps the drawn line and the route as one course; maps mark the drawn part.
+    finer = build_mesh(40_000, 6.371e6, 2)
+    finer_land = finer.xyz[:, 2] > -0.2
+    finer_lakes = _bare_lakes(finer, finer_land, [AMERE])
+    placed = place_courses(drawn, finer, finer_land, np.full(finer.size, 1e7), finer_lakes)
+    path, n = placed.courses.paths[0], placed.courses.drawn_nodes[0]
+    assert finer_lakes.lake[path[n]] == 0 and not np.any(finer_lakes.lake[path[:n]] == 0)
+    assert not finer_land[path[-1]] and np.any(finer_lakes.lake[path] == 0)
+    authored = placed.courses.authored(finer.size)
+    assert authored[path[:n]].all() and not authored[path[n:]].any()
+
+
+def test_an_outlet_keeps_off_other_lakes_joins_a_river_or_is_reported_missing() -> None:
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    apart = [3 * mesh.spacing_m] * 2
+    feeder = _drawn("Feeder", FEEDER, mesh.radius_m, lake=0)
+    # Bmere straight south: the route goes round it and its rim.
+    lakes = _bare_lakes(mesh, land, [AMERE, (0.0, 8.0)])
+    (carried,), _ = carry_through_lakes((feeder,), mesh, land, lakes, apart)
+    other = lakes.lake == 1
+    route = _outlet_nodes(mesh, carried)
+    assert not np.any((other | rims(mesh, other))[route])
+    # A river reaching the sea across the way: the route ends on it, as a tributary.
+    across = _drawn("Across", ((-40.0, 5.0), (40.0, 5.0), (45.0, -20.0)), mesh.radius_m)
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    drawn, outlets = carry_through_lakes((feeder, across), mesh, land, lakes, apart[:1])
+    assert [c.name for c in drawn] == ["Across", "Feeder"]  # trunks first
+    assert drawn[1].onward_to == 0 and outlets[0].joins == ("river-across", "Across")
+    # No sea to reach: the lake is reported with no outlet and its river stays a dead end.
+    everywhere = np.ones(mesh.size, dtype=bool)
+    lakes = _bare_lakes(mesh, everywhere, [AMERE])
+    (kept,), outlets = carry_through_lakes((feeder,), mesh, everywhere, lakes, apart[:1])
+    assert kept.onward is None and outlets[0].mouth is None
+
+
 def test_lake_nodes_are_left_out_of_province_calibration(
     world: WorldMap, tmp_path: Path
 ) -> None:
@@ -309,8 +428,14 @@ def test_rivers_into_and_through_lakes_hold_their_courses(
     assert held is not None
     # No lake node on a course once the beds are cut.
     assert not np.any(held.on_course & skip) and not np.any(skip[held.nodes])
-    feeder = built.courses.paths[built.courses.names.index("Feeder")]
+    k = built.courses.names.index("Feeder")
+    feeder = built.courses.paths[k][: built.courses.drawn_nodes[k] + 1]
     assert placed.lake[feeder[-1]] == 1 and not np.any(skip[feeder[:-1]])
+    # It runs on through Rainmere by the outlet the planet picked; Fullmere drains by Through.
+    lakes = _report(built, "lakes")
+    assert lakes["Fullmere"]["outlet"] is None
+    outlet = lakes["Rainmere"]["outlet"]
+    assert isinstance(outlet, dict) and outlet["found"] is True and outlet["river"] == "Feeder"
     # Through Fullmere: the course stops at the lake and starts again below it.
     path = built.courses.paths[built.courses.names.index("Through")]
     on = np.flatnonzero(placed.lake[path] == 0)
@@ -341,18 +466,15 @@ GLASSMERE = DrawnLake("lake-glassmere", "Glassmere", tuple(
 SHORES = replace(SETTINGS, nodes=50_000)
 
 
-def _glassmere(river: tuple[tuple[float, float], ...]) -> PlanetResult:
+def _glassmere(rivers: tuple[DrawnRiver, ...]) -> PlanetResult:
     from geology_structures import example_recipe
 
-    recipe = replace(
-        example_recipe(), rivers=(DrawnRiver("river-ironflow", "Ironflow", river),),
-        lakes=(GLASSMERE,),
-    )
+    recipe = replace(example_recipe(), rivers=rivers, lakes=(GLASSMERE,))
     return generate_planet(open_world(FOUR_SHORES), SHORES, recipe)
 
 
 def test_a_lake_on_a_long_river_holds_its_water_in_its_outline() -> None:
-    built = _glassmere(IRONFLOW)
+    built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW),))
     entry = _report(built, "lakes")["Glassmere"]
     assert entry["built"] is True and entry["honoured"] is True
     assert entry["outside_km2"] == 0.0 and float(entry["filled_share"]) >= 0.9  # pyright: ignore[reportArgumentType]
@@ -377,18 +499,76 @@ def test_a_lake_on_a_long_river_holds_its_water_in_its_outline() -> None:
     # Once the bed is cut, no lake node is on a course.
     held = built.courses.held(built.mesh.size, placed.mask, cut=True)
     assert held is not None and not np.any(held.on_course & placed.mask)
+    # The river through it is its outlet: the planet picks none.
+    assert entry["outlet"] is None and "picked" not in str(entry["message"])
 
 
-def test_a_lake_flooding_past_its_outline_is_reported_not_honoured() -> None:
-    # Ironflow ending in Glassmere: the lake has no outlet below the river's valley,
-    # whose lower reach the lake's basin holds (an open defect); the report says so.
-    built = _glassmere(IRONFLOW[:3])
+def _ends_in_glassmere(built: PlanetResult, names: Sequence[str]) -> np.ndarray:
+    """Glassmere honoured with a river picked from it to the sea, and each of ``names``
+    ending in it honoured and above its level; returns the outlet's nodes past the lake."""
     entry = _report(built, "lakes")["Glassmere"]
-    outside = float(entry["outside_km2"])  # pyright: ignore[reportArgumentType]
-    assert outside > OUTSIDE_SHARE * float(entry["outline_km2"])  # pyright: ignore[reportArgumentType]
-    assert entry["honoured"] is False
-    assert f"{outside:,.0f} km² of it outside the outline" in str(entry["message"])
-    assert "stands outside its outline" in str(entry["not_honoured_because"])
+    assert entry["built"] is True and entry["honoured"] is True
+    assert entry["outside_km2"] == 0.0 and float(entry["filled_share"]) >= 0.9  # pyright: ignore[reportArgumentType]
+    outlet = entry["outlet"]
+    assert isinstance(outlet, dict) and outlet["found"] is True and outlet["held"] is True
+    assert outlet["reaches"] == "sea" and outlet["river"] == "Ironflow"
+    assert "; the planet picked its outlet: a " in str(entry["message"])
+    assert " km course to the sea near " in str(entry["message"])
+    assert built.metrics["non_descending_receivers"] == 0
+    assert built.courses is not None and built.geology is not None
+    rivers = _report(built, "rivers")
+    assert sorted(rivers) == sorted(names)  # the outlet is no drawn river
+    shapes = resolve_lakes(planet_world(open_world(FOUR_SHORES), SHORES.seed), built.geology)
+    inside = place_lakes(shapes, built.mesh, built.land, built.world.project.frame).lake == 0
+    level = float(entry["level_m"])  # pyright: ignore[reportArgumentType]
+    for name in names:
+        assert rivers[name]["honoured"] is True and rivers[name]["ends_in_lake"] == GLASSMERE.id
+        assert float(rivers[name]["followed_share"]) >= 0.95  # pyright: ignore[reportArgumentType]
+        k = built.courses.names.index(name)
+        drawn = built.courses.paths[k][: built.courses.drawn_nodes[k]]
+        assert not np.any(inside[drawn])
+        # No node of the river above the lake lies below the lake's level.
+        assert np.all(built.elevation_m[drawn] > level - 0.05)
+    # Ironflow is held on across the lake and to the sea; maps mark only its drawn part.
+    k = built.courses.names.index("Ironflow")
+    path, drawn = built.courses.paths[k], built.courses.drawn_nodes[k]
+    assert inside[path[drawn]] and not built.land[path[-1]]
+    past = path[drawn:-1][~inside[path[drawn:-1]]]
+    assert len(past) > 3
+    on_lake = np.flatnonzero(np.isin(path[drawn:-1], past, invert=True))
+    assert np.all(np.diff(on_lake) == 1)  # it leaves the lake once
+    authored = built.courses.authored(built.mesh.size)
+    assert not authored[past].any() and built.courses.held_nodes(built.mesh.size)[past].all()
+    # The lake's water leaves by the outlet and follows it to the sea.
+    walk = _trace(built.flow.receiver, int(np.flatnonzero(inside)[0]))
+    assert int(walk[np.flatnonzero(~inside[walk] & (built.lakes.lake[walk] < 0))[0]]) == past[0]
+    assert followed_share(built.mesh, walk, built.mesh.xyz[past]) >= 0.95
+    return past
+
+
+def test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks() -> None:
+    # Ironflow ending in Glassmere. Held as a dead end the river's trench and the lake
+    # were one closed depression that spilled near its source: the river drained
+    # backwards and 1,050,000 km² of the lake's water stood outside its outline.
+    built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]),))
+    past = _ends_in_glassmere(built, ["Ironflow"])
+    # A regional tile over the outlet holds it as a drawn course.
+    share, rising, _ = _held_in_tile(
+        RegionalParent.tiles_from(built), built, past, int(past[len(past) // 2])
+    )
+    assert share >= KEPT and rising == 0
+
+
+def test_two_rivers_ending_in_a_lake_drain_by_one_outlet() -> None:
+    # Northfeed comes in from the high ground to the north-west, 300-600 km from
+    # Ironflow near the lake: the first river ending in the lake carries the outlet, the
+    # second drains into the lake.
+    northfeed = DrawnRiver("river-northfeed", "Northfeed", ((185.0, 75.0), (199.5, 89.7)))
+    built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]), northfeed))
+    _ends_in_glassmere(built, ["Ironflow", "Northfeed"])
+    assert built.courses is not None
+    k = built.courses.names.index("Northfeed")
+    assert built.courses.drawn_nodes[k] == len(built.courses.paths[k]) - 1
 
 
 # Refusals, on the four-shores example, before any heavy work and writing nothing.

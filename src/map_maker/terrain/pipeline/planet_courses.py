@@ -6,23 +6,25 @@ A river drawn in the geology recipe is checked against the world before any heav
 work (``resolve_courses``), then snapped on every mesh a build erodes to an ordered
 path of land nodes from its source to the sea or to the trunk it joins
 (``place_courses``). A course may end in a drawn lake or run through one
-(ADR-0184): the lake's nodes are left out of the course, which starts again below
-the lake at its outlet. Erosion holds each path as the lowest descending line of its
-valley (``CoursePaths.hold``), so the planet's own steepest-descent routing follows
-it. A mesh too coarse to tell a course from an earlier one does not hold it there;
-nothing is refused for size. The build reports what each course did
-(``course_report``).
+(ADR-0184); where no drawn river leaves a lake, the first course ending in it is carried
+on across it by a course the planet picks to the sea (``carry_through_lakes``). Erosion
+holds each path as the lowest descending line of its valley (``CoursePaths.hold``), so
+the planet's own steepest-descent routing follows it. A mesh too coarse to tell a
+course from an earlier one does not hold it there; nothing is refused for size. The
+build reports what each course did (``course_report``).
 """
 
 import math
 from collections import deque
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 import numpy as np
 import shapely
 from numpy.typing import NDArray
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import KDTree
 from shapely.affinity import translate
 from shapely.geometry import LineString, Polygon
@@ -34,9 +36,11 @@ from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.domain.world_structures import RIVER_JOIN_KM, DrawnRiver, river_outlets
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
+    LakeOutlet,
     PlacedLakes,
     lake_geometry,
     node_words,
+    rims,
     rounded_up,
 )
 from map_maker.terrain.pipeline.planet_evolution import CoursePaths, FlowState
@@ -84,6 +88,16 @@ class DrawnCourse:
     outlet: int  # index of the course it ends on (always earlier), -1 for the sea or a lake
     length_m: float
     lake: int = -1  # index of the recipe's drawn lake it ends in, -1 for none
+    crosses: tuple[int, ...] = ()  # the recipe's drawn lakes it runs through
+    # Where a course ending in a lake is held on past its mouth (``carry_through_lakes``):
+    # a line across the lake, then on by the planet's route; None where it is not.
+    onward: F64 | None = None
+    onward_to: int = -1  # the course that line ends on, -1 for the sea
+
+    @property
+    def held_to(self) -> int:
+        """The course this one drains into on a mesh, -1 for the sea or its lake."""
+        return self.outlet if self.onward is None else self.onward_to
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,20 +105,30 @@ class Courses:
     """Drawn courses on one mesh, trunks before their tributaries.
 
     Each path holds the course's land nodes from its source on, then the sea node
-    or trunk node it ends in. A course not ``enforced`` on the mesh drains as the
-    land does there.
+    or trunk node it ends in. Its first ``drawn_nodes`` nodes follow the drawn line;
+    a course carried on past the lake it ends in runs on from there across the lake
+    and beyond. A course not ``enforced`` on the mesh drains as the land does there.
     """
 
     ids: tuple[str, ...]
     names: tuple[str, ...]
     paths: tuple[I64, ...]
     enforced: tuple[bool, ...]
+    drawn_nodes: tuple[int, ...]
 
     def __len__(self) -> int:
         return len(self.ids)
 
     def authored(self, size: int) -> B:
-        """The land nodes of the enforced courses."""
+        """The land nodes of the enforced courses along their drawn lines."""
+        out = np.zeros(size, dtype=bool)
+        for path, held, drawn in zip(self.paths, self.enforced, self.drawn_nodes, strict=True):
+            if held:
+                out[path[:drawn]] = True
+        return out
+
+    def held_nodes(self, size: int) -> B:
+        """Every node the enforced courses hold, also where one is carried past its lake."""
         out = np.zeros(size, dtype=bool)
         for path, held in zip(self.paths, self.enforced, strict=True):
             if held:
@@ -119,17 +143,19 @@ class Courses:
         out, the lake stood as a dam on the line, the river above it filled and drained
         backwards, and the lake flooded its valley. A course ending in a lake drains into
         it with no level to stay above. The lake's other nodes are neither lowered nor
-        used as neighbours. With ``cut`` (the final ground once the beds are cut) a
-        course is cut where it crosses a lake into a stretch that drains into the lake
-        and one that starts below it, at its outlet; then no lake node is on a course.
+        used as neighbours. A course carried on past the lake it ends in
+        (``carry_through_lakes``) is held like one through it. With ``cut`` (the final
+        ground once the beds are cut) a course is cut where it crosses a lake into a
+        stretch that drains into the lake and one that starts below it, at its outlet;
+        then no lake node is on a course.
         """
         kept = [p for p, held in zip(self.paths, self.enforced, strict=True) if held]
         if not kept:
             return None
+        on_course = self.held_nodes(size)
         if lakes is not None:
             if cut:
-                return _stretches(kept, self.authored(size) & ~lakes, lakes)
-            on_course = self.authored(size)
+                return _stretches(kept, on_course & ~lakes, lakes)
             return CoursePaths(
                 np.concatenate([p[:-1] for p in kept]).astype(np.int64),
                 np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
@@ -143,7 +169,7 @@ class Courses:
             np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
             np.array([p[-1] for p in kept], dtype=np.int64),
             np.full(len(kept), -1, dtype=np.int64),
-            self.authored(size),
+            on_course,
         )
 
 
@@ -290,6 +316,7 @@ def resolve_courses(
     mouths: list[F64] = []
     joins: list[int] = []
     ends_in: list[int] = []
+    crosses: list[tuple[int, ...]] = []
     dense_xy: list[F64] = []
     for river in recipe.rivers:
         check_cancelled(cancellation)
@@ -309,6 +336,7 @@ def resolve_courses(
                 )
         end = int(wet[0]) if len(wet) else len(line) - 1
         lake, enters = -1, end
+        through: list[tuple[int, int]] = []
         for k, shape in enumerate(lakes):
             # The line is unwrapped from its source: test its copies a world aside too.
             inside = np.zeros(end + 1, dtype=bool)
@@ -325,6 +353,10 @@ def resolve_courses(
                 )
             if inside[end]:
                 lake, enters = k, int(runs[0])
+            elif len(runs):
+                through.append((k, int(runs[0])))
+        # Lakes it crosses before it ends, in one or past the sea.
+        crosses.append(tuple(k for k, start in through if lake < 0 or start < enters))
         ends_in.append(-1 if len(wet) else lake)
         if len(wet):
             line = line[: wet[0] + 1]
@@ -355,7 +387,7 @@ def resolve_courses(
         DrawnCourse(
             recipe.rivers[k].id, recipe.rivers[k].name, lines[k], mouths[k],
             -1 if joins[k] < 0 else position[joins[k]], line_length_m(lines[k], radius_m),
-            ends_in[k],
+            ends_in[k], crosses[k],
         )
         for k in order
     )
@@ -413,8 +445,9 @@ class _Separation:
         self.drawn = drawn
         self.coast = coast_of
         self.trees = [KDTree(c.line) for c in drawn]
+        # Rivers ending in a lake meet inside it, at its outlet's line (``carry_through_lakes``).
         self.confluences = np.array(
-            [c.mouth for c in drawn if c.outlet >= 0], dtype=np.float64
+            [c.mouth for c in drawn if c.outlet >= 0 or c.lake >= 0], dtype=np.float64
         ).reshape(-1, 3)
 
     def closest(self, k: int, spacing_m: float, radius_m: float) -> tuple[float, int]:
@@ -458,24 +491,35 @@ def place_courses(
     A course is held when its drawn line is at least ``COURSE_APART_SPACINGS``
     spacings long and as far from every earlier course (closer within
     ``COURSE_EXCEPT_SPACINGS`` of a confluence or the coast), its trunk is held and
-    the drawn lake it ends in, if any, is one of ``lakes`` this mesh holds.
+    the drawn lake it ends in, if any, is one of ``lakes`` this mesh holds. A course
+    carried on past its lake is snapped along its drawn line and then its ``onward``
+    line, to the sea or the course that line ends on.
     """
     tree = KDTree(mesh.xyz)
     paths: list[I64] = []
+    drawn_nodes: list[int] = []
     missing: dict[int, CourseLimit] = {}
     for course in drawn:
-        trunk = None if course.outlet < 0 else paths[course.outlet]
+        trunk = None if course.held_to < 0 else paths[course.held_to]
         end = None
+        lake = None
         if course.lake >= 0:
             if lakes is not None and lakes.held[course.lake]:
-                end = lakes.lake == course.lake
+                lake = lakes.lake == course.lake
+                end = lake if course.onward is None else None
             elif course.lake not in missing:
                 name = "its lake" if lakes is None else lakes.shapes[course.lake].name
                 missing[course.lake] = CourseLimit(
                     f"it ends in {name}, which is not built at this size",
                     0 if lakes is None else lakes.needs(course.lake, mesh.radius_m),
                 )
-        paths.append(snap_course(mesh, tree, land, course.line, trunk, end))
+        line = course.line if course.onward is None else np.vstack([course.line, course.onward])
+        path = snap_course(mesh, tree, land, line, trunk, end)
+        paths.append(path)
+        # A carried course follows its drawn line to the first node of its lake.
+        carried = course.onward is not None and lake is not None
+        entered = np.flatnonzero(lake[path]) if carried and lake is not None else []
+        drawn_nodes.append(int(entered[0]) if len(entered) else len(path) - 1)
     coast = [
         coast_m[np.asarray(tree.query(c.line)[1], dtype=np.int64)] for c in drawn
     ]
@@ -487,10 +531,157 @@ def place_courses(
         mesh.size,
         Courses(
             tuple(c.id for c in drawn), tuple(c.name for c in drawn), tuple(paths),
-            tuple(limit is None for limit in limits),
+            tuple(limit is None for limit in limits), tuple(drawn_nodes),
         ),
         limits,
     )
+
+
+def carry_through_lakes(
+    drawn: Sequence[DrawnCourse],
+    mesh: SphereMesh,
+    land: B,
+    lakes: PlacedLakes,
+    apart_m: Sequence[float],
+) -> tuple[tuple[DrawnCourse, ...], tuple[LakeOutlet, ...]]:
+    """``drawn`` with the first course ending in each held lake that no drawn river
+    leaves carried on across it by a course the planet picks.
+
+    A course ending in a lake is held as a dead end: its trench and the lake are one
+    closed depression, which erosion fills every step and which spills at its lowest
+    bank, near the river's source, so the river drains backwards and the lake floods
+    its valley. Carried on, the course is held as one descending line through the lake
+    and on, as a river drawn through a lake is (ADR-0184, second revision). The route
+    (``_outlet_route``) is the shortest from where the course enters the lake, across
+    the lake and on over land, to the sea or onto a drawn river that reaches the sea.
+    Other courses ending in the lake drain into it as before; the lake drains by the
+    carried course. A lake a drawn river runs through drains by that river.
+
+    The route is picked once, on ``mesh`` (the final mesh), and handed to every mesh
+    as a line. It keeps ``apart_m`` (per lake) from the drawn lines of the rivers that
+    do not reach the sea (those ending in lakes, this one's included) beyond that
+    distance from the lake's outline, crosses none of their nodes, and keeps off other
+    drawn lakes and their rims. The courses come back trunks first; a lake for which
+    no route exists is reported (``LakeOutlet.mouth`` None) and its rivers stay dead
+    ends.
+    """
+    if not any(c.lake >= 0 and lakes.held[c.lake] for c in drawn):
+        return tuple(drawn), ()
+    tree = KDTree(mesh.xyz)
+    paths: list[I64] = []
+    for course in drawn:
+        trunk = None if course.outlet < 0 else paths[course.outlet]
+        end = lakes.lake == course.lake if course.lake >= 0 and lakes.held[course.lake] else None
+        paths.append(snap_course(mesh, tree, land, course.line, trunk, end))
+
+    def to_sea(k: int) -> bool:
+        while k >= 0:
+            if drawn[k].lake >= 0:
+                return False
+            k = drawn[k].outlet
+        return True
+
+    joinable = [to_sea(k) for k in range(len(drawn))]
+    owner = np.full(mesh.size, -1, dtype=np.int64)  # the joinable course on each land node
+    for k in range(len(drawn) - 1, -1, -1):  # trunks win where courses share a node
+        if joinable[k]:
+            owner[paths[k][:-1]] = k
+    dead = np.vstack([c.line for c, ok in zip(drawn, joinable, strict=True) if not ok])
+    taken = np.zeros(mesh.size, dtype=bool)  # never across another river's nodes
+    for k, ok in enumerate(joinable):
+        if not ok:
+            taken[paths[k][:-1]] = True
+    onward: dict[int, tuple[F64, int]] = {}
+    outlets: list[LakeOutlet] = []
+    for k in range(len(lakes.shapes)):
+        feeders = [i for i, c in enumerate(drawn) if c.lake == k]
+        if not lakes.held[k] or not feeders or any(k in c.crosses for c in drawn):
+            continue
+        first, inside = feeders[0], lakes.lake == k
+        start = int(paths[first][-1])
+        route = None
+        if inside[start]:
+            chord = 2 * math.sin(apart_m[k] / mesh.radius_m / 2)
+            # Rivers converge on the lake: as courses may come closer near a confluence,
+            # the lines within the separation of its outline do not count.
+            shore = np.asarray(
+                KDTree(lakes.shapes[k].outline).query(dead, distance_upper_bound=chord)[0],
+                dtype=np.float64,
+            )
+            far = dead[~np.isfinite(shore)]
+            near = np.zeros(mesh.size, dtype=bool) if not len(far) else np.isfinite(
+                np.asarray(KDTree(far).query(mesh.xyz, distance_upper_bound=chord)[0],
+                           dtype=np.float64)
+            )
+            others = (lakes.lake >= 0) & ~inside
+            others |= rims(mesh, others) | taken
+            target = ~land | ((owner >= 0) & ~others)
+            route = _outlet_route(mesh, inside, land & ~near & ~others & ~target, target, start)
+        if route is None:
+            outlets.append(LakeOutlet(k, drawn[first].name, None, None, 0.0))
+            continue
+        end = int(route[-1])
+        joins = int(owner[end]) if land[end] else -1
+        onward[first] = (mesh.xyz[route], joins)
+        outlets.append(LakeOutlet(
+            k, drawn[first].name, None if joins < 0 else (drawn[joins].id, drawn[joins].name),
+            mesh.xyz[end], line_length_m(mesh.xyz[route[~inside[route]]], mesh.radius_m),
+        ))
+    if not onward:
+        return tuple(drawn), tuple(outlets)
+    carried = [
+        replace(c, onward=onward[k][0], onward_to=onward[k][1]) if k in onward else c
+        for k, c in enumerate(drawn)
+    ]
+    order = _trunks_first(carried)
+    position = {k: i for i, k in enumerate(order)}
+
+    def moved(k: int) -> int:
+        return -1 if k < 0 else position[k]
+
+    return (
+        tuple(
+            replace(carried[k], outlet=moved(carried[k].outlet),
+                    onward_to=moved(carried[k].onward_to))
+            for k in order
+        ),
+        tuple(outlets),
+    )
+
+
+def _trunks_first(drawn: Sequence[DrawnCourse]) -> list[int]:
+    """The courses' order with every course after the one it drains into on a mesh."""
+    depth = [0] * len(drawn)
+    for k in range(len(drawn)):
+        current, steps = drawn[k].held_to, 0
+        while current >= 0 and steps <= len(drawn):
+            steps += 1
+            current = drawn[current].held_to
+        depth[k] = steps
+    return sorted(range(len(drawn)), key=lambda k: (depth[k], k))
+
+
+def _outlet_route(mesh: SphereMesh, inside: B, open_: B, target: B, start: int) -> I64 | None:
+    """The shortest path from the lake node ``start`` across the lake (``inside``) and
+    on over ``open_`` land to a ``target`` node, leaving the lake once; None for none.
+
+    Ties go to the target of lower index, so the route is the same on every run.
+    """
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    dst = mesh.nbr
+    walk = inside | open_
+    keep = walk[src] & (walk[dst] | target[dst]) & (inside[src] | ~inside[dst])
+    graph = csr_matrix((mesh.length_m[keep], (src[keep], dst[keep])), shape=(mesh.size,) * 2)
+    distance, previous = dijkstra(graph, indices=start, return_predecessors=True)
+    reached = np.flatnonzero(target & np.isfinite(distance))
+    if not len(reached):
+        return None
+    node = int(reached[np.argmin(distance[reached])])
+    route = [node]
+    while node != start:
+        node = int(previous[node])
+        route.append(node)
+    return np.array(route[::-1], dtype=np.int64)
 
 
 def course_limits(
@@ -527,10 +718,13 @@ def course_limits(
         if lake_limit is not None:
             limit = limit or lake_limit.reason
             needs = max(needs, lake_limit.needs_nodes)
-        trunk_limit = limits[course.outlet] if course.outlet >= 0 else None
+        trunk_limit = limits[course.held_to] if course.held_to >= 0 else None
         if trunk_limit is not None:
-            trunk = drawn[course.outlet].name
-            limit = limit or f"it ends on {trunk}, which is not enforced at this size"
+            trunk = drawn[course.held_to].name
+            limit = limit or (
+                f"it ends on {trunk}, which is not enforced at this size" if course.onward is None
+                else f"its lake drains on by {trunk}, which is not enforced at this size"
+            )
             needs = max(needs, trunk_limit.needs_nodes)
         limits.append(None if limit is None else CourseLimit(limit, needs))
     return tuple(limits)
@@ -867,13 +1061,13 @@ def course_report(
     """
     courses = placed.courses
     skip = None if lakes is None or not lakes.mask.any() else lakes.mask
-    on_course = courses.authored(mesh.size)
+    on_course = courses.held_nodes(mesh.size)
     if skip is not None:
         on_course &= ~skip
     tree = KDTree(mesh.xyz)
     entries: list[dict[str, object]] = []
     for k, course in enumerate(drawn):
-        path = courses.paths[k]
+        path = courses.paths[k][: courses.drawn_nodes[k] + 1]  # the drawn river's part
         stop = np.zeros(mesh.size, dtype=bool)
         if course.outlet >= 0:
             stop[courses.paths[course.outlet][:-1]] = True

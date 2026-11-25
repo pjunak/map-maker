@@ -54,10 +54,10 @@ report; the history of finished steps is in Git.
    - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
      windows hold a course as the planet does since the ADR-0183 revision of
      2026-11-25, measured on an 80,000-node parent);
-   - lakes on drawn rivers: a river ending in a drawn lake far inland floods its
-     lower reach (reported, not solved), and on a regional map a river stops short
-     of its lake's shore and the lake's outlet river runs along the shore; rivers
-     through lakes hold on the planet since the ADR-0184 revision
+   - lakes on drawn rivers on regional maps: a river stops short of its lake's shore
+     and the lake's outlet river runs along the shore; on the planet rivers through
+     lakes hold since the ADR-0184 revision, and a lake a river ends in drains by a
+     course the planet picks since its second revision
      ([drawn lakes](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river));
    - ranges: a drawn belt replaces generated uplift under it, and its crests are
      calibrated at full resolution (four extra relief runs by default);

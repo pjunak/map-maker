@@ -106,6 +106,7 @@ def courses_from_archive(data: Mapping[str, NDArray[Any]]) -> Courses | None:
         tuple(str(v) for v in data["course_name"]),
         tuple(nodes[a:b] for a, b in itertools.pairwise(data["course_offsets"].tolist())),
         tuple(bool(v) for v in data["course_enforced"]),
+        tuple(int(v) for v in data["course_drawn_nodes"]),
     )
 
 

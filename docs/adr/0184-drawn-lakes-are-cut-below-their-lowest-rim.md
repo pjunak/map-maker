@@ -171,3 +171,91 @@ Consequences:
   lake not honoured with the water outside; an open defect.
 - A lake whose river reaches the land floor before it has no bed and holds no water; it
   is reported so.
+
+## Revision (2026-11-25): a lake a river ends in drains by a course the planet picks
+
+Evidence: [drawn lakes, a lake on a long river](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
+
+The open defect above had this cause, measured on four-shores at 50,000 nodes (Ironflow
+cut to end in Glassmere, climate on): during erosion the river's held trench and the lake
+were one closed depression. From the fifth step on, the water from the lake's lowest node
+ran back up the course from its last node to its 6th and left it there, near the source
+and the coast; the course's nodes 6 to 100 were all raised by the depression fill, at
+25 m by the end of erosion. The lake, a dead end, had no outlet below the river's valley.
+
+Decision 6 changes for a river ending in a lake:
+
+1. **The planet picks an outlet.** For each lake the final mesh holds that a drawn river
+   ends in and no drawn river runs through, the first river ending in it (in course
+   order) is carried on across the lake and on to the sea (`carry_through_lakes`); on
+   every mesh it is then snapped and held as one course, like a river drawn through a
+   lake, and cut at the lake on the finished ground as such a river is. Other rivers
+   ending in the lake drain into it as before.
+2. **The route** is the shortest path over the final mesh from the node where the river
+   enters the lake, across the lake and out of it once, then over land to the first sea
+   node, or onto a drawn river that reaches the sea (it then ends on it as a tributary
+   does). It keeps three spacings of the coarsest eroded mesh that holds the lake from
+   the drawn line of every river that ends in a lake (this one's included), except where
+   those lines lie within that distance of the lake's outline; it crosses none of their
+   nodes and keeps off other drawn lakes and their rims. It is picked once and handed to
+   every mesh as a line, so each mesh snaps the same course; ties go to the lower node
+   index, so it is the same on every run. Where no route exists the lake keeps no outlet
+   and the report says so; nothing is refused.
+3. **Not a drawn river.** The carried part is not in `metrics.structures.rivers` and
+   gets no verdict of its own. `Courses.drawn_nodes` counts each course's nodes along its
+   drawn line (saved as `course_drawn_nodes` in `planet.npz`): maps mark only those as
+   drawn, the river report measures only those, and erosion, regional tiles and province
+   calibration hold the whole course.
+4. **Rivers converging on a lake** may come closer to each other near its mouth, as
+   rivers may near a confluence: the mouths of rivers ending in lakes count as
+   confluences for the separation rule of ADR-0183.
+
+Decision 7 gains the lake entry's `outlet` (the river carried, whether held and found,
+`reaches`: `sea` or the joined river's ID, `mouth_lonlat`, `length_km`; null when the
+planet picked none) and one clause in the lake's line: *the planet picked its outlet: a
+2,216 km course to the sea near -8.4°, 0.9°*, or that no route keeps clear of the
+lake's river and other lakes.
+
+Ironflow ended in Glassmere, before (1854573) / after:
+
+| | 50,000 nodes, climate | 50,000, always full | 50,000, the tests' settings | 200,000, climate |
+|---|---|---|---|---|
+| Level (m) | 42.3 closed / 515.1 open | 42.3 / 515.1 | — / 696.8 | 22.2 closed / 567.5 open |
+| Water outside the outline (km²) | 1,051,712 / 0 | 1,051,712 / 0 | 1,051,712 / 0 | 771,066 / 0 |
+| Ironflow followed | 8 % / 100 % | 8 % / 100 % | — / 100 % | 8 % / 100 % |
+| Lowest drawn node above the lake less the level (m) | −41 / +1.5 | −41 / +1.5 | — / +1.5 | — / +3.5 |
+| Outlet: length, mouth | 2,216 km, −8.4°, 0.9° | same | same | 2,153 km, −8.5°, 1.8° |
+| Lake water on the outlet line (within a spacing) | 100 % | 100 % | 100 % | 100 % |
+
+Non-descending receivers are 0 in every build.
+
+Considered and not adopted:
+
+- **Carrying every river ending in the lake** (the others into the first's line, or
+  into a river drawn through the lake, inside the lake as tributaries): a second river
+  from the north-west was raised at the junction to 0.5 m above the trunk's lake node,
+  its trench filled at 300 m behind that dam and drained backwards; with a river through
+  the lake Ironflow followed 66 % and the lake covered 62 % of its outline. Left draining
+  into the lake, the same river was followed 100 % and the lake stayed full (148 m); with
+  two rivers ending in the lake both were followed 100 % either way.
+- **The full separation from the rivers' lines up to the outline**: with two rivers
+  ending in Glassmere at 50,000 nodes no rim node lay three spacings from both, and no
+  route was found.
+- **A route over the filled pre-erosion ground** (the drainage the planet would have had
+  at the start): that ground is texture and a gentle rise from the coast, so its paths
+  run to the nearest coast like the shortest route, but differ from mesh to mesh; not
+  tried.
+- **A closed terminal basin held as a base level** (the second remedy): not needed.
+
+Consequences:
+
+- Builds with no river ending in a drawn lake are bit-identical, so no algorithm
+  identifier moves. Builds with a river ending in a lake change: planets, their tiles,
+  and the separation and needs of rivers whose mouths lie in lakes.
+- A lake a river ends in drains to the sea by a valley the planet cut, carrying the
+  lake's whole catchment: Glassmere's outflow is 45,277 m³/s at 50,000 nodes.
+- A river ending in a lake sets the lake no higher than its last reach, so a second
+  river drawn into the lake from low ground pulls the lake down: from Ironflow's coastal
+  lowland into Glassmere, the lake stood at 10 m at 50,000 nodes and at the land floor,
+  with no water, at 200,000; reported not honoured.
+- Rivers converging on a lake may be held closer together near it than before.

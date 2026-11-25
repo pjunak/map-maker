@@ -455,11 +455,26 @@ the lake's outlet (its first point past the lake) on, starting below that rim, s
 lake drains there into the river. The lake's water is not part of any river, and no
 node of the river above the lake lies below the lake's level.
 
-A river *ending* in a lake far inland can still flood: the lake has no outlet below the
-river's valley, so its basin fills up the river's lower reach. On four-shores, Ironflow
-ended in Glassmere left 1,050,000 km² of water outside a 114,000 km² outline. The
-build then reports the lake not honoured (below); draw such a lake where its river runs
-on through it, or off the river.
+**A river ending in a lake** needs somewhere for the lake to drain. Where no drawn
+river leaves the lake, the planet picks one: the first river ending in it (in recipe
+order) is held on across the lake and on to the sea by the shortest route over land,
+as if it had been drawn through the lake. The route is picked once on the final mesh
+and kept by every mesh; it keeps three mesh spacings (of the coarsest mesh holding the
+lake) from every river that ends in a lake, except near this lake's shore, crosses
+none of them, keeps off other drawn lakes and their shores, and may instead end on a
+drawn river that reaches the sea, joining it as a tributary. It is not a drawn river:
+the river report does not list it, maps mark only the drawn part of the river as
+drawn, and the lake's line says where it reaches the sea (*…; the planet picked its
+outlet: a 2,216 km course to the sea near -8.4°, 0.9°.*). Other rivers ending in the
+lake drain into it, and a lake a drawn river runs through drains by that river. Where
+no route exists (the lake's land reaches no sea past the other rivers and lakes), the
+line says so and the lake may flood its river's valley; nothing is refused.
+
+A river ending in a lake makes the lake no higher than the river's last reach, so a
+second river drawn into it from low ground pulls the lake down with it: on
+four-shores, a river drawn from Ironflow's coastal lowland into Glassmere left the
+lake at the land floor at 200,000 nodes, with no bed and no water, and the report
+says so.
 
 **Build size.** A lake needs at least 8 nodes of the final mesh inside its outline:
 on an Earth-sized planet about 1,100 km² at 3.2 million nodes, 4,500 km² at 800,000
@@ -474,7 +489,11 @@ manifest lists each under `metrics.structures.lakes`: whether this build held it
 (`built`, with `nodes_inside`, and `needs_nodes` if not), the lake water over the
 outline (`level_m`, `area_km2`, `endorheic`, and `outflow_m3_s` for an open lake),
 the share of the outline under water (`filled_share`), water standing outside the
-outline (`outside_km2`) and the lowest rim the bed was cut below (`rim_m`). For
+outline (`outside_km2`), the lowest rim the bed was cut below (`rim_m`) and, for a
+lake the planet picked an outlet for, `outlet`: the river held on through it
+(`river`), whether this build holds it (`held`), whether a route was found (`found`),
+what it reaches (`reaches`: `sea` or the joined river's ID), where (`mouth_lonlat`)
+and its length past the lake (`length_km`); `outlet` is null otherwise. For
 example:
 
 ```text

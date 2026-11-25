@@ -191,8 +191,87 @@ and drained backwards as above. Tried and undone (50,000 nodes unless stated):
   5 % (0 %); with an always-full Glassmere at the tests' settings it still left
   436,493 km² outside.
 
-None is adopted: each changes the shared kernel and none keeps both the river and the
-lake's outline. The case stays open; the report says it plainly.
+None of these is adopted: each changes the shared kernel and none keeps both the river
+and the lake's outline.
+
+**Where the dead end spills** (`w6_spill.py`, 50,000 nodes, climate on, at 1854573):
+the erosion's routing was read every 25 steps. From the 5th step on, the water leaving
+the lake's lowest node ran back along the course from its last node (index 100) to its
+6th and left the depression there: at a course node (index 6, 0 km off the course) or,
+in some steps, at a node 243 km from the lake; course nodes 6 to 100 (95 nodes) were
+raised by the depression fill in every record, and each calibration round repeated it
+(fill level 919 → 366 m, then 924 → 34 m in the last rounds). At the end of erosion the
+course stood at 24.9–25.0 m from its 6th node to the lake, the finished routing ran
+along the course only over its first 5 nodes. The orchestrator's reading holds: the
+held trench and the lake are one closed depression spilling at a bank near the
+river's source and the coast, and the river drains backwards.
+
+**Adopted: the lake drains by a course the planet picks** (ADR-0184, second revision).
+The first river ending in a lake no drawn river leaves is carried on across it by the
+shortest route over the final mesh to the sea, as if drawn through the lake
+(`carry_through_lakes`). Builds on four-shores with the example geology, Ironflow
+ending in Glassmere (`w6_cases.py`); before = 1854573:
+
+| | Level (m) | Outside the outline (km²) | Ironflow followed | Lowest river node above the lake less level (m) | Outlet |
+|---|---|---|---|---|---|
+| 50,000, climate, before | 42.3 closed | 1,051,712 | 8 % | −41.3 | none |
+| 50,000, climate | 515.1 open, 45,277 m³/s | 0 | 100 % | +1.5 | 2,216 km to −8.4°, 0.9° |
+| 50,000, always full | 515.1 (the climate fills it) | 0 | 100 % | +1.5 | same |
+| 50,000, the tests' settings | 696.8 open | 0 | 100 % | +1.5 | same |
+| 200,000, climate, before | 22.2 closed | 771,066 | 8 % | — | none |
+| 200,000, climate and always full | 567.5 open, 27,232 m³/s | 0 | 100 % | +3.5 | 2,153 km to −8.5°, 1.8° |
+
+Non-descending receivers are 0 in all. The lake's water leaves at the outlet's first
+node and follows it to the sea (every outlet node within a spacing of the water's path;
+on the path itself 22 of 25 nodes at 50,000 and 41 of 42 at 200,000, the rest a node
+aside). A level-1 tile over the outlet (the tests' 20 km tile, `_held_in_tile`) keeps
+it (share ≥ 0.95, no non-descending receivers; `test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks`).
+
+Two rivers ending in Glassmere (Ironflow and a second; only the first is carried):
+
+| | Level (m) | Outside | Followed | Lowest above the lake less level (m) |
+|---|---|---|---|---|
+| Northfeed from the north-west high ground, 50,000 climate | 142.6 | 0 | 100 %, 100 % | +38.8, +0.5 |
+| the same, tests' settings | 212.7 | 0 | 100 %, 100 % | +106.7, +0.5 |
+| the same, 200,000 climate | 103 | 0 | 100 %, 100 % | +3.5, +4.3 |
+| Eastfeed from Ironflow's coastal lowland, 50,000 climate | 10 | 0 | 100 %, 100 % | +69.3, +0.5 |
+| the same, tests' settings | 278.9 | 0 | 100 %, 100 % | +419.5, +0.5 |
+| the same, 200,000 climate | no water: rim at the 1 m floor | — | 100 %, 100 % | — |
+| Eastfeed, 50,000 climate, before | 39.0 closed, 1,496,515 km² outside | | 14 %, 7 % | −38.0, −24.5 |
+
+A river ending in a lake makes the lake no higher than its last reach: Eastfeed rises
+beside the low valley that was Ironflow's lower reach, so it pulls the lake down, to the
+land floor at 200,000 nodes, where the lake has no bed; the build reports it so.
+
+A river through Glassmere plus Northfeed ending in it: nothing is derived; level 148 m
+(climate) and 216.0 m (tests' settings), both rivers followed 100 %, nothing outside. At
+1854573 Northfeed was not held at 50,000 nodes (78 km from Ironflow near the lake);
+the mouths of rivers ending in lakes now count as confluences for the separation rule.
+A river through the lake alone and the lake with no river give the same digests before
+and after (50,000 nodes, climate: `558ca1fc4605ed66` / `1270195b6fe54b1d` /
+`3a9b16a1ab3f8436` and `c2d0e8f096c62349` / `89366898e3beae8e` / `fcb208a0b735f103`).
+
+The tests' fixture (20,000 nodes, no climate): Feeder into Rainmere followed 100 %
+before and after, none outside; Rainmere's outlet runs 105 km to the sea, the lake is
+still closed, at 9.8 m (65.1 m before), over 80 % of its outline (70 %). Fullmere and
+Through are unchanged.
+
+**Tried and dropped:**
+
+- *Carrying every river ending in the lake*, the others into the first's line inside the
+  lake as tributaries (held 0.5 m above the trunk's lake node): the north-west river
+  drawn from (200, 70) and from (185, 75) were raised at the junction to 366 and 377 m,
+  their trenches filled behind at 109 and 300 m and drained backwards; with a river
+  through the lake, Ironflow followed 66 % and the lake held no water (the first line)
+  or covered 62 % of its outline (the second). Left draining into the lake, the second
+  was followed 100 % and the lake stayed full (148 m).
+- *The full separation from the rivers' lines up to the outline*: with Ironflow and
+  Eastfeed ending in Glassmere at 50,000 nodes no rim node lay three spacings (309 km)
+  from both, no route was found and the lake flooded as before.
+- *A route over the filled pre-erosion ground*: not tried; that ground is texture and a
+  gentle rise from the coast, so its paths run to the nearest coast as the shortest
+  route does, but differ by mesh.
+- *A closed terminal basin* (the second remedy): not needed.
 
 **Report.** The lake line prints the water outside its outline when any stands beyond
 the outline's ring of rim nodes; a lake with more than a quarter of its outline's area
@@ -205,7 +284,8 @@ higher up its river or off it* (pinned on a bare mesh; no build here produced on
 
 **The tests' settings** (6 Myr, no climate, 50,000 nodes, Glassmere always full): at
 630c85f 1,051,712 km² outside, through and ending alike; after A, through: level
-694.8 m, none outside, Ironflow followed 100 %; ending: unchanged, not honoured.
+694.8 m, none outside, Ironflow followed 100 %; ending: unchanged, not honoured; with
+the planet's outlet, ending: level 696.8 m, none outside, followed 100 %.
 
 ## Regional maps
 
@@ -274,9 +354,26 @@ among its lake pixels.
 
 ## What remains
 
-- **A river ending in a lake far inland floods** the river's lower reach when the lake
-  has no outlet below the river's valley (Ironflow ended in Glassmere, above). It is
-  reported not honoured, with the water outside; not solved.
+- **A lake a river ends in** drains by a course the planet picks; where no route keeps
+  clear of the lake's rivers and other lakes (no build here found none) it floods as
+  before and is reported. A second river drawn into it from low ground pulls the lake
+  down, to the land floor at 200,000 nodes (Eastfeed); reported, not prevented.
+- **A river joining another inside a lake**, or a river ending in a lake whose route
+  joins a drawn river, is held as a tributary; the dead-end variant was kept for the
+  former because the tributary junction dammed its trench. A route ending on a drawn
+  river is checked on a bare mesh only.
+- **Tiles cached** under a planet's identity from before this change are reused for a
+  recipe with a river ending in a lake (the identity does not move); clear them.
+- **The app check** (Standard, 200,000 nodes, Ironflow ending in Glassmere): the lake
+  line reads *level 567 m … open, flowing out at 27,232 m³/s; the planet picked its
+  outlet: a 2,153 km course to the sea near -8.5°, 1.8°*; Glassmere is full on the
+  planet atlas and a level-1 region a third of the way along the outlet shows one large
+  river through it. On the atlas the outlet, though it carries the lake's whole
+  catchment, is drawn no wider than the many rivers of the wet belt it crosses, so it
+  is hard to pick out; not investigated.
+- **Refusal of crossings** measures a river ending in a lake along its whole drawn line,
+  also the part inside the lake past its mouth (a river drawn to the lake's centre
+  across a through river's line inside the lake is refused). Not changed.
 - **The "wet" lake is closed**: no site on the synthetic world fills a 124,000 km²
   climate lake; wetter climates are untried.
 - **No 3.2M or Aethelara build** with lakes; trials stop at 200,000 nodes.
@@ -335,6 +432,32 @@ and `.npz` with Ironflow's profile and prints it (`feeder` ends Ironflow in Glas
 fixture report. The planet bit-identity digests come from `$S/w5_bitid.py`, run once
 with `PYTHONPATH` on `$W` (or the 3d02e9a extract `$S/w5_base`) and once on the working
 tree (its docstring gives the commands). The tried and undone lake-ending variants are
-described above; their code is not kept. The app check is the lakes package's app
-script on four-shores with the example geology plus Ironflow and Glassmere
-(`$S/w5_app/glassmere.geology.json`), Standard detail, climate on.
+described above; their code is not kept.
+
+The outlet package (W6), with `W6=$(cygpath -m $PWD/$S/w6_base)` the 1854573 tree
+(`git archive 1854573 src benchmarks tests` extracted there):
+
+```text
+PYTHONPATH="$W6/src;$W6" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_spill.py 50000
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_cases.py end 50000 [full|tests]
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w6_cases.py end 200000 [full]
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w6_cases.py twonw|two 50000|200000 [tests]
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_cases.py through|throughplus|lakeonly 50000 [tests]
+PYTHONPATH="$W6/src;$W6" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_cases.py end|two|through|throughplus|lakeonly 50000 head
+PYTHONPATH="$W6/src;$W6" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_fixture.py $W6
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 10 -- .venv/Scripts/python.exe $S/w6_fixture.py $B
+PYTHONPATH="$W6/src;$W6" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w5_bitid.py $W6
+PYTHONPATH="$B/src;$B" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w5_bitid.py $B
+```
+
+`w6_spill.py` prints the depression's fill level and spill along the course every 25
+erosion steps and the final flow along it (results/w6_spill_N_TAG.json);
+`w6_cases.py` prints the lake and river lines, the outlet, the lowest river node above
+the lake against its level, whether the lake's water follows the outlet and digests
+(results/w6_CASE_N[_full][_tests][_TAG].json; `profiles` prints each course's heights);
+`w6_fixture.py` prints the tests' fixture report on a given tree. The app check is the
+lakes package's app script on four-shores with the example geology plus Ironflow and
+Glassmere (`$S/w5_app/glassmere.geology.json`), Standard detail, climate on; for the
+outlet the same with Ironflow cut to end in Glassmere
+(`$S/w5_app/glassmere-end.geology.json`) and a level-1 region a third of the way along
+the outlet.

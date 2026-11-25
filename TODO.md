@@ -70,10 +70,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     course, the last acceptance point of river courses on regional maps (scratch
     recipe in `artifacts/drawn-rivers/aethelara/rivers.geology.json`; the build
     needs about 15 GiB of free memory).
-  - [ ] A river ending in a drawn lake far inland floods its lower reach when the
-    lake has no outlet below the river's valley (four-shores Ironflow ended in
-    Glassmere: 1,050,000 km² of water outside a 114,000 km² outline); the build
-    reports it. Rivers through lakes hold since the ADR-0184 revision.
+  - [ ] A second river drawn into a lake from low ground pulls the lake down
+    (four-shores Eastfeed into Glassmere: at the land floor at 200,000 nodes, no
+    water); reported, not prevented (ADR-0184, second revision).
   - [ ] Lakes on drawn rivers on regional maps: the level-1 region over Glassmere
     shows Ironflow ending about 100 km before the lake's shore and the outlet
     river running about 150 km along the shore.

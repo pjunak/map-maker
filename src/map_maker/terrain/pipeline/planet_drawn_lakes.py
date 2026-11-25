@@ -234,6 +234,25 @@ def place_lakes(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class LakeOutlet:
+    """The course the planet picked for a drawn lake that a drawn river ends in and
+    none leaves (ADR-0184, second revision).
+
+    ``river`` is the drawn river carried on through the lake by it; ``joins`` names
+    the drawn river it ends on (id, name), None for the sea; ``mouth`` is where it
+    reaches that, None when no route keeps clear of the lake's rivers and other lakes.
+    ``held``: the final mesh holds the carried river, and so the outlet.
+    """
+
+    lake: int
+    river: str
+    joins: tuple[str, str] | None
+    mouth: F64 | None
+    length_m: float
+    held: bool = True
+
+
 def rims(mesh: SphereMesh, nodes: B) -> B:
     """The nodes beside ``nodes``, not among them."""
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
@@ -276,7 +295,12 @@ def cut_beds(
 
 
 def lake_report(
-    placed: PlacedLakes, mesh: SphereMesh, lakes: Lakes, rim_m: F64, floor_m: float
+    placed: PlacedLakes,
+    mesh: SphereMesh,
+    lakes: Lakes,
+    rim_m: F64,
+    floor_m: float,
+    outlets: Sequence[LakeOutlet] = (),
 ) -> list[dict[str, object]]:
     """What each drawn lake became on the finished planet.
 
@@ -288,17 +312,23 @@ def lake_report(
     ``OUTSIDE_SHARE`` of the outline's area in water outside it; otherwise
     ``not_honoured_because`` says why. A lake whose lowest rim lies less than
     ``LAKE_EDGE_M`` above the land floor ``floor_m`` has no bed to hold water.
+    A lake with one of ``outlets`` says where the course the planet picked for it
+    reaches the sea or the river it joins, or that no route was found.
     """
     entries: list[dict[str, object]] = []
     area_km2 = mesh.area_m2 / 1e6
+    picked = {o.lake: o for o in outlets}
     for k, shape in enumerate(placed.shapes):
+        outlet = picked.get(k)
         entry: dict[str, object] = {
             "id": shape.id, "name": shape.name, "always_full": shape.always_full,
             "built": placed.held[k], "nodes_inside": placed.inside[k],
             "needs_nodes": None, "outline_km2": round(shape.area_km2, 1),
             "level_m": None, "rim_m": None, "area_km2": None, "filled_share": None,
             "outside_km2": None, "endorheic": None, "outflow_m3_s": None,
+            "outlet": None if outlet is None else _outlet_entry(outlet),
         }
+        drains = "" if outlet is None else _outlet_clause(outlet)
         why: str | None = None
         if not placed.held[k]:
             needs = shape.needs_nodes(mesh.radius_m)
@@ -326,7 +356,7 @@ def lake_report(
             kind = "always full" if shape.always_full else "filled by its climate"
             outside = 0.0
             if not wet.any():
-                message = f"{shape.name}: built at this size ({kind}); it holds no water."
+                message = f"{shape.name}: built at this size ({kind}); it holds no water{drains}."
             else:
                 main = int(np.bincount(ids[wet]).argmax())
                 water = lakes.lake == main
@@ -341,7 +371,7 @@ def lake_report(
                 )
                 outflow = None if closed else float(lakes.discharge_m3_s[water].max())
                 entry["outflow_m3_s"] = None if outflow is None else round(outflow, 2)
-                drains = (
+                flows = (
                     "closed: its water never reaches the sea" if closed
                     else f"open, flowing out at {outflow:,.0f} m³/s"
                 )
@@ -351,7 +381,7 @@ def lake_report(
                     f"{float(lakes.area_m2[main]) / 1e6:,.0f} km² of water covering "
                     f"{share:.0%} of its outline"
                     + (f", {outside:,.0f} km² of it outside the outline" if beyond else "")
-                    + f"; {drains}."
+                    + f"; {flows}{drains}."
                 )
             if share < DRY_SHARE:
                 if rim - LAKE_EDGE_M < floor_m:
@@ -380,6 +410,44 @@ def lake_report(
         entry["message"] = message
         entries.append(entry)
     return entries
+
+
+def _lonlat(xyz: F64) -> list[float]:
+    return [
+        round(float(np.degrees(np.arctan2(xyz[1], xyz[0]))), 3),
+        round(float(np.degrees(np.arcsin(np.clip(xyz[2], -1, 1)))), 3),
+    ]
+
+
+def _outlet_entry(outlet: LakeOutlet) -> dict[str, object]:
+    """The report's ``outlet`` field: the course the planet picked for the lake."""
+    return {
+        "picked_by_planet": True,
+        "river": outlet.river,
+        "held": outlet.held,
+        "found": outlet.mouth is not None,
+        "reaches": None if outlet.mouth is None else "sea" if outlet.joins is None
+        else outlet.joins[0],
+        "mouth_lonlat": None if outlet.mouth is None else _lonlat(outlet.mouth),
+        "length_km": None if outlet.mouth is None else round(outlet.length_m / 1e3, 1),
+    }
+
+
+def _outlet_clause(outlet: LakeOutlet) -> str:
+    """The lake line's clause on the course the planet picked for it."""
+    if outlet.mouth is None:
+        return (
+            f"; no course from it to the sea keeps clear of {outlet.river} and other drawn "
+            "lakes, so it has no outlet"
+        )
+    if not outlet.held:
+        return f"; its outlet is not held at this size, as {outlet.river} is not"
+    lon, lat = _lonlat(outlet.mouth)
+    where = "the sea" if outlet.joins is None else outlet.joins[1]
+    return (
+        f"; the planet picked its outlet: a {outlet.length_m / 1e3:,.0f} km course to "
+        f"{where} near {lat:.1f}°, {lon:.1f}°"
+    )
 
 
 def node_words(nodes: int) -> str:

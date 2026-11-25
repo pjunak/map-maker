@@ -47,14 +47,17 @@ from map_maker.terrain.pipeline.planet_climate import (
     with_islands,
 )
 from map_maker.terrain.pipeline.planet_courses import (
+    COURSE_APART_SPACINGS,
     Courses,
     DrawnCourse,
     PlacedCourses,
+    carry_through_lakes,
     course_report,
     place_courses,
     resolve_courses,
 )
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
+    LakeOutlet,
     PlacedLakes,
     cut_beds,
     lake_report,
@@ -227,6 +230,7 @@ class PlanetGround:
     courses: PlacedCourses | None = None  # the drawn rivers on the mesh
     coarse_courses: tuple[PlacedCourses, ...] = ()  # and on the coarser meshes eroded first
     lakes: PlacedLakes | None = None  # the recipe's drawn lakes on the mesh (ADR-0184)
+    outlets: tuple[LakeOutlet, ...] = ()  # courses the planet picked for lakes rivers end in
 
 
 @dataclass(frozen=True, slots=True)
@@ -329,8 +333,7 @@ def generate_base(
         lakes = (
             place_lakes(shapes, mesh, land, world.project.frame, built) if shapes else None
         )
-        courses = place_courses(drawn, mesh, land, coast, lakes) if drawn else None
-        return _MeshInputs(mesh, land, coast, regions, initial, courses, lakes)
+        return _MeshInputs(mesh, land, coast, regions, initial, None, lakes)
 
     say(0.0, f"Building a {settings.nodes:,}-node sphere mesh")
     fine = sample(settings.nodes)
@@ -361,6 +364,25 @@ def generate_base(
     climate_inputs = (
         sample(CLIMATE_NODES) if passes > 0 and settings.nodes > CLIMATE_NODES else None
     )
+    # Rivers ending in a drawn lake are carried on across it, by a route the final mesh
+    # picks where no drawn river leaves the lake, kept apart from other rivers by the
+    # coarsest eroded mesh holding the lake; then every eroded mesh places the courses.
+    outlets: tuple[LakeOutlet, ...] = ()
+    if drawn and fine.lakes is not None:
+        eroded = [m for m in (fine, coarse, coupling) if m is not None and m.lakes is not None]
+        drawn, outlets = carry_through_lakes(drawn, mesh, land, fine.lakes, [
+            COURSE_APART_SPACINGS * max(
+                m.mesh.spacing_m for m in eroded if m.lakes is not None and m.lakes.held[k]
+            ) if fine.lakes.held[k] else 0.0
+            for k in range(len(fine.lakes.shapes))
+        ])
+    if drawn:
+        fine, coarse, coupling = (
+            None if m is None
+            else replace(m, courses=place_courses(drawn, m.mesh, m.land, m.coast_m, m.lakes))
+            for m in (fine, coarse, coupling)
+        )
+        assert fine is not None
 
     def on_mesh(target: _MeshInputs, field: tuple[SphereMesh, F64] | None) -> F64 | None:
         """A node field carried over to another mesh (triangle-linear interpolation)."""
@@ -505,7 +527,7 @@ def generate_base(
         climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
         drawn, fine.courses,
         tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
-        fine.lakes,
+        fine.lakes, outlets,
     )
 
     def tail(fraction: float, message: str) -> None:
@@ -869,7 +891,11 @@ def _complete(
         )
     if drawn_lakes is not None:
         # What each drawn lake became (ADR-0184).
-        structures["lakes"] = lake_report(drawn_lakes, mesh, lakes, rim_m, LAND_FLOOR_M)
+        held_by = {} if courses is None else dict(zip(courses.names, courses.enforced, strict=True))
+        structures["lakes"] = lake_report(
+            drawn_lakes, mesh, lakes, rim_m, LAND_FLOOR_M,
+            tuple(replace(o, held=held_by.get(o.river, False)) for o in ground.outlets),
+        )
     if structures:
         metrics["structures"] = structures
     metrics["lakes"] = {

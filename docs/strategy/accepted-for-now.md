@@ -461,12 +461,25 @@ messages and the guide when built.
   four-shores Glassmere on Ironflow holds 94,773 km² (50,000 nodes) and 110,206 km²
   (200,000) inside its outline and none outside; Ironflow is followed 100 %. Not run
   with two rivers into one lake.
-- **Open defect:** a drawn river ending in a lake far inland floods its own lower reach
-  when the lake has no outlet below the river's valley (Ironflow ended in Glassmere:
-  1,051,712 km² of water outside the outline at 50,000 nodes, 771,066 km² at 200,000;
-  the river followed 8 %). The build reports the lake not honoured with the water
-  outside. A lake held below the river's end and a floor on the river at the lake's rim
-  were tried and undone ([drawn lakes](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river)).
+- A lake that a drawn river ends in and no drawn river leaves drains by a course the
+  planet picks: the shortest route to the sea or onto a drawn river that reaches it
+  ([ADR-0184, second revision](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-25-a-lake-a-river-ends-in-drains-by-a-course-the-planet-picks)).
+  Ironflow ended in Glassmere holds no water outside its outline and is followed 100 %
+  at 50,000 and 200,000 nodes (before: 1,051,712 and 771,066 km² outside, 8 %).
+  - The outlet is the shortest route, not the one the relief would choose, and the
+    author does not control it except by drawing the river on through the lake.
+  - It is not a drawn river: maps draw it by its discharge, like the planet's own
+    rivers, and on the atlas it is hard to tell from the rivers around it.
+  - **Limit:** a second river drawn into the lake from low ground pulls the lake down
+    (Eastfeed from the coastal lowland into Glassmere: lake at 10 m at 50,000 nodes; at
+    the land floor with no water at 200,000, reported not honoured).
+  - A closed lake near the coast stands lower with its outlet: the tests' Rainmere at
+    9.8 m instead of 65.1 m, covering 80 % of its outline instead of 70 %.
+  - A route that joins a drawn river is tested on a bare mesh only; no build above
+    200,000 nodes and none on Aethelara.
+  - Regional tiles of a build with a river ending in a lake made before this revision
+    are stale under the same cache identity (no identifier moved); clear the tile
+    cache for such a build.
 - **Open defect:** the level-1 region over Glassmere shows Ironflow ending about 100 km
   before the lake's shore, its water spreading in thin streams, and the outlet river
   running about 150 km along the shore before it turns onto the drawn line. Not

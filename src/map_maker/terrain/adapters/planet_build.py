@@ -476,13 +476,15 @@ def write_planet_build(
 
 def course_arrays(courses: Courses) -> dict[str, NDArray[Any]]:
     """The drawn rivers on the mesh: each course's nodes, source first, then the node
-    it ends in, and whether this build enforced it (ADR-0183)."""
+    it ends in, whether this build enforced it (ADR-0183) and how many of its first
+    nodes follow the drawn line (the rest carry it on past its lake, ADR-0184)."""
     return {
         "course_id": np.array(courses.ids, dtype=np.str_),
         "course_name": np.array(courses.names, dtype=np.str_),
         "course_nodes": np.concatenate(courses.paths).astype("<i4"),
         "course_offsets": np.cumsum([0, *(len(p) for p in courses.paths)]).astype("<i8"),
         "course_enforced": np.array(courses.enforced, dtype=bool),
+        "course_drawn_nodes": np.array(courses.drawn_nodes, dtype="<i8"),
     }
 
 
