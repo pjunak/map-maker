@@ -500,7 +500,23 @@ messages and the guide when built.
   One check on the real 3.2M planet is planned before the package is accepted, and until
   the regional half lands, regional maps are refused for recipes with courses.
 
-**Sea**
+**Sea** (profiles are built since [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md); the editor for them is not)
+- Where two sea areas meet, the narrower transition sets how fast the floor changes,
+  because each area blends over its own width and the weights are normalised. A deep
+  basin with an 800 km transition drawn inside the default ocean's 200 km changes over
+  little more than 200 km.
+- A sea area's outline also claims the land it covers, with the province's land
+  profile. Draw sea areas over water.
+- On a coarse mesh a short transition is about one mesh spacing, so an area's edge is
+  nearly a step: at 50,000 nodes a shelf sea with a 100 km transition shows as a
+  sharp-edged patch.
+- The settings' default depths and reliefs are Earth examples, not fits; the sea
+  realism package checks them.
+- A depth target is met within 1 m on the normal measure. A small area measured by
+  the fallback may miss it, and an area under five nodes is reported as not resolved
+  at that mesh. The build's metrics say which.
+- The trench factor of a setting is tested only indirectly; the fracture-zone factor
+  is tested exactly.
 - Ridges and trenches cannot be drawn at sea. Later, they could be line intents that shape
   depth and age only, never plates.
 - The sea's total share at 200–3,000 m stays below Earth's by about 2.7 points because

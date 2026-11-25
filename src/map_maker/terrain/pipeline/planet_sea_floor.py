@@ -5,18 +5,23 @@
 Shelf, slope, rise, trenches, fracture zones and abyssal hills of the ocean floor,
 the plate-derived sea-floor age they follow and the delta shelves river sediment
 builds. The trench term shares the land forcing's margin strike field and every
-noise field here uses the forcing seed.
+noise field here uses the forcing seed. Authored sea profiles shape the floor of
+their areas (ADR-0182).
 """
+
+from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
+from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.pipeline.planet_forcing import MARGIN_GATE
 from map_maker.terrain.pipeline.planet_kernels import multi_source_distance, multi_source_nearest
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3, value_noise3
+from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics, plate_tectonics
 
 type F64 = NDArray[np.float64]
@@ -54,6 +59,18 @@ TRANSFORM_OFFSET_M = 120e3
 FRACTURE_TROUGH_M = 500.0
 MAX_SEA_FLOOR_AGE_MYR = 200.0
 PLATE_CORE_KM2 = 2e6
+# Authored sea profiles (ADR-0182). Water is at least MIN_SEA_DEPTH_M deep. A floor
+# target is met on the nodes an area alone governs at least TARGET_RAMP_M past the
+# shelf edge, where its correction acts in full; the correction fades in over that
+# distance. With fewer such nodes than MIN_MEASURE_NODES a broader fallback measure
+# is used, and with fewer than MIN_FALLBACK_NODES the target is not applied at that
+# mesh. A met target lies within SEA_TARGET_TOLERANCE_M of the measured median.
+MIN_SEA_DEPTH_M = 20.0
+TARGET_RAMP_M = 200e3
+MIN_MEASURE_NODES = 20
+MIN_FALLBACK_NODES = 5
+SEA_TARGET_TOLERANCE_M = 1.0
+UNRESOLVED = "not resolved at this mesh"
 
 def _smoothstep(x: F64, a: float | F64, b: float | F64) -> F64:
     t = np.clip((x - a) / (b - a), 0, 1)
@@ -67,6 +84,7 @@ def ocean_floor(
     seed: int,
     sediment: tuple[I64, F64] | None = None,
     plates: Tectonics | None = None,
+    seas: SeaAreas | None = None,
 ) -> F64:
     """Display bathymetry (m, negative) from continental margins and plate age.
 
@@ -83,17 +101,78 @@ def ocean_floor(
     ``sediment`` (mouth nodes, sediment flux in m^3/yr) widens the shelf around
     big river mouths: the volume builds a prograding wedge (Amazon, Yellow Sea,
     Bay of Bengal) instead of vanishing.
+
+    ``seas`` are authored sea profiles (see ``authored_ocean_floor``); without them,
+    or when all are automatic, the floor is wholly procedural.
     """
+    return authored_ocean_floor(mesh, coast_m, water, seed, sediment, plates, seas)[0]
+
+
+@dataclass(frozen=True, slots=True)
+class SeaTarget:
+    """How one authored sea area's floor came out.
+
+    ``measure`` is "normal" (the area's core at least TARGET_RAMP_M past the shelf
+    edge), "fallback" (most of the area away from the coast, on coarse meshes),
+    "not resolved at this mesh" (too few nodes; no target applied) or "no target".
+    ``measured_m`` is the median depth (m below sea level) of the composed floor,
+    before seamounts, on the measure's ``nodes``.
+    """
+
+    id: str
+    name: str
+    setting: str
+    area_km2: float
+    target_m: float | None
+    measured_m: float | None
+    measure: str
+    nodes: int
+    within_tolerance: bool | None
+
+
+def authored_ocean_floor(
+    mesh: SphereMesh,
+    coast_m: F64,
+    water: B,
+    seed: int,
+    sediment: tuple[I64, F64] | None = None,
+    plates: Tectonics | None = None,
+    seas: SeaAreas | None = None,
+) -> tuple[F64, tuple[SeaTarget, ...]]:
+    """``ocean_floor`` shaped by authored sea profiles, and how each area came out.
+
+    Each profile acts on the procedural terms inside its area, blended across its
+    edge (ADR-0182): an authored shelf width or slope length replaces the noise
+    field; the plate floor keeps the setting's share of its structure about the
+    area's median; a target shallower than the shelf edge levels the area at it;
+    relief sets the abyssal-hill amplitude; fracture zones and trenches take the
+    setting's factors. One residual pass then moves each area's median to its
+    target. Land is never touched, and water stays at least MIN_SEA_DEPTH_M deep.
+    When every profile is automatic the floor is exactly the procedural one.
+    """
+    if seas is not None and all(profile.automatic for profile in seas.profiles):
+        seas = None
     p = mesh.xyz
     width = 10e3 + 250e3 * _smoothstep(fbm3(p, seed + 707, 4, 14.0), -0.3, 0.4) ** 1.5
+    delta = None
     if sediment is not None and len(sediment[0]):
-        width = np.maximum(width, delta_shelf_width(mesh, *sediment))
-    shelf = 20 + (SHELF_EDGE_M - 20) * _smoothstep(coast_m, 0, width)
-    past = np.maximum(coast_m - width, 0.0)
+        delta = delta_shelf_width(mesh, *sediment)
+        width = np.maximum(width, delta)
     reach = np.clip(
         SLOPE_LENGTH_M * np.exp(SLOPE_LENGTH_SPREAD * fbm3(p, seed + 808, 3, 9.0)),
         *SLOPE_LENGTH_RANGE_M,
     )
+    if seas is not None:
+        width = seas.blend([_shelf_width(s, width, delta) for s in seas.profiles], width)
+        reach = seas.blend(
+            [reach if s.slope_length_km is None else s.slope_length_km * 1e3
+             for s in seas.profiles],
+            reach,
+        )
+        # An authored width of 0 (no shelf) must not divide by zero below.
+        width = np.maximum(width, 1.0)
+    shelf = 20 + (SHELF_EDGE_M - 20) * _smoothstep(coast_m, 0, width)
+    past = np.maximum(coast_m - width, 0.0)
     slope = (SLOPE_FOOT_M - SHELF_EDGE_M) * (1 - np.exp(-past / reach))
     if plates is None:
         plates = plate_tectonics(mesh, ~water, coast_m, seed)
@@ -106,6 +185,13 @@ def ocean_floor(
     young = 2600 + 365 * np.sqrt(np.sqrt(age_myr**2 + 4.0) - 2.0)
     old = 5651 - 2473 * np.exp(-0.0278 * age_myr)
     abyss = np.where(age_myr < 20, young, old)
+    measures: list[tuple[I64, str]] = []
+    if seas is not None:
+        measures = [
+            _measurement_set(seas, area, past, coast_m, mesh.spacing_m)
+            for area in range(len(seas.profiles))
+        ]
+        abyss = _keep_structure(seas, abyss, measures)
     # The slope stops at the plate's floor where that is shallower than its foot
     # (young crust off a rifted coast); elsewhere the rise carries on down to it.
     rise = np.maximum(abyss - SLOPE_FOOT_M, 0.0) * (1 - np.exp(-past / RISE_LENGTH_M))
@@ -113,12 +199,11 @@ def ocean_floor(
     blend = _smoothstep(past, 90e3, 700e3)
     # Rough young crust (abyssal hills, ridge flanks) smooths as sediment drapes it.
     hills = fbm3(p, seed + 909, 5, 6.0)
-    depth -= blend * (120 + 280 * np.exp(-age_myr / 30)) * hills
-    depth += blend * FRACTURE_TROUGH_M * fracture
+    amplitude = 120 + 280 * np.exp(-age_myr / 30)
     gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
     active = _smoothstep(gate * (0.35 + 0.65 * strike), 0.45, 0.85)
-    depth += TRENCH_DEPTH_M * active * np.exp(-(((coast_m - width - 110e3) / 45e3) ** 2))
+    trench = TRENCH_DEPTH_M * active * np.exp(-(((coast_m - width - 110e3) / 45e3) ** 2))
     # Ocean-ocean convergence: a trench on the down-going side of the boundary
     # (Marianas, Tonga); the volcanic arc would be new land, so it is left out.
     closing = _smoothstep(plates.convergence, 0.01, 0.05) * _smoothstep(coast_m, 150e3, 400e3)
@@ -128,10 +213,153 @@ def ocean_floor(
     offset = plates.across_m - 40e3 - 30e3 * fbm3(p, seed + 1401, 3, 12.0)
     segments = plates.side * _smoothstep(fbm3(p, seed + 1402, 3, 10.0), -0.35, 0.05)
     strength = 0.55 + 0.45 * _smoothstep(fbm3(p, seed + 1403, 3, 6.0), -0.4, 0.4)
-    depth += (
+    ocean_trench = (
         0.8 * TRENCH_DEPTH_M * closing * segments * strength * np.exp(-((offset / 50e3) ** 2))
     )
-    return np.where(water, -depth, 0.0)
+    if seas is None:
+        depth -= blend * amplitude * hills
+        depth += blend * FRACTURE_TROUGH_M * fracture
+        depth += trench
+        depth += ocean_trench
+        return np.where(water, -depth, 0.0), ()
+    depth = _level_shallow_floors(seas, depth, coast_m, width)
+    amplitude = seas.blend(
+        [amplitude if s.hill_relief_m is None else s.hill_relief_m for s in seas.profiles],
+        amplitude,
+    )
+    # Shelf seas keep their hills right up to the coast.
+    fade = seas.blend([1.0 if s.setting == "shelf-sea" else blend for s in seas.profiles], blend)
+    ones = np.ones(mesh.size)
+    fracture_factor = seas.blend([s.defaults.fracture_zones for s in seas.profiles], ones)
+    trench_factor = seas.blend([s.defaults.trenches for s in seas.profiles], ones)
+    depth -= fade * amplitude * hills
+    depth += blend * FRACTURE_TROUGH_M * fracture * fracture_factor
+    depth += (trench + ocean_trench) * trench_factor
+    depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
+    return np.where(water, -depth, 0.0), _report(seas, depth, measures)
+
+
+def _shelf_width(profile: SeaProfile, width: F64, delta: F64 | None) -> float | F64:
+    """An area's shelf width (m): authored, widened by delta shelves unless 0, or procedural."""
+    if profile.shelf_width_km is None:
+        return width
+    authored = profile.shelf_width_km * 1e3
+    if authored == 0 or delta is None:
+        return authored
+    return np.maximum(authored, delta)
+
+
+def _measurement_set(
+    seas: SeaAreas, area: int, past: F64, coast_m: F64, spacing_m: float
+) -> tuple[I64, str]:
+    """Nodes on which an area's median is taken, and which measure they are.
+
+    Normally the nodes the area alone governs at least TARGET_RAMP_M past the shelf
+    edge (all of them for shelf seas). With fewer than MIN_MEASURE_NODES, the nodes
+    where it has at least half the weight, farther than one spacing from the coast;
+    with fewer than MIN_FALLBACK_NODES of those, the area is not resolved.
+    """
+    nodes, weight = seas.nodes[area], seas.weights[area]
+    core = nodes[weight >= 1.0]
+    if seas.profiles[area].setting != "shelf-sea":
+        core = core[past[core] >= TARGET_RAMP_M]
+    if len(core) >= MIN_MEASURE_NODES:
+        return core, "normal"
+    broad = nodes[(weight >= 0.5) & (coast_m[nodes] > spacing_m)]
+    if len(broad) >= MIN_FALLBACK_NODES:
+        return broad, "fallback"
+    return broad, UNRESOLVED
+
+
+def _keep_structure(seas: SeaAreas, abyss: F64, measures: list[tuple[I64, str]]) -> F64:
+    """The plate floor keeping each area's share k of its structure about the area's median.
+
+    ``A' = K A + sum(w_a (1 - k_a) median_a(A))`` with ``K = sum(w_a k_a)``; inside a
+    single area that is ``median + k (A - median)``.
+    """
+    kept = [s.defaults.structure_kept for s in seas.profiles]
+    if all(k == 1.0 for k in kept):
+        return abyss
+    level: list[float] = []
+    for area, (k, (nodes, _)) in enumerate(zip(kept, measures, strict=True)):
+        if k == 1.0:
+            level.append(0.0)
+            continue
+        if not len(nodes):
+            # Nothing to measure on: the median of what the area governs.
+            nodes = np.flatnonzero(seas.region == area)
+        level.append((1 - k) * float(np.median(abyss[nodes])) if len(nodes) else 0.0)
+    zero = np.zeros(len(abyss))
+    return seas.blend(kept, zero) * abyss + seas.blend(level, zero)
+
+
+def _level_shallow_floors(seas: SeaAreas, depth: F64, coast_m: F64, width: F64) -> F64:
+    """Areas whose target is shallower than the shelf edge are levelled at it.
+
+    Inside such an area the floor is ``20 + (target - 20) smoothstep(coast, 0,
+    width)`` m; across its edge this blends with the composed floor by the area's
+    weight.
+    """
+    targets = [s.target_m for s in seas.profiles]
+    shallow = [t is not None and t < SHELF_EDGE_M for t in targets]
+    if not any(shallow):
+        return depth
+    zero = np.zeros(len(depth))
+    share = seas.blend([1.0 if flag else 0.0 for flag in shallow], zero)
+    weighted = seas.blend(
+        [t if flag and t is not None else 0.0 for t, flag in zip(targets, shallow, strict=True)],
+        zero,
+    )
+    target = np.where(share > 0, weighted / np.maximum(share, 1e-12), SHELF_EDGE_M)
+    level = MIN_SEA_DEPTH_M + (target - MIN_SEA_DEPTH_M) * _smoothstep(coast_m, 0, width)
+    return depth + share * (level - depth)
+
+
+def _meet_targets(
+    seas: SeaAreas, depth: F64, past: F64, measures: list[tuple[I64, str]]
+) -> F64:
+    """One residual pass: each area's median moves to its target.
+
+    Adds ``(T_a - M_a) w_a m``, with ``m = smoothstep(past, 0, TARGET_RAMP_M)`` for the
+    normal measure of a sea that is not a shelf sea and 1 otherwise. Every median is
+    taken before any correction.
+    """
+    ramp = _smoothstep(past, 0, TARGET_RAMP_M)
+    correction = np.zeros(len(depth))
+    for area, (profile, (nodes, measure)) in enumerate(
+        zip(seas.profiles, measures, strict=True)
+    ):
+        target = profile.target_m
+        if target is None or measure == UNRESOLVED:
+            continue
+        weighted = seas.weight(area) * (target - float(np.median(depth[nodes])))
+        if measure == "normal" and profile.setting != "shelf-sea":
+            weighted *= ramp
+        correction += weighted
+    return depth + correction
+
+
+def _report(
+    seas: SeaAreas, depth: F64, measures: list[tuple[I64, str]]
+) -> tuple[SeaTarget, ...]:
+    """What each authored area asked for and what the composed floor gives."""
+    rows: list[SeaTarget] = []
+    for area, (profile, (nodes, measure)) in enumerate(zip(seas.profiles, measures, strict=True)):
+        if profile.automatic:
+            continue
+        target = profile.target_m
+        measured = None
+        if target is None:
+            measure, nodes = "no target", nodes[:0]
+        elif measure != UNRESOLVED:
+            measured = float(np.median(depth[nodes]))
+        rows.append(SeaTarget(
+            seas.ids[area], seas.names[area], profile.setting, seas.area_km2[area], target,
+            measured, measure, len(nodes),
+            None if measured is None or target is None
+            else abs(measured - target) <= SEA_TARGET_TOLERANCE_M,
+        ))
+    return tuple(rows)
 
 
 def plate_sea_floor_age_myr(

@@ -154,26 +154,96 @@ Vertex dragging, multipart/holed provinces, polar winding conventions and
 per-field inheritance are follow-ups. An open recipe follows edits of its own world
 (see [Try it](#try-it)); opening a file still requires its exact world.
 
-## Seas, ranges, rivers and lakes (not built yet)
+## Seas
 
-A version 3 recipe ([ADR-0181](adr/0181-geology-recipe-version-3.md)) also holds
-what the owner will author beside provinces. The planet does not build any of them
-yet: it refuses a recipe that uses them, before any work, naming what it cannot
-build, for example *This version cannot yet build drawn rivers (2) or drawn lakes
-(1).* A recipe that uses none of them builds exactly the planet it built before.
-The editor does not offer them yet, but it opens, edits and saves a recipe that
-holds them without losing them.
+A version 3 recipe ([ADR-0181](adr/0181-geology-recipe-version-3.md)) controls the
+planet's sea floor as provinces control land
+([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)). The editor does not
+offer seas yet (that comes next); write them in the recipe file. The editor opens,
+edits and saves a recipe that holds them without losing them.
 
 - `sea`, the **ocean default**, is required: the sea profile of all water that no
-  province claims. Each province also has a `sea` part, or `null` to claim no water.
-  A sea profile has a `setting` (automatic, shelf-sea, marginal-basin,
-  ocean-plateau or deep-basin) and five numbers, each `null` for the setting's
-  default or the procedural value: `floor_depth_m` (metres below sea level,
-  20–7,000), `shelf_width_km` (coast to shelf edge, 0–1,000; 0 is no shelf),
-  `slope_length_km` (e-folding length of the continental slope, 10–800),
-  `relief_m` (abyssal-hill amplitude, 0–2,000) and `transition_km` (full blend
-  width across the area's edge, 10–1,000). A shelf sea is at most 200 m deep. An
-  automatic profile with every number `null` is what the planet builds today.
+  province claims.
+- Each province also has a `sea` part, or `null` to claim no water. Its outline
+  claims the water inside it, by priority as on land; the ocean default takes the
+  rest. The same outline also claims the land it covers with the province's land
+  `profile`, so draw a sea area over water, or give it the land profile you want.
+
+A sea profile has a `setting` and five numbers, each `null` for the setting's
+default or the procedural value:
+
+| Setting | Floor target | Relief | Transition | Plate structure kept | Fracture zones | Trenches |
+|---|---:|---:|---:|---:|---:|---:|
+| `automatic` | none | by crust age | 200 km | all | kept | kept |
+| `shelf-sea` | 80 m | 30 m | 100 km | none | off | off |
+| `marginal-basin` | 2,500 m | 300 m | 200 km | 0.3 | off | kept |
+| `ocean-plateau` | 2,000 m | 250 m | 150 km | 0.1 | off | off |
+| `deep-basin` | 5,000 m | 150 m | 300 km | 0.3 | kept | kept |
+
+The defaults are Earth examples (North Sea, Sea of Japan, Ontong Java, abyssal
+plains), not fits. The numbers act on the planet's own floor inside the area:
+
+- `floor_depth_m` (metres below sea level, 20–7,000) is the area's **floor target**.
+  Before it is met the plate floor keeps only the setting's share of its structure
+  about the area's median; then the whole floor (slope, rise, hills, troughs and
+  trenches included) is shifted so that its median depth meets the target. The
+  median is taken where the area alone governs the water at least 200 km past the
+  shelf edge (anywhere in it for a shelf sea), and the shift fades in over those
+  200 km. An `automatic` area has no target unless one is set; then it keeps all its
+  structure and is only shifted. A shelf sea is at most 200 m deep, and any target
+  shallower than the shelf edge (140 m) levels the area at it, rising from 20 m at
+  the coast across the shelf.
+- `shelf_width_km` (coast to the 140 m shelf edge, 0–1,000) replaces the
+  procedural width of 10–260 km. 0 means no shelf: the slope starts at the coast.
+  Big rivers still widen any other width with a delta shelf.
+- `slope_length_km` (10–800) replaces the procedural length over which the
+  continental slope falls to its foot (15–800 km).
+- `relief_m` (0–2,000) is the amplitude of the abyssal hills; the procedural
+  amplitude is 120–400 m by crust age. Hills fade out towards the coast, except in
+  shelf seas.
+- `transition_km` (10–1,000) is the full width of the blend across the area's edge,
+  half inside and half outside, measured through water; the coast is not an edge.
+  Neighbouring areas each blend over their own width and share the water in between,
+  so the narrower of the two sets how quickly the floor changes there.
+
+Land, the coastline and the plates never change, and the sea stays at least 20 m
+deep. When every profile is `automatic` with every number `null`, the planet is
+exactly the one it built before the recipe had seas.
+
+Before any heavy work a build refuses a sea part that covers no water, one with a
+target and less than 10,000 km² of water after higher priorities, and two sea parts
+of equal priority that share water. A build too coarse to measure a small area uses
+a broader measure (most of the area, away from the coast) and, below five nodes,
+leaves the target unapplied and reports it as not resolved at this mesh; it does
+not fail. Each authored area is reported in the build manifest's
+`metrics.sea_regions`: its target, the measured median, the measure used, the nodes
+measured and whether the target is met within 1 m.
+
+For example, a shallow sea 60 m deep drawn over open ocean east of Eastreach in the
+four-shores example (its outline stays off the land, so no land profile changes; a
+shelf width acts only along coasts inside an area):
+
+```json
+{
+  "id": "province-eastern-shelf",
+  "name": "Eastern Shelf",
+  "priority": 30,
+  "vertices": [[285.0, 55.0], [340.0, 55.0], [340.0, 110.0], [285.0, 110.0]],
+  "profile": {"setting": "unspecified", "crust_age_ma": null, "rejuvenation_age_ma": null,
+              "evolution_duration_ma": null, "landform": null},
+  "sea": {"setting": "shelf-sea", "floor_depth_m": 60, "shelf_width_km": 120,
+          "slope_length_km": null, "relief_m": null, "transition_km": null}
+}
+```
+
+## Ranges, rivers and lakes (not built yet)
+
+A version 3 recipe also holds drawn structures. The planet does not build them yet:
+it refuses a recipe that uses them, before any work, naming what it cannot build,
+for example *This version cannot yet build drawn rivers (2) or drawn lakes (1).* A
+recipe that uses none of them builds exactly the planet it built before. The editor
+does not offer them yet, but it keeps them when it saves a recipe.
+
 - `ranges` (at most 64): a crest line of 2–64 vertices at least 100 km apart, one
   `crest_m` per vertex (300–9,000 m, or `null`: 3,000 m inside, 2,000 m at the
   ends), `width_km` (1–800) and `foreland` (`left`, `right` or `none`, seen from
@@ -231,5 +301,6 @@ invalid input cannot disappear through a Save confirmation.
 
 See [ADR-0076](adr/0076-author-world-geology-inputs.md),
 [ADR-0181](adr/0181-geology-recipe-version-3.md),
+[ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md),
 [validation evidence](research/2026-09-25-authored-world-geology.md) and the
 [planet guide](world-planet.md).

@@ -58,7 +58,6 @@ MAX_AGE_MA = 1_000_000.0
 # What a recipe may hold that the planet cannot build yet. The package that builds a
 # kind removes its line here in the same commit.
 NOT_BUILT_YET: frozenset[str] = frozenset({
-    "sea floors",
     "ranges",
     "rivers",
     "lakes",
@@ -180,9 +179,7 @@ def follow_world(recipe: WorldGeologyRecipe, world: WorldProject) -> WorldGeolog
 
 def unbuilt_parts(recipe: WorldGeologyRecipe) -> tuple[str, ...]:
     """What the recipe holds that the planet cannot build yet, with counts."""
-    seas = (recipe.sea, *(p.sea for p in recipe.provinces if p.sea is not None))
     counts = (
-        ("sea floors", "authored sea floors", sum(not s.automatic for s in seas)),
         ("ranges", "drawn ranges", len(recipe.ranges)),
         ("rivers", "drawn rivers", len(recipe.rivers)),
         ("lakes", "drawn lakes", len(recipe.lakes)),

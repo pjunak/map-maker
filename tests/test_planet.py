@@ -23,7 +23,6 @@ from map_maker.terrain.adapters.world_geology import read_geology, write_geology
 from map_maker.terrain.application.planet import build_planet, input_identity
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetClimateSettings, PlanetSettings
-from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
@@ -1130,12 +1129,7 @@ def _unbuilt(kind: str) -> WorldGeologyRecipe:
     from geology_structures import ASHPEAKS, BROOK, MIRRORMERE, SILVERRUN, example_recipe
 
     recipe = example_recipe()
-    first, *others = recipe.provinces
     return {
-        "sea": replace(recipe, sea=SeaProfile("deep-basin")),
-        "province sea": replace(
-            recipe, provinces=(replace(first, sea=SeaProfile(floor_depth_m=3000)), *others)
-        ),
         "ranges": replace(recipe, ranges=(ASHPEAKS,)),
         "rivers": replace(recipe, rivers=(BROOK, SILVERRUN)),
         "lakes": replace(recipe, lakes=(MIRRORMERE,)),
@@ -1143,7 +1137,6 @@ def _unbuilt(kind: str) -> WorldGeologyRecipe:
 
 
 UNBUILT_MESSAGES = {
-    "sea": "authored sea floors (1)", "province sea": "authored sea floors (1)",
     "ranges": "drawn ranges (1)", "rivers": "drawn rivers (2)", "lakes": "drawn lakes (1)",
 }
 

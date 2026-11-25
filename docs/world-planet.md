@@ -13,7 +13,9 @@ The planet keeps your coastline, except near the poles (see below); zoomed maps
 only add detail finer than you drew it. An optional geology recipe (`.geology.json`)
 says where mountains, plateaus, old worn ranges and basins should be. The
 generator honours those elevations approximately and lets erosion shape every
-valley and divide.
+valley and divide. The recipe's sea profiles say where the sea is a shelf sea, a
+basin or a plateau, how wide shelves are and how deep the floor lies; each area's
+median depth meets its target (see [Seas](world-geology.md#seas)).
 
 **Near the poles** a flat world drawing breaks down, so the planet works polar land
 in true distance ([ADR-0094](adr/0094-planet-polar-land-in-true-distance.md),
@@ -717,11 +719,16 @@ and a finer mesh resolves more small ones. Names come later.
   between maps where the ground calls for them alike: mountains and hills follow
   each map's own ruggedness, and tree symbols each level's cover, so these differ
   between zooms at forest edges and in mountains.
-- **Ocean floor.** It is display only and does not yet use the separate
-  bathymetry product. Past the shelf its slope is a wall on some coasts and a
-  broad borderland on others, and a rise deepens to the plate's floor, as Earth's
-  depths do ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md));
-  it has no ocean plateaus or marginal basins.
+- **Ocean floor.** It is display only and does not use the separate bathymetry
+  product, which is being retired. Past the shelf its slope is a wall on some coasts
+  and a broad borderland on others, and a rise deepens to the plate's floor, as
+  Earth's depths do
+  ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)).
+  On its own it has no ocean plateaus or marginal basins; the geology recipe's sea
+  profiles draw them where you want them
+  ([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)). The manifest
+  reports each authored sea area's target against the measured median depth under
+  `metrics.sea_regions`. Regional maps take the planet's floor as it is.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river
   lines may jog slightly. Regional maps draw the planet's lakes on their own
   relief, smaller lakes where Earth has them, and ponds in craters, chasms,

@@ -349,15 +349,14 @@ def test_what_the_schema_cannot_check_the_domain_does() -> None:
 # What the planet cannot build yet
 
 
-def test_only_automatic_seas_and_empty_lists_are_buildable() -> None:
+def test_seas_and_empty_lists_are_buildable() -> None:
     recipe = example_recipe()
     refuse_unbuilt(None)
     refuse_unbuilt(recipe)
-    first = recipe.provinces[0]
-    refuse_unbuilt(replace(recipe, provinces=(replace(first, sea=SeaProfile()),
-                                              *recipe.provinces[1:])))
+    # Authored sea floors are built (ADR-0182).
+    refuse_unbuilt(replace(full_recipe(), ranges=(), rivers=(), lakes=()))
     assert unbuilt_parts(full_recipe()) == (
-        "authored sea floors (2)", "drawn ranges (1)", "drawn rivers (2)", "drawn lakes (1)",
+        "drawn ranges (1)", "drawn rivers (2)", "drawn lakes (1)",
     )
     with pytest.raises(ValueError) as error:
         refuse_unbuilt(replace(recipe, lakes=(MIRRORMERE,), rivers=(BROOK, SILVERRUN)))
@@ -365,7 +364,7 @@ def test_only_automatic_seas_and_empty_lists_are_buildable() -> None:
         "This version cannot yet build drawn rivers (2) or drawn lakes (1). Remove them from "
         "the geology recipe, or build with a version that supports them."
     )
-    assert {"sea floors", "ranges", "rivers", "lakes"} == NOT_BUILT_YET
+    assert {"ranges", "rivers", "lakes"} == NOT_BUILT_YET
 
 
 def test_a_kind_withdrawn_from_the_refusal_is_built(monkeypatch: pytest.MonkeyPatch) -> None:

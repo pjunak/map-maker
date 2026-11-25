@@ -66,11 +66,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Sea control in the pipeline: the default sea profile and the sea parts of
-    provinces act on the planet's sea floor (the recipe carries them since
-    ADR-0181; the planet refuses them until this lands). With it the checks
-    against the world: sea parts cover water, the 10,000 km² minimum, overlaps of
-    equal priority.
   - [ ] The Geology step on water, with a sea-floor preview; then remove
     `world_bathymetry*`, its commands, schemas, example and guide.
   - [ ] River courses (refused by the planet until built; with them the checks

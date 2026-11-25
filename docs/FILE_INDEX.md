@@ -4,7 +4,7 @@ Updated 2026-11-24. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**435 Markdown files.**
+**436 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 9 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 181 |
+| Architecture decision records | 182 |
 | Dated research reports | 197 |
 | Maintenance reports | 2 |
-| **Total** | **435** |
+| **Total** | **436** |
 
 ## Project entry and guidance (5)
 
@@ -104,7 +104,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (181)
+## Architecture decision records (182)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -291,6 +291,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0179-retire-the-local-composed-generator.md](adr/0179-retire-the-local-composed-generator.md) | Retire the local composed generator, its editor, builds, parent regions, the world-to-terrain handoff and the landscape-evolution reference; what is carried into the planet path and what is not; supersedes the local path's ADRs. |
 | [docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md](adr/0180-accept-the-planet-against-an-earth-scorecard.md) | ADR-0180: Accept the planet against an Earth scorecard: the band rule, the owner's classes and what later packages add. |
 | [docs/adr/0181-geology-recipe-version-3.md](adr/0181-geology-recipe-version-3.md) | ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes; the two unused landform fields go; refused until each kind is built; no version 2 loader. |
+| [docs/adr/0182-the-sea-floor-takes-authored-profiles.md](adr/0182-the-sea-floor-takes-authored-profiles.md) | ADR-0182: The ocean default and the sea parts of provinces shape the planet's sea floor; targets are met on the composed floor; land and plates never change; recipes with nothing authored at sea build bit-identically. |
 
 ## Dated research reports (197)
 

@@ -1,9 +1,8 @@
-"""Authored sea floors: the ocean default and the sea parts of drawn areas (ADR-0181).
+"""Authored sea floors: the ocean default and the sea parts of drawn areas.
 
-A sea profile names the kind of sea an area is and, optionally, the numbers that
-shape its floor. Blank numbers take the setting's default or stay procedural. The
-planet does not build authored sea floors yet; it refuses any profile that is not
-automatic with every number blank.
+A sea profile (ADR-0181) names the kind of sea an area is and, optionally, the numbers
+that shape its floor. Blank numbers take the setting's default or stay procedural. The
+planet's sea floor meets them (ADR-0182); ``pipeline.planet_sea_floor`` applies them.
 """
 
 from dataclasses import dataclass
@@ -25,6 +24,37 @@ SEA_NUMBERS: tuple[tuple[str, str, str, float, float], ...] = (
     ("relief_m", "Relief", "m", 0.0, 2000.0),
     ("transition_km", "Transition", "km", 10.0, 1000.0),
 )
+# A drawn sea area with a floor target must hold at least this much water (km²).
+MIN_TARGET_WATER_KM2 = 10_000.0
+
+
+@dataclass(frozen=True, slots=True)
+class SeaSettingDefaults:
+    """What a sea setting asks of the floor when its numbers are blank.
+
+    ``floor_depth_m`` is the floor target (None: no target); ``relief_m`` the amplitude
+    of the abyssal hills (None: the procedural amplitude by crust age);
+    ``transition_km`` the blend across the area's edge. The three factors are fixed:
+    the share of the plate floor's structure kept about the area's median, and the
+    strength of fracture-zone troughs and of trenches.
+    """
+
+    floor_depth_m: float | None
+    relief_m: float | None
+    transition_km: float
+    structure_kept: float
+    fracture_zones: float
+    trenches: float
+
+
+# Earth examples, not fits: North Sea, Sea of Japan, Ontong Java, abyssal plains.
+SEA_SETTING_DEFAULTS: dict[SeaSetting, SeaSettingDefaults] = {
+    "automatic": SeaSettingDefaults(None, None, 200.0, 1.0, 1.0, 1.0),
+    "shelf-sea": SeaSettingDefaults(80.0, 30.0, 100.0, 0.0, 0.0, 0.0),
+    "marginal-basin": SeaSettingDefaults(2500.0, 300.0, 200.0, 0.3, 0.0, 1.0),
+    "ocean-plateau": SeaSettingDefaults(2000.0, 250.0, 150.0, 0.1, 0.0, 0.0),
+    "deep-basin": SeaSettingDefaults(5000.0, 150.0, 300.0, 0.3, 1.0, 1.0),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,3 +99,23 @@ class SeaProfile:
     def automatic(self) -> bool:
         """Whether the sea floor is left wholly to the generator."""
         return self == SeaProfile()
+
+    @property
+    def defaults(self) -> SeaSettingDefaults:
+        return SEA_SETTING_DEFAULTS[self.setting]
+
+    @property
+    def target_m(self) -> float | None:
+        """The floor depth the area's median meets (m below sea level); None: no target."""
+        return self.defaults.floor_depth_m if self.floor_depth_m is None else self.floor_depth_m
+
+    @property
+    def hill_relief_m(self) -> float | None:
+        """Amplitude of the abyssal hills (m); None: the procedural amplitude."""
+        return self.defaults.relief_m if self.relief_m is None else self.relief_m
+
+    @property
+    def transition_m(self) -> float:
+        """Full width of the blend across the area's edge (m)."""
+        km = self.defaults.transition_km if self.transition_km is None else self.transition_km
+        return km * 1e3

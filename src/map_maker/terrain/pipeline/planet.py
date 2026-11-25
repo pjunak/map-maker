@@ -12,7 +12,7 @@ never repeats the erosion.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 
 import numpy as np
@@ -71,7 +71,8 @@ from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, sampl
 from map_maker.terrain.pipeline.planet_metrics import relief_metrics
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_poles import planet_world
-from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, ocean_floor
+from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas, sea_areas, sea_regions_on_mesh
+from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, authored_ocean_floor
 from map_maker.terrain.pipeline.planet_volcanism import (
     TITAN,
     VOLCANO_WONDERS,
@@ -101,6 +102,7 @@ from map_maker.terrain.pipeline.planet_wonders import (
 )
 from map_maker.terrain.pipeline.wonder_geometry import footprint
 from map_maker.terrain.pipeline.world import WorldMap
+from map_maker.terrain.pipeline.world_geology import resolve_seas
 
 type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
@@ -196,6 +198,7 @@ class PlanetGround:
     volcanoes: Volcanoes  # the ordinary volcanoes; wonder volcanoes join them later
     stage_seeds: dict[str, int]
     glaciated: F64 | None  # cover (0..1) of the ice sheets of a colder age; None without climate
+    seas: SeaAreas | None  # authored sea profiles on the mesh; None when all are automatic
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +252,13 @@ def generate_base(
     refuse_unbuilt(geology)
     # The planet sees the drawn land with true-distance polar coasts and covered poles.
     world = planet_world(world, settings.seed)
+    # Sea parts are checked against the world's water before any heavy work.
+    sea_regions = (
+        resolve_seas(world, geology, cancellation)
+        if geology is not None
+        and (not geology.sea.automatic or any(p.sea is not None for p in geology.provinces))
+        else None
+    )
     seeds = {
         stage: stage_seed(settings.seed, stage)
         for stage in (
@@ -283,6 +293,12 @@ def generate_base(
     fine = sample(settings.nodes)
     mesh, land, coast, regions = fine.mesh, fine.land, fine.coast_m, fine.regions
     water = ~land
+    seas = (
+        sea_areas(mesh, sea_regions_on_mesh(world.project.frame, sea_regions, mesh, land),
+                  sea_regions)
+        if sea_regions is not None and not all(r.profile.automatic for r in sea_regions)
+        else None
+    )
     calibrating = (
         regions is not None and any(regions.intents) and settings.calibration_iterations > 0
     )
@@ -433,7 +449,7 @@ def generate_base(
     )
     ground = PlanetGround(
         world, settings, geology, mesh, land, coast, forcing, regions, calibration,
-        climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated,
+        climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
     )
 
     def tail(fraction: float, message: str) -> None:
@@ -680,10 +696,10 @@ def _complete(
             np.concatenate([wonders.forks.area_m2, fork.area_m2]),
         ))
     say(0.6, "Measuring relief")
-    bathymetry = ocean_floor(
+    bathymetry, sea_targets = authored_ocean_floor(
         mesh, coast, water, seeds[PLANET_FORCING_STAGE_ID],
         river_sediment(mesh, land, lakes.flow, forcing),
-        plates,
+        plates, ground.seas,
     )
     # Volcanoes at sea stop below the surface unless volcanic islands are enabled;
     # then young ones rise from the sea floor to their planned summits.
@@ -703,6 +719,9 @@ def _complete(
     elevation = np.where(water, bathymetry, lakes.ground_m)
     metrics = relief_metrics(mesh, lakes.surface_m, water | (lakes.lake >= 0), lakes.flow)
     metrics["pole_cover"] = [a.message for a in world.adjustments if a.kind == "pole_cover"]
+    if ground.seas is not None:
+        # Each authored sea area's floor target against the composed floor (ADR-0182).
+        metrics["sea_regions"] = [asdict(target) for target in sea_targets]
     metrics["craters"] = [
         {
             "lat": round(float(np.degrees(np.arcsin(xyz[2]))), 3),
