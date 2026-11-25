@@ -15,6 +15,16 @@ type SeaSetting = Literal[
 SEA_SETTINGS: tuple[SeaSetting, ...] = (
     "automatic", "shelf-sea", "marginal-basin", "ocean-plateau", "deep-basin"
 )
+# Names and one-line meanings shown in the app.
+SEA_SETTING_TEXT: dict[SeaSetting, tuple[str, str]] = {
+    "automatic": ("Automatic", "The generator's own floor, from the coasts and plate age."),
+    "shelf-sea": ("Shelf sea", "Shallow water over continental crust, like the North Sea."),
+    "marginal-basin": (
+        "Marginal basin", "A deep sea between land and ocean, like the Sea of Japan."
+    ),
+    "ocean-plateau": ("Ocean plateau", "A broad rise of the ocean floor, like Ontong Java."),
+    "deep-basin": ("Deep basin", "Flat abyssal plains of old, deep ocean floor."),
+}
 SHELF_SEA_MAX_DEPTH_M = 200.0
 # Field, label, unit and inclusive range of each number of a sea profile.
 SEA_NUMBERS: tuple[tuple[str, str, str, float, float], ...] = (

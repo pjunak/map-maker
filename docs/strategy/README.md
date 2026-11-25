@@ -47,8 +47,8 @@ report; the history of finished steps is in Git.
      sea profiles since
      [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md); it refuses
      ranges, river courses and lakes until their packages land;)
-   - the Geology step on water, with a sea-floor preview; then the ocean-floor tool
-     goes;
+   - the ocean-floor tool goes, now that the Geology step edits sea profiles and
+     previews the sea floor;
    - river courses, kept as the lowest line of their own valley through erosion and
      on the final ground, and checked on regional maps. A course drawn against the
      natural drainage becomes a trunk river, which the build reports;

@@ -17,7 +17,8 @@ Current coverage includes:
   split-water support, context cancellation and deterministic read-only arrays;
   context schema/output hashes, source/runtime guards and last-published completion;
 - geology recipes and their landform inputs, sea profiles, drawn ranges, rivers and
-  lakes (`test_world_structures.py`), wonder documents, ocean-depth hypotheses and
+  lakes (`test_world_structures.py`), the sea-floor preview
+  (`test_sea_floor_preview.py`), wonder documents, ocean-depth hypotheses and
   portable named stage seeds;
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
   poles, volcanoes and wonders, deterministic repeats and manifest schemas

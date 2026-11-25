@@ -98,7 +98,7 @@ year, a named salt and the stage seed, so the order of a run never matters. The
 
 `map-maker terrain gui` opens `terrain/window.py`, which hosts the World workspace
 (`world_ui.py`): guided steps (Source map, Planet, Geology, Generate, Wonders,
-Explore) beside one map view (`world_view.py`, `map_canvas.py`), where outlines are edited through shared vertex handles (`vertex_edit.py`, `vertex_handles_ui.py`), and the Geographic
+Explore) beside one map view (`world_view.py`, `map_canvas.py`), where outlines are edited through shared vertex handles (`vertex_edit.py`, `vertex_handles_ui.py`), sea profiles are edited with a shared form (`world_sea_ui.py`) and the sea floor is previewed through `application/world_geology.py`, and the Geographic
 context and Ocean floor tools. Long jobs run on background workers (`ui_jobs.py`) with
 progress and cancellation (`pipeline/control.py`); maps are drawn when first shown.
 

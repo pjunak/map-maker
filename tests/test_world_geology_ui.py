@@ -646,3 +646,257 @@ def test_escape_cancels_a_corner_drag_and_otherwise_reverts(app: window.AppWindo
     assert editor.form_dirty
     canvas.event_generate("<Escape>")
     assert not editor.form_dirty and "discarded" in editor.status.get()
+
+
+# Seas: the ocean default, sea parts of provinces and the sea-floor preview
+
+OPEN_WATER = (285.0, 55.0, 340.0, 110.0)  # east of Eastreach, clear of land
+LAND_ONLY = (200.0, 70.0, 230.0, 100.0)
+
+
+def draw_sea(
+    editor: GeologyEditor, name: str, box: tuple[float, float, float, float],
+    setting: str, priority: str = "30", floor: str = "",
+) -> None:
+    """Draw a province over ``box`` with a sea part of ``setting`` (its label) and apply."""
+    editor.start_drawing()
+    editor.values["name"].set(name)
+    editor.values["priority"].set(priority)
+    editor.sea_form.choice.set(setting)
+    editor.sea_form.values["floor_depth_m"].set(floor)
+    x0, y0, x1, y1 = box
+    editor._draft = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    editor.apply()
+    wait(editor)
+
+
+def click(editor: GeologyEditor, point: tuple[float, float]) -> None:
+    """A click at a source point, as the canvas delivers it."""
+    x, y = on_canvas(editor, point)
+    editor.canvas.event_generate("<ButtonPress-1>", x=x, y=y)
+    editor.canvas.event_generate("<ButtonRelease-1>", x=x, y=y)
+    editor.update()
+
+
+def test_the_ocean_default_is_edited_in_one_undo_step_and_a_click_on_water_selects_it(
+    app: window.AppWindow,
+) -> None:
+    from map_maker.terrain.domain.sea_floor import SeaProfile
+
+    editor = shown(app)
+    assert editor.tree.exists("ocean") and editor.tree.parent("ocean") == "defaults"
+    # Unclaimed water selects the ocean default; its form shows the sea profile only.
+    click(editor, (320.0, 80.0))
+    assert editor._selected == "ocean"
+    assert editor.sea_part.winfo_manager() == "pack"
+    assert editor.land_part.winfo_manager() == "" and editor.identity.winfo_manager() == ""
+    assert "Off" not in str(editor.sea_form.selection.cget("values"))
+    form = editor.sea_form
+    form.choice.set("Deep basin")
+    form.preset_button.invoke()
+    assert form.values["floor_depth_m"].get() == "5000"
+    assert form.values["shelf_width_km"].get() == ""  # no default: stays procedural
+    form.values["floor_depth_m"].set("5200")
+    assert editor.form_dirty and editor.dirty
+    steps = len(editor._undo)
+    editor.apply()
+    wait(editor)
+    assert editor.recipe.sea == SeaProfile("deep-basin", 5200.0, None, None, 150.0, 300.0)
+    assert len(editor._undo) == steps + 1 and "ocean: deep basin" in editor.summary()
+    assert "Deep basin" in editor.tree.item("ocean", "text")
+    # An out-of-range number is refused with the domain's message and kept in the form.
+    form.values["relief_m"].set("2500")
+    editor.apply()
+    assert "Relief must be blank or 0-2,000 m." in editor.status.get() and editor.form_dirty
+    editor.revert()
+    editor.undo()
+    assert editor.recipe.sea == SeaProfile() and form.choice.get() == "Automatic"
+    editor.redo()
+    assert editor.recipe.sea.setting == "deep-basin"
+    # Land selects what governs it: here a continent default.
+    click(editor, (215.0, 85.0))
+    assert editor._selected.startswith("continent:")
+    assert editor.sea_part.winfo_manager() == "" and editor.land_part.winfo_manager() == "pack"
+
+
+def test_a_sea_part_switches_on_and_off_with_one_undo_step_each(app: window.AppWindow) -> None:
+    from map_maker.terrain.domain.sea_floor import SeaProfile
+
+    editor = shown(app)
+    draw_sea(editor, "Eastern Shelf", OPEN_WATER, "Shelf sea", floor="60")
+    province = editor._selected_province()
+    assert province is not None and province.sea == SeaProfile("shelf-sea", 60.0)
+    water = next(s for s in editor.seas if s.id == province.id)
+    assert water.area_km2 > 1e6 and "governs" in editor.detail.get()
+    history = [editor.recipe]
+    # The map shows the sea part's water; a click there selects the province.
+    editor.canvas.draw_now()
+    assert editor.canvas.photo is not None
+    click(editor, (300.0, 30.0))
+    assert editor._selected == "ocean"
+    click(editor, (320.0, 80.0))
+    assert editor._selected == province.id and editor.sea_part.winfo_manager() == "pack"
+    assert editor.land_part.winfo_manager() == "pack"
+    # A number, then off: each one applied edit, one undo step.
+    editor.sea_form.values["shelf_width_km"].set("120")
+    editor.apply()
+    wait(editor)
+    assert editor.recipe.provinces[0].sea == SeaProfile("shelf-sea", 60.0, 120.0)
+    history.append(editor.recipe)
+    editor.sea_form.values["floor_depth_m"].set("300")
+    editor.apply()
+    assert "A shelf sea's floor must be 20-200 m deep" in editor.status.get()
+    assert editor.recipe == history[-1] and editor.form_dirty
+    editor.revert()
+    editor.sea_form.choice.set("Off: claims no water")
+    assert str(editor.sea_form.entries[0]["state"]) == "disabled"
+    editor.apply()
+    wait(editor)
+    assert editor.recipe.provinces[0].sea is None
+    assert all(s.id != province.id for s in editor.seas)
+    click(editor, (320.0, 80.0))  # its water went back to the ocean default
+    assert editor._selected == "ocean"
+    for expected in reversed(history):
+        editor.undo()
+        assert editor.recipe == expected
+    editor.redo()
+    assert editor.recipe == history[1]
+
+
+def test_corners_of_a_sea_part_move_over_water_and_its_water_follows(
+    app: window.AppWindow,
+) -> None:
+    editor = shown(app)
+    draw_sea(editor, "Eastern Shelf", OPEN_WATER, "Shelf sea")
+    before = next(s for s in editor.seas if s.id == editor._selected)
+    steps = len(editor._undo)
+    gesture(editor, on_canvas(editor, (340.0, 110.0)), on_canvas(editor, (350.0, 120.0)))
+    province = editor.recipe.provinces[0]
+    assert near(province.vertices[2], (350.0, 120.0)) and len(editor._undo) == steps + 1
+    after = next(s for s in editor.seas if s.id == province.id)
+    assert after.area_km2 > before.area_km2
+    editor.undo()
+    assert editor.seas[0].area_km2 == before.area_km2
+
+
+def test_sea_parts_the_world_refuses_are_reported_in_the_editor(app: window.AppWindow) -> None:
+    editor = edit(app)
+    accepted = editor.recipe
+    draw_sea(editor, "Inland", LAND_ONLY, "Automatic", priority="5")
+    assert editor.status.get() == (
+        "Inland: the sea part covers no water; remove it or redraw the outline."
+    )
+    assert editor.recipe == accepted and editor._draft is not None
+    editor.revert()
+    draw_sea(editor, "Puddle", (300.0, 25.0, 301.0, 26.0), "Shelf sea")
+    assert "Puddle: a sea floor target needs at least 10,000 km² of water" in editor.status.get()
+    editor.revert()
+    draw_sea(editor, "Eastern Shelf", OPEN_WATER, "Shelf sea")
+    accepted = editor.recipe
+    draw_sea(editor, "Rival", (330.0, 100.0, 350.0, 120.0), "Automatic")
+    # Drawn provinces get random IDs, which order the two names.
+    assert editor.status.get() in (
+        f"{a} and {b} overlap at sea at priority 30. Give one a higher priority or redraw "
+        "their boundaries." for a, b in (("Rival", "Eastern Shelf"), ("Eastern Shelf", "Rival"))
+    )
+    assert editor.recipe == accepted
+    editor.values["priority"].set("40")
+    editor.apply()
+    wait(editor)
+    assert len(editor.recipe.provinces) == 2
+
+
+def test_the_sea_floor_preview_runs_in_the_background_and_can_be_cancelled(
+    app: window.AppWindow, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from functools import partial
+
+    from map_maker.terrain.pipeline.control import check_cancelled
+
+    editor = shown(app)
+    draw_sea(editor, "Eastern Shelf", OPEN_WATER, "Shelf sea", floor="60")
+    # Not with an unapplied edit.
+    editor.values["crust"].set("1800")
+    editor.preview_sea()
+    assert not editor.busy and "Apply or revert" in editor.status.get()
+    editor.revert()
+    # The real stage, on a small mesh so the test stays quick.
+    real = world_geology_ui.preview_sea_floor
+    monkeypatch.setattr(world_geology_ui, "preview_sea_floor", partial(real, nodes=20_000))
+    editor.preview_sea()
+    assert editor.busy
+    wait(editor)
+    preview = editor.preview
+    assert preview is not None and preview.recipe == editor.recipe and preview.nodes == 20_000
+    assert editor.layer.get() == world_geology_ui.PREVIEW
+    assert "Eastern Shelf · Shelf sea: target 60 m, measured 60 m" in editor.preview_text.get()
+    assert "Sea floor preview ready" in editor.status.get()
+    editor.canvas.draw_now()
+    assert editor.canvas.photo is not None
+    assert "missing" in editor.legend.get()
+    # An edit makes the preview older than the recipe, and says so.
+    editor.sea_form.values["shelf_width_km"].set("80")
+    editor.apply()
+    wait(editor)
+    assert "earlier version of the recipe" in editor.preview_text.get()
+    # Cancelling keeps the preview shown.
+    entered, release = Event(), Event()
+
+    def slow(*_args: object, cancellation: CancellationToken | None = None,
+             **_kwargs: object) -> object:
+        entered.set()
+        release.wait(3)
+        check_cancelled(cancellation)
+        raise AssertionError("not cancelled")
+
+    monkeypatch.setattr(world_geology_ui, "preview_sea_floor", slow)
+    editor.preview_sea()
+    assert entered.wait(2)
+    editor.update()  # the interface stays responsive while it runs
+    editor.cancel()
+    release.set()
+    wait(editor)
+    assert editor.status.get() == "Sea floor preview cancelled." and editor.preview is preview
+
+
+def test_saving_and_reopening_keeps_every_sea_field(
+    app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from geology_structures import full_recipe
+
+    from map_maker.terrain.domain.sea_floor import SeaProfile
+
+    full = full_recipe()
+    path = tmp_path / "seas.geology.json"
+    write_geology(full, path, None)
+    editor = edit(app, path)
+    assert editor.recipe == full and not editor.dirty
+    province = next(p for p in full.provinces if p.sea is not None)
+    assert any(s.id == province.id for s in editor.seas)
+    # The province's sea part loads into the form, edits and keeps its numbers.
+    editor.tree.selection_set(province.id)
+    editor.update()
+    form = editor.sea_form
+    assert form.read() == province.sea and form.values["shelf_width_km"].get() == "50"
+    form.values["slope_length_km"].set("90")
+    form.values["transition_km"].set("150")
+    editor.apply()
+    wait(editor)
+    editor.tree.selection_set("ocean")
+    editor.update()
+    assert form.read() == full.sea
+    form.values["shelf_width_km"].set("0")
+    editor.apply()
+    wait(editor)
+    monkeypatch.setattr(world_geology_ui.filedialog, "asksaveasfilename", reply(str(path)))
+    editor.save()
+    wait(editor)
+    assert not editor.dirty
+    app.world_workspace.stop_geology()
+    reopened = edit(app, path)
+    saved = reopened.recipe
+    assert saved.sea == SeaProfile("deep-basin", 5200.0, 0.0, None, 150.0, 300.0)
+    edited = next(p for p in saved.provinces if p.id == province.id)
+    assert edited.sea == SeaProfile("shelf-sea", 80.0, 50.0, 90.0, None, 150.0)
+    assert (saved.ranges, saved.rivers, saved.lakes) == (full.ranges, full.rivers, full.lakes)
+    assert saved.defaults == full.defaults

@@ -500,7 +500,17 @@ messages and the guide when built.
   One check on the real 3.2M planet is planned before the package is accepted, and until
   the regional half lands, regional maps are refused for recipes with courses.
 
-**Sea** (profiles are built since [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md); the editor for them is not)
+**Sea** (profiles are built since [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md); they are edited in the Geology step)
+- The editor checks sea parts against the drawn coast; a build checks them against the
+  planet's world, where land that reaches a pole covers it. A sea part lying only over
+  polar water that the cover takes passes the editor and is refused by the build.
+- The sea-floor preview runs the sea floor alone on 200,000 nodes: no erosion, rivers
+  or delta shelves. A small area that a fine build resolves may be reported as not
+  resolved there, and the floor differs in detail from a build's. It was timed only on
+  the four-shores example (about 2 s).
+- There is no helper that outlines a sea behind narrow openings; sea areas are drawn
+  by hand.
+- Selecting the ocean default does not highlight its water on the map.
 - Where two sea areas meet, the narrower transition sets how fast the floor changes,
   because each area blends over its own width and the weights are normalised. A deep
   basin with an 800 km transition drawn inside the default ocean's 200 km changes over
@@ -593,6 +603,10 @@ These are not misses in the planet. They are known costs, kept on purpose.
 - **The memory check covers planet and regional builds only.** Saving 4,096 px maps
   from a planet already made is not checked, and the regional estimate is measured
   only for level 1 on planets up to 800,000 nodes with up to four processes.
+- **Interface rough edges in the Geology step,** seen in screenshots at this machine's
+  display scaling: the Undo button's label is clipped, a draft keeps the title "New
+  province" after it is named, the draft's label can run into a neighbour's, and the
+  list needs scrolling to reach its last rows at the default window height.
 - **Long orchestration functions:** `generate_base` (209 lines),
   `procedural_forcing` (146) and `enrich` (207).
 - **Window relief and waters** live in `adapters/planet_region.py`, meander geometry in

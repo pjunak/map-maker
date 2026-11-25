@@ -44,13 +44,16 @@ Wonders are not geology: they are placed in their own step and file
    why. Each edit is one **Undo** step. While a draft is open, or the region's
    form has edits not yet applied, the corners cannot be edited: apply or revert
    first. Delete acts only when the map has the keyboard, never in a text field.
-5. Review **Geology coverage** colours, effective land area and numeric hover.
+5. Shape the sea floor (see [Seas](#seas)): select **Ocean default** in the list, or
+   click water no sea part claims, and choose its sea setting; or give a province a
+   **Sea part**. **Preview sea floor** shows the resulting depths in a few seconds.
+6. Review **Geology coverage** colours, effective land area and numeric hover.
    Use **Source** or an available geographic context layer as the background.
    **Look** selects the direction for exposure/support backgrounds. The
    Geographic context page owns their numeric scales and geographic limitations.
-6. **Save** a separate **`.geology.json`** recipe. **Open…** restores one against
+7. **Save** a separate **`.geology.json`** recipe. **Open…** restores one against
    the currently open world.
-7. **Next** goes to the Generate step, which uses the recipe as it stands in this
+8. **Next** goes to the Generate step, which uses the recipe as it stands in this
    step, saved or not. An edit that is not applied yet stops generation with a
    message rather than being left out. **Remove geology** goes back to automatic
    ranges.
@@ -76,7 +79,10 @@ map-maker terrain gui --world examples/world/four-shores.world.json
 map-maker world inspect-geology examples/world/four-shores.geology.json
 ```
 
-Use the tree or click resolved land to select a region. **Redraw outline** replaces
+Use the tree or click the map to select a region. Drawing an outline or dragging a
+corner takes the click; otherwise a click selects what governs that point after
+priority: on land the province whose land coverage holds it, else its continent
+default; on water the province whose sea part holds it, else the ocean default. **Redraw outline** replaces
 a province boundary after validation; **Delete** removes it. Defaults cannot be
 deleted, and continent names/ownership are edited in the Source map step.
 Twenty accepted edits are retained for Undo/Redo during a session. Apply or revert
@@ -127,7 +133,8 @@ integer priority wins (0–100). Equal-priority provinces that compete for the
 same effective land are rejected with their names. Boundary-only contact is
 allowed; exact shared-edge inspection uses stable IDs. A higher-priority
 province may mask a lower-priority conflict; removing that mask must resolve
-without ambiguity or the deletion is rejected. Ocean-only overlap is harmless.
+without ambiguity or the deletion is rejected. Overlap over water is harmless
+unless both provinces have sea parts (see [Seas](#seas)).
 
 Province boundaries are independent of continent labels. Authored footprints
 can include water, but only their intersection with prepared land receives
@@ -158,9 +165,8 @@ per-field inheritance are follow-ups. An open recipe follows edits of its own wo
 
 A version 3 recipe ([ADR-0181](adr/0181-geology-recipe-version-3.md)) controls the
 planet's sea floor as provinces control land
-([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)). The editor does not
-offer seas yet (that comes next); write them in the recipe file. The editor opens,
-edits and saves a recipe that holds them without losing them.
+([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)), edited in the
+Geology step.
 
 - `sea`, the **ocean default**, is required: the sea profile of all water that no
   province claims.
@@ -235,6 +241,34 @@ shelf width acts only along coasts inside an area):
           "slope_length_km": null, "relief_m": null, "transition_km": null}
 }
 ```
+
+### Editing seas in the app
+
+- **Ocean default** is in the region list under the continent defaults; a click on
+  water that no sea part claims selects it too. Its form has the sea profile only.
+- A province's form has a **Sea part**: **Off** (the province claims no water) or a
+  sea setting. The line under the setting says what it means and what blank numbers
+  take; **Use starting values** fills the setting's floor, relief and transition
+  (shelf width and slope length have no setting default and stay blank). Each number
+  shows its unit and range; **Apply changes** refuses a number outside it, or a shelf
+  sea deeper than 200 m, with a message naming the range. Each applied change is one
+  Undo step.
+- On **Geology coverage** the water a sea part governs after priority is striped in
+  its setting's colour (key under **Regions**), so it never reads as land coverage.
+  The selected province's corners are edited over water as over land.
+- **Apply changes** checks the sea parts against the world as a build does and
+  shows a refusal in the status line, keeping the edit to fix: a sea part over no
+  water, one with a target over too little water, two of equal priority sharing water.
+  These checks use the drawn coast; a build also covers land reaching a pole, which
+  can take water a sea part held there.
+- **Preview sea floor** runs only the sea-floor stage for the applied recipe, on a
+  200,000-node mesh with the Generate step's seed, in the background (Cancel stops
+  it), and shows the depths as the **Sea floor preview** layer, with hover depths.
+  Beside the button each authored area lists its target against the median measured
+  on that mesh, or *not resolved at this mesh*. It has no erosion or rivers, so the
+  shelves river sediment widens are missing and a built planet differs there and in
+  detail. On four-shores it takes about 2 seconds. An edit marks the preview as made
+  with an earlier recipe.
 
 ## Ranges, rivers and lakes (not built yet)
 

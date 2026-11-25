@@ -1449,6 +1449,7 @@ class WorldWorkspace(ttk.Frame):
             editor = GeologyEditor(
                 self.geology_holder, self.map_area, world, self.context_run, jobs=self.jobs,
                 status=self.status, on_change=self._refresh_steps,
+                seed=lambda: self.planet_panel.settings().seed,
             )
             editor.pack(fill="x")
             self.geology = editor

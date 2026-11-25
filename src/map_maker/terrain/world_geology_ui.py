@@ -25,11 +25,28 @@ from map_maker.terrain.adapters.world_context_render import (
     render_world_context,
 )
 from map_maker.terrain.adapters.world_geology import GEOLOGY_EXTENSION, geology_file_hash
-from map_maker.terrain.adapters.world_geology_render import SETTING_COLOURS, render_geology
+from map_maker.terrain.adapters.world_geology_render import (
+    SEA_COLOURS,
+    SETTING_COLOURS,
+    render_geology,
+    render_sea_floor,
+    sea_floor_image,
+)
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
 from map_maker.terrain.application.world_context import WorldContextRun
-from map_maker.terrain.application.world_geology import GeologyFile, open_geology, save_geology
+from map_maker.terrain.application.world_geology import (
+    SEA_PREVIEW_NODES,
+    GeologyFile,
+    SeaFloorPreview,
+    open_geology,
+    preview_sea_floor,
+    save_geology,
+    sea_coverage,
+    sea_part_at,
+)
 from map_maker.terrain.domain.geometry import Point2D
+from map_maker.terrain.domain.planet import PlanetSettings
+from map_maker.terrain.domain.sea_floor import SEA_SETTING_TEXT, SeaSetting
 from map_maker.terrain.domain.world_context import EXPOSURE_BEARINGS
 from map_maker.terrain.domain.world_geology import (
     GEOLOGICAL_SETTINGS,
@@ -45,8 +62,15 @@ from map_maker.terrain.domain.world_geology import (
 )
 from map_maker.terrain.map_canvas import FlatMapCanvas, Rect
 from map_maker.terrain.pipeline.control import CancellationToken
+from map_maker.terrain.pipeline.planet_sea_floor import SeaTarget
 from map_maker.terrain.pipeline.world import WorldMap
-from map_maker.terrain.pipeline.world_geology import GeologyCoverage, resolve_geology
+from map_maker.terrain.pipeline.world_geology import (
+    OCEAN_DEFAULT_ID,
+    OCEAN_DEFAULT_NAME,
+    GeologyCoverage,
+    SeaRegion,
+    resolve_geology,
+)
 from map_maker.terrain.ui_components import (
     Collapsible,
     MapInfoStrip,
@@ -61,21 +85,32 @@ from map_maker.terrain.ui_style import GAP, MAP_FRAME, MAP_HIGHLIGHT, MAP_TEXT
 from map_maker.terrain.vertex_handles_ui import EditableShape, VertexHandles
 from map_maker.terrain.viewport import MapViewport
 from map_maker.terrain.world_landform_ui import WorldLandformForm
+from map_maker.terrain.world_sea_ui import WorldSeaForm
 from map_maker.terrain.world_view import CONTEXT_LEGENDS
 
 SETTING_BY_LABEL: dict[str, GeologicalSetting] = {
     SETTING_TEXT[setting][0]: setting for setting in GEOLOGICAL_SETTINGS
 }
 
+OCEAN_ID = OCEAN_DEFAULT_ID
 COVERAGE = "Geology coverage"
 SOURCE = "Source"
+PREVIEW = "Sea floor preview"
 LEGENDS = {
-    COVERAGE: "Colours show each region's geological setting (key in the sidebar). Dashed "
-    "outlines are provinces; the selected one is bold.",
+    COVERAGE: "Colours show each region's geological setting; striped water is governed by a "
+    "province's sea part (keys in the sidebar). Dashed outlines are provinces; the selected "
+    "one is bold.",
     SOURCE: "Your source map, for placing provinces.",
+    PREVIEW: "Preview depth below sea level: light shelves (0-140 m) to dark deep floor "
+    "(6,000 m). No erosion or rivers: shelves widened by river sediment are missing.",
     **CONTEXT_LEGENDS,
 }
-HINT = "Drag to pan · wheel to zoom · F fits · click a region to select it"
+PREVIEW_NOTE = (
+    "Runs only the sea floor, on a {nodes:,}-node mesh, in a few seconds. Without erosion and "
+    "rivers it lacks the shelves river sediment widens, so a built planet differs there and "
+    "in detail. It uses the Generate step's seed."
+)
+HINT = "Drag to pan · wheel to zoom · F fits · click a region or water to select it"
 EDIT_HINT = (
     "Drag a corner to move it · click an edge to add one · Delete removes the corner "
     "under the pointer"
@@ -83,11 +118,36 @@ EDIT_HINT = (
 DRAW_HINT = "Click to add corners · Enter finishes · Backspace removes · Escape cancels"
 
 
+type _Mode = Literal["initial", "edit", "open", "save", "follow"]
+type _Resolved = tuple[GeologyCoverage, tuple[SeaRegion, ...]]
+
+
 @dataclass(frozen=True)
 class _Result:
     coverage: GeologyCoverage
-    mode: Literal["initial", "edit", "open", "save", "follow"]
+    mode: _Mode
     file: GeologyFile | None = None
+    seas: tuple[SeaRegion, ...] = ()  # sea parts' water and the ocean default's; () without parts
+
+
+def _resolve(
+    world: WorldMap, recipe: WorldGeologyRecipe, mode: _Mode, token: CancellationToken
+) -> _Result:
+    """Land coverage and sea coverage of ``recipe``; either refusal stops the edit."""
+    coverage = resolve_geology(world, recipe, token)
+    return _Result(coverage, mode, seas=sea_coverage(world, coverage.recipe, token))
+
+
+def target_line(target: SeaTarget) -> str:
+    """One authored area's floor target against the preview's measured median."""
+    setting = SEA_SETTING_TEXT[cast(SeaSetting, target.setting)][0]
+    head = f"{target.name} · {setting}"
+    if target.target_m is None:
+        return f"{head}: no floor target"
+    if target.measured_m is None:
+        return f"{head}: target {target.target_m:,.0f} m, not resolved at this mesh"
+    broad = " (broad measure)" if target.measure == "fallback" else ""
+    return f"{head}: target {target.target_m:,.0f} m, measured {target.measured_m:,.0f} m{broad}"
 
 
 class GeologyEditor(ttk.Frame):
@@ -102,6 +162,7 @@ class GeologyEditor(ttk.Frame):
         status: tk.StringVar,
         on_change: Callable[[], None] = lambda: None,
         recipe: WorldGeologyRecipe | None = None,
+        seed: Callable[[], int] = lambda: PlanetSettings().seed,
     ) -> None:
         super().__init__(parent, style="Panel.TFrame")
         self.world = world
@@ -109,12 +170,16 @@ class GeologyEditor(ttk.Frame):
         self.jobs = jobs
         self.status = status
         self.on_change = on_change
+        self.seed = seed  # the master seed a preview uses; raises ValueError when invalid
         self.file: GeologyFile | None = None
         self.recipe = recipe or blank_geology(world.project)
         self.coverage: GeologyCoverage | None = None
+        self.seas: tuple[SeaRegion, ...] = ()
+        self.preview: SeaFloorPreview | None = None
+        self._preview_image: Image.Image | None = None
         self._saved_recipe: WorldGeologyRecipe | None = None
-        self._undo: list[GeologyCoverage] = []
-        self._redo: list[GeologyCoverage] = []
+        self._undo: list[_Resolved] = []
+        self._redo: list[_Resolved] = []
         self._controls: list[tuple[ttk.Widget, str]] = []
         self._field_widgets: dict[str, ttk.Widget] = {}
         self._selected = "continent:" + world.continents[0].id
@@ -136,6 +201,9 @@ class GeologyEditor(ttk.Frame):
         self.detail = tk.StringVar(self)
         self.legend = tk.StringVar(self, value=LEGENDS[COVERAGE])
         self.inspection = tk.StringVar(self, value=HINT)
+        self.sea_title = tk.StringVar(self)
+        self.sea_help = tk.StringVar(self)
+        self.preview_text = tk.StringVar(self)
         self._build()
         self.map = self._build_map(map_parent)
         self.values["setting"].trace_add("write", self._setting_changed)
@@ -143,6 +211,7 @@ class GeologyEditor(ttk.Frame):
         self._populate()
         self._load_form()
         self._show_file()
+        self._show_preview()
         self.canvas.bind("<Return>", lambda _e: self._key(self.apply))
         self.canvas.bind("<Escape>", lambda _e: self._key(self._escape))
         self.canvas.bind("<BackSpace>", lambda _e: self._key(self.remove_vertex))
@@ -154,7 +223,7 @@ class GeologyEditor(ttk.Frame):
         recipe, world = self.recipe, self.world
         self._work(
             "Resolving continent defaults",
-            lambda token: _Result(resolve_geology(world, recipe, token), "initial"),
+            lambda token: _resolve(world, recipe, "initial", token),
         )
 
     @staticmethod
@@ -187,6 +256,11 @@ class GeologyEditor(ttk.Frame):
         """One line on what this recipe sets, for the step list and other steps."""
         provinces = len(self.recipe.provinces)
         parts = [f"{provinces} province{'s' * (provinces != 1)}"]
+        seas = sum(p.sea is not None for p in self.recipe.provinces)
+        if seas:
+            parts.append(f"{seas} sea part{'s' * (seas != 1)}")
+        if not self.recipe.sea.automatic:
+            parts.append("ocean: " + SEA_SETTING_TEXT[self.recipe.sea.setting][0].lower())
         if self.dirty:
             parts.append("unsaved")
         return " · ".join(parts)
@@ -217,11 +291,13 @@ class GeologyEditor(ttk.Frame):
             self._button(files, text, command, style="Small").pack(side="right", padx=(4, 0))
         self._build_regions()
         self._build_region_form()
+        self._build_preview()
 
     def _build_regions(self) -> None:
         box = section(self, "Regions")
-        hint(box, "Every continent has a default. Draw provinces to give part of the land "
-             "its own geology; where provinces overlap, the higher priority wins.")
+        hint(box, "Every continent has a default, and the ocean default sets the sea floor. "
+             "Draw provinces to give part of the land, or with a sea part the water inside "
+             "the outline, its own geology; where provinces overlap, the higher priority wins.")
         tree_frame = ttk.Frame(box, style="Panel.TFrame")
         tree_frame.pack(fill="x", pady=(GAP // 2, 0))
         tree_frame.columnconfigure(0, weight=1)
@@ -252,6 +328,18 @@ class GeologyEditor(ttk.Frame):
             ttk.Label(key, text=SETTING_TEXT[setting][0], style="Help.TLabel").grid(
                 row=row // 2, column=row % 2 * 2 + 1, sticky="w", padx=(0, 7)
             )
+        ttk.Label(box, text="Water of sea parts (striped on the map)", style="Help.TLabel").pack(
+            anchor="w", pady=(GAP // 2, 0)
+        )
+        sea_key = ttk.Frame(box, style="Panel.TFrame")
+        sea_key.pack(fill="x")
+        for row, (sea_setting, colour) in enumerate(SEA_COLOURS.items()):
+            tk.Label(sea_key, background=colour, width=2).grid(
+                row=row // 2, column=row % 2 * 2, padx=(0, 5), pady=1
+            )
+            ttk.Label(sea_key, text=SEA_SETTING_TEXT[sea_setting][0], style="Help.TLabel").grid(
+                row=row // 2, column=row % 2 * 2 + 1, sticky="w", padx=(0, 7)
+            )
 
     def _build_region_form(self) -> None:
         ttk.Label(self, textvariable=self.region_title, style="Section.TLabel").pack(
@@ -269,7 +357,10 @@ class GeologyEditor(ttk.Frame):
                           help=help_text)
             self._field_widgets[key] = entry
             self._controls.append((entry, "normal"))
-        box = ttk.Frame(self, style="Panel.TFrame")
+        self.land_part = ttk.Frame(self, style="Panel.TFrame")
+        self.land_part.pack(fill="x")
+        land = self.land_part
+        box = ttk.Frame(land, style="Panel.TFrame")
         box.pack(fill="x", pady=(GAP, 0))
         ttk.Label(box, text="Geological setting", style="Body.TLabel").pack(anchor="w")
         setting = ttk.Combobox(
@@ -288,23 +379,31 @@ class GeologyEditor(ttk.Frame):
              "When its mountains last rose. Older ranges are lower and smoother; "
              "0 means still rising. Blank: unknown."),
         ):
-            entry = field(self, label, self.values[key], unit="million years", width=10,
+            entry = field(land, label, self.values[key], unit="million years", width=10,
                           help=help_text)
             self._field_widgets[key] = entry
             self._controls.append((entry, "normal"))
-        landform = Collapsible(self, "Exact landform (optional)")
+        landform = Collapsible(land, "Exact landform (optional)")
         landform.pack(fill="x", pady=(GAP, 0))
         hint(landform.body, "Sets heights directly instead of the setting's usual ones.")
         self.landform_form = WorldLandformForm(landform.body)
         self.landform_form.pack(fill="x")
         self.landform_section = landform
-        more = Collapsible(self, "Recorded only")
+        more = Collapsible(land, "Recorded only")
         more.pack(fill="x", pady=(GAP // 2, 0))
         entry = field(more.body, "Simulation span", self.values["duration"],
                       unit="million years", width=10,
                       help="Kept with the recipe for later tools; generation does not use it.")
         self._field_widgets["duration"] = entry
         self._controls.append((entry, "normal"))
+        self.sea_part = ttk.Frame(self, style="Panel.TFrame")
+        self.sea_part.pack(fill="x")
+        ttk.Label(self.sea_part, textvariable=self.sea_title, style="Body.TLabel").pack(
+            anchor="w", pady=(GAP, 0)
+        )
+        hint(self.sea_part, textvariable=self.sea_help)
+        self.sea_form = WorldSeaForm(self.sea_part)
+        self.sea_form.pack(fill="x")
         actions = button_row(self)
         actions.columnconfigure((0, 1), weight=1)
         self._button(actions, "Apply changes", self.apply, style="Accent").grid(
@@ -313,6 +412,15 @@ class GeologyEditor(ttk.Frame):
         self._button(actions, "Revert", self.revert).grid(
             row=0, column=1, sticky="ew", padx=(3, 0)
         )
+
+    def _build_preview(self) -> None:
+        box = section(self, "Sea floor preview")
+        hint(box, PREVIEW_NOTE.format(nodes=SEA_PREVIEW_NODES))
+        row = button_row(box, pady=(GAP // 2, 0))
+        self._button(row, "Preview sea floor", self.preview_sea, style="Small").pack(side="left")
+        self.preview_label = WrappingLabel(box, textvariable=self.preview_text,
+                                           style="Body.TLabel")
+        self.preview_label.pack(fill="x", pady=(GAP // 2, 0))
 
     def _build_map(self, parent: tk.Misc) -> ttk.Frame:
         frame_widget = ttk.Frame(parent, style="Panel.TFrame")
@@ -354,10 +462,11 @@ class GeologyEditor(ttk.Frame):
         return frame_widget
 
     def _sync_layers(self) -> None:
-        self.layer_input.configure(
-            values=(COVERAGE, SOURCE, *(CONTEXT_LAYERS if self.context else ()))
-        )
-        if self.context is None and self.layer.get() not in (COVERAGE, SOURCE):
+        own = (COVERAGE, SOURCE, *((PREVIEW,) if self.preview else ()))
+        self.layer_input.configure(values=(*own, *(CONTEXT_LAYERS if self.context else ())))
+        if self.layer.get() not in own and (
+            self.context is None or self.layer.get() not in CONTEXT_LAYERS
+        ):
             self.layer.set(COVERAGE)
         if self.context is not None:
             self.look_label.pack(side="left")
@@ -392,26 +501,62 @@ class GeologyEditor(ttk.Frame):
             self.values["setting"].set(setting)
 
     def _form(self) -> tuple[str, ...]:
-        return (*tuple(v.get() for v in self.values.values()), *self.landform_form.snapshot())
+        return (
+            *tuple(v.get() for v in self.values.values()),
+            *self.landform_form.snapshot(),
+            *self.sea_form.snapshot(),
+        )
+
+    @staticmethod
+    def _is_default(key: str) -> bool:
+        """A continent default or the ocean default: neither drawn nor deletable."""
+        return key.startswith("continent:") or key == OCEAN_ID
 
     def _populate(self) -> None:
         self.tree.delete(*self.tree.get_children())
-        self.tree.insert("", "end", iid="defaults", text="Continent defaults", open=True)
+        self.tree.insert("", "end", iid="defaults", text="Defaults · continents and ocean",
+                         open=True)
         self.tree.insert(
             "", "end", iid="provinces", text="Provinces · higher priority wins", open=True
         )
         for c in self.world.continents:
             self.tree.insert("defaults", "end", iid="continent:" + c.id, text=c.name)
+        self.tree.insert(
+            "defaults", "end", iid=OCEAN_ID,
+            text=f"{OCEAN_DEFAULT_NAME} · {SEA_SETTING_TEXT[self.recipe.sea.setting][0]}",
+        )
         for p in sorted(self.recipe.provinces, key=lambda p: (-p.priority, p.name)):
-            self.tree.insert("provinces", "end", iid=p.id, text=f"{p.name} · priority {p.priority}")
+            sea = "" if p.sea is None else f" · sea: {SEA_SETTING_TEXT[p.sea.setting][0]}"
+            self.tree.insert("provinces", "end", iid=p.id,
+                             text=f"{p.name} · priority {p.priority}{sea}")
         if self.tree.exists(self._selected):
             self.tree.selection_set(self._selected)
             self.tree.see(self._selected)
 
+    def _show_parts(self, *, identity: bool, land: bool, sea: bool) -> None:
+        """Show the form's parts that apply to the selected region, in their order."""
+        anchor: ttk.Widget = self.detail_label
+        for part, shown in ((self.identity, identity), (self.land_part, land),
+                            (self.sea_part, sea)):
+            if shown:
+                part.pack(fill="x", after=anchor)
+                anchor = part
+            else:
+                part.pack_forget()
+
+    def _sea_region(self, key: str) -> SeaRegion | None:
+        return next((s for s in self.seas if s.id == key), None)
+
     def _load_form(self) -> None:
-        province = next((p for p in self.recipe.provinces if p.id == self._selected), None)
+        province = self._selected_province()
+        ocean = self._selected == OCEAN_ID and self._draft is None
+        sea = None
         if province:
             name, priority, profile = province.name, str(province.priority), province.profile
+            sea = province.sea
+        elif ocean:
+            name, priority, profile = OCEAN_DEFAULT_NAME, "0", GeologyProfile()
+            sea = self.recipe.sea
         else:
             owner = self._selected.removeprefix("continent:")
             default = next((d for d in self.recipe.defaults if d.continent_id == owner), None)
@@ -433,26 +578,43 @@ class GeologyEditor(ttk.Frame):
         self.landform_form.load(profile.landform)
         if profile.landform is not None and not self.landform_section.expanded:
             self.landform_section.toggle()
+        self.sea_form.load(sea, allow_off=not ocean)
         self._loaded_form = self._form()
-        is_default = self._selected.startswith("continent:") and self._draft is None
+        continent = self._selected.startswith("continent:") and self._draft is None
         self.region_title.set(
-            f"{name} · continent default" if is_default
+            f"{name} · continent default" if continent
+            else f"{name} · all water no sea part claims" if ocean
             else f"New province: {name}" if province is None else f"Province: {name}"
         )
-        if is_default:
-            self.identity.pack_forget()
-        else:
-            self.identity.pack(fill="x", after=self.detail_label)
+        self._show_parts(identity=not (continent or ocean), land=not ocean, sea=not continent)
+        self.sea_title.set("Sea profile" if ocean else "Sea part")
+        self.sea_help.set(
+            "The sea floor of all water that no province's sea part claims." if ocean
+            else "Off leaves the water inside the outline to the ocean default. A sea part "
+            "claims it, by priority as on land; the outline still gives the land it covers "
+            "this province's land settings, so draw a sea area over water."
+        )
         self._lock_identity_fields()
         region = (
             next((r for r in self.coverage.regions if r.id == self._selected), None)
             if self.coverage
             else None
         )
+        water = self._sea_region(self._selected)
+        if ocean:
+            self.detail.set(
+                f"Governs {water.area_km2:,.0f} km² of water that no sea part claims."
+                if water else "Governs all water: no province has a sea part."
+            )
+            return
         self.detail.set(
-            f"Covers {region.area_km2:,.0f} km² of land"
-            + (" (this province wins there)." if region.province
-               else " not claimed by a province.")
+            ("Covers no land." if region.province and region.area_km2 == 0
+             else f"Covers {region.area_km2:,.0f} km² of land"
+             + (" (this province wins there)." if region.province
+                else " not claimed by a province."))
+            + ("" if continent
+               else f" Its sea part governs {water.area_km2:,.0f} km² of water." if water
+               else " It claims no water.")
             if region
             else "Click at least three corners on the map, then Apply changes."
             if self._draft is not None
@@ -463,7 +625,7 @@ class GeologyEditor(ttk.Frame):
         state = (
             "disabled"
             if self.busy
-            else ("readonly" if self._selected.startswith("continent:") else "normal")
+            else ("readonly" if self._is_default(self._selected) else "normal")
         )
         for key in ("name", "priority"):
             self._field_widgets[key]["state"] = state
@@ -497,8 +659,14 @@ class GeologyEditor(ttk.Frame):
         )
 
     def _candidate(self) -> WorldGeologyRecipe:
+        if self._draft is None and self._selected == OCEAN_ID:
+            sea = self.sea_form.read()
+            if sea is None:
+                raise ValueError("The ocean default always has a sea profile.")
+            self._next_selected = OCEAN_ID
+            return replace(self.recipe, sea=sea)
         profile = self._profile()
-        if self._draft is not None or not self._selected.startswith("continent:"):
+        if self._draft is not None or not self._is_default(self._selected):
             current = next((p for p in self.recipe.provinces if p.id == self._selected), None)
             try:
                 priority = int(self.values["priority"].get())
@@ -514,8 +682,7 @@ class GeologyEditor(ttk.Frame):
                 else (),
                 priority,
                 profile,
-                # The editor does not offer sea parts yet; an edit keeps the one read.
-                None if current is None else current.sea,
+                self.sea_form.read(),
             )
             self._next_selected = province.id
             return replace(
@@ -551,8 +718,8 @@ class GeologyEditor(ttk.Frame):
             return
         world = self.world
         self._work(
-            "Resolving province priorities and land coverage",
-            lambda token: _Result(resolve_geology(world, candidate, token), "edit"),
+            "Resolving province priorities and land and sea coverage",
+            lambda token: _resolve(world, candidate, "edit", token),
             after,
         )
 
@@ -560,7 +727,7 @@ class GeologyEditor(ttk.Frame):
         if self.busy or self.form_dirty or self._draft is not None:
             self.status.set("Apply or revert the current edit before drawing.")
             return
-        if redraw and self._selected.startswith("continent:"):
+        if redraw and self._selected_province() is None:
             self.status.set("Select a province to redraw its outline.")
             return
         self._draft = []
@@ -596,7 +763,7 @@ class GeologyEditor(ttk.Frame):
         if self._editable_outline() is None:
             self.status.set(
                 "Apply or revert the current edit first."
-                if self.form_dirty and not self._selected.startswith("continent:")
+                if self.form_dirty and not self._is_default(self._selected)
                 else "Select a province to edit its corners."
             )
             return
@@ -640,8 +807,8 @@ class GeologyEditor(ttk.Frame):
         self._next_selected = edited.id
         world = self.world
         self._work(
-            f"{description}; resolving land coverage",
-            lambda token: _Result(resolve_geology(world, candidate, token), "edit"),
+            f"{description}; resolving land and sea coverage",
+            lambda token: _resolve(world, candidate, "edit", token),
         )
 
     def _escape(self) -> None:
@@ -671,8 +838,8 @@ class GeologyEditor(ttk.Frame):
         if self.busy or self.form_dirty or self._draft is not None:
             self.status.set("Apply or revert the current edit before deleting.")
             return
-        if self._selected.startswith("continent:"):
-            self.status.set("Continent defaults cannot be deleted; choose Automatic instead.")
+        if self._is_default(self._selected):
+            self.status.set("Defaults cannot be deleted; choose Automatic instead.")
             return
         candidate = replace(
             self.recipe, provinces=tuple(p for p in self.recipe.provinces if p.id != self._selected)
@@ -681,7 +848,7 @@ class GeologyEditor(ttk.Frame):
         world = self.world
         self._work(
             "Checking coverage after deletion",
-            lambda token: _Result(resolve_geology(world, candidate, token), "edit"),
+            lambda token: _resolve(world, candidate, "edit", token),
         )
 
     def _history(self, undo: bool) -> None:
@@ -690,11 +857,11 @@ class GeologyEditor(ttk.Frame):
             self.status.set("Apply or revert the current edit before using history.")
             return
         if source and self.coverage:
-            target.append(self.coverage)
-            self.coverage = source.pop()
+            target.append((self.coverage, self.seas))
+            self.coverage, self.seas = source.pop()
             self.recipe = self.coverage.recipe
             self.handles.forget()
-            if not self._selected.startswith("continent:") and not any(
+            if not self._is_default(self._selected) and not any(
                 p.id == self._selected for p in self.recipe.provinces
             ):
                 self._selected = "continent:" + self.world.continents[0].id
@@ -703,6 +870,7 @@ class GeologyEditor(ttk.Frame):
             self.status.set("Geology edit undone." if undo else "Geology edit restored.")
             self.canvas.redraw()
             self._changed()
+            self._show_preview()
 
     def undo(self) -> None:
         self._history(True)
@@ -723,7 +891,7 @@ class GeologyEditor(ttk.Frame):
             return
 
         def work(token: CancellationToken) -> _Result:
-            return _Result(resolve_geology(world, candidate, token), "follow")
+            return _resolve(world, candidate, "follow", token)
 
         def failed(error: Exception) -> None:
             self.status.set(
@@ -741,6 +909,8 @@ class GeologyEditor(ttk.Frame):
 
     def _followed(self, world: WorldMap, result: _Result) -> None:
         self.world = world
+        self.preview = self._preview_image = None  # made on the world before the edit
+        self._sync_layers()
         self.handles.forget()
         self._undo.clear()
         self._redo.clear()
@@ -770,6 +940,7 @@ class GeologyEditor(ttk.Frame):
 
     def set_busy(self, busy: bool) -> None:
         self.landform_form.set_busy(busy)
+        self.sea_form.set_busy(busy)
         for widget, normal in self._controls:
             widget["state"] = "disabled" if busy else normal
         self._lock_identity_fields()
@@ -787,10 +958,10 @@ class GeologyEditor(ttk.Frame):
 
     def _finished(self, event: _Result, after: Callable[[], None] | None) -> None:
         if event.mode == "edit" and self.coverage and event.coverage.recipe != self.recipe:
-            self._undo.append(self.coverage)
+            self._undo.append((self.coverage, self.seas))
             self._undo = self._undo[-20:]
             self._redo.clear()
-        self.coverage, self.recipe = event.coverage, event.coverage.recipe
+        self.coverage, self.recipe, self.seas = event.coverage, event.coverage.recipe, event.seas
         if event.mode in ("open", "save"):
             self.file = event.file
             self._saved_recipe = self.recipe
@@ -806,9 +977,15 @@ class GeologyEditor(ttk.Frame):
         self._populate()
         self._load_form()
         self._show_file()
+        parts = [s for s in self.seas if s.id != OCEAN_ID]
+        water = (
+            f"; {len(parts)} sea part{'s govern' if len(parts) != 1 else ' governs'} "
+            f"{sum(s.area_km2 for s in parts):,.0f} km² of water"
+            if parts else ""
+        )
         self.status.set(
             f"Geology: {len(self.recipe.provinces)} provinces cover "
-            f"{sum(r.area_km2 for r in self.coverage.regions):,.0f} km² of land. "
+            f"{sum(r.area_km2 for r in self.coverage.regions):,.0f} km² of land{water}. "
             + (
                 f"Saved {self.file.path.name}."
                 if event.mode == "save" and self.file
@@ -825,8 +1002,62 @@ class GeologyEditor(ttk.Frame):
         self.inspection.set(self._idle_hint())
         self.canvas.redraw()
         self._changed()
+        self._show_preview()
         if after:
             after()
+
+    # Sea floor preview
+
+    def preview_sea(self) -> None:
+        """Run the sea-floor stage alone for the applied recipe and show it as a layer."""
+        if self.busy:
+            return
+        if self.editing:
+            self.status.set("Apply or revert the current edit before previewing the sea floor.")
+            return
+        try:
+            seed = self.seed()
+        except ValueError as error:
+            self.status.set(f"The preview uses the Generate step's seed: {error}")
+            return
+        world, recipe = self.world, self.recipe
+
+        def work(report: Report, token: CancellationToken) -> tuple[SeaFloorPreview, Image.Image]:
+            report(None, f"Sea floor on a {SEA_PREVIEW_NODES:,}-node mesh")
+            preview = preview_sea_floor(world, recipe, seed, cancellation=token)
+            return preview, sea_floor_image(preview.depth_m)
+
+        self.jobs.start("Previewing the sea floor", work, self._previewed,
+                        failed=self._job_failed, cancelled=self._preview_cancelled)
+
+    def _previewed(self, result: tuple[SeaFloorPreview, Image.Image]) -> None:
+        if result[0].recipe.world != self.world.project:
+            self.status.set("The world changed during the preview; preview again.")
+            return
+        self.preview, self._preview_image = result
+        self._sync_layers()
+        self.layer.set(PREVIEW)
+        self._layer_changed()
+        self._show_preview()
+        self.status.set(
+            f"Sea floor preview ready in {result[0].seconds:.1f} s on a "
+            f"{result[0].nodes:,}-node mesh."
+        )
+
+    def _preview_cancelled(self) -> None:
+        self.status.set("Sea floor preview cancelled.")
+
+    def _show_preview(self) -> None:
+        preview = self.preview
+        if preview is None:
+            self.preview_text.set("")
+            return
+        lines = [target_line(t) for t in preview.targets] or [
+            "No authored sea profiles: the whole floor is the generator's own."
+        ]
+        if preview.recipe != self.recipe:
+            lines.append("Made with an earlier version of the recipe; preview again.")
+        self.preview_text.set("\n".join(lines))
 
     def _changed(self) -> None:
         self._show_file()
@@ -863,7 +1094,8 @@ class GeologyEditor(ttk.Frame):
 
         def operation(token: CancellationToken) -> _Result:
             result = open_geology(path, world, token)
-            return _Result(result.coverage, "open", result)
+            seas = sea_coverage(world, result.coverage.recipe, token)
+            return _Result(result.coverage, "open", result, seas)
 
         self._work("Opening and checking the geology recipe", operation)
 
@@ -895,11 +1127,11 @@ class GeologyEditor(ttk.Frame):
             except (OSError, ValueError) as error:
                 self.status.set(str(error))
                 return
-        coverage, target = self.coverage, path
+        coverage, seas, target = self.coverage, self.seas, path
 
         def operation(_token: CancellationToken) -> _Result:
             result = save_geology(coverage, target, expected)
-            return _Result(result.coverage, "save", result)
+            return _Result(result.coverage, "save", result, seas)
 
         self._work(
             "Validating and saving the geology recipe", operation, after, cancellable=False
@@ -976,9 +1208,33 @@ class GeologyEditor(ttk.Frame):
             )
             self.canvas.draw_overlay()
         elif self.coverage and not self.form_dirty:
-            region = self.coverage.at(position)
-            if region:
-                self.tree.selection_set(region.id)
+            self.tree.selection_set(self._governing(position))
+
+    def _governing(self, position: Point2D) -> str:
+        """What governs ``position`` after priority: the click rule's choice.
+
+        On land the province whose land coverage holds it, else its continent default;
+        on water the province whose sea part holds it, else the ocean default.
+        """
+        assert self.coverage is not None
+        region = self.coverage.at(position)
+        if region is not None:
+            return region.id
+        sea = sea_part_at(self.seas, self.world.project.frame, position)
+        return OCEAN_ID if sea is None else sea.id
+
+    def _preview_depth(self, position: Point2D) -> float | None:
+        preview = self.preview
+        if preview is None or self.layer.get() != PREVIEW:
+            return None
+        frame = self.world.project.frame
+        rows, columns = preview.depth_m.shape
+        column = int((position[0] - frame.bounds[0]) % frame.width / frame.width * columns)
+        row = int((position[1] - frame.bounds[1]) / frame.height * rows)
+        if not 0 <= row < rows:
+            return None
+        depth = float(preview.depth_m[row, min(column, columns - 1)])
+        return None if depth != depth else depth  # NaN: land
 
     def _hover(self, point: tuple[float, float] | None) -> None:
         if point is None or self.coverage is None:
@@ -988,7 +1244,17 @@ class GeologyEditor(ttk.Frame):
         region = self.coverage.at(position)
         longitude, latitude = self.world.project.frame.source_to_lonlat(position)
         if region is None:
-            text = "Water · geology applies to land"
+            sea = sea_part_at(self.seas, self.world.project.frame, position)
+            profile = self.recipe.sea if sea is None else sea.profile
+            name = OCEAN_DEFAULT_NAME if sea is None else sea.name
+            target = profile.target_m
+            text = (
+                f"Water · {name} · {SEA_SETTING_TEXT[profile.setting][0]}"
+                + ("" if target is None else f" · floor target {target:,.0f} m")
+            )
+            depth = self._preview_depth(position)
+            if depth is not None:
+                text += f" · preview depth {depth:,.0f} m"
         else:
             p = region.profile
             ages = " · ".join(
@@ -1003,8 +1269,11 @@ class GeologyEditor(ttk.Frame):
 
     def _render(self, viewport: MapViewport, size: tuple[int, int]) -> Image.Image:
         project = self.world.project
+        image = self._preview_image
+        if self.layer.get() == PREVIEW and image is not None:
+            return render_sea_floor(image, self.world, viewport, size)
         if self.layer.get() == COVERAGE and self.coverage:
-            return render_geology(self.coverage, viewport, size)
+            return render_geology(self.coverage, viewport, size, self.seas)
         if self.context and self.layer.get() in CONTEXT_LAYERS:
             return render_world_context(
                 self.context.context, viewport, size, cast(ContextLayer, self.layer.get()),
