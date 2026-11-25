@@ -175,6 +175,10 @@ earlier century is rewritten when a fact ends.
 - `s` subject, `p` predicate, `o` object (an identity) or `v` (a value).
 - A predicate is **single** (a new `set` ends the one before: `belongs_to`,
   `ruled_by`, `creed`, `overlord`) or **many** (`member_of`, `holds`, `stays_in`).
+- A **fact of state** (`belongs_to`, `capital_of`, `overlord`, `member_of`,
+  `ruled_by`, `creed`, `high_seat_of`, `holds`, `stays_in`) holds of a thing while it
+  lasts: it ends with its subject or object, on the date of the event that ended the
+  thing and by it. `state` and `named` tell what stays after an end.
 - `by` names the event that caused the change.
 - Numbers that change every century (people, size) are arrays in the snapshot, not
   facts.

@@ -10,7 +10,7 @@ the local events offered to the game master
 
 ## LW-G1: Knowledge and the player export
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map).
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
   numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
 - **As built,** where it departs from the text below:
@@ -34,8 +34,10 @@ the local events offered to the game master
   - the archives name their members `table.column` (`present/state.npz`:
     `place.kingdom`, `kingdom.id`, `town.id`, `town.node`, `town.band`;
     `map/known.npz`: `planet.known`, `area.*`);
-  - not built: the overlays reading `present/state.npz`, and the mask in the desktop
-    app (the commands `world view --mask` and `world region --mask` exist).
+  - the desktop app opens an export in place of a build (LW-R7): its overlays read
+    `present/state.npz` and the names of the manifest's people, and unknown land is
+    blank (the commands `world view --mask` and `world region --mask` draw the same
+    mask).
 - **After:** LW-B9, LW-C2, LW-C3, LW-C4, LW-I3.
 - **Read:** [ADR-0166](../../../adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md);
   [data model](../data-model.md) (the record, kinds, names, text, knowledge);
@@ -308,7 +310,8 @@ belongs to LW-G2.
   `pages/<kind>/<opaque key>.md`.
 - Archives are written with LW-A3's writer (fixed zip dates and order of arrays).
 - The manifest holds: schema `history-player-v1`; the hash of the build's manifest; the
-  observer (homes, date, people, faith, kingdom, orders, as opaque keys); the hash of
+  observer (homes, date, people, faith, kingdom, orders, as opaque keys; the people is
+  always named: the one asked for, else the home's); the hash of
   the resolved `knowledge` settings; the campaign's hash when one is given (LW-G3); the
   algorithm `history-knowledge-v1`; the hash of every file but `index.sqlite`. No times
   and no absolute paths, so the same inputs give the same bytes.

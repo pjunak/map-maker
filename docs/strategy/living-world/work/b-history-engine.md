@@ -742,7 +742,6 @@ The house years in the snapshot stay those the rule drew. The plans stay in
 
 ## LW-B10: Facts of state
 
-- **Rework:** [LW-R1](r-rework.md#lw-r1-facts-of-ended-kingdoms).
 - **Status:** done (2026-11-20, commits 7db0933, 49e5d88 and 32044d5; the gate's numbers
   are in 32044d5's message).
 - **As built,** beyond the table below:
@@ -762,7 +761,14 @@ The house years in the snapshot stay those the rule drew. The plans stay in
     union names the old kingdom's `kingdom_ended`;
   - two changes one century made apart can overlap in the record (a town the capital
     of one kingdom until 396 and of another from 390): each century's end is right;
-    which of the two a campaign reads between them is settled with LW-G0.
+    which of the two a campaign reads between them is settled with LW-G0;
+  - `state-facts@4` (LW-R1): a fact of state ends with its subject or object. Before
+    a century is written the build loop closes every open fact that names a thing
+    an event of the century ended (`kingdom_ended`, `house_fell`, `abandoned`,
+    `died_out`: its first participant), on that event's date and by it; a town's
+    `state` and a renaming stay. On the whole history 1,898 such facts were open at
+    3000 before and none after. Inside a century a rule may still date a change
+    after its thing's end (LW-R6).
 - **After:** LW-B9b. It touches `step.py`, so it is not built beside LW-B9b; LW-B9c's
   whole-history run waits for it.
 - **Read:** LW-B9 above; [data model, the record](../data-model.md#the-record) and its

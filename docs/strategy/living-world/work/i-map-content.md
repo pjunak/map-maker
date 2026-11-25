@@ -35,7 +35,7 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I3: Overlays, labels and the political theme
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map).
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** built (2026-11-20, commits a6c3a98, c9a57c6, c1a809a and the app's; the
   gate's numbers are in their messages). Marches and raids are marked where they were
   decided: a build does not store their ways. User guide:
@@ -300,6 +300,11 @@ spans 60 pixels; volcanoes, with small S, follow peaks.
 
 ### Rivers (later)
 
+A planet build holds the rivers its author drew, each with an identity and a name
+([ADR-0183](../../../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md):
+`course_id`, `course_name`, `course_nodes`). Generated rivers have neither yet, so
+both conditions below stand.
+
 A river becomes a feature of family `river` once terrain provides:
 
 1. **Planet rivers:** every river the world maps draw: discharge at least
@@ -448,6 +453,12 @@ named by the people that first settles them, and are labelled on the map.
 - **Hide and rename only.** A scenario may hide a feature (`features: [{id, hidden}]`)
   or name it with the data model's name rows; nothing else about a feature can be set.
   A hidden feature has no label and no page and is never exported to players.
+- **Names drawn on the planet.** A lake its author drew in the geology recipe
+  carries the name given there ([ADR-0184](../../../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md):
+  the lakes of the planet manifest's `metrics.structures`). Such a name is read as
+  an owner's name row from year 0, so no people names that lake; matching a feature
+  to the drawn lake is part of this package. Drawn rivers follow when rivers are
+  features.
 - **A rebuilt planet.** `map-maker history carry-features SCENARIO PLANET -o NEW`
   pairs the features of the planet the scenario names with those of the new planet by
   `match_features` (LW-I6), writes a new scenario in which every entry about a feature

@@ -27,7 +27,6 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C2: Notes and pages
 
-- **Rework:** [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
 - **After:** LW-A3, LW-C1.
 - **Read:** [data model, text and links](../data-model.md#text-and-links).
 - **Build:**
@@ -46,7 +45,7 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C3: Search
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **After:** LW-A3.
 - **Read:** [data model, search](../data-model.md#search);
   [ADR-0158](../../../adr/0158-history-is-a-record-of-entities-events-and-facts.md).
@@ -72,7 +71,7 @@ can be built on a small hand-written record before track B is done.
 
 ## LW-C5: Pages of a whole history
 
-- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance), [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers).
+- **Rework:** [LW-R2](r-rework.md#lw-r2-one-importance).
 - **Status:** done (2026-11-21, commits f3964d8 and 122cb29; the gate's numbers are in
   their messages).
 - **As built:**
@@ -101,11 +100,17 @@ can be built on a small hand-written record before track B is done.
     that holds files and no marker is refused before anything is written or removed
     (the build's own `pages/` excepted), and so is the build itself as `--output`:
     pages never replace or remove the owner's own notes;
-  - measured on the whole history of the reference world: 8.0 minutes at a peak of
-    2.7 GB, 385,093 files and 577 MB, 7.7 million links and none broken; a part takes
-    about a minute and a half, most of it reading the record;
-  - the indexes by kind, by kind of event and by century stay whole lists (the towns'
-    index is 7.8 MB, the foundings' 9.3 MB).
+  - measured on the whole history of the reference world, on half the processor
+    (LW-R3): about 6 minutes at a peak of 2.6 GB, 385,584 files and 580 MB, 7.7
+    million links and none broken; a part takes about a minute and a half, most of
+    it reading the record;
+  - an index over 1 MB is a head page that links parts (LW-R3): things by first
+    letter, the events of a kind by century, a century by kind, and an event's
+    effects in numbered parts. No page passes 1 MB (the largest is an effects part
+    of 998 KB);
+  - a thing that has ended is ranked in lists at its greatest importance, and a
+    `named` fact gives its subject the name from its year on, in pages and in search
+    (LW-R3).
 - **After:** LW-C2, LW-B9c.
 - **Read:** [the whole history](../../../research/2026-11-20-the-whole-history.md)
   (search and pages); `history/pipeline/pages.py` (`Book`), `adapters/pages.py`,

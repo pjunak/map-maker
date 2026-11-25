@@ -14,6 +14,7 @@ package here is done. Each package also corrects the
 
 ## LW-R1: Facts of ended kingdoms
 
+- **Status:** done (2026-11-23, commit 3908b5f; the gate's numbers are in its message).
 - **After:** LW-B10. Reworks LW-B10.
 - **Found:** on the whole history of the reference world a kingdom that ended about
   2461 is still overlord to 38 kingdoms and holds to its faith at 3000. Facts of state
@@ -95,6 +96,14 @@ package here is done. Each package also corrects the
     `wars`, `plunder`, `wards` (confirm each against `work.rows`; a stage whose rows did
     not change keeps its identifier), and the player export's `history-knowledge-v1`.
   - `schemas/history/record-v1.schema.json`: the description of `importance`.
+  - From LW-R7's review: the party's own people is common knowledge (at least
+    `known`), as the home's kingdom, ruler and capital are. The refusal in
+    `export_player` stays as a guard that no people of the scenario reaches; a test
+    covers the thresholds under which the people fell below rumour.
+  - One definition of the events that end their first participant (`kingdom_ended`,
+    `house_fell`, `abandoned`, `died_out`) in `domain/record.py`, read by
+    `pipeline/state_facts.py`, `pipeline/pages.py`, `pipeline/knowledge.py` and
+    `adapters/player_export.py`, which each hold a copy.
 - **Gate:**
   - synthetic: a town's importance follows its people across two snapshots on its
     pages and in `know`; an authored event with importance 0.7 is 0.7 in pages, `know`
@@ -124,6 +133,7 @@ package here is done. Each package also corrects the
 
 ## LW-R3: Pages and search, leftovers
 
+- **Status:** done (2026-11-23, commit 325fbe6; the gate's numbers are in its message).
 - **After:** LW-C2, LW-C3, LW-C5. Reworks them.
 - **Read:** their sections; [data model, names](../data-model.md#names) and
   [text and links](../data-model.md#text-and-links); `history/pipeline/pages.py`,
@@ -561,6 +571,9 @@ years; the fate says where they did not.
 
 ## LW-R7: The player version on the map
 
+- **Status:** done (2026-11-23, commits ed268bb and c7efff0). An export always names the
+  people its names are read by. Exports hold no roads, faiths, empires, leagues,
+  relations, wars or raids, so the player map shows none.
 - **After:** LW-G1, LW-I3. Reworks them.
 - **Found:** LW-G1 specified two parts that were not built: the app's history overlays
   reading a player export (`present/state.npz`), and the export's mask of unknown land
