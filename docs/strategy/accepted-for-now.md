@@ -542,8 +542,19 @@ messages and the guide when built.
 **Ranges**
 - Ranges are built since
   [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)
-  ([measurements](../research/2026-11-26-drawn-ranges.md)). They are written in the recipe file: the
-  Geology step has no tool to draw them yet.
+  ([measurements](../research/2026-11-26-drawn-ranges.md)). They are drawn in the Geology step,
+  which shows the wandered crest and foot for the Generate step's seed and marks a
+  range the chosen build size would carry.
+  - The crest depends on the seed: changing the Generate step's seed bends a drawn
+    range differently between the same points. After a seed change the crests stay
+    as they were while a draft or a form edit is open, and are drawn anew on the
+    next apply or when the step is shown again.
+  - The foot of a wide range at a very sharp bend keeps the fold it encloses as part
+    of the outline (checked on one 800 km range only).
+  - Labels of neighbouring ranges overlap on the unzoomed map (placed at the first
+    point, as rivers' are).
+  - Not tried: a range drawn or dragged across the map's left/right edge.
+  - The tool was inspected in the running app at one window size, on four-shores.
 - The crest wanders between its drawn points (ADR-0185 revision of 2026-11-26): by up
   to 120 km × (leg / 1,000 km)^0.5, at most the range's width; legs under 200 km stay
   straight; the drawn points are held exactly. Every recipe with ranges builds a

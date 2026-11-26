@@ -1,24 +1,25 @@
 # pyright: reportUnknownMemberType=false
 """Drawn structures in the Geology step: the parts every kind shares.
 
-A kind of structure (rivers and lakes now; ranges later) is a line or an outline in
-the geology recipe. Its ``StructureKind`` says how it is listed, named, drafted,
-stored in the recipe, drawn and how it stands at the chosen build size; its
-``StructureForm`` fills the form's structure slot from the checked structures
-(``Checked``). The editor uses these parts for the kind's group in the list, drafting
-by clicks, corner editing, picking it on the map and drawing it over the map, so a new
-kind adds a kind and a form rather than new editor code.
+A kind of structure (ranges, rivers and lakes) is a line or an outline in the geology
+recipe. Its ``StructureKind`` says how it is listed, named, drafted, stored in the
+recipe, edited, drawn and how it stands at the chosen build size; its ``StructureForm``
+fills the form's structure slot from the checked structures (``Checked``). The editor
+uses these parts for the kind's group in the list, drafting by clicks, corner editing,
+picking it on the map and drawing it over the map, so a new kind adds a kind and a form
+rather than new editor code.
 """
 
 from __future__ import annotations
 
 import tkinter as tk
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import Field, dataclass, replace
 from tkinter import ttk
 from typing import Any, ClassVar, Protocol
 from uuid import uuid4
 
+from map_maker.terrain.application.world_ranges import RangeLimits, RangeLines
 from map_maker.terrain.application.world_rivers import RiverCourses, RiverLimits
 from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.world import WorldFrame
@@ -64,21 +65,46 @@ class Checked:
     """The applied structures as a build would take them, at the chosen build size.
 
     ``courses`` is None when a build would refuse the drawn rivers and lakes, and
-    ``problem`` then says why; ``limits`` are measured on what the world accepted.
+    ``problem`` then says why; ``ranges`` and ``range_problem`` say the same of the drawn
+    ranges, which are checked apart from them. ``limits`` and ``range_limits`` are
+    measured on what the world accepted.
     """
 
     recipe: WorldGeologyRecipe
     courses: RiverCourses | None
     limits: RiverLimits
     problem: str | None
+    ranges: RangeLines | None
+    range_limits: RangeLimits
+    range_problem: str | None
 
     @property
     def refusal(self) -> str:
-        """The build's refusal as a form shows it, or "" when there is none."""
+        """The build's refusal of rivers and lakes as a form shows it, or ""."""
         return (
             "" if self.problem is None
             else f"A build would refuse the drawn rivers and lakes: {self.problem}"
         )
+
+    @property
+    def range_refusal(self) -> str:
+        """The build's refusal of ranges as a form shows it, or ""."""
+        return (
+            "" if self.range_problem is None
+            else f"A build would refuse the drawn ranges: {self.range_problem}"
+        )
+
+
+@dataclass(frozen=True)
+class Shaped:
+    """What a build makes of a structure, drawn over the map in place of its drawn line.
+
+    ``line`` runs through the structure's drawn points; ``outlines`` are rings around it
+    (a range's foot). Both are on the source map, unwrapped as the structure is stored.
+    """
+
+    line: tuple[Point2D, ...]
+    outlines: tuple[tuple[Point2D, ...], ...] = ()
 
 
 class StructureForm(ttk.Frame):
@@ -109,8 +135,23 @@ class StructureForm(ttk.Frame):
     def show(self, checked: Checked, item: Structure | None) -> None:
         """Show what the checks say of ``item``, or of a new one being drafted (None)."""
 
+    def set_points(self, count: int) -> None:
+        """A draft now has ``count`` points: a kind with values per point shows as many."""
+
     def set_busy(self, busy: bool) -> None:
         self.name_entry["state"] = "disabled" if busy else "normal"
+
+
+def _moved(item: Structure, vertices: tuple[Point2D, ...]) -> Structure:
+    return replace(item, vertices=vertices)
+
+
+def _unshaped(_checked: Checked, _id: str) -> Shaped | None:
+    return None
+
+
+def _no_notes(_item: Structure) -> Mapping[int, str]:
+    return {}
 
 
 @dataclass(frozen=True)
@@ -121,6 +162,12 @@ class StructureKind:
     replace the kind's list in a recipe; ``form`` makes the kind's form. ``label`` is a
     structure's line in the list and ``limit`` why the chosen build size would not
     honour it (None when it would).
+
+    ``moved`` gives a structure with its points edited on the map (moved, added or
+    deleted), keeping any values it holds per point in step; it raises ``ValueError``
+    when they are invalid. ``shaped`` is what the build makes of an applied structure,
+    drawn in place of its line (None: draw the line). ``notes`` names some of its
+    points on the map, by index.
     """
 
     key: str
@@ -135,8 +182,11 @@ class StructureKind:
     store: Callable[[WorldGeologyRecipe, tuple[Structure, ...]], WorldGeologyRecipe]
     form: Callable[[tk.Misc], StructureForm]
     label: Callable[[Checked, Structure], str]
-    limit: Callable[[RiverLimits, str], Limit | None]
+    limit: Callable[[Checked, str], Limit | None]
     draft_status: str  # what to do while drafting one
+    moved: Callable[[Structure, tuple[Point2D, ...]], Structure] = _moved
+    shaped: Callable[[Checked, str], Shaped | None] = _unshaped
+    notes: Callable[[Structure], Mapping[int, str]] = _no_notes
 
     @property
     def group_id(self) -> str:
@@ -167,10 +217,6 @@ class StructureKind:
         if any(i.id == item.id for i in items):
             return self.store(recipe, tuple(item if i.id == item.id else i for i in items))
         return self.store(recipe, (*items, item))
-
-    def moved(self, item: Structure, vertices: tuple[Point2D, ...]) -> Structure:
-        """``item`` with its points edited; ``ValueError`` when they are invalid."""
-        return replace(item, vertices=vertices)
 
     def remove(self, recipe: WorldGeologyRecipe, id_: str) -> WorldGeologyRecipe:
         return self.store(recipe, tuple(i for i in self.items(recipe) if i.id != id_))
@@ -252,15 +298,35 @@ def draw_structure(
     selected: bool,
     warned: bool = False,
     label: str = "",
+    outlines: Sequence[Copies] = (),
+    dots: Copies = (),
+    notes: Mapping[int, str] | None = None,
 ) -> None:
     """One structure over the map, on each drawn copy.
 
     A line shows its direction with a dot at its first point and an arrow at its last.
     A structure the chosen build size would not honour (``warned``) is dashed in the
-    warning colour; the selected one is wider and highlighted.
+    warning colour; the selected one is wider and highlighted. ``outlines`` (each with
+    its copies) are drawn thin and dotted around it. ``dots`` are its drawn points,
+    shown as dots where ``copies`` is a shaped line through them; ``notes`` name some of
+    them by index.
     """
     left, top, right, bottom = canvas.map_rect()
     fill = MAP_HIGHLIGHT if selected else MAP_WARNING if warned else colour
+    for outline in outlines:
+        for ring in outline:
+            if len(ring) > 1:
+                canvas.create_line(
+                    *(v for point in ring for v in point), fill=fill, width=1, dash=(2, 4)
+                )
+    for drawn in dots:
+        for index, (x, y) in enumerate(drawn):
+            if not (left <= x <= right and top <= y <= bottom):
+                continue
+            canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=fill, outline=MAP_BACKGROUND)
+            note = (notes or {}).get(index)
+            if note:
+                canvas.create_text(x + 6, y + 4, text=note, fill=fill, anchor="nw")
     for points in copies:
         if not points:
             continue

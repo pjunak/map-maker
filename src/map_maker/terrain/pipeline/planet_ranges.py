@@ -201,8 +201,19 @@ class RangeLine:
 
     def passes(self) -> tuple[int, ...]:
         """Inner vertices drawn lower than both neighbours."""
-        c = self.crest_m
-        return tuple(i for i in range(1, len(c) - 1) if c[i] < c[i - 1] and c[i] < c[i + 1])
+        return tuple(i for i, kind in enumerate(vertex_kinds(self.crest_m)) if kind == "pass")
+
+
+def vertex_kinds(crest_m: Sequence[float]) -> tuple[str, ...]:
+    """Each vertex's kind as the report names it from the drawn crest heights: "end" at
+    either end, "pass" inside where it is lower than both neighbours, else "summit"."""
+    last = len(crest_m) - 1
+    return tuple(
+        "end" if i in (0, last)
+        else "pass" if c < crest_m[i - 1] and c < crest_m[i + 1]
+        else "summit"
+        for i, c in enumerate(crest_m)
+    )
 
 
 def range_seed(master_seed: int, range_id: str) -> int:
@@ -779,12 +790,9 @@ def range_report(
         measured = np.isfinite(misses)
         crossed = ~measured & np.isfinite(bare[r])
         rms = float(np.sqrt(np.mean(misses[measured] ** 2))) if measured.any() else None
-        passes, last = line.passes(), len(line.crest_m) - 1
+        kinds = vertex_kinds(line.crest_m)
         vertices = [
-            _Vertex(
-                i, "pass" if i in passes else "end" if i in (0, last) else "summit",
-                line.crest_m[i], float(crest[k]), bool(crossed[k]),
-            )
+            _Vertex(i, kinds[i], line.crest_m[i], float(crest[k]), bool(crossed[k]))
             for i, k in enumerate(line.vertex_stretch)
         ]
         stuck = (

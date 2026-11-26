@@ -44,6 +44,12 @@ from map_maker.terrain.application.world_geology import (
     sea_coverage,
     sea_part_at,
 )
+from map_maker.terrain.application.world_ranges import (
+    RangeLimits,
+    RangeLines,
+    check_ranges,
+    range_limits,
+)
 from map_maker.terrain.application.world_rivers import (
     RiverCourses,
     RiverLimits,
@@ -92,11 +98,13 @@ from map_maker.terrain.vertex_handles_ui import EditableShape, VertexHandles
 from map_maker.terrain.viewport import MapViewport
 from map_maker.terrain.world_lake_ui import LAKES
 from map_maker.terrain.world_landform_ui import WorldLandformForm
+from map_maker.terrain.world_range_ui import RANGES
 from map_maker.terrain.world_river_ui import RIVERS
 from map_maker.terrain.world_sea_ui import WorldSeaForm
 from map_maker.terrain.world_structures_ui import (
     Checked,
     Copies,
+    Shaped,
     Structure,
     StructureKind,
     draw_structure,
@@ -117,9 +125,10 @@ SOURCE = "Source"
 PREVIEW = "Sea floor preview"
 LEGENDS = {
     COVERAGE: "Colours: geological settings; striped water: sea parts (keys in the sidebar). "
-    "Dashed outlines: provinces. Blue lines: drawn rivers, arrow at the mouth; aqua outlines: "
-    "drawn lakes; dashed orange: not enforced or skipped at the chosen build size. The "
-    "selected one is bold.",
+    "Dashed outlines: provinces. Lilac lines: drawn ranges' crests, dotted around their "
+    "foot; blue lines: drawn rivers, arrow at the mouth; aqua outlines: drawn lakes; dashed "
+    "orange: carried, not enforced or skipped at the chosen build size. The selected one is "
+    "bold.",
     SOURCE: "Your source map, for placing provinces.",
     PREVIEW: "Preview depth below sea level: light shelves (0-140 m) to dark deep floor "
     "(6,000 m). No erosion or rivers: shelves widened by river sediment are missing.",
@@ -131,11 +140,11 @@ PREVIEW_NOTE = (
     "in detail. It uses the Generate step's seed."
 )
 HINT = (
-    "Drag to pan · wheel to zoom · F fits · click a river, a lake, a region or water to "
-    "select it"
+    "Drag to pan · wheel to zoom · F fits · click a range, a river, a lake, a region or "
+    "water to select it"
 )
 # Kinds of drawn structure the editor lists, draws and edits, in list order.
-KINDS: tuple[StructureKind, ...] = (RIVERS, LAKES)
+KINDS: tuple[StructureKind, ...] = (RANGES, RIVERS, LAKES)
 # What can be selected to edit its corners or points, in words.
 EDITABLE = ", ".join(["a province", *(f"a {k.noun.lower()}" for k in KINDS[:-1])]) + (
     f" or a {KINDS[-1].noun.lower()}"
@@ -148,9 +157,28 @@ DRAW_HINT = "Click to add corners · Enter finishes · Backspace removes · Esca
 LINE_HINT = "Click to add points · Enter finishes · Backspace removes · Escape cancels"
 
 
-type _Mode = Literal["initial", "edit", "open", "save", "follow"]
-# The drawn rivers and lakes as the world accepts them, or why a build would refuse them.
-type _Structures = tuple[RiverCourses | None, str | None]
+type _Mode = Literal["initial", "edit", "open", "save", "follow", "seed"]
+# The Generate step's seed, or why it is not one.
+type _Seed = int | str
+
+
+@dataclass(frozen=True)
+class _Structures:
+    """The drawn structures as the world accepts them, or why a build would refuse them.
+
+    Rivers and lakes are checked together (``courses``, ``problem``), ranges apart
+    (``ranges``, ``range_problem``), their crests wandered by ``seed``.
+    """
+
+    courses: RiverCourses | None = None
+    problem: str | None = None
+    ranges: RangeLines | None = None
+    range_problem: str | None = None
+    seed: _Seed | None = None
+
+
+# Checks a resolved recipe's structures in the worker.
+type _Check = Callable[[WorldGeologyRecipe, CancellationToken], _Structures]
 
 
 @dataclass(frozen=True)
@@ -159,7 +187,7 @@ class _Resolved:
 
     coverage: GeologyCoverage
     seas: tuple[SeaRegion, ...]  # sea parts' water and the ocean default's; () without parts
-    structures: _Structures = (None, None)
+    structures: _Structures = _Structures()
 
 
 @dataclass(frozen=True)
@@ -169,9 +197,9 @@ class _Result:
     file: GeologyFile | None = None
 
 
-def _check_structures(
+def _check_rivers(
     world: WorldMap, recipe: WorldGeologyRecipe, token: CancellationToken, *, refuse: bool
-) -> _Structures:
+) -> tuple[RiverCourses | None, str | None]:
     """The recipe's lakes and rivers checked against the world; with ``refuse`` a refusal
     raises."""
     try:
@@ -182,22 +210,47 @@ def _check_structures(
         return None, str(error)
 
 
+def _check_ranges(
+    world: WorldMap, recipe: WorldGeologyRecipe, seed: _Seed, token: CancellationToken, *,
+    refuse: bool,
+) -> tuple[RangeLines | None, str | None]:
+    """The recipe's ranges checked against the world, their crests wandered by ``seed``;
+    with ``refuse`` a refusal raises."""
+    try:
+        if isinstance(seed, str):
+            if recipe.ranges:
+                raise ValueError(f"their crests wander with the Generate step's seed: {seed}")
+            return RangeLines.none(world), None
+        return check_ranges(world, recipe, seed, token), None
+    except ValueError as error:
+        if refuse:
+            raise
+        return None, str(error)
+
+
+def _check_all(world: WorldMap, seed: _Seed) -> _Check:
+    """Check every structure without refusing, so an opened or carried recipe can be
+    fixed in the editor."""
+
+    def check(recipe: WorldGeologyRecipe, token: CancellationToken) -> _Structures:
+        return _Structures(
+            *_check_rivers(world, recipe, token, refuse=False),
+            *_check_ranges(world, recipe, seed, token, refuse=False),
+            seed,
+        )
+
+    return check
+
+
 def _resolve(
     world: WorldMap, recipe: WorldGeologyRecipe, mode: _Mode, token: CancellationToken,
-    structures: _Structures | None = None,
+    check: _Check,
 ) -> _Result:
-    """Land, sea, river and lake coverage of ``recipe``; a refusal stops the edit.
-
-    ``structures`` keeps an earlier check when an edit leaves the rivers and lakes as
-    they were. An edit that changes them is refused when the world refuses them; a
-    recipe opened or carried to an edited world is not, so they can be fixed in the
-    editor.
-    """
+    """Land and sea coverage of ``recipe`` and its structures (``check``); a refusal
+    stops the edit."""
     coverage = resolve_geology(world, recipe, token)
     seas = sea_coverage(world, coverage.recipe, token)
-    if structures is None:
-        structures = _check_structures(world, coverage.recipe, token, refuse=mode == "edit")
-    return _Result(_Resolved(coverage, seas, structures), mode)
+    return _Result(_Resolved(coverage, seas, check(coverage.recipe, token)), mode)
 
 
 def target_line(target: SeaTarget) -> str:
@@ -241,7 +294,11 @@ class GeologyEditor(ttk.Frame):
         self.seas: tuple[SeaRegion, ...] = ()
         self.courses: RiverCourses | None = None  # None until resolved, or when refused
         self.structure_problem: str | None = None  # why a build would refuse rivers or lakes
+        self.ranges: RangeLines | None = None  # None until resolved, or when refused
+        self.range_problem: str | None = None  # why a build would refuse the ranges
+        self.range_seed: _Seed | None = None  # the seed the ranges' crests wander by
         self._limits_cache: tuple[RiverCourses, int, RiverLimits] | None = None
+        self._range_limits_cache: tuple[RangeLines, int, RangeLimits] | None = None
         self.preview: SeaFloorPreview | None = None
         self._preview_image: Image.Image | None = None
         self._saved_recipe: WorldGeologyRecipe | None = None
@@ -285,14 +342,24 @@ class GeologyEditor(ttk.Frame):
         self.canvas.bind("<BackSpace>", lambda _e: self._key(self.remove_vertex))
         self.canvas.bind("<Delete>", lambda _e: self._key(self.delete_corner))
         self.canvas.bind("f", lambda _e: self._key(self.fit))
+        # The seed is set in the Generate step: shown again, the ranges follow it.
+        self.map.bind("<Map>", lambda _e: self.follow_seed(), add="+")
 
     def start(self) -> None:
         """Resolve the starting recipe; until then the map shows no coverage."""
-        recipe, world = self.recipe, self.world
+        recipe, world, check = self.recipe, self.world, _check_all(self.world, self._seed())
         self._work(
             "Resolving continent defaults",
-            lambda token: _resolve(world, recipe, "initial", token),
+            lambda token: _resolve(world, recipe, "initial", token, check),
         )
+
+    def _seed(self) -> _Seed:
+        """The Generate step's seed, which wanders the ranges' crests, or why it is not
+        one."""
+        try:
+            return self.seed()
+        except ValueError as error:
+            return str(error)
 
     @staticmethod
     def _key(action: Callable[[], None]) -> str:
@@ -370,7 +437,8 @@ class GeologyEditor(ttk.Frame):
         hint(box, "Every continent has a default, and the ocean default sets the sea floor. "
              "Draw provinces to give part of the land, or with a sea part the water inside "
              "the outline, its own geology; where provinces overlap, the higher priority wins. "
-             "Draw rivers and lakes to set where the planet's rivers run and its lakes lie.")
+             "Draw ranges, rivers and lakes to set where the planet's mountains stand, its "
+             "rivers run and its lakes lie.")
         tree_frame = ttk.Frame(box, style="Panel.TFrame")
         tree_frame.pack(fill="x", pady=(GAP // 2, 0))
         tree_frame.columnconfigure(0, weight=1)
@@ -666,9 +734,22 @@ class GeologyEditor(ttk.Frame):
             self._limits_cache = cached
         return cached[2]
 
+    def _range_limits(self) -> RangeLimits:
+        """The range limits at the chosen build size, for the applied ranges."""
+        lines = self.ranges or RangeLines.none(self.world)
+        nodes = self.nodes()
+        cached = self._range_limits_cache
+        if cached is None or cached[0] is not lines or cached[1] != nodes:
+            cached = (lines, nodes, range_limits(lines, nodes))
+            self._range_limits_cache = cached
+        return cached[2]
+
     def _checked(self) -> Checked:
         """The applied structures as a build would take them, at the chosen build size."""
-        return Checked(self.recipe, self.courses, self._limits(), self.structure_problem)
+        return Checked(
+            self.recipe, self.courses, self._limits(), self.structure_problem, self.ranges,
+            self._range_limits(), self.range_problem,
+        )
 
     def _structure_label(self, kind: StructureKind, item: Structure) -> str:
         return kind.label(self._checked(), item)
@@ -679,7 +760,7 @@ class GeologyEditor(ttk.Frame):
         self.structure_forms[kind.key].show(self._checked(), item)
 
     def refresh_limits(self) -> None:
-        """Show the river and lake limits and marks for a newly chosen build size."""
+        """Show the structures' limits and marks for a newly chosen build size."""
         self._populate()
         kind = kind_of(KINDS, self._structure_key())
         if kind is not None:
@@ -689,7 +770,10 @@ class GeologyEditor(ttk.Frame):
     def _load_structure_form(self, kind: StructureKind) -> None:
         key = self._structure_key()
         item = kind.find(self.recipe, key)  # None for a new one; a redrawn one keeps its name
-        self.structure_forms[kind.key].load(item, kind.next_name(self.recipe))
+        form = self.structure_forms[kind.key]
+        form.load(item, kind.next_name(self.recipe))
+        if self._draft is not None:
+            form.set_points(len(self._draft))
         self._loaded_form = self._form()
         self._show_parts(identity=False, land=False, sea=False, structure=kind)
         self.region_title.set(
@@ -884,15 +968,50 @@ class GeologyEditor(ttk.Frame):
     def _resolve_edit(
         self, label: str, candidate: WorldGeologyRecipe, after: Callable[[], None] | None = None,
     ) -> None:
-        """Resolve an edited recipe; its rivers and lakes are checked again only when they
-        changed."""
-        world = self.world
-        kept = (
-            (self.courses, self.structure_problem)
-            if (candidate.rivers, candidate.lakes) == (self.recipe.rivers, self.recipe.lakes)
-            else None
-        )
-        self._work(label, lambda token: _resolve(world, candidate, "edit", token, kept), after)
+        """Resolve an edited recipe.
+
+        Its rivers and lakes, and its ranges, are checked again only when they changed (the
+        ranges also when the seed did), and an edit that changes them is refused when the
+        world refuses them.
+        """
+        world, earlier, seed = self.world, self._state().structures, self._seed()
+        rivers_same = (candidate.rivers, candidate.lakes) == (self.recipe.rivers, self.recipe.lakes)
+        ranges_same = candidate.ranges == self.recipe.ranges
+
+        def check(recipe: WorldGeologyRecipe, token: CancellationToken) -> _Structures:
+            courses, problem = (
+                (earlier.courses, earlier.problem) if rivers_same
+                else _check_rivers(world, recipe, token, refuse=True)
+            )
+            ranges, range_problem = (
+                (earlier.ranges, earlier.range_problem) if ranges_same and seed == earlier.seed
+                else _check_ranges(world, recipe, seed, token, refuse=not ranges_same)
+            )
+            return _Structures(courses, problem, ranges, range_problem, seed)
+
+        self._work(label, lambda token: _resolve(world, candidate, "edit", token, check), after)
+
+    def follow_seed(self) -> None:
+        """Wander the ranges' crests again when the Generate step's seed has changed.
+
+        Only between edits: an edit in progress is applied with the seed it then has.
+        """
+        if self.busy or self.editing or self.coverage is None:
+            return
+        seed = self._seed()
+        if seed == self.range_seed:
+            return
+        state, world = self._state(), self.world
+
+        def work(token: CancellationToken) -> _Result:
+            ranges, problem = _check_ranges(
+                world, state.coverage.recipe, seed, token, refuse=False
+            )
+            structures = replace(state.structures, ranges=ranges, range_problem=problem,
+                                 seed=seed)
+            return _Result(replace(state, structures=structures), "seed")
+
+        self._work("Drawing the ranges' crests for the Generate step's seed", work)
 
     def apply(self, after: Callable[[], None] | None = None) -> None:
         if self.busy:
@@ -903,8 +1022,8 @@ class GeologyEditor(ttk.Frame):
             self.status.set(str(error))
             return
         self._resolve_edit(
-            "Resolving province priorities, land and sea coverage, rivers and lakes", candidate,
-            after,
+            "Resolving province priorities, land and sea coverage, ranges, rivers and lakes",
+            candidate, after,
         )
 
     def start_drawing(self, *, redraw: bool = False, kind: StructureKind | None = None) -> None:
@@ -950,7 +1069,14 @@ class GeologyEditor(ttk.Frame):
     def remove_vertex(self) -> None:
         if not self.busy and self._draft:
             self._draft.pop()
+            self._draft_points()
             self.canvas.redraw()
+
+    def _draft_points(self) -> None:
+        """A drafted structure's form follows its number of points."""
+        kind = kind_of(KINDS, self._structure_key())
+        if kind is not None and self._draft is not None:
+            self.structure_forms[kind.key].set_points(len(self._draft))
 
     def delete_corner(self) -> None:
         """Delete the selected shape's corner or point under the pointer, else the last chosen."""
@@ -1019,7 +1145,9 @@ class GeologyEditor(ttk.Frame):
             self.status.set(f"{self._undone} edit undone: {error}")
             return
         self._next_selected = edited_id
-        self._resolve_edit(f"{description}; resolving land, sea, rivers and lakes", candidate)
+        self._resolve_edit(
+            f"{description}; resolving land, sea, ranges, rivers and lakes", candidate
+        )
 
     def _escape(self) -> None:
         """Escape ends a corner drag in progress; otherwise it reverts the current edit."""
@@ -1058,7 +1186,7 @@ class GeologyEditor(ttk.Frame):
             if structure is None else structure[0].remove(self.recipe, self._selected)
         )
         self._next_selected = "continent:" + self.world.continents[0].id
-        self._resolve_edit("Checking coverage, rivers and lakes after deletion", candidate)
+        self._resolve_edit("Checking coverage and structures after deletion", candidate)
 
     def _history(self, undo: bool) -> None:
         source, target = (self._undo, self._redo) if undo else (self._redo, self._undo)
@@ -1079,14 +1207,22 @@ class GeologyEditor(ttk.Frame):
             self.canvas.redraw()
             self._changed()
             self._show_preview()
+            self.follow_seed()  # the state restored may predate a new seed
 
     def _state(self) -> _Resolved:
         assert self.coverage is not None
-        return _Resolved(self.coverage, self.seas, (self.courses, self.structure_problem))
+        return _Resolved(
+            self.coverage, self.seas,
+            _Structures(self.courses, self.structure_problem, self.ranges, self.range_problem,
+                        self.range_seed),
+        )
 
     def _restore(self, state: _Resolved) -> None:
         self.coverage, self.seas = state.coverage, state.seas
-        self.courses, self.structure_problem = state.structures
+        structures = state.structures
+        self.courses, self.structure_problem = structures.courses, structures.problem
+        self.ranges, self.range_problem = structures.ranges, structures.range_problem
+        self.range_seed = structures.seed
         self.recipe = state.coverage.recipe
 
     def undo(self) -> None:
@@ -1107,8 +1243,10 @@ class GeologyEditor(ttk.Frame):
             self.status.set(f"Geology cannot follow the edited world: {error}")
             return
 
+        check = _check_all(world, self._seed())
+
         def work(token: CancellationToken) -> _Result:
-            return _resolve(world, candidate, "follow", token)
+            return _resolve(world, candidate, "follow", token, check)
 
         def failed(error: Exception) -> None:
             self.status.set(
@@ -1216,11 +1354,17 @@ class GeologyEditor(ttk.Frame):
                 else "Every continent starts as Automatic: choose its setting, or draw "
                 "provinces."
                 if event.mode == "initial"
+                else "The ranges' crests follow the Generate step's seed."
+                if event.mode == "seed"
                 else "Applied."
             )
             + (
                 f" A build would refuse its drawn rivers and lakes: {self.structure_problem}"
                 if self.structure_problem is not None else ""
+            )
+            + (
+                f" A build would refuse its drawn ranges: {self.range_problem}"
+                if self.range_problem is not None else ""
             )
         )
         self.inspection.set(self._idle_hint())
@@ -1315,15 +1459,14 @@ class GeologyEditor(ttk.Frame):
 
     def load(self, path: Path) -> None:
         world = self.world
+        check = _check_all(world, self._seed())
 
         def operation(token: CancellationToken) -> _Result:
             result = open_geology(path, world, token)
             recipe = result.coverage.recipe
             return _Result(
-                _Resolved(
-                    result.coverage, sea_coverage(world, recipe, token),
-                    _check_structures(world, recipe, token, refuse=False),
-                ),
+                _Resolved(result.coverage, sea_coverage(world, recipe, token),
+                          check(recipe, token)),
                 "open", result,
             )
 
@@ -1451,6 +1594,7 @@ class GeologyEditor(ttk.Frame):
                 f"{len(self._draft)} {word} · Enter or Apply changes finishes. "
                 f"Backspace removes the last {word[:-1]}; Escape cancels."
             )
+            self._draft_points()
             self.canvas.draw_overlay()
         elif self.coverage and not self.form_dirty:
             picked = self._structure_at(self.canvas.to_canvas(*point))
@@ -1463,10 +1607,23 @@ class GeologyEditor(ttk.Frame):
         canvas pixels on every copy."""
         return self.handles.copies(kind.line(self.world.project.frame, vertices))
 
+    def _shown_line(
+        self, checked: Checked, kind: StructureKind, item: Structure,
+        vertices: tuple[Point2D, ...],
+    ) -> tuple[list[list[tuple[float, float]]], Shaped | None]:
+        """A structure's line as drawn, in canvas pixels on every copy: what the build
+        shapes of the applied structure where its kind says, else its drawn line (also
+        while its points are being edited)."""
+        shaped = kind.shaped(checked, item.id) if vertices == item.vertices else None
+        if shaped is None:
+            return self._line_copies(kind, vertices), None
+        return self.handles.copies(shaped.line), shaped
+
     def _structure_at(self, pointer: tuple[float, float]) -> str | None:
         """The drawn structure whose line passes within ``PICK_PX`` of ``pointer``."""
+        checked = self._checked()
         shapes = [
-            (item.id, self._line_copies(kind, item.vertices), kind.closed)
+            (item.id, self._shown_line(checked, kind, item, item.vertices)[0], kind.closed)
             for kind in KINDS for item in kind.items(self.recipe)
         ]
         return pick_structure(shapes, pointer, self.canvas.map_rect())
@@ -1628,16 +1785,21 @@ class GeologyEditor(ttk.Frame):
 
     def _draw_structures(self, canvas: FlatMapCanvas) -> None:
         """Every drawn structure; one the chosen build size would not honour is marked."""
-        limits = self._limits()
+        checked = self._checked()
         for kind in KINDS:
             for item in kind.items(self.recipe):
                 selected = item.id == self._selected
                 vertices = self.handles.shown(item.vertices) if selected else item.vertices
-                limit = kind.limit(limits, item.id)
+                copies, shaped = self._shown_line(checked, kind, item, vertices)
+                limit = kind.limit(checked, item.id)
                 draw_structure(
-                    canvas, self._line_copies(kind, vertices), closed=kind.closed,
+                    canvas, copies, closed=kind.closed,
                     colour=kind.colour, selected=selected, warned=limit is not None,
                     label=item.name if limit is None else f"{item.name} · {limit.needs}",
+                    outlines=() if shaped is None
+                    else [self.handles.copies(ring) for ring in shaped.outlines],
+                    dots=() if shaped is None else self.handles.copies(vertices),
+                    notes=kind.notes(item),
                 )
 
     def close(self) -> None:

@@ -565,9 +565,9 @@ than the lake, as the planet does, so a river cannot slip past the lake along it
 ## Ranges
 
 A version 3 recipe may draw mountain ranges, and the planet builds them
-([ADR-0185](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)). The editor
-does not offer a range tool yet; it keeps ranges when it saves a recipe, so write them in
-the recipe file's `ranges` list (at most 64):
+([ADR-0185](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)). Draw them
+in the Geology step ([Drawing ranges in the app](#drawing-ranges-in-the-app)); the recipe
+file keeps them in its `ranges` list (at most 64):
 
 ```json
 "ranges": [
@@ -588,8 +588,9 @@ the recipe file's `ranges` list (at most 64):
   between each pair of drawn points its crest bends sideways by smooth noise, up to about
   120 km on a 1,000 km leg and 85 km on a 500 km one (at most the range's width), and
   returns exactly to every point you drew. Legs shorter than 200 km stay straight, so add
-  points where you want the crest to go. The bend is the same on every build size and
-  each time the recipe is built; a leg that would bend out to sea bends less.
+  points where you want the crest to go. The bend comes from the build's seed and the
+  range's ID: it is the same on every build size and each time the recipe is built with
+  that seed; a leg that would bend out to sea bends less.
 - `foreland` (`left`, `right` or `none`, seen from the first vertex) is the side where a
   composite range's frontal range and foothills step down to the lowland; the
   hinterland range stands on the other side. `none` steps down alike on both sides. A
@@ -598,6 +599,45 @@ the recipe file's `ranges` list (at most 64):
   land and no leg may cross the sea; this is checked against the world before any heavy
   work, and a refusal names the range, for example *Ashpeaks: a range must lie on land;
   it crosses the sea near 12.3°, -40.1°.*
+
+### Drawing ranges in the app
+
+- **New range** (under the region list) starts a draft: click its crest points from one
+  end to the other, at least two and 100 km apart, then press Enter or **Apply
+  changes**. Backspace removes the last point; Escape or **Revert** discards the draft.
+- The range form holds its name, **Width** (1–800 km, foot to foot), **Foreland side**
+  (*Left*, *Right* or *None*, seen from the first point) and **Crest heights**: one row
+  per point, filled in as the points are clicked, in metres or blank for the default.
+  Each row says what the build will call the point: *end*, *summit* or *pass* (lower
+  than both neighbours), and the height a blank one gets. A new range is 200 km wide
+  with no foreland side.
+- Ranges are listed under **Ranges** by name with their width and passes. Selecting one
+  shows its form, its profile (single ridge or composite, with the main ridge's width),
+  its crest length, its passes, and its points as small squares. Its points are moved,
+  added on a leg and deleted as a river's are; a point added on a leg takes the height
+  the crest has there (blank between two blank inner points), a deleted point takes its
+  height with it. Each change is one Undo step. The step list counts the ranges beside
+  the rivers and lakes.
+- The map shows what the build shapes, not the straight legs: the wandered crest in
+  lilac through the drawn points (dots, a dot at the first point and an arrow at the
+  last, so the foreland side reads from the line), passes named *pass*, and the foot,
+  dotted, half the width either side with rounded ends. It is drawn again after each
+  change of the points, the width or the seed: the crest wanders with the Generate
+  step's seed, and when the step is shown again after the seed changed, its crests are
+  checked and drawn anew (not an Undo step). While a point is dragged the legs are shown
+  straight until the change is applied.
+- A change is checked against the world as a build checks it, and a refusal is shown in
+  the status line with the build's message (a point at sea, a leg crossing the sea,
+  points closer than 100 km, a crest height outside 300–9,000 m, a width outside
+  1–800 km, a name another range has, or more than 64 ranges): a new range stays a draft
+  to fix, and a moved point goes back. Ranges are checked apart from rivers and lakes: a
+  recipe opened whose ranges the world refuses still opens, its ranges' forms say why a
+  build would refuse them, and its rivers and lakes stand.
+- The range form shows, for the build size chosen in the Generate step, how wide a single
+  ridge and a composite range must be to be shaped. A range that size would carry
+  instead is marked in the list (*carried at this size*), in its form (its width, the
+  width needed and the size that shapes it), and on the map, dashed in orange with the
+  size it needs. Nothing is refused for size.
 
 **What the planet does.** While the planet erodes, the range's belt replaces the
 generated uplift under it, and erosion makes the mountains: their valleys, spurs and

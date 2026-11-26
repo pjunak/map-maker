@@ -141,7 +141,7 @@ RIVERS = StructureKind(
     store=_store,
     form=RiverForm,
     label=_label,
-    limit=lambda limits, id_: limits.rivers.get(id_),
+    limit=lambda checked, id_: checked.limits.rivers.get(id_),
     draft_status=(
         "Click the river's points from its source to its mouth: let the last leg run into "
         "the sea, end it inside a drawn lake, or end it on another river to make a "

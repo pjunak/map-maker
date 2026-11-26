@@ -86,9 +86,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - regional maps over a drawn range on a 3.2M planet and at level 3 are not
       measured (at 800k a composite agrees as plate belts do);
     - ridges 3–3.5 spacings wide are untried;
-    - a tool to draw ranges in the Geology step (`application/world_ranges.py` has
-      the checks and limits); it should draw the wandered crest
-      (`RangeLines.lines[i].crest`).
+    - the range tool: a range drawn across the map's left/right edge is untried,
+      and labels of neighbouring ranges overlap on the unzoomed map.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.

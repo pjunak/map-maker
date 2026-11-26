@@ -49,8 +49,6 @@ report; the history of finished steps is in Git.
      courses since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)
      and its lakes since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)
      and its ranges since [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md);)
-   - a tool in the Geology step to draw ranges (river courses and lakes are drawn
-     there already, through shared structure parts that the new kind joins);
    - river courses on regional tiles, a defect found by the 3.2M check: windows
      draw every course, but tiles cut a held course below the planet and lay low
      lower reaches level at the 1 m land floor, on an 80,000-node parent too

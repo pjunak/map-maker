@@ -151,7 +151,7 @@ LAKES = StructureKind(
     store=_store,
     form=LakeForm,
     label=_label,
-    limit=lambda limits, id_: limits.lakes.lakes.get(id_),
+    limit=lambda checked, id_: checked.limits.lakes.lakes.get(id_),
     draft_status=(
         "Click the corners of the lake's shore on the map, at least three. Enter: finish · "
         "Backspace: remove the last corner · Escape: cancel. An outline may cross the map's "

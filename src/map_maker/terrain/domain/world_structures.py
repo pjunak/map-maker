@@ -110,11 +110,16 @@ class DrawnRange:
     @property
     def crests_m(self) -> tuple[float, ...]:
         """Crest heights with blanks filled: lower at the ends than inside."""
-        last = len(self.crest_m) - 1
-        return tuple(
-            c if c is not None else DEFAULT_END_CREST_M if i in (0, last) else DEFAULT_CREST_M
-            for i, c in enumerate(self.crest_m)
-        )
+        return filled_crests(self.crest_m)
+
+
+def filled_crests(crest_m: Sequence[float | None]) -> tuple[float, ...]:
+    """Crest heights with blanks (None) filled by the defaults: lower at the ends."""
+    last = len(crest_m) - 1
+    return tuple(
+        c if c is not None else DEFAULT_END_CREST_M if i in (0, last) else DEFAULT_CREST_M
+        for i, c in enumerate(crest_m)
+    )
 
 
 @dataclass(frozen=True, slots=True)

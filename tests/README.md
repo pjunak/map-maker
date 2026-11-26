@@ -58,9 +58,11 @@ Current coverage includes:
   pages, search, knowledge and the player export, against the reference figures
   (`test_history*.py`); and
 - the desktop app through a real Tk root (`test_world_ui.py`, `test_planet_ui.py`,
-  `test_world_geology_ui.py`, `test_world_rivers_ui.py`, `test_world_lakes_ui.py`,
-  `test_world_wonders_ui.py`, `test_overlay_ui.py`): steps, document guards,
-  shortcuts, close and cleanup. They skip where no display is available and do not
+  `test_world_geology_ui.py`, `test_world_ranges_ui.py`, `test_world_rivers_ui.py`,
+  `test_world_lakes_ui.py`, `test_world_wonders_ui.py`, `test_overlay_ui.py`): steps,
+  document guards, shortcuts, close and cleanup; drawn ranges, rivers and lakes
+  drafted, edited, refused and marked by build size, and a range's crest following the
+  seed. They skip where no display is available and do not
   replace visual inspection.
 
 Prefer numeric invariants over large binary golden files. The
