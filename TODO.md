@@ -66,10 +66,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] One 3.2M Aethelara build with drawn rivers and a level-1 window over a
-    course, the last acceptance point of river courses on regional maps (scratch
-    recipe in `artifacts/drawn-rivers/aethelara/rivers.geology.json`; the build
-    needs about 15 GiB of free memory).
+  - [ ] Level-1 tiles cut a held course below the planet and lay low lower reaches
+    level at the 1 m land floor (3.2M Aethelara: Alder over 157 km, Cedar over
+    185 km, where Cedar's tile river then leaves into a closed lake; the
+    80,000-node parent over 1.5–11 % of a course); windows still draw the course
+    ([drawn river courses](docs/research/2026-11-25-drawn-river-courses.md#regional-maps)). Find why and fix it.
   - [ ] A second river drawn into a lake from low ground pulls the lake down
     (four-shores Eastfeed into Glassmere: at the land floor at 200,000 nodes, no
     water); reported, not prevented (ADR-0184, second revision).

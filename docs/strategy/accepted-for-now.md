@@ -660,10 +660,19 @@ messages and the guide when built.
   tiles 0.04 / 0.71 / 0.74, windows 0.75 / 0.66 / 0.76). Levels 2 and 3 are tested only
   on small synthetic levels (10 and 3 km on a 20,000-node parent), not at the real 1 km
   and 200 m.
-- **Not run: the one 3.2M Aethelara check** with drawn rivers and a level-1 window over
-  a course, the last acceptance point of the design. The build needs 15.1 GiB and
-  6.0 GiB was free. The scratch recipe (three rivers of 2,200–2,500 km) is in
-  `artifacts/drawn-rivers/aethelara/`; nothing smaller stands in for it.
+- **Open defect, against the regional-agreement gate: tiles lay a course's low lower
+  reaches at the land floor.** The 3.2M Aethelara check (three drawn rivers of
+  2,145–2,456 km, [measurements](../research/2026-11-25-drawn-river-courses.md#regional-maps)):
+  - The planet follows all three, and level-1 windows draw each course along its whole
+    length within one spacing (the course a median 0.75–0.79 km from the drawn river).
+  - Level-1 tiles cut held courses below the planet and lay Alder level at 1 m over
+    157 km and Cedar over 185 km, where the planet stands 37–177 m; Birch nowhere.
+  - On Cedar the level reach drains into a closed lake 17.6 km off the course, so the
+    lowest three tiles follow it over 0.86, 0.61 and 0.05 of their stretch.
+  - The 80,000-node synthetic parent does the same over 1.5–11 % of each course; the
+    earlier trial's three sites did not sample those reaches.
+  - Why tile erosion cuts a held course deeper than the planet's is not known. Tiles
+    without the course keep the planet's height there.
 - On regional maps a drawn river follows its drawn great-circle legs closely, so long
   straight reaches and sharp corners at the drawn points show, with only small
   meanders. A very large drawn river's belt is drawn as a uniform wide band. In the

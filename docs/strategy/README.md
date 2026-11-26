@@ -51,9 +51,10 @@ report; the history of finished steps is in Git.
      and its ranges since [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md);)
    - a tool in the Geology step to draw ranges (river courses and lakes are drawn
      there already, through shared structure parts that the new kind joins);
-   - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
-     windows hold a course as the planet does since the ADR-0183 revision of
-     2026-11-25, measured on an 80,000-node parent);
+   - river courses on regional tiles, a defect found by the 3.2M check: windows
+     draw every course, but tiles cut a held course below the planet and lay low
+     lower reaches level at the 1 m land floor, on an 80,000-node parent too
+     ([drawn river courses](../research/2026-11-25-drawn-river-courses.md#regional-maps));
    - ranges, still open: a single ridge drawn beside a plate belt (the belt's
      rivers hold stretches down; regional maps show its crest 9–11 % above the
      planet's), and regional maps over a range on a 3.2M planet and at level 3

@@ -202,6 +202,65 @@ window's relief shows them.
   (0.71 there too at the head; 0.10 there, 0.04 here, at the belt crossing).
 - Tiles took 2 s each; a window with its 5 km tiles about 1–2 minutes in one process.
 
+**Check at 3.2 million nodes** (2026-11-26, code of `0bd6816`). The owner's Aethelara
+world at 3,200,000 nodes (11.9 km spacing), seed 20261006, 30 Myr in 100 kyr steps, one
+climate pass, volcanic islands, 2,048 px maps, with the scratch recipe's three straight
+rivers Alder, Birch and Cedar (2,149, 2,456 and 2,145 km, each from an inland source to
+the sea). The build took 7.3 minutes with 17.7 GiB available; the 800,000-node coupling
+mesh enforced all three. Report (planet digest `5a9ae6b5052de184`):
+
+| River | Followed | Mouth from the drawn mouth | Deepest cut | Drains at the mouth |
+|---|---|---|---|---|
+| Alder | 1.00 | 4 km | 214 m | 1.12 million km² (469 m³/s) |
+| Birch | 1.00 (0.998) | 22 km | 1,271 m | 0.50 million km² (2,491 m³/s) |
+| Cedar | 1.00 | 19 km | 3,263 m | 0.51 million km² (53 m³/s) |
+
+All three are honoured, with no non-descending receiver. Tiles: the 25 default level-1
+tiles (5 km, 600 km tiles, 600 km² process area, 5 calibration iterations; 53,000–66,000
+nodes) whose blend support reaches a course, measured as in the 80,000-node trial inside
+each tile's support. Windows: level 1 over 250 km, routed over 312 km on 1.67 km cells,
+at the middle of Birch and where Cedar passes between two large volcanoes, 3,263 m below
+their flanks (0.87 of its line).
+
+| Place | 3.2M parent | 80,000-node parent |
+|---|---|---|
+| Tiles within two spacings, Alder (7 tiles) / Birch (11) | 0.993–1.00 / 1.00 | 1.00 at the three sites |
+| Tiles within two spacings, Cedar (7) | 1.00 in the upper four; 0.86, 0.61 and 0.05 in the lowest three | – |
+| Non-descending receivers, tiles and windows | 0 | 0 |
+| Window at the middle of Birch: without / with the rule | 0.965 / **1.00** | 0.66–0.76 / **1.00** |
+| Window on Cedar's pass between volcanoes: without / with | 0.009 / **1.00** | 0.75 / **1.00** (belt crossing) |
+| Window's river from the course, Birch / Cedar (median, p90, max) | 0.75, 1.29, 2.48 / 0.79, 1.27, 2.94 km | – |
+| Time | 5–20 s per tile (mean 12.5); a window 5 s from cached tiles | 2 s per tile |
+
+- **Windows** draw the river on the whole course within one spacing (1.00 both), from
+  where the course enters the routing reach to an outlet beyond it; the drawn river
+  lies a median 0.6 km from the course. On the relief before filling they have 596 and
+  870 pits (733 and 874 without the rule); filled, none drains uphill.
+- **Across tile rims** neighbouring tiles share their world-fixed nodes, and their rivers
+  coincide where both supports cover a course (median 0 km, at most 8.9 km), except
+  Cedar's last pair (below).
+- **A finer parent.** On a 12 km parent a 5 km tile is only 2.4 times finer, and the
+  planet's own valley already carries the window along Birch without the rule (0.965).
+  Between Cedar's volcanoes the tiles without the rule lose it (0.009).
+- **Lower reaches at the land floor.** Tiles hold Alder at the 1 m land floor over
+  157 km (5.6 % of its line, at 0.78–0.95 of it, where the planet stands 86–106 m) and
+  Cedar over 185 km (6.5 %, from its pass at 0.85 to the coast, planet 37–177 m); Birch
+  nowhere. The rule sets each node no higher than the one before and never below 1 m,
+  so once a node reaches the floor the rest of the stretch lies level at 1 m and routing
+  chooses among level nodes. Tiles cut the courses below the planet before that (Alder
+  at 0.6 of its line 61 m against 126 m, its course at 1 m between banks of 57–111 m),
+  and bare tiles below Cedar's pass keep 144 m where the tile with the course has
+  1 m, so the drop comes from the course in the tile; why the tiles erode a held course
+  deeper than the planet does was not found. On Cedar the level reach turns 17.6 km off
+  the course into a closed parent lake (3 nodes, 25 km off the course on the planet),
+  which the tile holds at its level less a young depression, −269 m: the tiles' river
+  leaves Cedar there, and the windows, which carve the course, still draw it. **The
+  80,000-node parent does the same:** rebuilt and tiled along its whole courses, its
+  tiles hold Course-1, -2 and -3 at the floor over 378, 275 and 57 km (11, 8.4 and
+  1.5 %) where the planet stands 24–117 m; the trial's three sites (234 m and up) did
+  not sample those reaches. Three of its 35 tile crossings keep less of Course-3
+  (0.36; 0.88 and, over its last 16 km, 0.5, ending in a lake), not examined further.
+
 **Tests** (`tests/test_planet_rivers.py`, 20,000-node parent, 20 km tiles on 400 km
 patches, windows of 30, 10 and 3 km levels): tiles keep 0.95 or more of the course at a
 belt crossing, a course head and a mid reach with no non-descending receiver (a tile
@@ -225,11 +284,12 @@ the digests they had before this change (`5881edf`).
 
 ## What remains
 
-- **Regional maps on a 3.2M planet** are not checked; the trials above are on an
-  80,000-node parent. The check is one build of the Aethelara world at 3.2 million
-  nodes with three rivers of 2,200–2,500 km drawn in a scratch recipe, and a level-1
-  window over one course. The build refused for memory (it needs about 15.1 GiB;
-  6.0 GiB was free), and nothing smaller stands in for it.
+- **Tiles put low lower reaches at the land floor.** On the 3.2M Aethelara check and the
+  80,000-node synthetic parent, level-1 tiles cut held courses below the planet and lay
+  1.5–11 % of a course level at 1 m where the planet stands 24–177 m; on Cedar the level
+  reach drains into a closed lake beside it. Windows still draw the course; the tiles'
+  relief and routing there do not follow the planet. Why tile erosion cuts a held
+  course deeper than the planet's is open.
 - **The fill along a course in a window**: a window's carve can leave cells cut below
   the cell where the course leaves; routing fills them into a level reach. How high
   that fill stands was not measured.
@@ -287,7 +347,28 @@ and level-2 window `5ed9378ff38e9757`.
 
 The scratch recipe for the 3.2M check is written by `$S/w4_aethelara_recipe.py` to
 `artifacts/drawn-rivers/aethelara/rivers.geology.json`; it needs the owner's world
-file, which is not in the repository.
+file, which is not in the repository. The check ran from a frozen copy of the committed
+tree, so that edits elsewhere could not change the sources a build fingerprints
+(`C` is that copy as a `C:/` path, made with `git archive 0bd6816 | tar -x -C
+artifacts/w12/repo`); each script checks that `map_maker` loads from it:
+
+```text
+export PYTHONPATH="$C/src;$C"
+.venv/Scripts/python.exe tools/heavy.py --timeout 120 -- .venv/Scripts/python.exe $S/w12_build.py "$C" artifacts/w12/planet
+.venv/Scripts/python.exe tools/heavy.py --timeout 120 -- .venv/Scripts/python.exe $S/w12_regional.py "$C" artifacts/w12/planet --tiles --window Birch
+.venv/Scripts/python.exe tools/heavy.py --timeout 60 -- .venv/Scripts/python.exe $S/w12_regional.py "$C" artifacts/w12/planet --window Cedar --at 0.87
+.venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w12_floor.py saved "$C" artifacts/w12/planet
+.venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w12_floor.py synthetic "$C" 80000
+```
+
+The planet build needs about 10.6 GiB available with 2,048 px maps (15.1 GiB with
+4,096 px) and refuses below that; the regional runs peaked at 5.5 GiB. `w12_build.py`
+runs `map-maker world planet` in-process; `w12_regional.py` writes the tiles to the
+build's tile cache and the bare tiles of each window under a separate key;
+`w12_floor.py` measures the floor reaches from those cached tiles, or rebuilds the
+synthetic parent and its tiles along every course. `w12_inspect.py`,
+`w12_lake_tile.py` and `w12_trace_tile.py` print the planet's lakes near a course and
+follow a course node by node through one tile. Results are written to `$S/results/`.
 
 The table of the synthetic courses comes from the test file's courses: a scratch
 script built each size with and without them and printed each course's report entry,
