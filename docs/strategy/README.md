@@ -49,10 +49,11 @@ report; the history of finished steps is in Git.
      courses since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)
      and its lakes since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)
      and its ranges since [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md);)
-   - river courses on regional tiles, a defect found by the 3.2M check: windows
-     draw every course, but tiles cut a held course below the planet and lay low
-     lower reaches level at the 1 m land floor, on an 80,000-node parent too
-     ([drawn river courses](../research/2026-11-25-drawn-river-courses.md#regional-maps));
+   - river courses on regional tiles: low lower reaches no longer fall to the land
+     floor (a tile's course falls no faster than the planet's, tiles v39); open: a
+     course pulled below its exit where the ground beside it drains elsewhere, and
+     closed lakes on volcano flanks held far below a tile's ground
+     ([drawn river courses](../research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor));
    - ranges, still open: a single ridge drawn beside a plate belt (the belt's
      rivers hold stretches down; regional maps show its crest 9–11 % above the
      planet's), and regional maps over a range on a 3.2M planet and at level 3

@@ -227,3 +227,27 @@ lake, none after in all three). Tiles of builds
 whose drawn rivers meet a parent lake change, so the regional algorithm moves to
 `planet-blended-tiles-v38`.
 
+
+## Revision (2026-11-26): a tile's course falls no faster than the planet's
+
+Evidence: [drawn river courses, lower reaches at the land floor](../research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor).
+
+The rule held each node at least 0.5 m below the node before it, on every mesh. On the
+planet that is a fall of at least 0.5 m per planet spacing (0.04 m/km at 3.2 million
+nodes); on a 5 km tile it was 0.1 m/km, more than lowland reaches fall. A tile's stretch
+of 400 nodes had to fall 200 m whatever the planet's course did, so tiles cut low reaches
+tens of metres below the planet and laid them level at the 1 m land floor: on the 3.2M
+Aethelara check Alder over 157 km, on the 80,000-node synthetic parent Course-1 and -2
+over 378 and 275 km. Traced on a tile of Course-1, the first hold of the first step
+already put 250 of its 397 course nodes at the floor; holding with the fall scaled to
+the spacing removed it (321 km at the floor to none).
+
+Decision 3 of the first revision changes: on a regional mesh each node stands
+`COURSE_STEP_M` (0.5 m) times the mesh's spacing over the planet's below the node before
+it and below its lowest neighbour off the courses (`CoursePaths.step_m`, set by
+`region_courses`), so a course falls no faster than the planet holds it over the same
+distance. The planet's meshes and windows keep their steps. No new constant.
+
+Builds without drawn rivers make the same tiles and windows (the pinned digests). Tiles
+of builds with drawn rivers change, so the regional algorithm moves to
+`planet-blended-tiles-v39`.

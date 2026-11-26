@@ -97,6 +97,9 @@ class CoursePaths:
     stretches between their rim and lakes. ``on_course`` marks every node of every
     course. ``skip`` marks drawn-lake nodes off the courses on the planet (ADR-0184):
     held like fixed nodes, neither lowered nor used as neighbours; None for none.
+    ``step_m`` is how far each node stands below the node before it and below its
+    lowest neighbour: COURSE_STEP_M on the planet's meshes; regional meshes scale it
+    by their spacing over the planet's, so a course falls no faster than the planet's.
     """
 
     nodes: I64
@@ -105,10 +108,11 @@ class CoursePaths:
     heads: I64
     on_course: B
     skip: B | None = None
+    step_m: float = COURSE_STEP_M
 
     def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
         """``h`` with every course the lowest descending line of its valley."""
-        return self.hold_on(mesh.ptr, mesh.nbr, h, fixed, COURSE_STEP_M)
+        return self.hold_on(mesh.ptr, mesh.nbr, h, fixed, self.step_m)
 
     def hold_on(self, ptr: I64, nbr: I64, h: F64, fixed: B, step_m: float) -> F64:
         """``hold`` on any node graph (``ptr``, ``nbr``), each node ``step_m`` lower."""

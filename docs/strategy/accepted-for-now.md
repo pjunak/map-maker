@@ -671,19 +671,31 @@ messages and the guide when built.
   tiles 0.04 / 0.71 / 0.74, windows 0.75 / 0.66 / 0.76). Levels 2 and 3 are tested only
   on small synthetic levels (10 and 3 km on a 20,000-node parent), not at the real 1 km
   and 200 m.
-- **Open defect, against the regional-agreement gate: tiles lay a course's low lower
-  reaches at the land floor.** The 3.2M Aethelara check (three drawn rivers of
-  2,145–2,456 km, [measurements](../research/2026-11-25-drawn-river-courses.md#regional-maps)):
-  - The planet follows all three, and level-1 windows draw each course along its whole
-    length within one spacing (the course a median 0.75–0.79 km from the drawn river).
-  - Level-1 tiles cut held courses below the planet and lay Alder level at 1 m over
-    157 km and Cedar over 185 km, where the planet stands 37–177 m; Birch nowhere.
-  - On Cedar the level reach drains into a closed lake 17.6 km off the course, so the
-    lowest three tiles follow it over 0.86, 0.61 and 0.05 of their stretch.
-  - The 80,000-node synthetic parent does the same over 1.5–11 % of each course; the
-    earlier trial's three sites did not sample those reaches.
-  - Why tile erosion cuts a held course deeper than the planet's is not known. Tiles
-    without the course keep the planet's height there.
+- **Open, against the regional-agreement gate: drawn rivers on tiles**
+  ([measurements](../research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor)).
+  Since `planet-blended-tiles-v39` a tile's course falls no faster than the planet's
+  (ADR-0183 revision of 2026-11-26); before, each tile node fell 0.5 m whatever the
+  spacing, which laid low reaches at the 1 m land floor. On the 3.2M Aethelara check
+  (three drawn rivers of 2,145–2,456 km) the planet follows all three, level-1 windows
+  draw each course along its whole length within one spacing, and Alder no longer
+  lies at the floor (157 km before). On the 80,000-node synthetic parent 32 of 35
+  tile crossings keep 0.95 or more of the course. Still open:
+  - Where the ground beside a course drains to a lower outlet, the hold pulls the
+    course below its exit and the tile's river leaves it (80,000-node Course-3: 0.33
+    and 0.88 kept on two tiles). How to keep the course the lowest line there is
+    not chosen.
+  - Tiles hold a closed lake on a volcano's flank at its level less the edifice (−269
+    to −409 m for a lake at 176 m), with or without drawn rivers; Cedar's lowest
+    three tiles drain into it (0.05, 0.61 and 0.86 of the course followed).
+  - Cedar lies at the land floor over 58 km between two volcanoes, before and after
+    the change; the cause is not verified.
+  - On the 80,000-node parent the last 35–50 km of Course-2 and Course-3 before the
+    sea lie at the floor, where the tile's refined coast grades the planet's last
+    land node (24–35 m, 80 km from the sea) down.
+  - Tile courses stand a median 22–43 m below the planet's on the 80,000-node parent
+    (a tributary 79 m).
+  - Not measured after the change: level-2 and level-3 tiles. Windows keep 0.1 m per
+    cell, at level 3 a fall of at least 1.5 m/km; not measured.
 - On regional maps a drawn river follows its drawn great-circle legs closely, so long
   straight reaches and sharp corners at the drawn points show, with only small
   meanders. A very large drawn river's belt is drawn as a uniform wide band. In the

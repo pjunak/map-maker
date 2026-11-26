@@ -7,6 +7,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import replace
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -517,6 +518,57 @@ def test_tiles_hold_a_course_across_a_belt_at_its_head_and_on_a_plain(
     # Without the rule a tile does not keep the course across the belt.
     share, _, _ = _held_in_tile(replace(parent, courses=None), drawn, belt, crossing)
     assert share < 0.5
+
+
+def _course_heights(
+    result: PlanetResult, path: np.ndarray, points: np.ndarray
+) -> np.ndarray:
+    """The planet's course height at ``points``: linear along the course's links."""
+    from map_maker.terrain.pipeline.planet_courses import densify
+
+    mesh = result.mesh
+    height, links = [], []
+    for a, b in pairwise(path):
+        piece = densify(mesh.xyz[[a, b]], 1e3 / mesh.radius_m)[:-1]
+        t = np.linspace(0.0, 1.0, len(piece) + 1)[:-1]
+        links.append(piece)
+        height.append((1 - t) * result.lakes.surface_m[a] + t * result.lakes.surface_m[b])
+    index = np.asarray(KDTree(np.vstack(links)).query(points)[1])
+    return np.concatenate(height)[index]
+
+
+def test_a_tile_holds_a_course_on_a_low_reach_as_high_as_the_planet(
+    drawn: PlanetResult,
+) -> None:
+    # Each held node stood 0.5 m below the one before, whatever the spacing, so a 10 km
+    # tile made a course fall at least 0.05 m/km, faster than the planet's lowland
+    # reaches: tiles cut low reaches tens of metres below the planet's course, down to
+    # the 1 m land floor. A tile's course now falls no faster than the planet's.
+    assert drawn.courses is not None
+    names = list(drawn.courses.names)
+    parent = RegionalParent.tiles_from(drawn)
+    radius_m = drawn.mesh.radius_m
+    for name in ("Course-1", "Course-2"):
+        k = names.index(name)
+        path = drawn.courses.paths[k][: drawn.courses.drawn_nodes[k]]
+        node = int(path[(3 * len(path)) // 4])
+        region = world_patch(*_lonlat(drawn.mesh.xyz[node]), 400.0, 10.0, radius_m, 1)
+        tile = enrich(parent, region, process_area_km2=600.0, iterations=1, seed=1)
+        fixed = _tile_fixed(parent, region, tile)
+        held = region_courses(parent, region, fixed)
+        assert held is not None
+        inside = np.arccos(np.clip(region.mesh.xyz @ drawn.mesh.xyz[node], -1, 1)) * (
+            radius_m
+        ) <= 0.85 * region.radius_m
+        nodes = np.flatnonzero(held.on_course & inside & tile.land)
+        assert len(nodes) > 50
+        below = _course_heights(drawn, path, region.mesh.xyz[nodes]) - tile.elevation_m[nodes]
+        # Course-2's low reach stood a median 37 m and up to 81 m below the planet's
+        # course before, 20 and 39 m now; Course-1's 1 and 4 m, -3 and 1 m now.
+        assert float(np.median(below)) < 30.0
+        assert float(below.max()) < 60.0
+        flow = tile.run.flow
+        assert non_descending_receivers(flow.filled, flow.receiver, fixed) == 0
 
 
 def test_a_course_is_walked_across_holes_between_a_graphs_nodes() -> None:

@@ -250,16 +250,16 @@ their flanks (0.87 of its line).
   chooses among level nodes. Tiles cut the courses below the planet before that (Alder
   at 0.6 of its line 61 m against 126 m, its course at 1 m between banks of 57–111 m),
   and bare tiles below Cedar's pass keep 144 m where the tile with the course has
-  1 m, so the drop comes from the course in the tile; why the tiles erode a held course
-  deeper than the planet does was not found. On Cedar the level reach turns 17.6 km off
-  the course into a closed parent lake (3 nodes, 25 km off the course on the planet),
-  which the tile holds at its level less a young depression, −269 m: the tiles' river
-  leaves Cedar there, and the windows, which carve the course, still draw it. **The
-  80,000-node parent does the same:** rebuilt and tiled along its whole courses, its
-  tiles hold Course-1, -2 and -3 at the floor over 378, 275 and 57 km (11, 8.4 and
+  1 m, so the drop comes from the course in the tile. On Cedar the level reach turns
+  17.6 km off the course into a closed parent lake (3 nodes, 25 km off the course on the
+  planet), which the tile holds at its level less a young landform, −269 m: the tiles'
+  river leaves Cedar there, and the windows, which carve the course, still draw it.
+  **The 80,000-node parent does the same:** rebuilt and tiled along its whole courses,
+  its tiles hold Course-1, -2 and -3 at the floor over 378, 275 and 57 km (11, 8.4 and
   1.5 %) where the planet stands 24–117 m; the trial's three sites (234 m and up) did
-  not sample those reaches. Three of its 35 tile crossings keep less of Course-3
-  (0.36; 0.88 and, over its last 16 km, 0.5, ending in a lake), not examined further.
+  not sample those reaches. Three of its 35 tile crossings keep less of Course-3 (0.36;
+  0.88 and, over its last 16 km, 0.5, ending in a lake). The causes and the fix follow
+  in [lower reaches at the land floor](#lower-reaches-at-the-land-floor).
 
 **Tests** (`tests/test_planet_rivers.py`, 20,000-node parent, 20 km tiles on 400 km
 patches, windows of 30, 10 and 3 km levels): tiles keep 0.95 or more of the course at a
@@ -282,14 +282,111 @@ the digests they had before this change (`5881edf`).
   course above a gorge the tile cut below its exit and lost it (0.13 kept). A course
   leaving across the window's routing reach is held above nothing there.
 
+## Lower reaches at the land floor
+
+**Cause: a fixed fall per node.** The rule holds each node at least 0.5 m below the node
+before it (`COURSE_STEP_M`), on every mesh. On the planet that is a fall of at least
+0.5 m per planet spacing, 0.04 m/km at 3.2M nodes and 0.006 m/km at 80,000; on a 5 km
+tile it was 0.1 m/km, more than lowland reaches fall, so a stretch of 400 tile nodes had
+to fall 200 m whatever the planet's course did. Traced on the 80,000-node parent's tile
+of Course-1's lower reach (`w13_steps.py`): the hold after the first erosion step
+already took the course a mean 26 m down and put 250 of its 397 nodes at the 1 m floor
+(the banks beside it stood a mean 48.6 m); from then on each step's uplift raised the
+course about 6 m and the hold took it back. Variants of that tile (`w13_variants.py`,
+tile minus planet along the course):
+
+| Tile over Course-1's lower reach | median | lowest | at the floor |
+|---|---|---|---|
+| As built | −43.1 m | −61.8 m | 321 km |
+| Course held only once at the end of the runs | −37.1 m | −48.9 m | 242 km |
+| No drainage entering from beyond the tile | −39.7 m | −48.8 m | 269 km |
+| No calibration iterations | −41.2 m | −49.2 m | 290 km |
+| Fall per node scaled to the spacing | **−10.8 m** | **−18.1 m** | **0** |
+
+**Fix.** On a regional mesh each node stands 0.5 m times the mesh's spacing over the
+planet's below the node before it and below its lowest neighbour off the courses
+(`CoursePaths.step_m`, set in `region_courses`): a tile's course falls no faster than the
+planet holds it over the same distance. The planet and windows keep their steps
+([ADR-0183, revision of 2026-11-26](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md#revision-2026-11-26-a-tiles-course-falls-no-faster-than-the-planets)).
+Dropped: holding courses only at the end of the runs (the floor stays, as above), and
+raising the floor or clamping after the fact, which would hide where the fall is made.
+
+**80,000-node synthetic parent, all 35 tile crossings** (`w13_tiles80k.py`; tile minus
+planet along each course, pooled over its tiles; km at the floor where the planet stands
+above 20 m):
+
+| Course | median before / after | lowest before / after | at the floor before / after |
+|---|---|---|---|
+| Course-1 | −49.0 / −22.3 m | −96.6 / −100.1 m | 378 / **0** km |
+| Course-2 | −70.8 / −27.0 m | −160.3 / −84.6 m | 275 / 35 km |
+| Course-3 | −95.1 / −42.8 m | −242.0 / −225.0 m | 57 / 50 km |
+| Tributary | −85.0 / −78.6 m | −226.9 / −211.1 m | 0 / 0 km |
+
+- What stays at the floor lies in the last 3.6 % of Course-2 and 2 % of Course-3, where
+  the planet's last land node stands 24–35 m one planet spacing (80 km) from the sea and
+  the tile's refined coast grades its last 35–50 km to the sea.
+- The tile's river keeps 0.95 or more of the course within two spacings on 32 of the 35
+  crossings, as before, with no non-descending receiver. The three weak Course-3
+  crossings keep 0.33, 0.88 and 0.5 (before 0.36, 0.88, 0.5); they have a second cause.
+- **Second cause: neighbours that drain elsewhere.** The rule also holds a course below
+  its lowest neighbour off the courses. In a tile that neighbour can drain to another
+  outlet, lower than the rim node the course leaves by: on Course-3's tile 685 the
+  ground 7 km beside the course head was cut from 304 to 70 m between steps 140 and 160
+  of the first run, the hold took the course down with it to about 60 m, below its exit
+  at 257.5 m, routing filled the course into a lake each step and the river left the
+  course (0.33). On tile 740 near Course-3's source the course entered at 243 m and had
+  to leave by a rim node at 408 m. Held only at the end of the runs, the same tiles
+  stand a median 13.5 m and 0 m from the planet (held every step: 127 and 172 m below)
+  and keep 0.98 and 0.89 of the course. The third, 795, holds 16 km of the course
+  inside its support, ending in a lake. Not fixed: keeping a course the lowest line of
+  its valley where the ground beside it drains elsewhere needs a decision (see what
+  remains).
+
+**3.2M Aethelara** (the saved build; tiles and windows remade from it):
+- Alder at the floor: 157 km before, **none** after; its tiles keep 0.993–1.00 of it.
+  Birch unchanged (none at the floor, 1.00).
+- Cedar: tiles leave volcanoes, craters and chasms out of their relief and windows add
+  them back, and Cedar passes between two large volcanoes at 0.85–0.96 of its line,
+  where they stand up to 3,015 m over it. Against the planet's course less those, the
+  lowest three tiles stand a median 0.3–5.7 m below it after the fix, and 58 km lie at
+  the floor before and after alike (0.90–0.97 of the line, where the planet less the
+  volcanoes stands 23–95 m between nodes), also with the closed lakes left out: not the
+  hold. Probably the tile's starting surface, the planet's less the volcanoes smoothly
+  interpolated and held at 0 or above, lies at 0 there; not verified.
+- Cedar's lowest three tiles still leave the course into the closed lake (0.05, 0.61,
+  0.86). That lake is a separate defect: a tile holds a parent lake at its level less
+  the young landforms there, and a closed lake on a volcano's flank (planet level
+  176 m) comes out at −269 m, its deepest node at −409 m, below the tile's ground, which
+  never goes below 0. Tiles without any course hold it there too (the cached tiles of
+  the same places without the courses have land nodes at −409 m). With the planet's
+  closed lakes left out of the tiles, the three keep 1.00, 0.999 and 0.999 of Cedar and
+  their rivers reach the sea.
+- Windows draw the course on 1.00 of it before and after: Birch's middle, Cedar between
+  the volcanoes and at 0.93 of its line, Alder at 0.87 (river a median 0.75–0.83 km
+  from the course, no non-descending receiver).
+
+**Tests.** `test_a_tile_holds_a_course_on_a_low_reach_as_high_as_the_planet` tiles the
+low reaches of Course-1 and Course-2 at 10 km on the 20,000-node parent: Course-2 stood a
+median 37 m and up to 81 m below the planet's course before (the test fails), 20 and
+39 m now. The pinned digests of a tile and level-1 and level-2 windows without rivers
+are unchanged.
+
 ## What remains
 
-- **Tiles put low lower reaches at the land floor.** On the 3.2M Aethelara check and the
-  80,000-node synthetic parent, level-1 tiles cut held courses below the planet and lay
-  1.5–11 % of a course level at 1 m where the planet stands 24–177 m; on Cedar the level
-  reach drains into a closed lake beside it. Windows still draw the course; the tiles'
-  relief and routing there do not follow the planet. Why tile erosion cuts a held
-  course deeper than the planet's is open.
+- **A course beside ground that drains elsewhere** (tiles): the rule holds a course
+  below its lowest neighbour, and in a tile that neighbour can drain to an outlet lower
+  than the course's own exit; the course is pulled below its exit, routing fills it and
+  the river leaves (Course-3 at 80,000 nodes: 0.33 and 0.88 of two tiles). Options: hold
+  a course only after each run; floor the ground beside a stretch at the course; or
+  keep each stretch above its exit and let water leave there.
+- **Closed lakes on volcano flanks in tiles** stand at their level less the edifice, far
+  below the tile's ground (−269 to −409 m for a lake at 176 m beside Cedar), with or
+  without drawn rivers; tile rivers near them, Cedar's among them, drain into them.
+- **Tile courses still stand below the planet's**: a median 22–43 m on the 80,000-node
+  parent's courses (the tile traced stood 16 m below without any hold), 79 m on its
+  tributary.
+- **Windows** keep 0.1 m per cell, which at level 3 (67 m cells) is a fall of 1.5 m/km;
+  not measured.
 - **The fill along a course in a window**: a window's carve can leave cells cut below
   the cell where the course leaves; routing fills them into a level reach. How high
   that fill stands was not measured.
@@ -369,6 +466,30 @@ build's tile cache and the bare tiles of each window under a separate key;
 synthetic parent and its tiles along every course. `w12_inspect.py`,
 `w12_lake_tile.py` and `w12_trace_tile.py` print the planet's lakes near a course and
 follow a course node by node through one tile. Results are written to `$S/results/`.
+
+The lower-reach diagnosis and fix ran the same way, "before" from the copy of `0bd6816`
+and "after" from `git archive 3a5c365` with the changed `planet_evolution.py`,
+`planet_regional.py`, `domain/planet.py` and region schema copied over (`A` is that copy;
+each script takes the copy and a tag naming its pickled 80,000-node parent):
+
+```text
+export PYTHONPATH="$A/src;$A"
+.venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w13_steps.py "$A" after 1084 20 [step]
+.venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w13_variants.py "$A" after 1084,685 base,nohold,noinflow,nocal,step
+.venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w13_hold_trace.py "$A" after 685 step:160:scaled
+.venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w13_tiles80k.py "$A" after
+.venv/Scripts/python.exe tools/heavy.py --timeout 90 -- .venv/Scripts/python.exe $S/w12_regional.py "$A" artifacts/w12/planet --window Alder --at 0.87
+.venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w12_floor.py saved "$A" artifacts/w12/planet --less-young
+.venv/Scripts/python.exe tools/heavy.py --timeout 30 -- .venv/Scripts/python.exe $S/w13_saved_variant.py "$A" artifacts/w12/planet 248,227,282 base,noclosed --less-young
+.venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w13_young.py "$A" artifacts/w12/planet
+```
+
+`w13_steps.py` records what each step's hold takes off a tile's courses (`step`: the
+fall per node scaled to the spacing); `w13_variants.py` and `w13_saved_variant.py` make a
+tile with the variants named in their headers; `w13_hold_trace.py` walks one hold node by
+node and names what bound each node; `w13_tiles80k.py` tiles every course of the
+80,000-node parent; `w13_young.py` prints the young landforms under each course. The
+test ran from both copies with the new test file copied in.
 
 The table of the synthetic courses comes from the test file's courses: a scratch
 script built each size with and without them and printed each course's report entry,

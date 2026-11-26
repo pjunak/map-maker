@@ -66,11 +66,16 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Level-1 tiles cut a held course below the planet and lay low lower reaches
-    level at the 1 m land floor (3.2M Aethelara: Alder over 157 km, Cedar over
-    185 km, where Cedar's tile river then leaves into a closed lake; the
-    80,000-node parent over 1.5–11 % of a course); windows still draw the course
-    ([drawn river courses](docs/research/2026-11-25-drawn-river-courses.md#regional-maps)). Find why and fix it.
+  - [ ] Tiles: a held course is pulled below its exit where the ground beside it
+    drains to a lower outlet, and the tile's river leaves it (80,000-node
+    Course-3: 0.33 and 0.88 kept on two tiles); choose how to keep it the lowest
+    line there ([lower reaches at the land floor](docs/research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor)).
+  - [ ] Tiles hold a closed lake on a volcano's flank at its level less the
+    edifice, far below the ground (−269 to −409 m beside Cedar), with or without
+    drawn rivers; tile rivers drain into it. Cedar also lies at the land floor
+    over 58 km between two volcanoes (cause not verified).
+  - [ ] Tile courses stand a median 22–43 m below the planet's (80,000-node
+    parent); levels 2 and 3 and the window's fall per cell are not measured.
   - [ ] A second river drawn into a lake from low ground pulls the lake down
     (four-shores Eastfeed into Glassmere: at the land floor at 200,000 nodes, no
     water); reported, not prevented (ADR-0184, second revision).

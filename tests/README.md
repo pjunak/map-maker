@@ -28,8 +28,8 @@ Current coverage includes:
   (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
   (`test_planet_regional.py`); drawn rivers on the planet and on its regional tiles,
   levels and windows, including a tributary, a lake on a course, a walk across holes
-  between a graph's nodes, saved builds and tiles and windows pinned unchanged without
-  rivers (`test_planet_rivers.py`); drawn
+  between a graph's nodes, a low reach held near the planet's height, saved builds and
+  tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); drawn
   lakes always full at two sizes or filled by their climate, skipped below the build
   size, left out of province calibration, with rivers into and through them, on a long
   river across four-shores without flooding, one or two rivers ending in a lake that

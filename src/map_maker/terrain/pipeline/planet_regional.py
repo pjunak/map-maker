@@ -45,6 +45,7 @@ from map_maker.terrain.pipeline.planet_coast import (
 )
 from map_maker.terrain.pipeline.planet_courses import Courses, course_sequences
 from map_maker.terrain.pipeline.planet_evolution import (
+    COURSE_STEP_M,
     FILL_EPS_M,
     LAND_FLOOR_M,
     CoursePaths,
@@ -695,15 +696,23 @@ def region_courses(parent: RegionalParent, region: Region, fixed: B) -> CoursePa
     Like channels, every level traces the planet's own course lines, at its nodes
     carried into the planet's relief (``planet_points``), so a finer level's
     course lies in the coarser level's. None without drawn rivers in the region.
+
+    Each node is held lower than the one before by COURSE_STEP_M scaled by the
+    region's spacing over the planet's, the fall the planet holds the course to over
+    the same distance: COURSE_STEP_M per node would make a course on a 5 km tile fall
+    at least 0.1 m/km, more than lowland reaches fall, and lay it at the land floor.
     """
     if parent.courses is None:
         return None
     planet = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
     at, _ = on_parent(region, parent.planet_points, planet.radius_m)
     mesh = region.mesh
-    return course_sequences(
+    paths = course_sequences(
         parent.courses, planet, mesh.ptr, mesh.nbr, at, region.spacing_m, fixed
     )
+    if paths is None:
+        return None
+    return replace(paths, step_m=COURSE_STEP_M * region.spacing_m / planet.spacing_m)
 
 
 def below_lakes(courses: CoursePaths, group: I64, level: F64) -> CoursePaths:
