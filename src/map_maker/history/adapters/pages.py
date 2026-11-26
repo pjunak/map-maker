@@ -40,8 +40,14 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from map_maker.history.adapters.fates_pages import (
+    FATES,
+    fate_line,
+    fates_index_line,
+    fates_text,
+)
 from map_maker.history.domain.dates import StandardDate
-from map_maker.history.domain.fates import FATE_WORDS, EntryFate, Fate, first_note
+from map_maker.history.domain.fates import EntryFate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import EVENT_KIND, EntityKind
 from map_maker.history.domain.text import KIND_PLURALS, short_date, words
@@ -60,7 +66,6 @@ from map_maker.terrain.pipeline.control import ProgressCallback
 
 PAGES = "pages"
 INDEX = "index.md"
-FATES = "fates.md"  # the fates of the scenario's entries (LW-R5)
 KINDS = "_kind"
 EVENT_KINDS = "_event"
 CENTURIES = "_century"
@@ -124,61 +129,6 @@ def _front(fields: Iterable[tuple[str, str | int | StandardDate | None]]) -> str
 
 def _years(year: int) -> str:
     return f"Years {year - 99} to {year}"
-
-
-# -- fates (LW-R5) ---------------------------------------------------------------------------
-
-
-def fate_anchor(found: EntryFate) -> str:
-    """The anchor of an entry's section of ``fates.md``: its pointer, ``events-3``."""
-    return found.entry.at.strip("/").replace("/", "-")
-
-
-def fate_line(found: EntryFate, up: str) -> str | None:
-    """The line an authored event's page says of its fate, linked to its section of
-    ``fates.md`` from a page ``up`` below ``pages/``; None outside the built years."""
-    if found.fate is None:
-        return None
-    link = f"[Fate]({up}{FATES}#{fate_anchor(found)})"
-    fit = "" if found.fit is None else f" Fit {found.fit:.2f}."
-    count = len(found.rows)
-    if found.fate is Fate.HONOURED:
-        where = "the one century" if count == 1 else f"all {count} centuries"
-        return f"{link}: honoured in {where} it acted in.{fit}"
-    return f"{link}: {FATE_WORDS[found.fate]}, {_escape(first_note(found.rows))}.{fit}"
-
-
-def _cell(text: str) -> str:
-    return _escape(text).replace("\n", " ")
-
-
-def fates_text(fated: Sequence[EntryFate], pages: frozenset[Identity]) -> str:
-    """The page ``fates.md``: every entry of the scenario in document order, with its fate,
-    its fit and a table of its centuries."""
-    text = _front((("kind", "fates"),))
-    text += _trail(("History", INDEX), up="")
-    text += ("\n# Fates\n\nWhat became of each entry of the scenario, century by century: "
-             "honoured, in part, overridden or not reached, with the notes that say why "
-             "(fates.jsonl in each century of the build).\n")
-    for found in fated:
-        ident = found.entry.id
-        named = "" if ident is None else (
-            f"[{_escape(str(ident))}]({page_path(ident)})" if ident in pages
-            else _escape(str(ident)))
-        text += f"\n## {fate_anchor(found)}\n\n"
-        head = ", ".join(x for x in (named, _escape(found.entry.kind)) if x)
-        if found.fate is None:
-            text += f"{head}: its years lie outside the built centuries.\n"
-            continue
-        fit = "" if found.fit is None else f"; fit {found.fit:.2f}"
-        text += f"{head}: {FATE_WORDS[found.fate]}{fit}.\n\n"
-        text += "| Century | Share | Fate | Fit | Notes |\n|---|---|---|---|---|\n"
-        for row in found.rows:
-            notes = "; ".join(f"{_cell(n.text)} ({n.code.value})" for n in row.notes)
-            score = "" if row.fit is None else f"{row.fit.score:.2f}"
-            text += (f"| {row.century} | {row.share:.2f} | {FATE_WORDS[row.fate]} | {score} "
-                     f"| {notes} |\n")
-    return text
 
 
 @dataclass(frozen=True)
@@ -356,7 +306,8 @@ def _entity(writer: _Writer, page: EntityPage) -> _Entry:
     return _Entry(path, page.name, page.kind, page.born, page.ended, page.century)
 
 
-def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None) -> _Entry:
+def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None,
+           linked: bool = True) -> _Entry:
     path = page_path(page.id)
     text = _front((("id", str(page.id)), ("kind", page.kind), ("title", page.title),
                    ("start", page.start), ("end", page.end), ("century", page.century)))
@@ -364,7 +315,7 @@ def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None) -> _
                    (words(page.kind).capitalize(), f"{EVENT_KINDS}/{page.kind}.md"),
                    (_years(page.century), century_path(page.century)))
     text += f"\n# {_escape(page.title)}\n\n{writer.rich(page.text, page.id, '../')}\n\n"
-    said = None if fate is None else fate_line(fate, "../")
+    said = None if fate is None else fate_line(fate, "../", linked=linked)
     if said is not None:
         text += f"{said}\n\n"
     text += writer.box(page.box, page.id)
@@ -560,7 +511,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], year: 
     top += "\n## Centuries\n\n" + "".join(
         f"- [{_years(century)}]({century_path(century)})\n" for century in centuries)
     if fates:
-        top += f"\n## Fates\n\n- [Fates of the scenario's entries]({FATES}): {fates:,}\n"
+        top += fates_index_line(fates)
     return top
 
 
@@ -613,12 +564,12 @@ def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = No
 
     by_event = {f.entry.id: f for f in fates if f.entry.id is not None}
     things = [counted(_entity(writer, page)) for page in book.entity_pages(among)]
-    events = [counted(_event(writer, page, by_event.get(page.id)))
+    events = [counted(_event(writer, page, by_event.get(page.id), linked=among is None))
               for page in book.event_pages(among)]
     if among is not None:
         return PagesWritten(writer.written, writer.unchanged, 0)
     if fates:
-        writer.write(FATES, fates_text(fates, book.pages))
+        writer.write(FATES, fates_text(fates, book.pages, "{kind}/{key}.md"))
     top = _indexes(writer, things, events, book.year, len(fates))
     removed = 0 if fresh else _remove_others(folder, writer.paths | {INDEX})
     writer.write(INDEX, top)

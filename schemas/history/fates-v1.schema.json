@@ -57,7 +57,7 @@
     },
     "fate": {"enum": ["honoured", "in_part", "overridden", "not_reached"]},
     "entry": {
-      "description": "An entry: the document it stands in (scenario: the build's resolved scenario; campaign: a campaign's files), a JSON pointer into it, its identity if it has one, and its kind (an event's kind, or override).",
+      "description": "An entry: the document it stands in (scenario: the build's resolved scenario; campaign: a campaign's files), a JSON pointer into it, its identity (an event's own; an override's, override-<key>, made from what it sets, where and when, so that a continued build whose scenario moved it still finds its rows), and its kind (an event's kind, or override).",
       "type": "object",
       "additionalProperties": false,
       "required": ["in", "at", "id", "kind"],
@@ -84,10 +84,11 @@
       "required": ["code", "part", "text", "by", "where", "when"],
       "properties": {
         "code": {
-          "description": "whole_century, not_held, missed, cut_short, narrower_scope, later_entry and against_setting make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. outlived, caused_late and under_way are reserved for entries inside a century (LW-R6), to_settle for a campaign.",
+          "description": "whole_century, not_held, missed, cut_short, narrower_scope, later_entry, against_setting and gave_way (a later entry of the century, whose years do not meet its own, decided the thing) make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. outlived, caused_late and under_way are reserved for entries inside a century (LW-R6), to_settle for a campaign.",
           "enum": [
             "whole_century", "not_held", "missed", "cut_short", "narrower_scope", "later_entry",
-            "against_setting", "outcome_set", "harm_without_rule", "found_nothing", "outlived",
+            "against_setting", "gave_way", "outcome_set", "harm_without_rule", "found_nothing",
+            "outlived",
             "caused_late", "under_way", "to_settle"
           ]
         },

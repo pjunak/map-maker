@@ -564,7 +564,7 @@ def _kingdoms(
         radius_km=world.radius_km, pins=work.pins, steer=steer,
     )
     if plan is not None:
-        plan.check_provinces(merger.provinces)
+        plan.check_provinces(merger.provinces, merger.into, merger.kept)
     count = len(merger.hearts)
     clock(falls.STAGE)
     work.fallen = fallen = falls.fall(
@@ -812,7 +812,7 @@ def _end(
         courts.Blocs(standing.crown, standing.empire, standing.code, standing.power,
                      standing.friction),
         towns.CourtPlan(seat.court, ruling.deep, prev.capital, seat.moved_by), harm,
-        spared=spares(wards.CONQUEST), band=None if ward is None else ward.band(town_ids),
+        spared=spares(wards.CONQUEST), band=None if plan is None else plan.bands(town_ids),
     )
     work.spared += (*wars.spared, *raided.spared, *plundered.spared, *grown.spared)
     work.rows[towns.SITES_STAGE] = Rows(sites.entities, sites.events)
@@ -1042,13 +1042,8 @@ def _forced_by_hand(work: Work, world: World, risen: risings.RisenClients
     assert plan is not None and link is not None
     prev = work.previous
     work.union_clients = plan.union_clients
-    union_pins: list[relations.Forced] = []
-    for head, members, entry in work.union_clients:
-        row = work.authored_rows.get(entry.event.id)
-        union_pins.append(relations.Forced(head, head, relations.Forcing.CROWN, by=row))
-        union_pins += (relations.Forced(head, y, relations.Forcing.CLIENT, by=row)
-                       for y in members)
-    before = (*plan.relation_pins(work.authored_rows), *union_pins)
+    before = (*plan.relation_pins(work.authored_rows),
+              *plan.union_client_pins(work.authored_rows))
     free: list[int] = []
     if prev.count:
         free = plan.free_kingdoms(link.pred, link.succ, prev.crown, world.xyz)
@@ -1115,6 +1110,7 @@ def _spared_rows(work: Work, world: World) -> None:
     events, fixed = wards.spared(work.year, work.spared, ward, plan.towns, world.lon, world.lat)
     work.rows[wards.STAGE] = Rows(events=events)
     work.fixed.update(fixed)
+    plan.settle_bands(work.town_ids, grown.size)
     index = {town: t for t, town in enumerate(work.town_ids)}
     for entry in plan.active:
         mine = [w for w in ward.wards if w.event == entry.event.id]

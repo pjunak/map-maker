@@ -2,24 +2,38 @@
 every century it acts in, the claims that make two entries contradict, and what a build
 prints and its pages say."""
 
+from collections import Counter
 from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
 import pytest
 from history_ground import synthetic_ground
-from test_history_authored import AUTHORED, BASE, DIVIDED, HELD, UNION, WAR, build, scenario
+from test_history_authored import (
+    AUTHORED,
+    BASE,
+    DIVIDED,
+    HELD,
+    PREACHED,
+    UNION,
+    WAR,
+    build,
+    scenario,
+)
 
 from map_maker.history.adapters.build_files import FATES, read_build, read_century
+from map_maker.history.adapters.fates_pages import fate_line
+from map_maker.history.adapters.player_export import fixed_phrases, normalized
 from map_maker.history.adapters.record_files import RecordFileError, encode_fates, read_fates
 from map_maker.history.adapters.scenario_files import encode_scenario
-from map_maker.history.application.build import check_scenario, run
+from map_maker.history.application.build import check_scenario, continue_from, run
 from map_maker.history.application.fates import fates_of, summary
 from map_maker.history.application.pages import write_build_pages
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.fates import (
     By,
     Code,
+    EntryFate,
     EntryRef,
     Fate,
     FateRow,
@@ -32,6 +46,7 @@ from map_maker.history.domain.fates import (
 )
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.overrides import Decision
 from map_maker.history.domain.selectors import Point
 from map_maker.history.pipeline import authored, fates, relations, step
 from map_maker.history.pipeline.authored import AuthoredError, Overrides, Resolved
@@ -340,11 +355,16 @@ def test_every_entry_has_a_fate_in_every_century_its_years_touch(extra: Path) ->
                    if fates.override_touches(o, year)}
         assert set(rows) == events | touched, year
         for at, fate in rows.items():
-            assert (fate.fit is None) == at.startswith("/overrides/"), (year, at)
+            if at.startswith("/overrides/"):
+                assert fate.fit is None, (year, at)
     lines = summary(extra)
     assert lines[0].startswith(f"Fates of {len(doc.events) + 3} entries over 5 centuries")
     counts = [int(part.split()[-1]) for part in lines[1].replace(";", ",").split(",")]
     assert sum(counts) == len(doc.events) + 3
+    noted = Counter(n.code.value for f in fates_of(read_build(extra))
+                    if f.fate is Fate.HONOURED for r in f.rows for n in r.notes)
+    assert lines[-1] == "  notes on honoured entries: " + ", ".join(
+        f"{code} {count}" for code, count in sorted(noted.items()))  # notes, not entries
 
 
 def test_what_the_extra_entries_made(extra: Path) -> None:
@@ -357,14 +377,19 @@ def test_what_the_extra_entries_made(extra: Path) -> None:
     drawn = found[300]["/events/9"]
     assert drawn.fate is Fate.HONOURED
     assert {n.code for n in drawn.notes} == {Code.OUTCOME_SET}
+    rose = [e for e in read_century(read_build(extra), 300).events
+            if Identity.parse("event-the-drawn-rising") in e.caused_by]
+    assert rose and not any(p.role == "kingdom" for e in rose for p in e.who)  # put down
     union = [found[y]["/events/0"] for y in (300, 400, 500)]
     assert all(u.fit is not None and u.fit.text.startswith("Without it the rules")
                for u in union)
     clients = found[500]["/events/10"]
     assert clients.fit is not None and "the unifier's or its clients" in clients.fit.text
-    held = found[400]["/events/8"]
+    held = found[400]["/events/8"]  # clients rose in the circle where REVOLT is set to 0
     against = [n for n in found[400]["/overrides/1"].notes if n.code is Code.AGAINST_SETTING]
-    assert held.fate is Fate.NOT_REACHED or against
+    assert held.fate is Fate.HONOURED and against
+    assert all(n.by is not None and n.by.entry.at == "/events/8" for n in against)
+    assert found[400]["/overrides/1"].fate is Fate.IN_PART
 
 
 def test_the_fates_files_are_canonical_and_read_back(extra: Path) -> None:
@@ -389,6 +414,11 @@ def test_pages_say_each_authored_events_fate(ground: Ground, extra: Path,
         encoding="utf-8")
     union = (out / "event" / "the-unification.md").read_text(encoding="utf-8")
     assert "[Fate](../fates.md#events-0):" in union
+    part = tmp_path / "part"  # a part writes no fates.md, so its fate lines link nowhere
+    write_build_pages(extra, planet=planet, output=part, only=["event-the-unification"])
+    union = (part / "event" / "the-unification.md").read_text(encoding="utf-8")
+    assert "\nFate: honoured" in union and "fates.md" not in union
+    assert not (part / "fates.md").exists()
 
 
 def test_two_risings_set_apart_on_one_kingdom_stop_the_build_in_their_century(
@@ -403,3 +433,268 @@ def test_two_risings_set_apart_on_one_kingdom_stop_the_build_in_their_century(
     with pytest.raises(AuthoredError, match=r"event-one.*event-two.* contradict in the century "
                                             r"of 400: they set the rising of kingdom-"):
         build(ground, doc, tmp_path / "apart.history", last=400)
+
+
+# -- the review's findings (each would have failed before its fix) ----------------------------
+
+
+PRE = PREACHED[:2]
+
+
+def century_of(doc: dict[str, Any], year: int) -> tuple[authored.Century, fates.Ledger]:
+    """The authored entries of the century ``year`` of ``doc`` with their ledger."""
+    made = scenario(doc)
+    acting = tuple(e for e in authored.entries(made) if e.active(year))
+    ledger = fates.Ledger.of(made, year, acting)
+    assert ledger is not None
+    century = authored.Century(made, year, acting,
+                               Overrides(made, year, RADIUS_KM, {}, ledger.decisions), {},
+                               ledger=ledger)
+    return century, ledger
+
+
+def kingdoms_of(*ids: Identity) -> Any:
+    """What the century's kingdoms are to the methods that only look them up."""
+    count = len(ids)
+    arrays = type("Arrays", (), {"kingdoms": ids, "node_kingdom": np.arange(count)})
+    return type("Kingdoms", (), {"index": {k: y for y, k in enumerate(ids)}, "arrays": arrays,
+                                 "hearts": np.arange(count), "creed": (None,) * count})
+
+
+def lasting(name: str, year: int, years: int, effects: list[dict[str, Any]], **more: Any
+            ) -> dict[str, Any]:
+    return event(name, year, effects, lasts={"years": years}, **more)
+
+
+def rows_by_at(ledger: fates.Ledger) -> dict[str, FateRow]:
+    return {r.entry.at: r for r in ledger.rows()}
+
+
+def test_of_two_bands_whose_years_do_not_meet_the_later_holds_and_the_earlier_says_so() -> None:
+    other = Identity.parse("town-0000000000ac")
+    doc = BASE | {"events": [
+        lasting("early", 410, 10, [{"lever": "size_band", "target": str(TOWN), "least": 1000,
+                                    "most": 2000}], who={}),
+        lasting("late", 450, 50, [{"lever": "size_band", "target": str(TOWN), "least": 5000,
+                                   "most": 8000}], who={})]}
+    check_scenario(scenario(doc))  # their years do not meet: no contradiction
+    century, ledger = century_of(doc, 500)
+    band = century.bands((TOWN, other))
+    assert band is not None
+    assert band[0].tolist() == [5000.0, 0.0] and band[1].tolist() == [8000.0, np.inf]
+    century.settle_bands((TOWN, other), np.array([2000.0, 50.0]))
+    found = rows_by_at(ledger)
+    early = next(n for n in found["/events/0"].notes if n.code is Code.GAVE_WAY)
+    assert early.by is not None and early.by.entry.at == "/events/1"
+    late = found["/events/1"]
+    assert late.fate is Fate.IN_PART and late.notes[0].code is Code.NOT_HELD
+
+
+def test_the_later_court_sets_the_creed_whatever_the_order_of_the_list() -> None:
+    dawn, dusk = Identity.parse("faith-the-dawn"), Identity.parse("faith-the-dusk")
+    doc = BASE | {"faiths": [*BASE["faiths"], DUSK], "events": [
+        lasting("late", 450, 50, [], kind="court_converted", who={"court": A, "faith": dusk}),
+        lasting("early", 410, 10, [], kind="court_converted", who={"court": A, "faith": dawn})]}
+    check_scenario(scenario(doc))
+    century, ledger = century_of(doc, 500)
+    century.kingdoms = kingdoms_of(A)
+    late, early = century.active
+    century.resolved = {e.event.id: Resolved(e, {"court": A, "faith": f}, ())
+                        for e, f in ((late, dusk), (early, dawn))}
+    creed, by = century.creeds(np.array([0]), np.zeros((1, 3)), (dawn, dusk), 0.3)
+    assert creed.tolist() == [2] and by[0] is late
+    assert {n.code for n in rows_by_at(ledger)["/events/1"].notes} == {Code.GAVE_WAY}
+
+
+def test_only_the_relation_that_holds_is_pinned_and_the_other_says_so() -> None:
+    doc = BASE | {"events": [lasting("late", 450, 50, [relation("a", "client", "b")]),
+                             lasting("early", 410, 10, [relation("a", "client", "c")])]}
+    check_scenario(scenario(doc))
+    century, ledger = century_of(doc, 500)
+    century.kingdoms = kingdoms_of(A, B, C)
+    late, early = century.active
+    century.resolved = {late.event.id: Resolved(late, {}, ((late.event.effects[0], A, B),)),
+                        early.event.id: Resolved(early, {}, ((early.event.effects[0], A, C),))}
+    lon = lat = np.zeros(3)
+    century.claim_relations(np.zeros((3, 3)), lon, lat)
+    pins = century.relation_pins({})
+    assert [(p.a, p.b, p.what) for p in pins] == [(1, 0, relations.Forcing.CLIENT)]
+    note = rows_by_at(ledger)["/events/1"].notes[0]
+    assert note.code is Code.GAVE_WAY and note.part == 0
+
+
+def test_a_rising_that_gives_way_says_so() -> None:
+    doc = BASE | {"events": [
+        event("early", 410, [], kind="client_rose", who={"client": A},
+              outcome={"winner": "client"}),
+        event("late", 450, [], kind="client_rose", who={"client": A}, strength="never")]}
+    check_scenario(scenario(doc))
+    century, ledger = century_of(doc, 500)
+    early, late = century.active
+    for entry, value in ((early, "must rise, the client wins"), (late, "never rises")):
+        century.claims.add(("rising", "client", A), value, entry, f"the rising of {A}", "")
+    assert century.gives_way(("rising", "client", A), early, None, f"the rising of {A}")
+    assert not century.gives_way(("rising", "client", A), late, None, f"the rising of {A}")
+    note = rows_by_at(ledger)["/events/0"].notes[0]
+    assert note.code is Code.GAVE_WAY and "never rises" in note.text
+
+
+def test_a_rising_put_down_stays_the_client_its_overlord_claim_names() -> None:
+    x, z = B, C
+    doc = BASE | {"events": [event("rising", 450, [], kind="client_rose", who={"client": A})]}
+    century, _ = century_of(doc, 500)
+    century.kingdoms = kingdoms_of(A, x, z)
+    [entry] = century.active
+    other = authored.entries(scenario(BASE | {"events": [
+        lasting("union", 410, 90, [relation("a", "client", "c")])]}))[0]
+    century.claims.add(("overlord", A), str(z), other, f"the overlord of {A}", "")
+    century.clients.append(authored.Rising(0, False, entry))
+    risen = cast(Any, [type("R", (), {"client": 0, "client_before": 0, "crown": 1})])
+    pins = century.outcome_pins(risen, np.array([1]), np.array([0, 1, 2]), (), {})
+    assert [(p.a, p.b, p.what) for p in pins] == [(2, 0, relations.Forcing.CLIENT)]
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1),
+                                   (2, 1, 0)])
+def test_claims_are_held_against_every_other_whatever_their_order(
+        order: tuple[int, int, int]) -> None:
+    made = scenario(BASE | {"events": [
+        lasting("a", 401, 19, [relation("a", "free")]),
+        lasting("b", 460, 40, [relation("a", "free")]),
+        lasting("c", 410, 90, [relation("a", "free")])]})
+    entries = authored.entries(made)
+    values = ("none", str(B), str(B))
+    claims = authored.Claims()
+    with pytest.raises(AuthoredError, match=r"event-a.*event-c|event-c.*event-a"):
+        for n in order:
+            claims.add(("overlord", A), values[n], entries[n], f"the overlord of {A}", "")
+
+
+def test_a_province_rising_acts_only_on_provinces_of_a_union_and_has_no_fit_without() -> None:
+    doc = BASE | {"events": [{"id": "event-the-rising", "kind": "province_rose",
+                              "start": {"year": 450}, "where": {"lon": 0.0, "lat": 0.0,
+                                                                "km": 500}}]}
+    for into, kept, fate in (([0, 1, 2, 3], [0, 1, 2, 3], Fate.NOT_REACHED),
+                             ([0, 0, 1, 2], [0, 2, 3], Fate.HONOURED)):
+        century, ledger = century_of(doc, 500)
+        [entry] = century.active
+        century.province_risers = [(entry, [1])]
+        century.check_provinces((), np.array(into), np.array(kept))
+        century.settle()
+        [found] = ledger.rows()
+        assert found.fate is fate
+        assert found.fit is None  # it acts through a rule that weighs it: no fit of 1
+
+
+def test_an_override_read_only_where_an_event_forced_it_is_in_part() -> None:
+    doc = scenario(BASE | {"overrides": OVERRIDES[:2]})
+    ledger = fates.Ledger.of(doc, 300, ())
+    assert ledger is not None
+    ledger.decisions.record("REVOLT", Decision(0.5, 0, ()), Point(60.0, 0.0))
+    note = Note(Code.AGAINST_SETTING, "REVOLT", "an event forced a rising there")
+    ledger.decisions.note_against(1, "REVOLT", note)
+    found = rows_by_at(ledger)["/overrides/1"]
+    assert found.fate is Fate.IN_PART and found.notes == (note,)
+
+
+def test_a_belief_of_the_century_that_a_later_one_overwrites_says_so() -> None:
+    dawn, dusk = Identity.parse("faith-the-dawn"), Identity.parse("faith-the-dusk")
+    doc = BASE | {"faiths": [*BASE["faiths"], DUSK], "events": [
+        event("early", 410, [{"lever": "belief", "target": str(A), "faith": str(dawn)}],
+              who={}),
+        event("late", 450, [{"lever": "belief", "target": str(A), "faith": str(dusk)}],
+              who={})]}
+    check_scenario(scenario(doc))  # beliefs on two dates do not contradict
+    century, ledger = century_of(doc, 500)
+    century.kingdoms = kingdoms_of(A, B)
+    early, late = century.active
+    century.resolved = {e.event.id: Resolved(e, {}, ((e.event.effects[0], A, None),))
+                        for e in (early, late)}
+    out = century.belief(np.zeros(3, dtype=np.int16), np.array([0, 0, 1]), np.zeros((3, 3)),
+                         (dawn, dusk))
+    assert out.tolist() == [2, 2, 0]
+    assert rows_by_at(ledger)["/events/0"].notes[0].code is Code.GAVE_WAY
+
+
+def test_the_fate_line_and_the_leak_check_of_an_export() -> None:
+    honoured = row(Fate.HONOURED)
+    nothing = row(Fate.NOT_REACHED, century=400)
+    found = EntryFate(ref(), (honoured, nothing), Fate.HONOURED, 1.0)
+    line = fate_line(found, "../")
+    assert line is not None and "honoured in 1 of 2 centuries; in the others" in line
+    assert fate_line(found, "../", linked=False) == line.replace(
+        "[Fate](../fates.md#events-0)", "Fate")
+    allowed = fixed_phrases()
+    assert normalized("what became of each entry") not in allowed  # no fate in an export
+
+
+def test_a_continued_build_finds_the_rows_its_parent_wrote_for_each_entry(
+        ground: Ground, tmp_path: Path) -> None:
+    famine = AUTHORED["events"][-1] | {"start": {"year": 150}, "lasts": {"years": 300}}
+    held = {"set": {"REVOLT": 0.5}, "from": 100}
+    parent_doc = BASE | {"overrides": [held], "events": [famine]}
+    parent = scenario(parent_doc)
+    built = run(ground, parent, step.Step(World.of(ground, parent)), 100, 300,
+                resolved=encode_scenario(parent), seed=parent.seed,
+                destination=tmp_path / "parent.history")
+    early = famine | {"id": "event-the-early-rains", "start": {"year": 120},
+                      "lasts": {"years": 10}}
+    child = scenario(BASE | {"overrides": [{"set": {"RISE": 0.2}, "from": 100}, held],
+                             "events": [early, famine]})
+    continued = continue_from(built, 200, ground, child, step.Step(World.of(ground, child)),
+                              400, resolved=encode_scenario(child), seed=child.seed,
+                              destination=tmp_path / "child.history")
+    by_id = {str(f.entry.id): f for f in fates_of(read_build(continued))}
+    kept = by_id["event-the-famine"]
+    assert kept.entry.at == "/events/1" and [r.century for r in kept.rows] == [200, 300, 400]
+    assert by_id["event-the-early-rains"].reason == "taken"
+    the_held = next(f for f in fates_of(read_build(continued)) if f.entry.at == "/overrides/1")
+    assert [r.century for r in the_held.rows] == [100, 200, 300, 400]
+    assert any("taken from the parent build 1" in line for line in summary(continued))
+
+
+CENTURY_CONTRADICTIONS: list[tuple[str, int, list[dict[str, Any]]]] = [
+    ("the overlord of", 400, [
+        event("one", 310, [relation("a", "free")], who={}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}}]},
+        event("two", 310, [relation("a", "client", "b")], who={}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}},
+            {"role": "b", "select": {"holds": {"lon": WAR[0][0], "lat": WAR[0][1]}}}]}]),
+    ("stand", 400, [
+        event("one", 310, [relation("a", "hostile", "b")], who={}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}},
+            {"role": "b", "select": {"holds": {"lon": WAR[0][0], "lat": WAR[0][1]}}}]},
+        event("two", 310, [relation("a", "allied", "b")], who={}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}},
+            {"role": "b", "select": {"holds": {"lon": WAR[0][0], "lat": WAR[0][1]}}}]}]),
+    ("the realm of", 300, [
+        {"id": "event-one", "kind": "union", "start": {"year": 260}, "lasts": {"years": 200},
+         "where": {"lon": UNION[0], "lat": UNION[1], "km": UNION[2]}},
+        {"id": "event-two", "kind": "province_rose", "start": {"year": 270},
+         "where": {"lon": UNION[0], "lat": UNION[1], "km": UNION[2]},
+         "outcome": {"winner": "province"}}]),
+    ("the creed of", 300, [
+        {"id": f"event-{name}", "kind": "court_converted", "start": {"year": 245},
+         "who": [{"role": "court", "select": {"holds": {"lon": PRE[0], "lat": PRE[1]}}},
+                 {"role": "faith", "id": faith}]}
+        for name, faith in (("one", "faith-the-dawn"), ("two", "faith-the-dusk"))]),
+    ("the faiths", 300, [
+        {"id": f"event-{name}", "kind": "custom", "start": {"year": 245},
+         "who": [{"role": "court", "select": {"holds": {"lon": PRE[0], "lat": PRE[1]}}}],
+         "effects": [{"lever": "belief", "target": {"role": "court"}, "faith": faith}]}
+        for name, faith in (("one", "faith-the-dawn"), ("two", "faith-the-dusk"))]),
+]
+
+
+@pytest.mark.parametrize(("words", "year", "events"), CENTURY_CONTRADICTIONS)
+def test_every_row_of_the_claims_table_stops_the_century_that_shows_it(
+        ground: Ground, tmp_path: Path, words: str, year: int, events: list[dict[str, Any]]
+) -> None:
+    """Named by selectors, the two entries meet only in the century; a town's size band
+    names its town by identity, so the document always shows it."""
+    doc = BASE | {"faiths": [*BASE["faiths"], DUSK], "events": events}
+    check_scenario(scenario(doc))
+    with pytest.raises(AuthoredError,
+                       match=rf"event-one.*event-two.* contradict in the century of {year}.*"
+                             rf"{words}"):
+        build(ground, doc, tmp_path / "apart.history", last=year)

@@ -437,7 +437,9 @@ years touch the century, sorted by document and pointer, empty when none does
 
 - `entry`: the document (`scenario`, the build's resolved scenario; later `campaign`), a
   JSON pointer into it (`/events/3`, `/overrides/0`, `/events/2/lead_up/overrides/1`),
-  the identity if it has one, and its kind (an event's kind, or `override`).
+  its identity (an event's own; an override's, `override-<key>`, made from what it sets,
+  where and when, so a continued build finds the rows of a moved entry) and its kind (an
+  event's kind, or `override`).
 - `rank`: `campaign`, `scenario`, `situation`, `tone`, `goal` or `card`; `scenario`
   until the other ranks are built. `from`: the situation or tone that expanded into it.
 - `share`: the part of the century its years cover (an instant: 0); `fate`: `honoured`,
@@ -446,7 +448,7 @@ years touch the century, sorted by document and pointer, empty when none does
 - `notes`: a code, the part (an effect's index, an override's setting, or null), words,
   `by` (the entry that won or decided, with its rank), `where` (an identity or a
   position) and `when`. `whole_century`, `not_held`, `missed`, `cut_short`,
-  `narrower_scope`, `later_entry` and `against_setting` make a part `in_part`;
+  `narrower_scope`, `later_entry`, `against_setting` and `gave_way` make a part `in_part`;
   `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing` makes it
   `not_reached`.
 - An entry's fate in a build folds its centuries: `overridden` or `not_reached` if so in

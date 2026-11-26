@@ -55,6 +55,7 @@ class Code(StrEnum):
     OUTCOME_SET = "outcome_set"  # another entry set a drawn outcome
     HARM_WITHOUT_RULE = "harm_without_rule"  # a listed harm no rule makes yet
     FOUND_NOTHING = "found_nothing"  # nothing to act on
+    GAVE_WAY = "gave_way"  # a later entry of the century, whose years do not meet, decided it
     OUTLIVED = "outlived"  # reserved for LW-R6
     CAUSED_LATE = "caused_late"  # reserved for LW-R6
     UNDER_WAY = "under_way"  # reserved for LW-R6
@@ -63,7 +64,8 @@ class Code(StrEnum):
 
 IN_PART_CODES = frozenset({
     Code.WHOLE_CENTURY, Code.NOT_HELD, Code.MISSED, Code.CUT_SHORT, Code.NARROWER_SCOPE,
-    Code.LATER_ENTRY, Code.AGAINST_SETTING, Code.OUTLIVED, Code.CAUSED_LATE, Code.UNDER_WAY,
+    Code.LATER_ENTRY, Code.AGAINST_SETTING, Code.GAVE_WAY, Code.OUTLIVED, Code.CAUSED_LATE,
+    Code.UNDER_WAY,
 })
 """Codes that make a part of an entry ``in_part``."""
 NOT_REACHED_CODES = frozenset({Code.FOUND_NOTHING})
@@ -223,13 +225,17 @@ def fold_centuries(rows: Sequence[FateRow]) -> tuple[Fate, float | None]:
 
 @dataclass(frozen=True)
 class EntryFate:
-    """An entry of a build's scenario: its rows century by century (none: its years lie
-    outside the built centuries), its fate and its fit's score in the build."""
+    """An entry of a build's scenario: its rows century by century, its fate and its fit's
+    score in the build. ``reason`` says why an entry has no rows (``outside``: its years lie
+    outside the built centuries; ``taken``: they lie in centuries a continued build took
+    from its parent, which were built without it) or that rows of the parent's centuries
+    name an entry the scenario no longer holds (``gone``)."""
 
     entry: EntryRef
     rows: tuple[FateRow, ...]
     fate: Fate | None
     fit: float | None
+    reason: str | None = None
 
 
 FATE_WORDS = {Fate.HONOURED: "honoured", Fate.IN_PART: "in part",

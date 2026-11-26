@@ -143,27 +143,6 @@ class Wards:
         """The harms of troubles the century's wards turn away."""
         return frozenset(h for w in self.wards for h in w.harms if h in TROUBLES.values())
 
-    def band_of(self, town: Identity) -> tuple[float, float]:
-        """The band of a town: the greatest least and the smallest most of its wards."""
-        least = max((w.least for w in self.wards if w.town == town and w.least is not None),
-                    default=0.0)
-        most = min((w.most for w in self.wards if w.town == town and w.most is not None),
-                   default=float("inf"))
-        return least, most
-
-    def band(self, town_ids: Sequence[Identity]) -> tuple[F64, F64] | None:
-        """The least and most people of every town of ``town_ids`` (0 and infinity where no
-        band holds); None when no ward of the century sets a band."""
-        banded = {w.town for w in self.wards if w.least is not None}
-        if not banded:
-            return None
-        least = np.zeros(len(town_ids))
-        most = np.full(len(town_ids), np.inf)
-        for t, town in enumerate(town_ids):
-            if town in banded:
-                least[t], most[t] = self.band_of(town)
-        return least, most
-
     def by(self, town: Identity, harm: str) -> list[Ward]:
         """The wards that turn ``harm`` away from ``town``."""
         return [w for w in self.wards if w.town == town and harm in w.harms]

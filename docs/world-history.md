@@ -123,8 +123,12 @@ Fates of 4 entries over 5 centuries (fates.jsonl in each century):
 ```
 
 An entry is named by its place in the resolved scenario (`/events/0`, `/overrides/1`,
-`/events/2/lead_up/overrides/0`). The pages say each authored event's fate under its
-title and list every entry, century by century, in `fates.md`.
+`/events/2/lead_up/overrides/0`) and by its identity: an event's own, an override's made
+from what it sets, where and when, so a continued build whose scenario moved or added
+entries still finds the rows of the centuries it took from its parent. An entry whose
+years lie only in those centuries was not built with them and is counted apart. The pages
+say each authored event's fate under its title, and a whole pages run lists every entry,
+century by century, in `fates.md`.
 
 - **In part** names what did not hold: a relation the rules could not set (`not_held`),
   a kingdom of a union's circle left outside its realm (`missed`), a strength whose own
@@ -141,7 +145,8 @@ title and list every entry, century by century, in `fates.md`.
 - **Two events whose years meet and that set one thing apart stop the build**, naming
   both: a kingdom's overlord or rising, how two kingdoms stand, the realm of a province, a
   court's creed, a place's faith, a town's size. Of two whose years do not meet (one ends
-  before the other begins, though both touch one century), the later one's setting holds. Where the scenario names the thing (by identity, or a
+  before the other begins, though both touch one century), the later one's setting is the
+  one the century applies, and the earlier says so (`gave_way`). Where the scenario names the thing (by identity, or a
   province by the place it holds, or areas of belief that meet), the build is refused
   before it starts; else it stops in the century that shows it. Equal settings agree, and
   so do two size bands that meet. A rising whose outcome is drawn takes the one another

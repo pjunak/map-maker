@@ -18,6 +18,7 @@ entry whose years touch the century:
   unset, are noted (``whole_century``).
 """
 
+import hashlib
 import math
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -53,9 +54,10 @@ type I64 = NDArray[np.int64]
 type Where = Identity | Point | None
 
 STAGE = "history.fates"
-ALGORITHM = "fates@1"
+ALGORITHM = "fates@2"
 
 SCENARIO = "scenario"
+OVERRIDE = "override"
 
 
 class Acting(Protocol):
@@ -88,8 +90,23 @@ def event_ref(number: int, event: AuthoredEvent) -> EntryRef:
     return EntryRef(SCENARIO, f"/events/{number}", event.id, event.kind.value)
 
 
-def override_ref(pointer: str) -> EntryRef:
-    return EntryRef(SCENARIO, pointer, None, "override")
+def override_refs(scenario: Scenario) -> tuple[EntryRef, ...]:
+    """Every override of ``overrides_of(scenario)`` as an entry: its pointer, and an
+    identity made from what it sets, where and when (not its note), so that a continued
+    build whose scenario moved it still finds its rows; overrides alike take ``-2``,
+    ``-3`` in their order."""
+    seen: dict[str, int] = {}
+    out: list[EntryRef] = []
+    for pointer, override in zip(override_pointers(scenario), overrides_of(scenario),
+                                 strict=True):
+        described = repr((sorted((name, repr(value)) for name, value in override.values.items()),
+                          repr(override.scope), override.start, override.until))
+        key = hashlib.sha256(described.encode("utf-8")).hexdigest()[:16]
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1:
+            key += f"-{seen[key]}"
+        out.append(EntryRef(SCENARIO, pointer, Identity(OVERRIDE, key), OVERRIDE))
+    return tuple(out)
 
 
 def by(ref: EntryRef) -> By:
@@ -250,8 +267,7 @@ class Ledger:
 
     def _override_rows(self) -> list[FateRow]:
         overrides = overrides_of(self.scenario)
-        pointers = override_pointers(self.scenario)
-        refs = [override_ref(p) for p in pointers]
+        refs = override_refs(self.scenario)
         world_winner = _world_winners(overrides, self.year)
         out: list[FateRow] = []
         for number, override in enumerate(overrides):
@@ -280,6 +296,8 @@ class Ledger:
         when = century_date(self.year)
         if setting in d.placed:
             held = d.held[(number, setting)]
+            if not held and notes:  # read only where an event forced what it governs
+                return None, notes
             if not held:
                 return Fate.NOT_REACHED, [Note(
                     Code.FOUND_NOTHING, setting,
