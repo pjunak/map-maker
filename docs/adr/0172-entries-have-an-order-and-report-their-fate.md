@@ -1,6 +1,7 @@
 # ADR-0172: Entries have an order of precedence and each reports its fate
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (the fates and the precedence of a scenario's entries are
+  implemented, LW-R5; the ranks of the shaping tools and of a campaign are planned)
 - Date: 2026-11-21
 - Evidence: none measured.
 - Plan: [rework](../strategy/living-world/work/r-rework.md#lw-r5-fates-and-precedence),
@@ -74,3 +75,12 @@ overridden.
 - A build holds its fates per century, beside the century's rows.
 - An entry that acts on a whole century though its years cut it is `in_part` there,
   and its fate names what it did outside its years.
+
+2026-11-26, from the build of fates (LW-R5):
+
+- An event wins over an override where it acts: the override is `in_part` there
+  and names the event.
+- A drawn outcome takes the value another entry sets for the same thing.
+- Two entries whose years do not meet do not contradict, though both touch one
+  century: the later one's value is applied and the earlier says so (`gave_way`).
+  Two beliefs contradict only when set for one date.

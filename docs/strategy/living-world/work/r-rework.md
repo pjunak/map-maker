@@ -200,6 +200,38 @@ package here is done. Each package also corrects the
 
 ## LW-R5: Fates and precedence
 
+- **Status:** done (2026-11-26, commits 54217bd, 5a9b040 and 38fef94; the gate's numbers
+  are in the first message, the fixes after its two reviews in the others).
+- **As built:**
+  - two entries whose years do not meet inside one century do not contradict: the
+    later one's value is applied and the earlier is `in_part` there with `gave_way`,
+    naming it. Claims are held pair by pair, so the order of entries does not
+    matter, and what a century applies (a court's creed, the relations pinned, a
+    town's band, a rising) is read from the claims that hold. A union that merges
+    gives way on a province's realm to a later rising, which is not `missed`;
+  - a town's band is the common part of the bands whose years meet; its size at the
+    century's end outside it is `not_held`;
+  - a belief acts once, at its start, so two beliefs contradict only on one date;
+    of two on different dates in one century the earlier notes `gave_way`. Belief
+    areas that meet are refused once the mesh is made and before the first century
+    (`check_areas`);
+  - an override has an identity made from what it sets, where and when
+    (`override-…`), by which a continued build finds the fates of the centuries it
+    took from its parent. An entry whose years lie only in those centuries is
+    counted apart in the summary, as are rows of entries the scenario no longer
+    holds; one added with years partly in them shows its later centuries only;
+  - an entry that did not act in a century has no fit there;
+  - `history continue` is no command: the summary prints after `history build`;
+  - `fates.md` is written by a whole pages run only; a part writes the fate line
+    without a link. An entry the scenario no longer holds has an anchor of its own;
+  - unrest and a sack without a war have no dated cause: a ward that cuts the
+    century names them with the century;
+  - an override read only where an event forced what it governs is `in_part`
+    (`against_setting`);
+  - the pages' words on fates are in `adapters/fates_pages.py`, outside the modules
+    whose words an export's leak check allows;
+  - the build format is version 2 (`build-v2.schema.json`), `authored@3`, `fates@3`;
+    the first gate build ran 100 to 1400.
 - **After:** LW-R2, LW-R3 (it changes the pages). Reworks LW-E1 and LW-E2.
 - **Read:** [ADR-0172](../../../adr/0172-entries-have-an-order-and-report-their-fate.md);
   [LW-E1](e-authored-history.md#lw-e1-authored-events) and
@@ -257,7 +289,8 @@ format.
   won or decided, written like `entry` with its `rank`), `where` (an identity or a
   position) and `when` (a date).
 - Codes that make a century `in_part`: `whole_century`, `not_held`, `missed`,
-  `cut_short`, `narrower_scope`, `later_entry`, `against_setting`. Codes an `honoured`
+  `cut_short`, `narrower_scope`, `later_entry`, `against_setting`, `gave_way` (to a
+  later entry whose years do not meet its own). Codes an `honoured`
   century may carry: `outcome_set`, `harm_without_rule` (a listed harm no rule makes
   yet: `flood`, `eruption`, `earthquake`, `sea_wave`). With `not_reached`:
   `found_nothing`. Reserved for LW-R6: `outlived`, `caused_late`, `under_way`. Reserved

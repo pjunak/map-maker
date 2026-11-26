@@ -34,7 +34,7 @@ Statuses:
 | [LW-R2](r-rework.md#lw-r2-one-importance) | One importance | done | G1, C5, R3, R7 |
 | [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers) | Pages and search, leftovers | done | C2, C3, C5 |
 | [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | done | B9c, E1 |
-| [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | ready | E1, E2, R2, R3 |
+| [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | done | E1, E2, R2, R3 |
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | ready | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
@@ -65,8 +65,8 @@ Statuses:
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | ready | D1, E1 |
-| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done; rework R5, R6 | B3, B7 |
-| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R5, R6 | B5, E1 |
+| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done; rework R6 | B3, B7 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R6 | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | ready | B1 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
@@ -124,7 +124,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R5, then R6 |
+| first | R6 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

@@ -229,7 +229,7 @@ its sides and its place. The rule that writes a war places the span around it:
    campaign, and the rest follows.
 5. It stands alone, and the war is planned without it, when no war holds it, when no
    opening in its century from `after` on lets the army arrive in time, or when the war
-   cannot end by its latest end. LW-E1's `fit` then says which.
+   cannot end by its latest end. The entry's fate then says which (LW-R5).
 
 ### Dating the war's rows
 
@@ -496,7 +496,9 @@ changes a date.
 - **Build:** `map-maker history continue BUILD --scenario FILE [--from YEAR]
   --output DIR`: compares the build's resolved scenario with the new one, finds the
   earliest year an entry changes, starts from the snapshot before it, and names the
-  parent in the manifest. `--from` may only move the start earlier.
+  parent in the manifest. `--from` may only move the start earlier. It prints the
+  summary of fates as `history build` does (LW-R5); the fates of the centuries taken
+  from the parent are found by the entries' identities.
 - **Gate:** an unchanged scenario gives a build with identical hashes; an event
   added in 1840 leaves every file up to 1800 identical; the report of the reference
   world says how many people keep their kingdom a century and five centuries after

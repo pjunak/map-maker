@@ -97,7 +97,7 @@ The types and files everything else stands on. No rule of history is built here.
     calls a step function century by century, writes each century, checks
     cancellation between centuries, and `continue_from(parent, year, scenario)` that
     copies and verifies the parent's centuries.
-  - `schemas/history/build-v1.schema.json`.
+  - `schemas/history/build-v2.schema.json`.
 - **Gate:** with a toy step function (a few arrays changed by hash draws): a run of
   ten centuries and a run of four continued for six give identical file hashes; a
   cancelled run has no manifest; a changed file fails verification; the disk used per

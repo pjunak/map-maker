@@ -51,18 +51,20 @@ Only the current formats are supported:
 - [Record v1](history/record-v1.schema.json): one row of a history's record (an
   entity, event or fact, ADR-0158) as one line of JSON Lines; a file holds one row
   type in canonical form and order, so the same rows give the same bytes. An
-  authored event also carries `strength`, `odds`, `cause`, `outcome` and, after a
-  build, its `fit`.
+  authored event also carries `strength`, `odds`, `cause` and `outcome`.
 - [Scenario v1](history/scenario-v1.schema.json): the one authored input of a history
   build (ADR-0159): settings by group, overrides by scope and period, races, faiths,
   local calendars of peoples and kingdoms, authored events, entities, facts, names,
   sound sets and text, with the tables of
   trades and notables; every key but `schema` and
   `planet` has a default, and the resolved scenario lists them all.
-- [Build v1](history/build-v1.schema.json): the manifest of a history build
+- [Build v2](history/build-v2.schema.json): the manifest of a history build
   (ADR-0161): the planet build and scenario it was made from, the master seed, the
-  algorithm identifiers and the hash of every file per century, and for a continued
-  build its parent and the last year taken from it.
+  algorithm identifiers and the hash of every file per century, `fates.jsonl` among
+  them, and for a continued build its parent and the last year taken from it.
+- [Fates v1](history/fates-v1.schema.json): one row of a century's `fates.jsonl`:
+  what became of an authored entry in that century, with its fit and the notes
+  that say why (ADR-0172).
 - [Player v1](history/player-v1.schema.json): the player version of a history build
   for one observer (ADR-0166): its manifest, the rows of its century files cut to
   their level under opaque keys, its name rows and its calendars.

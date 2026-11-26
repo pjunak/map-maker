@@ -526,7 +526,8 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/world/project-v1.schema.json](../schemas/world/project-v1.schema.json) | Portable retained world-source snapshot, explicit spherical frame/radius and semantic ownership. |
 | [schemas/world/wonders-v2.schema.json](../schemas/world/wonders-v2.schema.json) | Hand-placed wonders with retained world identity: kind, position, seed, size, ends, age and the settings each fixes. |
 | [schemas/history/record-v1.schema.json](../schemas/history/record-v1.schema.json) | One row of a history's record: an entity, event or fact with identities, standard dates, places and effects. |
-| [schemas/history/build-v1.schema.json](../schemas/history/build-v1.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century, and the parent of a continued build. |
+| [schemas/history/build-v2.schema.json](../schemas/history/build-v2.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century (`fates.jsonl` among them), and the parent of a continued build. |
+| [schemas/history/fates-v1.schema.json](../schemas/history/fates-v1.schema.json) | One row of a century's `fates.jsonl`: what became of an authored entry in that century, with its fit and notes. |
 | [schemas/history/player-v1.schema.json](../schemas/history/player-v1.schema.json) | The player version of a history build for one observer: its manifest, the rows of its century files cut to their level under opaque keys, its name rows and its calendars. |
 | [schemas/history/scenario-v1.schema.json](../schemas/history/scenario-v1.schema.json) | The scenario of a history build: settings, overrides, selectors, races, faiths, authored events, entities, facts, names and text, with every default. |
 

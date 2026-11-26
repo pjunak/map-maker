@@ -7,7 +7,7 @@ Points the owner sets, and disasters
 
 ## LW-E1: Authored events
 
-- **Rework:** [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
+- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-20, commits 9ad1303, d4a2b06, 6b0cb10, 309d579, 6210b21 and
   8e2a78d; the gate's numbers are in 8e2a78d's message).
 - **As built:**
@@ -22,8 +22,12 @@ Points the owner sets, and disasters
     narrower scope is refused;
   - selectors resolve anew in every century an event acts in; a kingdom scope found by
     a selector is resolved once and carried (`authored_scope`);
-  - an authored event keeps its date, acts from its start, and is written once with
-    its fit; centuries before its start are unchanged byte for byte;
+  - an authored event keeps its date, acts from its start, and is written once; what
+    became of it, with its fit, is its fate in every century it acts in (LW-R5).
+    Centuries before its start are unchanged byte for byte;
+  - two events that claim one thing with values that do not agree stop the build:
+    before it starts where the scenario names the thing, else in the century that
+    shows it (LW-R5);
   - towns and facts set by hand are refused: placing an authored town is LW-E4.
 - **After:** LW-B3, LW-B7.
 - **Read:** [scenario: events, selectors, pins table](../scenario.md#events);
@@ -47,7 +51,7 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
-- **Rework:** [LW-R5](r-rework.md#lw-r5-fates-and-precedence), [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
+- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**
@@ -71,8 +75,8 @@ Points the owner sets, and disasters
     lean spell that lasts into later centuries is turned away once in each;
   - a size band scales the town's size (trade, court and garrison alike) into its
     band after it grows;
-  - the ward's fit: 1 / (1 + harms turned away + sizes its band moved) in its first
-    century;
+  - the ward's fit: 1 / (1 + harms turned away + sizes its band moved), worked out in
+    every century it acts in (LW-R5);
   - `wards@1` (stage `history.wards`) is recorded only in centuries a ward acts in, so
     a scenario without wards builds the same files and no other identifier changed.
     Dating: a drought or cold spell bounds the rows it causes by its start;

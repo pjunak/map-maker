@@ -845,7 +845,7 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
   - `continue --campaign` (LW-F3), the imposed rows in the step (LW-B9's loop and
     LW-E1's forcing) and P as a lower bound of LW-A3's placement.
   - `schemas/history/campaign-v1.schema.json`; `imposed.jsonl` in
-    `schemas/history/build-v1.schema.json`.
+    `schemas/history/build-v2.schema.json`.
 - **Gate:**
   - a frozen person is the same after the trades table, lifespans and knowledge
     settings change, and stays in its town's list after the town shrinks below its
