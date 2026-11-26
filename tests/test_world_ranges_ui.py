@@ -1,10 +1,12 @@
 # pyright: reportPrivateUsage=false, reportUnknownMemberType=false
 """Drawing, editing and checking ranges in the Geology step."""
 
+import itertools
 import tkinter as tk
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -14,7 +16,7 @@ from test_world_lakes_ui import form as lake_form
 from test_world_rivers_ui import TRUNK, shown
 from test_world_rivers_ui import form as river_form
 
-from map_maker.terrain import window, world_geology_ui
+from map_maker.terrain import window, world_geology_ui, world_structures_ui
 from map_maker.terrain.adapters.world_geology import write_geology
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.application.world_geology import open_geology
@@ -30,6 +32,17 @@ EXAMPLES = Path(__file__).parents[1] / "examples/world"
 # west continent: legs of 1,000-2,800 km, so the crest wanders.
 RIDGE = ((110.0, 60.0), (130.0, 62.0), (150.0, 75.0), (165.0, 95.0))
 SHORT = ((150.0, 80.0), (160.0, 82.0), (170.0, 85.0))
+
+
+@pytest.fixture(autouse=True)
+def fixed_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drawn structures get a new random ID, and a range's crest wanders by its own seed
+    drawn from that ID: the crest's shape differed on every run. These tests get the same
+    IDs every time, so the same crests."""
+    counter = itertools.count(1)
+    monkeypatch.setattr(
+        world_structures_ui, "uuid4", lambda: SimpleNamespace(hex=f"{next(counter):032x}")
+    )
 
 
 @pytest.fixture
