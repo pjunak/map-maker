@@ -1,6 +1,7 @@
 # ADR-0157: A generated history is a scenario build beside the planet build
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: `map-maker history build`; packages LW-A2, LW-A3 and
+  LW-B9c)
 - Date: 2026-11-18
 - Evidence: [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md),
   [realms first](../research/2026-11-10-realms-first.md),

@@ -1,6 +1,7 @@
 # ADR-0160: Centuries for kingdoms, decades for people, finer time by refinement, one standard calendar
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (centuries, decades and the standard calendar are implemented, LW-A1
+  and LW-B9, with local calendars, LW-C4; refined time, LW-F1, is planned)
 - Date: 2026-11-18
 - Evidence: [troubles and falls](../research/2026-11-11-troubles-and-falls.md),
   [ruling houses](../research/2026-11-11-ruling-houses.md),

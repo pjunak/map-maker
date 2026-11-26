@@ -1,6 +1,7 @@
 # ADR-0161: One loop per century over snapshots; a build continues from any of them
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: LW-A3 and LW-B9; the command that continues from a
+  century, LW-F3, is planned)
 - Date: 2026-11-18
 - Evidence: [towns that recover](../research/2026-11-11-towns-that-recover.md),
   [faith and division](../research/2026-11-13-faith-and-division.md).

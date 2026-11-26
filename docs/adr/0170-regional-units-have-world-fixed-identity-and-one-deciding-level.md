@@ -1,6 +1,7 @@
 # ADR-0170: Regional units have world-fixed identity and one deciding level
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (natural features are implemented, LW-I6; villages, sites and town
+  maps are planned)
 - Date: 2026-11-18
 - Evidence: [regional units and local detail](../research/2026-11-10-regional-units-and-local-detail.md),
   [strongholds on local ground](../research/2026-11-12-strongholds-on-local-ground.md),

@@ -1,6 +1,7 @@
 # ADR-0159: One scenario document with generated defaults, overrides and authored events
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: the scenario document LW-A2, authored events LW-E1 and
+  wards LW-E2; places set by hand, LW-E4, and disasters, LW-E3, are planned)
 - Date: 2026-11-18
 - Evidence: [faith and division](../research/2026-11-13-faith-and-division.md),
   [frontiers of faith and authored situations](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md),

@@ -1,6 +1,7 @@
 # ADR-0164: Persons are functions of place and time, stored once shown
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (residents, families and trades are implemented, LW-D2; reigns,
+  offices and great persons are planned)
 - Date: 2026-11-18
 - Evidence: [ruling houses](../research/2026-11-11-ruling-houses.md),
   [land cover and tree instances](../research/2026-11-10-land-cover-and-tree-instances.md)

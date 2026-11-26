@@ -1,6 +1,7 @@
 # ADR-0166: Knowledge is derived from the record; the player version is a separate export
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: LW-G1, and LW-R7 for the map; rumours and sources,
+  LW-G2, are planned)
 - Date: 2026-11-18
 - Evidence: none measured.
 - Plan: [data model, knowledge](../strategy/living-world/data-model.md#knowledge), track G.

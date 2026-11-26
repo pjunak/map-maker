@@ -1,6 +1,6 @@
 # ADR-0158: History is a record of entities, events and facts
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: `history/domain/record.py`, package LW-A1)
 - Date: 2026-11-18
 - Evidence: [wars and unions](../research/2026-11-11-wars-and-unions.md),
   [troubles and falls](../research/2026-11-11-troubles-and-falls.md),
