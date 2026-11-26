@@ -908,6 +908,10 @@ class Century:
         default_factory=list[tuple[int, list[int], Entry]])
     province_risers: list[tuple[Entry, list[int]]] = field(
         default_factory=list[tuple[Entry, list[int]]])
+    union_realms: list[tuple[Entry, list[int], list[str]]] = field(
+        default_factory=list[tuple[Entry, list[int], list[str]]])
+    realms_given: set[tuple[Identity, int]] = field(
+        default_factory=set[tuple[Identity, int]])  # a union's province a later rising took
     applied: set[tuple[Identity, int | None]] = field(
         default_factory=set[tuple[Identity, int | None]])  # relations and courts applied
 
@@ -1086,9 +1090,12 @@ class Century:
                   f"kingdoms of the circle the unifier's or its clients ({held / total:.0%} of "
                   "their people); the union made them all its clients.")
 
-    def missed(self, entry: Entry, places: Iterable[Point]) -> None:
-        """Kingdoms of a union's circle that end the century outside its realm."""
-        for place in places:
+    def missed(self, entry: Entry, found: Iterable[tuple[int, Point]]) -> None:
+        """Kingdoms of a union's circle (settled kingdom, place) that end the century
+        outside its realm, but those it gave way on to a later rising."""
+        for y, place in found:
+            if (entry.event.id, y) in self.realms_given:
+                continue
             self.note(entry, None, Code.MISSED,
                       f"The kingdom about {_about(place)} of its circle ends the century "
                       "outside the unifier's realm.", where=place)
@@ -1139,6 +1146,10 @@ class Century:
                     self.claims.add(("realm", y), ("free",) if outcome else ("held", None),
                                     entry, f"the realm of {about}", self.when)
             found.append((entry, risers))
+        for entry, inside, words in self.union_realms:  # a union gives way to a later rising
+            for y, said in zip(inside, words, strict=True):
+                if self.gives_way(("realm", y), entry, None, said):
+                    self.realms_given.add((entry.event.id, y))
         forced: dict[int, bool | None] = {}
         odds: dict[int, float] = {}
         for entry, risers in found:
@@ -1177,7 +1188,11 @@ class Century:
             assert entry.event.where is not None
             circle = levers.area_nodes(_circle(entry.event.where, xyz, node), xyz,
                                        self.radius_km)
-            for y in np.flatnonzero(circle[hearts]).tolist():
+            inside = np.flatnonzero(circle[hearts]).tolist()
+            self.union_realms.append((entry, inside,
+                                      [f"the realm of the province about {_about(places[y])}"
+                                       for y in inside]))
+            for y in inside:
                 about = f"the province about {_about(places[y])}"
                 self.claims.add(("realm", y), ("held", unifier), entry, f"the realm of {about}",
                                 self.when)
@@ -1197,14 +1212,15 @@ class Century:
     def check_provinces(self, risen: Iterable[risings.ProvinceRising], into: I64,
                         kept: I64) -> None:
         """A province named by an entry must lie in a union that century; an entry acts on
-        the provinces of its area that could rise: the members of a union other than its
-        head (``into``: the merged kingdom of each settled one; ``kept``: the heads)."""
+        the provinces of its area that could rise: those that rose (``risen``; one that won
+        stands alone once merged) and the members of a union left, other than its head
+        (``into``: the merged kingdom of each settled one; ``kept``: the heads)."""
+        rose = {p.settled for p in risen}
         members = np.bincount(into, minlength=len(into)) if len(into) else into
         heads = set(kept.tolist())
         for entry, risers in self.province_risers:
-            self._acted(entry, sum(1 for y in risers
-                                   if int(members[int(into[y])]) > 1 and y not in heads))
-        rose = {p.settled for p in risen}
+            self._acted(entry, sum(1 for y in risers if y in rose or (
+                int(members[int(into[y])]) > 1 and y not in heads)))
         for rising in self.provinces:
             named = any(a.role == "province" for a in rising.entry.event.who)
             if named and rising.kingdom not in rose:

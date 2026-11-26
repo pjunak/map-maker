@@ -248,8 +248,8 @@ Precedence (as built, LW-R5): an entry wins over the rules. Of two overrides tha
 at one place, the narrower scope wins, then the later entry, and the one that lost says
 so. An event wins over an override where it acts, the narrowest scope there is, and the
 override says so. Two events whose years meet contradict when they set one thing apart in
-one century (of two whose years do not meet, the later one's setting is applied and the
-earlier says it gave way): a kingdom's overlord or rising, how two kingdoms stand, the realm of a settled kingdom, a
+one century (of two whose years do not meet, the later one's setting is applied and,
+where the settings differ, the earlier says it gave way): a kingdom's overlord or rising, how two kingdoms stand, the realm of a settled kingdom, a
 court's creed, a place's faith in the century of a belief's start, a town's size band
 (two bands that meet agree). The build is refused before it starts where the scenario
 names the thing (by identity, a province by the position it holds, areas of belief that

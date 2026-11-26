@@ -146,7 +146,8 @@ century by century, in `fates.md`.
   both: a kingdom's overlord or rising, how two kingdoms stand, the realm of a province, a
   court's creed, a place's faith, a town's size. Of two whose years do not meet (one ends
   before the other begins, though both touch one century), the later one's setting is the
-  one the century applies, and the earlier says so (`gave_way`). Where the scenario names the thing (by identity, or a
+  one the century applies; where the two settings differ, the earlier says it gave way
+  (`gave_way`), a union among them when a later rising takes one of its provinces. Where the scenario names the thing (by identity, or a
   province by the place it holds, or areas of belief that meet), the build is refused
   before it starts; else it stops in the century that shows it. Equal settings agree, and
   so do two size bands that meet. A rising whose outcome is drawn takes the one another

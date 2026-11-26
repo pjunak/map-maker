@@ -28,7 +28,11 @@ def _escape(text: str) -> str:
 
 
 def fate_anchor(found: EntryFate) -> str:
-    """The anchor of an entry's section of ``fates.md``: its pointer, ``events-3``."""
+    """The anchor of an entry's section of ``fates.md``: its pointer, ``events-3``; for an
+    entry the scenario no longer holds, whose pointer a current entry may have, its
+    identity, ``gone-event-the-old-war``."""
+    if found.reason == "gone" and found.entry.id is not None:
+        return f"gone-{found.entry.id}"
     return found.entry.at.strip("/").replace("/", "-")
 
 

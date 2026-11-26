@@ -22,7 +22,7 @@ from test_history_authored import (
 )
 
 from map_maker.history.adapters.build_files import FATES, read_build, read_century
-from map_maker.history.adapters.fates_pages import fate_line
+from map_maker.history.adapters.fates_pages import fate_anchor, fate_line, fates_text
 from map_maker.history.adapters.player_export import fixed_phrases, normalized
 from map_maker.history.adapters.record_files import RecordFileError, encode_fates, read_fates
 from map_maker.history.adapters.scenario_files import encode_scenario
@@ -698,3 +698,48 @@ def test_every_row_of_the_claims_table_stops_the_century_that_shows_it(
                        match=rf"event-one.*event-two.* contradict in the century of {year}.*"
                              rf"{words}"):
         build(ground, doc, tmp_path / "apart.history", last=year)
+
+
+# -- the second review ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_province_that_rises_and_wins_is_honoured_and_its_union_gives_way(
+        ground: Ground, tmp_path: Path, named: bool) -> None:
+    """Through the merge itself: a union of 260 to 360 and a province set to break away in
+    380 meet in the century to 400 without their years meeting. The province rises and
+    wins (the merge takes it out of the union), so the rising acted; the union, whose
+    realm the later rising decided, says it gave way and does not call the province
+    missed."""
+    province = (81.09, -13.11)
+    rising: dict[str, Any] = {"id": "event-the-breaking", "kind": "province_rose",
+                              "start": {"year": 380}, "outcome": {"winner": "province"}}
+    if named:
+        rising["who"] = [{"role": "province",
+                          "select": {"holds": {"lon": province[0], "lat": province[1]}}}]
+    else:
+        rising["where"] = {"lon": province[0], "lat": province[1], "km": 150}
+    doc = BASE | {"events": [
+        {"id": "event-the-unification", "kind": "union", "start": {"year": 260},
+         "lasts": {"years": 100}, "where": {"lon": UNION[0], "lat": UNION[1], "km": UNION[2]}},
+        rising]}
+    path = build(ground, doc, tmp_path / "breaking.history", last=400)
+    century = read_century(read_build(path), 400)
+    broke = [e for e in century.events if e.kind.value == "province_rose"
+             and Identity.parse("event-the-breaking") in e.caused_by]
+    assert broke and all(any(p.role == "kingdom" for p in e.who) for e in broke)  # it won
+    found = {f.entry.at: f for f in century.fates}
+    assert found["/events/1"].fate is Fate.HONOURED
+    union = found["/events/0"]
+    gave = [n for n in union.notes if n.code is Code.GAVE_WAY]
+    assert gave and all(n.by is not None and n.by.entry.at == "/events/1" for n in gave)
+    assert not [n for n in union.notes if n.code is Code.MISSED]
+
+
+def test_an_entry_the_scenario_no_longer_holds_has_an_anchor_of_its_own() -> None:
+    current = EntryFate(ref("/events/0"), (row(Fate.HONOURED),), Fate.HONOURED, 1.0)
+    gone_ref = EntryRef("scenario", "/events/0", Identity.parse("event-the-old-war"), "custom")
+    gone = EntryFate(gone_ref, (row(Fate.HONOURED),), Fate.HONOURED, 1.0, "gone")
+    text = fates_text((current, gone), frozenset(), "{kind}/{key}.md")
+    assert "\n## events-0\n" in text and "\n## gone-event-the-old-war\n" in text
+    assert fate_anchor(current) != fate_anchor(gone)

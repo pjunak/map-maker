@@ -970,7 +970,8 @@ def _fit_unions(work: Work, world: World, stage_draws: Callable[[str], Draws]) -
         plan.fit_union(entry, [float(people_of[y]) for y in inside], kept,
                        taken_by.get(entry.event.id, 0))
         realm = int(fallen.own[int(settled.hearts[unifier])])
-        plan.missed(entry, [authored.node_point(world.lon, world.lat, int(settled.hearts[y]))
+        plan.missed(entry, [(y, authored.node_point(world.lon, world.lat,
+                                                    int(settled.hearts[y])))
                             for y in inside
                             if int(fallen.own[int(settled.hearts[y])]) != realm])
 
