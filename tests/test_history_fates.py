@@ -47,6 +47,7 @@ from map_maker.history.domain.fates import (
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.overrides import Decision
+from map_maker.history.domain.record import EventKind
 from map_maker.history.domain.selectors import Point
 from map_maker.history.pipeline import authored, fates, relations, step
 from map_maker.history.pipeline.authored import AuthoredError, Overrides, Resolved
@@ -294,6 +295,7 @@ def test_a_relation_the_rules_could_not_set_is_not_held() -> None:
     century.kingdoms = cast(Any, type("K", (), {"index": {A: 0, B: 1, C: 2}}))
     effect = entry.event.effects[0]
     century.resolved = {entry.event.id: Resolved(entry, {"a": A, "b": B}, ((effect, A, B),))}
+    century.applied.add((entry.event.id, 0))  # pinned: the relation forced the snapshot
     one_bloc = cast(relations.Standing, type("S", (), {
         "lord": np.array([2, 2, -1]), "crown": np.array([2, 2, 2]),
         "code": np.zeros((3, 3), dtype=np.int8)}))
@@ -346,11 +348,11 @@ def fates_by(path: Path) -> dict[int, dict[str, FateRow]]:
             for r in built.centuries}
 
 
-def test_every_entry_has_a_fate_in_every_century_its_years_touch(extra: Path) -> None:
+def test_every_entry_has_a_fate_in_every_century_it_acts_in(extra: Path) -> None:
     doc = scenario(EXTRA)
     found = fates_by(extra)
     for year, rows in found.items():
-        events = {f"/events/{e.number}" for e in authored.entries(doc) if e.active(year)}
+        events = {f"/events/{e.number}" for e in authored.entries(doc) if e.reaches(year)}
         touched = {f"/overrides/{n}" for n, o in enumerate(overrides_of(doc))
                    if fates.override_touches(o, year)}
         assert set(rows) == events | touched, year
@@ -363,20 +365,25 @@ def test_every_entry_has_a_fate_in_every_century_its_years_touch(extra: Path) ->
     assert sum(counts) == len(doc.events) + 3
     noted = Counter(n.code.value for f in fates_of(read_build(extra))
                     if f.fate is Fate.HONOURED for r in f.rows for n in r.notes)
-    assert lines[-1] == "  notes on honoured entries: " + ", ".join(
-        f"{code} {count}" for code, count in sorted(noted.items()))  # notes, not entries
+    said = [line for line in lines if line.startswith("  notes on honoured entries")]
+    assert said == (["  notes on honoured entries: " + ", ".join(
+        f"{code} {count}" for code, count in sorted(noted.items()))] if noted else [])
 
 
 def test_what_the_extra_entries_made(extra: Path) -> None:
     found = fates_by(extra)
-    short = found[400]["/events/6"]  # an instant whose strength outlasts its century
-    assert {n.code for n in short.notes} == {Code.WHOLE_CENTURY, Code.CUT_SHORT}
-    assert short.fate is Fate.IN_PART and "401 to 449" in next(
-        n.text for n in short.notes if n.code is Code.CUT_SHORT)
+    for year in (400, 500):  # an instant whose strength's own years reach the next century
+        short = found[year]["/events/6"]
+        assert (short.fate, short.notes, short.share) == (Fate.HONOURED, (), 0.0)
     assert found[400]["/events/7"].fate is Fate.NOT_REACHED
-    drawn = found[300]["/events/9"]
-    assert drawn.fate is Fate.HONOURED
-    assert {n.code for n in drawn.notes} == {Code.OUTCOME_SET}
+    drawn = found[300]["/events/9"]  # an instant of 270: its rows start in 270 where they can
+    assert drawn.fate is Fate.IN_PART
+    assert {n.code for n in drawn.notes} == {Code.OUTCOME_SET, Code.CAUSED_LATE}
+    rows = {e.id: e for e in read_century(read_build(extra), 300).events}
+    for note in (n for n in drawn.notes if n.code is Code.CAUSED_LATE):
+        late = rows[cast(Identity, note.where)]
+        assert note.when == late.start and late.start.year > 270
+        assert Identity.parse("event-the-drawn-rising") in late.caused_by
     rose = [e for e in read_century(read_build(extra), 300).events
             if Identity.parse("event-the-drawn-rising") in e.caused_by]
     assert rose and not any(p.role == "kingdom" for e in rose for p in e.who)  # put down
@@ -387,7 +394,12 @@ def test_what_the_extra_entries_made(extra: Path) -> None:
     assert clients.fit is not None and "the unifier's or its clients" in clients.fit.text
     held = found[400]["/events/8"]  # clients rose in the circle where REVOLT is set to 0
     against = [n for n in found[400]["/overrides/1"].notes if n.code is Code.AGAINST_SETTING]
-    assert held.fate is Fate.HONOURED and against
+    # An instant of 350: a client's leaving waits for the end of its war of 386.
+    [late] = held.notes
+    left = next(e for e in read_century(read_build(extra), 400).events if e.id == late.where)
+    assert held.fate is Fate.IN_PART and late.code is Code.CAUSED_LATE and against
+    assert left.kind is EventKind.LEFT_OVERLORD and late.when == left.start
+    assert left.start.year == 386
     assert all(n.by is not None and n.by.entry.at == "/events/8" for n in against)
     assert found[400]["/overrides/1"].fate is Fate.IN_PART
 

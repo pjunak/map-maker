@@ -318,6 +318,7 @@ class Work:
         default_factory=dict[tuple[int, int], Event])
     ward: wards.Wards | None = None
     spared: list[wards.Turned] = field(default_factory=list[wards.Turned])
+    under_way: list[wards.UnderWay] = field(default_factory=list[wards.UnderWay])
     ledger: fates.Ledger | None = None
     steer: risings.Steer | None = None  # what entries set for the provinces' risings
     fates: tuple[FateRow, ...] = ()
@@ -402,15 +403,19 @@ def century(
     with_faith = settings.faith.faith
     prev = Previous.of(previous, world)
     size = world.size
+    found = authored.entries(scenario)
+    lingering = _lingering(found, world, year)
     ledger = fates.Ledger.of(scenario, year, (
-        e for e in authored.entries(scenario) if e.active(year)))
-    plan = (authored.Century.of(scenario, year, world.radius_km, previous, ledger)
+        e for e in found if e.reaches(year) or e in lingering))
+    plan = (authored.Century.of(scenario, year, world.radius_km, previous, ledger, lingering)
             if authored.applies(scenario) else None)
-    ward = None if plan is None else wards.Wards.of(e.event for e in plan.active) or None
+    ward = None if plan is None else wards.Wards.of(year, (
+        (e.event, e.start, e.end) for e in (*plan.active, *plan.lingering))) or None
 
     clock(people.STAGE)
     acting: tuple[troubles.Trouble, ...] = ()  # as the people step met them
     spared_troubles: tuple[wards.Turned, ...] = ()
+    under_way: tuple[wards.UnderWay, ...] = ()
     if given is not None and given.people is not None:
         low = given.people if given.low is None else given.low
         peak_before = _optional(previous, people.PEAK)
@@ -421,11 +426,11 @@ def century(
         if ward is not None and ward.troubles and prev.towns is not None:
             areas = wards.market_areas(world.trade, prev.towns.node, previous[towns.IDENTITY],
                                        {w.town for w in ward.wards if w.harms & ward.troubles})
-            acting, spared_troubles = wards.spare_troubles(acting, ward, areas, year)
+            acting, spared_troubles, under_way = wards.spare_troubles(acting, ward, areas, year)
         grown_people = people.step(previous, world.settlement, acting, year, settings.people,
                                    world.people_levers.acting(year - CENTURY_YEARS, year))
     work = Work(year, settings, prev, grown_people, plan, ward=ward,
-                spared=list(spared_troubles), ledger=ledger)
+                spared=list(spared_troubles), under_way=list(under_way), ledger=ledger)
 
     clock(towns.SITES_STAGE)
     sites = towns.place_sites(year, grown_people.people, world.trade, prev.towns, prev.deserted)
@@ -470,7 +475,9 @@ def century(
     reached = {t.id: troubles.reached(spared.get(t.id, t), sites.markets.owner, work.town_ids,
                                       world.capacity.k) for t in schedule if not t.lean}
     if ward is not None:
-        reached = {t: wards.unreached(r, ward.towns(wards.TROUBLES[EventKind.PESTILENCE]))
+        began = {t.id: float(t.year) for t in schedule}
+        reached = {t: wards.unreached(r, ward.towns_at(wards.TROUBLES[EventKind.PESTILENCE],
+                                                       began[t]))
                    for t, r in reached.items()}
     work.rows[troubles.STAGE] = Rows(events=troubles.events(schedule, grown_people.killed,
                                                             reached))
@@ -486,9 +493,11 @@ def century(
     work.rows[state_facts.STAGE] = Rows(facts=_state_facts(work, world, previous, year))
     _refuse_own_importance(work.rows)
     clock(dating.STAGE)
+    latest, earliest = ({}, {}) if plan is None else plan.bounds(work.events())
     dated = dating.date(dating.Undated(
         year, scenario.seed, work.rows, work.drafts, work.results, work.same_date, work.fixed,
-        world.march, SpanSettings(settings, scenario.calendar.days_per_year)))
+        world.march, SpanSettings(settings, scenario.calendar.days_per_year), latest,
+        earliest))
     work.rows, work.plans = dated.rows, dated.plans
     clock(fates.STAGE)
     _fates(work, world)
@@ -496,12 +505,25 @@ def century(
     return work
 
 
+def _lingering(found: Sequence[authored.Entry], world: World, year: int
+               ) -> tuple[authored.Entry, ...]:
+    """The wards whose years do not touch the century ``year`` that a lean spell acting in
+    it, which started in their years, brings in: they turn it away whole (LW-R6)."""
+    lean = [h for h in wards.TROUBLES.values() if h != "pestilence"]
+    listing = [e for e in found if not e.reaches(year) and any(e.lists(h) for h in lean)]
+    if not listing:
+        return ()
+    spells = [(wards.TROUBLES[t.kind], float(t.year)) for t in world.acting(year) if t.lean]
+    return tuple(e for e in listing
+                 if any(e.lists(h) and e.start <= start < e.end for h, start in spells))
+
+
 def _fates(work: Work, world: World) -> None:
     """The fates of the century's entries, once its rows are dated."""
     plan = work.plan
     if plan is not None:
         plan.settle()
-        plan.after_dating(work.events(), world.scenario.calendar.days_per_year)
+        plan.after_dating(work.events())
         if work.ward is not None and not work.empty:
             _ward_fates(work, world)
     if work.ledger is not None:
@@ -1113,12 +1135,12 @@ def _spared_rows(work: Work, world: World) -> None:
     work.fixed.update(fixed)
     plan.settle_bands(work.town_ids, grown.size)
     index = {town: t for t, town in enumerate(work.town_ids)}
-    for entry in plan.active:
+    for entry in (*plan.active, *plan.lingering):
         mine = [w for w in ward.wards if w.event == entry.event.id]
         if not mine:
             continue
         harms = [t.harm for t in work.spared
-                 if any(w.event == entry.event.id for w in ward.by(t.town, t.harm))]
+                 if any(w.event == entry.event.id for w in ward.turned_by(t))]
         moved: list[tuple[float, float]] = []
         if grown.unbanded is not None:
             for town in dict.fromkeys(w.town for w in mine if w.least is not None):
@@ -1129,30 +1151,53 @@ def _spared_rows(work: Work, world: World) -> None:
 
 
 def _ward_fates(work: Work, world: World) -> None:
-    """Notes on the wards whose years cut the century: each harm turned away whose cause
-    starts outside the ward's years (a trouble by its start, a raid or war by its dated
-    row; unrest, and a sack without a war, have no cause to date), and a band the ward
-    does not hold on the century's last day."""
+    """Notes on the wards whose years cut the century: each raid, sack, conquest or unrest
+    turned away whose cause starts outside the ward's years (by its dated row; unrest, and
+    a sack without a war, have no cause to date); each lean spell turned away whole that
+    acts in the century after the ward's end; and each lean spell under way at a ward's
+    start, which it left. A trouble turned away started in the ward's years."""
     plan, ward = work.plan, work.ward
     assert plan is not None and ward is not None
     days = world.scenario.calendar.days_per_year
     first, last_day = work.year - CENTURY_YEARS + 1, work.year + (days - 1) / days
-    cut = {e.event.id: e for e in plan.active if e.start > first or e.end <= last_day}
+    held = {e.event.id: e for e in (*plan.active, *plan.lingering)}
+    cut = {i: e for i, e in held.items() if e.start > first or e.end <= last_day}
+    spells = {t.id: t for t in world.acting(work.year)}
+    for u in work.under_way:
+        entry = held[u.ward]
+        spell = spells[u.cause]
+        plan.note(entry, _protect_part(entry, u.harm), fates.Code.UNDER_WAY,
+                  f"A {u.harm.replace('_', ' ')} that started in {spell.year} was "
+                  f"under way at the ward's start in {math.floor(entry.start)}: it was not "
+                  f"turned away from {u.town}.", where=u.town)
     if not cut:
         return
     dated = {e.id: e for e in work.events()}
-    begun = {t.id: t.start for t in world.acting(work.year)}
     for turned in work.spared:
-        for w in ward.by(turned.town, turned.harm):
+        for w in ward.turned_by(turned):
             entry = cut.get(w.event)
             if entry is None:
                 continue
             part = _protect_part(entry, turned.harm)
             words = f"{turned.harm.replace('_', ' ')} turned away from {turned.town}"
+            if turned.harm in wards.TROUBLES.values():
+                spell = spells.get(turned.cause) if turned.cause is not None else None
+                if spell is None or not spell.lean:
+                    continue  # a pestilence that started in the ward's years
+                lifted = math.ceil(spell.end + troubles.LIFT_YEARS) - 1
+                if spell.end + troubles.LIFT_YEARS > max(entry.end, first) and \
+                        entry.end <= last_day:
+                    plan.note(entry, part, fates.Code.WHOLE_CENTURY,
+                              f"A lean spell that starts in a ward's years is turned away "
+                              f"whole: the {words} started in {spell.year} and "
+                              f"acts until {lifted}, past the ward's years "
+                              f"{math.floor(entry.start)} to {math.ceil(entry.end) - 1}; in "
+                              f"the century to {work.year} from "
+                              f"{max(math.floor(entry.end), first)} to {min(lifted, work.year)}.",
+                              where=turned.town)
+                continue
             row = None if turned.cause is None else dated.get(turned.cause)
-            start = begun.get(turned.cause) if turned.cause is not None else None
-            if row is not None:
-                start = levers.years_of(row.start, days)
+            start = None if row is None else levers.years_of(row.start, days)
             if start is None:
                 plan.note(entry, part, fates.Code.WHOLE_CENTURY,
                           f"Harms are decided once a century: {words} has no cause to date, and "
@@ -1164,15 +1209,6 @@ def _ward_fates(work: Work, world: World) -> None:
                           f"{math.floor(entry.start)} to {math.ceil(entry.end) - 1}.",
                           where=turned.town,
                           when=None if row is None else row.start)
-    for entry in cut.values():
-        if entry.end > last_day:
-            continue
-        for m, effect in enumerate(entry.event.effects):
-            if effect.lever is Lever.SIZE_BAND:
-                plan.note(entry, m, fates.Code.WHOLE_CENTURY,
-                          f"Sizes are kept once a century: its band held the town's size at the "
-                          f"end of {work.year}; its years run to {math.ceil(entry.end) - 1}.",
-                          where=effect.target if isinstance(effect.target, Identity) else None)
 
 
 def _protect_part(entry: authored.Entry, harm: str) -> int | None:

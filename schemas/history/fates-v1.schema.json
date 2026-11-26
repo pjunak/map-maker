@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/fates-v1.schema.json",
   "title": "Map Maker history fate row v1",
-  "description": "One line of centuries/<year>/fates.jsonl in a history build (ADR-0172): the fate of one entry whose years touch that century. The file holds one row per entry in canonical form (sorted keys, compact), sorted by entry.in, then entry.at; it is empty when no entry acts in the century.",
+  "description": "One line of centuries/<year>/fates.jsonl in a history build (ADR-0172): the fate of one entry that acts in that century (whose years touch it; an event a strength effect's own years bring into it; a ward a drought or cold spell it turned away brings into it). The file holds one row per entry in canonical form (sorted keys, compact), sorted by entry.in, then entry.at; it is empty when no entry acts in the century.",
   "type": "object",
   "additionalProperties": false,
   "required": ["entry", "rank", "from", "century", "share", "fate", "fit", "notes"],
@@ -84,12 +84,11 @@
       "required": ["code", "part", "text", "by", "where", "when"],
       "properties": {
         "code": {
-          "description": "whole_century, not_held, missed, cut_short, narrower_scope, later_entry, against_setting and gave_way (a later entry of the century, whose years do not meet its own, decided the thing) make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. outlived, caused_late and under_way are reserved for entries inside a century (LW-R6), to_settle for a campaign.",
+          "description": "whole_century, not_held, missed, narrower_scope, later_entry, against_setting, gave_way (a later entry of the century, whose years do not meet its own, decided the thing), outlived (a state inside one century shown at its end, after its years), caused_late (a row it caused starts after its years: something it follows ends later) and under_way (a drought or cold spell under way at a ward's start, not turned away) make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. to_settle is reserved for a campaign.",
           "enum": [
-            "whole_century", "not_held", "missed", "cut_short", "narrower_scope", "later_entry",
+            "whole_century", "not_held", "missed", "narrower_scope", "later_entry",
             "against_setting", "gave_way", "outcome_set", "harm_without_rule", "found_nothing",
-            "outlived",
-            "caused_late", "under_way", "to_settle"
+            "outlived", "caused_late", "under_way", "to_settle"
           ]
         },
         "part": {

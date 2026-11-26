@@ -228,7 +228,9 @@ class War:
     the target, or a raid's mesh path. ``land`` holds the defender's nodes and
     ``strongholds`` those standing in the snapshot before the century. In a build
     continued with a campaign, ``present`` is the present's day number and ``kept`` the
-    acts the campaign already holds.
+    acts the campaign already holds. ``setting_out`` is the last day the first campaign
+    may set out on (the last day of an authored entry that caused the war, LW-R6), kept
+    where the war's causes end no later.
     """
 
     parent: Identity
@@ -250,6 +252,7 @@ class War:
     authored: Authored | None = None
     present: int | None = None
     kept: frozenset[Identity] = frozenset()
+    setting_out: int | None = None
 
     def __post_init__(self) -> None:
         check_century(self.year)
@@ -886,15 +889,19 @@ def _setting_out(war: War, way: Sequence[int], ground: MarchGround, seasons: Sea
                  year: int, latest: int, settings: SpanSettings, seed: int) -> int:
     """The day the first campaign sets out: the opening of the season of ``year`` plus its
     days, or ``after`` if later; outside a season, the next opening plus its days unless
-    that opening comes at or after the latest end. Never before the century."""
+    that opening comes at or after the latest end, or that day after the war's
+    ``setting_out``. Never before the century, nor after ``setting_out`` where ``after``
+    allows."""
     first, _ = _first_campaign(war, way, ground)
     days = _set_out_days(first, war, settings, seed)
     century = (war.year - CENTURY_YEARS + 1) * settings.days_per_year
     start = max(seasons.opening(year) + days, war.after, century)
     if war.march is not March.RAID and seasons.close_of(start) is None:
         opening = seasons.next_opening(start)
-        if opening < latest:
+        if opening < latest and (war.setting_out is None or opening + days <= war.setting_out):
             start = opening + days
+    if war.setting_out is not None and start > war.setting_out >= max(war.after, century):
+        start = war.setting_out
     return start
 
 

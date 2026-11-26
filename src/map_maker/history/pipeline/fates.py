@@ -5,7 +5,8 @@ A ``Ledger`` is made for every century of a scenario with entries. The step and 
 authored entries tell it what happened to each entry (notes, a part's fate given, the
 fit of the century); the overrides tell it, through ``Decisions``, where a rule read a
 setting they set and which override gave the value there. ``rows`` gives one row per
-entry whose years touch the century:
+entry that acts in the century (whose years touch it, an event a ``strength`` effect's
+own years bring into it, a ward a lean spell it turned away brings into it; LW-R6):
 
 - an event's parts (its effects; ``None``, a built-in kind's outcome) are ``honoured``
   unless a note says otherwise;
@@ -54,7 +55,7 @@ type I64 = NDArray[np.int64]
 type Where = Identity | Point | None
 
 STAGE = "history.fates"
-ALGORITHM = "fates@3"
+ALGORITHM = "fates@4"
 
 SCENARIO = "scenario"
 OVERRIDE = "override"
@@ -249,7 +250,8 @@ class Ledger:
         self.fits[self.ref(entry).at] = fit
 
     def rows(self) -> tuple[FateRow, ...]:
-        """One row per entry whose years touch the century."""
+        """One row per entry that acts in the century (``acting``) and per override whose
+        years touch it."""
         rows = [self._event_row(entry) for entry in self.acting]
         rows += self._override_rows()
         return tuple(sorted(rows, key=lambda row: (row.entry.document, row.entry.at)))

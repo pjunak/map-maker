@@ -83,6 +83,11 @@ class Trouble:
     def lean(self) -> bool:
         return self.kind is not EventKind.PESTILENCE
 
+    @property
+    def year(self) -> int:
+        """The year the record dates it by (its row's start, precision year)."""
+        return max(ceil(self.start), 1)
+
     def acts(self, begin: int, year: int) -> bool:
         """Whether the trouble may change people between the years ``begin`` and ``year``."""
         if self.lean:
@@ -297,7 +302,7 @@ def events(
     for trouble in troubles:
         x, y, z = trouble.centre
         lon, lat = float(np.degrees(np.arctan2(y, x))), float(np.degrees(np.arcsin(z)))
-        start = StandardDate(max(ceil(trouble.start), 1), None, Precision.YEAR)
+        start = StandardDate(trouble.year, None, Precision.YEAR)
         if trouble.lean:
             where = Place(lon, lat, cell_of(lon, lat), km=trouble.radius_km)
             years = max(round(trouble.end - trouble.start), 1)

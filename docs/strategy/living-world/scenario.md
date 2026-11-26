@@ -221,14 +221,16 @@ An authored event is an [event row](data-model.md#the-record) with three more fi
   events are its causes.
 
 An authored event is imposed forward: the centuries before the one it starts in are
-built as without it. It acts in every century its years touch (an instant in the century
-of its start), keeps its own date and duration, and is written once, in the century of
-its start, as a row of origin `authored` with `strength`, `cause` and `outcome`.
-The rows it causes name it in `caused_by` and are dated no earlier than its start: it acts
-from its start on, also when its years run past them. An entry that cannot be honoured
-in a century (nobody holds the union's place, a kingdom that does not exist then, a
-client without an overlord to rise against, a selector that finds nothing) stops the
-build with a message that names the entry and the reason.
+built as without it. It acts in the centuries its years touch (an instant in the century
+of its start), as exactly as its rule allows (below), keeps its own date and duration,
+and is written once, in the century of its start, as a row of origin `authored` with
+`strength`, `cause` and `outcome`. The rows it causes name it in `caused_by` and are
+dated in its years: no earlier than its start and no later than its end (an instant: its
+start's year); where something they follow (another cause, the beginning of what they
+name) ends later, that wins and its fate says so (`caused_late`). An entry that cannot be
+honoured in a century (nobody holds the union's place, a kingdom that does not exist
+then, a client without an overlord to rise against, a selector that finds nothing) stops
+the build with a message that names the entry and the reason.
 
 What became of every entry (events, wards, overrides) is its fate, in every century its
 years touch ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
@@ -256,6 +258,28 @@ names the thing (by identity, a province by the position it holds, areas of beli
 meet), else it stops in the century that shows it, naming both. A rising whose outcome is
 drawn sets none: where another entry sets the overlord or the realm of its kingdom, that
 decides the outcome.
+
+When an entry acts (as built, LW-R6). An entry holds at a time `t` when `start ≤ t <
+end`, an instant at its start; a century's snapshot is the state on its last day. An entry
+is exact where its rule has dates; elsewhere it acts on the whole century and its fate
+says so (`whole_century`):
+
+| Lever or kind | From its start to its end |
+|---|---|
+| `people`, `harvest`, `belief` | the decade of its start; `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
+| `strength` | in every century its own `years` (else the event's) touch, the event resolved there too, as `1 + (factor − 1) × share`, the share of the century those years cover |
+| `relation`; `court_converted` with `lasts`; `size_band` | forced in the snapshot of every century whose last day it holds. In a century its years touch whose last day it does not hold it is not forced and is `honoured`; in the one they end in, a row the rules write that changes what it held starts no earlier than its end (the pair's `became_client` and `left_overlord`, the court's `court_converted`). One with a duration that holds no century's last day forces the snapshot of the one century it lies in (`in_part`, `outlived`). An instant `court_converted` acts in the century of its start |
+| `union` | pinned in every century its years touch, merged in the century of its start, its wars dated in its years, broken at its end when `outlasts` is false |
+| `client_rose`, `province_rose` | in every century its years touch; its rows dated in its years |
+| `protect` against `pestilence` | turned away when the pestilence starts in the ward's years (by the year its row is dated; an instant ward: in its year), and the town is not named as reached |
+| `protect` against `drought`, `cold_spell` | one that starts in the ward's years is turned away whole, also after the ward ends (`whole_century`, naming those years); one under way at the ward's start is not turned away (`in_part`, `under_way`) |
+| `protect` against `raid`, `sack`, `conquest`, `unrest` | on the whole centuries its years touch (`whole_century`, naming each harm turned away from outside its years) |
+| a setting of an override | on the centuries whose last year lies in its years (`whole_century`, naming the years set outside its own and its own left unset) |
+
+A ward against raids, sacks, conquest or unrest and an override are exact when they start
+in a century's first year and last whole centuries. People killed fall in the decade of
+the event's start. Every century is stepped alone from the snapshot before it, so a
+continued build makes the same files.
 
 An event of a built-in kind runs that rule with its participants and outcome forced.
 These kinds are built:
@@ -288,15 +312,18 @@ range. Each harm turned away writes a `spared` event.
 As built (LW-E2):
 
 - Both levers act on a town named by the identity a build gave it; a town set by hand
-  waits for LW-E4. Like every authored event a ward acts in whole centuries, every century
-  its years touch, and the town must stand in each.
+  waits for LW-E4. A ward acts in the centuries its years touch (against raids, sacks,
+  conquest and unrest on the whole century; troubles by their start, as the table of
+  [events](#events) says), and the town must stand in each.
 - Each harm is turned away where its rule falls on the town: a raid's prize or the fall of
   its stronghold (`raid`; the stronghold holds and the raid takes the next prize by its
   rule), armies on their march (`sack`), its capital's sack and a conqueror's storm when
   its kingdom falls (`conquest`; the kingdom still falls), plunder in unrest (`unrest`),
-  the troubles in its market area at the century's start (`pestilence`, `drought`,
-  `cold_spell`). No rule makes the other harms yet (LW-E3).
-- A size band scales the town's size into the band in every century of the ward.
+  the troubles that start in its years in its market area at the century's start
+  (`pestilence`, `drought`, `cold_spell`; a drought or cold spell whole, also in later
+  centuries). No rule makes the other harms yet (LW-E3).
+- A size band scales the town's size into the band in the snapshot of every century
+  whose last day the ward holds.
 - A `spared` event is written per town and cause (the raid, war or trouble), caused by it
   and by the ward, with a `protect` effect for each harm.
 

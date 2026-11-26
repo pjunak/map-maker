@@ -1,6 +1,6 @@
 """The fate of every authored entry (ADR-0172; data model, the build on disk; LW-R5).
 
-Every century a build writes one row per entry of the scenario its years touch: how far
+Every century a build writes one row per entry of the scenario that acts in it: how far
 the entry was honoured there, why, and its fit note. An entry is named by the document
 it stands in and a JSON pointer into that document (``/events/3``, ``/overrides/0``,
 ``/events/2/lead_up/overrides/1``), so that ranks not built yet (a campaign's entries, a
@@ -48,7 +48,6 @@ class Code(StrEnum):
     WHOLE_CENTURY = "whole_century"  # a rule that decides once a century acted on all of it
     NOT_HELD = "not_held"  # what it set does not stand at the century's end
     MISSED = "missed"  # a kingdom of a union's circle left out
-    CUT_SHORT = "cut_short"  # a strength's own years outlast its entry
     NARROWER_SCOPE = "narrower_scope"  # an override of a narrower scope won where both hold
     LATER_ENTRY = "later_entry"  # a later override of the same scope won
     AGAINST_SETTING = "against_setting"  # an event forced what the setting governs
@@ -56,16 +55,15 @@ class Code(StrEnum):
     HARM_WITHOUT_RULE = "harm_without_rule"  # a listed harm no rule makes yet
     FOUND_NOTHING = "found_nothing"  # nothing to act on
     GAVE_WAY = "gave_way"  # a later entry of the century, whose years do not meet, decided it
-    OUTLIVED = "outlived"  # reserved for LW-R6
-    CAUSED_LATE = "caused_late"  # reserved for LW-R6
-    UNDER_WAY = "under_way"  # reserved for LW-R6
+    OUTLIVED = "outlived"  # a state inside one century shown at its end, after its years
+    CAUSED_LATE = "caused_late"  # a row it caused starts after its years: what it follows is later
+    UNDER_WAY = "under_way"  # a lean spell under way at a ward's start, not turned away
     TO_SETTLE = "to_settle"  # reserved for a campaign (ADR-0172, item 8)
 
 
 IN_PART_CODES = frozenset({
-    Code.WHOLE_CENTURY, Code.NOT_HELD, Code.MISSED, Code.CUT_SHORT, Code.NARROWER_SCOPE,
-    Code.LATER_ENTRY, Code.AGAINST_SETTING, Code.GAVE_WAY, Code.OUTLIVED, Code.CAUSED_LATE,
-    Code.UNDER_WAY,
+    Code.WHOLE_CENTURY, Code.NOT_HELD, Code.MISSED, Code.NARROWER_SCOPE, Code.LATER_ENTRY,
+    Code.AGAINST_SETTING, Code.GAVE_WAY, Code.OUTLIVED, Code.CAUSED_LATE, Code.UNDER_WAY,
 })
 """Codes that make a part of an entry ``in_part``."""
 NOT_REACHED_CODES = frozenset({Code.FOUND_NOTHING})

@@ -22,6 +22,7 @@ from map_maker.history.adapters.record_files import encode_rows, read_events
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
 from map_maker.history.application.build import check_scenario, run
 from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.fates import Fate
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
 from map_maker.history.domain.overrides import Circle, Override, Scope, ScopeKind
@@ -250,10 +251,10 @@ def test_a_union_holds_its_circle_for_exactly_its_years(
     assert row.authored is not None and row.authored.outcome == {"outlasts": False}
 
 
-def test_a_war_set_by_hand_holds_in_every_century_of_its_years(ground: Ground, made: Path
-                                                              ) -> None:
+def test_a_war_set_by_hand_holds_on_every_last_day_of_its_years(ground: Ground, made: Path
+                                                                ) -> None:
     built = read_build(made)
-    for year in (400, 500, 600):
+    for year in (400, 500):
         snapshot = read_snapshot(built, year)
         a = holder(ground, snapshot, WAR[1][0], WAR[1][1])
         b = holder(ground, snapshot, WAR[0][0], WAR[0][1])
@@ -261,6 +262,10 @@ def test_a_war_set_by_hand_holds_in_every_century_of_its_years(ground: Ground, m
         code = snapshot.tables["kingdom"].columns["code"]
         assert crown[a] != crown[b]
         assert code[crown[a], crown[b]] == relations.Code.HOSTILE
+    # Its years end in 560: the snapshot of 600 is the rules', and the war is honoured there.
+    fate = next(f for f in read_century(built, 600).fates
+                if f.entry.id == Identity.parse("event-the-long-war"))
+    assert (fate.fate, fate.notes) == (Fate.HONOURED, ())
     row = next(e for e in events(made, 400) if e.id == Identity.parse("event-the-long-war"))
     assert {p.role for p in row.who} == {"attacker", "defender"}
     assert {str(x.lever) for x in row.effects} == {"relation", "strength"}

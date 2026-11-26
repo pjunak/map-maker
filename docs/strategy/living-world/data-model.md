@@ -422,8 +422,10 @@ scenario's hash; the master seed; per century the algorithm identifiers and the 
 of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
 
-`fates.jsonl` holds one row per entry of the scenario (event, ward, override) whose
-years touch the century, sorted by document and pointer, empty when none does
+`fates.jsonl` holds one row per entry of the scenario (event, ward, override) that acts in
+the century: whose years touch it, an event a `strength` effect's own years bring into it,
+a ward a drought or cold spell it turned away brings into it after its years. Rows are
+sorted by document and pointer, the file empty when no entry acts
 ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
 `schemas/history/fates-v1.schema.json`):
 
@@ -447,10 +449,12 @@ years touch the century, sorted by document and pointer, empty when none does
   an override).
 - `notes`: a code, the part (an effect's index, an override's setting, or null), words,
   `by` (the entry that won or decided, with its rank), `where` (an identity or a
-  position) and `when`. `whole_century`, `not_held`, `missed`, `cut_short`,
-  `narrower_scope`, `later_entry`, `against_setting` and `gave_way` make a part `in_part`;
-  `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing` makes it
-  `not_reached`.
+  position) and `when`. `whole_century`, `not_held`, `missed`, `narrower_scope`,
+  `later_entry`, `against_setting`, `gave_way`, `outlived` (a state inside one century
+  shown at its end), `caused_late` (a row it caused starts after its years) and
+  `under_way` (a drought or cold spell under way at a ward's start, left) make a part
+  `in_part`; `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing`
+  makes it `not_reached`; `to_settle` is reserved for a campaign.
 - An entry's fate in a build folds its centuries: `overridden` or `not_reached` if so in
   every century, `honoured` if every century is honoured or not reached, else `in_part`;
   its fit is the mean of its centuries' fits weighted by `share`.
