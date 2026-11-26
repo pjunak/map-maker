@@ -98,6 +98,9 @@ def create_parser() -> argparse.ArgumentParser:
                              "(0 keeps them fresh; placed wonders may set their own).")
     planet.add_argument("--climate-passes", type=int, default=1,
                         help="Climate/erosion couplings; 0 disables climate and land cover.")
+    planet.add_argument("--range-runs", type=int, default=4,
+                        help="Extra relief runs calibrating drawn ranges' crests on the final "
+                             "mesh (only with ranges in --geology; 0 for a quick draft).")
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
     planet.add_argument("--river-km2", type=float, default=25_000.0,
                         help="Contributing area for drawn and exported rivers.")
@@ -473,6 +476,7 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
             process_area_km2=arguments.process_km2,
             calibration_iterations=arguments.calibrate,
             climate_passes=arguments.climate_passes,
+            range_calibration_runs=arguments.range_runs,
             volcanic_islands=arguments.volcanic_islands,
         )
         path = build_planet(

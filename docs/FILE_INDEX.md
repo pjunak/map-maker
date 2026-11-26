@@ -1,10 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-11-25. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-11-26. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**439 Markdown files.**
+**441 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (184)
+## Architecture decision records (185)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -293,13 +293,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0182-the-sea-floor-takes-authored-profiles.md](adr/0182-the-sea-floor-takes-authored-profiles.md) | ADR-0182: The ocean default and the sea parts of provinces shape the planet's sea floor; targets are met on the composed floor; land and plates never change; recipes with nothing authored at sea build bit-identically. |
 | [docs/adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) | ADR-0183: Drawn rivers are held as the lowest descending line of their valley through erosion and on the final ground; coarser meshes skip courses they cannot separate; the build reports each course; regional tiles, levels and windows hold them too (revision 2026-11-25), and reach and leave their lakes (revised again), the ground about such a lake held no lower than it (`planet-blended-tiles-v38`). |
 | [docs/adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) | ADR-0184: Drawn lakes get no uplift during erosion and a bed cut 100 m below their lowest rim; the climate fills them or they are held full; rivers end in and run through them; skipped below eight final-mesh nodes and reported; revised: a river through a lake is held as one line through it during erosion, and a lake flooding past its outline is not honoured; revised again: a lake a river ends in drains by a course the planet picks; and a course leaves a lake from the last node beside it; a picked outlet leaves the lake clear of the river it carries on. |
+| [docs/adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md) | ADR-0185: Drawn ranges replace generated uplift above twice the land beside them inside their foot, with a ragged edge drawn inward; composite at 300 km and wider, single ridge below; calibrated per stretch with provinces and by four resumed final-mesh runs; carried below 1.5 spacings of main half-width; reported. |
 
-## Dated research reports (199)
+## Dated research reports (200)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-11-26-drawn-ranges.md](research/2026-11-26-drawn-ranges.md) | Drawn ranges: the built mechanism, its departures from the design, crests at 80k/200k/800k on the synthetic world and Aethelara at 800k, the foot-edge trial (straight, outward, inward), regional windows over ranges, and rerun steps (ADR-0185). |
 | [docs/research/2026-11-25-drawn-lakes.md](research/2026-11-25-drawn-lakes.md) | Drawn lakes: always-full and climate-filled lakes at three mesh sizes in a wet and a dry place, the land around, a river through a lake, regional tiles and windows, the backwater diagnosed (the lake a dam on the river during erosion) and fixed for rivers through lakes, the river ending in a lake diagnosed (trench and lake one depression spilling near the source) and given an outlet the planet picks, the tile outlet, a river reaching and leaving its lake on regional maps, a river ending in a small lake on a coarse planet and why the ending build's belts do not stand out (ADR-0183, ADR-0184). |
 | [docs/research/2026-11-25-drawn-river-courses.md](research/2026-11-25-drawn-river-courses.md) | Drawn river courses: the mechanisms tried, the adopted rule's capture of drainage and its gorges, builds on the synthetic world and four-shores, when a course is not honoured, and regional tiles and windows over courses on an 80,000-node parent (ADR-0183). |
 | [docs/research/2026-11-25-planet-scorecard.md](research/2026-11-25-planet-scorecard.md) | The acceptance scorecard's rule, each relief and sea gate with Earth's figure and band, and both seeds' results on the v56 builds (ADR-0180). |

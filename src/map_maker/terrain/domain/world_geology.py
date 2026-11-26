@@ -55,11 +55,6 @@ SETTING_TEXT: dict[GeologicalSetting, tuple[str, str]] = {
 MAX_PROVINCES = 128
 MAX_PROVINCE_VERTICES = 256
 MAX_AGE_MA = 1_000_000.0
-# What a recipe may hold that the planet cannot build yet. The package that builds a
-# kind removes its line here in the same commit.
-NOT_BUILT_YET: frozenset[str] = frozenset({
-    "ranges",
-})
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,26 +168,3 @@ def follow_world(recipe: WorldGeologyRecipe, world: WorldProject) -> WorldGeolog
         recipe.rivers,
         recipe.lakes,
     )
-
-
-def unbuilt_parts(recipe: WorldGeologyRecipe) -> tuple[str, ...]:
-    """What the recipe holds that the planet cannot build yet, with counts."""
-    counts = (
-        ("ranges", "drawn ranges", len(recipe.ranges)),
-        ("rivers", "drawn rivers", len(recipe.rivers)),
-        ("lakes", "drawn lakes", len(recipe.lakes)),
-    )
-    return tuple(
-        f"{label} ({count})" for kind, label, count in counts if kind in NOT_BUILT_YET and count
-    )
-
-
-def refuse_unbuilt(recipe: WorldGeologyRecipe | None) -> None:
-    """Refuse, before any work, a recipe holding what the planet cannot build yet."""
-    parts = () if recipe is None else unbuilt_parts(recipe)
-    if parts:
-        listed = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} or {parts[-1]}"
-        raise ValueError(
-            f"This version cannot yet build {listed}. Remove them from the geology recipe, "
-            "or build with a version that supports them."
-        )

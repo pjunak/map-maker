@@ -347,9 +347,10 @@ leaves no `manifest.json`, so it never looks complete.
 | Option | Default | Meaning |
 |---|---:|---|
 | `--nodes` | 200,000 | Sphere mesh size. On an Earth-size world, 200,000 nodes are about 50 km apart, 800,000 about 25 km and 3,200,000 about 12 km. Use 3,200,000 for a final map: coarser meshes cannot resolve Earth-scale ranges and valleys and are previews, though they stand about as high. |
-| `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. Rivers drawn in it become rivers of the planet, and the build prints a line for each ([rivers](world-geology.md#rivers)). |
+| `--geology` | none | A geology recipe for this exact world. Without one, ranges and margins are placed procedurally. Rivers, lakes and ranges drawn in it become rivers, lakes and ranges of the planet, and the build prints a line for each ([rivers](world-geology.md#rivers), [lakes](world-geology.md#lakes), [ranges](world-geology.md#ranges)). |
 | `--calibrate` | 3 | How many times each geology region's uplift is corrected towards its target elevation. |
 | `--climate-passes` | 1 | Climate → erosion couplings. 0 skips climate and land cover. |
+| `--range-runs` | 4 | Extra relief runs on the final mesh that bring drawn ranges' crests to their drawn heights, each resumed at 70 % of the history (about half a run each). Only with ranges in `--geology`; 0 for a quick draft, which leaves a range about 35–60 % above its heights. See [ranges](world-geology.md#ranges). |
 | `--wonders` | none | A `.wonders.json` file of wonders placed by hand for this exact world, from the Wonders step. See the [wonder guide](wonders.md). |
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |

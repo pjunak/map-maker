@@ -4,7 +4,6 @@
 
 import hashlib
 import json
-import re
 from dataclasses import replace
 from math import pi
 from pathlib import Path
@@ -24,7 +23,6 @@ from map_maker.terrain.application.planet import build_planet, input_identity
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetClimateSettings, PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
-from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet import generate_planet
 from map_maker.terrain.pipeline.planet_climate import boundary_currents, simulate_climate
@@ -1123,42 +1121,6 @@ def test_the_landform_example_builds_a_pinned_planet() -> None:
     result = generate_planet(open_world(examples / "landform-world.world.json"), FAST, recipe)
     millimetres = np.round(result.elevation_m * 1000).astype("<i8")
     assert hashlib.sha256(millimetres.tobytes()).hexdigest() == LANDFORM_EXAMPLE_SHA256
-
-
-def _unbuilt(kind: str) -> WorldGeologyRecipe:
-    from geology_structures import ASHPEAKS, example_recipe
-
-    recipe = example_recipe()
-    return {"ranges": replace(recipe, ranges=(ASHPEAKS,))}[kind]
-
-
-UNBUILT_MESSAGES = {"ranges": "drawn ranges (1)"}
-
-
-@pytest.mark.parametrize("kind", list(UNBUILT_MESSAGES))
-def test_a_planet_refuses_what_it_cannot_build_yet_before_any_work(
-    kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from map_maker.terrain.application import planet as application
-
-    recipe = _unbuilt(kind)
-    path = tmp_path / "unbuilt.geology.json"
-    write_geology(recipe, path, None)
-    destination = tmp_path / "build"
-
-    def no_work(*_args: object, **_kwargs: object) -> None:
-        raise AssertionError("the build started")
-
-    monkeypatch.setattr(application, "prepare_world_map", no_work)
-    message = re.escape(f"cannot yet build {UNBUILT_MESSAGES[kind]}. Remove them")
-    with pytest.raises(ValueError, match=message):
-        build_planet(ROOT / "examples/world/four-shores.world.json", destination, path, FAST)
-    assert not destination.exists() and sorted(tmp_path.iterdir()) == [path]
-    # Scripts calling the pipeline directly meet the same refusal.
-    world = open_world(ROOT / "examples/world/four-shores.world.json")
-    monkeypatch.setattr("map_maker.terrain.pipeline.planet.planet_world", no_work)
-    with pytest.raises(ValueError, match=message):
-        generate_planet(world, FAST, recipe)
 
 
 def test_pit_catchments_are_found_from_receivers() -> None:

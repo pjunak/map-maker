@@ -43,7 +43,14 @@ Current coverage includes:
   Glassmere (through and ending in it), on windows (their lake water up a drawn river
   and walls round a lake a river leaves, on window cells), and in the command line's
   report
-  (`test_planet_drawn_lakes.py`); natural features, map themes, projections, globe
+  (`test_planet_drawn_lakes.py`); drawn ranges at 80,000 and 20,000 nodes: a composite
+  and a single ridge shaped and calibrated to their drawn crests, one inside a
+  province whose target is met with the ranges' feet left out, one beside a plate belt
+  that it replaces, one crossed by a drawn river (a gorge, reported as crossed), a lake
+  in a range's foot, uplift beyond the feet unchanged, carried below the size that
+  shapes them (one test for shaping and widening), the stop rule, determinism, the
+  report lines, refusals against the world and the editor's size limits
+  (`test_planet_ranges.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures

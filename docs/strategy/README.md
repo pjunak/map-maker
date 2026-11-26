@@ -47,15 +47,17 @@ report; the history of finished steps is in Git.
      sea profiles since
      [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md) and its river
      courses since [ADR-0183](../adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)
-     and its lakes since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md);
-     it refuses ranges until their package lands;)
+     and its lakes since [ADR-0184](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md)
+     and its ranges since [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md);)
    - a tool in the Geology step to draw ranges (river courses and lakes are drawn
      there already, through shared structure parts that the new kind joins);
    - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
      windows hold a course as the planet does since the ADR-0183 revision of
      2026-11-25, measured on an 80,000-node parent);
-   - ranges: a drawn belt replaces generated uplift under it, and its crests are
-     calibrated at full resolution (four extra relief runs by default);
+   - ranges, open after their first package: a range drawn with far-apart points
+     is ruler-straight; regional maps show its crests 11–13 % above the planet's;
+     ranges near the narrowest a build shapes calibrate roughly; one check at 3.2M
+     ([drawn ranges](../research/2026-11-26-drawn-ranges.md));
    - sea realism, as one relief version: broad rises on the old floor, a few
      plateaus, basins behind island arcs and narrow openings.
 2. **Tidy the planet path.** Window relief and waters move from

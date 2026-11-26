@@ -436,8 +436,8 @@ scripts are `mountain-ice/earth_glaciers.py`, `earth_ice.py` and `planet_share.p
 
 ## 5. Authored geography: limits accepted by design
 
-Drawn ranges are **designed and reviewed, not yet built**; sea areas (ADR-0182), river
-courses (ADR-0183) and lakes (ADR-0184) are built. The designs are in the ignored
+Sea areas (ADR-0182), river courses (ADR-0183), lakes (ADR-0184) and ranges
+(ADR-0185) are built. The designs are in the ignored
 `artifacts/research-notes/designs-2026-11-24/` (`structures/design-v3.md`,
 `structures/recipe-v3.md`, `seafloor/design-v3.md`, `seafloor/recipe-v3-sea.md` and the
 three reviews in `authoring-review/`). Plan step 1 builds them, and their ADRs land with
@@ -540,8 +540,40 @@ messages and the guide when built.
 - Not run: builds with lakes above 200,000 nodes, and none on Aethelara.
 
 **Ranges**
+- Ranges are built since
+  [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)
+  ([measurements](../research/2026-11-26-drawn-ranges.md)). They are written in the recipe file: the
+  Geology step has no tool to draw them yet. On the built code, Aethelara at 800,000
+  nodes with climate: stretches 1.6 % rms, summit 0 %, ends within 2 %, the pass 1 %
+  high, 50 s added to a 163 s build. The synthetic 650 km composite at 800,000 nodes:
+  2.2 % rms, one summit 6 % high, the pass 2 % low.
+- **Not confirmed on the built code:** the 3.2M figures below come from the design's
+  trial code. The 3.2M build was refused for memory (10.6 GiB needed, 6.4 GiB free).
+- **Open defect:** a range drawn with far-apart points is a ruler-straight ridge with
+  straight flanking ranges, unlike the plate belts beside it; a range drawn with
+  several points looks natural. The crest does not wander between its drawn points.
+- **Open defect:** regional maps show a drawn range's crests 11–13 % above the planet's
+  (90th percentile; the highest point 14–29 % above, against 5 % over a plate belt),
+  and a level-1 window over a range agrees with its parent to 18–24 m rms at the
+  parent's scale against 7–13 m elsewhere. Tiles have no crest term. Not investigated.
+- **Limit:** ranges near the narrowest a build shapes calibrate roughly: a 260 km ridge
+  beside a parallel plate belt, crossed by a drawn river, 7–14 % rms at 800,000 nodes,
+  ends up to 8 % low. A stretch beside a drawn river's gorge may be reported not
+  reachable (1,327 m for a drawn 2,720 m). Ridges 3–4 spacings wide are shaped but
+  untried.
+- The foot's edge is drawn inward only, by up to 35 % of the foot, and varies over
+  hundreds of kilometres: close up it is a wavy line, not spurs and embayments. Beside
+  a parallel plate belt the land beyond the foot stands 245–290 m higher than without
+  the range; nowhere measured is there a moat (0 to −7 m beside the composite).
+- A province's target is met on the calibration mesh as before; with a range inside it
+  the province stood 815 m (200,000 nodes) and 852 m (800,000) for a 740 m target,
+  against 781 m and 812 m without the range.
+- No foreland basin and no pass notch are built; a drawn lake inside a range's foot is
+  allowed and built as any lake.
+- A new planet setting (`range_calibration_runs`, default 4) is part of every build's
+  identity, so tile caches made before it are not reused.
 - A pass on a drawn range is reported, not guaranteed. At 3.2M after four correction runs
-  a drawn pass stood 7 % high (15 % at 800k). A drawn pass may stand up to about a fifth
+  a drawn pass stood 7 % high (15 % at 800k) in the design's runs. A drawn pass may stand up to about a fifth
   above its height. Summits and ends are held within ±5 %, all stretches within 7 % rms.
 - Crest accuracy costs build time. On Aethelara with climate at 3.2M:
 
@@ -560,7 +592,7 @@ messages and the guide when built.
 
 | Limit | Rule | 3.2M | 800k | 200k |
 |---|---|---:|---:|---:|
-| Range width, foot to foot | at least 4 Δ | 48 km | 95 km | 190 km |
+| Range width, foot to foot | single ridge at least 3 Δ; composite (300 km and wider) at least 7.5 Δ | 36 km | 71 km | 143 km (composite 357 km) |
 | River courses apart | at least 3 Δ | 36 km | 71 km | 143 km |
 | Lake | at least 8 nodes | about 1,100 km² | 4,500 km² | 18,000 km² |
 

@@ -1,6 +1,6 @@
-"""What a build did with each drawn structure, as report lines (ADR-0183, ADR-0184).
+"""What a build did with each drawn structure, as report lines (ADR-0183 to ADR-0185).
 
-A build records one entry per drawn river and lake in ``metrics.structures``; the
+A build records one entry per drawn river, lake and range in ``metrics.structures``; the
 command line prints these lines and the app's Generate step shows them.
 """
 
@@ -9,14 +9,16 @@ from dataclasses import dataclass
 from typing import cast
 
 # Each kind's key in ``metrics.structures`` and its noun in the lines, in report order.
-KINDS: tuple[tuple[str, str], ...] = (("rivers", "river"), ("lakes", "lake"))
+KINDS: tuple[tuple[str, str], ...] = (
+    ("rivers", "river"), ("lakes", "lake"), ("ranges", "range"),
+)
 
 
 @dataclass(frozen=True, slots=True)
 class ReportLine:
     """One drawn structure in a build's report: the line printed, and a warning if any."""
 
-    kind: str  # "rivers" or "lakes"
+    kind: str  # "rivers", "lakes" or "ranges"
     name: str
     message: str
     warning: str | None
@@ -31,7 +33,7 @@ def structure_warning(noun: str, entry: Mapping[str, object]) -> str:
 
 
 def structure_report(metrics: Mapping[str, object]) -> tuple[ReportLine, ...]:
-    """The report lines a build recorded, rivers then lakes; () without drawn structures."""
+    """The report lines a build recorded, rivers, lakes then ranges; () without any."""
     structures = metrics.get("structures")
     if not isinstance(structures, dict):
         return ()

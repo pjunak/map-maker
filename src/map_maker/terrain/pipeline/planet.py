@@ -14,6 +14,7 @@ never repeats the erosion.
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from functools import partial
+from time import perf_counter
 
 import numpy as np
 from numpy.typing import NDArray
@@ -29,7 +30,7 @@ from map_maker.terrain.domain.planet import (
 )
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.domain.wonders import WonderSettings
-from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, refuse_unbuilt
+from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.domain.world_wonders import WorldWonders
 from map_maker.terrain.pipeline.control import (
     CancellationToken,
@@ -92,6 +93,17 @@ from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, sampl
 from map_maker.terrain.pipeline.planet_metrics import relief_metrics
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_poles import planet_world
+from map_maker.terrain.pipeline.planet_ranges import (
+    RESOLVED_SPACINGS,
+    PlacedRanges,
+    RangeCalibration,
+    RangeOutcome,
+    corridor,
+    initial_scales,
+    place_ranges,
+    range_report,
+    resolve_ranges,
+)
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas, sea_areas, sea_regions_on_mesh
 from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, authored_ocean_floor
 from map_maker.terrain.pipeline.planet_volcanism import (
@@ -158,10 +170,23 @@ class _MeshInputs:
     initial: F64
     courses: PlacedCourses | None  # the drawn rivers on this mesh
     lakes: PlacedLakes | None  # the drawn lakes on this mesh (ADR-0184)
+    ranges: PlacedRanges | None = None  # the drawn ranges on this mesh (ADR-0185)
 
     def skip(self) -> B | None:
         """The drawn-lake nodes this mesh holds; None for none."""
         return None if self.lakes is None or not self.lakes.mask.any() else self.lakes.mask
+
+    def unmeasured(self) -> B | None:
+        """Nodes left out of the ranges' crests: drawn river corridors and lakes."""
+        held = (
+            None if self.courses is None
+            else self.courses.courses.held(self.mesh.size, self.skip())
+        )
+        out = None if held is None else corridor(self.mesh, held.on_course)
+        skip = self.skip()
+        if skip is not None:
+            out = skip if out is None else out | skip
+        return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,6 +256,7 @@ class PlanetGround:
     coarse_courses: tuple[PlacedCourses, ...] = ()  # and on the coarser meshes eroded first
     lakes: PlacedLakes | None = None  # the recipe's drawn lakes on the mesh (ADR-0184)
     outlets: tuple[LakeOutlet, ...] = ()  # courses the planet picked for lakes rivers end in
+    ranges: RangeOutcome | None = None  # what the build did with the drawn ranges (ADR-0185)
 
 
 @dataclass(frozen=True, slots=True)
@@ -281,7 +307,6 @@ def generate_base(
             report(min(max(fraction, 0.0), 1.0), message)
 
     check_cancelled(cancellation)
-    refuse_unbuilt(geology)
     # The planet sees the drawn land with true-distance polar coasts and covered poles.
     world = planet_world(world, settings.seed)
     # Sea parts are checked against the world's water before any heavy work.
@@ -299,6 +324,11 @@ def generate_base(
     drawn = (
         resolve_courses(world, geology, cancellation)
         if geology is not None and geology.rivers else ()
+    )
+    # And drawn ranges (ADR-0185).
+    lines = (
+        resolve_ranges(world, geology, settings.seed, cancellation)
+        if geology is not None and geology.ranges else ()
     )
     seeds = {
         stage: stage_seed(settings.seed, stage)
@@ -333,7 +363,8 @@ def generate_base(
         lakes = (
             place_lakes(shapes, mesh, land, world.project.frame, built) if shapes else None
         )
-        return _MeshInputs(mesh, land, coast, regions, initial, None, lakes)
+        ranges = place_ranges(lines, mesh, land) if lines else None
+        return _MeshInputs(mesh, land, coast, regions, initial, None, lakes, ranges)
 
     say(0.0, f"Building a {settings.nodes:,}-node sphere mesh")
     fine = sample(settings.nodes)
@@ -348,6 +379,12 @@ def generate_base(
     )
     calibrating = (
         regions is not None and any(regions.intents) and settings.calibration_iterations > 0
+    )
+    provinces = calibrating
+    # Drawn ranges the calibration mesh shapes are calibrated on it too, with provinces.
+    least = RESOLVED_SPACINGS * float(np.sqrt(4 * np.pi * radius_m**2 / CALIBRATION_NODES))
+    calibrating = calibrating or (
+        settings.calibration_iterations > 0 and any(r.main_half_m >= least for r in lines)
     )
     # Relief statistics converge with mesh density, so region uplift can be calibrated
     # on a coarser mesh and applied once at full resolution.
@@ -425,6 +462,8 @@ def generate_base(
     calibration: tuple[tuple[RegionRecord, ...], ...] = ()
     result = None
     runoff: F64 | None = None
+    range_scale = initial_scales(lines)
+    range_seconds = 0.0
 
     def relief(
         inputs: _MeshInputs,
@@ -432,6 +471,7 @@ def generate_base(
         runoff: F64 | None,
         scale: F64 | None,
         on_step: StepCallback | None,
+        range_runs: int = 0,
     ) -> CalibratedRelief:
         return calibrated_relief(
             inputs.mesh, inputs.land, inputs.coast_m, inputs.regions, inputs.initial,
@@ -447,6 +487,12 @@ def generate_base(
             ),
             uplift_keep=None if inputs.lakes is None else inputs.lakes.uplift_keep,
             unmeasured=inputs.skip(),
+            ranges=(
+                None if inputs.ranges is None
+                else RangeCalibration(inputs.ranges, [s.copy() for s in range_scale])
+            ),
+            range_unmeasured=None if inputs.ranges is None else inputs.unmeasured(),
+            range_runs=range_runs,
             cancellation=cancellation, on_step=on_step,
         )
 
@@ -464,23 +510,39 @@ def generate_base(
                     f"Eroding relief{label}: step {done:,} of {total:,}",
                 )
 
+        runs = settings.range_calibration_runs if final else 0
         if coarse is not None:
+            started = perf_counter()
             tuned = relief(
                 coarse, settings.calibration_iterations, on_mesh(coarse, runoff_field), scale,
                 None,
             )
             scale = tuned.scale
+            if tuned.ranges is not None:
+                range_scale = tuned.ranges.scale
+                if not provinces:  # the calibration mesh ran only for the ranges
+                    range_seconds += perf_counter() - started
             say(start + relief_share / phases * 0.3, f"Calibrated geology targets{label}")
 
             def fine_step(done: int, total: int, on: StepCallback = on_step) -> None:
                 on(round(0.3 * total + 0.7 * done), total)
 
-            result = relief(inputs, 0, runoff, scale, fine_step)
+            result = relief(inputs, 0, runoff, scale, fine_step, runs)
             calibration = (*tuned.iterations[:-1], *result.iterations)
         else:
-            result = relief(inputs, settings.calibration_iterations, runoff, scale, on_step)
+            # Without a calibration mesh, a mesh finer than one calibrates ranges only by
+            # the final phase's extra runs: one is made whenever provinces need it, so
+            # here only ranges the calibration mesh would not shape could ask for runs.
+            iterations = (
+                settings.calibration_iterations
+                if inputs.mesh.size <= CALIBRATION_NODES else 0
+            )
+            result = relief(inputs, iterations, runoff, scale, on_step, runs)
             scale = result.scale
             calibration = result.iterations
+        if result.ranges is not None:
+            range_scale = result.ranges.scale
+            range_seconds += result.ranges.seconds
         if passes == 0:
             break
         say(start + relief_share / phases, "Simulating climate")
@@ -522,12 +584,20 @@ def generate_base(
             fine, climate_inputs, evolved, result.run.elevation, climate, settings, cancellation
         )
     )
+    ranges = None
+    if fine.ranges is not None:
+        assert result.ranges is not None
+        ranges = RangeOutcome(
+            fine.ranges,
+            tuple(m.ranges for m in (coarse, coupling) if m is not None and m.ranges is not None),
+            tuple(result.ranges.unreachable), result.ranges.updates, range_seconds,
+        )
     ground = PlanetGround(
         world, settings, geology, mesh, land, coast, forcing, regions, calibration,
         climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
         drawn, fine.courses,
         tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
-        fine.lakes, outlets,
+        fine.lakes, outlets, ranges,
     )
 
     def tail(fraction: float, message: str) -> None:
@@ -895,6 +965,15 @@ def _complete(
         structures["lakes"] = lake_report(
             drawn_lakes, mesh, lakes, rim_m, LAND_FLOOR_M,
             tuple(replace(o, held=held_by.get(o.river, False)) for o in ground.outlets),
+        )
+    if ground.ranges is not None:
+        # What each drawn range became (ADR-0185): its crest on the finished ground, left
+        # out along drawn rivers and lakes as during its calibration.
+        unmeasured = None if held is None else corridor(mesh, held.on_course)
+        if skip is not None:
+            unmeasured = skip if unmeasured is None else unmeasured | skip
+        structures["ranges"] = range_report(
+            ground.ranges, mesh, land, lakes.ground_m, unmeasured
         )
     if structures:
         metrics["structures"] = structures

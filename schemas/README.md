@@ -20,9 +20,8 @@ Only the current formats are supported:
   (character, height, relief, transition). The planet turns settings, ages and
   landforms into soft height targets and rock hardness. It also carries the ocean
   default sea profile, a sea part per province, and drawn ranges, river courses and
-  lakes (ADR-0181); the planet builds rivers (ADR-0183) and lakes (ADR-0184) and
-  refuses ranges until they are built; the domain also
-  checks one crest height per range vertex, range vertices 100 km apart and rivers
+  lakes (ADR-0181); the planet builds rivers (ADR-0183), lakes (ADR-0184) and ranges
+  (ADR-0185); the domain also checks one crest height per range vertex, range vertices 100 km apart and rivers
   ending on each other in a loop. Version 2 is refused. Wonders are not geology: a
   recipe holding the former `landmarks` is refused.
 
@@ -35,8 +34,10 @@ Only the current formats are supported:
 - [Planet build v2](world/planet-build-v2.schema.json): experimental whole-planet relief
   (`sphere-mesh-stream-power-v56`), provisional climate and ice sheets
   (`planet-climate-v14`), with wonder settings and the identity of the planet
-  without wonders (`base_sha256`, ADR-0097). Node elevation on the sphere mesh is
-  authoritative; world-frame GeoTIFF/images are derived. Not a world parent.
+  without wonders (`base_sha256`, ADR-0097). Its settings include
+  `range_calibration_runs`, the extra relief runs that calibrate drawn ranges
+  (ADR-0185). Node elevation on the sphere mesh is authoritative; world-frame
+  GeoTIFF/images are derived. Not a world parent.
 
 - [Planet region v1](world/planet-region-v1.schema.json): experimental regional detail
   window (`planet-blended-tiles-v38`) from cached tiles of a planet build; local

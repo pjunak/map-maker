@@ -562,22 +562,113 @@ than the lake, as the planet does, so a river cannot slip past the lake along it
   river lines, then a warning for each lake the build did not honour; Explore's
   summary counts the honoured ones.
 
-## Ranges (not built yet)
+## Ranges
 
-A version 3 recipe also holds drawn ranges. The planet does not build them yet: it
-refuses a recipe that uses them, before any work, for example *This version cannot
-yet build drawn ranges (1).* A recipe without them builds exactly the planet it
-built before. The editor does not offer them yet, but it keeps them when it saves a
-recipe.
+A version 3 recipe may draw mountain ranges, and the planet builds them
+([ADR-0185](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)). The editor
+does not offer a range tool yet; it keeps ranges when it saves a recipe, so write them in
+the recipe file's `ranges` list (at most 64):
 
-- `ranges` (at most 64): a crest line of 2–64 vertices at least 100 km apart, one
-  `crest_m` per vertex (300–9,000 m, or `null`: 3,000 m inside, 2,000 m at the
-  ends), `width_km` (1–800) and `foreland` (`left`, `right` or `none`, seen from
-  the first vertex).
+```json
+"ranges": [
+  {"id": "range-ashpeaks", "name": "Ashpeaks",
+   "vertices": [[150.0, 80.0], [160.0, 82.0], [170.0, 85.0]],
+   "crest_m": [3000.0, 4200.0, null], "width_km": 250.0, "foreland": "right"}
+]
+```
 
-A range's ID starts `range-` and its name is unique among ranges. Crest lines are
-placed like provinces. Whether a range lies on land and how large a build must be to
-honour it are checked when the package that builds ranges lands.
+- A range is its crest line: 2–64 vertices at least 100 km apart, placed like a province
+  outline (the first point inside the frame, the others unwrapped across the seam). Its
+  legs are great circles on the planet.
+- `crest_m` gives one crest height per vertex, 300–9,000 m; `null` means 3,000 m inside
+  and 2,000 m at the ends. Between vertices the crest is drawn as a straight slope. A
+  vertex drawn lower than both neighbours is a **pass**.
+- `width_km` (1–800) is the range's full width, foot to foot.
+- `foreland` (`left`, `right` or `none`, seen from the first vertex) is the side where a
+  composite range's frontal range and foothills step down to the lowland; the
+  hinterland range stands on the other side. `none` steps down alike on both sides. A
+  single ridge has no sides.
+- The ID starts `range-` and the name is unique among ranges. Every vertex must be on
+  land and no leg may cross the sea; this is checked against the world before any heavy
+  work, and a refusal names the range, for example *Ashpeaks: a range must lie on land;
+  it crosses the sea near 12.3°, -40.1°.*
+
+**What the planet does.** While the planet erodes, the range's belt replaces the
+generated uplift under it, and erosion makes the mountains: their valleys, spurs and
+peaks are the planet's own, and the rock is the rock already there.
+
+- **Shape across the range.** A range at least 300 km wide is a composite orogen: a main
+  ridge a fifth of the width wide on each side of the line, with a frontal range and
+  foothills on the foreland side and a hinterland range on the other, which appear and
+  fade along the range; between the main ridge and the flanking ranges lie broad
+  longitudinal valleys. A narrower range is a single ridge, half its width either side.
+- **What it replaces.** Within the foot (half the width from the line) generated uplift
+  above twice the median uplift of the land beside the range, outside plate belts, is
+  replaced: a plate belt the range crosses or runs beside is removed under it, so a crest
+  lower than the plate belt can be drawn, while hills and plains keep their own uplift.
+  The late plateau pulse is removed under it. The replacement ends along a ragged line
+  0.65–1 foot from the crest line, following the range's own front noise, and blends
+  out over 0.4 of the foot inside that, so a plate belt the range crosses ends
+  irregularly, not in a straight line along the foot. Sediment basins are removed over
+  the whole foot and out to the same line mirrored outside it, so plains beside the range
+  end irregularly too. Beyond the foot
+  the land keeps its uplift exactly; no moat forms beside the range.
+- **Calibration.** Each vertex has a calibration stretch centred on it, and the gaps
+  between vertices are filled with stretches at most 100 km apart, with heights on the
+  straight slope between the vertices. A stretch's crest is the 90th percentile of the
+  ground within half a main ridge's half-width of the line (at least one mesh spacing),
+  leaving out drawn river corridors and lakes. Its uplift is corrected towards the drawn
+  height in the same runs that calibrate provinces (on the 100,000-node calibration
+  mesh), and then by `--range-runs` extra runs on the final mesh (default 4), each resumed
+  from the final run's surface at 70 % of the history. Province heights are measured with
+  the ranges' feet left out, and keep their calibrated uplift in the extra runs. A
+  stretch whose uplift rose by 10 % while its crest grew by less than 1 % is held there:
+  it no longer grows with uplift (the glacial buzzsaw, or a river cutting a gap), and the
+  report calls it not reachable.
+- **Accuracy.** After the four extra runs summits and ends come within a few per cent of
+  their drawn heights and all stretches within about 3 % rms on wide ranges; a pass may
+  stand a little high (5–7 % in the trials) or become a water gap below its height. A
+  range near the narrowest the build shapes has only a few mesh nodes per stretch on its
+  crest and comes out rougher. Without the extra runs a range stands 35–60 % above its
+  drawn heights on a 3.2-million-node build.
+- **Rivers and lakes.** A drawn river crossing a range cuts a gorge through it, hundreds
+  of metres to over a kilometre below its banks, and both are reported: the river with its
+  deepest cut, the range with the stretches the river covers marked *crossed by a drawn
+  river or lake, not measured*. A drawn lake may lie inside a range's foot: it gets no
+  uplift as everywhere, and is built and reported as any other lake.
+- **Regional maps** take the planet's uplift, so the range reaches regional tiles,
+  levels and windows as any range of the planet does.
+
+**Build size.** A build shapes a range when its main ridge is at least 1.5 mesh spacings
+wide on each side of the line: a single ridge at least 3 spacings wide, a composite at
+least 7.5. On an Earth-sized planet that is a 36 km ridge at 3.2 million nodes, 71 km at
+800,000 and 143 km at 200,000; a composite of 300 km or more is shaped at 800,000 nodes
+and above, and needs 357 km at 200,000. Ridges 3–4 spacings wide are shaped but were not
+tried. A narrower range is not refused: the build carries it as its width-integrated
+uplift (spread over 1.5 spacings either side and lowered to keep the same total), does
+not calibrate it and says so, with the size that would shape it. Coarser meshes eroded
+first carry what they cannot shape in the same way.
+
+**Report.** The command line prints one line per range after the river and lake lines,
+and the manifest lists each under `metrics.structures.ranges`: its profile
+(`composite` or `single ridge`), `width_km`, `foreland` and `length_km`; whether this
+build shaped it (`shaped`, and `needs_nodes` if not) and each coarser mesh did
+(`coarser_meshes`); `calibration_runs` on the final mesh and `added_seconds`, the time
+the ranges' calibration added to the build (shared by all ranges); each stretch
+(`stretches`: `along_km`, `drawn_m`, `crest_m`, `reachable`, `crossed`); each vertex
+(`vertices`: `kind` summit, end or pass, `drawn_m`, `crest_m`, `miss_pct`, `crossed`);
+and `rms_pct` over the measured stretches. For example:
+
+```text
+Spine: shaped at this size as a composite range 650 km wide; after 4 calibration runs on this mesh its crest stands 2.8% rms from its drawn heights over 21 stretches; end 1: 2,559 m for 2,500 m (+2%); summit 2: 4,644 m for 4,500 m (+3%); pass 3: 1,607 m for 1,500 m (+7%); summit 4: 4,034 m for 4,000 m (+1%); end 5: 1,994 m for 2,000 m (-0%); the ranges' calibration added 11 s to this build.
+```
+
+A range is **honoured** when this build shaped it, every summit and end lies within 5 %
+of its drawn height and its stretches within 7 % rms; a pass is reported, not held.
+Otherwise a warning follows the report lines, for example *WARNING: drawn range Hillridge
+is not honoured: it is carried, not shaped: it is 150 km wide; it needs 210,000 nodes
+(3 x 49.3 km).* The Generate step lists the range lines and warnings after the lake
+lines, and Explore's summary counts the honoured ranges.
 
 ## Converting a version 2 recipe
 

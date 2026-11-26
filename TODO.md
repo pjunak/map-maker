@@ -77,9 +77,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     lake lies within the 2 m a window lets lake water stand, so the lake may reach
     up its valley; drawn rivers are held to 2 level spacings since the ADR-0183
     revision of 2026-11-25, other rivers untested.
-  - [ ] Ranges: a belt that replaces generated uplift and basins under it; crests
-    calibrated with four extra full-resolution relief runs by default (2 % rms on
-    Aethelara at 3.2M, summits 35–60 % high without).
+  - [ ] Drawn ranges (built, ADR-0185), still open:
+    - a range drawn with far-apart points is a ruler-straight ridge with straight
+      flanking ranges; let the crest wander between its drawn points;
+    - regional maps show a drawn range's crests 11–13 % above the planet's (its
+      highest point 14–29 %, against 5 % over a plate belt);
+    - ranges near the narrowest a build shapes calibrate roughly (a 260 km ridge
+      beside a plate belt 7–14 % rms at 800k); ridges 3–4 spacings wide untried;
+    - one 3.2M Aethelara build with the design's test range (the built code is
+      confirmed at 800k only; needs about 11 GiB of free memory);
+    - a tool to draw ranges in the Geology step (`application/world_ranges.py` has
+      the checks and limits).
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.

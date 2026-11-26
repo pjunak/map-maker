@@ -5,8 +5,8 @@ point anchors it in the world frame and the others may unwrap across the
 longitude seam. This module holds the types, the list limits and the checks that
 need only the recipe's frame. Whether a structure lies on land, where a river's
 mouth is and how large a build must be to honour it are decided against the
-world when the structure is built. The planet builds rivers (ADR-0183) and lakes
-(ADR-0184); ranges not yet.
+world when the structure is built. The planet builds rivers (ADR-0183), lakes
+(ADR-0184) and ranges (ADR-0185).
 """
 
 from collections.abc import Sequence
@@ -75,7 +75,8 @@ class DrawnRange:
 
     ``crest_m`` holds one crest height per vertex, blank for the default;
     ``width_km`` is the range's full width; ``foreland`` the side, seen from the
-    first vertex, where a lowland basin forms in front of it.
+    first vertex, where a composite range's frontal ranges and foothills step down to
+    the lowland ("none": both sides alike).
     """
 
     id: str

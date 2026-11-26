@@ -10,6 +10,7 @@ reaches the sea and every receiver strictly descends.
 
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from time import perf_counter
 
 import numpy as np
 from numpy.typing import NDArray
@@ -35,6 +36,7 @@ from map_maker.terrain.pipeline.planet_kernels import (
     steepest_receivers,
 )
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
+from map_maker.terrain.pipeline.planet_ranges import RangeCalibration, resume_step
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
@@ -392,6 +394,7 @@ class CalibratedRelief:
     forcing: Forcing
     iterations: tuple[tuple[RegionRecord, ...], ...]
     scale: F64  # final uplift multiplier per geology region
+    ranges: RangeCalibration | None = None  # the drawn ranges' calibration on this mesh
 
 
 def calibrated_relief(
@@ -414,6 +417,9 @@ def calibrated_relief(
     courses: CoursePaths | None = None,
     uplift_keep: F64 | None = None,
     unmeasured: B | None = None,
+    ranges: RangeCalibration | None = None,
+    range_unmeasured: B | None = None,
+    range_runs: int = 0,
     cancellation: CancellationToken | None = None,
     on_step: StepCallback | None = None,
 ) -> CalibratedRelief:
@@ -428,25 +434,50 @@ def calibrated_relief(
     so a gorge does not pull a region's height. ``uplift_keep`` (0..1) scales the
     uplift (drawn lakes, ADR-0184) and ``unmeasured`` nodes are left out of the
     measures too (their outlines); None changes nothing.
+
+    Drawn ``ranges`` (ADR-0185) replace the uplift under them before ``uplift_keep``.
+    Where this mesh shapes one, the same runs calibrate its crest stretches with the
+    regions, leaving the ranges' feet out of the regions' measures and
+    ``range_unmeasured`` nodes (river corridors, lakes) out of the crests'. Then
+    ``range_runs`` extra runs, each resumed from the last full run's surface late in the
+    history, rescale only the stretches; the regions keep their scales.
     """
     water = ~land
     exclude = None if courses is None else courses.on_course
     if unmeasured is not None:
         exclude = unmeasured if exclude is None else exclude | unmeasured
+    shaping = ranges is not None and ranges.placed.calibrating
+    if ranges is not None:
+        exclude = ranges.placed.feet if exclude is None else exclude | ranges.placed.feet
     count = len(regions.intents) if regions is not None else 0
     scale = np.ones(count) if scale is None else scale.astype(np.float64, copy=True)
-    rounds = iterations if regions is not None and any(regions.intents) else 0
+    provinces = regions is not None and any(regions.intents)
+    rounds = iterations if provinces or shaping else 0
+    extra = range_runs if shaping else 0
+    resume = resume_step(steps) if extra else None
     records: list[tuple[RegionRecord, ...]] = []
-    total = (rounds + 1) * steps
-    for iteration in range(rounds + 1):
+    total = (rounds + 1) * steps + extra * (steps - (resume or 0))
+
+    def forcing_now() -> Forcing:
         forcing = build_forcing(
             mesh, land, coast_m, regions, scale, seed, erodibility, steps * step_yr
         )
+        if ranges is not None:
+            forcing = ranges.placed.apply(forcing, land, mesh.xyz, ranges.scale)
         if uplift_keep is not None:
             forcing = replace(
                 forcing, steady_uplift=forcing.steady_uplift * uplift_keep,
                 pulse_uplift=forcing.pulse_uplift * uplift_keep,
             )
+        return forcing
+
+    def crests(run: EvolutionRun) -> tuple[F64, ...]:
+        assert ranges is not None
+        return ranges.placed.crests(run.elevation, land, mesh.area_m2, range_unmeasured)
+
+    for iteration in range(rounds + 1):
+        started = perf_counter()
+        forcing = forcing_now()
         offset = iteration * steps
 
         def report(done: int, _: int, offset: int = offset) -> None:
@@ -457,28 +488,63 @@ def calibrated_relief(
             mesh, water, forcing, initial, steps=steps, step_yr=step_yr,
             area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
             snowline_m=snowline_m, length_scale=river_length_scale(mesh),
-            steep_steepness=STEEP_STEEPNESS, courses=courses,
+            steep_steepness=STEEP_STEEPNESS,
+            snapshot_step=resume if iteration == rounds else None, courses=courses,
             cancellation=cancellation, on_step=report,
         )
-        if regions is None:
-            return CalibratedRelief(run, forcing, (), scale)
-        measured = measure_regions(run.elevation, regions, exclude)
-        records.append(tuple(
-            RegionRecord(name, None if intent is None else intent.target_m, value, float(s))
-            for name, intent, value, s in zip(
-                regions.names, regions.intents, measured, scale, strict=True
-            )
-        ))
-        if iteration == rounds:
-            return CalibratedRelief(run, forcing, tuple(records), scale)
-        for k, (intent, value) in enumerate(zip(regions.intents, measured, strict=True)):
-            if intent is None or value is None or value <= 0:
-                continue
-            power = 1.0
-            if len(records) > 1:
-                before = records[-2][k]
-                step = np.log(scale[k] / before.scale)
-                if before.measured_m and abs(step) > 0.01:
-                    power = float(np.clip(np.log(value / before.measured_m) / step, 0.3, 1.5))
-            scale[k] *= float(np.clip((intent.target_m / value) ** (1 / power), 0.33, 3.0))
-    raise AssertionError("unreachable")
+        if ranges is None:
+            if regions is None:
+                return CalibratedRelief(run, forcing, (), scale)
+        elif iteration and not provinces:
+            ranges.seconds += perf_counter() - started  # a run only the ranges asked for
+        if regions is not None:
+            measured = measure_regions(run.elevation, regions, exclude)
+            records.append(tuple(
+                RegionRecord(name, None if intent is None else intent.target_m, value, float(s))
+                for name, intent, value, s in zip(
+                    regions.names, regions.intents, measured, scale, strict=True
+                )
+            ))
+            if iteration == rounds:
+                if ranges is None:
+                    return CalibratedRelief(run, forcing, tuple(records), scale)
+                break
+            for k, (intent, value) in enumerate(zip(regions.intents, measured, strict=True)):
+                if intent is None or value is None or value <= 0:
+                    continue
+                power = 1.0
+                if len(records) > 1:
+                    before = records[-2][k]
+                    step = np.log(scale[k] / before.scale)
+                    if before.measured_m and abs(step) > 0.01:
+                        power = float(np.clip(np.log(value / before.measured_m) / step, 0.3, 1.5))
+                scale[k] *= float(np.clip((intent.target_m / value) ** (1 / power), 0.33, 3.0))
+        elif iteration == rounds:
+            break
+        if shaping:
+            assert ranges is not None
+            ranges.update(crests(run))
+    else:
+        raise AssertionError("unreachable")
+    assert ranges is not None
+    snapshot = run.snapshot
+    for index in range(extra):
+        assert snapshot is not None and resume is not None
+        ranges.update(crests(run))
+        started = perf_counter()
+        forcing = forcing_now()
+        offset = (rounds + 1) * steps + index * (steps - resume) - resume
+
+        def resumed(done: int, _: int, offset: int = offset) -> None:
+            if on_step is not None:
+                on_step(offset + done, total)
+
+        run = evolve(
+            mesh, water, forcing, snapshot, steps=steps, step_yr=step_yr,
+            area_exponent=area_exponent, process_area_m2=process_area_m2, runoff=runoff,
+            snowline_m=snowline_m, length_scale=river_length_scale(mesh),
+            steep_steepness=STEEP_STEEPNESS, first_step=resume, courses=courses,
+            cancellation=cancellation, on_step=resumed,
+        )
+        ranges.seconds += perf_counter() - started
+    return CalibratedRelief(run, forcing, tuple(records), scale, ranges)

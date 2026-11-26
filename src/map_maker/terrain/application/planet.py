@@ -23,7 +23,7 @@ from map_maker.terrain.application.build_memory import planet_need, require_memo
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import WorldProject
-from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, refuse_unbuilt
+from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.domain.world_wonders import WorldWonders
 from map_maker.terrain.pipeline.control import (
     CancellationToken,
@@ -109,11 +109,6 @@ def _check_wonders(project: WorldProject, wonders: WorldWonders | None) -> None:
         raise ValueError("The wonders belong to a different world; open their world.")
 
 
-def _check_structures(geology: WorldGeologyRecipe | None) -> None:
-    """Refuse drawn ranges, which this version cannot build yet."""
-    refuse_unbuilt(geology)
-
-
 def app_map_width(settings: PlanetSettings) -> int:
     """How wide the app draws a planet's maps: wide enough to show its mesh.
 
@@ -151,7 +146,6 @@ def generate_planet_run(
     available than the planet is expected to need, unless ``low_memory_ok``.
     """
     check_cancelled(cancellation)
-    _check_structures(geology)
     require_memory(
         planet_need(settings.nodes, preview_width or app_map_width(settings)),
         low_memory_ok=low_memory_ok,

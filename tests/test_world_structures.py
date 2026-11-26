@@ -23,12 +23,7 @@ from referencing import Registry, Resource
 from map_maker.terrain.adapters import world_geology as files
 from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.sea_floor import SeaProfile
-from map_maker.terrain.domain.world_geology import (
-    NOT_BUILT_YET,
-    follow_world,
-    refuse_unbuilt,
-    unbuilt_parts,
-)
+from map_maker.terrain.domain.world_geology import follow_world
 from map_maker.terrain.domain.world_structures import DrawnRiver, river_outlets
 
 ROOT = Path(__file__).parents[1]
@@ -344,34 +339,6 @@ def test_what_the_schema_cannot_check_the_domain_does() -> None:
         validator().validate(bad)
         with pytest.raises(ValueError):
             files.geology_from_bytes(canonical_json(bad))
-
-
-# What the planet cannot build yet
-
-
-def test_seas_and_empty_lists_are_buildable() -> None:
-    recipe = example_recipe()
-    refuse_unbuilt(None)
-    refuse_unbuilt(recipe)
-    # Authored sea floors are built (ADR-0182).
-    refuse_unbuilt(replace(full_recipe(), ranges=(), rivers=(), lakes=()))
-    # Drawn rivers (ADR-0183) and lakes (ADR-0184) are built.
-    refuse_unbuilt(replace(recipe, rivers=(BROOK, SILVERRUN), lakes=(MIRRORMERE,)))
-    assert unbuilt_parts(full_recipe()) == ("drawn ranges (1)",)
-    with pytest.raises(ValueError) as error:
-        refuse_unbuilt(full_recipe())
-    assert str(error.value) == (
-        "This version cannot yet build drawn ranges (1). Remove them from "
-        "the geology recipe, or build with a version that supports them."
-    )
-    assert {"ranges"} == NOT_BUILT_YET
-
-
-def test_a_kind_withdrawn_from_the_refusal_is_built(monkeypatch: pytest.MonkeyPatch) -> None:
-    from map_maker.terrain.domain import world_geology
-
-    monkeypatch.setattr(world_geology, "NOT_BUILT_YET", NOT_BUILT_YET - {"ranges"})
-    assert unbuilt_parts(full_recipe()) == ()
 
 
 def test_landforms_no_longer_carry_feature_size_or_direction() -> None:

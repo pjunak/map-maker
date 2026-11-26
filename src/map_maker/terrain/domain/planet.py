@@ -61,6 +61,9 @@ class PlanetSettings:
     scaled by mesh spacing keep heights independent of ``nodes``.
     ``climate_passes`` is the number of climate -> runoff-weighted erosion
     couplings (0 = no climate).
+    ``range_calibration_runs`` is the number of extra relief runs on the final mesh
+    that calibrate drawn ranges' crests (ADR-0185), each resumed late in the history;
+    a draft may set 0. A build without drawn ranges makes none.
     Wonders are not planet settings: they are added to the finished planet
     (``domain.wonders.WonderSettings``, ADR-0097).
     """
@@ -74,6 +77,7 @@ class PlanetSettings:
     process_area_km2: float = 40.0
     calibration_iterations: int = 3
     climate_passes: int = 1
+    range_calibration_runs: int = 4
     climate: PlanetClimateSettings = field(default_factory=PlanetClimateSettings)
     # Opt-in: young volcanoes at sea may break the surface as new islands, which
     # adds land beyond the authored coastline.
@@ -103,6 +107,7 @@ class PlanetSettings:
         for label, value, high in (
             ("Calibration iterations", self.calibration_iterations, 10),
             ("Climate passes", self.climate_passes, 5),
+            ("Range calibration runs", self.range_calibration_runs, 10),
         ):
             if type(value) is not int or not 0 <= value <= high:
                 raise ValueError(f"{label} must be an integer from 0 to {high}.")
