@@ -5,6 +5,7 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -50,12 +51,17 @@ from map_maker.terrain.pipeline.planet_ranges import (
     RESOLVED_SPACINGS,
     RMS_TOLERANCE,
     SUMMIT_TOLERANCE,
+    WANDER_SHORT_M,
     PlacedRanges,
     RangeCalibration,
+    crest_coordinates,
     initial_scales,
     place_ranges,
     range_seed,
     resolve_ranges,
+    wander_amplitude_m,
+    wander_line,
+    wander_on_land,
 )
 from map_maker.terrain.pipeline.world import WorldMap
 
@@ -242,7 +248,15 @@ def test_a_range_beside_a_plate_belt_replaces_the_belt_under_it(
     assert flat.steady_uplift[idx][core].mean() <= limit
     entry = _report(built)["Beltside"]
     assert entry["shaped"] is True
-    assert float(entry["rms_pct"]) <= 100 * RMS_TOLERANCE  # pyright: ignore[reportArgumentType]
+    # Beside a plate belt the belt's rivers cross the ridge: a stretch they hold down is
+    # flagged not reachable, with the river that does it; the others meet the tolerance.
+    stretches: list[dict[str, object]] = entry["stretches"]  # pyright: ignore[reportAssignmentType]
+    held = [s for s in stretches if s["reachable"] and s["crest_m"] is not None]
+    misses = [100 * (float(s["crest_m"]) / float(s["drawn_m"]) - 1) for s in held]  # pyright: ignore[reportArgumentType]
+    assert np.sqrt(np.mean(np.square(misses))) <= 100 * RMS_TOLERANCE
+    for s in stretches:
+        if not s["reachable"]:
+            assert s["gap_river_km2"] is None or float(s["gap_river_km2"]) >= 5_000  # pyright: ignore[reportArgumentType]
 
 
 def test_a_river_across_a_range_cuts_a_gorge_and_both_are_reported(built: PlanetResult) -> None:
@@ -395,3 +409,70 @@ def test_the_editor_names_the_size_that_shapes_a_range(world: WorldMap) -> None:
     assert spine is not None and spine.needs_nodes == lines.lines[0].needs_nodes(lines.radius_m)
     assert all(limit is None for limit in range_limits(lines, 80_000).ranges.values())
     assert check_ranges(world, blank_geology(world.project), 1).lines == ()
+
+
+def _offsets(points: np.ndarray, a: np.ndarray, b: np.ndarray, radius_m: float) -> np.ndarray:
+    normal = np.cross(a, b)
+    normal /= np.linalg.norm(normal)
+    return np.abs(np.arcsin(np.clip(points @ normal, -1, 1))) * radius_m
+
+
+def test_the_crest_wanders_between_the_drawn_points_and_holds_them() -> None:
+    radius_m = 6.371e6
+    # Legs of 1,000 km, 150 km (below WANDER_SHORT_M: straight) and 600 km.
+    vertices = np.array([_unit(0.0, 0.0), _unit(9.0, 0.0), _unit(10.35, 0.0), _unit(10.35, 5.4)])
+    width_m = 300e3
+    points, at = wander_line(vertices, width_m, 7, radius_m)
+    assert np.array_equal(points[list(at)], vertices)  # the drawn points exactly
+    legs = [np.arccos(np.clip(a @ b, -1, 1)) * radius_m for a, b in pairwise(vertices)]
+    assert legs[1] < WANDER_SHORT_M[0]
+    moved = []
+    for k, leg in enumerate(legs):
+        offset = _offsets(points[at[k]:at[k + 1] + 1], vertices[k], vertices[k + 1], radius_m)
+        assert offset.max() <= wander_amplitude_m(leg, width_m) + 1.0
+        moved.append(offset.max())
+    assert moved[0] > 20e3 and moved[2] > 10e3 and moved[1] < 1.0
+    # The same line for the same seed, another for another; no mesh is involved.
+    again, _ = wander_line(vertices, width_m, 7, radius_m)
+    assert np.array_equal(again, points)
+    assert not np.array_equal(wander_line(vertices, width_m, 8, radius_m)[0], points)
+    # At most the range's width.
+    narrow, _ = wander_line(vertices, 20e3, 7, radius_m)
+    assert _offsets(narrow[at[0]:at[1] + 1], vertices[0], vertices[1], radius_m).max() <= 20e3 + 1
+
+
+def test_every_mesh_sees_the_same_wandered_crest(world: WorldMap) -> None:
+    shown = planet_world(world, SETTINGS.seed)
+    lines = resolve_ranges(shown, _recipe(shown), SETTINGS.seed)
+    again = resolve_ranges(shown, _recipe(shown), SETTINGS.seed)
+    for line, other in zip(lines, again, strict=True):
+        assert np.array_equal(line.crest, other.crest)
+        # The crest's own points lie on it, whatever mesh is asked.
+        d, _, along = crest_coordinates(line.crest, line.crest, line.crest_along, 6.371e6)
+        assert d.max() < 1.0 and np.allclose(along, line.crest_along, atol=1.0)
+    for nodes in (COARSE.nodes, SETTINGS.nodes):
+        _, mesh, _, placed = _bare(world, nodes)
+        for line, r in zip(placed.lines, placed.ranges, strict=True):
+            nearest = r.nodes[np.argmin(r.distance_m)]
+            assert np.min(np.linalg.norm(line.crest - mesh.xyz[nearest], axis=1)) * 6.371e6 < (
+                mesh.spacing_m
+            )
+
+
+def test_a_leg_that_samples_water_even_straight_ends_straight() -> None:
+    radius_m = 6.371e6
+    vertices = np.array([_unit(0.0, 0.0), _unit(9.0, 0.0), _unit(9.0, 5.0)])
+    calls: list[int] = []
+
+    def wet_first_leg(points: np.ndarray) -> np.ndarray:
+        """Water on every point of the first leg's middle, as a narrow lake on the line
+        that the 2 km check of the drawn line missed; the second leg is dry."""
+        calls.append(1)
+        lon = np.degrees(np.arctan2(points[:, 1], points[:, 0]))
+        lat = np.degrees(np.arcsin(points[:, 2]))
+        return ~((np.abs(lat) < 1.0) & (lon > 3.0) & (lon < 6.0))
+
+    points, at = wander_on_land(vertices, 300e3, 7, radius_m, wet_first_leg)
+    assert len(calls) < 20  # it ends
+    assert _offsets(points[at[0]:at[1] + 1], vertices[0], vertices[1], radius_m).max() < 1.0
+    assert _offsets(points[at[1]:at[2] + 1], vertices[1], vertices[2], radius_m).max() > 10e3

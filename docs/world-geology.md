@@ -584,6 +584,12 @@ the recipe file's `ranges` list (at most 64):
   and 2,000 m at the ends. Between vertices the crest is drawn as a straight slope. A
   vertex drawn lower than both neighbours is a **pass**.
 - `width_km` (1–800) is the range's full width, foot to foot.
+- **The crest wanders between your points.** A range is not a ruler between two points:
+  between each pair of drawn points its crest bends sideways by smooth noise, up to about
+  120 km on a 1,000 km leg and 85 km on a 500 km one (at most the range's width), and
+  returns exactly to every point you drew. Legs shorter than 200 km stay straight, so add
+  points where you want the crest to go. The bend is the same on every build size and
+  each time the recipe is built; a leg that would bend out to sea bends less.
 - `foreland` (`left`, `right` or `none`, seen from the first vertex) is the side where a
   composite range's frontal range and foothills step down to the lowland; the
   hinterland range stands on the other side. `none` steps down alike on both sides. A
@@ -624,13 +630,26 @@ peaks are the planet's own, and the rock is the rock already there.
   the ranges' feet left out, and keep their calibrated uplift in the extra runs. A
   stretch whose uplift rose by 10 % while its crest grew by less than 1 % is held there:
   it no longer grows with uplift (the glacial buzzsaw, or a river cutting a gap), and the
-  report calls it not reachable.
+  report calls it not reachable. The line says why: where a river draining at least
+  5,000 km² crosses the crest there (a water gap, often a plate belt's river running
+  across a range drawn beside the belt), move the line off that river or draw a pass
+  there; otherwise more uplift no longer raises it (glaciers or the rock cap it), so draw
+  it lower there.
 - **Accuracy.** After the four extra runs summits and ends come within a few per cent of
-  their drawn heights and all stretches within about 3 % rms on wide ranges; a pass may
-  stand a little high (5–7 % in the trials) or become a water gap below its height. A
-  range near the narrowest the build shapes has only a few mesh nodes per stretch on its
-  crest and comes out rougher. Without the extra runs a range stands 35–60 % above its
-  drawn heights on a 3.2-million-node build.
+  their drawn heights and all stretches within a few per cent rms: on Aethelara at 3.2
+  million nodes the test range stood within 0.9 % rms, summits and ends within 0.3 %,
+  its pass 3 % high. A pass may stand a little high or become a water gap below its
+  height. Narrowness costs nothing measured down to 3.6 mesh spacings (a 90 km ridge at
+  800,000 nodes: 0.9 % rms); a range drawn beside a plate belt is held down where the
+  belt's rivers cross it (a 260 km ridge: 9–11 % rms at 800,000 nodes), and the report
+  says where. Without the extra runs a range stood 35–60 % above its drawn heights on a
+  3.2-million-node build in the design's trials.
+- **Heights on regional maps.** The heights you draw are the planet's crest. Regional
+  maps resolve sharper peaks: on the synthetic test world at 800,000 nodes a drawn
+  composite's crest stood 5 % higher on region maps (level 1) and 8 % higher on province
+  maps (level 2) than on the planet, as plate belts do (1–6 %); a 260 km ridge beside a
+  plate belt stood 9–11 % higher. On a 200,000-node planet, too coarse for such ridges,
+  they stood up to 19 % higher.
 - **Rivers and lakes.** A drawn river crossing a range cuts a gorge through it, hundreds
   of metres to over a kilometre below its banks, and both are reported: the river with its
   deepest cut, the range with the stretches the river covers marked *crossed by a drawn

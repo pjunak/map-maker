@@ -48,7 +48,9 @@ Current coverage includes:
   province whose target is met with the ranges' feet left out, one beside a plate belt
   that it replaces, one crossed by a drawn river (a gorge, reported as crossed), a lake
   in a range's foot, uplift beyond the feet unchanged, carried below the size that
-  shapes them (one test for shaping and widening), the stop rule, determinism, the
+  shapes them (one test for shaping and widening), the crest wandering between its
+  drawn points (held exactly, bounded, straight on short legs, the same on every mesh),
+  the stop rule, determinism, the
   report lines, refusals against the world and the editor's size limits
   (`test_planet_ranges.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;

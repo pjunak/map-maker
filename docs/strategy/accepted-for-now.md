@@ -543,24 +543,38 @@ messages and the guide when built.
 - Ranges are built since
   [ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md)
   ([measurements](../research/2026-11-26-drawn-ranges.md)). They are written in the recipe file: the
-  Geology step has no tool to draw them yet. On the built code, Aethelara at 800,000
-  nodes with climate: stretches 1.6 % rms, summit 0 %, ends within 2 %, the pass 1 %
-  high, 50 s added to a 163 s build. The synthetic 650 km composite at 800,000 nodes:
-  2.2 % rms, one summit 6 % high, the pass 2 % low.
-- **Not confirmed on the built code:** the 3.2M figures below come from the design's
-  trial code. The 3.2M build was refused for memory (10.6 GiB needed, 6.4 GiB free).
-- **Open defect:** a range drawn with far-apart points is a ruler-straight ridge with
-  straight flanking ranges, unlike the plate belts beside it; a range drawn with
-  several points looks natural. The crest does not wander between its drawn points.
-- **Open defect:** regional maps show a drawn range's crests 11–13 % above the planet's
-  (90th percentile; the highest point 14–29 % above, against 5 % over a plate belt),
-  and a level-1 window over a range agrees with its parent to 18–24 m rms at the
-  parent's scale against 7–13 m elsewhere. Tiles have no crest term. Not investigated.
-- **Limit:** ranges near the narrowest a build shapes calibrate roughly: a 260 km ridge
-  beside a parallel plate belt, crossed by a drawn river, 7–14 % rms at 800,000 nodes,
-  ends up to 8 % low. A stretch beside a drawn river's gorge may be reported not
-  reachable (1,327 m for a drawn 2,720 m). Ridges 3–4 spacings wide are shaped but
-  untried.
+  Geology step has no tool to draw them yet.
+- The crest wanders between its drawn points (ADR-0185 revision of 2026-11-26): by up
+  to 120 km × (leg / 1,000 km)^0.5, at most the range's width; legs under 200 km stay
+  straight; the drawn points are held exactly. Every recipe with ranges builds a
+  different planet than before the revision.
+- **On the built code at 3.2M** (Aethelara with climate, the design's test range,
+  wandering crest): stretches 0.9 % rms, summits and ends within 0.3 %, the pass 3 %
+  high, 42 % added to the build (the four extra runs took 223 s on a 439 s build).
+  The table below is from the design's trial code.
+- On the synthetic world at 800,000 nodes without climate, with the wandering crest:
+  the 650 km composite 4.9 % rms, summits and ends within 2 %, the pass 4 % low, and
+  one stretch not reachable (2,134 m for a drawn 2,667 m, where a river draining
+  6,147 km² crosses the crest); with the straight crest it stood 2.2 % rms with one
+  summit 6 % high. A wandering crest can meet a river the straight line missed.
+- **Limit:** a range drawn beside a plate belt has stretches held down by the belt's
+  rivers crossing it (a 260 km ridge: 9–11 % rms at 800,000 nodes, ends up to 15 %
+  low). The report names the river and says to move the line or draw a pass; nothing
+  raises the stretch. Narrowness costs nothing measured (a ridge 3.6 spacings wide:
+  0.9 % rms; the same 260 km ridge on open land 1.3 %); ridges 3–3.5 spacings wide
+  are untried.
+- **Open, against the regional-agreement gate:** regional maps over a drawn single
+  ridge beside a plate belt show its crest 9 % (level 1) and 11 % (level 2) above the
+  planet's at 800,000 nodes, where the belt beside it stands 1–2 % above. Eroding the
+  range as plate-belt rock did not explain it; the cause is not known. Tiles take a
+  range's uplift as they take a plate belt's and are unchanged.
+  - A drawn composite agrees as plate belts do at 800,000 nodes: crest 5 % and 8 %
+    above the planet's (plate belts 1–6 %), level-2 windows −15 and +27 m from the
+    planet on average (plate belts −34 and +5 m).
+  - On a 200,000-node planet, too coarse for these ridges, windows over drawn ranges
+    stood 9–19 % and, at level 2, 93–147 m above the planet.
+  - Not measured: level 3, and windows over a drawn range on a 3.2M planet. Measured
+    on the synthetic world only, without climate.
 - The foot's edge is drawn inward only, by up to 35 % of the foot, and varies over
   hundreds of kilometres: close up it is a wavy line, not spurs and embayments. Beside
   a parallel plate belt the land beyond the foot stands 245–290 m higher than without
@@ -573,7 +587,7 @@ messages and the guide when built.
 - A new planet setting (`range_calibration_runs`, default 4) is part of every build's
   identity, so tile caches made before it are not reused.
 - A pass on a drawn range is reported, not guaranteed. At 3.2M after four correction runs
-  a drawn pass stood 7 % high (15 % at 800k) in the design's runs. A drawn pass may stand up to about a fifth
+  a drawn pass stood 7 % high (15 % at 800k) in the design's runs, and 3 % high on the built code. A drawn pass may stand up to about a fifth
   above its height. Summits and ends are held within ±5 %, all stretches within 7 % rms.
 - Crest accuracy costs build time. On Aethelara with climate at 3.2M:
 

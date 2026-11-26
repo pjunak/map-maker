@@ -78,16 +78,16 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     up its valley; drawn rivers are held to 2 level spacings since the ADR-0183
     revision of 2026-11-25, other rivers untested.
   - [ ] Drawn ranges (built, ADR-0185), still open:
-    - a range drawn with far-apart points is a ruler-straight ridge with straight
-      flanking ranges; let the crest wander between its drawn points;
-    - regional maps show a drawn range's crests 11–13 % above the planet's (its
-      highest point 14–29 %, against 5 % over a plate belt);
-    - ranges near the narrowest a build shapes calibrate roughly (a 260 km ridge
-      beside a plate belt 7–14 % rms at 800k); ridges 3–4 spacings wide untried;
-    - one 3.2M Aethelara build with the design's test range (the built code is
-      confirmed at 800k only; needs about 11 GiB of free memory);
+    - a single ridge drawn beside a plate belt: the belt's rivers cross it and
+      hold stretches down (9–11 % rms at 800k; reported, not fixed), and regional
+      maps show its crest 9–11 % above the planet's (the belt 1–2 %); cause not
+      known;
+    - regional maps over a drawn range on a 3.2M planet and at level 3 are not
+      measured (at 800k a composite agrees as plate belts do);
+    - ridges 3–3.5 spacings wide are untried;
     - a tool to draw ranges in the Geology step (`application/world_ranges.py` has
-      the checks and limits).
+      the checks and limits); it should draw the wandered crest
+      (`RangeLines.lines[i].crest`).
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.

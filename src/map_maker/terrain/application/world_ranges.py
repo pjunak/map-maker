@@ -24,7 +24,12 @@ from map_maker.terrain.pipeline.world import WorldMap
 
 @dataclass(frozen=True)
 class RangeLines:
-    """A recipe's ranges as the world accepts them, in recipe order."""
+    """A recipe's ranges as the world accepts them, in recipe order.
+
+    Each line's ``crest`` is the wandered crest the build shapes (ADR-0185, revision
+    2026-11-26), as points on the unit sphere through the drawn points: what an editor
+    draws to show the range as the planet sees it.
+    """
 
     lines: tuple[RangeLine, ...]
     radius_m: float

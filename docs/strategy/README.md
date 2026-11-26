@@ -54,9 +54,9 @@ report; the history of finished steps is in Git.
    - one check of river courses on regional maps of a 3.2M planet (tiles, levels and
      windows hold a course as the planet does since the ADR-0183 revision of
      2026-11-25, measured on an 80,000-node parent);
-   - ranges, open after their first package: a range drawn with far-apart points
-     is ruler-straight; regional maps show its crests 11–13 % above the planet's;
-     ranges near the narrowest a build shapes calibrate roughly; one check at 3.2M
+   - ranges, still open: a single ridge drawn beside a plate belt (the belt's
+     rivers hold stretches down; regional maps show its crest 9–11 % above the
+     planet's), and regional maps over a range on a 3.2M planet and at level 3
      ([drawn ranges](../research/2026-11-26-drawn-ranges.md));
    - sea realism, as one relief version: broad rises on the old floor, a few
      plateaus, basins behind island arcs and narrow openings.

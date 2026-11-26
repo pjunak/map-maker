@@ -126,3 +126,47 @@ per stretch of the crest, with extra calibration runs on the final mesh.
   rougher than the tolerance; ridges 3–4 spacings wide are shaped but untried.
 - The editor's range tool is a later package; `application/world_ranges.py` already
   gives it the check against the world and the limits by build size.
+
+## Revision (2026-11-26): the crest wanders between its drawn points
+
+Evidence: [drawn ranges, follow-up](../research/2026-11-26-drawn-ranges.md#follow-up-a-wandering-crest-regional-crests-and-narrow-ranges).
+
+A range drawn with points far apart was a ruler-straight ridge with straight flanking
+ranges, unlike the plate belts beside it.
+
+1. **The crest wanders.** Each leg is displaced sideways by smooth noise along the line
+   (wavelengths 1,500 and 700 km, weights 1 and 0.4), shaped by sin²(π t) along the leg so
+   it is level and zero at both drawn points, which are held exactly. A leg wanders by at
+   most 120 km × (leg / 1,000 km)^0.5 times its own share in 0.4–1 (from the range's
+   stage seed), never more than the range's width; legs under 200 km stay straight and
+   the wander grows to full by 400 km. A leg whose wandered crest would leave the land
+   wanders half as far, up to four times, then stays straight.
+2. **Where the size comes from.** Followed along the ridge between points L apart, Earth's
+   crests (ten ranges on ETOPO: Alps, Caucasus, Zagros, Tian Shan, Himalaya, Andes, Urals,
+   Appalachians, Scandes, Great Dividing Range) depart from the straight line by 58, 69 and
+   85 km rms for L = 500, 750 and 1,000 km, this planet's plate belts by 32, 40 and
+   63 km. A bulge shaped as above departs by about 0.6 of its height rms; at the median
+   share the drawn crest lies between the two.
+3. **One line for every mesh.** The wandered crest is made when the range is checked
+   against the world, as points 10 km apart, before any mesh sees it; the calibration
+   strips, the foot, the replacement edge and the composite's flanking ranges (which keep
+   their own along-strike variation) all follow it.
+4. **A stretch that cannot reach its height** says why: where a river draining at least
+   5,000 km² crosses its crest strip, the report says the river holds it down and to move
+   the line off that river or draw a pass there; otherwise that more uplift no longer
+   raises it and to draw it lower there.
+5. `application/world_ranges.py` passes the wandered crest to the editor, which should
+   draw it so the author sees the line the build shapes.
+
+Consequences: every recipe with ranges builds a different planet; recipes without ranges
+are untouched, and no identifier moves.
+
+**Regional crests (measured; tiles unchanged; open).** Tiles take a drawn range's uplift
+exactly as they take a plate belt's. On a 200,000-node planet, windows over drawn ranges
+stood above the planet's crest by 9–15 % (level 1) and 16–19 % (level 2), and level-2
+windows 93–147 m above it on average, against 0–13 % and ±31 m over plate belts; softer
+rock under the range changed nothing (1.087 → 1.088, 1.147 → 1.153 at level 1). On an
+800,000-node planet the level-2 excess is gone (−15 and +27 m) and the drawn composite's
+crest stands 5–8 % above the planet as a plate belt's does; the drawn single ridge beside
+a plate belt still stands 9–11 % above (the belt 1–2 %). Open: that ridge's excess, level
+3 and a 3.2M parent. The height an author types is the planet's crest.

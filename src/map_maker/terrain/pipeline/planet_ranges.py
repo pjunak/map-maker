@@ -22,14 +22,16 @@ reports what each range became (``range_report``).
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from itertools import pairwise
+from typing import cast
 
 import numpy as np
 import shapely
 from numpy.typing import NDArray
+from scipy.spatial import KDTree
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
@@ -103,6 +105,9 @@ RESUME_AT = 0.7
 # A range is honoured when shaped, every summit and end within this share of its drawn
 # height and all its stretches within RMS_TOLERANCE rms; a pass is reported, not held.
 SUMMIT_TOLERANCE = 0.05
+# A stretch that cannot reach its height is put down to a river crossing it (a water gap)
+# when a river draining at least this much crosses its crest strip.
+GAP_RIVER_M2 = 5_000e6
 RMS_TOLERANCE = 0.07
 CHECK_STEP_M = 2e3  # a drawn crest line is checked against the world at this step
 # Where the replacement ends: the foot drawn in by up to FRONT_RAGGED of itself along the
@@ -113,6 +118,32 @@ CHECK_STEP_M = 2e3  # a drawn crest line is checked against the world at this st
 # crossing plate belt under it; moved outward only, the cap removed a parallel plate
 # belt beyond the foot and dug a 145 m trough beside the range (800,000 nodes).
 FRONT_NOISE = (1601, 3, 30.0)  # seed offset, octaves, frequency
+# The crest wanders between its drawn points: each leg is displaced sideways by smooth
+# noise along the line, zero at both drawn points, by at most WANDER_M * (leg /
+# 1,000 km)^WANDER_EXPONENT times a leg's own share in WANDER_SHARE, and at most the
+# range's width. Followed along the ridge from one point to another L apart, Earth's
+# crests (ten ranges on ETOPO: Alps, Caucasus, Zagros, Tian Shan, Himalaya, Andes,
+# Urals, Appalachians, Scandes, Great Dividing Range) depart from the straight line by
+# 58, 69 and 85 km rms (L = 500, 750, 1,000 km; largest 95, 125, 140 km at the median)
+# and this planet's
+# plate belts by 32, 40 and 63 km rms (largest 55, 70, 115 km). A bulge of height h
+# shaped as here departs by about 0.6 h rms, so 120 km at 1,000 km, 0.7 of it at the
+# median share, puts a drawn range between its neighbouring plate belts and Earth.
+WANDER_M = 120e3
+WANDER_EXPONENT = 0.5
+WANDER_SHARE = (0.4, 1.0)
+# Legs shorter than WANDER_SHORT_M[0] stay straight; the wander grows to its full
+# amplitude by WANDER_SHORT_M[1].
+WANDER_SHORT_M = (200e3, 400e3)
+# The noise along the line: wavelengths (m) and their weights. Shorter waves (300 km)
+# and a taper with a slope at the drawn points made a snake of S-bends kinked at every
+# point.
+WANDER_WAVES = ((1500e3, 1.0), (700e3, 0.4))
+# A leg whose wandered crest would leave the land is drawn in, halving its wander up to
+# this many times, then kept straight.
+WANDER_TRIES = 4
+CREST_STEP_M = 10e3  # the wandered crest line is kept as points this far apart
+STRAIGHT = 64  # halvings that leave a leg straight
 FRONT_RAGGED = 0.35
 FRONT_BLEND = 0.4
 
@@ -121,9 +152,11 @@ FRONT_BLEND = 0.4
 class RangeLine:
     """A drawn range checked against the world, with its calibration stretches.
 
-    ``vertices`` are unit vectors; stretch ``k`` is centred ``centres[k]`` metres along
-    the line with drawn height ``targets[k]`` and spans ``halves[k]`` (back, ahead);
-    ``vertex_stretch[i]`` is vertex ``i``'s stretch.
+    ``vertices`` are the drawn points (unit vectors); ``crest`` the wandered crest line
+    through them (``wander_line``), as points CREST_STEP_M apart, every drawn point among
+    them, and ``crest_along`` each point's distance along it. Stretch ``k`` is centred
+    ``centres[k]`` metres along the crest with drawn height ``targets[k]`` and spans
+    ``halves[k]`` (back, ahead); ``vertex_stretch[i]`` is vertex ``i``'s stretch.
     """
 
     id: str
@@ -138,6 +171,8 @@ class RangeLine:
     targets: F64
     halves: F64
     vertex_stretch: tuple[int, ...]
+    crest: F64
+    crest_along: F64
 
     @property
     def composite(self) -> bool:
@@ -214,6 +249,96 @@ def _where(xyz: F64) -> str:
     return f"{lat:.1f}°, {lon:.1f}°"
 
 
+def wander_amplitude_m(leg_m: float, width_m: float) -> float:
+    """The most a leg of ``leg_m`` may wander from its straight line."""
+    t = min(max((leg_m - WANDER_SHORT_M[0]) / (WANDER_SHORT_M[1] - WANDER_SHORT_M[0]), 0.0), 1.0)
+    grow = t * t * (3 - 2 * t)
+    return min(WANDER_M * (leg_m / 1e6) ** WANDER_EXPONENT, width_m) * grow
+
+
+def wander_line(
+    vertices: F64, width_m: float, seed: int, radius_m: float, shrink: Sequence[int] = ()
+) -> tuple[F64, tuple[int, ...]]:
+    """The crest line through ``vertices``: each leg's points CREST_STEP_M apart,
+    displaced sideways by smooth noise along the line, zero at both ends of every leg.
+
+    Leg ``k`` wanders at most ``wander_amplitude_m`` times its share (drawn from
+    ``seed``), halved ``shrink[k]`` times. Returns the points and each vertex's index
+    among them. It depends only on the drawn line, the width and the seed, so every mesh
+    sees the same crest.
+    """
+    rng = np.random.default_rng([seed, 4141])
+    phases = rng.uniform(0.0, 2 * np.pi, len(WANDER_WAVES))
+    shares = rng.uniform(*WANDER_SHARE, max(len(vertices) - 1, 1))
+    points: list[F64] = [vertices[:1]]
+    at: list[int] = [0]
+    start = 0.0
+    for k, (a, b) in enumerate(pairwise(vertices)):
+        angle = _angle(a, b)
+        leg = angle * radius_m
+        n = max(math.ceil(leg / CREST_STEP_M), 1)
+        tt = np.linspace(0.0, 1.0, n + 1)[1:]
+        p = (
+            np.sin((1 - tt) * angle)[:, None] * a + np.sin(tt * angle)[:, None] * b
+        ) / np.sin(angle)
+        halvings = shrink[k] if k < len(shrink) else 0
+        amplitude = (
+            0.0 if halvings >= STRAIGHT
+            else wander_amplitude_m(leg, width_m) * shares[k] * 0.5**halvings
+        )
+        if amplitude > 0:
+            s = start + tt * leg
+            noise = sum(
+                weight * np.sin(2 * np.pi * s / length + phase)
+                for (length, weight), phase in zip(WANDER_WAVES, phases, strict=True)
+            )
+            shape = np.sin(np.pi * tt) ** 2 * noise  # level at the drawn points: no kink
+            top = float(np.max(np.abs(shape)))
+            if top > 0:
+                offset = amplitude * shape / top / radius_m
+                normal = np.cross(a, b)
+                normal /= np.linalg.norm(normal)
+                p = np.cos(offset)[:, None] * p + np.sin(offset)[:, None] * normal
+        points.append(p / np.linalg.norm(p, axis=1, keepdims=True))
+        at.append(at[-1] + n)
+        start += leg
+    out = np.vstack(points)
+    out[np.array(at)] = vertices  # the drawn points exactly
+    return out, tuple(at)
+
+
+def wander_on_land(
+    vertices: F64, width_m: float, seed: int, radius_m: float, on_land: Callable[[F64], B]
+) -> tuple[F64, tuple[int, ...]]:
+    """``wander_line`` with each leg whose crest leaves the land (``on_land`` false at
+    one of its points) wandering half as far, up to WANDER_TRIES times, then straight.
+
+    A straight leg is kept even if a point of it samples water: the drawn line was
+    already checked against the world at CHECK_STEP_M, and the crest's points lie at
+    other places along it (a water body narrower than that step).
+    """
+    shrink = [0] * (len(vertices) - 1)
+    while True:
+        points, at = wander_line(vertices, width_m, seed, radius_m, shrink)
+        dry = on_land(points)
+        wet = [
+            k for k in range(len(shrink))
+            if shrink[k] < STRAIGHT and not dry[at[k]:at[k + 1] + 1].all()
+        ]
+        if not wet:
+            return points, at
+        for k in wet:
+            shrink[k] = shrink[k] + 1 if shrink[k] < WANDER_TRIES else STRAIGHT
+
+
+def _along(points: F64, radius_m: float) -> F64:
+    steps = np.arctan2(
+        np.linalg.norm(np.cross(points[:-1], points[1:]), axis=1),
+        np.sum(points[:-1] * points[1:], axis=1),
+    )
+    return np.r_[0.0, np.cumsum(steps)] * radius_m
+
+
 def stretches(
     along_m: Sequence[float], crest_m: Sequence[float]
 ) -> tuple[F64, F64, F64, tuple[int, ...]]:
@@ -273,46 +398,56 @@ def resolve_ranges(
                 f"{drawn.name}: a range must lie on land; it crosses the sea near "
                 f"{_where(dense[int(np.argmin(on))])}."
             )
-        along = [0.0]
-        for a, b in pairwise(vertices):
-            along.append(along[-1] + _angle(a, b) * radius_m)
+        seed = range_seed(master_seed, drawn.id)
+        width = drawn.width_km * 1e3
+
+        def on_land(points: F64) -> B:
+            x, y = source_xy(frame, points)
+            return np.asarray(shapely.contains_xy(land, x, y), dtype=bool)
+
+        points, at = wander_on_land(vertices, width, seed, radius_m, on_land)
+        along = _along(points, radius_m)
         crest = drawn.crests_m
-        centres, targets, halves, at_vertex = stretches(along, crest)
+        centres, targets, halves, at_vertex = stretches([float(along[i]) for i in at], crest)
         lines.append(RangeLine(
-            drawn.id, drawn.name, vertices, crest, drawn.width_km * 1e3, drawn.foreland,
-            range_seed(master_seed, drawn.id),
-            along[-1], centres, targets, halves, at_vertex,
+            drawn.id, drawn.name, vertices, crest, width, drawn.foreland, seed,
+            float(along[-1]), centres, targets, halves, at_vertex, points, along,
         ))
     return tuple(lines)
 
 
-def line_coordinates(xyz: F64, vertices: F64, radius_m: float) -> tuple[F64, F64, F64]:
-    """Distance (m) of each point to the crest line, its signed cross-track distance
-    (m, positive left of the line seen from its first vertex) and its position along
-    the line (m), each from the nearest leg."""
-    best = np.full(len(xyz), np.inf)
-    signed = np.zeros(len(xyz))
-    along = np.zeros(len(xyz))
-    start = 0.0
-    for a, b in pairwise(vertices):
-        span = _angle(a, b)
-        n = np.cross(a, b)
-        n /= np.linalg.norm(n)
-        side = xyz @ n
-        cross = np.arcsin(np.clip(side, -1, 1))
-        proj = xyz - side[:, None] * n
-        proj /= np.maximum(np.linalg.norm(proj, axis=1, keepdims=True), 1e-12)
-        t = np.arctan2(np.cross(a, proj) @ n, proj @ a)
-        inside = (t >= 0) & (t <= span)
-        da = np.arccos(np.clip(xyz @ a, -1, 1))
-        db = np.arccos(np.clip(xyz @ b, -1, 1))
-        d = np.where(inside, np.abs(cross), np.minimum(da, db))
-        better = d < best
-        best = np.where(better, d, best)
-        signed = np.where(better, cross, signed)
-        along = np.where(better, start + np.clip(t, 0, span), along)
-        start += span
-    return best * radius_m, signed * radius_m, along * radius_m
+def crest_coordinates(
+    xyz: F64, crest: F64, along_m: F64, radius_m: float
+) -> tuple[F64, F64, F64]:
+    """Distance (m) of each point to a dense crest line, its signed cross-track distance
+    (m, positive left of the line seen from its first point) and its position along the
+    line (m, ``along_m`` per crest point), from the segments beside each point's three
+    nearest crest points."""
+    tree = KDTree(crest)
+    _, near = tree.query(xyz, k=min(3, len(crest)))
+    near = np.asarray(near, dtype=np.int64).reshape(len(xyz), -1)
+    last = len(crest) - 2
+    segments = np.clip(np.concatenate([near - 1, near], axis=1), 0, last)
+    a, b = crest[segments], crest[segments + 1]
+    normal = np.cross(a, b)
+    normal /= np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-15)
+    span = np.arctan2(np.linalg.norm(np.cross(a, b), axis=2), np.sum(a * b, axis=2))
+    p = xyz[:, None, :]
+    side = np.sum(p * normal, axis=2)
+    proj = p - side[..., None] * normal
+    proj /= np.maximum(np.linalg.norm(proj, axis=2, keepdims=True), 1e-12)
+    t = np.arctan2(np.sum(np.cross(a, proj) * normal, axis=2), np.sum(proj * a, axis=2))
+    inside = (t >= 0) & (t <= span)
+    da = np.arccos(np.clip(np.sum(p * a, axis=2), -1, 1))
+    db = np.arccos(np.clip(np.sum(p * b, axis=2), -1, 1))
+    d = np.where(inside, np.abs(np.arcsin(np.clip(side, -1, 1))), np.minimum(da, db))
+    best = np.argmin(d, axis=1)
+    rows = np.arange(len(xyz))
+    seg = segments[rows, best]
+    distance = d[rows, best] * radius_m
+    signed = np.arcsin(np.clip(side[rows, best], -1, 1)) * radius_m
+    along = along_m[seg] + np.clip(t[rows, best], 0, span[rows, best]) * radius_m
+    return distance, signed, along
 
 
 def _smooth(x: F64, a: F64 | float, b: F64 | float) -> F64:
@@ -471,10 +606,14 @@ def place_ranges(lines: Sequence[RangeLine], mesh: SphereMesh, land: B) -> Place
         near = np.zeros(mesh.size, dtype=bool)
         for a, b in pairwise(line.vertices):
             middle = (a + b) / np.linalg.norm(a + b)
-            limit = min(_angle(a, b) / 2 + reach / mesh.radius_m, math.pi)
+            leg = _angle(a, b)
+            wander = wander_amplitude_m(leg * mesh.radius_m, line.width_m)
+            limit = min(leg / 2 + (reach + wander) / mesh.radius_m, math.pi)
             near |= mesh.xyz @ middle >= math.cos(limit)
         idx = np.flatnonzero(near).astype(np.int64)
-        d, signed, along = line_coordinates(mesh.xyz[idx], line.vertices, mesh.radius_m)
+        d, signed, along = crest_coordinates(
+            mesh.xyz[idx], line.crest, line.crest_along, mesh.radius_m
+        )
         keep = d <= reach
         idx, d, signed, along = idx[keep], d[keep], signed[keep], along[keep]
         # Positive on the foreland side; without one, both sides step down alike.
@@ -612,7 +751,12 @@ class _Vertex:
 
 
 def range_report(
-    outcome: RangeOutcome, mesh: SphereMesh, land: B, ground_m: F64, exclude: B | None
+    outcome: RangeOutcome,
+    mesh: SphereMesh,
+    land: B,
+    ground_m: F64,
+    exclude: B | None,
+    drainage_m2: F64 | None = None,
 ) -> list[dict[str, object]]:
     """What each drawn range became on the finished planet.
 
@@ -713,13 +857,24 @@ def range_report(
                     f"{100 * RMS_TOLERANCE:g}%"
                 )
         if stuck:
+            rivers = _gap_rivers(line, here, mesh.spacing_m, stuck, drainage_m2)
+            for k, area in zip(stuck, rivers, strict=True):
+                stretch = cast(list[dict[str, object]], entry["stretches"])[k]
+                stretch["gap_river_km2"] = None if area is None else round(area / 1e6)
             message += (
                 f" {len(stuck)} stretch(es) did not grow with more uplift and are not "
                 "reachable: " + "; ".join(
                     f"at {line.centres[k] / 1e3:,.0f} km along it it stands at "
                     + ("?" if not np.isfinite(crest[k]) else f"{crest[k]:,.0f} m")
                     + f" for {line.targets[k]:,.0f} m"
-                    for k in stuck
+                    + (
+                        f", where a river draining {area / 1e6:,.0f} km² crosses the crest and "
+                        "holds it down: move the line off that river, or draw a pass there"
+                        if area is not None
+                        else ", where more uplift no longer raises it (glaciers or the rock "
+                        "cap it): draw it lower there"
+                    )
+                    for k, area in zip(stuck, rivers, strict=True)
                 ) + "."
             )
         entry["honoured"] = not why
@@ -727,6 +882,31 @@ def range_report(
         entry["message"] = message
         entries.append(entry)
     return entries
+
+
+def _gap_rivers(
+    line: RangeLine,
+    placed: PlacedRange,
+    spacing_m: float,
+    stuck: Sequence[int],
+    drainage_m2: F64 | None,
+) -> list[float | None]:
+    """Per stuck stretch, the largest drainage area (m²) of a river crossing its crest
+    strip if one drains at least GAP_RIVER_M2, else None."""
+    out: list[float | None] = []
+    for k in stuck:
+        if drainage_m2 is None:
+            out.append(None)
+            continue
+        reach = max(CREST_STRIP * line.main_half_m, spacing_m)
+        back, ahead = line.halves[k]
+        s = placed.along_m
+        inside = (placed.distance_m <= reach) & (s >= line.centres[k] - back) & (
+            s < line.centres[k] + ahead
+        )
+        area = float(drainage_m2[placed.nodes[inside]].max()) if inside.any() else 0.0
+        out.append(area if area >= GAP_RIVER_M2 else None)
+    return out
 
 
 def _words(nodes: int) -> str:

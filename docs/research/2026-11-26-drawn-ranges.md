@@ -217,24 +217,196 @@ runs.
 
 ## What remains
 
-- **Ranges near the narrowest a build shapes** calibrate noisily: a 100 km stretch's
-  crest strip holds a handful of nodes and neighbouring stretches' scales drift apart
-  (Beltside 7–14 % rms between runs that change nothing near its crest). Ridges 3–4
-  spacings wide are shaped but untried; Hillridge at 2.97 spacings (200k) was carried.
-- **A stretch beside a drawn river's gorge** stops growing and is flagged not reachable
-  (Beltside: 1,330 m for 2,720 m); the gorge's valley is wider than the corridor left
-  out of the crest.
-- **Composite summits at 800k** stand up to 6 % high after four runs (Spine summit 4),
-  just outside ±5 %.
-- **Regional crests** stand 11–13 % above the planet's at level 1 (tiles agree at parent
-  scale); holding them would need a crest term in the tiles' calibration.
-- **Not run:** Aethelara at 3.2M (memory check: 6.4 GiB free against 10.6 GiB needed);
-  climate on the synthetic builds; levels 2–3 over a range; the atlas theme (the
-  synthetic builds have no climate, so no atlas).
+Updated after the follow-up below.
+
+- **A drawn range beside a plate belt** has stretches held down by the belt's rivers
+  crossing it (water gaps), 9–11 % rms at 800k; the report names the river and says to
+  move the line off it or draw a pass. Narrowness itself costs nothing measured (a ridge
+  3.6 spacings wide: 0.9 % rms); ridges 3–3.5 spacings wide remain untried.
+- **A wandering crest can meet a river too:** with the wander, one of Spine's stretches
+  near its north end stood at 2,134 m for 2,667 m (4.9 % rms at 800k).
+- **Regional crests over a drawn single ridge beside a plate belt** stand 9–11 % above
+  the planet's on an 800,000-node build (the belt beside it 1–2 %); over the drawn
+  composite 5–8 %, as over a plate belt. The level-2 excess of 93–147 m seen at 200,000
+  nodes is gone at 800,000 (−15 and +27 m). Tiles unchanged; open: Beltside's excess,
+  level 3, a 3.2M parent.
+- **Not run:** climate on the synthetic builds; level 3 over a range; the atlas theme.
 - **Not built:** a foreland basin beside a range; a notch for passes; the editor's range
-  tool (a later package; `application/world_ranges.py` holds its check and limits).
+  tool (a later package; `application/world_ranges.py` holds its check, limits and the
+  wandered crest).
 - The province of the joint calibration still misses on the final mesh as provinces do
   without ranges (+10 % at 800k on this world), 4–5 points more with the ranges.
+
+## Follow-up: a wandering crest, regional crests and narrow ranges
+
+Three items left open by the first package, on the same synthetic world (no climate) and
+Aethelara; decision: [ADR-0185, revision](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md#revision-2026-11-26-the-crest-wanders-between-its-drawn-points).
+
+### A wandering crest
+
+**How far crests wander.** A crest followed along its ridge (the highest point within
+30 km of the previous one, every 20 km of a chord, within ±250 km) from one point to
+another L apart, against the straight line between them:
+
+| L | Earth, ten ranges on ETOPO (3.6M mesh): rms / largest, median (p90) | This planet's plate belts (800k, uplift): rms / largest, median (p90) |
+|---|---|---|
+| 500 km | 58 / 95 km (155) | 32 / 55 km (120) |
+| 750 km | 69 / 125 km (185) | 40 / 70 km (165) |
+| 1,000 km | 85 / 140 km (195) | 63 / 115 km (225) |
+
+Earth's ranges: the range-shape harness's hand-placed axes of the Alps, Caucasus, Zagros,
+Tian Shan, Himalaya, Andes (7–33° S), Urals, Appalachians, Scandes and Great Dividing
+Range (the Alps only at 500 km, the Caucasus at 500 and 750 km; the Pyrenees, also in the
+harness, are shorter than 500 km and gave no chord); the measure includes a few tens of kilometres of noise from spurs.
+
+**Adopted.** Each leg bends by at most 120 km × (leg / 1,000 km)^0.5 times a per-leg share
+of 0.4–1 (at most the width), as a sin² bulge of noise with wavelengths 1,500 and 700 km,
+zero and level at every drawn point; legs under 200 km stay straight. On the synthetic
+ranges the legs (358–557 km) bend by 34–83 km.
+
+**Tried and dropped.** The Earth p90 as the bound (195 km at 1,000 km) and a third,
+300 km wave with a sin taper made a snake of S-bends kinked at every drawn point (Spine's
+358 km legs bent by 65–77 km both ways); halving the amplitude and levelling the taper at
+the points gave the line adopted.
+
+**Checks (800k, no climate).**
+
+| Range | Straight crest | Wandering crest |
+|---|---|---|
+| Spine (composite) | 2.2 % rms; 0, +1, (−2), +6, 0 (not honoured: summit 4 at +6 %) | 4.9 % rms; +2, 0, (−4), 0, −1; honoured; one stretch near its north end not reachable (2,134 m for 2,667 m), where a river draining 6,147 km² crosses its crest strip: the report line names it (`gap_river_km2` 6,147) |
+| Hillridge (150 km) | 4.7 % rms; −1, +1, 0 | 3.6 % rms; −1, 0, +3 |
+| Beltside (260 km, belt and river) | 13.5 % rms | 9.2 % rms; one stretch not reachable |
+
+- Beyond the foot the uplift is the generated uplift (tested exactly); heights there stand
+  −19 / −18 m beside Spine (1–1.25 / 1.25–1.5 feet), +249 / +233 m beside Beltside and
+  +229 / +247 m beside Hillridge, against the build without ranges: no moat.
+- The drawn river across Beltside still cuts its gorge (707 m below its banks across the
+  open-land ridge below).
+- 80,000-node tests: all green except one tolerance that moved: Beltside beside its plate
+  belt stood 7.1 % rms against 7 %. Its test now holds the stretches not flagged not
+  reachable to 7 % rms and requires a flagged one to name its river (below).
+- Images (not in Git; `w11_images.sh`): Spine, Hillridge and Beltside before and after,
+  and the level-1 window over Spine, in the session's scratch folder `ranges2/`. The
+  composite's flanking range follows the bent main ridge and keeps its own
+  along-strike variation.
+
+### Regional crests
+
+Level-1 (5 km, 200 km radius) and level-2 (1 km, 80 km radius) windows of builds with the
+ranges at 200,000 and 800,000 nodes, against the planet sampled triangle-linearly there (`w11_windows.py`;
+its rms and bias average the window over discs of the planet's spacing, which is not the
+tiles' own calibration measure, so they are larger than the enrichment history's):
+
+**200,000-node planet** (50.5 km spacing; Spine's main ridge, 130 km wide at half height,
+is about 2.6 planet spacings):
+
+| Window | Level | rms / bias against the planet | crest p90 window / planet | highest point window / planet | planet's crest uplift, erodibility | ridge width at half height |
+|---|---|---|---|---|---|---|
+| Beltside (drawn, 260 km) | 1 | 168 / +9 m | 3,029 / 2,786 m (1.087) | 1.322 | 0.34 mm/yr, 5.6e-7 | 325 km |
+| plate belt beside it | 1 | 154 / +7 m | 3,854 / 3,704 m (1.040) | 1.158 | 1.24 mm/yr, 9.5e-7 | 228 km |
+| Spine (drawn composite) | 1 | 174 / +7 m | 4,722 / 4,117 m (1.147) | 1.185 | 0.59 mm/yr, 6.3e-7 | 130 km |
+| southern plate-belt arc | 1 | 134 / +24 m | 2,718 / 2,410 m (1.128) | 1.131 | 0.63 mm/yr, 1.05e-6 | 185 km |
+| Beltside | 2 | 295 / +93 m | 3,207 / 2,693 m (1.191) | 1.441 | | |
+| plate belt beside it | 2 | 152 / +29 m | 3,374 / 3,128 m (1.079) | 1.135 | | |
+| Spine | 2 | 278 / +147 m | 5,000 / 4,300 m (1.163) | 1.241 | | |
+| southern arc | 2 | 113 / −31 m | 1,829 / 1,832 m (0.998) | 1.051 | | |
+
+**800,000-node planet** (25.2 km spacing; Spine's main ridge about 4.4 spacings at half
+height):
+
+| Window | Level | rms / bias against the planet | crest p90 window / planet | highest point window / planet | planet's crest uplift, erodibility | ridge width at half height |
+|---|---|---|---|---|---|---|
+| Beltside (drawn, 260 km) | 1 | 124 / +6 m | 2,763 / 2,536 m (1.090) | 1.161 | 0.27 mm/yr, 5.6e-7 | 315 km |
+| plate belt beside it | 1 | 124 / −4 m | 3,969 / 3,932 m (1.009) | 1.138 | 1.15 mm/yr, 9.9e-7 | 208 km |
+| Spine (drawn composite) | 1 | 128 / −4 m | 4,593 / 4,379 m (1.049) | 1.102 | 0.48 mm/yr, 6.3e-7 | 110 km |
+| southern plate-belt arc | 1 | 107 / −3 m | 3,712 / 3,499 m (1.061) | 1.151 | 0.86 mm/yr, 1.3e-6 | 138 km |
+| Beltside | 2 | 164 / −15 m | 2,782 / 2,503 m (1.111) | 1.177 | | |
+| plate belt beside it | 2 | 82 / −34 m | 2,938 / 2,893 m (1.016) | 1.138 | | |
+| Spine | 2 | 184 / +27 m | 4,822 / 4,454 m (1.083) | 1.118 | | |
+| southern arc | 2 | 154 / +5 m | 3,629 / 3,467 m (1.047) | 1.194 | | |
+
+- **What differs.** Tiles sample a drawn range's uplift as they sample a plate belt's (the
+  planet's `steady_uplift + pulse_uplift`, smoothed alike); the cap, the stretch scales
+  and the pulse are already in that field. The rock under a drawn range is the rock
+  already there, about 0.6 times as erodible as plate-belt rock at both crests.
+- **Hypothesis tried: the rock.** The same build with the drawn belts eroding as
+  plate-belt rock (×1/0.6 under the belt) changed the crest ratio by nothing: 1.087 →
+  1.088 (Beltside) and 1.147 → 1.153 (Spine) at level 1, 1.191 → 1.146 and 1.163 → 1.198
+  at level 2. Not the cause, not adopted.
+- **What was measured, by planet size.**
+  - At 200,000 nodes, like for like at level 1, the composite sharpens about as the
+    plate-belt arc does (crest 1.147 against 1.128); the drawn ridges' highest points
+    stand higher (1.19–1.32 against 1.13–1.16), and at level 2 the drawn ranges stand
+    93–147 m above the planet on average where the belts stand within ±31 m.
+  - At 800,000 nodes **the level-2 excess goes**: the drawn ranges stand −15 and +27 m
+    from the planet on average, the belts −34 and +5 m; highest points 1.10–1.18 against
+    1.14–1.19. Spine's crest stands 5 % (level 1) and 8 % (level 2) above the planet,
+    as the arc's 6 % and 5 %. **Beltside's crest still stands 9 % and 11 % above** the
+    planet where the plate belt beside it stands 1–2 % above.
+  - So the 200,000-node excess came mostly from a planet too coarse for the drawn
+    ridges (Spine about 2.6 planet spacings at half height); at 800,000 a drawn composite
+    agrees with its windows as a plate belt does.
+- **What remains open.** Beltside, a single ridge beside a plate belt, keeps a crest
+  9–11 % above the planet's on 800,000-node windows, which the soft-rock trial does not
+  explain; its stretches are also the ones held down by the belt's rivers (below).
+  Nothing was changed in the tiles: no defect in how they take range uplift was found.
+  Not measured: level 3, a 3.2M planet's windows over a drawn range. The height an
+  author types is the planet's crest; the guide says regional maps show crests above it.
+
+### Ranges near the narrowest a build shapes
+
+800k, no climate; one variant each (`w11_common.py`):
+
+| Variant | Stretches rms | Ends and summits | Not reachable |
+|---|---|---|---|
+| Beltside's ridge (260 km) alone on open land | 1.3 % | within 0.3 % | none |
+| the same with a drawn river across it | 1.7 % | within 1 % | none (gorge 707 m) |
+| Beltside beside its plate belt, no river | 11.1 % | −15 %, −5 %, −2 %, −2 % | 2 (1,540 m for 2,467 m; 1,947 m for 2,333 m) |
+| Beltside beside the belt with its river | 9.2 % | −15 %, −8 %, 0 %, −4 % | 1 (a river of 35,089 km²) |
+| Narrow, a single ridge 90 km wide (3.6 spacings) alone | 0.9 % | within 1 % | none |
+
+- **Which costs what.** Narrowness costs nothing measurable (3.6 spacings: 0.9 % rms), and
+  neither does a drawn river (1.7 %). The plate belt beside the ridge costs it all: the
+  belt's own rivers cross the ridge and hold stretches down (water gaps), which the stop
+  rule then flags. In the trace the two stuck stretches stood 25 % and 11 % low at the
+  first 800k measure and did not rise with uplift.
+- **Remedy.** No measurement remedy is needed: the calibration is not noisy near the
+  limit. The report line now says why a stretch is not reachable: where a river draining
+  at least 5,000 km² crosses its crest strip, "a river draining N km² crosses the crest
+  and holds it down: move the line off that river, or draw a pass there"; otherwise
+  "more uplift no longer raises it (glaciers or the rock cap it): draw it lower there".
+  Each such stretch carries `gap_river_km2` in the manifest. On Beltside beside its belt
+  the two stuck stretches name rivers draining 37,651 and 12,005 km² (*…at 1,197 km along
+  it it stands at 1,540 m for 2,467 m, where a river draining 37,651 km² crosses the crest
+  and holds it down: move the line off that river, or draw a pass there…*).
+
+### Aethelara at 3.2M on the built code
+
+The design's test range (300 km composite, 3,000 / 4,200 / 1,800 pass / 3,600 m) with the
+v56 3.2M settings (one climate pass), on the wandering-crest code, 16.6 GiB free:
+
+| | Design (scratch code) | Built code |
+|---|---|---|
+| Stretches | 2.2 % rms | **0.9 % rms** |
+| Summit and ends | within 0.1 % | **within 0.3 %** |
+| Pass | 7 % high | **3 % high** |
+| Build time | 362 s → 592 s (+64 %) | 439 s → 622 s (+42 % wall clock; the four resumed runs took 223 s) |
+
+Basin under the belt 0 m; 0 non-descending receivers.
+
+### Reproduce the follow-up
+
+```text
+bash $S/w10_freeze.sh w11_wtH
+bash $S/w10_run.sh w11_wtH 20 w11_wander_measure.py                 # Earth and belt wander
+.venv/Scripts/python.exe $S/w11_wander_lines.py                      # (PYTHONPATH as w10_run.sh)
+bash $S/w10_run.sh w11_wtH 60 w10_publish.py 800000 ranges wander 0  # and w10_bands.py 800000 _pub_c0
+bash $S/w11_images.sh w11_wtH
+bash $S/w11_batch_G.sh w11_wtH          # 200k build, windows, the three variants
+bash $S/w11_batch_S.sh                  # the soft-rock hypothesis
+bash $S/w11_batch_I.sh                  # 800k windows; the river holding Spine's stretch (w11_spine_gap.py)
+bash $S/w10_run.sh w11_wtH 120 w10_aeth.py 3200000 ranges           # and: none
+```
 
 ## Reproduce
 

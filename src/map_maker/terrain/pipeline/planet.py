@@ -973,7 +973,7 @@ def _complete(
         if skip is not None:
             unmeasured = skip if unmeasured is None else unmeasured | skip
         structures["ranges"] = range_report(
-            ground.ranges, mesh, land, lakes.ground_m, unmeasured
+            ground.ranges, mesh, land, lakes.ground_m, unmeasured, lakes.flow.area_m2
         )
     if structures:
         metrics["structures"] = structures
