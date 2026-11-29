@@ -669,6 +669,7 @@ def hold_courses(
     on_course: B,
     step: float,
     floor: float,
+    levels: I64,
 ) -> F64:
     """``h`` with each course the lowest descending line of its valley (ADR-0183).
 
@@ -684,12 +685,23 @@ def hold_courses(
     A course that enters past a fixed node (a regional tile's rim, or a lake it
     leaves) starts below that node, ``heads[c]`` (-1: from its source). An exit
     of -1 holds the last node above nothing but ``floor`` (a window's routing rim).
+
+    A course into a drawn lake is held above node ``levels[c]`` (-1: none), where the
+    lake drains or a lake node at its level, and never falls below it: each node
+    stays as many ``step`` above it as nodes remain, so it can still descend there.
+    Where a bank lies lower, the node is held at that least height; from the first
+    node whose ground, or the course node before it, leaves less (the river would
+    have to climb to the lake) it is left as it lies, so it never draws the lake down
+    (ADR-0184).
     """
     out = h.copy()
     for c in range(starts.size - 1):
         above = np.inf
         if heads[c] >= 0:
             above = out[heads[c]]
+        level = -np.inf
+        if levels[c] >= 0:
+            level = out[levels[c]]
         last = starts[c + 1] - 1
         for k in range(starts[c], starts[c + 1]):
             i = nodes[k]
@@ -699,6 +711,11 @@ def hold_courses(
                 if not on_course[n] and not fixed[n] and out[n] < low:
                     low = out[n]
             value = min(out[i], low - step)
+            if levels[c] >= 0:
+                least = level + step * (last - k + 1)
+                if min(out[i], above - step) < least:
+                    break
+                value = max(value, least)
             bottom = floor
             if k == last and exits[c] >= 0:
                 bottom = max(floor, out[exits[c]] + step)

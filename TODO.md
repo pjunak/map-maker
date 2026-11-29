@@ -76,9 +76,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     over 58 km between two volcanoes (cause not verified).
   - [ ] Tile courses stand a median 22–43 m below the planet's (80,000-node
     parent); levels 2 and 3 and the window's fall per cell are not measured.
-  - [ ] A second river drawn into a lake from low ground pulls the lake down
-    (four-shores Eastfeed into Glassmere: at the land floor at 200,000 nodes, no
-    water); reported, not prevented (ADR-0184, second revision).
+  - [x] A second river into a lake is held only above the lake, so it cannot pull
+    the lake down (ADR-0184, revision of 2026-11-29;
+    [measurements](docs/research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
+  - [ ] Maps still draw a river the build did not hold as a drawn river (14 % of
+    Eastfeed's line on the level-1 window at 200,000 nodes); the finished-ground
+    hold has to record what it held.
+  - [ ] An honoured second river's water wears the lake's outlet down (Northfeed
+    leaves Glassmere 25 m lower at 200,000 nodes, none at 50,000): decide whether a
+    drawn lake's level should ignore its drawn inflow.
   - [ ] Planet rivers into planet lakes on regional maps: a big river graded to its
     lake lies within the 2 m a window lets lake water stand, so the lake may reach
     up its valley; drawn rivers are held to 2 level spacings since the ADR-0183

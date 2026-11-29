@@ -345,3 +345,114 @@ Consequences: planets with a river ending in a drawn lake change where the old r
 came within the separation of the river's line (both Glassmere builds above); every other
 planet is bit-identical, since the rule touches only the picked outlet.
 
+## Revision (2026-11-29): a river into a lake is held only above the lake
+
+Evidence: [drawn lakes, a second river into a lake](../research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake).
+
+The second revision left a consequence: a second river drawn into a lake from low ground
+pulls the lake down. Traced on four-shores (Ironflow ending in Glassmere, Eastfeed drawn
+into it from Ironflow's coastal lowland), the cause is how the second river is held, not
+the outlet the planet picks, which is the same route with and without it:
+
+- Built without Eastfeed, the ground under its line starts at 520 m (200,000 nodes,
+  climate on; 639 m at 50,000 nodes and the tests' settings), crosses ground up to
+  2,730–2,850 m and meets the lake's shore at 590–980 m, while the lake stands at
+  562 m (696 m): Eastfeed starts below the lake.
+- Held from its source as a descending line with no level to stay above, Eastfeed was a
+  trench below its source through that ground and into the lake.
+- **200,000 nodes, during erosion:** from the 25th step of each pass the lake's water
+  left backwards along that trench, by Eastfeed's first node; the lake's fill level fell
+  from 650 to 60 m by step 150 while its outlet stayed at 661–635 m; then the course
+  through the lake fell with the ground about it (the outlet from 635 to 67 m between
+  steps 125 and 150) and reached the 1 m land floor by the end of each pass. On the
+  finished ground Eastfeed's last node, at the floor, was the lowest rim: the lake had
+  no bed and no water.
+- **50,000 nodes, the tests' settings:** the lake stood at its outlet through erosion
+  (696 m) and Eastfeed's trench was filled flat at 313 m. On the finished ground the
+  hold cut Eastfeed from 312 to 287 m, its last node was the lowest rim, and the lake
+  was cut at 287 m.
+- The same held for Northfeed, drawn from the high ground to the north-west and reported
+  honoured: it was held down to the lake's lowest rim, and the lake stood at 216 m
+  instead of 696 m (the tests' settings), 149 m instead of 514 m (50,000 nodes, climate)
+  and 82 m instead of 562 m (200,000 nodes).
+
+Decision 6 changes: a river ending in a lake that another held course leaves (the river
+the planet carries on, or one drawn through the lake) is held above the lake. While the
+ground changes the lake is read at the first node past the lake of the course leaving
+it, where it drains; on the finished ground at the lake node the river ends at, then at
+the lake's rim. Each node of the river is held at least as many `COURSE_STEP_M` above
+that as nodes remain to the lake, so it can still descend there: where a bank lies
+lower, the node is held at that height instead of below the bank; from the first node
+whose own ground, or the river's node before it, lies lower (the river would have to
+climb to the lake) it is left as it lies, neither lowered nor raised
+(`Courses.held_above`, `CoursePaths.levels`, `hold_courses`). Regional tiles hold such a
+river's stretch into a lake, or to their rim, only above the fixed node it reaches, in
+the same way. A river ending in a lake no course leaves (no route found) is held as
+before.
+
+Decision 7 changes: a river ending in a lake reports the lake's level (`lake_level_m`)
+and its source's height (`source_m`), and a river held only above its lake how far along
+its line the ground first lies below the lake (`below_lake_from_km`: 0 when it starts
+below, null when no part does). Such a river is not honoured, and the reason says where
+it starts, the lake's level and what the author can do: *it starts at 544 m, below
+Glassmere's level (562 m), so it cannot run into the lake and drains as the land does;
+start it on ground higher than the lake, or end it elsewhere.*
+
+Glassmere with Ironflow ending in it (before = 1eea78d):
+
+| | Without a second river | Eastfeed, before / after | Northfeed, before / after |
+|---|---|---|---|
+| 50,000 nodes, the tests' settings: level (m) | 695.8 | 286.9 / 695.8 | 216.3 / 695.8 |
+| 50,000 nodes, climate: level (m) | 514.0 | 14.9 / 514.0 | 148.5 / 514.3 |
+| 200,000 nodes, climate: level (m) | 561.8 | no water, rim 1.0 / 561.8 | 81.6 / 536.4 |
+| 200,000: outline under water, water outside (km²) | 100 %, 0 | 0 % / 100 %, 0 | 100 %, 0 / 100 %, 0 |
+| 200,000: outflow (m³/s) | 27,970 | — / 27,686 | 29,987 / 27,463 |
+| 200,000: Ironflow's drawn part, finished (m) | 566.3–804.9 | 26.9–804.8 / 566.3–804.9 | 86.2–804.9 / 540.9–804.9 |
+| 200,000: the second river followed, honoured | — | 100 %, yes / 2 %, no | 100 %, yes / 100 %, yes |
+
+The outlet is the same route in every build (2,168 km to the sea near −8.5°, 1.8° at
+200,000 nodes; 2,184 km at 50,000), Ironflow is followed 100 % and no receiver is
+non-descending. Eastfeed's report gives its source at 639 m (the tests' settings), 77 m
+(50,000 nodes) and 544 m (200,000), below the lake in each.
+
+Considered and not adopted:
+
+- **Leaving the second river out of the lowest rim** on the finished ground: at 50,000
+  nodes (the tests' settings) the next lowest rim stood at 672.9 m, below the outlet
+  (696.4 m; 814.3 m without Eastfeed), worn down beside Eastfeed's trench during
+  erosion; at 200,000 nodes the lake was at the floor before the finished ground.
+- **Holding its last node above the lake**, as a tributary is held above its trunk: the
+  raised node is an embankment across the trench behind it, which fills and drains
+  backwards (the tributary trials of the second revision).
+- **Leaving the river as it lies from the first node held below the lake, banks
+  included** (the first form tried): at 200,000 nodes a bank beside Northfeed's source
+  lay below the lake, so Northfeed was never held and its rivers followed 2 % of it.
+- **Reading the lake at the leaving course's last node before the lake**, a few metres
+  higher: Glassmere with Northfeed at 200,000 nodes stood at 536.3 m against 536.4 m;
+  no gain.
+
+Consequences:
+
+- Builds with no river ending in a lake that another course leaves are bit-identical:
+  the pinned planet and sea floor, the river tests' planet, Glassmere with no river, with
+  Ironflow through it and with Ironflow ending in it; no algorithm identifier moves.
+  Planets with such a river change, and so do their regional tiles.
+- A river into a lake is honoured only where the land falls to the lake along its line;
+  one drawn from lower ground is not held from where it would climb, drains as the land
+  does there and is reported not honoured.
+- **Open:** Northfeed, honoured, still leaves Glassmere 25 m lower than without it at
+  200,000 nodes (536.4 m against 561.8 m; 514.3 against 514.0 m at 50,000). Not by the
+  hold: its water. The outlet routes 23 % more drainage, and an erosion step then lowers
+  the outlet's first node (2.8 m at the 26th step of the last pass) where without
+  Northfeed uplift outpaces erosion there and the hold keeps the outlet below the lake;
+  the lake follows its outlet down. Whether a lake's level should ignore the water of
+  the rivers drawn into it is the owner's call.
+- **Open:** maps still mark a river not held as a drawn river: a planet map draws its
+  line's nodes whatever their discharge (`Courses.authored`), and the level-1 window
+  over Glassmere has drawn-course cells within two cells of 14 % of Eastfeed's line at
+  200,000 nodes (none without Eastfeed). Telling maps which part a build held needs the
+  finished ground's hold to say so (`pipeline/planet.py`).
+- A river's nodes still count as a course where not held: they are no banks for other
+  courses, the young depressions keep off them and province calibration leaves them
+  out. The planets are not bit-identical to those without the river, but with Eastfeed
+  the lake's level and Ironflow's drawn part match them to 0.1 m.

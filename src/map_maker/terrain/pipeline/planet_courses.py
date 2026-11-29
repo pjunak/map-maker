@@ -114,6 +114,10 @@ class Courses:
     or trunk node it ends in. Its first ``drawn_nodes`` nodes follow the drawn line;
     a course carried on past the lake it ends in runs on from there across the lake
     and beyond. A course not ``enforced`` on the mesh drains as the land does there.
+    ``held_above`` gives, for a course ending in a drawn lake that another held
+    course leaves, that course's first node past the lake, where the lake drains (-1
+    otherwise, and empty for none): the course is held above it while the ground
+    changes.
     """
 
     ids: tuple[str, ...]
@@ -121,6 +125,7 @@ class Courses:
     paths: tuple[I64, ...]
     enforced: tuple[bool, ...]
     drawn_nodes: tuple[int, ...]
+    held_above: tuple[int, ...] = ()
 
     def __len__(self) -> int:
         return len(self.ids)
@@ -154,32 +159,48 @@ class Courses:
         ground once the beds are cut) a course is cut where it crosses a lake into a
         stretch that drains into the lake and one that starts below it, at its outlet;
         then no lake node is on a course.
+
+        A course ending in a lake another course leaves (``held_above``) is never
+        held below the lake: while the ground changes, below the first node past the
+        lake of the course leaving it, where the lake drains; with ``cut``, below the
+        lake node it ends at, read at the lake's rim. From where its ground lies too
+        low to descend to the lake it is left as it lies, so it never draws the lake
+        down: held into the lake from low ground, it took the lake's lowest rim, and so
+        its level, down to its own (Eastfeed into Glassmere, ADR-0184).
         """
-        kept = [p for p, held in zip(self.paths, self.enforced, strict=True) if held]
+        kept = [k for k, held in enumerate(self.enforced) if held]
         if not kept:
             return None
+        paths = [self.paths[k] for k in kept]
         on_course = self.held_nodes(size)
         if lakes is not None:
+            outlets = [self.held_above[k] if self.held_above else -1 for k in kept]
             if cut:
-                return _stretches(kept, on_course & ~lakes, lakes)
+                return _stretches(
+                    paths, on_course & ~lakes, lakes,
+                    [int(p[-1]) if o >= 0 else -1 for p, o in zip(paths, outlets, strict=True)],
+                )
             return CoursePaths(
-                np.concatenate([p[:-1] for p in kept]).astype(np.int64),
-                np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
-                np.array([-1 if lakes[p[-1]] else p[-1] for p in kept], dtype=np.int64),
-                np.full(len(kept), -1, dtype=np.int64),
+                np.concatenate([p[:-1] for p in paths]).astype(np.int64),
+                np.cumsum([0, *(len(p) - 1 for p in paths)]).astype(np.int64),
+                np.array([-1 if lakes[p[-1]] else p[-1] for p in paths], dtype=np.int64),
+                np.full(len(paths), -1, dtype=np.int64),
                 on_course,
                 lakes & ~on_course,
+                levels=np.array(outlets, dtype=np.int64) if max(outlets) >= 0 else None,
             )
         return CoursePaths(
-            np.concatenate([p[:-1] for p in kept]).astype(np.int64),
-            np.cumsum([0, *(len(p) - 1 for p in kept)]).astype(np.int64),
-            np.array([p[-1] for p in kept], dtype=np.int64),
-            np.full(len(kept), -1, dtype=np.int64),
+            np.concatenate([p[:-1] for p in paths]).astype(np.int64),
+            np.cumsum([0, *(len(p) - 1 for p in paths)]).astype(np.int64),
+            np.array([p[-1] for p in paths], dtype=np.int64),
+            np.full(len(paths), -1, dtype=np.int64),
             on_course,
         )
 
 
-def _stretches(paths: Sequence[I64], on_course: B, skip: B) -> CoursePaths:
+def _stretches(
+    paths: Sequence[I64], on_course: B, skip: B, levels: Sequence[int]
+) -> CoursePaths:
     """``paths`` cut at ``skip`` nodes: each stretch starts below the skip node before
     it and drains into the skip node after it, or the path's end.
 
@@ -187,12 +208,14 @@ def _stretches(paths: Sequence[I64], on_course: B, skip: B) -> CoursePaths:
     level is its spill, not known while the ground changes, and held above the
     lowest rim a river that is itself that rim stood higher than its own valley and
     left it (the feeder of the 2026-11-25 lake trials followed 32 %). Its last node
-    may lie below the lake's level, which then takes it in.
+    may lie below the lake's level, which then takes it in. A path's last stretch,
+    into the lake it ends in, is held only above the node of ``levels`` (-1: none).
     """
     nodes: list[list[int]] = []
     exits: list[int] = []
     heads: list[int] = []
-    for path in paths:
+    reads: list[int] = []
+    for path, level in zip(paths, levels, strict=True):
         head, piece = -1, []
         for node in path[:-1].tolist():
             if skip[node]:
@@ -200,6 +223,7 @@ def _stretches(paths: Sequence[I64], on_course: B, skip: B) -> CoursePaths:
                     nodes.append(piece)
                     exits.append(-1)
                     heads.append(head)
+                    reads.append(-1)
                 head, piece = node, []
             else:
                 piece.append(node)
@@ -207,6 +231,7 @@ def _stretches(paths: Sequence[I64], on_course: B, skip: B) -> CoursePaths:
             nodes.append(piece)
             exits.append(-1 if skip[path[-1]] else int(path[-1]))
             heads.append(head)
+            reads.append(level if skip[path[-1]] else -1)
     return CoursePaths(
         np.array([n for piece in nodes for n in piece], dtype=np.int64),
         np.cumsum([0, *(len(piece) for piece in nodes)]).astype(np.int64),
@@ -214,6 +239,7 @@ def _stretches(paths: Sequence[I64], on_course: B, skip: B) -> CoursePaths:
         np.array(heads, dtype=np.int64),
         on_course,
         skip,
+        levels=np.array(reads, dtype=np.int64) if max(reads, default=-1) >= 0 else None,
     )
 
 
@@ -545,9 +571,38 @@ def place_courses(
         Courses(
             tuple(c.id for c in drawn), tuple(c.name for c in drawn), tuple(paths),
             tuple(limit is None for limit in limits), tuple(drawn_nodes),
+            _held_above(drawn, paths, [limit is None for limit in limits], lakes),
         ),
         limits,
     )
+
+
+def _held_above(
+    drawn: Sequence[DrawnCourse],
+    paths: Sequence[I64],
+    held: Sequence[bool],
+    lakes: PlacedLakes | None,
+) -> tuple[int, ...]:
+    """For each course ending in a held lake that another held course leaves (carried
+    on through it, or drawn through it), that course's first node past the lake; -1
+    for the others, and empty where there are none."""
+    if lakes is None:
+        return ()
+    out = [-1] * len(drawn)
+    for k, course in enumerate(drawn):
+        if course.lake < 0 or course.onward is not None or not lakes.held[course.lake]:
+            continue
+        for j, other in enumerate(drawn):
+            leaves = (other.onward is not None and other.lake == course.lake) or (
+                course.lake in other.crosses
+            )
+            if j == k or not leaves or not held[j]:
+                continue
+            on = np.flatnonzero(lakes.lake[paths[j]] == course.lake)
+            if len(on) and on[-1] + 1 < len(paths[j]):
+                out[k] = int(paths[j][on[-1] + 1])
+                break
+    return tuple(out) if max(out, default=-1) >= 0 else ()
 
 
 def carry_through_lakes(
@@ -957,8 +1012,10 @@ def course_sequences(
     that course's node farthest downstream. A stretch that would stop inside runs
     on to the nearest such node: ending inside, its last node was a pit that
     routing filled back up (a trial kept 25 % of the course). Fixed nodes in
-    ``open_rim`` give no level to start below or stay above. None where no
-    course crosses the graph.
+    ``open_rim`` give no level to start below or stay above. A stretch of a river
+    into a lake another course leaves (``Courses.held_above``) is held only above
+    the fixed node it reaches (``CoursePaths.levels``), not raised to it. None where
+    no course crosses the graph.
     """
     size = len(at)
     centre = at.mean(axis=0)
@@ -1008,9 +1065,13 @@ def course_sequences(
             close(-1)
         return False
 
-    for path, held in zip(courses.paths, courses.enforced, strict=True):
+    levels: list[int] = []
+    for k, (path, held) in enumerate(zip(courses.paths, courses.enforced, strict=True)):
         if not held or len(path) < 2:
             continue
+        # A river into a lake another course leaves stays above the fixed node it
+        # drains to, as on the planet: from where it would fall lower it is left alone.
+        into_lake = bool(courses.held_above) and courses.held_above[k] >= 0
         near = planet.xyz[path] @ centre >= near_cos
         segment = (near[:-1] | near[1:]).astype(np.int8)
         pieces: list[tuple[int, list[int], int]] = []
@@ -1040,6 +1101,7 @@ def course_sequences(
             nodes.append(np.asarray(piece, dtype=np.int64))
             exits.append(-1 if rim[exit_] else exit_)
             heads.append(-1 if head < 0 or rim[head] else head)
+            levels.append(exit_ if into_lake and fixed[exit_] and not rim[exit_] else -1)
     if not nodes:
         return None
     return CoursePaths(
@@ -1048,6 +1110,7 @@ def course_sequences(
         np.array(exits, dtype=np.int64),
         np.array(heads, dtype=np.int64),
         along >= 0,
+        levels=np.array(levels, dtype=np.int64) if max(levels) >= 0 else None,
     )
 
 
@@ -1193,11 +1256,40 @@ def course_report(
                 f"{course.name} is not enforced at this size and drains as the land does: "
                 f"{limit.reason}; {honoured}. Measured: {measured}"
             )
+        # A river into a lake another course leaves is held only above the lake
+        # (``Courses.held``): where its drawn line's ground lies lower, it cannot run
+        # into the lake.
+        level_m: float | None = None
+        source_m: float | None = None
+        below_km: float | None = None
+        if into_lake and lakes is not None:
+            land_part = courses.paths[k][: courses.drawn_nodes[k]]
+            land_part = land_part[lakes.lake[land_part] != course.lake]
+            if len(land_part):
+                level_m = float(flow.filled[lakes.lake == course.lake].max())
+                source_m = float(ground_m[land_part[0]])
+                low = np.flatnonzero(ground_m[land_part] < level_m)
+                if len(low) and courses.held_above and courses.held_above[k] >= 0:
+                    below_km = line_length_m(
+                        mesh.xyz[land_part[: low[0] + 1]], mesh.radius_m
+                    ) / 1e3
         # Honoured: held, followed, and its water reaches its outlet near the drawn mouth.
         why: list[str] = []
         if limit is not None:
             why.append(f"it is not enforced at this size ({limit.reason}; {honoured})")
-        if not reached:
+        if below_km is not None and limit is None:
+            assert level_m is not None and source_m is not None
+            why.append(
+                f"it starts at {source_m:,.0f} m, below {ends}'s level ({level_m:,.0f} m), so "
+                "it cannot run into the lake and drains as the land does; start it on ground "
+                "higher than the lake, or end it elsewhere"
+                if below_km == 0 else
+                f"its ground falls below {ends}'s level ({level_m:,.0f} m) {below_km:,.0f} km "
+                f"along its line (it starts at {source_m:,.0f} m), so it would have to climb to "
+                "reach the lake and drains as the land does from there; draw it where the land "
+                "falls all the way to the lake, start it higher, or end it elsewhere"
+            )
+        elif not reached:
             where = _where(mesh.xyz[river[-1]])
             fell = (
                 course.outlet >= 0 and len(path) > 2
@@ -1215,7 +1307,7 @@ def course_report(
             leave = _where(points[int(np.argmin(near))])
             why.append(f"the planet's rivers leave it near {leave} (they follow {share:.0%})")
         reach_km = MOUTH_SPACINGS * mesh.spacing_m / 1e3
-        if reached and off_km > reach_km:
+        if reached and off_km > reach_km and below_km is None:
             why.append(
                 f"it reaches {ends} {off_km:,.0f} km from the drawn mouth, more than "
                 f"{MOUTH_SPACINGS:g} mesh spacings ({reach_km:,.0f} km)"
@@ -1227,6 +1319,9 @@ def course_report(
             "ends_in_lake": (
                 None if course.lake < 0 or lakes is None else lakes.shapes[course.lake].id
             ),
+            "lake_level_m": None if level_m is None else round(level_m, 1),
+            "source_m": None if source_m is None else round(source_m, 1),
+            "below_lake_from_km": None if below_km is None else round(below_km, 1),
             "enforced": courses.enforced[k],
             "not_enforced_because": None if limit is None else limit.reason,
             "needs_nodes": None if limit is None else limit.needs_nodes,

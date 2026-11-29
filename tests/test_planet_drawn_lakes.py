@@ -45,6 +45,7 @@ from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_courses import (
     DrawnCourse,
     carry_through_lakes,
+    course_sequences,
     densify,
     followed_share,
     leave_from_shore,
@@ -413,6 +414,65 @@ def test_an_outlet_keeps_off_other_lakes_joins_a_river_or_is_reported_missing() 
     assert kept.onward is None and outlets[0].mouth is None
 
 
+def test_a_river_into_a_lake_is_held_only_above_the_lake() -> None:
+    # Feeder ends in Amere and carries its outlet; Eastling ends in it from the east.
+    # Held down into the lake from ground lower than the lake, Eastling set the lake's
+    # lowest rim, and so its level (Eastfeed into Glassmere on four-shores).
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    inside = lakes.lake == 0
+    feeder = _drawn("Feeder", FEEDER, mesh.radius_m, lake=0)
+    eastling = _drawn("Eastling", ((14.0, 20.0), (2.5, 20.0)), mesh.radius_m, lake=0)
+    drawn, _ = carry_through_lakes(
+        (feeder, eastling), mesh, land, lakes, [3 * mesh.spacing_m]
+    )
+    courses = place_courses(drawn, mesh, land, np.full(mesh.size, 1e7), lakes).courses
+    assert all(courses.enforced)
+    f, k = courses.names.index("Feeder"), courses.names.index("Eastling")
+    path = courses.paths[f]
+    outlet = int(path[np.flatnonzero(inside[path])[-1] + 1])
+    # While the ground changes it is held above the carried course's first node past
+    # the lake, where the lake drains.
+    assert courses.held_above[k] == outlet and courses.held_above[f] == -1
+    held = courses.held(mesh.size, inside)
+    assert held is not None and held.levels is not None
+    east = courses.paths[k][:-1]
+    lon, lat = (np.degrees(a) for a in _lonlat_arrays(mesh.xyz))
+    zone = land & ~inside & (lon > 3.0) & (np.abs(lat - 20.0) < 6.0)
+    for ground_m in (300.0, 900.0):
+        # Ground at 500 m falling from the north to the lake; east of it a lowland
+        # below the lake, or a plateau above it.
+        h = np.where(land, 500.0 + 20.0 * np.maximum(lat - 20.0, 0.0), 0.0)
+        h[zone] = ground_m
+        out = held.hold(mesh, h, ~land)
+        level = out[outlet]
+        assert 400.0 < level < 500.0
+        if ground_m < level:
+            # Below the lake it is left as it lies; held as before, it was cut lower.
+            assert np.array_equal(out[east], h[east])
+            before = replace(held, levels=None).hold(mesh, h, ~land)
+            assert np.all(before[east] < h[east])
+        else:
+            assert np.all(np.diff(out[east]) < 0) and out[east].min() >= level + 0.5
+    # On the finished ground the lake is read at its rim, at the lake node it ends at.
+    cut = courses.held(mesh.size, inside, cut=True)
+    assert cut is not None and cut.levels is not None
+    assert set(cut.levels[cut.levels >= 0].tolist()) == {int(courses.paths[k][-1])}
+    # Regional graphs hold its stretch into the lake only above the lake's fixed node.
+    tile = course_sequences(
+        courses, mesh, mesh.ptr, mesh.nbr, mesh.xyz, mesh.spacing_m, inside | ~land
+    )
+    assert tile is not None and tile.levels is not None
+    into = np.flatnonzero(tile.levels >= 0)
+    assert len(into) == 1 and tile.levels[into[0]] == tile.exits[into[0]]
+    assert inside[tile.exits[into[0]]]
+
+
+def _lonlat_arrays(xyz: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    return np.arctan2(xyz[:, 1], xyz[:, 0]), np.arcsin(np.clip(xyz[:, 2], -1.0, 1.0))
+
+
 def test_a_course_leaves_a_lake_from_the_last_shore_node_it_runs_along() -> None:
     # Through Amere from the north to its eastern shore, then 90 degrees round the shore
     # nine tenths of a spacing outside it before turning south to the sea.
@@ -605,6 +665,9 @@ GLASSMERE = DrawnLake("lake-glassmere", "Glassmere", tuple(
     for t in np.linspace(0, 2 * np.pi, 12, endpoint=False).tolist()
 ), True)
 SHORES = replace(SETTINGS, nodes=50_000)
+# A second river drawn into Glassmere from below it leaves the lake's level within this
+# of the level without it (m).
+LEVEL_KEPT_M = 5.0
 
 
 def _glassmere(rivers: tuple[DrawnRiver, ...]) -> PlanetResult:
@@ -689,11 +752,19 @@ def _ends_in_glassmere(built: PlanetResult, names: Sequence[str]) -> np.ndarray:
     return past
 
 
-def test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks() -> None:
+@pytest.fixture(scope="module")
+def ending() -> PlanetResult:
+    """Ironflow ending in Glassmere."""
+    return _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]),))
+
+
+def test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks(
+    ending: PlanetResult,
+) -> None:
     # Ironflow ending in Glassmere. Held as a dead end the river's trench and the lake
     # were one closed depression that spilled near its source: the river drained
     # backwards and 1,050,000 km² of the lake's water stood outside its outline.
-    built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]),))
+    built = ending
     past = _ends_in_glassmere(built, ["Ironflow"])
     # A regional tile over the outlet holds it as a drawn course.
     share, rising, _ = _held_in_tile(
@@ -708,16 +779,51 @@ def test_a_river_ending_in_a_lake_drains_on_by_a_course_the_planet_picks() -> No
     _tile_holds_the_lake(built, path, np.flatnonzero(inside[path]))
 
 
-def test_two_rivers_ending_in_a_lake_drain_by_one_outlet() -> None:
+def test_two_rivers_ending_in_a_lake_drain_by_one_outlet(ending: PlanetResult) -> None:
     # Northfeed comes in from the high ground to the north-west, 300-600 km from
     # Ironflow near the lake: the first river ending in the lake carries the outlet, the
-    # second drains into the lake.
+    # second drains into the lake. Held down to the lake's lowest rim it pulled the lake
+    # from 696 m to 216 m; held above the lake, it leaves the lake at its level.
     northfeed = DrawnRiver("river-northfeed", "Northfeed", ((185.0, 75.0), (199.5, 89.7)))
     built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]), northfeed))
     _ends_in_glassmere(built, ["Ironflow", "Northfeed"])
+    level = float(_report(built, "lakes")["Glassmere"]["level_m"])  # pyright: ignore[reportArgumentType]
+    alone = float(_report(ending, "lakes")["Glassmere"]["level_m"])  # pyright: ignore[reportArgumentType]
+    assert abs(level - alone) <= LEVEL_KEPT_M
     assert built.courses is not None
     k = built.courses.names.index("Northfeed")
     assert built.courses.drawn_nodes[k] == len(built.courses.paths[k]) - 1
+
+
+def test_a_river_drawn_into_a_lake_from_below_it_leaves_the_lake_as_it_was(
+    ending: PlanetResult,
+) -> None:
+    # Eastfeed rises at about 640 m in Ironflow's coastal lowland, below the lake, and
+    # crosses high ground to it. Held down into the lake it cut a trench through that
+    # ground and took the lake's lowest rim, and so its level, down to its own: the lake
+    # stood at 287 m instead of 696 m. Now the lake keeps its level and Eastfeed is the
+    # input not honoured.
+    eastfeed = DrawnRiver("river-eastfeed", "Eastfeed", ((232.0, 100.0), (201.0, 90.5)))
+    built = _glassmere((DrawnRiver("river-ironflow", "Ironflow", IRONFLOW[:3]), eastfeed))
+    alone = _report(ending, "lakes")["Glassmere"]
+    entry = _report(built, "lakes")["Glassmere"]
+    assert entry["honoured"] is True and entry["outside_km2"] == 0.0
+    level, before = float(entry["level_m"]), float(alone["level_m"])  # pyright: ignore[reportArgumentType]
+    assert abs(level - before) <= LEVEL_KEPT_M
+    assert entry["outlet"] == alone["outlet"]
+    rivers = _report(built, "rivers")
+    assert rivers["Ironflow"]["honoured"] is True
+    river = rivers["Eastfeed"]
+    assert river["honoured"] is False and river["below_lake_from_km"] == 0.0
+    assert float(river["source_m"]) < level <= float(river["lake_level_m"]) + 0.05  # pyright: ignore[reportArgumentType]
+    because = str(river["not_honoured_because"])
+    assert "below Glassmere's level" in because and "start it on ground higher" in because
+    assert built.metrics["non_descending_receivers"] == 0
+    # It was not held: no trench cut through the high ground on its line.
+    assert built.courses is not None
+    k = built.courses.names.index("Eastfeed")
+    path = built.courses.paths[k][:-1]
+    assert float(built.elevation_m[path].max()) > level + 1_000.0
 
 
 # Refusals, on the four-shores example, before any heavy work and writing nothing.

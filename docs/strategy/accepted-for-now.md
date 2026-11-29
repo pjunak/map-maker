@@ -472,9 +472,20 @@ messages and the guide when built.
     author does not control it except by drawing the river on through the lake.
   - It is not a drawn river: maps draw it by its discharge, like the planet's own
     rivers, and on the atlas it is hard to tell from the rivers around it.
-  - **Limit:** a second river drawn into the lake from low ground pulls the lake down
-    (Eastfeed from the coastal lowland into Glassmere: lake at 10 m at 50,000 nodes; at
-    the land floor with no water at 200,000, reported not honoured).
+  - A second river drawn into the lake is held only above it (ADR-0184, revision of
+    2026-11-29): Eastfeed, which left Glassmere at 15 m (50,000 nodes) and at the
+    land floor with no water (200,000), now leaves it at its level without Eastfeed
+    (514.0 and 561.8 m) and is reported not honoured, with its source height, the
+    lake's level and what to do ([measurements](../research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
+  - **Open:** maps still draw a river the build did not hold as a drawn river (14 %
+    of Eastfeed's line on the level-1 window at 200,000 nodes).
+  - **Open, for the owner to decide:** an honoured second river's water wears the
+    outlet down. Northfeed leaves Glassmere 25 m lower at 200,000 nodes (536.4 m
+    against 561.8 m; 81.6 m before the revision), and no lower at 50,000. The lake's
+    level is not authored, so this may simply be the world the recipe describes.
+  - Not tried: a second river into a lake that a drawn river runs through; a river
+    that starts above the lake and dips below it on a real build (pinned on a bare
+    mesh only); 3.2M nodes.
   - A closed lake near the coast stands lower with its outlet: the tests' Rainmere at
     9.8 m instead of 65.1 m, covering 80 % of its outline instead of 70 %.
   - A route that joins a drawn river is tested on a bare mesh only; no build above

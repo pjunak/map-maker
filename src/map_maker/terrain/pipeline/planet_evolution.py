@@ -100,6 +100,9 @@ class CoursePaths:
     ``step_m`` is how far each node stands below the node before it and below its
     lowest neighbour: COURSE_STEP_M on the planet's meshes; regional meshes scale it
     by their spacing over the planet's, so a course falls no faster than the planet's.
+    ``levels`` gives, per course into a drawn lake, the node it is held above: where
+    the lake drains, or a lake node at its level (-1: none; ``hold_courses``); None
+    for none.
     """
 
     nodes: I64
@@ -109,6 +112,7 @@ class CoursePaths:
     on_course: B
     skip: B | None = None
     step_m: float = COURSE_STEP_M
+    levels: I64 | None = None
 
     def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
         """``h`` with every course the lowest descending line of its valley."""
@@ -119,6 +123,8 @@ class CoursePaths:
         return hold_courses(
             h, fixed if self.skip is None else fixed | self.skip, ptr, nbr, self.nodes,
             self.starts, self.exits, self.heads, self.on_course, step_m, LAND_FLOOR_M,
+            np.full(self.starts.size - 1, -1, dtype=np.int64) if self.levels is None
+            else self.levels,
         )
 
 

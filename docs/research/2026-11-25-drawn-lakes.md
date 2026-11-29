@@ -529,6 +529,147 @@ The ending variant's planet stands 140 m higher over the region and gets 30 % mo
 outlet running south-west instead of east) eroded a different planet, whose climate is
 wetter there. Nothing is changed for it.
 
+## A second river into a lake
+
+Decision: [ADR-0184, revision of 2026-11-29](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-11-29-a-river-into-a-lake-is-held-only-above-the-lake).
+
+Four-shores with the example geology and Glassmere, Ironflow cut to end in Glassmere
+(`IRONFLOW[:3]`, carried on by the outlet the planet picks), and a second river ending
+in it: Eastfeed, drawn from (232, 100), Ironflow's fourth point in its coastal lowland,
+to (201, 90.5); or Northfeed, from (185, 75) on the high ground to the north-west, to
+(199.5, 89.7). Climate on, one pass, the lake filled by its climate, unless the tests'
+settings are named (6 Myr in 250 kyr steps, no climate, Glassmere always full). Before
+is 1eea78d.
+
+**Where the second rivers run.** The ground under each line on the planet built without
+it (nearest nodes every 20 km, from the source):
+
+| | Eastfeed, tests' settings | Eastfeed, 200,000 | Northfeed, tests' settings | Northfeed, 200,000 |
+|---|---|---|---|---|
+| At its source (m) | 639 | 520 | 2,009 | 1,208 |
+| Highest on its line (m) | 2,853 | 2,732 | 3,071 | 3,314 |
+| At the lake's shore (m) | 981 | 592 | 933 | 571 |
+| Glassmere's level (m) | 696 | 562 | 696 | 562 |
+
+Eastfeed starts below the lake; Northfeed starts above it. Both lines cross a range.
+
+**The trace** (`w16_trace.py`: the erosion's routing read every 25 steps on the final
+mesh, the finished ground's lowest rims read where the bed is cut):
+
+- 200,000 nodes, Eastfeed. Held from its source as a descending line into the lake,
+  with no level to stay above, Eastfeed's last node stood at 626 m at the second step
+  against the outlet's 667 m. From the 25th step of each pass the lake's water left by
+  Eastfeed's first node, backwards along its trench; the lake's fill level fell from 650
+  to 60 m by step 150 while the outlet stayed at 661–635 m; then the course through the
+  lake fell with the ground about it (outlet 635 → 67 m between steps 125 and 150) and
+  reached the 1 m floor at the end of each pass (outlet 1.0 m, Ironflow's last drawn
+  node 1.65 m). On the finished ground Eastfeed's last node, at the floor, was the
+  lowest rim (1.0 m): no bed, no water.
+- 50,000 nodes, the tests' settings, Eastfeed. The lake's water left by the outlet
+  throughout (fill 706 → 697 m), and Eastfeed's trench was filled flat at 313 m. On
+  the finished ground the hold cut Eastfeed from 312 to 287 m; its last node, 287.4 m,
+  was the lowest rim (the outlet stood at 696.4 m, and the next lowest rim at 672.9 m,
+  worn down beside the trench; 814.3 m without Eastfeed). The bed was cut below 287 m.
+- Northfeed alike: held down to the lake's lowest rim, it left the lake at 216 m (the
+  tests' settings, its last node the lowest rim at 216.8 m), 149 m (50,000 nodes) and
+  82 m (200,000), against 696, 514 and 562 m without it, and was reported honoured.
+
+**The fix.** A river ending in a lake another held course leaves is held above the lake
+(ADR-0184, revision of 2026-11-29): above the leaving course's first node past the lake
+while the ground changes, above the lake node it ends at, read at the rim, on the
+finished ground; each node at least as many 0.5 m steps above that as nodes remain;
+where a bank lies lower the node is held at that height; from the first node whose own
+ground lies lower, it is left as it lies. Glassmere with Ironflow ending in it:
+
+| | Without a second river | Eastfeed, before / after | Northfeed, before / after |
+|---|---|---|---|
+| 50,000 nodes, the tests' settings: level (m) | 695.8 | 286.9 / 695.8 | 216.3 / 695.8 |
+| 50,000 nodes, climate: level (m) | 514.0 | 14.9 / 514.0 | 148.5 / 514.3 |
+| 200,000 nodes, climate: level (m) | 561.8 | no water, rim 1.0 / 561.8 | 81.6 / 536.4 |
+| 200,000: outline under water, water outside (km²) | 100 %, 0 | 0 % / 100 %, 0 | 100 %, 0 / 100 %, 0 |
+| 200,000: outflow (m³/s) | 27,970 | — / 27,686 | 29,987 / 27,463 |
+| 200,000: Ironflow's drawn part, finished (m) | 566.3–804.9 | 26.9–804.8 / 566.3–804.9 | 86.2–804.9 / 540.9–804.9 |
+| 200,000: the second river followed, honoured | — | 100 %, yes / 2 %, no | 100 %, yes / 100 %, yes |
+
+The outlet is the same route in every build (2,168 km to the sea near −8.5°, 1.8° at
+200,000 nodes; 2,184 km at 50,000), Ironflow is followed 100 % and no receiver is
+non-descending. Eastfeed's report gives its source at 639 m (the tests' settings), 77 m
+(50,000 nodes) and 544 m (200,000), below the lake in each.
+
+With Eastfeed the lake's level, area and outflow route and Ironflow's drawn part are
+those of the planet without it, to 0.1 m; Eastfeed's nodes still count as a course (no
+banks for other courses, no young depressions, left out of calibration), so the planets
+are not bit-identical. With Northfeed they match at 50,000 nodes (0.3 m) but not at
+200,000 (below).
+
+**Tried and dropped.**
+
+- *The first form, releasing the river from the first node held below the lake, its
+  banks included*: Glassmere kept its level with Eastfeed (561.4 m at 200,000 nodes),
+  but a bank beside Northfeed's source lay below the lake, so Northfeed was never held;
+  its rivers followed 2 % of it (lake 562 m).
+- *Reading the lake at the leaving course's last node before it*, on the guess that
+  Northfeed's valley wore down Ironflow's banks beside the lake (`w16_banks.py`): those
+  banks stood at 640–1,100 m at the end of erosion, 100–490 m above Ironflow, and the
+  lake stood at 536.3 m against 536.4 m.
+
+**Northfeed at 200,000 nodes** (`w16_ratchet.py`: Ironflow's carried course from four
+nodes above the lake to two past it, before and after each erosion step and hold, every
+25th step). At the 26th step of the last pass, without Northfeed the outlet routes
+5.96 million km², the erosion step raises the outlet's first node from 655.5 to 663.3 m
+(uplift outpaces erosion) and the hold takes it back to 655.3 m, 0.5 m below the lake's
+line; the lake's nodes on the course move by less than 0.3 m. With Northfeed the outlet
+routes 7.35 million km² (+23 %), the erosion step lowers the outlet's first node from
+639.9 to 637.1 m and the lake's nodes on the course by 0.1–2.8 m (a steeper line
+through the lake: 655.9 to 641.9 m against 658.8 to 655.8 m), and the hold moves none
+of them. The second river's water tips the outlet from held by the hold to cut by
+erosion, and the lake follows it down: 536.4 m against 561.8 m at the end. At 50,000
+nodes the level is the same (514.3 against 514.0 m). Not changed (Open): whether a
+lake's level should ignore the water of the rivers drawn into it is the owner's call.
+
+**Regional maps.** The app's level-1 window of 400 km about Glassmere (`w16_window.py`;
+images in the session's scratchpad, not tracked):
+
+| Level-1 window, 400 km about Glassmere | Without a second river | Eastfeed, before | Eastfeed, after | Northfeed, after |
+|---|---|---|---|---|
+| 200,000 nodes: lake core under lake water | 0.975 | 0 (no lake) | 0.976 | 0.975 |
+| 200,000: lake water heights (m) | 549.0–563.8 | — | 549.0–563.9 | 523.6–538.4 |
+| 50,000 nodes: lake core under lake water | 0.975 | 0.983 | 0.976 | — |
+| 50,000: lake water heights (m) | 501.2–516.0 | 4.7–16.9 | 501.2–516.0 | — |
+| Non-descending receivers | 0 | 0 | 0 | 0 |
+
+Before, at 200,000 nodes, the window had no lake: Ironflow and Eastfeed ran as two big
+rivers meeting in the dry basin; at 50,000 nodes the lake stood at 15 m with
+Eastfeed a big river into it from the east. After, the window is that of the planet
+without Eastfeed: the lake full at its level, Ironflow into it from the west and nothing
+large from the east. Eastfeed is still marked: 14 % of the points of its line have a
+drawn-course cell within two cells at 200,000 nodes and 3 % at 50,000 nodes (3 % before
+the change too; none without Eastfeed): the window still holds stretches of it, which are drawn
+whatever their discharge; which stretches is not traced (Open).
+
+**Report lines.** Eastfeed at 200,000 nodes: *WARNING: drawn river Eastfeed is not
+honoured: it starts at 544 m, below Glassmere's level (562 m), so it cannot run into the
+lake and drains as the land does; start it on ground higher than the lake, or end it
+elsewhere.* Its entry has `lake_level_m`, `source_m` and `below_lake_from_km` 0.0. The
+source is the height of the first node of the river's path, which lies in the coastal
+lowland (77–639 m in these builds).
+
+**Bit-identity.** Unchanged on the final tree: the pinned planet and sea floor
+(`test_the_landform_example_builds_a_pinned_planet`, `test_sea_floor_of_a_small_build_is_pinned`),
+the river tests' planet (`5ab0e34d0ceb99b0`, `eb71fe4be5b4ce5e`, `ef759b34053b7c20`,
+`w5_bitid.py`) and its tiles (`tests/test_planet_rivers.py`), and Glassmere at 50,000
+nodes with Ironflow ending in it (`63159f5e137b899c`), through it (`558ca1fc4605ed66`)
+and with no river (`c2d0e8f096c62349`).
+
+**Tests.** `test_a_river_into_a_lake_is_held_only_above_the_lake` (a bare mesh: the
+river into Amere from a lowland below the lake is left as it lies, from a plateau held
+above the outlet; the finished ground reads the lake node; a regional graph gets the
+same level) and `test_a_river_drawn_into_a_lake_from_below_it_leaves_the_lake_as_it_was`
+(Eastfeed, the tests' settings: the lake within 5 m of its level without Eastfeed, the
+same outlet, Eastfeed not honoured with its source below the lake) fail on 1eea78d; the
+Northfeed test now also checks the lake's level against the build without Northfeed,
+which fails on 1eea78d (216.3 against 695.8 m).
+
 ## Bit-identity
 
 - Without drawn lakes the pinned planet (`test_the_landform_example_builds_a_pinned_planet`),
@@ -562,8 +703,13 @@ wetter there. Nothing is changed for it.
 
 - **A lake a river ends in** drains by a course the planet picks; where no route keeps
   clear of the lake's rivers and other lakes (no build here found none) it floods as
-  before and is reported. A second river drawn into it from low ground pulls the lake
-  down, to the land floor at 200,000 nodes (Eastfeed); reported, not prevented.
+  before and is reported. A second river drawn into it is held only above the lake
+  ([a second river into a lake](#a-second-river-into-a-lake)). Open: an honoured second
+  river's water cuts the outlet faster (Northfeed leaves Glassmere 26 m lower at 200,000
+  nodes); maps mark a river the build did not hold as a drawn river (14 % of Eastfeed's
+  line has course cells on the level-1 window); a river into a lake no course leaves
+  is held as before; a second river into a lake a drawn river runs through was not
+  built since this change.
 - **A river joining another inside a lake**, or a river ending in a lake whose route
   joins a drawn river, is held as a tributary; the dead-end variant was kept for the
   former because the tributary junction dammed its trench. A route ending on a drawn
@@ -746,3 +892,35 @@ and the planet's climate over the window; `w8_smalllake.py` the route from lakes
 31 nodes on a bare mesh; `w8_app_shots.py` the app images at Quick detail (50,000 nodes).
 The "route only" figures are from tree J (the route rule without the floor).
 
+The second river into a lake (W16), with `HD` the 1eea78d tree and `L` the changed tree,
+both made by `$S/w16_freeze.sh TAG [FILE...]` (HEAD plus the named working-tree files,
+into `artifacts/w16/TAG/repo`; the changed tree also gets `artifacts/w16/L-hold-levels.patch`
+applied with `patch -p1`), `HD=$(cygpath -m $PWD/artifacts/w16/head/repo)`,
+`L=$(cygpath -m $PWD/artifacts/w16/L6/repo)`:
+
+```text
+PYTHONPATH="$HD/src;$HD" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_trace.py two|end|twonw 200000|50000 [tests] [TAG]
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_trace.py two|end|twonw 200000|50000 [tests] L6
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w6_cases.py two|twonw|end|through|lakeonly 50000 w16L6
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w16_ratchet.py twonw|end
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .venv/Scripts/python.exe $S/w16_banks.py twonw|end 200000
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_window.py two|twonw|end 200000|50000 L6 OUT_DIR
+PYTHONPATH="$HD/src;$HD" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_window.py two 200000|50000 head OUT_DIR
+PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w5_bitid.py $L
+```
+
+`w16_trace.py` prints the lake's fill level, where its water leaves, the outlet's and
+each river's last node every 25 erosion steps, the finished ground's six lowest rims, the
+lake and river lines, each course's profile at the end of erosion and finished, and on a
+build without Eastfeed or Northfeed the ground under its line
+(results/w16_trace_CASE_N[_tests][_TAG].json); `w6_cases.py` as above (the cases `two`
+and `twonw` are Eastfeed and Northfeed); `w16_ratchet.py` the carried course's nodes
+from four above the lake to two past it before and after each erosion step and hold,
+with their lowest banks and the outlet's drainage area; `w16_banks.py` those nodes'
+lowest banks at the end of erosion; `w16_window.py` the planet's lake and river lines and
+the app's level-1 window of 400 km about the lake (the share of the lake's core under
+water, its heights, course cells along Eastfeed's line), saving the window image.
+`$S/w16_batch_A.sh` … `w16_batch_I.sh` are the batches that ran them; A–G ran on
+intermediate trees (L2 and L3 the first form, L4 the adopted kernel before the last
+edits, L5 reading the lake at the last node before it), H and I on the final tree
+(L6, L7 with the final tests) and on HEAD with the new tests (H3).

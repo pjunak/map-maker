@@ -340,7 +340,11 @@ the finished planet routes from its source (`followed_share`), the drainage area
 discharge where that river reaches the sea or its trunk (`mouth_area_km2`,
 `mouth_discharge_m3_s`), how far that is from where the drawn line reaches the sea or
 its trunk (`mouth_distance_km`, usually within two mesh spacings) and how far the
-river lies at most below its lowest bank (`deepest_cut_m`). For example:
+river lies at most below its lowest bank (`deepest_cut_m`). A river ending in a lake
+also gives the lake it ends in (`ends_in_lake`), the lake's level (`lake_level_m`), the
+height of its source (`source_m`) and how far along its line the ground first lies
+below the lake (`below_lake_from_km`: 0 when it starts below the lake, null when no
+part does; see [lakes](#lakes)). For example:
 
 ```text
 Ironflow: enforced at this size; the planet's rivers follow 100% of it; where it reaches the sea it drains 19,343,812 km² (65,856 m³/s), 29 km from the drawn mouth; it lies up to 1,223 m below its banks.
@@ -366,6 +370,9 @@ What to do:
   farther downstream, or let it reach the sea on its own.
 - *The planet's rivers leave it near …*, or *it reaches its outlet far from the drawn
   mouth*: check the place named; a finer build follows a course more closely.
+- *It starts below the lake's level*, or *its ground falls below the lake's level*: a
+  river into a lake has to run downhill to it. Start it on ground higher than the
+  lake, draw it where the land falls all the way to the lake, or end it elsewhere.
 
 ### Drawing rivers in the app
 
@@ -475,11 +482,33 @@ lake drain into it, and a lake a drawn river runs through drains by that river. 
 no route exists (the lake's land reaches no sea past the other rivers and lakes), the
 line says so and the lake may flood its river's valley; nothing is refused.
 
-A river ending in a lake makes the lake no higher than the river's last reach, so a
-second river drawn into it from low ground pulls the lake down with it: on
-four-shores, a river drawn from Ironflow's coastal lowland into Glassmere left the
-lake at the land floor at 200,000 nodes, with no bed and no water, and the report
-says so.
+**A river cannot pull its lake down.** Another river ending in a lake that a river
+leaves (the one the planet picked, or one drawn through it) is never cut below the
+lake: while the planet erodes it stays above where the lake drains, and on the finished
+ground above the lake's rim, each point of it high enough to still fall to the lake.
+Where a bank beside it lies lower, it is held at that height rather than cut below the
+bank. From the first point where the ground under its line lies too low (it would have
+to climb to reach the lake) the planet leaves it as it lies, and its water drains as the
+land does there. On four-shores, a river drawn from Ironflow's coastal lowland into
+Glassmere starts at 544 m against the lake's 562 m (200,000 nodes); held down into the
+lake, it drained the lake backwards and left it at the land floor with no water. Now
+the lake stands where it stands without that river, and the river is reported not
+honoured, saying where it starts, the lake's level and what to do:
+
+```text
+WARNING: drawn river Eastfeed is not honoured: it starts at 544 m, below Glassmere's level (562 m), so it cannot run into the lake and drains as the land does; start it on ground higher than the lake, or end it elsewhere.
+```
+
+A river whose line starts above the lake but crosses lower ground on its way is held
+down to there and reported with the distance along its line where the ground first lies
+below the lake. Regional maps hold such a river's stretch only above the lake's water
+in the same way, but planet and regional maps may still draw the rest of its line as a
+drawn river.
+
+A river that does reach the lake brings its water, and more water through the outlet
+wears the outlet, and so the lake, down faster: a river drawn into Glassmere from the
+high ground to the north-west leaves it at 536 m instead of 562 m at 200,000 nodes (the
+same level at 50,000).
 
 **Build size.** A lake needs at least 8 nodes of the final mesh inside its outline:
 on an Earth-sized planet about 1,100 km² at 3.2 million nodes, 4,500 km² at 800,000
