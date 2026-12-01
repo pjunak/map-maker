@@ -36,8 +36,8 @@ Current coverage includes:
   (`test_sea_floor_preview.py`), wonder documents and
   portable named stage seeds;
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
-  poles, volcanoes and wonders, deterministic repeats and manifest schemas
-  (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
+  poles, volcanoes and wonders, deterministic repeats and manifest schemas, and a
+  build that writes only the maps asked for as the same planet (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
   (`test_planet_regional.py`); drawn rivers on the planet and on its regional tiles,
   levels and windows, including a tributary, a lake on a course, a walk across holes
   between a graph's nodes, a low reach held near the planet's height, a tile course
