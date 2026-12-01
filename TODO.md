@@ -97,9 +97,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       9–11 % towards their rim, over drawn ranges and plate belts alike, so a
       window between tile centres stands about 10 % above; why a tile rises
       towards its rim is not traced (tile calibration);
-    - on the 3.2M planet a drawn range's level-2 and level-3 windows stand
-      7–12 % above, a belt's 1–2 %, read along different lines: measure both
-      along their tops;
+    - level-3 windows over a crest shift as a whole against the planet (96–236 m
+      up over the drawn range, 156 m down over a belt at 3.2M), which decides
+      their crest; levels 1–2 agree as plate belts do (2 % and 5 % above);
     - one level-3 window over the single ridge stands 126 m above its level-2
       window (the other 11 agree within 2 m); not traced.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few

@@ -597,10 +597,11 @@ messages and the guide when built.
     126 m above; not traced.
   - On a 200,000-node planet, too coarse for these ridges, windows over drawn ranges
     stood 9–19 % and, at level 2, 93–147 m above the planet.
-  - On the 3.2M Aethelara build the drawn test range's windows stand 3 %, 7 % and
-    9–12 % above the planet at levels 1–3, near tile centres, and a plate belt's
-    1–2 %. The range was read along its drawn crest and the belt along its uplift
-    axis, so the difference is not established; not measured along each one's top.
+  - On the 3.2M Aethelara build, read along each one's top on the planet, the drawn
+    test range's windows stand 2 % and 5 % above the planet at levels 1 and 2, a
+    plate belt's 1 % and 5 %: no difference. At level 3 the range's stand 8–9 % above
+    and the belt's 4 % below, as each whole 15 km window stands 96–176 m higher or
+    156 m lower than the planet. That whole-window shift at level 3 is open.
   - The 800,000-node figures are from the synthetic world, without climate.
 - The foot's edge is drawn inward only, by up to 35 % of the foot, and varies over
   hundreds of kilometres: close up it is a wavy line, not spurs and embayments. Beside

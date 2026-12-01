@@ -229,8 +229,9 @@ Updated after the second follow-up below.
   planet's crest in its core and 9–11 % towards its rim; a window between tile centres
   is made of rims and stands about 10 % above (the drawn single ridge's 10–13 %), one
   near a centre 5–8 %. Open, for the regional tiles: why a tile's crest rises towards
-  its rim. Open: on the 3.2M planet the drawn range's windows stand 7–12 % above at
-  levels 2–3 near tile centres, the belt's 1–2 %, read along different lines.
+  its rim. On the 3.2M planet, read along each one's top, the drawn range's windows
+  stand 2 % and 5 % above at levels 1–2 as a plate belt's do; at level 3 each 15 km
+  window's mean shift decides its crest (open, for the regional tiles).
 - **Not run:** climate on the synthetic builds; the atlas theme.
 - **Not built:** a foreland basin beside a range; a notch for passes.
 - The province of the joint calibration still misses on the final mesh as provinces do
@@ -577,10 +578,15 @@ stand 9–12 % above the planet, with the whole window raised 96–236 m, and th
 grows with the level (3 %, 7 %, 10 %), while the belt stays within 1–2 %. Unlike
 Beltside's, these windows lie near tile centres at every level (the tile carrying 70–100 %
 of the weight 0.24–0.78 of its support away; the belt's 0.37–0.58), so the tiles' rims
-do not explain them. They were read along the drawn crest and the belt along its
-high-uplift axis, not along each one's top on the planet, the measure that removed
-the difference in the 800k tile cores; whether the 3.2M difference survives that measure
-is not known. Against the level-2 window each is enriched from
+do not explain them. Those figures were read along the drawn crest and along the
+belt's high-uplift axis. Read along each one's top on the planet (the highest planet
+node within 60 km of each line point, 25 km strip; `w16_aeth32.py`, peak 14.8 GiB),
+the 3.2M difference is gone at levels 1 and 2: the drawn range stands 2.1 % and 4.8 %
+above the planet, the plate belt 1.4 % and 4.6 %. At level 3 the range's two windows
+with a top inside stand 8.4 % and 8.9 % above, the belt's one 4.3 % below, as the
+whole windows stand 96 and 176 m higher and 156 m lower than the planet: at level 3 a
+window's mean shift, not the drawn range, decides its crest. Against the level-2
+window each is enriched from
 (`w16_l3_vs_l2.py`, the 800k windows sampled at the same ground), 11 of the 12 level-3
 windows stand within 2 m on average and 0.5 % at p90 of level 2: level 3 adds detail to
 the crest level 2 made, and its scatter against the planet above is level 2's over a

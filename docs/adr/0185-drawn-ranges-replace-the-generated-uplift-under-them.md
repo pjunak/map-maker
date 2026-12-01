@@ -190,6 +190,9 @@ the plate belts alike, and higher towards its rim (9–11 % at 0.8–0.96 of its
 over every structure. A window is its tiles blended (within 0.7 %); the drawn ridge's
 window lies between tile centres, so it is made of rims and stands 10 % above, the
 others 5–8 %. The excess belongs to the regional tiles, not to the drawn range: no
-range change is made and decision 9 stands. Why a tile's crest rises towards its rim,
-and whether a drawn range on the 3.2M planet stands higher than a belt at levels 2–3
-(7–12 % against 1–2 %, read along different lines), stay open.
+range change is made and decision 9 stands. On the 3.2M planet, read along each one's
+top, a drawn range's windows stand 2 % and 5 % above the planet at levels 1–2 and a
+plate belt's 1 % and 5 %; at level 3 each 15 km window's mean shift (96–176 m up over
+the range, 156 m down over the belt) decides its crest. Why a tile's crest rises
+towards its rim, and why level-3 windows shift as a whole, stay open for the regional
+tiles.
