@@ -174,7 +174,8 @@ shared documents. Then these rules replace steps 4 and 5 above.
 - **The full suite is the orchestrator's.** A worker runs the tests its package
   touches, not the whole suite: several full runs side by side exhaust the machine.
   The orchestrator runs the full suite once on the tree that holds the packages it is
-  verifying, and marks them done when it passes.
+  verifying, and marks them done when it passes. The root `AGENTS.md` ("Working with
+  several agents") says how many workers run at once and how they wait for runs.
 - **Memory.** The machine has 31 GB for every session and other programs hold much
   of it. Before a heavy run read the available memory
   (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`). A run of up

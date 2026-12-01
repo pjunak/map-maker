@@ -48,7 +48,9 @@ not loose dictionaries or global settings.
 
 - **Planning.** Pick work from the [living plan](../../../docs/strategy/README.md)
   and check the [decision catalog](../../../docs/research/decision-catalog.md)
-  before repeating an investigation. Update both in the same commit as the work.
+  before repeating an investigation. Update them as the plan's
+  [checklist](../../../docs/strategy/README.md#keep-this-plan-current) says: some
+  documents with each change, the rest once per batch.
 - **Hard constraints.** Test them numerically, not only through images: finite
   values, land/sea masks, units, deterministic hashes, drainage where promised,
   and shared-coordinate agreement.

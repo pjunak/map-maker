@@ -50,6 +50,20 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   Builds and benchmark comparisons fingerprint those sources at start and finish
   and reject completion when they differ, so tests fail with "changed during".
 
+## Working with several agents
+
+The one place for heavy runs sets the pace, so more workers add waiting, not speed.
+
+- **One worker with heavy runs at a time.** A second worker gets only work that needs
+  no guarded run longer than a test file.
+- **Wait for the notice.** A worker starts a long run in the background and ends its
+  turn; the run's end wakes it. It never waits in a `sleep` or `until` loop.
+- **One worker per package,** started fresh from a written brief and ended when it
+  hands back. State is carried in a resume note, not in a long-lived worker.
+- **Fixes and tuning that need large builds** are done directly by one session.
+- **The full suite is the orchestrator's,** once per batch. Workers run the fast tier
+  and the files of their package.
+
 ## Where things are
 
 - [Documentation index](docs/README.md).
@@ -99,7 +113,9 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   - No compatibility modes, old-format loaders or migrations.
   - Remove obsolete code, settings, schemas, examples and tests when replacing
     behaviour.
-  - Update examples and documentation in the same commit.
+  - Update examples and the guides of changed behaviour in the same commit; the
+    plan's [checklist](docs/strategy/README.md#keep-this-plan-current) says which
+    documents wait for the batch.
 - **Dependencies.** Prefer mature libraries. Add a dependency only for an immediate
   use. Record version, license and distribution impact before adding a restrictive,
   copyleft or source-available one.

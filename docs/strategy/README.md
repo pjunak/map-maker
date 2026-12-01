@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-11-26. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-01. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -58,7 +58,9 @@ report; the history of finished steps is in Git.
      planet's), and regional maps over a range on a 3.2M planet and at level 3
      ([drawn ranges](../research/2026-11-26-drawn-ranges.md));
    - sea realism, as one relief version: broad rises on the old floor, a few
-     plateaus, basins behind island arcs and narrow openings.
+     plateaus, basins behind island arcs and narrow openings. Paused before the port:
+     the owner settles the plateau outlines on 800k images first, then one 3.2M
+     build and one port follow, with no further round of gate tuning before that.
 2. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
@@ -130,16 +132,34 @@ Each waits for its trigger, not for a milestone.
 | GIS and mesh exports, authored passes and breaklines | Wanted for use. |
 | GPU work, noise-certification bounds, speculative tuning | Not planned. |
 
+## Follow-ups and large checks
+
+- **A defect found while building a step** is fixed in that step only when it breaks an
+  invariant or shows on the owner's world (the Aethelara reference builds) or on an
+  example world. Anything else gets one line in [Accepted for now](accepted-for-now.md),
+  with no further measurement, and waits for the return after the gates (step 7).
+- **Checks on 3.2M-node builds and on regional levels 2 and 3** run once per batch, not
+  per change.
+- **A batch** is at most four changes. It also ends before a pause, a hand-over or a
+  push.
+
 ## Keep this plan current
 
-In the same commit as any substantive implementation or experiment, update:
+**With each change,** in the same commit as the implementation or experiment:
 
-1. This page's date, milestone states and **Next** list.
-2. Affected [TODO](../../TODO.md) items and [status](../research/status.md).
-3. The affected [decision](../research/decision-catalog.md). Failed methods go to
+1. Affected [TODO](../../TODO.md) items.
+2. The change's own record: an ADR when architecture changes, a dated report for new
+   measurements. Git keeps the results, how they were obtained, the reasoning and the
+   steps to obtain them again. Reference data, builds, images and trial scripts stay in
+   ignored `artifacts/`; only code that scores a gate belongs in `benchmarks/planet`.
+3. The guide of a command or tool whose behaviour changed.
+
+**Once per batch,** in one commit:
+
+4. This page's date, milestone states and **Next** list, and
+   [status](../research/status.md).
+5. The affected [decision](../research/decision-catalog.md). Failed methods go to
    the [method register](../research/terrain-method-decisions.md).
-4. A dated report for new measurements, and an ADR when architecture changes. Git
-   keeps the results, how they were obtained, the reasoning and the steps to obtain
-   them again. Reference data, builds, images and trial scripts stay in ignored
-   `artifacts/`; only code that scores a gate belongs in `benchmarks/planet`.
-5. Links and the [file inventory](../FILE_INDEX.md) when files are added or removed.
+6. The indexes: the [architecture overview](../architecture/README.md), the
+   [file inventory](../FILE_INDEX.md), the [tests guide](../../tests/README.md), the
+   ADR and research lists, and a link check.

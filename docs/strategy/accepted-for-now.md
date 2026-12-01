@@ -24,6 +24,10 @@ stay detailed on what is only left as is for now, but not really finished.
 - **Blocked checks** (section 4) cannot be scored yet, for want of a data source or a
   rerun. They are on this page so they are not forgotten.
 - **Not on this page:** work that is simply planned (see [TODO](../../TODO.md)).
+- **New entries are one line** since 2026-12-01: what is left, where it shows and what
+  would reopen it. They are not measured further before the return after the gates
+  (the plan's [rule for follow-ups](README.md#follow-ups-and-large-checks)). Entries
+  with figures stay as they are.
 
 Figures come from the scorecard design, which is on disk and ignored by Git:
 `artifacts/research-notes/designs-2026-11-24/scorecard-design/design-v3.md` with its

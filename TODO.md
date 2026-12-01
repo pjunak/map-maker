@@ -108,6 +108,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     Written but not in the repository (paused 2026-12-01 before the port): every
     sea gate passes on 3.2M estimates for both seeds; no 3.2M build or scorecard
     yet; plateau outlines read as clusters of round patches and need another pass.
+    Next: the owner settles the outlines on 800k images, then one 3.2M build and
+    one port; no further gate tuning before that.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,
