@@ -2098,6 +2098,63 @@ def test_aged_wonders_are_built_saved_and_listed(world_path: Path, tmp_path: Pat
     assert (again.kind, again.members) == (first.kind, first.members) == ("crater", (0,))
 
 
+def _pictures(manifest: dict[str, dict[str, object]]) -> set[str]:
+    return {name for name in manifest["outputs"] if name.endswith(".png")}
+
+
+def test_a_build_with_fewer_maps_holds_the_same_planet(world_path: Path, tmp_path: Path) -> None:
+    from map_maker.terrain.application.planet import export_planet, generate_planet_run
+
+    run = generate_planet_run(open_world(world_path).project, None, FAST)
+    paths = (
+        export_planet(run, tmp_path / "full", width=128),
+        export_planet(run, tmp_path / "quick", width=128, maps=("relief",)),
+        export_planet(run, tmp_path / "some", width=128, maps=("atlas", "koppen")),
+    )
+    full, quick, some = (json.loads(path.read_text(encoding="utf-8")) for path in paths)
+    assert _pictures(quick) == {"relief.png"}
+    assert _pictures(some) == {"relief.png", "atlas.png", "koppen.png"}
+    assert _pictures(full) > _pictures(some)
+
+    # Fewer pictures, the same planet: the data files, the relief and the base identity.
+    assert set(quick["outputs"]) - _pictures(quick) == set(full["outputs"]) - _pictures(full)
+    for name in ("relief.png", "elevation.tif", "rivers.geojson", "lakes.geojson"):
+        assert quick["outputs"][name] == full["outputs"][name]
+    with (
+        np.load(paths[0].parent / "planet.npz") as whole,
+        np.load(paths[1].parent / "planet.npz") as brief,
+    ):
+        assert whole.files == brief.files
+        assert np.array_equal(whole["elevation_m"], brief["elevation_m"])
+    assert quick["base_sha256"] == full["base_sha256"]
+    assert quick["build_sha256"] != full["build_sha256"]
+    schema = json.loads(
+        (ROOT / "schemas/world/planet-build-v2.schema.json").read_text(encoding="utf-8")
+    )
+    Draft202012Validator(schema).validate(quick)
+
+    with pytest.raises(ValueError, match="Unknown map: satellite"):
+        export_planet(run, tmp_path / "bad", width=128, maps=("satellite",))
+    assert not (tmp_path / "bad").exists()
+
+
+def test_the_command_line_writes_only_the_maps_asked_for(
+    world_path: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from map_maker.cli import main
+
+    target = tmp_path / "planet"
+    status = main([
+        "world", "planet", str(world_path), "--output", str(target), "--nodes", "12000",
+        "--duration-myr", "6", "--calibrate", "1", "--width", "128", "--maps", "Relief",
+    ])
+    assert status == 0
+    manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
+    assert _pictures(manifest) == {"relief.png"}
+    out = capsys.readouterr().out
+    assert "see relief.png." in out and "atlas.png" not in out
+
+
 def test_crater_rims_are_scalloped_rather_than_circular() -> None:
     from map_maker.terrain.pipeline.planet_wonders import Craters, crater_relief
     from map_maker.terrain.pipeline.wonder_geometry import destination

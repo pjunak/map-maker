@@ -102,6 +102,11 @@ def create_parser() -> argparse.ArgumentParser:
                         help="Extra relief runs calibrating drawn ranges' crests on the final "
                              "mesh (only with ranges in --geology; 0 for a quick draft).")
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
+    planet.add_argument("--maps", default="all", metavar="THEMES",
+                        help="Map images to write beside the relief: a comma-separated list "
+                             "of theme names as for world view, or all (the default). "
+                             "--maps relief is the quick build for iteration: the same "
+                             "planet and data files, one picture.")
     planet.add_argument("--river-km2", type=float, default=25_000.0,
                         help="Contributing area for drawn and exported rivers.")
     planet.add_argument("--allow-low-memory", action="store_true",
@@ -484,6 +489,9 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
             wonders_path=arguments.wonders,
             wonder_settings=WonderSettings(arguments.random_wonders, arguments.wonder_age),
             width=arguments.width, river_km2=arguments.river_km2, progress=progress,
+            maps=None if arguments.maps.strip().lower() == "all" else tuple(
+                name.strip().lower() for name in arguments.maps.split(",") if name.strip()
+            ),
             low_memory_ok=arguments.allow_low_memory,
         )
     except NotEnoughMemory as error:
@@ -494,8 +502,9 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
         print(f"Planet generation failed: {error}", file=sys.stderr)
         return 1
     print(f"Planet build complete: {path}")
-    print("Experimental relief and provisional climate; see relief.png / atlas.png.")
     manifest = json.loads(path.read_text(encoding="utf-8"))
+    print("Experimental relief and provisional climate; see relief.png"
+          + (" / atlas.png." if "atlas.png" in manifest["outputs"] else "."))
     lines = structure_report(manifest["metrics"])
     for line in lines:
         print(line.message)

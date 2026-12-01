@@ -19,6 +19,7 @@ python -m ruff check .
 python -m pyright
 map-maker terrain gui         # desktop app
 map-maker world planet | region | view   # planet build, regional detail, projected views
+map-maker world planet ... --maps relief # the same planet with one picture: for iteration
 map-maker world refine-coast             # the refined coast as a new SVG source map
 ~~~
 

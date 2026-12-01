@@ -44,6 +44,7 @@ from map_maker.terrain.pipeline.planet_volcanism import SETTINGS as VOLCANO_SETT
 PLANET_BUILD_SCHEMA = "map-maker.planet-build"
 PREVIEW_FILES = {theme.label: theme_file(theme) for theme in THEMES}
 PLANET_BUILD_VERSION = 2
+RELIEF_THEME = "relief"  # the one map image every build has
 MAX_RIVER_FEATURES = 200_000
 
 type Verify = Callable[[], None]
@@ -232,8 +233,13 @@ def write_planet_build(
     width: int,
     river_km2: float,
     verify: Verify,
+    themes: frozenset[str] | None = None,
 ) -> Path:
-    """Publish ``result``; ``base`` is the same planet without wonders."""
+    """Publish ``result``; ``base`` is the same planet without wonders.
+
+    ``themes`` names the map images to write beside the relief, which every build has;
+    ``None`` writes every map the planet has. The data files do not depend on it.
+    """
     verify()
     target = destination.absolute()
     if target.exists() or target.is_symlink():
@@ -391,8 +397,10 @@ def write_planet_build(
     verify()
     threshold = river_threshold_m3_s(result, river_km2)
     for layer in maps.labels:
-        verify()
         name = PREVIEW_FILES[layer]
+        if themes is not None and name.removesuffix(".png") not in {*themes, RELIEF_THEME}:
+            continue
+        verify()
         maps.draw(layer).save(target / name)
         names.append(name)
     verify()

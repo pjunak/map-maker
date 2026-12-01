@@ -13,6 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.map_views import THEMES
 from map_maker.terrain.adapters.planet_build import write_planet_build
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
 from map_maker.terrain.adapters.world_geology import geology_document, read_geology
@@ -221,14 +222,35 @@ def _draw_shown(
         maps.draw(label)
 
 
+def map_themes(maps: Sequence[str] | None) -> frozenset[str] | None:
+    """The map images a build is to write, checked; ``None`` stands for all of them."""
+    if maps is None:
+        return None
+    known = [theme.id for theme in THEMES]
+    unknown = sorted(set(maps) - set(known))
+    if unknown:
+        raise ValueError(
+            f"Unknown map: {', '.join(unknown)}. Choose from {', '.join(known)}."
+        )
+    return frozenset(maps)
+
+
 def export_planet(
     run: PlanetRun,
     destination: Path,
     *,
     width: int = DEFAULT_RASTER_WIDTH,
     river_km2: float = DEFAULT_RIVER_KM2,
+    maps: Sequence[str] | None = None,
     cancellation: CancellationToken | None = None,
 ) -> Path:
+    """Publish ``run`` as a new build.
+
+    ``maps`` names the map images to write beside the relief (theme ids, as for
+    views); by default every map the planet has. The planet and its data files are the
+    same either way, so a build made to be measured can leave the other maps out.
+    """
+    themes = map_themes(maps)
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Planet destination already exists: {destination}")
     if not river_km2 > 0:
@@ -242,6 +264,7 @@ def export_planet(
     return write_planet_build(
         run.result, run.runtime, run.inputs, destination, base=run.base.planet,
         base_sha256=run.base_sha256, width=width, river_km2=river_km2, verify=verify,
+        themes=themes,
     )
 
 
@@ -255,15 +278,18 @@ def build_planet(
     wonder_settings: WonderSettings | None = None,
     width: int = DEFAULT_RASTER_WIDTH,
     river_km2: float = DEFAULT_RIVER_KM2,
+    maps: Sequence[str] | None = None,
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
     low_memory_ok: bool = False,
 ) -> Path:
     """Generate and publish a new planet build; the destination must not exist.
 
-    Raises ``NotEnoughMemory`` before anything is read or written when the machine has
-    less memory available than the build is expected to need, unless ``low_memory_ok``.
+    ``maps`` is as for ``export_planet``. Raises ``NotEnoughMemory`` before anything is
+    read or written when the machine has less memory available than the build is
+    expected to need, unless ``low_memory_ok``.
     """
+    map_themes(maps)  # a wrong name fails here, not after the planet is made
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Planet destination already exists: {destination}")
     if not river_km2 > 0:
@@ -291,5 +317,6 @@ def build_planet(
         if file_sha256(path) != digest:
             raise ValueError(f"{path.name} changed during planet generation; generate again.")
     return export_planet(
-        run, destination, width=width, river_km2=river_km2, cancellation=cancellation
+        run, destination, width=width, river_km2=river_km2, maps=maps,
+        cancellation=cancellation,
     )

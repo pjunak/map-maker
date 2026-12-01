@@ -10,6 +10,19 @@ def test_root_help_is_available(capsys: pytest.CaptureFixture[str]) -> None:
     assert "terrain" in capsys.readouterr().out
 
 
+def test_a_planet_with_an_unknown_map_name_fails_before_it_is_built(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "planet"
+    status = main([
+        "world", "planet", str(tmp_path / "none.world.json"), "--output", str(target),
+        "--maps", "relief,satellite",
+    ])
+    assert status == 1
+    assert "Unknown map: satellite. Choose from atlas, relief" in capsys.readouterr().err
+    assert not target.exists()
+
+
 def test_terrain_help_lists_only_the_app(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["terrain"]) == 0
     output = capsys.readouterr().out

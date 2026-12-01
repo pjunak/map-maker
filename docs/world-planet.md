@@ -360,6 +360,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--duration-myr` | 30 | Simulated history length. |
 | `--seed` | 20261006 | Master seed. Mesh, forcing and initial noise each use a named stage seed. |
 | `--width` | 4,096 | Width of the GeoTIFF and images. Height follows your SVG frame's aspect. |
+| `--maps` | all | The map images to write beside `relief.png`: a comma-separated list of theme names, as for `world view`, or `all`. `--maps relief` is the quick build for iteration (see [Outputs](#outputs)). |
 | `--river-km2` | 25,000 | River size threshold, as a catchment area at the planet's mean runoff. Rivers are selected by discharge, so dry regions show fewer; rivers draining that area whose basin runs off too little to flow all year are drawn dashed ([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). |
 | `--allow-low-memory` | off | Build even when less memory is available than the [memory check](#run-it-from-the-command-line) expects the build to need. |
 
@@ -517,6 +518,14 @@ overlapping tiles agree and a local map's snowline follows its province's
 | `planet.npz` | The authoritative mesh: nodes, triangles, land, elevation, receivers, drainage area, forcing and climate fields, and ice thickness and mass balance. With wonders, also the surface, routing, lakes and volcanic relief of the planet without them, which regional tiles start from. |
 | `input.world.json`, `input.geology.json`, `input.wonders.json` | Snapshots of the inputs used. |
 | `manifest.json` | Settings, wonder settings, stage seeds, input hashes, runtime, calibration, metrics, output hashes and two identities: `build_sha256` for this planet and `base_sha256` for the planet without wonders ([schema](../schemas/world/planet-build-v2.schema.json)). |
+
+**A build with fewer maps.** With `--maps`, a build holds `relief.png` and the images
+you name. It is the same planet: the data files and `base_sha256` are those of a full
+build, so regional maps of both share one tile cache. Its `build_sha256` differs,
+because the manifest lists other files. `--maps relief` suits a build made to be
+measured or zoomed into: at 200,000 nodes and 4,096 px it took 92 s and 3.7 GiB where
+the full build took 133 s and 5.7 GiB. Views, spins and globe models of such a build
+offer the themes it holds; a missing one needs a new build.
 
 **Aligning with your drawing.** Images and the GeoTIFF cover exactly your SVG
 world frame: column 0 is the left edge and row 0 is the top. Scale a PNG to the
