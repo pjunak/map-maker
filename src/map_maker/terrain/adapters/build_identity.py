@@ -28,17 +28,37 @@ def canonical_json(value: object) -> bytes:
     return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
 
 
-def runtime_identity() -> dict[str, object]:
-    """Fingerprint installed source, including editable changes, without Git."""
-    package = Path(map_maker.__file__).parent
-    sources = {
-        path.relative_to(package).as_posix(): file_sha256(path)
+# The sources that can run while a planet, a context or a regional map is made: the
+# four layers, and the viewport type that three renderers still take from the desktop
+# app. The app, the command line and the generated history are left out, so an edit
+# there changes no terrain build (ADR-0187). Folders end in a slash.
+TERRAIN_SOURCES = (
+    "__init__.py",
+    "terrain/__init__.py",
+    "terrain/domain/",
+    "terrain/pipeline/",
+    "terrain/adapters/",
+    "terrain/application/",
+    "terrain/viewport.py",
+)
+
+
+def source_sha256(package: Path, sources: tuple[str, ...]) -> str:
+    """One hash of the Python files of ``package`` that lie under ``sources``."""
+    hashes = {
+        name: file_sha256(path)
         for path in sorted(package.rglob("*.py"))
+        if (name := path.relative_to(package).as_posix()).startswith(sources)
     }
+    return sha256(canonical_json(hashes)).hexdigest()
+
+
+def runtime_identity(sources: tuple[str, ...] = TERRAIN_SOURCES) -> dict[str, object]:
+    """Fingerprint the installed ``sources``, including editable changes, without Git."""
     gdal, proj = rasterio_native_versions()
     return {
         "map_maker_version": map_maker.__version__,
-        "package_source_sha256": sha256(canonical_json(sources)).hexdigest(),
+        "package_source_sha256": source_sha256(Path(map_maker.__file__).parent, sources),
         "python": platform.python_version(),
         "implementation": platform.python_implementation(),
         "platform": platform.platform(),

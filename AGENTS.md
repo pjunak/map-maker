@@ -45,10 +45,14 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   when other programs hold most of the memory it stalls paging. Planet and region
   builds check free memory before they start and refuse when it is short;
   `--allow-low-memory` overrides (see the [planet guide](docs/world-planet.md)).
-- **No source edits during a test run:** do not change `.py` files under
-  `src/map_maker/` or `benchmarks/` while pytest runs, including a background run.
-  Builds and benchmark comparisons fingerprint those sources at start and finish
-  and reject completion when they differ, so tests fail with "changed during".
+- **No edits to running code:** while pytest or a build runs, also in the background,
+  do not change the `.py` files it fingerprints: the four terrain layers (`domain`,
+  `pipeline`, `adapters`, `application`) for every run, `history/` as well when
+  history tests or builds run, and `benchmarks/` for benchmark comparisons. A build
+  compares the fingerprint at its start and finish and rejects completion when it
+  differs, so tests fail with "changed during". The desktop app's modules and
+  `cli.py` are in no fingerprint
+  ([ADR-0187](docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
 
 ## Working with several agents
 

@@ -55,8 +55,9 @@ From the installed repository environment:
 ```
 
 The CLI accepts 4–360 latitude rows for bounded controls and generation. The UI
-exposes the three useful overview choices. Source/runtime changes during a build
-prevent completion. Exporting an in-memory result after software changes requires
+exposes the three useful overview choices. A change to the terrain layers' sources
+or to the runtime during a build prevents completion; the desktop app and the
+command line are not part of a build's fingerprint. Exporting an in-memory result after software changes requires
 regeneration. No stochastic stage or seed is involved in this geographic analysis.
 
 ## Verify a saved result

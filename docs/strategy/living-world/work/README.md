@@ -143,8 +143,8 @@ input and compared with the prototype's output (LW-B0). They are joined in B9a.
 ## Done means
 
 - The gate of the package is met and written into the commit message.
-- `python -m ruff check .`, `python -m pyright` and the tests pass. No `.py` under
-  `src/map_maker/` or `benchmarks/` is edited while pytest runs.
+- `python -m ruff check .`, `python -m pyright` and the tests pass. No fingerprinted
+  source is edited while pytest runs (root `AGENTS.md`, "No edits to running code").
 - An algorithm identifier is bumped when outputs change.
 - Documents changed in the same commit; nothing under `artifacts/` is committed.
 - A local commit only. Nothing is pushed without the owner's word for that push.
@@ -164,8 +164,11 @@ shared documents. Then these rules replace steps 4 and 5 above.
   lists the lines those documents need; the orchestrator adds them after verifying.
 - **Stage by explicit path,** check `git status` right before every commit, and
   never stage a file that holds another session's change.
-- **Test a frozen copy.** Other sessions edit `.py` files while your tests run, and
-  the runtime fingerprint then fails a run with "changed during". Make a copy
+- **Test a frozen copy** when another session works on `history/` or on the terrain
+  layers. A history build fingerprints both, and an edit to either while your tests
+  run fails them with "changed during"; edits to the desktop app or `cli.py` do not
+  ([ADR-0187](../../../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
+  Make a copy
   (`git archive HEAD | tar -x -C <scratch>/repo`), copy your changed and new files
   over it, and run `ruff`, `pyright` and the tests of your package there with the
   checkout's `.venv` and `PYTHONPATH=<scratch>/repo/src` as a `C:/...` path

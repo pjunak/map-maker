@@ -10,7 +10,9 @@ tests, schemas, examples, benchmarks and documentation here as well.
   an alternative is the user's decision.
 - **Build identity.** Authored inputs, settings, master seed, schema and algorithm
   versions, grid or mesh, and runtime together identify a build. The seed alone
-  does not.
+  does not. The runtime's source fingerprint covers the four layers below and no
+  more (ADR-0187): a layer that imports a module from outside them fails
+  `tests/test_build_identity.py`.
 - **Authoritative surfaces.**
   - Planet builds: node elevation on the sphere mesh, with triangle-linear
     interpolation (ADR-0085).

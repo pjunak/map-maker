@@ -54,7 +54,7 @@ from map_maker.history.pipeline import authored, faith, state_facts, trades
 from map_maker.history.pipeline import step as steps
 from map_maker.history.pipeline.authored import check_areas
 from map_maker.history.pipeline.world import World, check_overrides
-from map_maker.terrain.adapters.build_identity import runtime_identity
+from map_maker.terrain.adapters.build_identity import TERRAIN_SOURCES, runtime_identity
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import (
     CancellationToken,
@@ -63,6 +63,10 @@ from map_maker.terrain.pipeline.control import (
 )
 
 type Step[S] = Callable[[Snapshot, Ground, S, int], Century]
+
+# A history build runs terrain code as well as its own, so both shape its identity; the
+# desktop app and the command line shape neither (ADR-0187).
+HISTORY_SOURCES = (*TERRAIN_SOURCES, "history/")
 
 
 def _advance[S](
@@ -108,7 +112,7 @@ def _advance[S](
 
     def check() -> None:
         check_cancelled(cancellation)
-        if runtime_identity() != runtime:
+        if runtime_identity(HISTORY_SOURCES) != runtime:
             raise ValueError("Software changed during the history build; start a new build.")
 
     return writer.publish(check)
@@ -135,7 +139,7 @@ def run[S](
     check_cancelled(cancellation)
     writer = BuildWriter(
         destination, planet_sha256=ground.planet_sha256, seed=seed, resolved=resolved,
-        parent=None, runtime=runtime_identity(),
+        parent=None, runtime=runtime_identity(HISTORY_SOURCES),
     )
     return _advance(writer, ground, scenario, step, Snapshot.empty(first - CENTURY_YEARS), last,
                     cancellation, progress, state_facts.OpenFacts())
@@ -167,7 +171,7 @@ def continue_from[S](
     check_cancelled(cancellation)
     writer = BuildWriter(
         destination, planet_sha256=ground.planet_sha256, seed=seed, resolved=resolved,
-        parent=Parent(build.build_sha256, record.year), runtime=runtime_identity(),
+        parent=Parent(build.build_sha256, record.year), runtime=runtime_identity(HISTORY_SOURCES),
     )
     held = state_facts.OpenFacts()
     for taken in build.centuries:
