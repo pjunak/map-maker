@@ -170,3 +170,26 @@ rock under the range changed nothing (1.087 → 1.088, 1.147 → 1.153 at level 
 crest stands 5–8 % above the planet as a plate belt's does; the drawn single ridge beside
 a plate belt still stands 9–11 % above (the belt 1–2 %). Open: that ridge's excess, level
 3 and a 3.2M parent. The height an author types is the planet's crest.
+
+## Revision (2026-12-01): the warning says what holds a range down; regional crests measured
+
+Evidence: [drawn ranges, second follow-up](../research/2026-11-26-drawn-ranges.md#second-follow-up-the-range-tool-narrow-ridges-and-regional-crests).
+
+Decision 7 changes: where a range is not honoured and stretches were flagged not
+reachable, the warning (`not_honoured_because`, which the command line and the
+Generate step print) says what holds them down and what to do, as the report line
+already did per stretch: *N stretch(es) are held down where rivers cross the crest (the
+largest draining A km²): move the line off them, or draw passes there*, and for the
+others *N stretch(es) no longer rise with more uplift: draw the range lower there*. The
+relief does not change.
+
+The regional crests left open by the first revision were measured again on the
+800,000-node synthetic planet. Read along each structure's own top on the parent, a
+level-1 tile stands 4–5 % above the parent in its core over the drawn ridge and over
+the plate belts alike, and higher towards its rim (9–11 % at 0.8–0.96 of its support),
+over every structure. A window is its tiles blended (within 0.7 %); the drawn ridge's
+window lies between tile centres, so it is made of rims and stands 10 % above, the
+others 5–8 %. The excess belongs to the regional tiles, not to the drawn range: no
+range change is made and decision 9 stands. Why a tile's crest rises towards its rim,
+and whether a drawn range on the 3.2M planet stands higher than a belt at levels 2–3
+(7–12 % against 1–2 %, read along different lines), stay open.

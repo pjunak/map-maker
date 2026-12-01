@@ -885,6 +885,20 @@ def range_report(
                     for k, area in zip(stuck, rivers, strict=True)
                 ) + "."
             )
+            if why:
+                # The warning says what holds the range down, as the report line does.
+                crossing = [area for area in rivers if area is not None]
+                if crossing:
+                    why.append(
+                        f"{len(crossing)} stretch(es) are held down where rivers cross the "
+                        f"crest (the largest draining {max(crossing) / 1e6:,.0f} km²): move "
+                        "the line off them, or draw passes there"
+                    )
+                if len(crossing) < len(stuck):
+                    why.append(
+                        f"{len(stuck) - len(crossing)} stretch(es) no longer rise with more "
+                        "uplift: draw the range lower there"
+                    )
         entry["honoured"] = not why
         entry["not_honoured_because"] = "; ".join(why) if why else None
         entry["message"] = message

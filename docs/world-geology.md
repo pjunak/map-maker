@@ -655,6 +655,17 @@ file keeps them in its `ranges` list (at most 64):
   step's seed, and when the step is shown again after the seed changed, its crests are
   checked and drawn anew (not an Undo step). While a point is dragged the legs are shown
   straight until the change is applied.
+- A range may cross the map's left/right edge, as a province or a river may: click its
+  points where the map shows them, and those past the edge are stored next to the point
+  before (beyond the frame). The crest and foot are drawn at both sides of the map, a
+  click on either part selects it, and a point dragged across the edge stays beside its
+  neighbours.
+- Each range, river and lake is named once on the map, at the middle of its line. Where
+  that name would overlap one already drawn, it moves along the line (to a third, two
+  thirds, a fifth, …); where no place is clear it is left out until the map is zoomed in.
+  The selected structure's name, and the name of one the chosen build size would not
+  honour (which says the size it needs), always show; names they would cover are left
+  out until the map is zoomed in.
 - A change is checked against the world as a build checks it, and a refusal is shown in
   the status line with the build's message (a point at sea, a leg crossing the sea,
   points closer than 100 km, a crest height outside 300–9,000 m, a width outside
@@ -708,9 +719,10 @@ peaks are the planet's own, and the rock is the rock already there.
   their drawn heights and all stretches within a few per cent rms: on Aethelara at 3.2
   million nodes the test range stood within 0.9 % rms, summits and ends within 0.3 %,
   its pass 3 % high. A pass may stand a little high or become a water gap below its
-  height. Narrowness costs nothing measured down to 3.6 mesh spacings (a 90 km ridge at
-  800,000 nodes: 0.9 % rms); a range drawn beside a plate belt is held down where the
-  belt's rivers cross it (a 260 km ridge: 9–11 % rms at 800,000 nodes), and the report
+  height. Narrowness costs nothing measured down to the shaping limit (single ridges
+  3.05–3.6 mesh spacings wide at 800,000 nodes: 1.0–1.1 % rms); a range drawn beside a
+  plate belt is held down where the belt's rivers cross it (a 260 km ridge: 9–11 % rms
+  at 800,000 nodes), and the report
   says where. Without the extra runs a range stood 35–60 % above its drawn heights on a
   3.2-million-node build in the design's trials.
 - **Heights on regional maps.** The heights you draw are the planet's crest. Regional
@@ -725,15 +737,19 @@ peaks are the planet's own, and the rock is the rock already there.
   river or lake, not measured*. A drawn lake may lie inside a range's foot: it gets no
   uplift as everywhere, and is built and reported as any other lake.
 - **Regional maps** take the planet's uplift, so the range reaches regional tiles,
-  levels and windows as any range of the planet does.
+  levels and windows as any range of the planet does. Their crests stand somewhat above
+  the planet's over drawn ranges and plate belts alike: about 5 % near a regional
+  tile's centre and up to about 10 % in a window between tile centres (800,000 nodes).
 
 **Build size.** A build shapes a range when its main ridge is at least 1.5 mesh spacings
 wide on each side of the line: a single ridge at least 3 spacings wide, a composite at
 least 7.5. On an Earth-sized planet that is a 36 km ridge at 3.2 million nodes, 71 km at
 800,000 and 143 km at 200,000; a composite of 300 km or more is shaped at 800,000 nodes
-and above, and needs 357 km at 200,000. Ridges 3–4 spacings wide are shaped but were not
-tried. A narrower range is not refused: the build carries it as its width-integrated
-uplift (spread over 1.5 spacings either side and lowered to keep the same total), does
+and above, and needs 357 km at 200,000. Ridges down to that limit keep their heights:
+single ridges 3.05, 3.25, 3.5 and 3.6 spacings wide (77–91 km at 800,000 nodes) stood
+within 1.0–1.1 % rms of their drawn heights, summits and ends within 1 %. A narrower
+range is not refused: the build carries it as its width-integrated uplift (spread over
+1.5 spacings either side and lowered to keep the same total), does
 not calibrate it and says so, with the size that would shape it. Coarser meshes eroded
 first carry what they cannot shape in the same way.
 
@@ -755,8 +771,13 @@ A range is **honoured** when this build shaped it, every summit and end lies wit
 of its drawn height and its stretches within 7 % rms; a pass is reported, not held.
 Otherwise a warning follows the report lines, for example *WARNING: drawn range Hillridge
 is not honoured: it is carried, not shaped: it is 150 km wide; it needs 210,000 nodes
-(3 x 49.3 km).* The Generate step lists the range lines and warnings after the lake
-lines, and Explore's summary counts the honoured ranges.
+(3 x 49.3 km).* Where stretches could not reach their heights, the warning also says
+what holds them down and what to do: *…; 1 stretch(es) are held down where rivers cross
+the crest (the largest draining 37,651 km²): move the line off them, or draw passes
+there*, or that more uplift no longer raises them and to draw the range lower there; the
+report line names each such stretch, its height and the river. The Generate step lists
+the range lines and warnings after the lake lines, and Explore's summary counts the
+honoured ranges.
 
 ## Converting a version 2 recipe
 

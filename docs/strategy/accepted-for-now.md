@@ -582,21 +582,26 @@ messages and the guide when built.
 - **Limit:** a range drawn beside a plate belt has stretches held down by the belt's
   rivers crossing it (a 260 km ridge: 9–11 % rms at 800,000 nodes, ends up to 15 %
   low). The report names the river and says to move the line or draw a pass; nothing
-  raises the stretch. Narrowness costs nothing measured (a ridge 3.6 spacings wide:
-  0.9 % rms; the same 260 km ridge on open land 1.3 %); ridges 3–3.5 spacings wide
-  are untried.
-- **Open, against the regional-agreement gate:** regional maps over a drawn single
-  ridge beside a plate belt show its crest 9 % (level 1) and 11 % (level 2) above the
-  planet's at 800,000 nodes, where the belt beside it stands 1–2 % above. Eroding the
-  range as plate-belt rock did not explain it; the cause is not known. Tiles take a
-  range's uplift as they take a plate belt's and are unchanged.
-  - A drawn composite agrees as plate belts do at 800,000 nodes: crest 5 % and 8 %
-    above the planet's (plate belts 1–6 %), level-2 windows −15 and +27 m from the
-    planet on average (plate belts −34 and +5 m).
+  raises the stretch. Narrowness costs nothing measured (single ridges 3.05–3.6
+  spacings wide: 0.9–1.1 % rms; the same 260 km ridge on open land 1.3 %).
+- **Open, against the regional-agreement gate:** a level-1 regional tile stands 4–5 %
+  above the planet's crest in its core and 9–11 % towards its rim (0.8–0.96 of its
+  support), over drawn ranges and plate belts alike (800,000 nodes, read along each
+  structure's top). A window is its tiles blended (within 0.7 %), so one between
+  tile centres, as over the drawn single ridge beside a plate belt, stands about
+  10 % above, and one near a centre 5–8 %. The excess belongs to the tiles, not to
+  the drawn range. Why a tile rises towards its rim is not traced (the tile's uplift
+  fit is the likely place).
+  - Level 3 follows level 2: 11 of 12 level-3 windows lie within 2 m on average and
+    0.5 % at the crest of their level-2 window. One, over the single ridge, stands
+    126 m above; not traced.
   - On a 200,000-node planet, too coarse for these ridges, windows over drawn ranges
     stood 9–19 % and, at level 2, 93–147 m above the planet.
-  - Not measured: level 3, and windows over a drawn range on a 3.2M planet. Measured
-    on the synthetic world only, without climate.
+  - On the 3.2M Aethelara build the drawn test range's windows stand 3 %, 7 % and
+    9–12 % above the planet at levels 1–3, near tile centres, and a plate belt's
+    1–2 %. The range was read along its drawn crest and the belt along its uplift
+    axis, so the difference is not established; not measured along each one's top.
+  - The 800,000-node figures are from the synthetic world, without climate.
 - The foot's edge is drawn inward only, by up to 35 % of the foot, and varies over
   hundreds of kilometres: close up it is a wavy line, not spurs and embayments. Beside
   a parallel plate belt the land beyond the foot stands 245–290 m higher than without

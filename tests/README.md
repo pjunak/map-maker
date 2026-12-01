@@ -64,8 +64,9 @@ Current coverage includes:
   `test_world_geology_ui.py`, `test_world_ranges_ui.py`, `test_world_rivers_ui.py`,
   `test_world_lakes_ui.py`, `test_world_wonders_ui.py`, `test_overlay_ui.py`): steps,
   document guards, shortcuts, close and cleanup; drawn ranges, rivers and lakes
-  drafted, edited, refused and marked by build size, and a range's crest following the
-  seed. They skip where no display is available and do not
+  drafted, edited, refused and marked by build size, a range's crest following the
+  seed, a range across the map's left/right edge, structure names kept clear of each
+  other, and a held-down range's warning in the Generate step. They skip where no display is available and do not
   replace visual inspection.
 
 Prefer numeric invariants over large binary golden files. The

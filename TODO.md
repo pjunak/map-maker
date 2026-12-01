@@ -91,14 +91,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     revision of 2026-11-25, other rivers untested.
   - [ ] Drawn ranges (built, ADR-0185), still open:
     - a single ridge drawn beside a plate belt: the belt's rivers cross it and
-      hold stretches down (9–11 % rms at 800k; reported, not fixed), and regional
-      maps show its crest 9–11 % above the planet's (the belt 1–2 %); cause not
-      known;
-    - regional maps over a drawn range on a 3.2M planet and at level 3 are not
-      measured (at 800k a composite agrees as plate belts do);
-    - ridges 3–3.5 spacings wide are untried;
-    - the range tool: a range drawn across the map's left/right edge is untried,
-      and labels of neighbouring ranges overlap on the unzoomed map.
+      hold stretches down (9–11 % rms at 800k; reported with what to do, not
+      fixed);
+    - regional tiles stand 4–5 % above the planet's crest in their core and
+      9–11 % towards their rim, over drawn ranges and plate belts alike, so a
+      window between tile centres stands about 10 % above; why a tile rises
+      towards its rim is not traced (tile calibration);
+    - on the 3.2M planet a drawn range's level-2 and level-3 windows stand
+      7–12 % above, a belt's 1–2 %, read along different lines: measure both
+      along their tops;
+    - one level-3 window over the single ridge stands 126 m above its level-2
+      window (the other 11 agree within 2 m); not traced.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.

@@ -217,23 +217,22 @@ runs.
 
 ## What remains
 
-Updated after the follow-up below.
+Updated after the second follow-up below.
 
 - **A drawn range beside a plate belt** has stretches held down by the belt's rivers
-  crossing it (water gaps), 9–11 % rms at 800k; the report names the river and says to
-  move the line off it or draw a pass. Narrowness itself costs nothing measured (a ridge
-  3.6 spacings wide: 0.9 % rms); ridges 3–3.5 spacings wide remain untried.
+  crossing it (water gaps), 9–11 % rms at 800k; the report line names the river and the
+  warning says what holds the stretches down and what to do. Narrowness itself costs
+  nothing measured: ridges 3.05–3.6 spacings wide keep 1.0–1.1 % rms.
 - **A wandering crest can meet a river too:** with the wander, one of Spine's stretches
   near its north end stood at 2,134 m for 2,667 m (4.9 % rms at 800k).
-- **Regional crests over a drawn single ridge beside a plate belt** stand 9–11 % above
-  the planet's on an 800,000-node build (the belt beside it 1–2 %); over the drawn
-  composite 5–8 %, as over a plate belt. The level-2 excess of 93–147 m seen at 200,000
-  nodes is gone at 800,000 (−15 and +27 m). Tiles unchanged; open: Beltside's excess,
-  level 3, a 3.2M parent.
-- **Not run:** climate on the synthetic builds; level 3 over a range; the atlas theme.
-- **Not built:** a foreland basin beside a range; a notch for passes; the editor's range
-  tool (a later package; `application/world_ranges.py` holds its check, limits and the
-  wandered crest).
+- **Regional crests:** over every structure a level-1 tile stands 4–5 % above the
+  planet's crest in its core and 9–11 % towards its rim; a window between tile centres
+  is made of rims and stands about 10 % above (the drawn single ridge's 10–13 %), one
+  near a centre 5–8 %. Open, for the regional tiles: why a tile's crest rises towards
+  its rim. Open: on the 3.2M planet the drawn range's windows stand 7–12 % above at
+  levels 2–3 near tile centres, the belt's 1–2 %, read along different lines.
+- **Not run:** climate on the synthetic builds; the atlas theme.
+- **Not built:** a foreland basin beside a range; a notch for passes.
 - The province of the joint calibration still misses on the final mesh as provinces do
   without ranges (+10 % at 800k on this world), 4–5 points more with the ranges.
 
@@ -407,6 +406,215 @@ bash $S/w11_batch_S.sh                  # the soft-rock hypothesis
 bash $S/w11_batch_I.sh                  # 800k windows; the river holding Spine's stretch (w11_spine_gap.py)
 bash $S/w10_run.sh w11_wtH 120 w10_aeth.py 3200000 ranges           # and: none
 ```
+
+## Second follow-up: the range tool, narrow ridges and regional crests
+
+Items left open by the follow-up (2026-12-01); decision: [ADR-0185, revision](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md#revision-2026-12-01-the-warning-says-what-holds-a-range-down-regional-crests-measured).
+The 800,000-node figures are on the synthetic world without climate, as above; before is
+1eea78d/aba44b7 (the range code did not change between them).
+
+### The range tool at the map's left/right edge
+
+Untried before. A test now draws a range over the island that four-shores has across
+its left/right edge (source x = 370, the same place as x = 10): three points clicked where
+the map shows them, two of them at its left side.
+
+- The points are stored unwrapped from the first (366.8, 370.6, 373.2), as a province
+  across the edge is; the wandered crest is continuous across the edge (no step over
+  1 source unit between its points) and the foot is drawn around it.
+- Unselected, the crest and the foot are drawn at both sides of the map; a click on the
+  crest at either side selects the range.
+- A point dragged on the copy at the map's left side stays beside its neighbours
+  (371.2, not 11.2), and the last point dragged west across the edge is stored at 369.2;
+  both edits are accepted and each is one Undo step.
+
+The test passes on the code before this package too: nothing was broken, so nothing was
+changed; the test now guards it. In the running app (images in the next section) the crest, the foot
+and the drawn points show at both sides of the map, unselected and selected.
+
+### Names of neighbouring structures
+
+Every kind (ranges, rivers, lakes) named a structure at its first point, so two ridges
+drawn side by side, or rivers drawn from one source, wrote their names on top of each
+other on the whole map. `place_label` in the shared drawing part (`draw_structure`) now
+names a structure once: at the middle of its line, else at a third, two thirds, a fifth,
+four fifths, a twentieth or nineteen twentieths along it, the first place where the name
+overlaps no name drawn before it; where none is clear the name is left out until the map
+is zoomed in. The selected structure's name and the name of one the build size would
+not honour (it says the size it needs) always show: at their first clear place, else
+where they cover fewest names, and the names they cover go until the map is zoomed in.
+Test: two ridges 1.5 source units (170 km) apart get both names, apart, and neither at
+the first point (it fails on aba44b7, where every name lies at the first point). The
+lake test that needs a skipped lake's warning name kept it once warned names always
+show (it lost it when only the selected name was kept).
+
+Images of the running app (four-shores; Spine and Twin side by side, Short from
+Spine's second point, Trunk and Branch, and Seamridge across the edge), before and
+after, are in the session's scratchpad (not tracked). Before, *Spine* and *Twin* lie on
+each other at the first point; after, they stand apart along the lines, at the app's own
+size (1262 × 1328 pixels on this machine) and at 1000 × 700. At the small size the map
+is 400 pixels wide: Short's warned name, which must show, first lay over Spine's; it
+now removes Spine's there (a test places a plain, a warned and a selected name on one
+point). Seamridge shows at both sides of the map at both sizes.
+
+### Ridges 3–3.6 spacings wide
+
+`w16_narrow.py`: w11's Narrow ridge (three points, 2,000 / 2,800 / 2,400 m, no foreland),
+alone on open land, 800,000 nodes (25.25 km spacing), drawn at a given number of
+spacings wide:
+
+| Width (spacings / km) | Stretches rms | End 1 | Summit 2 | End 3 |
+|---|---|---|---|---|
+| 3.05 / 77 | 1.1 % | +0 % | −1 % | +0 % |
+| 3.25 / 82 | 1.0 % | +1 % | −0 % | +0 % |
+| 3.5 / 88 | 1.1 % | +1 % | +0 % | +0 % |
+| 3.6 / 91 (the follow-up's 90 km ridge, rerun) | 1.1 % | +1 % | −1 % | +0 % |
+
+All shaped, no stretch flagged, 0 non-descending receivers; each added 50 s of
+calibration runs. Down to the shaping limit (3 spacings) a ridge keeps its heights as a
+wider one does.
+
+### Regional crests
+
+**What makes the drawn single ridge stand higher** (`w16_tiletrace.py`). One level-1 tile
+over each site, enriched exactly as a window does, traced through its six runs and the
+closing step; measured on the tile's core (within 0.7 of its support) within 25 km of the
+crest line:
+
+| Tile | Uplift taken (mm/yr) | Smoothed miss, first → last run (m) | Closing moved (m) | Mean, tile / parent (m) | Crest p90 / parent: along the line | off the big rivers | along the parent's own top line | Line's distance from that top |
+|---|---|---|---|---|---|---|---|---|
+| Beltside (drawn ridge) | 0.16 → 0.19 | −195 → −12 | +5.7 | 1,849 / 1,844 | 1.051 | 1.063 | 1.041 | 14 km |
+| plate belt beside it | 0.0 (pulse only) | +105 → −6 | +1.9 | 1,961 / 1,976 | 1.016 | 1.048 | 1.052 | 52 km |
+| Spine (drawn composite) | 0.43 → 0.30 | +834 → +4 | −4.7 | 3,238 / 3,203 | 1.029 | 1.034 | 1.046 | 13 km |
+| southern plate-belt arc | 0.05 → 0.06 | +49 → +6 | −0.6 | 1,474 / 1,473 | 1.008 | 1.049 | 1.047 | 42 km |
+
+The three candidate causes, tested:
+
+- **The planet's rivers crossing the ridge** (the belt's water gaps): the parent's big
+  rivers (5,000 km² and more) cross every strip, Beltside's (235 tile nodes) and the
+  arc's (260) alike, and the tile keeps fewer of them (21 and 48 nodes). Leaving out the
+  land within 30 km of those crossings raises every ratio to 1.03–1.06: they lower the
+  crest of each tile, not the ridge's above the belts'. Not the cause.
+- **The ridge narrower than the tile's calibration scale**: the calibration matches the
+  tile to the parent smoothed over the parent spacing (25 km) and fits its correction
+  over 49 km; Beltside is 315 km wide at half height, wider than the belt (208 km). Its
+  smoothed miss ends at −12 m and its mean within 0.3 % of the parent, as the belt's
+  (−6 m, −0.8 %). Not the cause.
+- **The crest read over different ground**: Beltside's crest is read along its drawn
+  (wandered) crest, 14 km from the ridge's top on the parent; the belts' along lines
+  drawn by hand for the follow-up, 42–52 km from their tops, over flanks where a finer
+  mesh sharpens less. Read along each structure's own top on the parent, every tile
+  stands 4–5 % above its parent: Beltside 4.1 %, the belt beside it 5.2 %, Spine 4.6 %,
+  the arc 4.7 %. **In the tile's core this is the whole difference**: the ridge's
+  excess over the belt there was the measure, not the tile.
+
+In the windows (blended tiles, levels 1–3, `w16_windows.py`, the same build):
+
+| Site | Tile alone, core (trace) | Window level 1 (200 km) | Window level 2 (80 km) | Tiles blended, no warp (`w16_blend.py`) | Window centre from its tiles' centres (supports) |
+|---|---|---|---|---|---|
+| Beltside (drawn ridge) | 1.041 | 1.101 | 1.135 | 1.107 | 0.80 / 0.93 / 0.90 / 0.94 |
+| plate belt beside it | 1.052 | 1.054 | 1.056 | 1.060 | 0.58 / 0.72 |
+| Spine (drawn composite) | 1.046 | 1.059 | 1.078 | 1.058 | 0.52 / 0.71 |
+| southern arc | 1.047 | 1.077 | 1.082 | 1.083 | 0.45 / 0.96 |
+
+Crest p90 over the parent's, along each structure's top on the parent (25 km strip).
+The windows keep the excess the first trace explained away: Beltside's stands 10 %
+above at level 1 and 13 % at level 2, the other three 5–8 %.
+
+**Where the window's excess comes from.** `w16_blend.py` enriches every level-1 tile
+under each 200 km window in one process, exactly as a window does, and reads each
+alone, the tiles blended with the window's weights and the window raster on the same
+ground:
+
+- Blending and the window's warp are not it: the tiles blended without warp stand
+  within 0.7 % of the window raster at every site (Beltside 1.107 against 1.100).
+- Each tile alone already stands that high there. Beltside's four tiles stand 9.4–11.3 %
+  above the parent under the window; tile 685, 4.1 % above along the top in its core
+  (within 0.7 of its support, the trace), stands 10.7 % above at 0.8 of its support.
+- Over every structure a tile stands higher towards its rim: 1.04–1.05 in the cores
+  (trace), 1.06–1.08 at 0.45–0.72 of the support, 1.09–1.11 at 0.8–0.96, 1.13 at 1.2
+  (beyond the support, weight zero), drawn ridge and plate belts alike.
+- Beltside's window happens to lie between tile centres: along its ridge it is
+  380–450 km from all four (0.80–0.94 of the 480 km support), so it is made only of tile
+  rims; along the belt, Spine and arc the tile carrying 75–85 % of the weight is
+  215–280 km away (0.45–0.58).
+
+So the ridge's larger excess in the windows is where the window lies on the tile
+lattice, not the drawn range: at level 1 a window between tile centres over any crest
+stands about 10 % above the planet, one near a centre 5–8 % (where the level-2 windows
+lie on their own lattice was not checked). Why a tile's crest rises towards
+its rim is not traced: the calibration fits the tile's correction to the parent over
+its interior (`UpliftCalibration` in planet_regional.py); the rim lies in the halo and
+outer support, where drainage paths end at the tile's edge. That code belongs to the
+regional-tile owner, so no patch is made. Options: accept it (a window stands at most
+about 10 % above the planet's crest, over any range); trace a tile's crest by distance
+from its centre through the calibration runs, to find whether the rim is fitted at all;
+or weight the calibration's fit by the blend weights the windows use, so the ground a
+window takes from a tile is the ground fitted.
+
+No change is made to the range: over a drawn range the tiles agree with the parent
+as over a plate belt; the excess the windows show belongs to the tiles' rims.
+
+**Level 3 and a 3.2M planet.** Level-3 windows (15 km, 1,024 pixels, three on each crest
+60 km apart) and the owner's 3.2M Aethelara build with the design's test range (a composite range
+300 km wide, 0.9 % rms from its drawn heights after 4 calibration runs), each against a
+plate belt on the same planet. Crest p90 over the planet's, along the line measured
+(the 3.2M belt along its high-uplift axis):
+
+| Planet, structure | Level 1 (200 km) | Level 2 (80 km) | Level 3 (15 km), three windows | Level-3 mean bias (m) |
+|---|---|---|---|---|
+| 800k, Beltside (drawn ridge) | 1.088 | 1.109 | 1.204 / 0.956 / 1.078 | +207 / −144 / +28 |
+| 800k, plate belt beside it | 1.009 | 1.016 | 0.994 / 0.972 / 1.016 | +26 / +51 / −58 |
+| 800k, Spine (drawn composite) | 1.049 | 1.083 | 1.043 / 1.090 / 1.070 | −40 / +14 / +200 |
+| 800k, southern arc | 1.061 | 1.047 | 0.962 / 0.998 / 1.066 | −107 / −6 / +27 |
+| 3.2M, test range (drawn) | 1.033 | 1.074 | 1.117 / 1.097 / 1.091 | +96 / +176 / +236 |
+| 3.2M, plate belt | 1.012 | 1.023 | 1.009 (one window on land) | −156 |
+
+A 15 km window over a crest measures a few hundred square kilometres of one ridge,
+so single level-3 ratios scatter by ±10 % on the 800k planet; their mean bias, not the
+crest, carries most of it. On the 3.2M planet the three windows on the drawn range all
+stand 9–12 % above the planet, with the whole window raised 96–236 m, and the excess
+grows with the level (3 %, 7 %, 10 %), while the belt stays within 1–2 %. Unlike
+Beltside's, these windows lie near tile centres at every level (the tile carrying 70–100 %
+of the weight 0.24–0.78 of its support away; the belt's 0.37–0.58), so the tiles' rims
+do not explain them. They were read along the drawn crest and the belt along its
+high-uplift axis, not along each one's top on the planet, the measure that removed
+the difference in the 800k tile cores; whether the 3.2M difference survives that measure
+is not known. Against the level-2 window each is enriched from
+(`w16_l3_vs_l2.py`, the 800k windows sampled at the same ground), 11 of the 12 level-3
+windows stand within 2 m on average and 0.5 % at p90 of level 2: level 3 adds detail to
+the crest level 2 made, and its scatter against the planet above is level 2's over a
+smaller patch. The twelfth, Beltside's third window (low ground: level 2 stands 1,021 m
+there at p90), stands 126 m above its level-2 window on average and 31 % at p90 (1,945 m
+highest point against 1,187 m); it is not traced.
+
+### The range report in the Generate step
+
+The Generate step already listed the range lines after the rivers and lakes through the
+shared report part (`structure_report`), and the line names each stretch not reachable,
+its height, the river that holds it down and what to do. The warning, though, said only
+that the crest stood so far from its drawn heights. It now adds what holds the stretches
+down and what to do (ADR-0185, revision of 2026-12-01); a test shows a range's line and
+warning in the Generate step, and the planet test of Beltside beside its plate belt
+checks the warning when the range is not honoured for a flagged stretch.
+
+### Reproduce the second follow-up
+
+```text
+bash $S/w16_freeze.sh RF src/map_maker/terrain/world_structures_ui.py src/map_maker/terrain/pipeline/planet_ranges.py
+B=artifacts/w10/synth-800000-ranges-wander-c0          # the follow-up's 800k build
+bash $S/w16_run.sh RF 30 w16_narrow.py 3.05             # and 3.25, 3.5, 3.6
+bash $S/w16_run.sh RF 25 w16_tiletrace.py $B SITE...  # the four sites as in w16_batch_R8.sh
+bash $S/w16_batch_R8.sh                                  # windows, levels 1-3, one site per run
+bash $S/w16_batch_R9.sh                                  # the tiles under each window, alone and blended
+python tools/heavy.py -- .venv/Scripts/python.exe $S/w16_l3_vs_l2.py w800Beltside w800beltplate w800Spine w800arcplate
+bash $S/w16_run.sh RF 60 w16_aeth32.py 3200000 1,2      # then: 3200000 3
+bash $S/w16_run.sh RF 20 w16_screens.py OUT_DIR final normal 1000x700
+```
+
+Every script checks its steps' memory first (`w16_mem.py`: at most 6 GiB a step,
+16 GiB in all) and refuses with "skipped" when they do not fit; the 3.2M runs peaked at
+14.8 GiB, the 800k windows at 4.4 GiB, the blends at 1.9 GiB.
 
 ## Reproduce
 

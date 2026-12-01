@@ -257,6 +257,12 @@ def test_a_range_beside_a_plate_belt_replaces_the_belt_under_it(
     for s in stretches:
         if not s["reachable"]:
             assert s["gap_river_km2"] is None or float(s["gap_river_km2"]) >= 5_000  # pyright: ignore[reportArgumentType]
+    # Not honoured for them, the warning says what holds them down and what to do.
+    if not entry["honoured"] and any(not s["reachable"] for s in stretches):
+        because = str(entry["not_honoured_because"])
+        assert "held down where rivers cross the crest" in because or "no longer rise" in because
+        (line,) = [r for r in structure_report(built.metrics) if r.name == "Beltside"]
+        assert line.warning is not None and because in line.warning
 
 
 def test_a_river_across_a_range_cuts_a_gorge_and_both_are_reported(built: PlanetResult) -> None:

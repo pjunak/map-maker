@@ -449,3 +449,142 @@ def test_the_crest_follows_the_generate_steps_seed(app: window.AppWindow) -> Non
     wait(editor)
     assert editor.ranges is None and editor.range_problem is not None
     assert editor.range_problem.startswith("their crests wander with the Generate step's seed")
+
+
+# An island on four-shores across the map's left/right edge (x = 370, the same place as
+# x = 10): a range drawn over it from west of the edge to east of it.
+SEAM = ((366.8, 101.5), (370.6, 104.0), (373.2, 106.5))
+
+
+def test_a_range_across_the_maps_edge_is_shaped_drawn_picked_and_edited(
+    app: window.AppWindow,
+) -> None:
+    editor = shown(app)
+    frame = editor.world.project.frame
+    width = frame.width
+    editor.start_drawing(kind=RANGES)
+    # The points east of the edge are clicked where the map shows them, at its left side.
+    for x, y in SEAM:
+        click(editor, (x - width if x > frame.bounds[2] else x, y))
+    form(editor).name.set("Seamridge")
+    form(editor).width.set("200")
+    editor.apply()
+    wait(editor)
+    drawn = ridge(editor, "Seamridge")
+    # Stored unwrapped from the first point, as a province across the edge is (a click
+    # lands within half a source unit: the whole map shows about 2.4 pixels per unit).
+    assert all(near(a, b, 0.5) for a, b in zip(drawn.vertices, SEAM, strict=True)), drawn
+    assert editor.ranges is not None and editor.range_problem is None
+    shape = editor.ranges.shapes[0]
+    xs = [x for x, _ in shape.crest]
+    assert max(abs(b - a) for a, b in itertools.pairwise(xs)) < 1.0  # no jump
+    assert min(xs) < frame.bounds[2] < max(xs)
+    assert shape.foot and all(len(ring) > 10 for ring in shape.foot)
+    # Unselected, the crest and the foot are drawn at both sides of the map.
+    unselect(editor)
+    left, _top, right, _bottom = editor.canvas.map_rect()
+    span = right - left
+
+    def xs_drawn(dotted: bool) -> list[float]:
+        return [
+            x for i in lines_in(editor, MAP_RANGE, dotted=dotted)
+            for x in editor.canvas.coords(i)[::2] if left <= x <= right
+        ]
+
+    for dotted in (False, True):
+        shown_x = xs_drawn(dotted)
+        assert min(shown_x) < left + 0.02 * span and max(shown_x) > right - 0.02 * span
+    # A click on the crest at either side of the edge selects it.
+    east = next(p for p in shape.crest if p[0] > frame.bounds[2] + 1.0)
+    west = next(p for p in shape.crest if p[0] < frame.bounds[2] - 1.0)
+    click(editor, (east[0] - width, east[1]))
+    assert editor._selected == drawn.id
+    unselect(editor)
+    click(editor, west)
+    assert editor._selected == drawn.id
+    # A point dragged on the copy at the map's left side stays beside its neighbours;
+    # the last point dragged west across the edge too (zoomed in on the edge, so a drag
+    # of half a source unit is more than a click).
+    editor.tree.selection_set(drawn.id)
+    editor.update()
+    editor.canvas.zoom_by(8, on_canvas(editor, (11.0, 104.0)))
+    editor.canvas.draw_now()
+    gesture(editor, on_canvas(editor, (SEAM[1][0] - width, SEAM[1][1])),
+            on_canvas(editor, (371.2 - width, 103.5)))
+    moved_once = ridge(editor, "Seamridge")
+    assert near(moved_once.vertices[1], (371.2, 103.5), 0.5), moved_once.vertices
+    gesture(editor, on_canvas(editor, (SEAM[2][0] - width, SEAM[2][1])),
+            on_canvas(editor, (369.2 - width, 105.5)))
+    moved_twice = ridge(editor, "Seamridge")
+    assert near(moved_twice.vertices[2], (369.2, 105.5), 0.5), moved_twice.vertices
+    assert editor.range_problem is None and editor.ranges is not None
+    assert len(editor._undo) == 3
+
+
+def test_names_of_neighbouring_structures_do_not_overlap_on_the_map(
+    app: window.AppWindow,
+) -> None:
+    # Two ridges drawn side by side 1.5 source units (170 km) apart: on the whole map
+    # their names, both at the first point before, lay on each other.
+    editor = shown(app)
+    draw_range(editor, RIDGE, "Spine")
+    draw_range(editor, tuple((x, y + 1.5) for x, y in RIDGE), "Twin")
+    unselect(editor)
+    canvas = editor.canvas
+    names = {
+        option(canvas, i, "text"): canvas.bbox(i)
+        for i in canvas.find_withtag(world_structures_ui.LABEL_TAG)
+    }
+    assert set(names) == {"Spine", "Twin"}
+    (a, b) = names.values()
+    assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    # Neither stands at its first point any more: the names go along the line.
+    first = on_canvas(editor, RIDGE[0])
+    assert all(abs(box[0] - first[0] - 6) > 2 for box in names.values())
+
+
+def test_a_name_that_must_show_removes_the_names_it_would_cover(app: window.AppWindow) -> None:
+    # The selected or warned structure's name shows even with no clear place; the names
+    # it would cover go until the map is zoomed in, and they cannot cover it afterwards.
+    editor = shown(app)
+    canvas = editor.canvas
+    canvas.delete(world_structures_ui.LABEL_TAG)
+    here = [[on_canvas(editor, RIDGE[1])]]
+    plain = world_structures_ui.place_label(canvas, here, "Plain", "white")
+    warned = world_structures_ui.place_label(canvas, here, "Warned", "white", force=True)
+    assert plain is not None and warned is not None
+    assert canvas.find_withtag(world_structures_ui.LABEL_TAG) == (warned,)
+    assert world_structures_ui.place_label(canvas, here, "Later", "white") is None
+    selected = world_structures_ui.place_label(canvas, here, "Selected", "white", force=True)
+    assert set(canvas.find_withtag(world_structures_ui.LABEL_TAG)) == {warned, selected}
+
+
+def test_the_generate_step_shows_a_range_held_down_by_a_river(app: window.AppWindow) -> None:
+    # A range's report line names the stretch, the river crossing it and what to do;
+    # the Generate step lists it after the rivers and lakes, with the warning.
+    from map_maker.terrain.application.structure_report import structure_report
+
+    panel = app.world_workspace.planet_panel
+    message = (
+        "Beltside: shaped at this size as a single ridge 260 km wide; … 1 stretch(es) did "
+        "not grow with more uplift and are not reachable: at 1,197 km along it it stands at "
+        "1,540 m for 2,467 m, where a river draining 37,651 km² crosses the crest and holds "
+        "it down: move the line off that river, or draw a pass there."
+    )
+    because = (
+        "its crest stands 9.2% rms from its drawn heights, more than 7%; 1 stretch(es) are "
+        "held down where rivers cross the crest (the largest draining 37,651 km²): move the "
+        "line off them, or draw passes there"
+    )
+    river = {"name": "Trunk", "message": "Trunk: enforced at this size; …", "honoured": True,
+             "not_honoured_because": None}
+    ranged = {"name": "Beltside", "message": message, "honoured": False,
+              "not_honoured_because": because}
+    panel.show_structures(structure_report({"structures": {"ranges": [ranged], "rivers": [river]}}))
+    shown_lines = [
+        (str(label.cget("text")), str(label.cget("style"))) for label in panel.structure_lines
+    ]
+    assert shown_lines == [
+        (river["message"], "Body.TLabel"), (message, "Body.TLabel"),
+        (f"WARNING: drawn range Beltside is not honoured: {because}.", "Warning.TLabel"),
+    ]

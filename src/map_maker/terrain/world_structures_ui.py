@@ -15,6 +15,8 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import Field, dataclass, replace
+from itertools import pairwise
+from math import dist
 from tkinter import ttk
 from typing import Any, ClassVar, Protocol
 from uuid import uuid4
@@ -32,6 +34,12 @@ from map_maker.terrain.vertex_edit import edge_point, minimum_vertices, nearest_
 
 PICK_PX = 6.0  # a click this close to a drawn structure's line selects it, or joins it
 LINE_STEP_KM = 25.0  # great-circle legs are drawn through points this far apart
+# A structure's name goes at the middle of its line; where that would overlap a name
+# already drawn, at the next of these shares of the way along it. At the first point,
+# the names of rivers and ranges drawn from one source or one ridge lay on each other.
+LABEL_STOPS = (0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95)
+LABEL_TAG = "structure-label"
+FORCED_LABEL_TAG = "structure-label-forced"
 
 type Copies = Sequence[Sequence[tuple[float, float]]]  # one shape's drawn copies, canvas px
 
@@ -309,7 +317,8 @@ def draw_structure(
     warning colour; the selected one is wider and highlighted. ``outlines`` (each with
     its copies) are drawn thin and dotted around it. ``dots`` are its drawn points,
     shown as dots where ``copies`` is a shaped line through them; ``notes`` name some of
-    them by index.
+    them by index. Its ``label`` is placed once, clear of the names drawn before it
+    (``place_label``); a selected or warned structure's always shows.
     """
     left, top, right, bottom = canvas.map_rect()
     fill = MAP_HIGHLIGHT if selected else MAP_WARNING if warned else colour
@@ -345,5 +354,70 @@ def draw_structure(
         x, y = points[0]
         if not closed:
             canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=fill, outline=MAP_BACKGROUND)
-        if label and left <= x <= right and top <= y <= bottom:
-            canvas.create_text(x + 6, y - 6, text=label, fill=fill, anchor="sw")
+    if label:
+        place_label(canvas, copies, label, fill, closed=closed, force=selected or warned)
+
+
+def _point_along(
+    points: Sequence[tuple[float, float]], share: float, closed: bool
+) -> tuple[float, float]:
+    """The point ``share`` of the way along a drawn line (or around an outline)."""
+    path = [*points, points[0]] if closed and len(points) > 2 else list(points)
+    legs = [dist(a, b) for a, b in pairwise(path)]
+    goal = share * sum(legs)
+    for (a, b), leg in zip(pairwise(path), legs, strict=True):
+        if goal <= leg and leg > 0:
+            t = goal / leg
+            return a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+        goal -= leg
+    return path[-1]
+
+
+def place_label(
+    canvas: FlatMapCanvas,
+    copies: Copies,
+    text: str,
+    fill: str,
+    *,
+    closed: bool = False,
+    force: bool = False,
+) -> int | None:
+    """A structure's name, once, where it overlaps no name already placed.
+
+    It goes at the middle of the line where that is on the map and clear of the names of
+    the structures drawn before it; otherwise at the next place along the line in
+    ``LABEL_STOPS``. A name with no clear place is left out until the map is zoomed in,
+    except the selected structure's and one the build size would not honour (``force``:
+    its name says the size it needs), which take the place it overlaps fewest names at
+    and remove the names there that are not forced. Returns the name's canvas item, or
+    None.
+    """
+    left, top, right, bottom = canvas.map_rect()
+    places = [
+        _point_along(points, share, closed) if len(points) > 1 else points[0]
+        for share in LABEL_STOPS for points in copies if points
+    ]
+    places = [(x, y) for x, y in places if left <= x <= right and top <= y <= bottom]
+    tags = (LABEL_TAG, FORCED_LABEL_TAG) if force else (LABEL_TAG,)
+    clashes: list[int] = []
+    for x, y in places:
+        item = canvas.create_text(x + 6, y - 6, text=text, fill=fill, anchor="sw", tags=tags)
+        box = canvas.bbox(item)
+        clash = 0 if not box else sum(
+            other != item and LABEL_TAG in canvas.gettags(other)
+            for other in canvas.find_overlapping(*box)
+        )
+        if not clash:
+            return item
+        clashes.append(clash)
+        canvas.delete(item)
+    if force and places:
+        x, y = places[clashes.index(min(clashes))]
+        item = canvas.create_text(x + 6, y - 6, text=text, fill=fill, anchor="sw", tags=tags)
+        box = canvas.bbox(item)
+        for other in canvas.find_overlapping(*box) if box else ():
+            held = canvas.gettags(other)
+            if other != item and LABEL_TAG in held and FORCED_LABEL_TAG not in held:
+                canvas.delete(other)
+        return item
+    return None
