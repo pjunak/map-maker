@@ -1,8 +1,20 @@
 # Tests
 
 The suite checks observable domain, adapter, pipeline and build contracts with
-small deterministic fixtures. Run the full pytest, Ruff and strict Pyright gates
-from [the repository instructions](../AGENTS.md) for runtime/schema changes.
+small deterministic fixtures. [The repository instructions](../AGENTS.md) say which
+tier a change needs.
+
+## Tiers
+
+- **Fast tier:** `python -m pytest -m "not slow"`, about 3 minutes. It leaves out the
+  twelve files that each take over 15 s (`SLOW_FILES` in `conftest.py`): the planet,
+  regional and drawn-structure builds, the context loader, the residents of a history
+  and five desktop-app files. Those hold about three quarters of the suite's time.
+- **One area:** `python -m pytest -k NAME` with `planet`, `regional`, `history`,
+  `world` or `ui`; add `-m "not slow"` or `-m slow` to narrow it.
+- **Full suite:** `python -m pytest`, about 13 minutes.
+- **Keeping the list:** `python -m pytest --durations=0` prints each test's time. Add a
+  file when it passes 15 s; take it off when it no longer does.
 
 Current coverage includes:
 

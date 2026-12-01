@@ -1,4 +1,5 @@
-"""Test this checkout's sources and release closed Tk objects between tests."""
+"""Test this checkout's sources, mark the slow files and release closed Tk objects
+between tests."""
 
 import gc
 import os
@@ -17,6 +18,30 @@ sys.path.insert(0, SRC)
 os.environ["PYTHONPATH"] = os.pathsep.join(
     path for path in (SRC, os.environ.get("PYTHONPATH")) if path
 )
+
+# The files that each take over 15 s on the development machine, together about three
+# quarters of the suite's time. `-m "not slow"` leaves them out. Measure again with
+# `python -m pytest --durations=0` when this list no longer fits.
+SLOW_FILES = frozenset({
+    "test_history_residents",
+    "test_planet",
+    "test_planet_drawn_lakes",
+    "test_planet_ranges",
+    "test_planet_regional",
+    "test_planet_rivers",
+    "test_planet_ui",
+    "test_world_context_load",
+    "test_world_geology_ui",
+    "test_world_ranges_ui",
+    "test_world_rivers_ui",
+    "test_world_wonders_ui",
+})
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    for item in items:
+        if item.path.stem in SLOW_FILES:
+            item.add_marker(pytest.mark.slow)
 
 
 @pytest.fixture(autouse=True)

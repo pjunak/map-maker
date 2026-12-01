@@ -12,7 +12,9 @@ development extras as described in [README](README.md) when they are missing or
 stale.
 
 ~~~text
-python -m pytest            # full suite, about 13 minutes; use focused tests while iterating
+python -m pytest                  # full suite, about 13 minutes
+python -m pytest -m "not slow"    # fast tier, about 3 minutes: all but the twelve slow files
+python -m pytest -k regional      # one area by file name: planet, regional, history, world, ui
 python -m ruff check .
 python -m pyright
 map-maker terrain gui         # desktop app
@@ -20,14 +22,16 @@ map-maker world planet | region | view   # planet build, regional detail, projec
 map-maker world refine-coast             # the refined coast as a new SVG source map
 ~~~
 
-- **Python or public-schema changes** need all three checks.
+- **Python or public-schema changes** need `ruff`, `pyright`, the fast tier and the test
+  files that cover the changed code, slow ones included. The full suite runs once per
+  batch of at most four changes, and always before a pause, a hand-over or a push.
 - **Visible UI work** needs the changed flow inspected in the running app.
 - **Numeric algorithms** need reproducibility, invariant or benchmark evidence, never
   fragile timing assertions.
 - **Documentation-only changes** need a diff review, a link check and verification
   of every changed claim.
 - **Long experiments:** ask before ones expected to take more than about two
-  minutes, unless the user has authorized long experiments. The full test suite is
+  minutes, unless the user has authorized long experiments. The test tiers above are
   the documented gate.
 - **One heavy run at a time:** the development machine resets when every core is
   loaded for minutes. Start every build, test run, app run and sweep through

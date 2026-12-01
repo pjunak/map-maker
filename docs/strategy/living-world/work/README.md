@@ -10,8 +10,9 @@ one local commit. Read the [plan](../README.md) first.
    packages are `done`.
 2. Read its section, the documents it names, and the root and nested `AGENTS.md`.
 3. Build what it lists. Do not build what it leaves out; do not design past it.
-4. Pass its gate and the repository's checks (`ruff`, `pyright`, focused tests, then
-   the full suite for Python or schema changes).
+4. Pass its gate and the repository's checks (`ruff`, `pyright` and the test tiers of
+   the root [AGENTS.md](../../../../AGENTS.md): the fast tier and the package's own
+   files with each package, the full suite once per batch).
 5. In the same commit: set the status here, update the documents the package names,
    and follow the [plan's checklist](../README.md#keep-this-plan-current).
 

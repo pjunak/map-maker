@@ -49,6 +49,9 @@ venvPath = "."
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
 testpaths = ["tests"]
+markers = [
+  "slow: a file that takes over 15 s; the fast tier is -m \"not slow\"",
+]
 
 [tool.ruff]
 line-length = 100
