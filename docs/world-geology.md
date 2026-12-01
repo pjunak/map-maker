@@ -340,11 +340,13 @@ the finished planet routes from its source (`followed_share`), the drainage area
 discharge where that river reaches the sea or its trunk (`mouth_area_km2`,
 `mouth_discharge_m3_s`), how far that is from where the drawn line reaches the sea or
 its trunk (`mouth_distance_km`, usually within two mesh spacings) and how far the
-river lies at most below its lowest bank (`deepest_cut_m`). A river ending in a lake
-also gives the lake it ends in (`ends_in_lake`), the lake's level (`lake_level_m`), the
-height of its source (`source_m`) and how far along its line the ground first lies
-below the lake (`below_lake_from_km`: 0 when it starts below the lake, null when no
-part does; see [lakes](#lakes)). For example:
+river lies at most below its lowest bank (`deepest_cut_m`), and how much of its drawn
+line, from its source, the finished planet held (`held_km`, null when not enforced). A
+river ending in a lake also gives the lake it ends in (`ends_in_lake`), the lake's level
+(`lake_level_m`), the height of its source (`source_m`) and how far along its line the
+finished planet stopped holding it because the ground there lies too low to fall to
+the lake (`below_lake_from_km`: 0 when it starts there, null when held to the lake; see
+[lakes](#lakes)). For example:
 
 ```text
 Ironflow: enforced at this size; the planet's rivers follow 100% of it; where it reaches the sea it drains 19,343,812 km² (65,856 m³/s), 29 km from the drawn mouth; it lies up to 1,223 m below its banks.
@@ -502,8 +504,10 @@ WARNING: drawn river Eastfeed is not honoured: it starts at 544 m, below Glassme
 A river whose line starts above the lake but crosses lower ground on its way is held
 down to there and reported with the distance along its line where the ground first lies
 below the lake. Regional maps hold such a river's stretch only above the lake's water
-in the same way, but planet and regional maps may still draw the rest of its line as a
-drawn river.
+in the same way. The build records how much of each such river it held (saved with the
+planet as `course_held_nodes`): planet maps, regional tiles and windows draw only that
+part as a drawn river, and the rest as the rivers the land makes there, which show only
+where they carry enough water.
 
 A river that does reach the lake brings its water, and more water through the outlet
 wears the outlet, and so the lake, down faster: a river drawn into Glassmere from the

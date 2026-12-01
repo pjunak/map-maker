@@ -107,6 +107,10 @@ def courses_from_archive(data: Mapping[str, NDArray[Any]]) -> Courses | None:
         tuple(nodes[a:b] for a, b in itertools.pairwise(data["course_offsets"].tolist())),
         tuple(bool(v) for v in data["course_enforced"]),
         tuple(int(v) for v in data["course_drawn_nodes"]),
+        held_length=(
+            tuple(int(v) for v in data["course_held_nodes"])
+            if "course_held_nodes" in data else ()
+        ),
     )
 
 

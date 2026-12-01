@@ -117,7 +117,10 @@ class Courses:
     ``held_above`` gives, for a course ending in a drawn lake that another held
     course leaves, that course's first node past the lake, where the lake drains (-1
     otherwise, and empty for none): the course is held above it while the ground
-    changes.
+    changes. ``held_length`` records, once the finished ground is held
+    (``record_held``), how many of each path's nodes from its source that hold kept:
+    such a course is left as it lies from where its ground falls below the lake.
+    Empty: every path whole. Maps, tiles, windows and the report use only that part.
     """
 
     ids: tuple[str, ...]
@@ -126,24 +129,30 @@ class Courses:
     enforced: tuple[bool, ...]
     drawn_nodes: tuple[int, ...]
     held_above: tuple[int, ...] = ()
+    held_length: tuple[int, ...] = ()
 
     def __len__(self) -> int:
         return len(self.ids)
 
+    def held_part(self, k: int) -> I64:
+        """Course ``k``'s path as far as the finished ground holds it."""
+        path = self.paths[k]
+        return path if not self.held_length else path[:self.held_length[k]]
+
     def authored(self, size: int) -> B:
-        """The land nodes of the enforced courses along their drawn lines."""
+        """The land nodes of the enforced courses along their drawn lines, as held."""
         out = np.zeros(size, dtype=bool)
-        for path, held, drawn in zip(self.paths, self.enforced, self.drawn_nodes, strict=True):
+        for k, (held, drawn) in enumerate(zip(self.enforced, self.drawn_nodes, strict=True)):
             if held:
-                out[path[:drawn]] = True
+                out[self.held_part(k)[:drawn]] = True
         return out
 
     def held_nodes(self, size: int) -> B:
         """Every node the enforced courses hold, also where one is carried past its lake."""
         out = np.zeros(size, dtype=bool)
-        for path, held in zip(self.paths, self.enforced, strict=True):
+        for k, (path, held) in enumerate(zip(self.paths, self.enforced, strict=True)):
             if held:
-                out[path[:-1]] = True
+                out[self.held_part(k)[:len(path) - 1]] = True
         return out
 
     def held(self, size: int, lakes: B | None = None, *, cut: bool = False) -> CoursePaths | None:
@@ -241,6 +250,44 @@ def _stretches(
         skip,
         levels=np.array(reads, dtype=np.int64) if max(reads, default=-1) >= 0 else None,
     )
+
+
+def record_held(courses: Courses, held: CoursePaths, before: F64, after: F64) -> Courses:
+    """``courses`` with the part of each path that ``held`` kept (``Courses.held_length``).
+
+    ``held`` held ``before`` into ``after`` (``CoursePaths.hold``). A stretch held above
+    a lake's level stops where its ground, or the node before it, leaves too little to
+    descend to the lake, and its nodes from there are left as they lay
+    (``hold_courses``); the same test, read on the two surfaces, finds that node: the
+    nodes before it stand where the hold put them, and it on the ground the hold was
+    given. The node belongs to the course held above a lake (``Courses.held_above``)
+    whose own land nodes hold it: a tributary ending there, or a river carried past
+    its lake through it, does not take the record. ``courses`` unchanged where every
+    stretch was held whole.
+    """
+    if held.levels is None:
+        return courses
+    lengths = [len(path) for path in courses.paths]
+    above_lakes = [
+        j for j, above in enumerate(courses.held_above) if courses.enforced[j] and above >= 0
+    ]
+    for c in np.flatnonzero(held.levels >= 0).tolist():
+        level = float(after[held.levels[c]])
+        above = math.inf if held.heads[c] < 0 else float(after[held.heads[c]])
+        first, last = int(held.starts[c]), int(held.starts[c + 1]) - 1
+        for k in range(first, last + 1):
+            node = int(held.nodes[k])
+            if min(float(before[node]), above - held.step_m) < level + held.step_m * (last - k + 1):
+                for j in above_lakes:
+                    at = np.flatnonzero(courses.paths[j][:-1] == node)
+                    if len(at):
+                        lengths[j] = min(lengths[j], int(at[0]))
+                        break
+                break
+            above = float(after[node])
+    if lengths == [len(path) for path in courses.paths]:
+        return courses
+    return replace(courses, held_length=tuple(lengths))
 
 
 @dataclass(frozen=True, slots=True)
@@ -1014,8 +1061,10 @@ def course_sequences(
     routing filled back up (a trial kept 25 % of the course). Fixed nodes in
     ``open_rim`` give no level to start below or stay above. A stretch of a river
     into a lake another course leaves (``Courses.held_above``) is held only above
-    the fixed node it reaches (``CoursePaths.levels``), not raised to it. None where
-    no course crosses the graph.
+    the fixed node it reaches (``CoursePaths.levels``), not raised to it. A course is
+    walked only as far as the finished planet held it (``Courses.held_part``); where
+    that stops inland, so does its last stretch, with no level to stay above. None
+    where no course crosses the graph.
     """
     size = len(at)
     centre = at.mean(axis=0)
@@ -1031,8 +1080,14 @@ def course_sequences(
     counter = 0
     rim = np.zeros(size, dtype=bool) if open_rim is None else open_rim
 
-    def cut(walk: list[int], pieces: list[tuple[int, list[int], int]], own: set[int]) -> bool:
-        """``walk`` cut into ``pieces`` (head, nodes, exit); True where the course ends."""
+    def cut(
+        walk: list[int], pieces: list[tuple[int, list[int], int]], own: set[int], run_on: bool
+    ) -> bool:
+        """``walk`` cut into ``pieces`` (head, nodes, exit); True where the course ends.
+
+        Unless ``run_on``, a walk that ends inside ends there (a course held only in
+        part, at the last node held).
+        """
         head, piece = -1, []
 
         def close(exit_: int) -> None:
@@ -1061,12 +1116,17 @@ def course_sequences(
             if len(joined):  # beside an earlier course: into its farthest node down
                 close(int(joined[np.argmax(along[joined])]))
                 return True
-        if piece:
+        if piece and run_on:
             close(-1)
+        elif piece:
+            pieces.append((head, piece, -1))
+            own.update(piece)
         return False
 
     levels: list[int] = []
-    for k, (path, held) in enumerate(zip(courses.paths, courses.enforced, strict=True)):
+    for k, held in enumerate(courses.enforced):
+        path = courses.held_part(k)
+        whole = len(path) == len(courses.paths[k])
         if not held or len(path) < 2:
             continue
         # A river into a lake another course leaves stays above the fixed node it
@@ -1090,7 +1150,9 @@ def course_sequences(
             for first, stop in zip(edges[::2], edges[1::2], strict=True):
                 targets = index[first:stop]
                 targets = targets[np.r_[True, targets[1:] != targets[:-1]]]
-                ended = cut(_walk(ptr, nbr, at, targets), pieces, own)
+                # Only the walk to the held part's last node ends where the hold did.
+                to_end = b == len(path) - 1 and stop == len(index)
+                ended = cut(_walk(ptr, nbr, at, targets), pieces, own, whole or not to_end)
                 if ended:
                     break
             if ended:
@@ -1192,7 +1254,8 @@ def course_report(
     course's source by the planet's final receivers; the drainage area and discharge
     where that river ends (at the sea or on its trunk); the distance from there to
     the drawn mouth; and the deepest cut below its banks. Also whether this mesh and
-    each coarser one held it, and the build size that would.
+    each coarser one held it, the build size that would, and how much of the drawn line
+    the finished ground held (``Courses.held_length``).
 
     A course is ``honoured`` when this mesh enforces it, the routing follows at least
     ``HONOURED_SHARE`` of it, and its water reaches its outlet (the sea, or the river
@@ -1257,21 +1320,22 @@ def course_report(
                 f"{limit.reason}; {honoured}. Measured: {measured}"
             )
         # A river into a lake another course leaves is held only above the lake
-        # (``Courses.held``): where its drawn line's ground lies lower, it cannot run
-        # into the lake.
+        # (``Courses.held``): from where its ground lies lower, the finished ground left
+        # it as it lay (``Courses.held_length``), and it cannot run into the lake.
         level_m: float | None = None
         source_m: float | None = None
         below_km: float | None = None
+        kept = courses.held_part(k)[: courses.drawn_nodes[k]]
         if into_lake and lakes is not None:
             land_part = courses.paths[k][: courses.drawn_nodes[k]]
             land_part = land_part[lakes.lake[land_part] != course.lake]
             if len(land_part):
                 level_m = float(flow.filled[lakes.lake == course.lake].max())
                 source_m = float(ground_m[land_part[0]])
-                low = np.flatnonzero(ground_m[land_part] < level_m)
-                if len(low) and courses.held_above and courses.held_above[k] >= 0:
+                left = np.flatnonzero(~np.isin(land_part, kept))
+                if len(left):
                     below_km = line_length_m(
-                        mesh.xyz[land_part[: low[0] + 1]], mesh.radius_m
+                        mesh.xyz[land_part[: left[0] + 1]], mesh.radius_m
                     ) / 1e3
         # Honoured: held, followed, and its water reaches its outlet near the drawn mouth.
         why: list[str] = []
@@ -1334,6 +1398,10 @@ def course_report(
             "mouth_distance_km": round(off_km, 1),
             "deepest_cut_m": round(cut, 1),
             "length_km": round(course.length_m / 1e3, 1),
+            "held_km": (
+                round(line_length_m(mesh.xyz[kept], mesh.radius_m) / 1e3, 1)
+                if courses.enforced[k] else None
+            ),
             "honoured": not why,
             "not_honoured_because": "; ".join(why) if why else None,
             "message": message,

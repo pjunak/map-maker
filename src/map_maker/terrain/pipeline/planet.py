@@ -55,6 +55,7 @@ from map_maker.terrain.pipeline.planet_courses import (
     carry_through_lakes,
     course_report,
     place_courses,
+    record_held,
     resolve_courses,
 )
 from map_maker.terrain.pipeline.planet_drawn_lakes import (
@@ -820,8 +821,13 @@ def _complete(
             # The rule reads each lake at its rim: a stretch from it starts below that.
             level = rim_m[np.maximum(drawn_lakes.lake, 0)]
             at_rim = skip & np.isfinite(level)
-            lifted = held.hold(mesh, np.where(at_rim, level, evolved), water)
+            given = np.where(at_rim, level, evolved)
+            lifted = held.hold(mesh, given, water)
             evolved = np.where(skip, evolved, lifted)
+            # What the hold kept of each river into a lake: maps, tiles and the report
+            # draw only that part.
+            assert courses is not None
+            courses = record_held(courses, held, given, lifted)
     ice = IceSheets.none(mesh.size)
     if climate is not None:
         say(0.2, "Growing ice sheets")
@@ -956,7 +962,9 @@ def _complete(
     if ground.courses is not None:
         # What each drawn river did, on the finished planet's own routing (ADR-0183).
         structures["rivers"] = course_report(
-            ground.drawn, ground.courses, ground.coarse_courses, mesh, land, lakes.ground_m,
+            ground.drawn,
+            ground.courses if courses is None else replace(ground.courses, courses=courses),
+            ground.coarse_courses, mesh, land, lakes.ground_m,
             lakes.flow, lakes.discharge_m3_s, drawn_lakes,
         )
     if drawn_lakes is not None:
@@ -988,6 +996,6 @@ def _complete(
         world, settings, ground.geology, mesh, land, coast, elevation, lakes.flow, forcing,
         ground.regions, ground.calibration, climate, runoff, lakes, volcanoes, volcanic,
         islands, wonders, wonder_m, crater_floor, ice, seeds, metrics, wonder_settings, placed,
-        None if ground.courses is None else ground.courses.courses,
+        courses,
     )
 

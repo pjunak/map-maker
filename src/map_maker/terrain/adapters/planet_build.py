@@ -476,9 +476,11 @@ def write_planet_build(
 
 def course_arrays(courses: Courses) -> dict[str, NDArray[Any]]:
     """The drawn rivers on the mesh: each course's nodes, source first, then the node
-    it ends in, whether this build enforced it (ADR-0183) and how many of its first
-    nodes follow the drawn line (the rest carry it on past its lake, ADR-0184)."""
-    return {
+    it ends in, whether this build enforced it (ADR-0183), how many of its first
+    nodes follow the drawn line (the rest carry it on past its lake, ADR-0184) and,
+    where the finished ground left a river into a lake in part, how many of its first
+    nodes it held (absent where it held every course whole)."""
+    arrays = {
         "course_id": np.array(courses.ids, dtype=np.str_),
         "course_name": np.array(courses.names, dtype=np.str_),
         "course_nodes": np.concatenate(courses.paths).astype("<i4"),
@@ -486,6 +488,9 @@ def course_arrays(courses: Courses) -> dict[str, NDArray[Any]]:
         "course_enforced": np.array(courses.enforced, dtype=bool),
         "course_drawn_nodes": np.array(courses.drawn_nodes, dtype="<i8"),
     }
+    if courses.held_length:
+        arrays["course_held_nodes"] = np.array(courses.held_length, dtype="<i8")
+    return arrays
 
 
 def base_arrays(base: PlanetResult) -> dict[str, NDArray[Any]]:

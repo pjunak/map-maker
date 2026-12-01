@@ -79,9 +79,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] A second river into a lake is held only above the lake, so it cannot pull
     the lake down (ADR-0184, revision of 2026-11-29;
     [measurements](docs/research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
-  - [ ] Maps still draw a river the build did not hold as a drawn river (14 % of
-    Eastfeed's line on the level-1 window at 200,000 nodes); the finished-ground
-    hold has to record what it held.
+  - [x] Maps, tiles and windows draw only the part of a river into a lake that the
+    build held (ADR-0184, revision of 2026-12-01).
   - [ ] An honoured second river's water wears the lake's outlet down (Northfeed
     leaves Glassmere 25 m lower at 200,000 nodes, none at 50,000): decide whether a
     drawn lake's level should ignore its drawn inflow.

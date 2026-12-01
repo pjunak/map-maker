@@ -456,3 +456,30 @@ Consequences:
   courses, the young depressions keep off them and province calibration leaves them
   out. The planets are not bit-identical to those without the river, but with Eastfeed
   the lake's level and Ironflow's drawn part match them to 0.1 m.
+
+## Revision (2026-12-01): maps draw only what a build held of a river into a lake
+
+Evidence: [drawn lakes, what a build held of a river into a lake](../research/2026-11-25-drawn-lakes.md#what-a-build-held-of-a-river-into-a-lake).
+
+The previous revision left open that maps still marked a river the build did not hold
+as a drawn river (14 % of Eastfeed's line on the level-1 window at 200,000 nodes).
+
+1. **The build records what it held.** After the finished ground's hold, the planet
+   reads where each river into a lake another course leaves stopped being held, by the
+   hold's own test on the surface it gave the hold and the one it got back, and keeps
+   per river how many of its path's nodes from the source were held
+   (`Courses.held_length`). A build saves it as `course_held_nodes` only when it left a
+   river in part.
+2. **Maps, tiles and windows use it.** Planet maps draw only the held part as a drawn
+   river; regional tiles and windows walk only that part, and its last stretch ends
+   there with no level to stay above. The rest is drawn as the rivers the land makes.
+3. **The report uses it.** Every enforced river gets `held_km`, the length of its drawn
+   line held from the source, and `below_lake_from_km` is where the hold stopped.
+
+Consequences: the ground does not change. Builds without drawn rivers are
+bit-identical. Builds whose rivers were all held whole keep their planet, saved arrays,
+tiles and windows; their river report entries gain `held_km`. A build that left a
+river in part gains `course_held_nodes`, so its build hash, and with it its cached
+tiles, are new, and its tiles and windows change along that river. Eastfeed's
+deepest cut is now measured with its unheld nodes as banks (149 m → 4 m at 200,000
+nodes). No algorithm identifier moves.

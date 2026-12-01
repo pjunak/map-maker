@@ -670,6 +670,50 @@ same outlet, Eastfeed not honoured with its source below the lake) fail on 1eea7
 Northfeed test now also checks the lake's level against the build without Northfeed,
 which fails on 1eea78d (216.3 against 695.8 m).
 
+## What a build held of a river into a lake
+
+Decision: [ADR-0184, revision of 2026-12-01](../adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md#revision-2026-12-01-maps-draw-only-what-a-build-held-of-a-river-into-a-lake).
+
+The finished ground's hold leaves a river into a lake another course leaves as it lies
+from the first node whose ground, or the node before it, leaves too little fall to the
+lake. Maps, tiles and windows did not know that node: a planet map drew the river's
+line whatever its discharge (`Courses.authored`), and tiles and windows walked the
+whole line as a drawn river (`course_sequences`).
+
+**The record.** After that hold the build reads, on the surface it gave the hold and the
+one it got back, where each such stretch stopped (`record_held`: the hold's own test,
+the nodes before it as held, the node itself as given), and keeps per course how many
+of its path's nodes from the source were held (`Courses.held_length`, saved as
+`course_held_nodes` only when a river was left in part). Planet maps draw that part,
+tiles and windows walk only it and end its last stretch there, with no level to stay
+above, and the report gives `held_km` for every enforced river and takes
+`below_lake_from_km` from the record. The ground does not change.
+
+**Four-shores, Eastfeed and Ironflow into Glassmere** (`w16_window.py two`, climate on,
+the app's level-1 window of 400 km about the lake; before is the L6 tree above,
+committed as aba44b7, after is this change):
+
+| | 200,000 nodes, before | after | 50,000 nodes, before | after |
+|---|---|---|---|---|
+| Planet elevation digest | `f9ac4bc0df21064f` | the same | `a4c66185d6ba9940` | the same |
+| Eastfeed's line points with a drawn-course cell within 2 cells | 14.4 % of 153 | 0 % | 3.3 % of 151 | 0 % |
+| Lake core under lake water | 0.976 | 0.975 | 0.976 | 0.975 |
+| Lake water heights (m) | 549.0–563.9 | 549.0–563.9 | 501.2–516.0 | 501.2–516.0 |
+| Eastfeed's `deepest_cut_m` | 149.2 | 4.0 | 69.4 | 0.0 |
+| Non-descending receivers (window) | 0 | 0 | 0 | 0 |
+
+Eastfeed is left from its source (`held_km` 0, `below_lake_from_km` 0); Ironflow is held
+whole. Its deepest cut is now measured with its own unheld nodes as banks. The window
+(image in the session's scratchpad) shows Ironflow into the lake from the west and
+nothing drawn from the east.
+
+**A river held in part** (`test_only_the_part_of_a_river_into_a_lake_the_ground_held_is_drawn`,
+a bare 20,000-node mesh): Eastling crosses a 900 m plateau, then a 300 m lowland before
+Amere, read at 450 m. The record stops at the lowland's first node; the nodes before it
+descend and stay above the lake, the rest lie as given; the planet map's drawn nodes, a
+regional graph's course nodes and the saved and loaded record all end there, where the
+course without the record walked the lowland too.
+
 ## Bit-identity
 
 - Without drawn lakes the pinned planet (`test_the_landform_example_builds_a_pinned_planet`),
@@ -706,9 +750,7 @@ which fails on 1eea78d (216.3 against 695.8 m).
   before and is reported. A second river drawn into it is held only above the lake
   ([a second river into a lake](#a-second-river-into-a-lake)). Open: an honoured second
   river's water cuts the outlet faster (Northfeed leaves Glassmere 26 m lower at 200,000
-  nodes); maps mark a river the build did not hold as a drawn river (14 % of Eastfeed's
-  line has course cells on the level-1 window); a river into a lake no course leaves
-  is held as before; a second river into a lake a drawn river runs through was not
+  nodes); a river into a lake no course leaves is held as before; a second river into a lake a drawn river runs through was not
   built since this change.
 - **A river joining another inside a lake**, or a river ending in a lake whose route
   joins a drawn river, is held as a tributary; the dead-end variant was kept for the
@@ -907,6 +949,7 @@ PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 20 -- .
 PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_window.py two|twonw|end 200000|50000 L6 OUT_DIR
 PYTHONPATH="$HD/src;$HD" .venv/Scripts/python.exe tools/heavy.py --timeout 40 -- .venv/Scripts/python.exe $S/w16_window.py two 200000|50000 head OUT_DIR
 PYTHONPATH="$L/src;$L" .venv/Scripts/python.exe tools/heavy.py --timeout 15 -- .venv/Scripts/python.exe $S/w5_bitid.py $L
+bash $S/w16_run.sh L2 30 w16_window.py two 200000|50000 L2P OUT_DIR   # what a build held; L2: this change frozen in artifacts/w16/L2
 ```
 
 `w16_trace.py` prints the lake's fill level, where its water leaves, the outlet's and

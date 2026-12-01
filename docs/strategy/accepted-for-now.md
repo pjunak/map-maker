@@ -477,8 +477,9 @@ messages and the guide when built.
     land floor with no water (200,000), now leaves it at its level without Eastfeed
     (514.0 and 561.8 m) and is reported not honoured, with its source height, the
     lake's level and what to do ([measurements](../research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
-  - **Open:** maps still draw a river the build did not hold as a drawn river (14 %
-    of Eastfeed's line on the level-1 window at 200,000 nodes).
+  - Maps, tiles and windows draw only the part of a river into a lake that the build
+    held (`course_held_nodes`; ADR-0184, revision of 2026-12-01): Eastfeed's line has
+    no drawn-course cell on the level-1 window (14 % of it before).
   - **Open, for the owner to decide:** an honoured second river's water wears the
     outlet down. Northfeed leaves Glassmere 25 m lower at 200,000 nodes (536.4 m
     against 561.8 m; 81.6 m before the revision), and no lower at 50,000. The lake's

@@ -31,6 +31,8 @@ from test_planet_rivers import (
 
 from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
+from map_maker.terrain.adapters.planet_build import course_arrays
+from map_maker.terrain.adapters.planet_load import courses_from_archive
 from map_maker.terrain.adapters.planet_region import LAKE_SHORE_M, outlet_walls, up_courses
 from map_maker.terrain.application.planet_region import region_window
 from map_maker.terrain.application.structure_report import structure_report
@@ -52,6 +54,7 @@ from map_maker.terrain.pipeline.planet_courses import (
     line_coast_m,
     line_length_m,
     place_courses,
+    record_held,
     resolve_courses,
     snap_course,
 )
@@ -469,6 +472,76 @@ def test_a_river_into_a_lake_is_held_only_above_the_lake() -> None:
     assert inside[tile.exits[into[0]]]
 
 
+
+def test_only_the_part_of_a_river_into_a_lake_the_ground_held_is_drawn() -> None:
+    # Eastling crosses a plateau, then a lowland below Amere's level before the lake: the
+    # finished ground holds it over the plateau and leaves it as it lies from the
+    # lowland on. Maps, tiles and windows drew it whole as a drawn river.
+    mesh = build_mesh(20_000, 6.371e6, 2)
+    land = mesh.xyz[:, 2] > -0.2
+    lakes = _bare_lakes(mesh, land, [AMERE])
+    inside = lakes.lake == 0
+    feeder = _drawn("Feeder", FEEDER, mesh.radius_m, lake=0)
+    eastling = _drawn("Eastling", ((14.0, 20.0), (2.5, 20.0)), mesh.radius_m, lake=0)
+    drawn, _ = carry_through_lakes(
+        (feeder, eastling), mesh, land, lakes, [3 * mesh.spacing_m]
+    )
+    courses = place_courses(drawn, mesh, land, np.full(mesh.size, 1e7), lakes).courses
+    f, k = courses.names.index("Feeder"), courses.names.index("Eastling")
+    lon, lat = (np.degrees(a) for a in _lonlat_arrays(mesh.xyz))
+    h = np.where(land, 500.0 + 20.0 * np.maximum(lat - 20.0, 0.0), 0.0)
+    zone = land & ~inside & (lon > 3.0) & (np.abs(lat - 20.0) < 6.0)
+    h[zone & (lon > 8.0)] = 900.0
+    h[zone & (lon <= 8.0)] = 300.0
+    # The finished ground's hold, the lake read at its rim (``generate_planet``).
+    held = courses.held(mesh.size, inside, cut=True)
+    assert held is not None
+    given = np.where(inside, 450.0, h)
+    after = held.hold(mesh, given, ~land)
+    recorded = record_held(courses, held, given, after)
+    path = courses.paths[k]
+    low = int(np.flatnonzero(h[path] < 450.0)[0])
+    assert 0 < low < len(path) - 1 and not inside[path[low]]
+    assert recorded.held_length[k] == low
+    assert recorded.held_length[f] == len(courses.paths[f])
+    left, kept = path[low:-1], path[:low]
+    assert np.array_equal(after[left], given[left])  # left as it lay
+    assert np.all(np.diff(after[kept]) < 0) and after[kept].min() >= 450.0
+    # Maps draw only the held part, as the build saves and loads it.
+    assert recorded.authored(mesh.size)[kept].all()
+    assert not recorded.authored(mesh.size)[left].any()
+    assert courses.authored(mesh.size)[left].all()
+    loaded = courses_from_archive(course_arrays(recorded))
+    assert loaded is not None and loaded.held_length == recorded.held_length
+    assert "course_held_nodes" not in course_arrays(courses)
+    # Regional graphs (tiles, windows) walk only the held part and stop where it does.
+    tile = course_sequences(
+        recorded, mesh, mesh.ptr, mesh.nbr, mesh.xyz, mesh.spacing_m, inside | ~land
+    )
+    whole = course_sequences(
+        courses, mesh, mesh.ptr, mesh.nbr, mesh.xyz, mesh.spacing_m, inside | ~land
+    )
+    assert tile is not None and whole is not None
+    assert tile.on_course[kept].all() and not tile.on_course[left].any()
+    assert whole.on_course[left].all()
+    feeder_land = courses.paths[f][:-1][~inside[courses.paths[f][:-1]]]
+    assert tile.on_course[feeder_land].all()
+    # A tributary listed first that ends at the node where the hold left Eastling does
+    # not take the record: Eastling does, and the tributary keeps its whole path.
+    around = mesh.nbr[mesh.ptr[path[low]]:mesh.ptr[path[low] + 1]].tolist()
+    side = next(n for n in around if land[n] and not inside[n] and n not in set(path.tolist()))
+    side_path = np.array([side, path[low]], dtype=np.int64)
+    joined = replace(
+        courses, ids=("river-side", *courses.ids), names=("Side", *courses.names),
+        paths=(side_path, *courses.paths), enforced=(True, *courses.enforced),
+        drawn_nodes=(1, *courses.drawn_nodes), held_above=(-1, *courses.held_above),
+    )
+    stretches = joined.held(mesh.size, inside, cut=True)
+    assert stretches is not None
+    record = record_held(joined, stretches, given, stretches.hold(mesh, given, ~land))
+    assert record.held_length[0] == len(side_path) and record.held_length[1 + k] == low
+
+
 def _lonlat_arrays(xyz: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return np.arctan2(xyz[:, 1], xyz[:, 0]), np.arcsin(np.clip(xyz[:, 2], -1.0, 1.0))
 
@@ -824,6 +897,17 @@ def test_a_river_drawn_into_a_lake_from_below_it_leaves_the_lake_as_it_was(
     k = built.courses.names.index("Eastfeed")
     path = built.courses.paths[k][:-1]
     assert float(built.elevation_m[path].max()) > level + 1_000.0
+    # Nor is it drawn or listed as held: maps and regional graphs show Ironflow alone.
+    assert built.courses.held_length[k] == 0 and river["held_km"] == 0.0
+    assert float(rivers["Ironflow"]["held_km"]) > 0.0  # pyright: ignore[reportArgumentType]
+    own = path[~np.isin(path, built.courses.paths[built.courses.names.index("Ironflow")])]
+    assert not built.courses.authored(built.mesh.size)[own].any()
+    fixed = ~built.land | (built.lakes.lake >= 0)
+    graph = course_sequences(
+        built.courses, built.mesh, built.mesh.ptr, built.mesh.nbr, built.mesh.xyz,
+        built.mesh.spacing_m, fixed,
+    )
+    assert graph is not None and not graph.on_course[own].any()
 
 
 # Refusals, on the four-shores example, before any heavy work and writing nothing.
