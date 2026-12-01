@@ -741,9 +741,8 @@ peaks are the planet's own, and the rock is the rock already there.
   river or lake, not measured*. A drawn lake may lie inside a range's foot: it gets no
   uplift as everywhere, and is built and reported as any other lake.
 - **Regional maps** take the planet's uplift, so the range reaches regional tiles,
-  levels and windows as any range of the planet does. Their crests stand somewhat above
-  the planet's over drawn ranges and plate belts alike: about 5 % near a regional
-  tile's centre and up to about 10 % in a window between tile centres (800,000 nodes).
+  levels and windows as any range of the planet does. Their crests stand 5–10 % above
+  the planet's, over drawn ranges and plate belts alike (800,000 nodes).
 
 **Build size.** A build shapes a range when its main ridge is at least 1.5 mesh spacings
 wide on each side of the line: a single ridge at least 3 spacings wide, a composite at

@@ -585,14 +585,22 @@ messages and the guide when built.
   low). The report names the river and says to move the line or draw a pass; nothing
   raises the stretch. Narrowness costs nothing measured (single ridges 3.05–3.6
   spacings wide: 0.9–1.1 % rms; the same 260 km ridge on open land 1.3 %).
-- **Open, against the regional-agreement gate:** a level-1 regional tile stands 4–5 %
-  above the planet's crest in its core and 9–11 % towards its rim (0.8–0.96 of its
-  support), over drawn ranges and plate belts alike (800,000 nodes, read along each
-  structure's top). A window is its tiles blended (within 0.7 %), so one between
-  tile centres, as over the drawn single ridge beside a plate belt, stands about
-  10 % above, and one near a centre 5–8 %. The excess belongs to the tiles, not to
-  the drawn range. Why a tile rises towards its rim is not traced (the tile's uplift
-  fit is the likely place).
+- **Open, against the regional-agreement gate:** regional maps stand above the
+  planet's crests. Read along each structure's top, level-1 windows stand 5–10 %
+  above, over drawn ranges and plate belts alike (800,000 nodes; the drawn single
+  ridge beside a plate belt 10 %, the others 5–8 %). A window is its tiles blended
+  (within 0.7 %), and the excess belongs to the tiles, not to the drawn range.
+  - The first reading, 4–5 % in a tile's core and 9–11 % towards its rim, did not
+    hold: traced by distance from the tile centre on four tiles, the mean stays
+    within 5 m of the planet and the crest within 2 % of the tile's fit target in
+    every ring out to 1.4 supports, with no trend. Those figures compared different
+    stretches of ridge
+    ([trace](../research/2026-11-26-drawn-ranges.md#a-trace-by-distance-from-the-tile-centre)).
+  - Known: 1–3 % is the smooth sampling of the planet that a tile starts from and is
+    fitted to, which stands above the planet's triangles over high ground. The rest
+    is likely finer crests on sharp ridges; not measured.
+  - The tracing was paused on 2026-12-01 after its first run. Next: a tile centred
+    on each site against the lattice tiles on the same ridge-top strip.
   - Level 3 follows level 2: 11 of 12 level-3 windows lie within 2 m on average and
     0.5 % at the crest of their level-2 window. One, over the single ridge, stands
     126 m above; not traced.
@@ -602,7 +610,10 @@ messages and the guide when built.
     test range's windows stand 2 % and 5 % above the planet at levels 1 and 2, a
     plate belt's 1 % and 5 %: no difference. At level 3 the range's stand 8–9 % above
     and the belt's 4 % below, as each whole 15 km window stands 96–176 m higher or
-    156 m lower than the planet. That whole-window shift at level 3 is open.
+    156 m lower than the planet. Any 15 km square of a level-2 window already stands
+    90–210 m (one standard deviation) from the planet there, so the shift is level
+    2's detail below the planet's spacing, not a level-3 defect; whether level 1
+    carries it is not measured.
   - The 800,000-node figures are from the synthetic world, without climate.
 - The foot's edge is drawn inward only, by up to 35 % of the foot, and varies over
   hundreds of kilometres: close up it is a wavy line, not spurs and embayments. Beside

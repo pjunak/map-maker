@@ -193,6 +193,13 @@ others 5–8 %. The excess belongs to the regional tiles, not to the drawn range
 range change is made and decision 9 stands. On the 3.2M planet, read along each one's
 top, a drawn range's windows stand 2 % and 5 % above the planet at levels 1–2 and a
 plate belt's 1 % and 5 %; at level 3 each 15 km window's mean shift (96–176 m up over
-the range, 156 m down over the belt) decides its crest. Why a tile's crest rises
-towards its rim, and why level-3 windows shift as a whole, stay open for the regional
-tiles.
+the range, 156 m down over the belt) decides its crest.
+
+Corrected later the same day: traced by distance from the tile centre on four tiles,
+a tile shows no rise towards its rim (mean within 5 m of the planet, crest within 2 %
+of the fit's target in every ring), so the reading of rims above is withdrawn; those
+figures compared different stretches of ridge. The excess is still the tiles' and
+not the drawn range's: 1–3 % is the smooth sampling of the planet a tile is fitted
+to, the rest is not traced. Level-3 shifts are level 2's detail below the planet's
+spacing (15 km squares of a level-2 window scatter by 90–210 m). Both stay open for
+the regional tiles; no range change is made.

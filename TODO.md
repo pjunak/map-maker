@@ -92,13 +92,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - a single ridge drawn beside a plate belt: the belt's rivers cross it and
       hold stretches down (9–11 % rms at 800k; reported with what to do, not
       fixed);
-    - regional tiles stand 4–5 % above the planet's crest in their core and
-      9–11 % towards their rim, over drawn ranges and plate belts alike, so a
-      window between tile centres stands about 10 % above; why a tile rises
-      towards its rim is not traced (tile calibration);
+    - regional windows stand 5–10 % above the planet's crests, over drawn ranges
+      and plate belts alike; a rise towards a tile's rim was not confirmed (no
+      trend by distance from the tile centre), 1–3 % is the smooth sampling of
+      the planet, the rest is not traced (paused 2026-12-01; next runs in the
+      [trace](docs/research/2026-11-26-drawn-ranges.md#a-trace-by-distance-from-the-tile-centre));
     - level-3 windows over a crest shift as a whole against the planet (96–236 m
       up over the drawn range, 156 m down over a belt at 3.2M), which decides
-      their crest; levels 1–2 agree as plate belts do (2 % and 5 % above);
+      their crest; it is level 2's detail (15 km squares of level 2 scatter by
+      90–210 m); levels 1–2 agree as plate belts do (2 % and 5 % above);
     - one level-3 window over the single ridge stands 126 m above its level-2
       window (the other 11 agree within 2 m); not traced.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few

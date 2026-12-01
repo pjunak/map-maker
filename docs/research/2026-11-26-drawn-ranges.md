@@ -225,11 +225,11 @@ Updated after the second follow-up below.
   nothing measured: ridges 3.05–3.6 spacings wide keep 1.0–1.1 % rms.
 - **A wandering crest can meet a river too:** with the wander, one of Spine's stretches
   near its north end stood at 2,134 m for 2,667 m (4.9 % rms at 800k).
-- **Regional crests:** over every structure a level-1 tile stands 4–5 % above the
-  planet's crest in its core and 9–11 % towards its rim; a window between tile centres
-  is made of rims and stands about 10 % above (the drawn single ridge's 10–13 %), one
-  near a centre 5–8 %. Open, for the regional tiles: why a tile's crest rises towards
-  its rim. On the 3.2M planet, read along each one's top, the drawn range's windows
+- **Regional crests:** level-1 windows stand 5–10 % above the planet's crests over
+  every structure (the drawn single ridge's 10–13 %). The reading that a tile stands
+  4–5 % above in its core and 9–11 % towards its rim did not hold in a trace by
+  distance from the tile centre; 1–3 % is the smooth sampling of the planet and the
+  rest is open ([trace](#a-trace-by-distance-from-the-tile-centre)). On the 3.2M planet, read along each one's top, the drawn range's windows
   stand 2 % and 5 % above at levels 1–2 as a plate belt's do; at level 3 each 15 km
   window's mean shift decides its crest (open, for the regional tiles).
 - **Not run:** climate on the synthetic builds; the atlas theme.
@@ -593,6 +593,43 @@ the crest level 2 made, and its scatter against the planet above is level 2's ov
 smaller patch. The twelfth, Beltside's third window (low ground: level 2 stands 1,021 m
 there at p90), stands 126 m above its level-2 window on average and 31 % at p90 (1,945 m
 highest point against 1,187 m); it is not traced.
+
+### A trace by distance from the tile centre
+
+Added later on 2026-12-01; the tracing was then paused. The reading above, that a
+tile's crest rises towards its rim, does not hold. `w16_D_trace.py` enriched four
+level-1 tiles of the 800k build as `generate_tile` does (685, 719, 1275 and 1267) and
+read every stage in rings by distance from the tile centre (0–0.2 to 1.2–1.4 of the
+support). High ground is the tile's land whose parent height is in the top 20 %.
+
+| Final stage, all four tiles, all rings | Range | Trend towards the rim |
+| --- | --- | --- |
+| Mean tile − parent (smooth sampler) | −4.0 to +4.6 m | none |
+| Mean smoothed tile − the fit's target | −2.4 to +1.6 m | none |
+| p90 smoothed tile / p90 target, high ground | 0.983–1.017 | none |
+| p90 tile / p90 smooth-sampled parent, high ground | 0.958–1.057 | none |
+| p90 tile / p90 triangle-linear parent, high ground | 0.973–1.071 | scattered, none |
+| p90 smooth-sampled / triangle-linear parent, high ground | 0.95–1.04, mostly 1.01–1.03 | none |
+
+So the tile's uplift fit does not fail towards the rim, and the figures by support
+above compared different stretches of ridge on a 25 km strip. Of the 4–5 % a tile's
+core stands above the planet, 1–3 % is the smooth (Clough-Tocher) sampling of the
+planet that a tile starts from and is fitted to, which stands above the planet's
+triangles over high ground. The rest is not in the smoothed fit and is likely finer
+crests on a sharp ridge; it was not measured on the strip.
+
+Level-2 windows cut into 15 km squares, the size of a level-3 window
+(`w16_D_patches.py`, 88 squares each), stand −14, −30, +30 and +5 m from the planet on
+average with a standard deviation of 173, 87, 207 and 174 m (Beltside, the belt, Spine,
+the arc), little related to ridge or valley (correlation 0.04–0.47). The level-3 shifts
+lie inside that spread: they are level 2's detail below the planet's spacing, not a
+level-3 defect. Whether level 1 carries it is not measured, and the one level-3
+window 126 m above its level-2 window is not traced.
+
+Next, not run: a tile centred on each site against the lattice tiles on the same
+ridge-top strip (`w16_D_centred.py`, about 2 minutes and 2 GiB a site), which decides
+between position and ground; the 15 km squares on the level-1 windows; the stage trace
+on the strip. Results: `results/w16_D_trace_base.json`, `results/w16_D_patches.json`.
 
 ### The range report in the Generate step
 
