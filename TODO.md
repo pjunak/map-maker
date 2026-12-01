@@ -105,6 +105,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.
+    Written but not in the repository (paused 2026-12-01 before the port): every
+    sea gate passes on 3.2M estimates for both seeds; no 3.2M build or scorecard
+    yet; plateau outlines read as clusters of round patches and need another pass.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,
