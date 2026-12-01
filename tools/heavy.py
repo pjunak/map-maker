@@ -14,8 +14,10 @@ sweep is started through this guard. It
    ``--memory`` GiB (default 70 % of the machine's physical memory, rounded down; 0 means
    no ceiling), so a runaway run fails to allocate instead of paging the machine to a
    standstill, and reports the peak when the command ends;
-5. ends the command and everything it started when ``--timeout`` minutes pass, or when
-   the guard itself is ended.
+5. ends the command and everything it started when ``--timeout`` minutes pass (30
+   unless another figure is given; 0 means no limit), or when the guard itself is ended.
+   A run that hangs or outgrows its estimate would otherwise hold the machine's one
+   place for hours.
 
 It exits with the command's status, 124 after a timeout, 75 when the machine stayed busy
 for ``--wait`` minutes, 70 when the limits could not be set and 127 when the program is
@@ -37,6 +39,7 @@ MUTEX = os.environ.get("MAP_MAKER_HEAVY_MUTEX", "Local\\map-maker-heavy-run")
 IDLE_LOAD = 0.25  # the share of the processor others may use when a command starts
 SAMPLE_S = 10.0
 MEMORY_SHARE = 0.7  # the default memory ceiling, as a share of physical memory
+TIMEOUT_MINUTES = 30.0  # the default time limit of a command
 THREAD_SETTINGS = ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                    "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS")
 LIMITS_FAILED, BUSY, TIMED_OUT, NOT_FOUND = 70, 75, 124, 127
@@ -228,8 +231,9 @@ def main(argv: list[str]) -> int:
                              "Windows only)")
     parser.add_argument("--wait", type=float, default=240.0,
                         help="minutes to wait for a busy machine (default 240)")
-    parser.add_argument("--timeout", type=float, default=None,
-                        help="minutes after which the command is ended")
+    parser.add_argument("--timeout", type=float, default=TIMEOUT_MINUTES,
+                        help="minutes after which the command is ended (default 30; 0 for "
+                             "no limit); give about twice the time the run should take")
     parser.add_argument("--idle-load", type=float, default=IDLE_LOAD,
                         help="share of the processor others may use at the start "
                              "(default 0.25; 1 skips the check; raise it only to "
@@ -266,7 +270,8 @@ def main(argv: list[str]) -> int:
             say(f"could not set the limits of the command ({error}); nothing was started")
             return LIMITS_FAILED
         ceiling = f", at most {memory_gib:g} GiB" if memory_gib > 0 else ", no memory ceiling"
-    say(f"starting on {cpus} processors{ceiling}: {' '.join(command)[:120]}")
+    limit = f", for at most {args.timeout:g} minutes" if args.timeout > 0 else ", no time limit"
+    say(f"starting on {cpus} processors{ceiling}{limit}: {' '.join(command)[:120]}")
     started = time.monotonic()
     process = subprocess.Popen(command, env=env)
     if (kernel is not None and job is not None
@@ -276,7 +281,7 @@ def main(argv: list[str]) -> int:
         say(f"could not put the command into its limits ({error}); it was ended")
         return LIMITS_FAILED
     try:
-        status = process.wait(None if args.timeout is None else args.timeout * 60)
+        status = process.wait(args.timeout * 60 if args.timeout > 0 else None)
     except subprocess.TimeoutExpired:
         say(f"ended after {args.timeout:g} minutes")
         process.kill()

@@ -32,7 +32,9 @@ map-maker world refine-coast             # the refined coast as a new SVG source
 - **One heavy run at a time:** the development machine resets when every core is
   loaded for minutes. Start every build, test run, app run and sweep through
   `python tools/heavy.py -- <command>`: it waits until no other heavy run is going,
-  keeps the command on half the processor and ends it after `--timeout` minutes. It
+  keeps the command on half the processor and ends it after `--timeout` minutes (30
+  unless you give another figure). Give a run about twice the time you expect it to
+  take: a run that outgrows its limit holds the one place for everybody. The guard
   also caps the command's memory at 70 % of the machine's (`--memory` GiB), so a runaway
   run fails instead of stalling the machine.
   `ruff` and `pyright` need no guard. A 3.2M-node planet build can reach about 15 GB;

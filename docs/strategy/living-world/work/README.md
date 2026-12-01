@@ -183,11 +183,12 @@ shared documents. Then these rules replace steps 4 and 5 above.
 - **Load.** The machine resets when every core is loaded for minutes, which several
   runs side by side do. Every build, test run, app run and sweep goes through the
   guard: `python tools/heavy.py --timeout MINUTES -- <command>`. It runs one command
-  at a time on the whole machine, on half the processor, and waits for a run that
-  another session started without it. A guard that reports a busy machine (status
-  75) is not worked around: end the turn and say so. `ruff` and `pyright` need no
-  guard. The terrain sessions share the guard and their builds hold it for hours:
-  queue a run with `--wait 480`.
+  at a time on the whole machine, on half the processor, ends it after 30 minutes
+  unless `--timeout` says otherwise (give about twice the expected time), and waits
+  for a run that another session started without it. A guard that reports a busy
+  machine (status 75) is not worked around: end the turn and say so. `ruff` and
+  `pyright` need no guard. The terrain sessions share the guard: queue a run with
+  `--wait 480`.
 - **One planet.** A gate compares histories of one planet build. The reference
   histories stay on the planet build they were made on, which history still reads
   (it takes any planet build of the current build format), so they are not made
