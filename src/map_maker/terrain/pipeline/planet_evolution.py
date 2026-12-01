@@ -27,6 +27,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
 )
 from map_maker.terrain.pipeline.planet_kernels import (
     accumulate,
+    bank_courses,
     downstream_order,
     draining_to,
     erosion_step,
@@ -102,7 +103,11 @@ class CoursePaths:
     by their spacing over the planet's, so a course falls no faster than the planet's.
     ``levels`` gives, per course into a drawn lake, the node it is held above: where
     the lake drains, or a lake node at its level (-1: none; ``hold_courses``); None
-    for none.
+    for none. ``bounded`` (regional tiles; None elsewhere) marks the stretches kept
+    above their exit, and with it the banks of every stretch stand above it
+    (``bank_courses``): in a tile the ground beside a course can drain to another
+    outlet below the one the course leaves by. A stretch leaving a lake is not
+    bounded: it must stand below the lake to drain it.
     """
 
     nodes: I64
@@ -113,10 +118,17 @@ class CoursePaths:
     skip: B | None = None
     step_m: float = COURSE_STEP_M
     levels: I64 | None = None
+    bounded: B | None = None
 
     def hold(self, mesh: SphereMesh, h: F64, fixed: B) -> F64:
         """``h`` with every course the lowest descending line of its valley."""
-        return self.hold_on(mesh.ptr, mesh.nbr, h, fixed, self.step_m)
+        out = self.hold_on(mesh.ptr, mesh.nbr, h, fixed, self.step_m)
+        if self.bounded is not None:
+            out = bank_courses(
+                out, fixed if self.skip is None else fixed | self.skip, mesh.ptr, mesh.nbr,
+                self.nodes, self.starts, self.exits, self.bounded, self.on_course, self.step_m,
+            )
+        return out
 
     def hold_on(self, ptr: I64, nbr: I64, h: F64, fixed: B, step_m: float) -> F64:
         """``hold`` on any node graph (``ptr``, ``nbr``), each node ``step_m`` lower."""

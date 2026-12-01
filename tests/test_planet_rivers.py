@@ -20,6 +20,7 @@ from map_maker.terrain.adapters.planet_build import river_features
 from map_maker.terrain.adapters.planet_load import read_planet_parent
 from map_maker.terrain.adapters.planet_region import (
     ROUTE_PAD,
+    course_carve,
     window_hydrology,
     window_lake_sites,
 )
@@ -47,6 +48,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     land_on_mesh,
     measure_regions,
 )
+from map_maker.terrain.pipeline.planet_grid import WorldGrid
 from map_maker.terrain.pipeline.planet_levels import level_parent, level_parent_radius
 from map_maker.terrain.pipeline.planet_mesh import build_mesh
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
@@ -569,6 +571,63 @@ def test_a_tile_holds_a_course_on_a_low_reach_as_high_as_the_planet(
         assert float(below.max()) < 60.0
         flow = tile.run.flow
         assert non_descending_receivers(flow.filled, flow.receiver, fixed) == 0
+
+
+def test_a_tile_keeps_a_course_whose_banks_drain_elsewhere(drawn: PlanetResult) -> None:
+    # In a tile the ground beside a course can drain to another outlet below the rim
+    # node the course leaves by. Held below its lowest bank, the course followed that
+    # ground down below its own exit, routing filled it and the river left: 10 km tiles
+    # on Course-3 kept 0.83 and 0.91 of it. A tile's stretch now stays above its exit
+    # and its banks above it.
+    assert drawn.courses is not None
+    names = list(drawn.courses.names)
+    k = names.index("Course-3")
+    full = drawn.courses.paths[k]
+    path = full[: drawn.courses.drawn_nodes[k]]
+    parent = RegionalParent.tiles_from(drawn)
+    radius_m = drawn.mesh.radius_m
+    for sixth in (1, 3):
+        node = int(path[(sixth * len(path)) // 6])
+        region = world_patch(*_lonlat(drawn.mesh.xyz[node]), 400.0, 10.0, radius_m, 1)
+        tile = enrich(parent, region, process_area_km2=600.0, iterations=1, seed=1)
+        fixed = _tile_fixed(parent, region, tile)
+        held = region_courses(parent, region, fixed)
+        links = _links(drawn, full, drawn.mesh.xyz[node], 0.85 * region.radius_m)
+        assert held is not None and len(links) > 30
+        own = np.flatnonzero(held.on_course)
+        first = int(own[np.argmin(np.linalg.norm(region.mesh.xyz[own] - links[0], axis=1))])
+        flow = tile.run.flow
+        river = _trace(flow.receiver, first)
+        assert _kept(region.mesh.xyz[river], links, 20e3, radius_m) >= KEPT
+        assert non_descending_receivers(flow.filled, flow.receiver, fixed) == 0
+
+
+def test_a_window_carves_a_course_no_faster_than_the_planet_falls(
+    drawn: PlanetResult,
+) -> None:
+    # A window held each routed course cell 0.1 m below the cell before it: on level-3
+    # cells (67 m) a fall of 1.5 m/km, which laid a low reach at the land floor. The
+    # fall per cell now scales with the cell size over the planet's spacing.
+    assert drawn.courses is not None
+    k = list(drawn.courses.names).index("Course-1")
+    path = drawn.courses.paths[k][: drawn.courses.drawn_nodes[k]]
+    centre = drawn.mesh.xyz[int(path[(3 * len(path)) // 4])]
+    parent = RegionalParent.from_result(drawn)
+    radius_m = drawn.mesh.radius_m
+    cells = WorldGrid.for_pixels(200.0 / 3, radius_m, 1).disc(centre, 8e3)
+    elevation = parent.sample(cells.xyz, drawn.lakes.surface_m)
+    near = np.arccos(np.clip(cells.xyz @ centre, -1, 1)) * radius_m <= 7e3
+    carved, held = course_carve(
+        parent, cells, np.where(near, elevation, np.nan), near, cells.xyz
+    )
+    assert held is not None
+    on = np.flatnonzero(held.on_course & near)
+    assert len(on) > 100
+    planet = _course_heights(drawn, path, cells.xyz[on])
+    fall = float(carved[on].max() - carved[on].min())
+    # Over these 14 km the planet's course falls well under a metre; 0.1 m per cell
+    # carved 26 m.
+    assert fall < float(planet.max() - planet.min()) + 1.0 + float(np.ptp(elevation[on]))
 
 
 def test_a_course_is_walked_across_holes_between_a_graphs_nodes() -> None:

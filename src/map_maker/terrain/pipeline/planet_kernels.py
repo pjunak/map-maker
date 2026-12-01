@@ -722,3 +722,44 @@ def hold_courses(
             out[i] = max(value, bottom)
             above = out[i]
     return out
+
+
+@njit(cache=True)
+def bank_courses(
+    h: F64,
+    fixed: B,
+    ptr: I64,
+    nbr: I64,
+    nodes: I64,
+    starts: I64,
+    exits: I64,
+    bounded: B,
+    on_course: B,
+    step: float,
+) -> F64:
+    """``h`` with each held course kept above its exit and its banks above the course.
+
+    For a regional tile's stretches (ADR-0183), after ``hold_courses``: each node of
+    a ``bounded`` stretch with an exit stands at least as many ``step`` above the exit
+    as nodes remain to it, so the stretch never falls below where it leaves; then
+    every neighbour of a stretch node that is on no course and not fixed stands at
+    least ``step`` above that node, so the ground beside a course does not drain past
+    it to a lower outlet. Only raises.
+    """
+    out = h.copy()
+    for c in range(starts.size - 1):
+        last = starts[c + 1] - 1
+        if bounded[c] and exits[c] >= 0:
+            level = out[exits[c]]
+            for k in range(starts[c], last + 1):
+                least = level + step * (last - k + 1)
+                if out[nodes[k]] < least:
+                    out[nodes[k]] = least
+        for k in range(starts[c], last + 1):
+            i = nodes[k]
+            bank = out[i] + step
+            for j in range(ptr[i], ptr[i + 1]):
+                n = nbr[j]
+                if not on_course[n] and not fixed[n] and out[n] < bank:
+                    out[n] = bank
+    return out

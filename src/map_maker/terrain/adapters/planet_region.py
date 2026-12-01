@@ -85,7 +85,7 @@ from map_maker.terrain.pipeline.planet_cover import (
     river_belt_m,
 )
 from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, graph_flow
-from map_maker.terrain.pipeline.planet_evolution import CoursePaths
+from map_maker.terrain.pipeline.planet_evolution import COURSE_STEP_M, CoursePaths
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
 from map_maker.terrain.pipeline.planet_ice import equilibrium_line_c
 from map_maker.terrain.pipeline.planet_kernels import accumulate, downstream_order
@@ -145,9 +145,6 @@ TRAP_SEED = 79
 # where ground rises as fast as a minor range (the planet strips them from faster ground).
 TRAP_FOLDED_UPLIFT_M_YR = (3e-4, 1e-3)
 ROUTE_PAD = 1.25  # rivers are routed over this multiple of a window's radius
-# A drawn river's cell stands this far below its lowest neighbour off every course
-# in the routed relief (ADR-0183); tiles hold it 0.5 m per node.
-WINDOW_COURSE_STEP_M = 0.1
 ROUTE_GRID_STAGE = "planet.route-grid"  # the jitter of the world's routing cells
 WALL_CELLS = 2.0  # a ring this many cells wide beyond the routing reach holds its walls
 RIVER_MARK_SEED = 47  # route cells' marks, which fix river bends to the place
@@ -632,11 +629,13 @@ def course_carve(
     The courses are traced over the cells where the window's relief shows them
     (``relief_points``, carried into the planet's relief as tiles trace them) and
     held as on the planet (``CoursePaths.hold``): each course cell at most
-    WINDOW_COURSE_STEP_M below its lowest neighbour of ``held`` ground off every
-    course and below the cell before it. Cells off ``held`` (sea, lakes, beyond
-    the routing reach) are fixed; where a course leaves across the reach it stays
-    above nothing there. Only routing sees the carve: the tiles already hold the
-    course's valley. None without courses on the cells.
+    COURSE_STEP_M times the cell size over the planet's spacing below its lowest
+    neighbour of ``held`` ground off every course and below the cell before it, so
+    the routed course falls no faster than the planet holds it (0.1 m per cell made a
+    level-3 window's course fall 1.5 m/km and lie at the land floor). Cells off
+    ``held`` (sea, lakes, beyond the routing reach) are fixed; where a course leaves
+    across the reach it stays above nothing there. Only routing sees the carve: the
+    tiles already hold the course's valley. None without courses on the cells.
     """
     planet = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
     outside = ~np.isfinite(elevation)
@@ -650,7 +649,8 @@ def course_carve(
     if courses is None:
         return elevation, None
     carved = courses.hold_on(
-        cells.ptr, cells.nbr, np.nan_to_num(elevation, nan=0.0), ~held, WINDOW_COURSE_STEP_M
+        cells.ptr, cells.nbr, np.nan_to_num(elevation, nan=0.0), ~held,
+        COURSE_STEP_M * cells.cell_m / planet.spacing_m,
     )
     return np.where(outside, elevation, carved), courses
 

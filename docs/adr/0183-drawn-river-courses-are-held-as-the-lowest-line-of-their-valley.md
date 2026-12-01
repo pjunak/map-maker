@@ -251,3 +251,43 @@ distance. The planet's meshes and windows keep their steps. No new constant.
 Builds without drawn rivers make the same tiles and windows (the pinned digests). Tiles
 of builds with drawn rivers change, so the regional algorithm moves to
 `planet-blended-tiles-v39`.
+
+## Revision (2026-12-01): a tile's stretch stays above its exit and its banks above it
+
+Evidence: [drawn river courses, a course beside ground that drains elsewhere](../research/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere).
+
+The rule holds a course below its lowest neighbour off the courses. On the planet that
+neighbour drains into the course; in a tile it can drain to another outlet, below the
+rim node the course leaves by. The hold then took the course down with it, below its own
+exit; routing filled the course each step and the tile's river left it: on the
+80,000-node synthetic parent three tiles of Course-3 kept 0.33, 0.88 and 0.5 of it, and
+on the 3.2M Aethelara check Cedar's lowest three tiles kept 0.05, 0.61 and 0.86, their
+level reach at the land floor draining into a closed lake beside it.
+
+Decision 3 of the first revision keeps the hold after every step (it grows the valley
+around the course as the ground rises: the trial windows across a rising belt kept 0.10
+of a course without it) and adds, on regional tiles only (`CoursePaths.bounded`, set by
+`region_courses`; `bank_courses` after `hold_courses`):
+
+1. **Above the exit.** Each node of a stretch that has an exit stands at least as many
+   steps above the exit as nodes remain to it. A stretch leaving a lake is not bounded:
+   it must stand below the lake to drain it.
+2. **Banks above the course.** Every neighbour of a stretch node that is on no course
+   and not fixed stands at least one step above it.
+
+The second changes ground off the courses, by at most what the course needs to stay the
+lowest line of its valley. Tried and dropped: holding once after each run instead of
+after every step kept the valley across the belt but lost other tiles (Course-3 0.64,
+0.71 and 0.79 of three tiles that kept 1.00; Birch on the 3.2M planet 0.02 of one tile);
+rule 1 alone lost three (Course-3 0.92 and 0.61, Alder 0.41); rule 2 alone set Cedar
+right but left the three Course-3 tiles as they were, since the hold pulls the course
+below its exit before the banks are raised.
+
+Windows carve the routed relief with the same scaled fall: each course cell
+`COURSE_STEP_M` times the cell size over the planet's spacing below the cell before it
+(`course_carve`), not 0.1 m per cell, which made a level-3 window's routed course fall
+1.5 m/km and lie at the land floor (2,166 of its 2,342 cells on the 80,000-node parent).
+
+Builds without drawn rivers make the same tiles and windows (the pinned digests).
+Tiles and windows of builds with drawn rivers change, so the regional algorithm moves to
+`planet-blended-tiles-v40`.

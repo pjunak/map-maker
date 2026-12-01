@@ -66,16 +66,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
-  - [ ] Tiles: a held course is pulled below its exit where the ground beside it
-    drains to a lower outlet, and the tile's river leaves it (80,000-node
-    Course-3: 0.33 and 0.88 kept on two tiles); choose how to keep it the lowest
-    line there ([lower reaches at the land floor](docs/research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor)).
+  - [x] Tiles: a held course stays above its exit, with its banks above it, where
+    the ground beside it drains to a lower outlet (tiles v40, ADR-0183 revision of
+    2026-12-01; [measurements](docs/research/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere)).
   - [ ] Tiles hold a closed lake on a volcano's flank at its level less the
     edifice, far below the ground (−269 to −409 m beside Cedar), with or without
-    drawn rivers; tile rivers drain into it. Cedar also lies at the land floor
-    over 58 km between two volcanoes (cause not verified).
-  - [ ] Tile courses stand a median 22–43 m below the planet's (80,000-node
-    parent); levels 2 and 3 and the window's fall per cell are not measured.
+    drawn rivers; tile rivers near it drain into it.
+  - [ ] Tile courses stand a median 23–28 m below the planet's (80,000-node
+    parent); a level-3 tile on a low reach keeps 0.28 of its course (not
+    examined).
   - [x] A second river into a lake is held only above the lake, so it cannot pull
     the lake down (ADR-0184, revision of 2026-11-29;
     [measurements](docs/research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).

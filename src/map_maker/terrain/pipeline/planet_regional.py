@@ -712,7 +712,12 @@ def region_courses(parent: RegionalParent, region: Region, fixed: B) -> CoursePa
     )
     if paths is None:
         return None
-    return replace(paths, step_m=COURSE_STEP_M * region.spacing_m / planet.spacing_m)
+    # A stretch leaving a lake (a head inside the region) stays below it to drain it;
+    # one entering by the rim may stand above the rim node.
+    inside = (paths.heads >= 0) & ~region.boundary[np.maximum(paths.heads, 0)]
+    return replace(
+        paths, step_m=COURSE_STEP_M * region.spacing_m / planet.spacing_m, bounded=~inside
+    )
 
 
 def below_lakes(courses: CoursePaths, group: I64, level: F64) -> CoursePaths:
