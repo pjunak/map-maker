@@ -1,10 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-11-26. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-12-01. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**441 Markdown files.**
+**442 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 184 |
-| Dated research reports | 199 |
+| Architecture decision records | 186 |
+| Dated research reports | 200 |
 | Maintenance reports | 2 |
-| **Total** | **439** |
+| **Total** | **442** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (185)
+## Architecture decision records (186)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -294,6 +294,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) | ADR-0183: Drawn rivers are held as the lowest descending line of their valley through erosion and on the final ground; coarser meshes skip courses they cannot separate; the build reports each course; regional tiles, levels and windows hold them too (revision 2026-11-25), and reach and leave their lakes (revised again), the ground about such a lake held no lower than it, a tile's course falling no faster than the planet's, and a tile's stretch above its exit with its banks above it (`planet-blended-tiles-v40`). |
 | [docs/adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) | ADR-0184: Drawn lakes get no uplift during erosion and a bed cut 100 m below their lowest rim; the climate fills them or they are held full; rivers end in and run through them; skipped below eight final-mesh nodes and reported; revised: a river through a lake is held as one line through it during erosion, and a lake flooding past its outline is not honoured; revised again: a lake a river ends in drains by a course the planet picks; and a course leaves a lake from the last node beside it; a picked outlet leaves the lake clear of the river it carries on; a river into a lake is held only above it, and maps draw only what a build held of it. |
 | [docs/adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md) | ADR-0185: Drawn ranges replace generated uplift above twice the land beside them inside their foot, with a ragged edge drawn inward; composite at 300 km and wider, single ridge below; calibrated per stretch with provinces and by four resumed final-mesh runs; carried below 1.5 spacings of main half-width; reported; revised: the crest wanders between its drawn points; the warning says what holds a range down. |
+| [docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md](adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md) | ADR-0187: A build's source fingerprint covers the four terrain layers, and the history's sources for a history build; the desktop app and the command line are in none, and a test holds imports inside each scope. |
 
 ## Dated research reports (200)
 

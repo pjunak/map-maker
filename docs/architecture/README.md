@@ -108,6 +108,8 @@ progress and cancellation (`pipeline/control.py`); maps are drawn when first sho
 Public schemas own serialized field names ([schema index](../../schemas/README.md)).
 A build is identified by its inputs, settings, master seed, schema and algorithm
 versions, mesh and runtime fingerprint (`adapters/build_identity.py`), not by the
-seed alone. Only current formats load; there are no compatibility loaders
+seed alone. The fingerprint hashes the sources that can run in the build: the four
+terrain layers, and `history/` as well for a history build
+([ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)). Only current formats load; there are no compatibility loaders
 ([ADR-0027](../adr/0027-develop-current-behavior-without-legacy-support.md)).
 Decisions are recorded as [ADRs](../adr/README.md).

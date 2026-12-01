@@ -65,7 +65,8 @@ report; the history of finished steps is in Git.
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
-   leaves the interface. Shorten [status](../research/status.md), and the update
+   leaves the interface (its entry in the build fingerprint goes with it,
+   [ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)). Shorten [status](../research/status.md), and the update
    checklist and file inventory together with the living-world track.
 3. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. A planet-wide
