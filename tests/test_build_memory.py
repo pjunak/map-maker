@@ -11,6 +11,7 @@ from map_maker.terrain.application import build_memory, planet
 from map_maker.terrain.application.build_memory import (
     GIB,
     NotEnoughMemory,
+    fitting_workers,
     planet_memory_bytes,
     planet_need,
     region_memory_bytes,
@@ -27,9 +28,9 @@ PLANET_PEAKS = (
     (1_600_000, 4096, 6.97), (3_200_000, 4096, 8.43), (50_000, 2048, 1.87),
     (200_000, 2048, 2.01),
 )
-REGION_PEAKS = (  # nodes, tiles, GiB with one process
-    (50_000, 6, 1.28), (50_000, 27, 1.89), (200_000, 6, 1.36), (200_000, 27, 1.96),
-    (800_000, 6, 1.67), (800_000, 27, 2.28),
+REGION_PEAKS = (  # nodes, tiles, tile processes, GiB
+    (200_000, 4, 1, 2.29), (200_000, 5, 1, 2.38), (200_000, 11, 1, 2.10),
+    (3_200_000, 5, 1, 3.95), (200_000, 5, 2, 2.34), (3_200_000, 5, 2, 4.75),
 )
 
 
@@ -45,12 +46,14 @@ def test_planet_estimate_covers_measured_peaks_within_its_margin(
     assert peak <= estimate <= 1.3 * peak
 
 
-@pytest.mark.parametrize(("nodes", "tiles", "peak"), REGION_PEAKS)
-def test_region_estimate_covers_measured_peaks_within_its_margin(
-    nodes: int, tiles: int, peak: float
+@pytest.mark.parametrize(("nodes", "tiles", "workers", "peak"), REGION_PEAKS)
+def test_region_estimate_covers_measured_peaks_within_half_again(
+    nodes: int, tiles: int, workers: int, peak: float
 ) -> None:
-    estimate = region_memory_bytes(nodes, tiles, workers=1) / GIB
-    assert peak <= estimate <= 1.3 * peak
+    # Windows on one planet size differ by a seventh between worlds and tile counts,
+    # so the estimate cannot be as close as a planet build's.
+    estimate = region_memory_bytes(nodes, tiles, workers) / GIB
+    assert peak <= estimate <= 1.5 * peak
 
 
 def test_estimates_grow_with_the_size_of_the_build() -> None:
@@ -60,9 +63,34 @@ def test_estimates_grow_with_the_size_of_the_build() -> None:
     assert 9.5 < planet_memory_bytes(3_200_000, 4096) / GIB < 10.5  # about 10 GiB
     assert region_memory_bytes(200_000, 6, 1) < region_memory_bytes(200_000, 27, 1)
     assert region_memory_bytes(200_000, 27, 1) < region_memory_bytes(800_000, 27, 1)
-    # Tile processes each hold the parent planet; one is the build itself.
-    assert region_memory_bytes(800_000, 27, 4) > region_memory_bytes(800_000, 27, 1)
+    # Tile processes count once they need more than blending the window does, and
+    # no more of them than there are tiles.
+    assert region_memory_bytes(200_000, 5, 2) == region_memory_bytes(200_000, 5, 1)
+    assert region_memory_bytes(3_200_000, 27, 4) > region_memory_bytes(3_200_000, 27, 2)
     assert region_memory_bytes(800_000, 2, 8) == region_memory_bytes(800_000, 2, 2)
+    assert 15 < region_memory_bytes(3_200_000, 27, 8) / GIB < 17
+
+
+def test_a_build_left_to_choose_takes_the_tile_processes_that_fit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fitting(available: float | None) -> int:
+        monkeypatch.setattr(
+            build_memory, "available_memory_bytes",
+            reader(None if available is None else round(available * GIB)),
+        )
+        return fitting_workers(3_200_000, 27, 8)
+
+    assert fitting(None) == 8  # unknown memory: as many as asked
+    assert fitting(32.0) == 8
+    assert fitting(10.0) == 4
+    assert fitting(6.0) == 2
+    assert fitting(3.0) == 1  # not even the window fits: one, which the check refuses
+    for available, workers in ((10.0, 4), (6.0, 2)):
+        assert region_memory_bytes(3_200_000, 27, workers) <= available * GIB
+        assert region_memory_bytes(3_200_000, 27, workers + 1) > available * GIB
+    monkeypatch.setattr(build_memory, "available_memory_bytes", reader(64 * GIB))
+    assert fitting_workers(3_200_000, 3, 8) == 3  # never more than the tiles
 
 
 def test_available_memory_is_read_or_unknown() -> None:

@@ -27,7 +27,11 @@ from map_maker.terrain.adapters.planet_region import (
     write_region,
 )
 from map_maker.terrain.adapters.shared_pickle import read_shared, write_shared
-from map_maker.terrain.application.build_memory import region_need, require_memory
+from map_maker.terrain.application.build_memory import (
+    fitting_workers,
+    region_need,
+    require_memory,
+)
 from map_maker.terrain.domain.planet import (
     REGION_LEVEL_MAX_RADIUS_KM,
     REGION_LEVELS,
@@ -291,7 +295,9 @@ def region_window(
     """A window of nested detail ``level`` (1 region, 2 province, 3 local).
 
     Raises ``NotEnoughMemory`` before any tile is made when the machine has less memory
-    available than the window is expected to need, unless ``low_memory_ok``.
+    available than the window is expected to need, unless ``low_memory_ok``. Left to
+    choose (``workers`` None), the build takes as many tile processes as that memory has
+    room for, and is refused only when not even one fits.
 
     ``tiles_parent`` is the planet without wonders that tiles are enriched from,
     cached under ``tiles_sha256`` (ADR-0097); both default to ``parent``, for a
@@ -313,12 +319,16 @@ def region_window(
     if type(pixels) is not int or not 64 <= pixels <= 8192:
         raise ValueError("Region images need 64-8,192 pixels per side.")
     planet_m = parent.mesh.radius_m
-    workers = workers or default_workers()
     grid = TileGrid.for_planet(planet_m, levels[level - 1])
     # Windows are composed over a padded area so rivers do not depend on the window.
     reach_m = radius_km * 1e3 * ROUTE_PAD
     relief = ReliefWarp.for_window(levels, level, tiles_parent.settings.seed)
     needed = grid.tiles_near(centre, reach_m + relief.reach_m)
+    if not workers:
+        most = default_workers()
+        workers = fitting_workers(parent.mesh.size, len(needed), most)
+        if workers < min(most, len(needed)) and progress is not None:
+            progress(0.0, f"Memory is short: using {workers} of {most} tile processes")
     require_memory(
         region_need(parent.mesh.size, len(needed), workers), low_memory_ok=low_memory_ok
     )

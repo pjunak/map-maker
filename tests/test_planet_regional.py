@@ -1160,6 +1160,49 @@ def test_tile_processes_match_one_process_and_leave_no_job_file(
     assert not list((tmp_path / "pool").rglob(".job-*"))
 
 
+def test_a_window_left_to_choose_takes_the_tile_processes_that_fit(
+    parent: PlanetResult, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from map_maker.terrain.application import planet_region
+
+    class Reached(RuntimeError):
+        """Raised in place of making tiles."""
+
+    asked: list[tuple[int, int]] = []
+    used: list[int] = []
+    said: list[str] = []
+
+    def fitting(nodes: int, tiles: int, most: int) -> int:
+        assert tiles >= 2
+        asked.append((nodes, most))
+        return 1
+
+    def make_tiles(*_arguments: object, workers: int, **_others: object) -> object:
+        used.append(workers)
+        raise Reached
+
+    monkeypatch.setattr(planet_region, "default_workers", lambda: 4)
+    monkeypatch.setattr(planet_region, "fitting_workers", fitting)
+    monkeypatch.setattr(planet_region, "ensure_level_tiles", make_tiles)
+    planet = RegionalParent.from_result(parent)
+
+    def window(workers: int | None) -> None:
+        planet_region.region_window(
+            planet, "p" * 64, tmp_path, _land_centre(parent), 300.0, levels=TINY_LEVELS,
+            pixels=96, workers=workers, progress=lambda _share, message: said.append(message),
+            low_memory_ok=True,
+        )
+
+    with pytest.raises(Reached):
+        window(None)
+    assert asked == [(parent.mesh.size, 4)] and used == [1]
+    assert said == ["Memory is short: using 1 of 4 tile processes"]
+    # A number the caller states stands.
+    with pytest.raises(Reached):
+        window(3)
+    assert len(asked) == 1 and used == [1, 3] and len(said) == 1
+
+
 def test_tile_processes_share_the_kernel_threads(monkeypatch: pytest.MonkeyPatch) -> None:
     from map_maker.terrain.pipeline import planet_tiles
 

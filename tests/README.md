@@ -80,6 +80,10 @@ Current coverage includes:
   files inside change it, code under a scope imports nothing outside it, and the
   ground's listed sources are exactly what its module imports
   (`test_build_identity.py`);
+- tile processes and memory: a job read by several processes as read-only views of
+  one file, tiles from two processes equal to one process's, and a window left to
+  choose taking the tile processes that fit (`test_shared_pickle.py`,
+  `test_planet_regional.py`, `test_build_memory.py`);
 - the heavy-run guard's memory ceiling and time limit: a command that asks for more
   memory fails and is reported, one within it or without a ceiling runs, and a command
   past its minutes is ended (`test_heavy_guard.py`); and

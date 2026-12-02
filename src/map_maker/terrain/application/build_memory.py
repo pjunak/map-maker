@@ -21,19 +21,20 @@ Climate passes, duration and geology did not vary and are not modelled, and a re
 with drawn ranges, rivers and lakes was not measured. ``MARGIN`` covers that and other
 programs' growth during the build. At 3.2 million nodes the estimate is about 10 GiB.
 
-Regional builds (level 1, `world region --workers 1`, six and 27 tiles on the same three
-planets; peak GiB):
+Regional builds (level 1, `world region`, 1,024 px, peak committed GiB of the whole
+process tree; docs/research/2026-12-03-regional-window-memory.md):
 
-- 50,000 nodes: 1.28 GiB with 6 tiles, 1.89 GiB with 27;
-- 200,000 nodes: 1.36 and 1.96 GiB;
-- 800,000 nodes: 1.67 and 2.28 GiB.
+- 200,000 nodes, one process: 2.29 GiB with 4 tiles, 2.38 with 5, 2.10 with 11;
+- 3,200,000 nodes, one process: 3.95 GiB with 5 tiles;
+- two tile processes: 2.34 GiB at 200,000 nodes and 4.75 GiB at 3,200,000 (5 tiles).
 
-Each tile adds 0.029 GiB and each million nodes 0.52 GiB. With four tile processes at
-800,000 nodes and 27 tiles the whole process tree peaked at about 3.0 GiB; each tile
-process holds the parent planet, estimated at 0.4 GiB per million nodes (the planet pickled
-for a worker is 1.3 GB at 3.2 million nodes). Trust it for level 1 on planets up to 800,000
-nodes with one or a few processes. Levels 2 and 3, which also hold the coarser tiles,
-planets above 800,000 nodes and more than four processes were not measured.
+In one process the peak is a moment of blending the window: a base, 0.52 GiB per million
+nodes and (from earlier builds of 6 and 27 tiles) 0.029 GiB per tile. With tile processes
+the build must also fit while they work: the build itself then holds 0.5 GiB and 0.45 GiB
+per million nodes, and each tile process 0.73 GiB and 0.21 GiB per million nodes (0.77 GiB
+at 200,000 nodes, 1.40 GiB at 3,200,000). The processes share one copy of the parent
+planet. More than two processes, and levels 2 and 3, which also hold the coarser tiles,
+were not measured.
 """
 
 from dataclasses import dataclass
@@ -48,11 +49,15 @@ MARGIN = 1.2
 _PLANET_BASE_GIB = 0.595
 _PLANET_PER_MEGAPIXEL_GIB = 0.292
 _PLANET_PER_MILLION_NODES_GIB = 0.917
-# Region: GiB = BASE + PER_MILLION_NODES * n + PER_TILE * tiles + workers * PER_WORKER * n.
-_REGION_BASE_GIB = 1.08
+# Region, while the window is blended: GiB = BASE + PER_MILLION_NODES * n + PER_TILE * tiles.
+_REGION_BASE_GIB = 2.15
 _REGION_PER_MILLION_NODES_GIB = 0.52
 _REGION_PER_TILE_GIB = 0.029
-_REGION_PER_WORKER_MILLION_NODES_GIB = 0.4
+# Region, while tile processes work: the build itself, and each process.
+_REGION_WAITING_BASE_GIB = 0.5
+_REGION_WAITING_PER_MILLION_NODES_GIB = 0.45
+_REGION_WORKER_BASE_GIB = 0.73
+_REGION_WORKER_PER_MILLION_NODES_GIB = 0.21
 
 
 class NotEnoughMemory(RuntimeError):
@@ -89,9 +94,28 @@ def region_memory_bytes(nodes: int, tiles: int, workers: int) -> int:
     gib = (
         _REGION_BASE_GIB + _REGION_PER_MILLION_NODES_GIB * millions
         + _REGION_PER_TILE_GIB * tiles
-        + (children * _REGION_PER_WORKER_MILLION_NODES_GIB * millions if children > 1 else 0.0)
     )
+    if children > 1:
+        each = _REGION_WORKER_BASE_GIB + _REGION_WORKER_PER_MILLION_NODES_GIB * millions
+        waiting = _REGION_WAITING_BASE_GIB + _REGION_WAITING_PER_MILLION_NODES_GIB * millions
+        gib = max(gib, waiting + children * each)
     return round(gib * MARGIN * GIB)
+
+
+def fitting_workers(nodes: int, tiles: int, most: int) -> int:
+    """The most tile processes, up to ``most``, that the available memory has room for.
+
+    One when not even two fit, and ``most`` when the available memory is unknown. A
+    build left to choose takes this many, so it is slower when memory is short instead
+    of refused or paging.
+    """
+    available = available_memory_bytes()
+    if available is None:
+        return most
+    for workers in range(min(most, tiles), 1, -1):
+        if region_memory_bytes(nodes, tiles, workers) <= available:
+            return workers
+    return 1
 
 
 @dataclass(frozen=True)

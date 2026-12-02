@@ -396,10 +396,14 @@ memory is about 0.6 GiB plus 0.3 GiB per megapixel of map, plus 0.9 GiB per mill
 nodes. The estimate adds 20% and comes to about 10 GiB at 3.2M nodes with 4,096 px maps.
 It does not know about `--maps`, which lowers the real need (6.5 GiB at 3.2M with
 `--maps relief`), and a recipe with drawn ranges, rivers and lakes was not measured.
-Regional builds (level 1, one process) peaked at 1.3-2.3 GiB: about 1.1 GiB plus 0.5 GiB
-per million planet nodes plus 0.03 GiB per tile, and each further tile process holds the
-parent planet again. Trust the regional estimate only for level 1 on planets up to 800k
-nodes; levels 2 and 3 and larger planets were not measured.
+A level-1 regional window peaks at 2.1-2.4 GiB on a 200k planet and at 4.0 GiB on a
+3.2M one ([measurements](research/2026-12-03-regional-window-memory.md)): about 2.2 GiB
+plus 0.5 GiB per million planet nodes plus 0.03 GiB per tile, for blending the window.
+Tile processes share one copy of the parent planet; each holds 0.7 GiB plus 0.2 GiB per
+million nodes of its own (1.4 GiB at 3.2M), and the estimate is whichever is more,
+blending or the processes at work. Left to choose, a window takes as many tile processes
+as the available memory has room for, so with little free it is slower, not refused.
+More than two tile processes and levels 2 and 3 were not measured.
 
 Regional detail for an exported planet:
 
@@ -452,8 +456,10 @@ Options:
 - `--spacing-km` sets the level-1 detail spacing (5 km by default).
 - `--pixels` sets the image size (1,024 by default).
 - `--cache` puts the tile cache elsewhere.
-- `--workers` sets how many tile processes run (0 = automatic). They share the compiled
-  kernels' threads among them, so more processes do not crowd the processor.
+- `--workers` sets how many tile processes run (0 = automatic: up to eight, as many as
+  the available memory has room for). They share the compiled kernels' threads among
+  them, so more processes do not crowd the processor. A number you give is used as it
+  is, and the build is refused when the memory for it is not available.
 - `--allow-low-memory` builds even when less memory is available than the memory check
   expects it to need.
 

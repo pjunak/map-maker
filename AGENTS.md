@@ -45,9 +45,14 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   run fails instead of stalling the machine.
   `ruff` and `pyright` need no guard. A 3.2M-node planet build needs about 8.5 GiB with
   every map and 6.5 GiB with `--maps relief`; when other programs hold most of the
-  memory it stalls paging. Planet and region
+  memory it stalls paging. A level-1 window on that planet needs about 4 GiB, and each
+  tile process 1.4 GiB while it works. Planet and region
   builds check free memory before they start and refuse when it is short;
-  `--allow-low-memory` overrides (see the [planet guide](docs/world-planet.md)).
+  `--allow-low-memory` overrides (see the [planet guide](docs/world-planet.md)). A
+  window left to choose its tile processes takes as many as fit. A script that builds
+  several windows of one planet loads it once (`read_planet_parent`, then
+  `region_window` and `export_region`): on Aethelara each `world region` spends 20
+  seconds working out the world map.
 - **No edits to running code:** while pytest or a build runs, also in the background,
   do not change the `.py` files it fingerprints: the four terrain layers (`domain`,
   `pipeline`, `adapters`, `application`) for every run, `history/` as well when
