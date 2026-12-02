@@ -79,11 +79,24 @@ plus 0.917 GiB per million nodes, within 0.01 GiB of every row. The build's memo
 is refitted to that; with its margin of a fifth it asks for 10.1 GiB at 3.2 million
 nodes where it asked for 15.
 
+**The owner's world.** Aethelara at 3.2 million nodes, built as its reference build
+`planet-3200k-v56-rift` was (seed 20261006, volcanic islands, no recipe):
+
+- the same planet: the elevation raster, rivers, lakes, volcanoes, relief image and
+  metrics equal the reference build's of 2026-11-24, bit for bit;
+- memory while generating: 6.0 GiB for the mesh, 4.9 GiB in the final erosion pass;
+- the files stage: 6.6 GiB with `--maps relief` (from the kept ground, 143 s in all).
+  With every map it had reached 8.25 GiB when the run was ended: another program took
+  6.5 GiB of the machine during the build, and the run's own watchdog stops it when less
+  than 1 GiB stays available. The peak with every map is therefore at least 8.25 GiB,
+  and by the example about 8.4 GiB.
+
 ## Not measured
 
 - **Recipes with drawn ranges, rivers and lakes.** The 14.7–14.8 GiB of 2026-12-01 came
-  from Aethelara builds with drawn ranges, whose calibration runs may hold more than the
-  example does. They lose the same 10.7 GiB, but their new peak was not measured.
+  from Aethelara builds with a drawn test range, whose calibration runs may hold more
+  than a build without one. They lose the same 10.7 GiB, but their new peak was not
+  measured: with 8.1 GiB available the memory check refused the build.
 - **Regional builds at levels 2 and 3,** as before.
 
 ## How to obtain these results again
