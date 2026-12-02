@@ -73,6 +73,9 @@ Current coverage includes:
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures
   (`test_history*.py`);
+- a planet's kept ground: a second run starts from it and gives the same planet, other
+  inputs or settings erode again, a damaged ground is reported and remade, and the
+  store keeps the newest three (`test_planet_ground.py`);
 - the scope of a build's source fingerprint: files outside it leave the hash alone,
   files inside change it, and code under a scope imports nothing outside it
   (`test_build_identity.py`);

@@ -196,6 +196,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0184: Drawn lakes are cut below their lowest rim](0184-drawn-lakes-are-cut-below-their-lowest-rim.md)
 - [ADR-0185: Drawn ranges replace the generated uplift under them](0185-drawn-ranges-replace-the-generated-uplift-under-them.md)
 - [ADR-0187: A build fingerprints only the sources that can run in it](0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)
+- [ADR-0188: A planet build can start from a kept ground](0188-a-planet-build-can-start-from-a-kept-ground.md)
 - [ADR-0157: A generated history is a scenario build beside the planet build](0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)
 - [ADR-0158: History is a record of entities, events and facts](0158-history-is-a-record-of-entities-events-and-facts.md)
 - [ADR-0159: One scenario document with generated defaults, overrides and authored events](0159-one-scenario-document-with-overrides-and-authored-events.md)

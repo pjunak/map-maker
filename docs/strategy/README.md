@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-01. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-02. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -66,7 +66,10 @@ report; the history of finished steps is in Git.
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
    without drawing. Map probes go through the application layer and `MapViewport`
    leaves the interface (its entry in the build fingerprint goes with it,
-   [ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)). Shorten [status](../research/status.md), and the update
+   [ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
+   The finishing pass (wonders, lakes, ice, the sea floor) moves out of
+   `pipeline/planet.py`, so that a kept ground outlives changes to it
+   ([ADR-0188](../adr/0188-a-planet-build-can-start-from-a-kept-ground.md)). Shorten [status](../research/status.md), and the update
    checklist and file inventory together with the living-world track.
 3. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. A planet-wide
