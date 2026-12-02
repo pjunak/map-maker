@@ -4,7 +4,7 @@ Updated 2026-12-02. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**444 Markdown files.**
+**445 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,7 +17,7 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 187 |
-| Dated research reports | 201 |
+| Dated research reports | 202 |
 | Maintenance reports | 2 |
 | **Total** | **444** |
 
@@ -297,12 +297,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md](adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md) | ADR-0187: A build's source fingerprint covers the four terrain layers, and the history's sources for a history build; the desktop app and the command line are in none, and a test holds imports inside each scope. |
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 
-## Dated research reports (201)
+## Dated research reports (202)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-03-regional-window-memory.md](research/2026-12-03-regional-window-memory.md) | Regional window memory: a level-1 window on a 3.2M planet by process, the mesh assembly that held 5 GiB on load, one mapped copy of the planet for the tile processes, the refitted memory check and where a window's time goes. |
 | [docs/research/2026-12-02-planet-build-memory.md](research/2026-12-02-planet-build-memory.md) | Planet build memory: memory by stage at 3.2M nodes, the node-by-terrane table that held 10.7 GiB, peaks at five sizes after the fix and the refitted memory check. |
 | [docs/research/2026-11-26-drawn-ranges.md](research/2026-11-26-drawn-ranges.md) | Drawn ranges: the built mechanism, its departures from the design, crests at 80k/200k/800k on the synthetic world and Aethelara at 800k, the foot-edge trial (straight, outward, inward), regional windows over ranges, the follow-up (a wandering crest from Earth's and the belts' crest departures, regional crests at levels 1–2 against plate belts on 200k and 800k planets, narrow-range variants, 3.2M on Aethelara), a second follow-up (the range tool across the map's edge and structure names, ridges 3–3.6 spacings wide, regional crests by tile position and the trace that did not confirm a rim rise, level 3 and 3.2M windows), and rerun steps (ADR-0185). |
 | [docs/research/2026-11-25-drawn-lakes.md](research/2026-11-25-drawn-lakes.md) | Drawn lakes: always-full and climate-filled lakes at three mesh sizes in a wet and a dry place, the land around, a river through a lake, regional tiles and windows, the backwater diagnosed (the lake a dam on the river during erosion) and fixed for rivers through lakes, the river ending in a lake diagnosed (trench and lake one depression spilling near the source) and given an outlet the planet picks, the tile outlet, a river reaching and leaving its lake on regional maps, a river ending in a small lake on a coarse planet, a second river into a lake (held only above it), what a build held of a river into a lake, and why the ending build's belts do not stand out (ADR-0183, ADR-0184). |

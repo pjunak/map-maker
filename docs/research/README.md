@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Regional window memory — 2026-12-03](2026-12-03-regional-window-memory.md) finds why a
+  level-1 window on a 3.2M-node planet ran out of memory with two tile processes:
+  assembling the mesh on load held 5 GiB of tables, and each tile process held its own
+  copy of the planet. With the tables dropped as they are used and the planet mapped
+  once for all tile processes, the same tiles build in 4.7 GiB; the memory check is
+  refitted and a window left to choose takes the tile processes that fit.
 - [Planet build memory — 2026-12-02](2026-12-02-planet-build-memory.md) finds what took a 3.2M-node build from
   7.7 to 14.8 GiB: one table of every node against the 450 terranes' centres, 10.7 GiB,
   used only for nodes the plate walk misses. Looked up for those alone, the same planet
