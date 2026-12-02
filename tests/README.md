@@ -77,7 +77,8 @@ Current coverage includes:
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);
 - the scope of a build's source fingerprint: files outside it leave the hash alone,
-  files inside change it, and code under a scope imports nothing outside it
+  files inside change it, code under a scope imports nothing outside it, and the
+  ground's listed sources are exactly what its module imports
   (`test_build_identity.py`);
 - the heavy-run guard's memory ceiling and time limit: a command that asks for more
   memory fails and is reported, one within it or without a ceiling runs, and a command

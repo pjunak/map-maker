@@ -67,9 +67,9 @@ report; the history of finished steps is in Git.
    without drawing. Map probes go through the application layer and `MapViewport`
    leaves the interface (its entry in the build fingerprint goes with it,
    [ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
-   The finishing pass (wonders, lakes, ice, the sea floor) moves out of
-   `pipeline/planet.py`, so that a kept ground outlives changes to it
-   ([ADR-0188](../adr/0188-a-planet-build-can-start-from-a-kept-ground.md)). Shorten [status](../research/status.md), and the update
+   Lakes and ice still run inside the making of the ground; apart from it, a kept
+   ground would outlive changes to them too
+   ([ADR-0188](../adr/0188-a-planet-build-can-start-from-a-kept-ground.md#refinements)). Shorten [status](../research/status.md), and the update
    checklist and file inventory together with the living-world track.
 3. **Scorecard.** `benchmarks/planet` gains one command that scores a build, and a
    regional window, against Earth with a threshold for each gate. A planet-wide
