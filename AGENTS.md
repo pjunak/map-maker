@@ -43,8 +43,9 @@ map-maker world refine-coast             # the refined coast as a new SVG source
   take: a run that outgrows its limit holds the one place for everybody. The guard
   also caps the command's memory at 70 % of the machine's (`--memory` GiB), so a runaway
   run fails instead of stalling the machine.
-  `ruff` and `pyright` need no guard. A 3.2M-node planet build can reach about 15 GB;
-  when other programs hold most of the memory it stalls paging. Planet and region
+  `ruff` and `pyright` need no guard. A 3.2M-node planet build needs about 8.5 GiB with
+  every map and 6.5 GiB with `--maps relief`; when other programs hold most of the
+  memory it stalls paging. Planet and region
   builds check free memory before they start and refuse when it is short;
   `--allow-low-memory` overrides (see the [planet guide](docs/world-planet.md)).
 - **No edits to running code:** while pytest or a build runs, also in the background,

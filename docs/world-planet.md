@@ -365,17 +365,18 @@ leaves no `manifest.json`, so it never looks complete.
 | `--allow-low-memory` | off | Build even when less memory is available than the [memory check](#run-it-from-the-command-line) expects the build to need. |
 | `--reuse-ground` | off | Start from the ground an earlier build with this option kept, and keep this build's ground (see [Outputs](#outputs)). |
 
-Typical times with geology, the default single climate pass and 4,096 px maps, on
-an 8-core, 16-thread desktop running other jobs
-([measurements](research/2026-10-19-planet-build-speed.md)):
+Typical times with geology, the default single climate pass and 4,096 px maps, on half
+of an 8-core, 16-thread desktop
+([measurements](research/2026-12-02-planet-build-memory.md)):
 
 | Run | Time | Peak memory |
 |---|---:|---:|
-| 200k nodes | about 3 min | 5.4 GiB |
-| 800k nodes | about 4.5 min | 5.8 GiB |
-| 3.2M nodes | about 8.5 min | about 15 GiB |
+| 200k nodes | 2.2 min | 5.7 GiB |
+| 800k nodes | 3.3 min | 6.2 GiB |
+| 1.6M nodes | 4.6 min | 7.0 GiB |
+| 3.2M nodes | 7.0 min with `--maps relief` | 8.4 GiB (6.5 with `--maps relief`) |
 
-About 70 s of each is drawing and saving the maps, whatever the mesh size.
+About a minute of each is drawing and saving the maps, whatever the mesh size.
 
 **Memory check.** Before it starts, a planet or regional build estimates its peak memory
 and refuses when the machine has less available, saying what it needs, what is free and
@@ -383,17 +384,18 @@ what to do. Add `--allow-low-memory` (both commands) to go ahead anyway; the app
 with a "Build anyway" dialog. When the available memory cannot be read, nothing is
 checked. The estimate
 ([`build_memory.py`](../src/map_maker/terrain/application/build_memory.py)) is fitted to
-peak working sets measured with the `four-shores` example and its geology (one process,
-4,096 px maps unless noted; with the latest code, so newer than the table above):
+the peak memory measured with the `four-shores` example and its geology (every map,
+4,096 px unless noted):
 
-| Planet nodes | 50k | 200k | 800k | 1.6M |
-|---|---:|---:|---:|---:|
-| Peak memory | 5.1 GiB (1.5 with 2,048 px maps) | 5.3 GiB (1.6) | 5.8 GiB | 7.3 GiB |
+| Planet nodes | 50k | 200k | 800k | 1.6M | 3.2M |
+|---|---:|---:|---:|---:|---:|
+| Peak memory | 5.5 GiB (1.9 with 2,048 px maps) | 5.7 GiB (2.0) | 6.2 GiB | 7.0 GiB | 8.4 GiB |
 
 Map width matters as much as the mesh, because the maps are drawn at that width: peak
-memory is about 0.2 GiB plus 0.3 GiB per megapixel of map, plus 0.3 GiB per million nodes
-and 0.6 GiB per million nodes squared. The estimate adds 20% and comes to about 15 GiB
-at 3.2M nodes with 4,096 px maps; that size was not measured, so it rests on the fit.
+memory is about 0.6 GiB plus 0.3 GiB per megapixel of map, plus 0.9 GiB per million
+nodes. The estimate adds 20% and comes to about 10 GiB at 3.2M nodes with 4,096 px maps.
+It does not know about `--maps`, which lowers the real need (6.5 GiB at 3.2M with
+`--maps relief`), and a recipe with drawn ranges, rivers and lakes was not measured.
 Regional builds (level 1, one process) peaked at 1.3-2.3 GiB: about 1.1 GiB plus 0.5 GiB
 per million planet nodes plus 0.03 GiB per tile, and each further tile process holds the
 parent planet again. Trust the regional estimate only for level 1 on planets up to 800k

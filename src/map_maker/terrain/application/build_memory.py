@@ -5,22 +5,21 @@ half an hour. So a build asks for its estimate first and refuses when less memor
 available than that, unless the caller says to go ahead anyway. When the machine's
 available memory cannot be read, the check is skipped.
 
-The estimates are fitted to peak working sets of real builds (Windows, Python 3.14,
-`world planet` of examples/world/four-shores with its geology, default settings, one
-process; peak GiB):
+The planet estimate is fitted to the peak committed memory of real builds (Windows,
+Python 3.14, `world planet` of examples/world/four-shores with its geology, default
+settings, every map; docs/research/2026-12-02-planet-build-memory.md; peak GiB):
 
-- 50,000 nodes: 5.12 GiB with 4,096 px maps, 1.45 GiB with 2,048 px maps;
-- 200,000 nodes: 5.25 and 1.59 GiB;
-- 800,000 nodes: 5.81 GiB (4,096 px);
-- 1,600,000 nodes: 7.26 GiB (4,096 px).
+- 50,000 nodes: 5.54 GiB with 4,096 px maps, 1.87 GiB with 2,048 px maps;
+- 200,000 nodes: 5.69 and 2.01 GiB;
+- 800,000 nodes: 6.23 GiB (4,096 px);
+- 1,600,000 nodes: 6.97 GiB (4,096 px);
+- 3,200,000 nodes: 8.43 GiB (4,096 px).
 
 Peak memory is a base that grows with the area of the maps drawn, plus a mesh part that
-is linear and then quadratic in the node count. Climate passes, duration and geology
-did not vary and are not modelled. ``MARGIN`` covers the fit's error (below 0.1 GiB on
-every measured build) and other programs' growth during the build. At 3.2 million nodes
-the estimate is about 15 GiB, the figure the repository's notes give. That size was not
-measured here: an older run (docs/research/2026-10-19-planet-build-speed.md) recorded
-7.7 GiB, before the memory growth between 800,000 and 1,600,000 nodes that the fit follows.
+is linear in the node count; the fit lies within 0.01 GiB of every measured build.
+Climate passes, duration and geology did not vary and are not modelled, and a recipe
+with drawn ranges, rivers and lakes was not measured. ``MARGIN`` covers that and other
+programs' growth during the build. At 3.2 million nodes the estimate is about 10 GiB.
 
 Regional builds (level 1, `world region --workers 1`, six and 27 tiles on the same three
 planets; peak GiB):
@@ -44,12 +43,11 @@ from map_maker.terrain.adapters.available_memory import available_memory_bytes
 GIB = 2**30
 MARGIN = 1.2
 
-# Planet: GiB = BASE + PER_MEGAPIXEL * (width / 1000)^2 + LINEAR * n + QUADRATIC * n^2,
-# with n in millions of nodes.
-_PLANET_BASE_GIB = 0.227
-_PLANET_PER_MEGAPIXEL_GIB = 0.294
-_PLANET_LINEAR_GIB = 0.305
-_PLANET_QUADRATIC_GIB = 0.628
+# Planet: GiB = BASE + PER_MEGAPIXEL * (width / 1000)^2 + PER_MILLION_NODES * n, with n in
+# millions of nodes.
+_PLANET_BASE_GIB = 0.595
+_PLANET_PER_MEGAPIXEL_GIB = 0.292
+_PLANET_PER_MILLION_NODES_GIB = 0.917
 # Region: GiB = BASE + PER_MILLION_NODES * n + PER_TILE * tiles + workers * PER_WORKER * n.
 _REGION_BASE_GIB = 1.08
 _REGION_PER_MILLION_NODES_GIB = 0.52
@@ -78,7 +76,7 @@ def planet_memory_bytes(nodes: int, map_width: int) -> int:
     megapixels = (map_width / 1000) ** 2
     gib = (
         _PLANET_BASE_GIB + _PLANET_PER_MEGAPIXEL_GIB * megapixels
-        + _PLANET_LINEAR_GIB * millions + _PLANET_QUADRATIC_GIB * millions**2
+        + _PLANET_PER_MILLION_NODES_GIB * millions
     )
     return round(gib * MARGIN * GIB)
 

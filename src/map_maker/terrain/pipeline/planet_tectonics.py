@@ -105,12 +105,17 @@ def _plates(mesh: SphereMesh, rng: np.random.Generator, count: int, seed: int) -
     # otherwise meet along ruled lines with sharp corners.
     frequency = 5.0 * sqrt(count / PLATE_COUNT)
     warped = mesh.length_m * np.exp(0.7 * fbm3(middle, seed + 4141, 4, frequency))
-    nearest = np.argmax(mesh.xyz @ centres.T, axis=1)
     seeds = np.array([int(np.argmax(mesh.xyz @ c)) for c in centres], dtype=np.int64)
     _, plate = multi_source_nearest(
         seeds, np.arange(count, dtype=np.int64), mesh.ptr, mesh.nbr, warped
     )
-    return np.where(plate >= 0, plate, nearest), omega
+    # A node the walk over the mesh did not reach takes the plate whose centre is
+    # nearest. Only those nodes are looked up: for every node it is a table of nodes by
+    # plates, 10.7 GiB for the 450 terranes of a 3.2M-node mesh.
+    missed = np.flatnonzero(plate < 0)
+    if missed.size:
+        plate[missed] = np.argmax(mesh.xyz[missed] @ centres.T, axis=1)
+    return plate, omega
 
 
 def _boundaries(mesh: SphereMesh, plate: I64, omega: F64, seed: int) -> _Boundaries:

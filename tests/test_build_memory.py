@@ -21,10 +21,11 @@ from map_maker.terrain.domain.planet import PlanetSettings
 EXAMPLES = Path(__file__).parents[1] / "examples/world"
 WORLD = EXAMPLES / "four-shores.world.json"
 
-# Peak working sets of real builds in GiB (see the build_memory docstring).
+# Peak memory of real builds in GiB (see the build_memory docstring).
 PLANET_PEAKS = (
-    (50_000, 4096, 5.12), (200_000, 4096, 5.25), (800_000, 4096, 5.81),
-    (1_600_000, 4096, 7.26), (50_000, 2048, 1.45), (200_000, 2048, 1.59),
+    (50_000, 4096, 5.54), (200_000, 4096, 5.69), (800_000, 4096, 6.23),
+    (1_600_000, 4096, 6.97), (3_200_000, 4096, 8.43), (50_000, 2048, 1.87),
+    (200_000, 2048, 2.01),
 )
 REGION_PEAKS = (  # nodes, tiles, GiB with one process
     (50_000, 6, 1.28), (50_000, 27, 1.89), (200_000, 6, 1.36), (200_000, 27, 1.96),
@@ -56,7 +57,7 @@ def test_estimates_grow_with_the_size_of_the_build() -> None:
     sizes = [planet_memory_bytes(n, 4096) for n in (50_000, 200_000, 800_000, 3_200_000)]
     assert sizes == sorted(set(sizes))
     assert planet_memory_bytes(200_000, 2048) < planet_memory_bytes(200_000, 4096)
-    assert 14 < planet_memory_bytes(3_200_000, 4096) / GIB < 16  # about 15 GiB
+    assert 9.5 < planet_memory_bytes(3_200_000, 4096) / GIB < 10.5  # about 10 GiB
     assert region_memory_bytes(200_000, 6, 1) < region_memory_bytes(200_000, 27, 1)
     assert region_memory_bytes(200_000, 27, 1) < region_memory_bytes(800_000, 27, 1)
     # Tile processes each hold the parent planet; one is the build itself.

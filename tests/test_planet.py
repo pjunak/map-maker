@@ -2102,6 +2102,38 @@ def _pictures(manifest: dict[str, dict[str, object]]) -> set[str]:
     return {name for name in manifest["outputs"] if name.endswith(".png")}
 
 
+def test_nodes_the_plate_walk_misses_take_the_nearest_centre(
+    mesh: SphereMesh, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from typing import Any
+
+    from map_maker.terrain.pipeline import planet_tectonics
+
+    land = mesh.xyz[:, 2] > 0.2
+    coast = coast_distance(mesh, land)
+    whole = planet_tectonics.plate_tectonics(mesh, land, coast, 11).plate
+    assert (whole >= 0).all()
+    walk = planet_tectonics.multi_source_nearest
+    missed = np.arange(0, mesh.size, 7)
+    calls: list[int] = []
+
+    def part(*args: Any) -> tuple[Any, Any]:
+        distance, owner = walk(*args)
+        calls.append(1)
+        if len(calls) == 1:  # the first walk is the one that assigns plates
+            owner[missed] = -1
+        return distance, owner
+
+    monkeypatch.setattr(planet_tectonics, "multi_source_nearest", part)
+    plate = planet_tectonics.plate_tectonics(mesh, land, coast, 11).plate
+    rng = np.random.default_rng([11, 4040])
+    centres = rng.normal(size=(planet_tectonics.PLATE_COUNT, 3))
+    centres /= np.linalg.norm(centres, axis=1)[:, None]
+    assert np.array_equal(plate[missed], np.argmax(mesh.xyz[missed] @ centres.T, axis=1))
+    reached = np.setdiff1d(np.arange(mesh.size), missed)
+    assert np.array_equal(plate[reached], whole[reached])
+
+
 def test_a_build_with_fewer_maps_holds_the_same_planet(world_path: Path, tmp_path: Path) -> None:
     from map_maker.terrain.application.planet import export_planet, generate_planet_run
 
