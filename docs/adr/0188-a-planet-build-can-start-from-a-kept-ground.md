@@ -75,3 +75,24 @@ it, each time anew.
 - **The ground beside the build, or as a public archive.** A pickle in a folder that
   may be passed on is unsafe to open, and a described format for 25 nested fields is a
   large contract for a cache.
+
+## Refinements
+
+2026-12-02, from moving the making of the ground into `pipeline/planet_ground.py`:
+
+- **The identity is narrower.** It hashes `GROUND_SOURCES`, now declared in that module:
+  the module itself and every package source it imports, directly or through others (24
+  of the pipeline's 49 modules), with the domain types as a whole. A test holds the list
+  equal to those imports, in both directions.
+- **What a kept ground now outlives:** changes to the finishing pass
+  (`pipeline/planet.py`), the sea floor, wonders, river forks, land cover, natural
+  features and the regional modules, as well as maps and files. This narrows decision 2
+  and the second consequence above, and does the first alternative for the finishing
+  pass.
+- **What it still does not:** changes to lakes and ice. Erosion's own code reaches
+  `planet_lakes.py`, and the ground's glaciated cover comes from `planet_ice.py`.
+- **Checked at 200,000 nodes.** The build has the same elevation raster and rivers as
+  before the move. A copy of the sources with `planet.py`, `planet_sea_floor.py`,
+  `planet_wonders.py` and `adapters/planet_natural.py` edited started from the kept
+  ground (0.3 minutes); with `planet_lakes.py` edited as well it eroded again
+  (1.5 minutes).

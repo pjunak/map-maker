@@ -347,7 +347,7 @@ def test_a_planet_refuses_a_sea_part_before_any_work(monkeypatch: pytest.MonkeyP
     def no_work(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("the build started")
 
-    monkeypatch.setattr("map_maker.terrain.pipeline.planet.build_mesh", no_work)
+    monkeypatch.setattr("map_maker.terrain.pipeline.planet_ground.build_mesh", no_work)
     puddle = _province("Puddle", (300.0, 25.0, 301.0, 26.0), SeaProfile("shelf-sea"))
     with pytest.raises(ValueError, match="Puddle: a sea floor target needs"):
         generate_planet(world, FAST, _recipe(puddle))

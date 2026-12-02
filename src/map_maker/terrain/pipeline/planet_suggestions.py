@@ -21,7 +21,8 @@ from scipy.spatial import KDTree
 
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.domain.wonders import WONDER_KINDS, WonderKind
-from map_maker.terrain.pipeline.planet import PlanetBase, PlanetGround
+from map_maker.terrain.pipeline.planet import PlanetBase
+from map_maker.terrain.pipeline.planet_ground import PlanetGround
 from map_maker.terrain.pipeline.planet_mesh import sample_field
 from map_maker.terrain.pipeline.planet_scarps import place_cliff, tepui_group
 from map_maker.terrain.pipeline.planet_volcanism import ARC, wonder_volcanoes

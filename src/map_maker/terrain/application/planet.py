@@ -13,12 +13,7 @@ from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
 
-from map_maker.terrain.adapters.build_identity import (
-    GROUND_SOURCES,
-    canonical_json,
-    file_sha256,
-    runtime_identity,
-)
+from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.map_views import THEMES
 from map_maker.terrain.adapters.planet_build import write_planet_build
 from map_maker.terrain.adapters.planet_ground import GroundStore
@@ -48,6 +43,7 @@ from map_maker.terrain.pipeline.planet import (
     generate_base,
     has_wonders,
 )
+from map_maker.terrain.pipeline.planet_ground import GROUND_SOURCES
 from map_maker.terrain.pipeline.world import prepare_world_map
 
 DEFAULT_RASTER_WIDTH = 4096
@@ -111,8 +107,9 @@ def ground_identity(
 ) -> str:
     """Identity of a planet's ground: what erosion and climate were given and what ran them.
 
-    Narrower than ``base_identity``: maps, files and the application layer cannot change a
-    ground, so their sources are left out and a ground outlives edits to them (ADR-0188).
+    Narrower than ``base_identity``: only the sources that can run while a ground is made
+    count, so a ground outlives edits to the finishing pass, the sea floor, wonders, maps,
+    files and the application layer (ADR-0188).
     """
     return sha256(
         canonical_json({

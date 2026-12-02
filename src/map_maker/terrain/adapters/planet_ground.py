@@ -12,7 +12,7 @@ import pickle
 import tempfile
 from pathlib import Path
 
-from map_maker.terrain.pipeline.planet import PlanetGround
+from map_maker.terrain.pipeline.planet_ground import PlanetGround
 
 KEPT_GROUNDS = 3  # a 3.2M-node ground is about 1.6 GiB
 SUFFIX = ".ground"

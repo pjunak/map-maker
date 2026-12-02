@@ -18,7 +18,7 @@ from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import WorldProject
-from map_maker.terrain.pipeline.planet import PlanetGround
+from map_maker.terrain.pipeline.planet_ground import PlanetGround
 
 FAST = PlanetSettings(
     nodes=12_000, duration_myr=6.0, step_kyr=250.0, calibration_iterations=1, climate_passes=1

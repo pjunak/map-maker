@@ -31,7 +31,7 @@ from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, blank_geology
 from map_maker.terrain.domain.world_structures import DrawnRiver
-from map_maker.terrain.pipeline import planet as planet_module
+from map_maker.terrain.pipeline import planet_ground as planet_module
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_coast import coastline, level_finest_m
 from map_maker.terrain.pipeline.planet_courses import (

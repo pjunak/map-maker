@@ -6,11 +6,11 @@ from pathlib import Path
 import map_maker
 from map_maker.history.application.build import HISTORY_SOURCES
 from map_maker.terrain.adapters.build_identity import (
-    GROUND_SOURCES,
     TERRAIN_SOURCES,
     runtime_identity,
     source_sha256,
 )
+from map_maker.terrain.pipeline.planet_ground import GROUND_SOURCES
 
 PACKAGE = Path(map_maker.__file__).parent
 
@@ -19,7 +19,8 @@ def _tree(root: Path) -> Path:
     for name in (
         "__init__.py", "cli.py", "terrain/__init__.py", "terrain/window.py",
         "terrain/viewport.py", "terrain/pipeline/planet.py", "terrain/adapters/files.py",
-        "history/pipeline/step.py",
+        "terrain/pipeline/planet_ground.py", "terrain/pipeline/planet_sea_floor.py",
+        "terrain/domain/planet.py", "history/pipeline/step.py",
     ):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -50,16 +51,21 @@ def test_only_sources_inside_the_scope_change_the_hash(tmp_path: Path) -> None:
     assert source_sha256(package, HISTORY_SOURCES) != history
 
 
-def test_a_ground_follows_the_pipeline_and_not_the_adapters(tmp_path: Path) -> None:
+def test_a_ground_follows_only_the_sources_that_make_it(tmp_path: Path) -> None:
     package = _tree(tmp_path)
     ground = source_sha256(package, GROUND_SOURCES)
     terrain = source_sha256(package, TERRAIN_SOURCES)
-    for outside in ("terrain/adapters/files.py", "terrain/viewport.py", "cli.py"):
+    for outside in (
+        "terrain/pipeline/planet.py", "terrain/pipeline/planet_sea_floor.py",
+        "terrain/adapters/files.py", "terrain/viewport.py", "cli.py",
+    ):
         (package / outside).write_text("# changed", encoding="utf-8")
     assert source_sha256(package, GROUND_SOURCES) == ground
     assert source_sha256(package, TERRAIN_SOURCES) != terrain
-    (package / "terrain/pipeline/planet.py").write_text("# changed", encoding="utf-8")
-    assert source_sha256(package, GROUND_SOURCES) != ground
+    for inside in ("terrain/pipeline/planet_ground.py", "terrain/domain/planet.py"):
+        before = source_sha256(package, GROUND_SOURCES)
+        (package / inside).write_text("# changed", encoding="utf-8")
+        assert source_sha256(package, GROUND_SOURCES) != before
 
 
 def test_a_new_file_inside_the_scope_changes_the_hash(tmp_path: Path) -> None:
@@ -126,3 +132,28 @@ def test_code_under_a_fingerprint_imports_nothing_outside_it() -> None:
     assert _leaks(TERRAIN_SOURCES) == []
     assert _leaks(HISTORY_SOURCES) == []
     assert _leaks(GROUND_SOURCES) == []
+
+
+def _reached(start: str) -> set[str]:
+    """``start`` and every package file it imports, directly or through others."""
+    seen = {start}
+    todo = [start]
+    while todo:
+        for target in _imported(PACKAGE / todo.pop()):
+            if target not in seen:
+                seen.add(target)
+                todo.append(target)
+    return seen
+
+
+def test_the_grounds_sources_are_what_its_module_reaches() -> None:
+    reached = _reached("terrain/pipeline/planet_ground.py")
+    assert sorted(name for name in reached if not name.startswith(GROUND_SOURCES)) == []
+    # No module is listed for nothing: each entry costs kept grounds on every edit of it.
+    modules = {name for name in GROUND_SOURCES if name.endswith(".py") and "/pipeline/" in name}
+    assert modules - {"terrain/pipeline/__init__.py"} == {
+        name for name in reached if name.startswith("terrain/pipeline/")
+    }
+    # What the split is for: the finishing pass and what only it uses stay outside.
+    for finishing in ("planet", "planet_sea_floor", "planet_wonders", "planet_waters"):
+        assert f"terrain/pipeline/{finishing}.py" not in reached

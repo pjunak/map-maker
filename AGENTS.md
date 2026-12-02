@@ -20,7 +20,7 @@ python -m pyright
 map-maker terrain gui         # desktop app
 map-maker world planet | region | view   # planet build, regional detail, projected views
 map-maker world planet ... --maps relief --reuse-ground   # for iteration: one picture, and
-                                         # erosion only when inputs or the pipeline changed
+                                         # erosion only when inputs or the ground's code changed
 map-maker world refine-coast             # the refined coast as a new SVG source map
 ~~~
 

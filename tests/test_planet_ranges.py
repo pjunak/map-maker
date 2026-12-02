@@ -32,7 +32,7 @@ from map_maker.terrain.domain.world_geology import (
     blank_geology,
 )
 from map_maker.terrain.domain.world_structures import DrawnLake, DrawnRange
-from map_maker.terrain.pipeline import planet as planet_module
+from map_maker.terrain.pipeline import planet_ground as planet_module
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_forcing import (
     BELT_UPLIFT,

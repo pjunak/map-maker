@@ -43,12 +43,6 @@ TERRAIN_SOURCES = (
 )
 
 
-# The sources that can run while a planet's ground is made (erosion and climate): the
-# pipeline and the domain types it works on. Adapters and the application layer only
-# hand it parsed inputs, which the ground's identity hashes in their canonical form.
-GROUND_SOURCES = ("__init__.py", "terrain/__init__.py", "terrain/domain/", "terrain/pipeline/")
-
-
 def source_sha256(package: Path, sources: tuple[str, ...]) -> str:
     """One hash of the Python files of ``package`` that lie under ``sources``."""
     hashes = {

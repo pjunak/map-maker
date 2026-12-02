@@ -30,10 +30,10 @@ from map_maker.terrain.domain.planet import (
     PlanetSettings,
 )
 from map_maker.terrain.domain.seeds import stage_seed
-from map_maker.terrain.pipeline.planet import land_mean
 from map_maker.terrain.pipeline.planet_aging import AgedPatch, Aging
 from map_maker.terrain.pipeline.planet_courses import Courses
 from map_maker.terrain.pipeline.planet_eruptions import Eruptions
+from map_maker.terrain.pipeline.planet_ground import land_mean
 from map_maker.terrain.pipeline.planet_ice import IceSheets
 from map_maker.terrain.pipeline.planet_mesh import mesh_from_triangles
 from map_maker.terrain.pipeline.planet_poles import planet_world

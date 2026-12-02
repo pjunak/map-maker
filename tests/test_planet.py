@@ -514,7 +514,7 @@ def test_cancelled_planet_build_never_looks_complete(world_path: Path, tmp_path:
 def test_large_meshes_calibrate_on_a_coarse_mesh_then_run_once(
     world_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import map_maker.terrain.pipeline.planet as planet
+    import map_maker.terrain.pipeline.planet_ground as planet
 
     monkeypatch.setattr(planet, "CALIBRATION_NODES", 6000)
     # Production meshes resolve the process area (2,500 km2 is ~4 cells at 800k
@@ -631,7 +631,7 @@ def test_interior_sags_stay_open_only_in_dry_climates() -> None:
 def test_fine_meshes_couple_climate_on_coarser_meshes(
     world_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import map_maker.terrain.pipeline.planet as planet
+    import map_maker.terrain.pipeline.planet_ground as planet
 
     # Scaled-down stand-ins for the 200k climate and 800k coupling meshes.
     monkeypatch.setattr(planet, "CLIMATE_NODES", 3_000)

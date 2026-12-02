@@ -534,8 +534,9 @@ your user cache (`map-maker/planet-grounds`, the newest three), and a later buil
 the option starts from it when the world, the recipe, every planet setting and the
 generating code are the same. Wonders, lakes, ice, the sea floor and the files are made
 as usual, and the build is the same as one that eroded. It serves a build made again
-for other maps, another width or other wonders. A change to the generating code
-erodes again; a change to how maps are drawn does not
+for other maps, another width or other wonders. A change to the code that makes the
+ground erodes again; a change to the finishing pass (wonders, the sea floor), to
+regional maps or to how maps are drawn does not
 ([ADR-0188](adr/0188-a-planet-build-can-start-from-a-kept-ground.md)). With
 `--maps relief`, a build from a kept ground took 18 s at 200,000 nodes and 31 s at
 800,000, where the builds that eroded took 92 s and 162 s; a ground takes about
