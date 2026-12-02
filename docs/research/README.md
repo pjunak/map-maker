@@ -19,6 +19,11 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Planet build memory — 2026-12-02](2026-12-02-planet-build-memory.md) finds what took a 3.2M-node build from
+  7.7 to 14.8 GiB: one table of every node against the 450 terranes' centres, 10.7 GiB,
+  used only for nodes the plate walk misses. Looked up for those alone, the same planet
+  builds in 8.4 GiB with every map and 6.5 GiB with one, and the memory check is
+  refitted to a peak that is linear in the node count.
 - [Drawn river courses — 2026-11-25](2026-11-25-drawn-river-courses.md) builds the
   recipe's rivers on the planet: each course is held as the lowest descending line of
   its valley through erosion and on the final ground, so the planet's own routing
