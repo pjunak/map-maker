@@ -2,8 +2,8 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-11-24 through T32 a second climate pass in which rain heats the air; its
-single-pass control is adopted as ADR-0178.
+Updated 2026-12-02 through T33 a compiled loop for the regional smoother; sharing the
+kernel threads among tile processes was adopted instead.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -1021,6 +1021,34 @@ the winds rather than a physical low.
 **Disposition.** Not adopted. The single-pass refit, at 0.765 with the Ganges at 1.17,
 was adopted instead as ADR-0178 (`planet-climate-v14`)
 ([report](2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
+
+## T33 - A compiled, parallel loop for the regional smoother
+
+**Hypothesis.** A regional tile smooths its fields with about a hundred sparse products
+per call (`planet_mesh.land_smoother`). In a level-1 window made in one process that was
+19 of 76 seconds: 67,392 products on tiles of about 50,000 nodes. A compiled loop over the
+rows, run on several threads, would give the same numbers sooner.
+
+**Control and inputs.** The level-1 window of 400 km radius (nine tiles) on the
+200,000-node Four Shores build, through the guard on 8 processors with Numba's cache
+filled, two runs each; and three problems saved from its tiles for a micro-benchmark.
+
+**Outcome.**
+- Numbers: identical to SciPy's product bit for bit on all three problems, serial and
+  parallel, and the window's files were the same.
+- One thread: the compiled loop took 34–37 ms where SciPy took 27–30 ms.
+- Eight threads: 5.4–6.0 ms, five times as fast as SciPy.
+- Window in one process: 61 s against 76 s.
+- Window with the usual eight tile processes: 46.3 and 46.4 s against 48.2 and 47.9 s.
+
+**Diagnosed cause.** With the usual tile processes every processor is already busy, so
+the loop finds no spare thread and runs at its slower one-thread speed. The run also
+showed why the processors were crowded: each of the eight tile processes started as many
+kernel threads as the whole run may use.
+
+**Disposition.** Not adopted. The tile processes now share the kernel threads among them
+instead (`planet_tiles.kernel_threads_each`): the same window took 42.0 and 41.7 s, 13 %
+less than before, with the same files.
 
 ## What the failures change
 
