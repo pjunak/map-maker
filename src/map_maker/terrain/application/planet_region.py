@@ -41,6 +41,8 @@ from map_maker.terrain.pipeline.planet_tiles import (
     TileGrid,
     TileSurface,
     generate_tile,
+    kernel_threads_each,
+    use_kernel_threads,
 )
 
 DEFAULT_REGION_PIXELS = 1024
@@ -111,8 +113,9 @@ class _LevelJob:
 _worker_job: _LevelJob | None = None
 
 
-def _start_worker(path: str) -> None:
+def _start_worker(path: str, threads: int) -> None:
     global _worker_job
+    use_kernel_threads(threads)
     with open(path, "rb") as stream:
         _worker_job = pickle.load(stream)
 
@@ -149,9 +152,10 @@ def _run_jobs(
         try:
             with os.fdopen(handle, "wb") as stream:
                 pickle.dump(job, stream, protocol=pickle.HIGHEST_PROTOCOL)
+            processes = min(workers, len(missing))
             with ProcessPoolExecutor(
-                max_workers=min(workers, len(missing)), initializer=_start_worker,
-                initargs=(path,),
+                max_workers=processes, initializer=_start_worker,
+                initargs=(path, kernel_threads_each(processes)),
             ) as pool:
                 pending: set[Future[int]] = {pool.submit(_generate, tile) for tile in missing}
                 while pending:

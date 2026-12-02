@@ -450,7 +450,8 @@ Options:
 - `--spacing-km` sets the level-1 detail spacing (5 km by default).
 - `--pixels` sets the image size (1,024 by default).
 - `--cache` puts the tile cache elsewhere.
-- `--workers` sets how many tile processes run (0 = automatic).
+- `--workers` sets how many tile processes run (0 = automatic). They share the compiled
+  kernels' threads among them, so more processes do not crowd the processor.
 - `--allow-low-memory` builds even when less memory is available than the memory check
   expects it to need.
 

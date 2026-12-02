@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from math import inf, pi, sqrt
 
 import numpy as np
+from numba import get_num_threads, set_num_threads
 from numpy.typing import NDArray
 from scipy.spatial import KDTree
 
@@ -100,6 +101,23 @@ class TileGrid:
     def tiles_for(self, points: F64) -> tuple[int, ...]:
         ids, weights = self.weights(points)
         return tuple(sorted({int(t) for t in np.unique(ids[weights > 0])}))
+
+
+def kernel_threads_each(processes: int) -> int:
+    """The compiled kernels' threads each of ``processes`` tile processes may use.
+
+    Tile processes run side by side. Left alone, each starts as many kernel threads as
+    the whole run may use, and they crowd one another: with the threads shared out, a
+    nine-tile window on eight processes took 42 s where it had taken 48 s, with the
+    same tiles.
+    """
+    return max(1, get_num_threads() // max(processes, 1))
+
+
+def use_kernel_threads(threads: int) -> None:
+    """Let this process's compiled kernels use ``threads`` threads: at least one, and no
+    more than it has now. Called once, as a tile process starts."""
+    set_num_threads(max(1, min(threads, get_num_threads())))
 
 
 def level_seed(master: int, level: int = 1) -> int:

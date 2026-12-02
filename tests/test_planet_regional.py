@@ -1160,6 +1160,19 @@ def test_tile_processes_match_one_process_and_leave_no_job_file(
     assert not list((tmp_path / "pool").rglob(".job-*"))
 
 
+def test_tile_processes_share_the_kernel_threads(monkeypatch: pytest.MonkeyPatch) -> None:
+    from map_maker.terrain.pipeline import planet_tiles
+
+    monkeypatch.setattr(planet_tiles, "get_num_threads", lambda: 8)
+    shares = [planet_tiles.kernel_threads_each(n) for n in (1, 2, 3, 8, 9, 20)]
+    assert shares == [8, 4, 2, 1, 1, 1]
+    asked: list[int] = []
+    monkeypatch.setattr(planet_tiles, "set_num_threads", asked.append)
+    for threads in (0, 3, 50):
+        planet_tiles.use_kernel_threads(threads)
+    assert asked == [1, 3, 8]
+
+
 def test_level_parent_carries_the_coarser_relief_and_drains(
     parent: PlanetResult, tmp_path: Path
 ) -> None:
