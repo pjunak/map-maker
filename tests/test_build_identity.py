@@ -6,6 +6,7 @@ from pathlib import Path
 import map_maker
 from map_maker.history.application.build import HISTORY_SOURCES
 from map_maker.terrain.adapters.build_identity import (
+    GROUND_SOURCES,
     TERRAIN_SOURCES,
     runtime_identity,
     source_sha256,
@@ -47,6 +48,18 @@ def test_only_sources_inside_the_scope_change_the_hash(tmp_path: Path) -> None:
         (package / inside).write_text("# edited\n", encoding="utf-8")
         assert source_sha256(package, TERRAIN_SOURCES) != before
     assert source_sha256(package, HISTORY_SOURCES) != history
+
+
+def test_a_ground_follows_the_pipeline_and_not_the_adapters(tmp_path: Path) -> None:
+    package = _tree(tmp_path)
+    ground = source_sha256(package, GROUND_SOURCES)
+    terrain = source_sha256(package, TERRAIN_SOURCES)
+    for outside in ("terrain/adapters/files.py", "terrain/viewport.py", "cli.py"):
+        (package / outside).write_text("# changed", encoding="utf-8")
+    assert source_sha256(package, GROUND_SOURCES) == ground
+    assert source_sha256(package, TERRAIN_SOURCES) != terrain
+    (package / "terrain/pipeline/planet.py").write_text("# changed", encoding="utf-8")
+    assert source_sha256(package, GROUND_SOURCES) != ground
 
 
 def test_a_new_file_inside_the_scope_changes_the_hash(tmp_path: Path) -> None:
@@ -112,3 +125,4 @@ def _leaks(sources: tuple[str, ...]) -> list[str]:
 def test_code_under_a_fingerprint_imports_nothing_outside_it() -> None:
     assert _leaks(TERRAIN_SOURCES) == []
     assert _leaks(HISTORY_SOURCES) == []
+    assert _leaks(GROUND_SOURCES) == []

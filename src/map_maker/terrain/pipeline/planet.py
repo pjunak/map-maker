@@ -607,6 +607,23 @@ def generate_base(
     return PlanetBase(ground, _complete(ground, WonderSettings(), None, tail, cancellation))
 
 
+def base_from_ground(
+    ground: PlanetGround,
+    progress: ProgressCallback | None = None,
+    *,
+    cancellation: CancellationToken | None = None,
+) -> PlanetBase:
+    """The planet without wonders from a ground made earlier: no erosion, no climate."""
+    report = cancellable_progress(progress, cancellation)
+
+    def say(fraction: float, message: str) -> None:
+        if report is not None:
+            report(min(max(fraction, 0.0), 1.0), message)
+
+    say(0.0, "Starting from the kept ground")
+    return PlanetBase(ground, _complete(ground, WonderSettings(), None, say, cancellation))
+
+
 def _glaciated(
     fine: _MeshInputs,
     coarse: _MeshInputs | None,

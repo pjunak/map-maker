@@ -112,6 +112,11 @@ def create_parser() -> argparse.ArgumentParser:
     planet.add_argument("--allow-low-memory", action="store_true",
                         help="Build even when less memory is available than the build is "
                              "expected to need.")
+    planet.add_argument("--reuse-ground", action="store_true",
+                        help="Start from the ground an earlier build with this option kept "
+                             "for the same inputs, settings and pipeline code, and keep "
+                             "this build's ground: erosion and climate are not repeated. "
+                             "The newest three grounds are kept in your user cache.")
     planet.set_defaults(_handler=_run_world_planet)
     region = world_commands.add_parser(
         "region",
@@ -459,7 +464,7 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
 
 def _run_world_planet(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.application.build_memory import NotEnoughMemory
-    from map_maker.terrain.application.planet import build_planet
+    from map_maker.terrain.application.planet import build_planet, user_ground_cache
     from map_maker.terrain.application.structure_report import structure_report
     from map_maker.terrain.domain.planet import PlanetSettings
     from map_maker.terrain.domain.wonders import WonderSettings
@@ -493,6 +498,7 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
                 name.strip().lower() for name in arguments.maps.split(",") if name.strip()
             ),
             low_memory_ok=arguments.allow_low_memory,
+            ground_cache=user_ground_cache() if arguments.reuse_ground else None,
         )
     except NotEnoughMemory as error:
         print(f"Planet generation not started: {error}", file=sys.stderr)

@@ -13,13 +13,14 @@ stale.
 
 ~~~text
 python -m pytest                  # full suite, about 13 minutes
-python -m pytest -m "not slow"    # fast tier, about 3 minutes: all but the twelve slow files
+python -m pytest -m "not slow"    # fast tier, about 3 minutes: all but the slow files
 python -m pytest -k regional      # one area by file name: planet, regional, history, world, ui
 python -m ruff check .
 python -m pyright
 map-maker terrain gui         # desktop app
 map-maker world planet | region | view   # planet build, regional detail, projected views
-map-maker world planet ... --maps relief # the same planet with one picture: for iteration
+map-maker world planet ... --maps relief --reuse-ground   # for iteration: one picture, and
+                                         # erosion only when inputs or the pipeline changed
 map-maker world refine-coast             # the refined coast as a new SVG source map
 ~~~
 

@@ -7,7 +7,7 @@ tier a change needs.
 ## Tiers
 
 - **Fast tier:** `python -m pytest -m "not slow"`, about 3 minutes. It leaves out the
-  twelve files that each take over 15 s (`SLOW_FILES` in `conftest.py`): the planet,
+  files that each take over 15 s (`SLOW_FILES` in `conftest.py`): the planet,
   regional and drawn-structure builds, the context loader, the residents of a history
   and five desktop-app files. Those hold about three quarters of the suite's time.
 - **One area:** `python -m pytest -k NAME` with `planet`, `regional`, `history`,

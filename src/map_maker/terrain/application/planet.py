@@ -10,11 +10,18 @@ import os
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
 
-from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
+from map_maker.terrain.adapters.build_identity import (
+    GROUND_SOURCES,
+    canonical_json,
+    file_sha256,
+    runtime_identity,
+)
 from map_maker.terrain.adapters.map_views import THEMES
 from map_maker.terrain.adapters.planet_build import write_planet_build
+from map_maker.terrain.adapters.planet_ground import GroundStore
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
 from map_maker.terrain.adapters.world_geology import geology_document, read_geology
 from map_maker.terrain.adapters.world_project import read_world_project, world_project_document
@@ -36,6 +43,7 @@ from map_maker.terrain.pipeline.planet import (
     BASE_SHARE,
     PlanetBase,
     PlanetResult,
+    base_from_ground,
     finish_planet,
     generate_base,
     has_wonders,
@@ -98,11 +106,38 @@ def planet_identity(run: PlanetRun) -> str:
     ).hexdigest()
 
 
-def user_tile_cache() -> Path:
-    """Per-user cache for regional detail tiles of planets that were not exported."""
+def ground_identity(
+    project: WorldProject, geology: WorldGeologyRecipe | None, settings: PlanetSettings
+) -> str:
+    """Identity of a planet's ground: what erosion and climate were given and what ran them.
+
+    Narrower than ``base_identity``: maps, files and the application layer cannot change a
+    ground, so their sources are left out and a ground outlives edits to them (ADR-0188).
+    """
+    return sha256(
+        canonical_json({
+            "inputs": input_identity(project, geology),
+            "settings": asdict(settings),
+            "runtime": runtime_identity(GROUND_SOURCES),
+            "compiled_kernels": {name: version(name) for name in ("numba", "llvmlite")},
+        })
+    ).hexdigest()
+
+
+def _user_cache(name: str) -> Path:
     base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME")
     root = Path(base) if base else Path.home() / ".cache"
-    return root / "map-maker" / "planet-tiles"
+    return root / "map-maker" / name
+
+
+def user_tile_cache() -> Path:
+    """Per-user cache for regional detail tiles of planets that were not exported."""
+    return _user_cache("planet-tiles")
+
+
+def user_ground_cache() -> Path:
+    """Per-user cache for the grounds of planet builds asked to reuse theirs."""
+    return _user_cache("planet-grounds")
 
 
 def _check_wonders(project: WorldProject, wonders: WorldWonders | None) -> None:
@@ -135,6 +170,7 @@ def generate_planet_run(
     river_km2: float = DEFAULT_RIVER_KM2,
     cancellation: CancellationToken | None = None,
     low_memory_ok: bool = False,
+    ground_cache: Path | None = None,
 ) -> PlanetRun:
     """Generate a planet from a world.
 
@@ -142,6 +178,10 @@ def generate_planet_run(
     drawn before returning, for the caller to show at once. The other maps are drawn
     when first asked for (``PlanetRun.maps``), ``preview_width`` pixels wide
     (``app_map_width`` by default).
+
+    With ``ground_cache``, a ground kept there by an earlier run of the same inputs,
+    settings and pipeline code is taken instead of eroding again, and a ground made here
+    is kept there. A kept ground that cannot be read is reported and made again.
 
     Raises ``NotEnoughMemory`` before any work when the machine has less memory
     available than the planet is expected to need, unless ``low_memory_ok``.
@@ -160,9 +200,26 @@ def generate_planet_run(
     _check_wonders(project, wonders)
     world = prepare_world_map(project)
     share = BASE_SHARE if has_wonders(wonder_settings, wonders) else 1.0
-    base = generate_base(
-        world, settings, geology, progress_part(progress, 0.0, share), cancellation=cancellation
-    )
+    store = None if ground_cache is None else GroundStore(ground_cache)
+    key = ground_identity(project, geology, settings)
+    ground = None
+    if store is not None:
+        try:
+            ground = store.load(key)
+        except ValueError as error:
+            if progress is not None:
+                progress(0.0, f"{error} Eroding again")
+    if ground is None:
+        base = generate_base(
+            world, settings, geology, progress_part(progress, 0.0, share),
+            cancellation=cancellation,
+        )
+        if store is not None:
+            store.save(key, base.ground)
+    else:
+        base = base_from_ground(
+            ground, progress_part(progress, 0.0, share), cancellation=cancellation
+        )
     result = finish_planet(
         base, wonder_settings, wonders, progress_part(progress, share, 1.0),
         cancellation=cancellation,
@@ -282,10 +339,12 @@ def build_planet(
     progress: ProgressCallback | None = None,
     cancellation: CancellationToken | None = None,
     low_memory_ok: bool = False,
+    ground_cache: Path | None = None,
 ) -> Path:
     """Generate and publish a new planet build; the destination must not exist.
 
-    ``maps`` is as for ``export_planet``. Raises ``NotEnoughMemory`` before anything is
+    ``maps`` is as for ``export_planet`` and ``ground_cache`` as for
+    ``generate_planet_run``. Raises ``NotEnoughMemory`` before anything is
     read or written when the machine has less memory available than the build is
     expected to need, unless ``low_memory_ok``.
     """
@@ -312,6 +371,7 @@ def build_planet(
         wonder_settings=wonder_settings,
         wonders=None if wonders_path is None else read_wonders(wonders_path)[0],
         river_km2=river_km2, cancellation=cancellation, low_memory_ok=True,  # checked above
+        ground_cache=ground_cache,
     )
     for path, digest in files.items():
         if file_sha256(path) != digest:

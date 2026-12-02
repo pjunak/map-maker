@@ -363,6 +363,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--maps` | all | The map images to write beside `relief.png`: a comma-separated list of theme names, as for `world view`, or `all`. `--maps relief` is the quick build for iteration (see [Outputs](#outputs)). |
 | `--river-km2` | 25,000 | River size threshold, as a catchment area at the planet's mean runoff. Rivers are selected by discharge, so dry regions show fewer; rivers draining that area whose basin runs off too little to flow all year are drawn dashed ([ADR-0136](adr/0136-world-maps-draw-intermittent-rivers.md)). |
 | `--allow-low-memory` | off | Build even when less memory is available than the [memory check](#run-it-from-the-command-line) expects the build to need. |
+| `--reuse-ground` | off | Start from the ground an earlier build with this option kept, and keep this build's ground (see [Outputs](#outputs)). |
 
 Typical times with geology, the default single climate pass and 4,096 px maps, on
 an 8-core, 16-thread desktop running other jobs
@@ -526,6 +527,19 @@ because the manifest lists other files. `--maps relief` suits a build made to be
 measured or zoomed into: at 200,000 nodes and 4,096 px it took 92 s and 3.7 GiB where
 the full build took 133 s and 5.7 GiB. Views, spins and globe models of such a build
 offer the themes it holds; a missing one needs a new build.
+
+**Starting from a kept ground.** Most of a build's time goes into the ground: the
+relief from erosion and the climate. With `--reuse-ground` a build keeps its ground in
+your user cache (`map-maker/planet-grounds`, the newest three), and a later build with
+the option starts from it when the world, the recipe, every planet setting and the
+generating code are the same. Wonders, lakes, ice, the sea floor and the files are made
+as usual, and the build is the same as one that eroded. It serves a build made again
+for other maps, another width or other wonders. A change to the generating code
+erodes again; a change to how maps are drawn does not
+([ADR-0188](adr/0188-a-planet-build-can-start-from-a-kept-ground.md)). With
+`--maps relief`, a build from a kept ground took 18 s at 200,000 nodes and 31 s at
+800,000, where the builds that eroded took 92 s and 162 s; a ground takes about
+0.5 KiB per node on disk.
 
 **Aligning with your drawing.** Images and the GeoTIFF cover exactly your SVG
 world frame: column 0 is the left edge and row 0 is the top. Scale a PNG to the
