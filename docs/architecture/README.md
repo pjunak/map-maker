@@ -50,7 +50,8 @@ history only through an `OverlayOpener` the command line hands it
       globe_model.py and globe_spin.py write globe models and turning globes
    -> regional detail: application/planet_region.py builds fixed blended tiles
       (pipeline/planet_regional.py, planet_tiles.py) on world-fixed nodes
-      (planet_patch.py) from the verified build, composes them into windows
+      (planet_patch.py) from the verified build, in tile processes that map one
+      copy of the parent planet (adapters/shared_pickle.py), composes them into windows
       (adapters/planet_region.py, ADR-0086) whose waters are worked out on
       world-fixed cells (planet_grid.py, ADR-0112); each level is enriched from
       the one above (planet_levels.py, ADR-0088); drawn river courses are traced over

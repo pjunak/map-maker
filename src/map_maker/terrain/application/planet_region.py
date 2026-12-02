@@ -8,7 +8,6 @@ windows draw the wonders on top (ADR-0097).
 """
 
 import os
-import pickle
 import tempfile
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
@@ -27,6 +26,7 @@ from map_maker.terrain.adapters.planet_region import (
     compose_window,
     write_region,
 )
+from map_maker.terrain.adapters.shared_pickle import read_shared, write_shared
 from map_maker.terrain.application.build_memory import region_need, require_memory
 from map_maker.terrain.domain.planet import (
     REGION_LEVEL_MAX_RADIUS_KM,
@@ -116,8 +116,9 @@ _worker_job: _LevelJob | None = None
 def _start_worker(path: str, threads: int) -> None:
     global _worker_job
     use_kernel_threads(threads)
-    with open(path, "rb") as stream:
-        _worker_job = pickle.load(stream)
+    job = read_shared(Path(path))
+    assert isinstance(job, _LevelJob)
+    _worker_job = job
 
 
 def _generate(tile: int) -> int:
@@ -144,14 +145,15 @@ def _run_jobs(
             if progress is not None:
                 progress(done, total)
     elif missing:
-        # The job holds the whole parent planet, 1.3 GB pickled at 3.2M nodes: too
-        # much for the pipe that starts a worker process on Windows. Workers read
-        # it from a file beside the tiles instead.
+        # The job holds the whole parent planet, 1.3 GB at 3.2M nodes: too much for
+        # the pipe that starts a worker process on Windows, and for a copy in every
+        # process. It is written to a file beside the tiles, which the workers map
+        # and share.
         job.store.directory.mkdir(parents=True, exist_ok=True)
-        handle, path = tempfile.mkstemp(prefix=".job-", suffix=".pickle", dir=job.store.directory)
+        handle, path = tempfile.mkstemp(prefix=".job-", suffix=".shared", dir=job.store.directory)
+        os.close(handle)
         try:
-            with os.fdopen(handle, "wb") as stream:
-                pickle.dump(job, stream, protocol=pickle.HIGHEST_PROTOCOL)
+            write_shared(job, Path(path))
             processes = min(workers, len(missing))
             with ProcessPoolExecutor(
                 max_workers=processes, initializer=_start_worker,
