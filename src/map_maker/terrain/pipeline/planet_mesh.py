@@ -23,6 +23,7 @@ type I64 = NDArray[np.int64]
 type B = NDArray[np.bool_]
 
 GOLDEN_ANGLE = pi * (3 - sqrt(5))
+_EDGES_AT_ONCE = 1 << 20
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,43 +92,69 @@ def build_mesh(count: int, radius_m: float, seed: int, jitter: float = 0.35) -> 
 
 def mesh_from_triangles(xyz: F64, triangles: I64, radius_m: float) -> SphereMesh:
     """Assemble neighbours, lengths, areas and Laplacian weights for any spherical
-    triangulation of unit vectors (whole sphere or a region with a boundary)."""
+    triangulation of unit vectors (whole sphere or a region with a boundary).
+
+    A table of the half-edges is 0.3 GiB at 3.2 million nodes. Each is dropped as soon
+    as it has been used, and none is copied to be put in order: held together they took
+    over 5 GiB, twice what a planet holds once it is loaded.
+    """
     count = len(xyz)
     triangles = triangles.copy()
     a, b, c = xyz[triangles[:, 0]], xyz[triangles[:, 1]], xyz[triangles[:, 2]]
     outward = np.einsum("ij,ij->i", np.cross(b - a, c - a), a) > 0
+    del a, b, c
     triangles[~outward] = triangles[~outward][:, [0, 2, 1]]
+    del outward
     a, b, c = xyz[triangles[:, 0]], xyz[triangles[:, 1]], xyz[triangles[:, 2]]
 
     area = _spherical_triangle_area(a, b, c) * radius_m**2
     node_area = np.zeros(count)
     for k in range(3):
         np.add.at(node_area, triangles[:, k], area / 3)
+    del area
 
-    # Directed half-edges with the cotangent of the opposite (chordal) angle.
-    cot_c = _cot(a - c, b - c)  # opposite edge a-b
-    cot_a = _cot(b - a, c - a)  # opposite edge b-c
-    cot_b = _cot(c - b, a - b)  # opposite edge c-a
+    # Directed half-edges with the cotangent of the opposite (chordal) angle: every
+    # triangle's edge a-b, then b-c, then c-a.
+    cot = np.concatenate([_cot(a - c, b - c), _cot(b - a, c - a), _cot(c - b, a - b)]) / 2
+    del a, b, c
     src = np.concatenate([triangles[:, 0], triangles[:, 1], triangles[:, 2]])
     dst = np.concatenate([triangles[:, 1], triangles[:, 2], triangles[:, 0]])
-    cot = np.concatenate([cot_c, cot_a, cot_b]) / 2
-    # Symmetrize: each undirected edge appears once per adjacent triangle.
-    s = np.concatenate([src, dst])
-    d = np.concatenate([dst, src])
-    w = np.concatenate([cot, cot])
-    key = s * count + d
+    # Symmetrize: each undirected edge appears once per adjacent triangle, as a key from
+    # either end. A key holds both ends, so the ends need no ordered tables of their own.
+    key = np.concatenate([src * count + dst, dst * count + src])
+    del src, dst
     order = np.argsort(key, kind="stable")
-    key, s, d, w = key[order], s[order], d[order], w[order]
-    unique, start = np.unique(key, return_index=True)
-    weight = np.add.reduceat(w, start)
-    s, d = s[start], d[start]
+    key = key[order]
+    first = np.empty(len(key), dtype=bool)
+    first[:1] = True
+    np.not_equal(key[1:], key[:-1], out=first[1:])
+    start = np.flatnonzero(first)
+    del first
+    # A half-edge's two keys carry its one weight.
+    order %= max(len(cot), 1)
+    weight = np.add.reduceat(cot[order], start)
+    del order, cot
+    key = key[start]
+    del start
+    s, d = key // count, key % count
+    del key
     ptr = np.zeros(count + 1, dtype=np.int64)
     np.add.at(ptr, s + 1, 1)
     ptr = np.cumsum(ptr)
-    dot = np.clip(np.einsum("ij,ij->i", xyz[s], xyz[d]), -1, 1)
-    length = radius_m * np.arctan2(np.linalg.norm(np.cross(xyz[s], xyz[d]), axis=1), dot)
-    del unique
+    length = _edge_lengths(xyz, s, d, radius_m)
     return SphereMesh(radius_m, xyz, triangles, ptr, d, length, weight, node_area)
+
+
+def _edge_lengths(xyz: F64, s: I64, d: I64, radius_m: float) -> F64:
+    """Great-circle length of every edge from node ``s`` to node ``d``, a part at a time."""
+    length = np.empty(len(s))
+    for at in range(0, len(s), _EDGES_AT_ONCE):
+        p, q = xyz[s[at : at + _EDGES_AT_ONCE]], xyz[d[at : at + _EDGES_AT_ONCE]]
+        dot = np.clip(np.einsum("ij,ij->i", p, q), -1, 1)
+        length[at : at + _EDGES_AT_ONCE] = radius_m * np.arctan2(
+            np.linalg.norm(np.cross(p, q), axis=1), dot
+        )
+    return length
 
 
 def vertex_triangles(mesh: SphereMesh) -> tuple[I64, I64]:
