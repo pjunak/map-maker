@@ -48,6 +48,12 @@ in the current status or a new dated report.
   used only for nodes the plate walk misses. Looked up for those alone, the same planet
   builds in 8.4 GiB with every map and 6.5 GiB with one, and the memory check is
   refitted to a peak that is linear in the node count.
+- [Sea floor by age — 2026-11-26](2026-11-26-sea-floor-by-age.md) (revised 2026-12-01) finds the planet's
+  floor too deep for its age, not wrongly placed: Earth's median levels at 5.0–5.1 km past 80 Myr where
+  the planet's curve ran on to 5.4–5.6 km. Relief v57 fits the depth-for-age curve and adds a spread
+  about it, a few plateaus and basins behind island arcs and narrow openings; built at 800,000 nodes the
+  far sea fails only near the margin (S5, and S6 on seed 1337), and no 3.2M build exists yet
+  (ADR-0186).
 - [Drawn river courses — 2026-11-25](2026-11-25-drawn-river-courses.md) builds the
   recipe's rivers on the planet: each course is held as the lowest descending line of
   its valley through erosion and on the final ground, so the planet's own routing

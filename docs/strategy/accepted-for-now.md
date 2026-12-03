@@ -112,16 +112,34 @@ islands outside the drawn land, are not counted). Source:
 
 ### Agreement of regional maps
 
-The figures date from planets of v31 to v52 and are refreshed with the scorecard. The
-test sites are in `design-v3.md` section 4.
+The figures date from planets of v31 to v52 and are refreshed with the scorecard,
+except the rows on confluences, held plains and lake districts, re-measured on
+2026-12-03 (tiles v41 to v43). The test sites are in `design-v3.md` section 4.
 
 | Gate | Last figure | Bound |
 |---|---|---|
-| Overlapping windows draw the same confluence near a routing rim | Drawn 306 m apart at 4 of 7,140 line points on the regional tests' parent ([old ranges report](../research/2026-11-18-old-ranges-low-and-broad.md#what-remains)); up to 310 m ([TODO](../../TODO.md)) | Traced lines within 0.002 of a pixel (7.5 m), ink within 1.5 pixels |
-| Held basin plains stay put | Level-1 tiles pond and fill 0.5–0.8 % of a plain, up to 72 m above the planet's ([ADR-0124](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)) | Rise above 1 m on under 2 % of the plain and none above 5 m; lowering below −1 m on under 2 %; absolute mean rise under 1 m |
-| Lake districts pass their water on | Level-1 rivers hold 0.15–0.17 of the planet's water where it runs ([ADR-0086](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)) | At least 0.9 |
+| Overlapping windows draw the same confluence near a routing rim | Since tiles v41 windows draw each main stem in stretches cut at its confluences ([ADR-0112 revision](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)): 0 of 7,568 and 0 of 7,325 line points over 1 m apart on the regional tests' parents. Before: 306 m at 4 of 7,140 points. Widths and bends still follow each window's water | Traced lines within 0.002 of a pixel (7.5 m), ink within 1.5 pixels |
+| Held basin plains stay put | Since tiles v43 a held plain and the land on its way out stay at or below the planet's plain ([ADR-0124 revision](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)): plain more than 5 m above the planet's on none of four tiles (three test-parent sites and one Aethelara 800,000-node tile), and on 1 and 3 of 25,479 and 17,917 nodes of two more (7.3 and 13.0 m at most), all lake shore. Before, on 3.2M tiles of v45: 0.5–0.8 % of a plain, up to 72 m ([ADR-0124 revision of 2026-11-17](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)). The bound's rise above 1 m was not recomputed | Rise above 1 m on under 2 % of the plain and none above 5 m; lowering below −1 m on under 2 %; absolute mean rise under 1 m |
+| Lake districts pass their water on | Since tiles v42 each open lake leaves by the planet's outlet ([ADR-0086 revision](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)): the lakes' median share of the planet's water along their outflow river is 0.97–1.11 on three Aethelara 800,000-node tiles. Open: the cases below. Before: 0.15–0.17 ([ADR-0086 revision of 2026-11-17](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)) | At least 0.9 |
 | Heights nest between levels | Not recorded for the current builds | Against the parent: RMS under 10 m, absolute mean bias under a tenth of the mean height |
 | Rivers nest between province and local | 0.71 on the basin front, planet of v39 ([piedmont fans](../research/2026-11-13-piedmont-fans.md)); Earth 0.78–0.80 | 0.70–0.88, pooled over nine local discs |
+
+Level-1 tiles follow the planet's way out since tiles v42 and v43 (Z1 of the plan's
+[missing mechanisms](README.md#now-the-gates-missing-mechanisms)): each open lake
+leaves where a drawn river leaves it, else by the planet's outlet, and a held plain and
+the land on its way out stay at or below the planet's plain. What stays, from the two
+ADR revisions:
+- Lake 88's river holds 0.88 of the planet's water at its one measured point, lake 90
+  of tile 1181 holds 0.45 and lake 97's river carries 1.95 times it. Four test-parent
+  lakes leave within 7 km, but their rivers hold 0.06–0.50 of it further down, where
+  the tile's own drainage takes another course.
+- Four lake-shore nodes (1 and 3 on two tiles, lake cover 0.11–0.45) stand more than
+  5 m above the planet's, on the side of an open lake whose level lies 13–53 m below
+  them: it has no named exit there and spills over higher ground, which fills them.
+  Lake margins, up to 120 m on tile 1215, are lake by the planet's measure and stay out
+  of the bound. Plain more than 1 m below the planet's stays at 0–1 %.
+- Measured on level-1 tiles of an 800,000-node planet of v56 and the regional tests'
+  parent, not on a 3.2M planet.
 
 ### Gates that pass today, and stay gates
 

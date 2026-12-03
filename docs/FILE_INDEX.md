@@ -4,7 +4,7 @@ Updated 2026-12-03. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**447 Markdown files.**
+**450 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 187 |
-| Dated research reports | 204 |
+| Architecture decision records | 188 |
+| Dated research reports | 206 |
 | Maintenance reports | 2 |
-| **Total** | **447** |
+| **Total** | **450** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (187)
+## Architecture decision records (188)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -194,7 +194,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0083-preserve-shared-ridge-crests.md](adr/0083-preserve-shared-ridge-crests.md) | Preserved ridge contacts, compatible heights, centreline ownership and remaining graph limits. |
 | [docs/adr/0084-bind-geographic-context-to-rough-terrain.md](adr/0084-bind-geographic-context-to-rough-terrain.md) | Bounded immutable geographic context, conservative coastal-distance consumption and explicit unsupported M1 fields. |
 | [docs/adr/0085-generate-planet-relief-on-a-sphere-mesh.md](adr/0085-generate-planet-relief-on-a-sphere-mesh.md) | Whole-planet relief by uplift/stream-power erosion on an irregular sphere mesh; node+TIN authority; Numba runtime. |
-| [docs/adr/0086-regional-planet-detail-from-blended-tiles.md](adr/0086-regional-planet-detail-from-blended-tiles.md) | Window-independent regional detail from fixed blended tiles, tile cache, lapse-corrected biomes and limits; open lakes pass their rivers on (revision, `planet-blended-tiles-v34`). |
+| [docs/adr/0086-regional-planet-detail-from-blended-tiles.md](adr/0086-regional-planet-detail-from-blended-tiles.md) | Window-independent regional detail from fixed blended tiles, tile cache, lapse-corrected biomes and limits; open lakes pass their rivers on (revision, `planet-blended-tiles-v34`) and leave by the planet's outlet (revision 2026-12-03, `planet-blended-tiles-v42`). |
 | [docs/adr/0087-map-themes-and-projections.md](adr/0087-map-themes-and-projections.md) | Map themes rendered once on the world frame; globe, polar and flat projections of any theme; `world view` and the app's map view. |
 | [docs/adr/0088-nested-regional-detail-levels.md](adr/0088-nested-regional-detail-levels.md) | Nested regional detail levels (region 5 km, province 1 km, local 200 m), each enriched from a level parent built from the coarser level's tiles. |
 | [docs/adr/0089-one-map-view-with-drill-down-levels.md](adr/0089-one-map-view-with-drill-down-levels.md) | One World map view: registry themes in any projection, drill-down levels with a breadcrumb, background jobs and shared UI styles. |
@@ -232,7 +232,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md](adr/0121-carve-display-valleys-on-level-cells-at-any-pixels.md) | Maps drawn coarser than a third of their spacing carve display valleys on the level's cells too, each pixel taking the mean of the cells in it, so zoomed-out provinces and local maps keep their tone within 0.9 luminance levels. |
 | [docs/adr/0122-display-detail-adds-earths-relief-below-each-mesh.md](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md) | Display detail adds the relief Earth has about each level's mesh spacing and every coarser one, where the window's relief lacks it, and the slope factor follows Earth's slope growth between levels, so region maps draw finer ridges and local maps of steep ranges are no longer twice as rough as Earth. |
 | [docs/adr/0123-relief-warp-spares-octaves-a-level-resolves.md](adr/0123-relief-warp-spares-octaves-a-level-resolves.md) | The relief warp bends octaves fully only up to three spacings of their level and not from six, so province and local maps keep the valleys their tiles resolve instead of folding them into marbled swirls (`planet-blended-tiles-v24`). |
-| [docs/adr/0124-close-each-tiles-calibration-miss.md](adr/0124-close-each-tiles-calibration-miss.md) | After its last calibration run each regional tile moves its ground by what it still misses of its parent, over two valley spacings where uplift built relief, so overlapping tiles and nested maps agree in height without exchanging values (`planet-blended-tiles-v25`); held basin plains do not move (revision, `planet-blended-tiles-v33`). |
+| [docs/adr/0124-close-each-tiles-calibration-miss.md](adr/0124-close-each-tiles-calibration-miss.md) | After its last calibration run each regional tile moves its ground by what it still misses of its parent, over two valley spacings where uplift built relief, so overlapping tiles and nested maps agree in height without exchanging values (`planet-blended-tiles-v25`); held basin plains do not move (revision, `planet-blended-tiles-v33`), and a held plain drains where the planet's does (revision 2026-12-03, `planet-blended-tiles-v43`). |
 | [docs/adr/0125-orographic-rain-below-the-moisture-mesh.md](adr/0125-orographic-rain-below-the-moisture-mesh.md) | When the planet downscales moisture to its relief mesh, each half-year's precipitation takes the Smith-Barstad linear theory's windward and leeward contrast under that season's wind belts, kept to the moisture mesh's mean over its spacing; every regional level inherits it. |
 | [docs/adr/0126-lakes-below-the-planet-mesh.md](adr/0126-lakes-below-the-planet-mesh.md) | Regional maps draw lakes below the planet mesh: an Earth-fitted density at world-fixed sites, dug as basins carved to their footprint's lowest ground and filled by the window's water balance; hollows gather Budyko runoff. |
 | [docs/adr/0127-oxbow-lakes-beside-meandering-rivers.md](adr/0127-oxbow-lakes-beside-meandering-rivers.md) | Regional maps draw oxbow lakes beside meandering rivers: each bend, fixed to the place, holds one with Earth's chance per wavelength of channel, a loop of the sine-generated curve placed in the meander belt; dry climates leave them as scars (`planet-blended-tiles-v27`). |
@@ -294,19 +294,22 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md) | ADR-0183: Drawn rivers are held as the lowest descending line of their valley through erosion and on the final ground; coarser meshes skip courses they cannot separate; the build reports each course; regional tiles, levels and windows hold them too (revision 2026-11-25), and reach and leave their lakes (revised again), the ground about such a lake held no lower than it, a tile's course falling no faster than the planet's, and a tile's stretch above its exit with its banks above it (`planet-blended-tiles-v40`). |
 | [docs/adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md](adr/0184-drawn-lakes-are-cut-below-their-lowest-rim.md) | ADR-0184: Drawn lakes get no uplift during erosion and a bed cut 100 m below their lowest rim; the climate fills them or they are held full; rivers end in and run through them; skipped below eight final-mesh nodes and reported; revised: a river through a lake is held as one line through it during erosion, and a lake flooding past its outline is not honoured; revised again: a lake a river ends in drains by a course the planet picks; and a course leaves a lake from the last node beside it; a picked outlet leaves the lake clear of the river it carries on; a river into a lake is held only above it, and maps draw only what a build held of it. |
 | [docs/adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md) | ADR-0185: Drawn ranges replace generated uplift above twice the land beside them inside their foot, with a ragged edge drawn inward; composite at 300 km and wider, single ridge below; calibrated per stretch with provinces and by four resumed final-mesh runs; carried below 1.5 spacings of main half-width; reported; revised: the crest wanders between its drawn points; the warning says what holds a range down. |
+| [docs/adr/0186-the-sea-floor-follows-earths-depth-by-age.md](adr/0186-the-sea-floor-follows-earths-depth-by-age.md) | ADR-0186: The plate floor follows Earth's depth by age with a spread about it, plateaus as chains of domes and basins behind arcs and narrow openings; built at 800,000 and 400,000 nodes, not yet at 3.2M (`sphere-mesh-stream-power-v57`). |
 | [docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md](adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md) | ADR-0187: A build's source fingerprint covers the four terrain layers, and the history's sources for a history build; the desktop app and the command line are in none, and a test holds imports inside each scope. |
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 
-## Dated research reports (204)
+## Dated research reports (206)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |
 | [docs/research/2026-12-03-sea-floor-fabric-ceiling.md](research/2026-12-03-sea-floor-fabric-ceiling.md) | The sea floor's look at the planet's 12 km mesh: Earth's floor drawn as the planet is, Earth's residual laid along the planet's ridges, the roughness ratio across scales on Earth and the planet, what a fabric needs from the sea-floor code and two scorecard measures. |
 | [docs/research/2026-12-03-outside-view-on-geography.md](research/2026-12-03-outside-view-on-geography.md) | Outside view on geography generation: two other models and a literature search asked blind and then per open gate, the mechanisms each gate lacks and the ranked ideas; nothing built or measured. |
 | [docs/research/2026-12-03-regional-window-memory.md](research/2026-12-03-regional-window-memory.md) | Regional window memory: a level-1 window on a 3.2M planet by process, the mesh assembly that held 5 GiB on load, one mapped copy of the planet for the tile processes, the refitted memory check and where a window's time goes. |
 | [docs/research/2026-12-02-planet-build-memory.md](research/2026-12-02-planet-build-memory.md) | Planet build memory: memory by stage at 3.2M nodes, the node-by-terrane table that held 10.7 GiB, peaks at five sizes after the fix and the refitted memory check. |
+| [docs/research/2026-11-26-sea-floor-by-age.md](research/2026-11-26-sea-floor-by-age.md) | Sea floor by age: Earth's depth by plate age against the planet's, the trials on saved floors, relief v57 built at 800,000 and 400,000 nodes, plateaus against Earth's, mesh dependence and how to obtain the results again (ADR-0186). |
 | [docs/research/2026-11-26-drawn-ranges.md](research/2026-11-26-drawn-ranges.md) | Drawn ranges: the built mechanism, its departures from the design, crests at 80k/200k/800k on the synthetic world and Aethelara at 800k, the foot-edge trial (straight, outward, inward), regional windows over ranges, the follow-up (a wandering crest from Earth's and the belts' crest departures, regional crests at levels 1–2 against plate belts on 200k and 800k planets, narrow-range variants, 3.2M on Aethelara), a second follow-up (the range tool across the map's edge and structure names, ridges 3–3.6 spacings wide, regional crests by tile position and the trace that did not confirm a rim rise, level 3 and 3.2M windows), and rerun steps (ADR-0185). |
 | [docs/research/2026-11-25-drawn-lakes.md](research/2026-11-25-drawn-lakes.md) | Drawn lakes: always-full and climate-filled lakes at three mesh sizes in a wet and a dry place, the land around, a river through a lake, regional tiles and windows, the backwater diagnosed (the lake a dam on the river during erosion) and fixed for rivers through lakes, the river ending in a lake diagnosed (trench and lake one depression spilling near the source) and given an outlet the planet picks, the tile outlet, a river reaching and leaving its lake on regional maps, a river ending in a small lake on a coarse planet, a second river into a lake (held only above it), what a build held of a river into a lake, and why the ending build's belts do not stand out (ADR-0183, ADR-0184). |
 | [docs/research/2026-11-25-drawn-river-courses.md](research/2026-11-25-drawn-river-courses.md) | Drawn river courses: the mechanisms tried, the adopted rule's capture of drainage and its gorges, builds on the synthetic world and four-shores, when a course is not honoured, and regional tiles and windows over courses on an 80,000-node parent and on the 3.2M Aethelara check; why tiles laid lower reaches at the land floor (a fixed fall per node) and lost courses beside ground draining elsewhere, the trials and fixes, and what remains (ADR-0183). |

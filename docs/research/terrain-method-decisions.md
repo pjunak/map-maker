@@ -620,6 +620,15 @@ At levels 2-3 the river then took another branch at a junction than level 1 and
 the planet; [T23](#t23---carry-a-big-rivers-course-through-every-regional-level)
 carries one course through every level.
 
+**Later evidence (2026-12-03).** The rises that remained on level-1 tiles were not
+the plain's own floor: every one was a pond filled during a route, which erosion
+then kept, and lake margins (up to 120 m on one tile) are lake, not plain. A ceiling
+at the planet's plain, routed as the run sees the plain's way out, leaves none above
+5 m on four of six traced tiles and four lake-shore nodes on the other two
+([ADR-0124
+revision](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do),
+`planet-blended-tiles-v43`).
+
 ## T22 - Draw planet relief between nodes with cubics or along a twist
 
 **Hypothesis.** World maps draw the planet triangle-linear between nodes, so

@@ -38,7 +38,7 @@ Current coverage includes:
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
   poles, volcanoes and wonders, deterministic repeats and manifest schemas, and a
   build that writes only the maps asked for as the same planet (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
-  (`test_planet_regional.py`), among them window river lines that do not depend on which branch of a confluence continues and the choice of a main stem's donor; drawn rivers on the planet and on its regional tiles,
+  (`test_planet_regional.py`), among them window river lines that do not depend on which branch of a confluence continues and the choice of a main stem's donor, and tiles that drain an open lake by the planet's outlet down its river and keep a held basin plain at the planet's; drawn rivers on the planet and on its regional tiles,
   levels and windows, including a tributary, a lake on a course, a walk across holes
   between a graph's nodes, a low reach held near the planet's height, a tile course
   beside ground that drains elsewhere, a window's carve no steeper than the planet's,
@@ -68,7 +68,7 @@ Current coverage includes:
   drawn points (held exactly, bounded, straight on short legs, the same on every mesh),
   the stop rule, determinism, the
   report lines, refusals against the world and the editor's size limits
-  (`test_planet_ranges.py`); natural features, map themes, projections, globe
+  (`test_planet_ranges.py`); the sea floor's depth for age, its spread centred in each age band and skewed shallow, plateaus on old floor far from land that stand in the same places on every mesh, seas behind narrow openings and back-arc basins lifted about their own medians, and the floor's invariants (`test_planet_sea_realism.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures
