@@ -2157,6 +2157,23 @@ def test_dug_lake_basins_fill_to_their_spill_and_outlast_sediment() -> None:
     assert wet.sum() > 0.6 * (basin > LAKE_EDGE_M).sum()
 
 
+def test_main_stems_follow_the_larger_major_donor_and_ties_the_higher_rank() -> None:
+    from map_maker.terrain.adapters.planet_natural import main_donors
+
+    # 0 and 1 join at 2, 3 and 4 at 5; 6 is too small to draw; 2 and 5 drain to 7.
+    receiver = np.array([2, 2, 7, 5, 5, 7, 7, -1])
+    discharge = np.array([3.0, 5.0, 9.0, 4.0, 4.0, 8.0, 50.0, 70.0])
+    major = np.array([True, True, True, True, True, True, False, False])
+    rank = np.array([10, 11, 12, 21, 20, 22, 30, 31])
+    main = main_donors(receiver, discharge, major, rank)
+    # The larger discharge continues; 6 carries more than 2 but is not drawn.
+    assert main[2] == 1 and main[7] == 2
+    # Equal rivers continue by the world-fixed rank, not by their index.
+    assert main[5] == 3
+    assert main_donors(receiver, discharge, major)[5] == 4
+    assert np.all(main[[0, 1, 3, 4, 6]] == -1)
+
+
 def _unit(lon: float, lat: float) -> np.ndarray:
     lo, la = np.radians(lon), np.radians(lat)
     return np.array([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
