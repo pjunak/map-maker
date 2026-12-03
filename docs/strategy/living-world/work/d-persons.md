@@ -520,7 +520,8 @@ offices and notables (LW-D3); names beyond LW-C1's given and family name.
 
 ## LW-D4: Great persons
 
-- **After:** LW-D1, LW-E1.
+- **Status:** postponed until offices (LW-D3) and reigns (LW-D1) are read in play.
+  **After:** LW-D1, LW-E1.
 - **Read:** [scenario, great persons](../scenario.md#great-persons).
 - **Build:** the event kind `great_person` with a lifetime and levers; a seeded
   schedule of a few per century placed by people and size of kingdom, written into

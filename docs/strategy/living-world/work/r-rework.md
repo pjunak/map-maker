@@ -4,7 +4,8 @@ Debts in what is built, and what the decisions on the game master's tools
 ([ADR-0172](../../../adr/0172-entries-have-an-order-and-report-their-fate.md) to
 [ADR-0175](../../../adr/0175-tools-that-shape-a-history-write-the-scenario.md)) ask of
 it. **Rework comes first:** while a package of this track is not done, no package of
-another track is started.
+another track is started. LW-R8 to LW-R11 come from an
+[outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of 2026-12-03.
 
 A package here names the packages it reworks. Their rows on the board say `done;
 rework Rn` and their sections begin with a Rework line; both are removed when the
@@ -517,6 +518,9 @@ naming the winner and its rank, `where` and `when`.
 
 ## LW-R6: Entries that start inside a century
 
+- **Status:** built (commit 4f84ad2); the orchestrator's verification is open.
+  [LW-R8](#lw-r8-harm-checked-on-its-day) changes what it does against harm (the rows
+  on `protect` below) and removes `outlived`.
 - **After:** LW-R5. Reworks LW-E1 and LW-E2.
 - **Read:** [LW-R5](#lw-r5-fates-and-precedence); `history/pipeline/authored.py`
   (`Entry.active`, `strengths`, the pins, `creeds`), `wards.py` (`spare_troubles`,
@@ -646,3 +650,98 @@ years; the fate says where they did not.
   that the export does not hold; the view inspected in the running app with a build
   and with its export, side by side.
 - **Leave out:** revealing by hand (LW-G3); map data kept with a campaign (LW-G5).
+
+## LW-R8: Harm checked on its day
+
+- **Status:** design first. **After:** LW-R6. Reworks LW-B5 and LW-E2.
+- **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), its rows on `protect`
+  and "Where exactness ends"; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#entries-inside-a-century); the
+  rules of sack, plunder, raid and conquest in `history/pipeline/`.
+- **Why:** against raids, sacks, conquest and unrest a ward acts on whole centuries,
+  and against a lean spell by the spell's start. A town protected in some years of a
+  century is then protected in all of it, or a sack is moved out of the ward's years.
+  A game master who protects a city asks for neither.
+- **Settle:**
+  - a rule proposes a sack with a stable identity and a date drawn without looking at
+    wards. On that date it reads the town, its ruler and the wards that hold, and only
+    then writes plunder and losses, or the turning away. Sacks and their plunder
+    first, then raids and conquest; whether unrest, which has no date, stays on whole
+    centuries;
+  - a ward against a drought or a cold spell acts on the days it covers: a spell under
+    way stops harming on the ward's first day and harms again after its last;
+  - `outlived` goes: a state that lies inside one century is written with its
+    interval, and the snapshot stays the century's last day;
+  - "through a day" ends before the next day begins, everywhere;
+  - whether a dated battle takes the strength in force on its day in place of the
+    century's share;
+  - which cases stay on whole centuries, with their notes, and which `ALGORITHM`
+    constants change.
+- **Gate, at least:**
+  - a toy century of days 0 to 99 with the snapshot on day 99 and a ward of the one
+    day 99: it turns one sack away, once, also when the century is stepped again from
+    the snapshot before;
+  - a blessing of 1240 does not change the battle of 1239;
+  - a sack drawn outside a ward's years keeps its date with and without the ward, and
+    one drawn inside them is turned away, not moved: the same build without the ward
+    shows it;
+  - LW-R6's gates still hold.
+- **Leave out:** a step by years; a network of dated dependencies over the century; a
+  geometric mean of strengths.
+
+It ends by completing this section and setting the status to `ready`.
+
+## LW-R9: The player export against a twin world
+
+- **After:** LW-G1, LW-R7. Reworks LW-G1.
+- **Read:** `history/pipeline/player.py`, `tests/test_history_player_export.py`; the
+  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version).
+- **Why:** the export's tests look for named strings. A leak by a count, an order, a
+  centroid or a statistic of the search index holds no such string.
+- **Build:** tests on the synthetic world with pairs of builds that differ only in
+  something the observer cannot know and whose consequences the observer cannot know
+  either, one pair for each kind of row the export can withhold. The two player
+  exports are byte-identical: pages, map data and the search index. Where a pair shows
+  a leak, the export is corrected and its `ALGORITHM` bumped.
+- **Gate:** the pairs pass; one mutant made by hand that leaks a count fails them; the
+  export's other tests still pass.
+- **Leave out:** beliefs of groups; distortion of accounts.
+
+## LW-R10: Figures as a report
+
+- **Status:** design first. **After:** LW-B0, LW-B9c. Reworks LW-B0.
+- **Read:** `benchmarks/history_reference/figures.py`; the
+  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#judging-plausibility).
+- **Why:** three references leave a value two degrees of freedom, so for any one
+  figure 9.55 % of sound histories lie beyond three errors and 18.4 % beyond two. A
+  gate over many figures fails by chance, and it cannot tell a change from the spread
+  of seeds.
+- **Settle:**
+  - the figures as a report that fails nothing: the old and the new source built on
+    the same seeds, and the difference per figure;
+  - what stays a failure: exact promises (wards, fates, identities, a repeated build);
+  - two more measures: the years between sacks of one town, and the share of dated
+    rows by `year mod 100`;
+  - whether all thirty century ends are read in place of the last eleven (`WINDOW`);
+  - what a package that changes a rule then has to show, and the words of "Done means"
+    and of the packages' gates that name the figures.
+- **Gate:** a source compared with itself differs by nothing; the report of the three
+  reference histories is reproduced.
+- **Leave out:** Earth's distributions as gates.
+
+It ends by completing this section and setting the status to `ready`.
+
+## LW-R11: Stages declare what they read and write
+
+- **Status:** design first. **After:** LW-B9a. Reworks LW-B9a.
+- **Read:** `history/pipeline/step.py`; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#architecture).
+- **Why:** a stage that reads what a later stage of the same century writes, or reads
+  the entry list a second time, gives a build that depends on an order nobody stated.
+  LW-R5's review found such paths by hand.
+- **Settle:** how each stage of the century step states what it reads and writes (the
+  step already hands a stage the boundaries before its own), and the test that fails
+  on a read that was not stated or that was written later.
+- **Gate:** the test passes on the step as it is, or names what it found; a stage
+  changed by hand to read a later state fails it. Outputs do not change.
+- **Leave out:** a change of the stages' order.
+
+It ends by completing this section and setting the status to `ready`.

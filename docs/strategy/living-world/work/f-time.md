@@ -469,7 +469,9 @@ changes a date.
 
 ## LW-F2: The present
 
-- **Status:** design first. **After:** LW-G0.
+- **Status:** folded into [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast):
+  what this section asks is settled in that package's design pass and built with
+  it. Nothing is built from here.
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
   [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast).
 - **Settle:** the page "the world now" that `campaign now DIR` writes for the game

@@ -20,6 +20,7 @@ Common to B1 to B8:
 
 ## LW-B0: Reference harness
 
+- **Rework:** [LW-R10](r-rework.md#lw-r10-figures-as-a-report).
 - **Status:** done (2026-11-19).
 - **Built:** [`benchmarks/history_reference`](../../../../benchmarks/history_reference/README.md):
   - the prototype writes its arrays at 16 boundaries of chosen centuries
@@ -124,6 +125,7 @@ Common to B1 to B8:
 
 ## LW-B5: Wars, raids and strongholds
 
+- **Rework:** [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
 - **After:** LW-B3, LW-B4, LW-F0.
 - **Read:** the reports from [costly wars](../../../research/2026-11-11-costly-wars.md)
   to [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md) listed
@@ -542,6 +544,7 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9a: The step and the snapshot
 
+- **Rework:** [LW-R11](r-rework.md#lw-r11-stages-declare-what-they-read-and-write).
 - **Status:** done (2026-11-19, commits b2cd748 to eb8404f; the gate's numbers are in
   the last one's message).
 - **After:** LW-B1 to LW-B8.
@@ -912,6 +915,8 @@ and the century after, in a module of its own.
 
 ## LW-B11: World fullness
 
+- **Direction:** fullness acts where people begin, as a setting of the start of
+  population, not as a rule of its own ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first.
 - **After:** LW-B9c.
 - **Read:** LW-B1 above and `history/pipeline/people.py`, `capacity.py`; `Span` in
@@ -929,3 +934,29 @@ them: LW-B9c refuses a scenario that sets either. The pass must settle:
 - which figures to keep still hold with a fuller or an emptier world, and the gate.
 
 It ends by completing this section and setting the status to `ready`.
+
+## LW-B12: The potential solve
+
+- **After:** LW-B9c.
+- **Read:** `history/pipeline/potential.py`, and `history/pipeline/step.py` where the
+  potentials are solved; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#speed).
+- **Why:** the solve is reported as about 85 % of a build of 27 minutes. It assembles
+  its matrix and preconditioner on every call and starts from zero, though the matrix
+  depends only on the graph and the range.
+- **Build, in this order:**
+  1. a measuring script under the guard on one saved century: iterations, set-up time
+     and time per iteration for each range, early in a history, late and after a
+     shock; the numbers go into a dated report;
+  2. the assembled matrices and the preconditioner kept for the life of a build.
+     Outputs do not change;
+  3. a log to which every build appends its stage times, solver iterations and peak
+     memory, outside the files the manifest hashes. No test asserts a time.
+- **Gate:** the reference build is byte-identical before and after step 2; its time
+  before and after, under the same guard, is in the commit message.
+- **Leave out,** until step 1's numbers say which: a start from the last century's
+  field (kept in the snapshot so that a continued build stays identical; outputs
+  change, so an `ALGORITHM` bump and new reference runs); multigrid (`pyamg`, MIT: a
+  new dependency, recorded as the root file asks). Not planned: a direct factorisation
+  (memory, a copyleft dependency), builds limited to a region, a coarser mesh.
+- **Goal it serves:** one century of an edit previewed at full resolution in under a
+  minute in nine cases of ten, reusing the potentials whose inputs did not change.

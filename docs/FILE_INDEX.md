@@ -4,7 +4,7 @@ Updated 2026-12-03. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**452 Markdown files.**
+**453 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -308,6 +308,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |
 | [docs/research/2026-12-03-where-high-ground-is-lost.md](research/2026-12-03-where-high-ground-is-lost.md) | Where the planet's high ground is lost: range continuity scored on the uplift field, the eroded relief and a 200k erosion history, high ground against depression fill, gate correlations over 35 builds; belt continuity in the forcing comes first. |
 | [docs/research/2026-12-03-sea-floor-fabric-ceiling.md](research/2026-12-03-sea-floor-fabric-ceiling.md) | The sea floor's look at the planet's 12 km mesh: Earth's floor drawn as the planet is, Earth's residual laid along the planet's ridges, the roughness ratio across scales on Earth and the planet, what a fabric needs from the sea-floor code and two scorecard measures. |
+| [docs/research/2026-12-03-outside-view-on-the-living-world.md](research/2026-12-03-outside-view-on-the-living-world.md) | Outside view on the living world: two other models and a literature search asked about the generated history, what to build next and the way of working; the debts that became rework packages and the board's order of work; nothing built or measured. |
 | [docs/research/2026-12-03-outside-view-on-geography.md](research/2026-12-03-outside-view-on-geography.md) | Outside view on geography generation: two other models and a literature search asked blind and then per open gate, the mechanisms each gate lacks and the ranked ideas; nothing built or measured. |
 | [docs/research/2026-12-03-regional-window-memory.md](research/2026-12-03-regional-window-memory.md) | Regional window memory: a level-1 window on a 3.2M planet by process, the mesh assembly that held 5 GiB on load, one mapped copy of the planet for the tile processes, the refitted memory check and where a window's time goes. |
 | [docs/research/2026-12-02-planet-build-memory.md](research/2026-12-02-planet-build-memory.md) | Planet build memory: memory by stage at 3.2M nodes, the node-by-terrane table that held 10.7 GiB, peaks at five sizes after the fix and the refitted memory check. |

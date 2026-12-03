@@ -63,7 +63,16 @@ I1 and I2 are terrain work and need nothing from history.
 
 ## LW-I5: Villages and road links
 
-- **After:** LW-B4.
+- **Status:** design first: a short pass that brings the text below in step with the
+  direction. **After:** LW-B4.
+- **Direction:** villages take fixed candidate slots. The planet fixes candidate
+  sites per world-fixed cell, history decides which are occupied, and the founding
+  year is no part of a village's key; a site by water belongs to a river reach or a
+  shore segment. Two more gates: with a valley's people changed by 10 % the occupied
+  sites keep their identities; an estuary on a seam between cube faces is the same
+  in shifted windows. Stored or made on demand waits for the count of villages. It
+  stays within ADR-0170 and is recorded there as a dated section when built
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#villages-and-map-units)).
 - **Read:** [ADR-0170](../../../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md);
   [regional units](../../../research/2026-11-10-regional-units-and-local-detail.md).
   Prototype: `e9_windows.py`, `e9_regional.py`.
@@ -401,11 +410,13 @@ and points, extent offsets and ranges; per node and family the deepest feature.
 
 ## LW-I9: Fields and parcels
 
+- **Status:** postponed: two outside reviewers would drop it, and whether it is wanted
+  [awaits the owner](../README.md#what-is-not-decided).
 - **After:** LW-I5. Drawn at the local level around villages; last of the track.
 
 ## LW-I10: Battle maps
 
-- **Status:** design first.
+- **Status:** postponed until a campaign asks for one; design first when taken up.
 - **After:** LW-I2.
 - **Settle:** a map of any spot on a five-foot grid: which level it is cut from, what
   instances below the local level are needed (bushes, rocks), and its size.
@@ -499,6 +510,8 @@ named by the people that first settles them, and are labelled on the map.
 
 ## LW-I12: Conditions of a place by season
 
+- **Direction:** one pure function of the monthly climate and the latitude, polar day
+  and night included ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** nothing.
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
   decision 7; the planet guide and the climate arrays of a planet build.

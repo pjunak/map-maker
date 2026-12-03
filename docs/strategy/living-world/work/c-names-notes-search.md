@@ -139,6 +139,10 @@ town founded on its land and reaches 2 MB.
 
 ## LW-C6: Ages and festivals
 
+- **Direction:** one step for ages, small festivals and moons (LW-J10). Whether a
+  festival is stored with a keeper and lapses fifty years after the keeper is gone,
+  or is drawn when a page is drawn, awaits the owner
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-C2, LW-C4.
 - **Settle:**
   - ages: named spans of the standard calendar ("the Third Age begins at the

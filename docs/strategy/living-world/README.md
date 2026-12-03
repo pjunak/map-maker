@@ -2,10 +2,13 @@
 
 In progress: a history of 3,000 years is built with `map-maker history build` in half
 an hour, read as pages, searched and seen on the map; events can be set by hand, a
-town can be warded and players get a filtered export. Next is the rework of
-[track R](work/r-rework.md); persons, disasters, time and the game master's tools
-follow (see the [board](work/README.md#board)). The [history guide](../../world-history.md) says how to
-use what exists.
+town can be warded and players get a filtered export. Next are the last packages of
+[track R](work/r-rework.md), a rehearsal at the table on the build that exists and a
+first slice of play (the campaign's date with the present of one place, the record of
+what was shown). Persons, disasters and the shaping tools follow in the board's
+[order of work](work/README.md#order-of-work), set after an
+[outside view](../../research/2026-12-03-outside-view-on-the-living-world.md) of the
+plan. The [history guide](../../world-history.md) says how to use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
 to ADR-0171; those on the game master's tools, accepted on 2026-11-21, as ADR-0172 to
 ADR-0175. The research behind them is complete:
@@ -135,6 +138,16 @@ History code lives in `src/map_maker/history/`, whose
   explored later (LW-J9).
 - **The coalition against an aggressor** has no fitted rules yet.
 - **Formats** are free to change until the first campaign is frozen.
+- **A tie of two overrides of equal scope:** the later entry wins (ADR-0172). An
+  [outside view](../../research/2026-12-03-outside-view-on-the-living-world.md#6-for-the-owner)
+  proposes a reported conflict, so that a build does not change when a file is
+  reordered. The owner decides.
+- **A rebuild of a world in play:** whether it is checked against the record of what
+  was shown, with waivers, which would refine ADR-0167. The owner decides; the second
+  step of LW-G3 waits for it.
+- **Fields and parcels (LW-I9), draft builds (LW-K9) and generated prophecy:**
+  whether they are wanted.
+- **Festivals:** stored with a keeper, or drawn when a page is drawn (LW-C6).
 
 ## Keep this plan current
 

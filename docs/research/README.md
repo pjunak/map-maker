@@ -40,6 +40,15 @@ in the current status or a new dated report.
   direction; the planet's floor is far off because its roughness sits at 160–1,000 km
   (3.6–4.9 times its 24–160 km roughness, against Earth's 0.9–1.2). It names what the
   plate-frame fabric needs from the code and two measures for the scorecard.
+- [Outside view on the living world — 2026-12-03](2026-12-03-outside-view-on-the-living-world.md)
+  asks two other models and the literature about the generated history, what to build
+  next and the way of working. Asked with the goals alone, both would simulate on
+  districts and by years, and both would play on the build that exists before building
+  more. Four debts in what is built became rework packages (harm against a ward
+  decided for whole centuries, no test of the player export against a twin world, a
+  figures gate that fails by chance, stages that do not state what they read), the
+  potential solve holds the time, and the board has an order of work. Nothing in it
+  was built or measured.
 - [Outside view on geography — 2026-12-03](2026-12-03-outside-view-on-geography.md) asks
   three other models and the literature whether geography needs another technique.
   Asked blind, all three designed this pipeline; each open gate is tied to a missing

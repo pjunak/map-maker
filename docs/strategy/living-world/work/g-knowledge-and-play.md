@@ -10,6 +10,7 @@ the local events offered to the game master
 
 ## LW-G1: Knowledge and the player export
 
+- **Rework:** [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world).
 - **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
   numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
 - **As built,** where it departs from the text below:
@@ -544,6 +545,12 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 
 ## LW-G0: Campaign date and forecast
 
+- **Direction:** takes in the present ([LW-F2](f-time.md#lw-f2-the-present)): the
+  date, the forecast and one local page that leads with the party's place. Built
+  thin. Its gate holds the siege test: move a siege by 20 days, advance 10 days and
+  ask who holds the town; the forecast, the town's page and the game master's map
+  agree. Also: 21 days in one jump equal three jumps of seven
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-G1, LW-C4.
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
   [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md);
@@ -590,6 +597,13 @@ event a continued build no longer has, which `check` lists.
 
 ## LW-G3: Campaign, reveal and freeze
 
+- **Status:** design first: a pass that splits the text below in two steps.
+- **Direction:** first the record of what was shown, whose unit is the account
+  received (its exact wording, its speaker, the campaign date), after LW-G0, LW-G1,
+  LW-G2 and LW-E1. Then, with LW-F3 and once offices exist (LW-D3), what a rebuild
+  of a world in play is held to; whether that is a check against the record with
+  waivers [awaits the owner](../README.md#what-is-not-decided)
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version)).
 - **After:** LW-G0, LW-G1, LW-G2, LW-D3, LW-E1, LW-F3. LW-G0 makes the folder with
   `campaign.json` and `forecast.jsonl` and the commands `new`, `advance`, `place` and
   `forecast`, and its pass brings the text below in step with them.
@@ -875,7 +889,8 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G4: Hooks and prophecies
 
-- **Status:** design first. **After:** LW-F2, LW-G2, LW-G6.
+- **Status:** folded: hooks into [LW-G6](#lw-g6-local-events), prophecies into
+  [LW-G7](#lw-g7-legends). What this section asks is settled in their design passes.
 - **Settle:** hooks as cards that come with the tool (LW-G6), from what is open at
   the present: a disputed throne, a client about to rise, a town on a raid's way,
   heirs of a fallen house, refugees; ranked by nearness to the party. A prophecy as
@@ -919,6 +934,10 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G6: Local events
 
+- **Direction:** a card is a storylet: named preconditions, text slots, an optional
+  effect, a preview that writes nothing, and only an explicit accept writes. Takes in
+  hooks (LW-G4): a hook has a petitioner, a request and a cost of delay
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-G0, LW-K1.
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
   [LW-K1](k-shaping-tools.md#lw-k1-finder), whose tests a card uses;
@@ -946,6 +965,12 @@ and again when the party arrives. The pass must settle:
 
 ## LW-G7: Legends
 
+- **Direction:** a legend is a kind of telling of LW-G2 with access set per source;
+  the truth waits at a deeper source. Takes in prophecies (LW-G4), to try as a
+  telling whose words are frozen when heard and that hides its date or its place;
+  whether prophecy is generated at all
+  [awaits the owner](../README.md#what-is-not-decided)
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-G2.
 - **Settle:** an account set by hand that differs from the truth: "everyone believes a
   dragon destroyed the city; in truth it was a pestilence". How the owner writes it on

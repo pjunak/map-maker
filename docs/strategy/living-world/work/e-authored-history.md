@@ -51,7 +51,8 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
-- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
+- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century),
+  [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**
@@ -96,7 +97,15 @@ Points the owner sets, and disasters
 
 ## LW-E3: Disasters
 
-- **After:** LW-B1.
+- **Status:** design first: a short pass that brings the text below in step with the
+  direction. **After:** LW-B1, LW-R8.
+- **Direction:** durations in a few classes, not in days per kind; one owner per
+  consequence (deaths from hunger come from the food supply only); a sea wave only
+  from its earthquake; diagnostics in place of gates on death totals; harm checked on
+  its day (LW-R8). First fixture: a late eruption destroys a named town, spares a
+  warded neighbour and resumes from the snapshot. A disaster's page answers what the
+  party can find, use or be told there because it happened
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#disasters)).
 - **Read:** [disasters for the living world](../../../research/2026-11-19-disasters-for-the-living-world.md);
   [troubles and falls](../../../research/2026-11-11-troubles-and-falls.md);
   [data model: dates and levers](../data-model.md#levers). Prototype:

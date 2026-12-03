@@ -67,3 +67,7 @@ a work package names.
 - Test numerically: repeat runs with identical hashes, round trips of every format,
   invariants of rows and dates. Use small synthetic fixtures; private world maps are not
   test data.
+- A test reads the record a build wrote, not the report about it. No assertion accepts
+  two outcomes, no expectation is worked out by the code under test, nothing is
+  asserted about the clock, and a branch that ran proves nothing. A ward or a promise
+  is tested as a pair: the same build without it shows the harm.

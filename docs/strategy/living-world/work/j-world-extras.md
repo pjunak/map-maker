@@ -8,6 +8,8 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J1: Orders
 
+- **Direction:** written as facts and sites after the century step; nothing here
+  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-B9.
 - **Settle:** kinds (guild, knightly order, merchant league, college, cult); when
   one is founded (after a war of faith, among river towns, at a high seat); its
@@ -24,6 +26,8 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J3: Monsters and danger
 
+- **Direction:** written as facts and sites after the century step; nothing here
+  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-B9.
 - **Settle:** creature kinds with habitats like a people's; ranges and lairs as
   sites; a danger level of wild land from distance to towns and strongholds; a great
@@ -42,13 +46,16 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J5: Items
 
+- **Direction:** written as facts and sites after the century step; nothing here
+  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-D1.
 - **Settle:** which houses, faiths and great persons have an item; how it passes on
   (inherited, taken at a sack, lost at a site); what its page says.
 
 ## LW-J6: Resources
 
-- **Status:** research first. **After:** nothing.
+- **Status:** postponed; research first when taken up. A package that needs a resource
+  at a place may tag the place meanwhile. **After:** nothing.
 - **Settle, in a dated report:** ores, stone, salt, timber and gems placed from the
   planet's geology (belts, basins, volcanic provinces), against where Earth has them;
   what they change: mining towns, trades, goods a region sells, a motive in a war's
@@ -68,13 +75,14 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J8: Heraldry
 
-- **Status:** design first. **After:** LW-C1.
+- **Status:** postponed; design first when taken up. **After:** LW-C1.
 - **Settle:** arms by formula for houses, kingdoms and towns (colours, charges from
   land and trade), kept through a house's cadet lines; output as SVG.
 
 ## LW-J9: Languages
 
-- **Status:** research first; the owner thinks it may be too much for the table.
+- **Status:** postponed; research first when taken up. The owner thinks it may be too
+  much for the table.
 - **After:** LW-C1.
 - **Settle:** whether families of languages that follow the peoples' history, names
   other peoples use, and who understands whom are worth their cost at the table. The
@@ -82,7 +90,8 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J10: Moons
 
-- **Status:** design first. **After:** LW-C4.
+- **Status:** folded into [LW-C6](c-names-notes-search.md#lw-c6-ages-and-festivals):
+  what this section asks is settled in that package's design pass and built with it.
 - **Settle:** moons and their periods in the standard calendar; the phase on a date,
   for pages and the campaign's present. What a place is like in a season is LW-I12;
   no daily weather is made (ADR-0173).
@@ -96,6 +105,8 @@ pass that completes its section; none needs an Earth fit unless it says so.
 
 ## LW-J12: Exports for play
 
+- **Direction:** an extension of the player export (LW-G1), not a tool of its own
+  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-G1.
 - **Settle:** files for the owner's campaign sites and the table screen: pages, map
   tiles with the player's mask, GeoJSON with a hex overlay. Files only; no service.
