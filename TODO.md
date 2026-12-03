@@ -40,7 +40,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Z1: plains, lakes and outlets carried as objects into level-1 tiles. Lake outlets
     done: each open lake leaves by the planet's outlet, its outflow held below it
     ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet));
-    held plains next.
+    held plains done: a held plain and the land on its way out stay at or below the
+    planet's plain, so it drains where the planet's does
+    ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
   - [ ] L0: continuity on the uplift field and on erosion snapshots; high ground and
     range gaps on fill paths; which gates move against each other over past scorecards.
   - [ ] L1: closed basins as base levels during erosion, capped belt uplift, late
@@ -200,9 +202,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     differ, 13–34 m RMS below the parent's scale and up to 600 m at a point
     ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md),
     [accepted for now](docs/strategy/accepted-for-now.md)).
-  - [ ] **Fix (Z1 above):** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
-    to 72 m above the planet's behind ground rising across it during the erosion run
-    ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
+  - [x] **Fix (Z1 above):** level-1 tiles no longer pond a held basin plain behind ground
+    rising across its way out: no plain node off lake cover stands more than 5 m above
+    the planet's on three Aethelara tiles (up to 36 m before); four lake-shore nodes
+    still fill to their lake's spill, 5–13 m
+    ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
   - [ ] **Fix (Z1 above):** level-1 tiles now drain each open lake by the planet's outlet,
     within 0.4–3.4 km on the traced lakes, into the planet's next lake; the rest: some
     rivers below such an outlet hold 0.06–0.50 of the planet's water further down,

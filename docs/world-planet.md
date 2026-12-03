@@ -242,7 +242,8 @@ the same scale draw the same rivers and bends.
   level only adds smaller bends, so the front keeps its course, usually within
   3 km of where the planet puts it and rarely more than 8 km.
 - Sediment plains keep the planet's height at every level, with the fans below
-  their ranges and the gentle fall towards their outlet that the planet gives them. Big rivers cross them in
+  their ranges and the gentle fall towards their outlet that the planet gives them.
+  A plain drains where the planet's does: no ground on its way out rises to dam it. Big rivers cross them in
   channels about as deep as their banks are high (about 5 m for a river draining
   160,000 km²), instead of cutting valleys into them. A big river takes the same
   course across a plain at every level, on average within about 2 km of where

@@ -697,6 +697,27 @@ def outflow_ceiling(
     return ceiling
 
 
+def plain_ceiling(
+    mesh: SphereMesh, fixed: B, held: F64, plain: B, group: I64, exits: I64 | None
+) -> F64 | None:
+    """The height (inf elsewhere) a held basin ``plain`` and the land its water crosses
+    on to a fixed node stay at or below: ``held``, the planet's plain drained to the
+    outlets with the channels cut (fixed nodes at their level), as ``route`` fills it.
+    None without a plain.
+
+    Sediment holds a full basin's plain at the planet's, but a tile's own ground across
+    the plain's way out rose with uplift on the basin's margin during the erosion run,
+    and the plain ponded and filled behind it, up to 36 m above the planet's on
+    Aethelara. Each node of the descent from the plain on ``held`` stands below the node
+    above it, so ground held at or below it fills nowhere on the plain above ``held``.
+    Drainage crosses lakes (``group``) by their ``exits`` as the tile's does.
+    """
+    if not plain.any():
+        return None
+    flow = route(mesh, held, fixed, plain.astype(np.float64), None, group, exits)
+    return np.where((flow.area_m2 > 0) & ~fixed, flow.filled, np.inf)
+
+
 def channel_depth_m(area_m2: F64) -> F64:
     """Bankfull depth of the channel of a river draining ``area_m2`` (runoff-weighted)."""
     discharge = area_m2 * CHANNEL_RUNOFF_M_YR / 3.156e7
@@ -1148,7 +1169,7 @@ def enrich(
         FINE_TEXTURE * fbm3(mesh.xyz, seed + 31, 4, mesh.radius_m / texture_m)
     )
     basin_depth = parent.basin_at(mesh.xyz, level_finest_m(region.spacing_m))
-    floor, rough = None, 1.0
+    floor, rough, plain = None, 1.0, None
     if basin_depth is not None:
         # A river's floodplain is a deposit too: the refined margin's spurs stop
         # at the banks of a parent river crossing the planet's plain. Spurs that
@@ -1182,6 +1203,7 @@ def enrich(
         )
         floor = np.where(basin_depth > 0, held - (1 - basin) * BASIN_FULL_M, -np.inf)
         rough = 1 - basin
+        plain = (held, land & ~fixed & (basin >= 1))
     if courses is not None:
         # The ground about a lake a drawn river enters or leaves stands no lower than
         # the lake, as the planet's does about its lowest rim.
@@ -1239,6 +1261,20 @@ def enrich(
             mesh, fixed, crossed, np.where(fixed, level, drained),
             np.where(exits == outlets, outlets, -1), drop,
         )
+    # A held basin plain, and the land its water crosses on to a fixed node, stand no
+    # higher than the planet's plain at the start, after every erosion step and after
+    # the closure, breach and slope limit, so the plain drains where the planet's does.
+    if plain is not None:
+        # On the plain's way out, drawn rivers keep their courses and a lake drains by
+        # its outflow, held below it, as during the run.
+        ground = np.where(fixed, level, plain[0])
+        if courses is not None:
+            ground = courses.hold(mesh, ground, fixed)
+        if ceiling is not None:
+            ground = np.minimum(ground, ceiling)
+        top = plain_ceiling(mesh, fixed, ground, plain[1], crossed, exits)
+        if top is not None:
+            ceiling = top if ceiling is None else np.minimum(ceiling, top)
     if ceiling is not None:
         initial = np.minimum(initial, ceiling)
         surface = np.minimum(surface, ceiling)
@@ -1319,7 +1355,8 @@ def enrich(
         moved = courses.hold(mesh, moved, fixed)
     if ceiling is not None:
         # Raised by the closure, an outflow stood 8 m above its lake, which drained by its
-        # lowest exit after all, 342 km off.
+        # lowest exit after all, 342 km off; filling after the closure raised a held plain
+        # 5 m.
         moved = np.minimum(moved, ceiling)
     state = route(mesh, moved, fixed, runoff, inflow, crossed, exits)
     run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)

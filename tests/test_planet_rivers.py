@@ -774,8 +774,10 @@ def _digest(*arrays: np.ndarray) -> str:
 # Pinned on the tree before regional maps held drawn rivers (5881edf): a build without
 # rivers makes exactly the tiles and windows it made before.
 PLAIN_CENTRE = (69.7, -43.8132)
-PLAIN_TILE = "f34c9f1a9b1d10d7"
-PLAIN_WINDOWS = {1: "2f0b0d9c9ce7d508", 2: "5e1e069a30c3e515"}
+# Re-pinned where held plains drain where the planet's do (ADR-0124, 2026-12-03): the
+# old digests come back without the plain's ceiling.
+PLAIN_TILE = "6105380ab1f34246"
+PLAIN_WINDOWS = {1: "6eb4c9ddabed3fe4", 2: "0b9830b92b3cee83"}
 
 
 def test_tiles_and_windows_without_rivers_are_unchanged(

@@ -3222,6 +3222,43 @@ def test_tiles_hold_a_basin_plain_that_a_big_inherited_river_crosses(
     assert non_descending_receivers(result.elevation_m, result.run.flow.receiver, fixed) == 0
 
 
+@pytest.mark.parametrize(
+    ("lon", "lat"),
+    [
+        # Ground on the basin's margin rose with uplift across the plain's way out, 90-150
+        # km off, and the plain ponded behind it during the run: 16 m above the planet's.
+        (-24.46, -47.90),
+        # Ponded 4 m during the run, then filled 5 m more after the closure.
+        (-136.03, -15.28),
+    ],
+)
+def test_tiles_keep_a_held_basin_plain_at_the_planets(
+    parent: PlanetResult, lon: float, lat: float
+) -> None:
+    from map_maker.terrain.pipeline.planet_coast import level_finest_m
+    from map_maker.terrain.pipeline.planet_regional import BASIN_FULL_M, LAKE_CORE_COVER
+
+    planet = RegionalParent.from_result(parent)
+    region = world_patch(lon, lat, 400, 20, parent.mesh.radius_m, 1)
+    result = enrich(planet, region, process_area_km2=2_000, iterations=1, seed=1)
+    detail = level_finest_m(region.spacing_m)
+    cover, level, _ = planet.lakes_at(region.mesh.xyz, detail)
+    basin = planet.basin_at(region.mesh.xyz, detail)
+    assert basin is not None
+    channels = parent_channels(planet, region, 2_000e6)
+    # Lake margins are left out: ground below a lake's level fills to it.
+    margin = (cover > LAKE_CORE_COVER) | ((cover > 0) & (result.target_m < level))
+    plain = (
+        result.land & ~region.boundary & ~margin & (basin >= BASIN_FULL_M)
+        & (channels.depth_m == 0)
+    )
+    assert plain.sum() > 50
+    # No held plain stands more than 5 m above the planet's, nor sinks below it.
+    rise = result.elevation_m - result.target_m
+    assert rise[plain].max() < 5.0
+    assert np.mean(rise[plain] < -1.0) < 0.02
+
+
 def test_drainage_crosses_a_held_lake_by_its_lowest_outlet() -> None:
     from map_maker.terrain.pipeline.planet_evolution import route
     from map_maker.terrain.pipeline.planet_patch import forward_aeqd

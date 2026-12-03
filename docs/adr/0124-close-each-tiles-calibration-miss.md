@@ -11,6 +11,8 @@
 - Evidence: [tile calibration miss](../research/2026-11-10-tile-calibration-miss.md).
 - Revised 2026-11-17: held basin plains do not move
   ([revision](#revision-2026-11-17-held-basin-plains-stay-put)).
+- Revised 2026-12-03: held plains drain where the planet's do
+  ([revision](#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
 
 ## Context
 
@@ -116,3 +118,71 @@ tiles' miss of their parent changes by under 0.2 m RMS. What remains, 0.55 and 0
 of two tiles' plain more than 5 m up and at most 72 m, is ponded and filled during the
 erosion run behind ground rising across the plain. The regional algorithm becomes
 `planet-blended-tiles-v33`; cached tiles of every level are rebuilt on first use.
+
+## Revision (2026-12-03): held plains drain where the planet's do
+
+**Measure.** A held plain node is land off the tile's rim, off parent channels, with
+a full basin. Lake margins are left out: nodes with lake cover where the planet's
+ground lies below the lake's level, and nodes the tile's starting surface already
+fills to an open lake's level. Ground below a lake fills to it; the 120 m maximum on
+tile 1215 below was such a margin, not plain.
+
+**Causes, traced step by step.** Every rise was a pond filled during a route, and
+erosion then kept the filled surface as ground: the plain erodes at 3 % of the rate
+and its floor holds it.
+
+- Ground rising across the plain's way out. On the basin's margin (basin depth
+  50–180 m) uplift of 0.002–0.05 mm/yr raised the sill the plain drains over, 5–150
+  km off, 1–2 m per step early in the run. The plain ponded behind it: 16 m on the regional tests'
+  parent (tile at -24.46, -47.90, sills 90–150 km off), 36 m on Aethelara tile 1215.
+  In the second run the sill rose again from the resumed surface.
+- Filling after the closure. On the tests' parent tile at -136.03, -15.28 the plain
+  ponded 4.4 m during the run; the breach after the closure then filled it 5 m more.
+- Not the plain's own floor, which holds full-basin nodes at the planet's plain and
+  never above it, and not neighbour tiles: the figures are single tiles before
+  blending.
+
+**Rule.** A held plain is the planet's. Its nodes and every node of the descent from
+them to a fixed node stay at or below the planet's plain, drained to the outlets with
+the channels cut, as a route fills it (`plain_ceiling`). That route sees the plain's
+way out as the run does: drawn rivers held on their courses, open lakes crossed by
+their exits, each lake's outflow held below it ([ADR-0086
+revision](0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)).
+Routed without the courses, the ceiling cut a valley beside a drawn river, and a tile
+kept 0.76 of it. The ceiling joins the lake outflow's ceiling and holds at the start, after every
+erosion step and after the closure, breach and slope limit. Each node of that descent
+stands below the node above it, so ground held at or below it fills nowhere on the
+plain above the planet's. There is no new setting or tolerance; full-basin nodes now
+sit exactly on the planet's plain, as their floor already held them from below. On
+Aethelara about 500–1,100 nodes of a tile off the plain carry the ceiling, along the
+planet's way out.
+
+**Figures** (plain more than 5 m above the planet's, before → after):
+
+| Tile | Held plain nodes | > 5 m | Maximum |
+| --- | --- | --- | --- |
+| Tests' parent, -136.03, -15.28 | 63 | 15.9 % → 0 | 9.5 → 0.0 m |
+| Tests' parent, -24.46, -47.90 | 416 | 4.8 % → 0 | 16.1 → 0.0 m |
+| Tests' parent, basin test site | 1,007 | 0 → 0 | 0.0 → 0.0 m |
+| Aethelara 800k, 1181 (35.5, -64.0) | 14,989 | 0.41 % → 0 | 18.8 → 0.0 m |
+| Aethelara 800k, 1215 (34.0, -67.0) | 25,479 | 0.24 % → 1 node | 35.7 → 7.3 m |
+| Aethelara 800k, 1160 (32.7, -57.3) | 17,917 | 0.12 % → 3 nodes | 21.3 → 13.0 m |
+
+Aethelara is `planet-800k-v56-rift-s1337`. Plain more than 1 m below the planet's
+stays at 0–1 %. The tiles and windows of `test_planet_rivers.py`'s plain parent change
+and are re-pinned; the old digests come back without the plain's ceiling. Tile build times are unchanged (16.9, 16.2, 13.8 s before; 16.7,
+16.0, 13.7 s after, best of two).
+
+**What stays open.** The four nodes left above 5 m are lake shore (lake cover
+0.11–0.45, below the core) on the side of an open lake whose level stands 13–53 m
+below them, where the young landforms under the lake lower it; the lake has no named
+exit there and spills over higher ground, which fills them. Lake margins themselves,
+up to 120 m on tile 1215, are lake by the planet's measure and stay out of the bound.
+
+**Reproduce.** Scripts in `artifacts/research-notes/gates-batch-2026-12-03/z1`:
+`z1measure.py small` and `z1measure.py tiles BUILD LON,LAT ...` print the figures and
+the sills through the run; with `PYTHONPATH` on a `git archive` copy of the commit
+before, they print the before figures. `z1time.py` times the tiles. The test
+`test_tiles_keep_a_held_basin_plain_at_the_planets` holds the first two tiles. The
+regional algorithm becomes `planet-blended-tiles-v43`; cached tiles of every level
+are rebuilt on first use.
