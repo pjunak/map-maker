@@ -16,14 +16,20 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 
 - [ ] **The gates' missing mechanisms** (plan, [Now](docs/strategy/README.md#now-the-gates-missing-mechanisms);
   letters as in the [outside view](docs/research/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)):
-  - [ ] S0: ceiling test of the sea floor's look, Earth's residual on the planet's
-    ridges at the planet's mesh.
-  - [ ] S1: roughness in the plate's frame (along isochrons, by spreading rate),
-    stepped fracture zones, axial valley or high, ponded sediment. Only if S0 passes.
+  - [x] S0: ceiling test of the sea floor's look. Earth's floor reads as Earth at the
+    planet's mesh, so the look is within reach
+    ([report](docs/research/2026-12-03-sea-floor-fabric-ceiling.md)).
+  - [ ] S1: roughness in the plate's frame, stepped fracture zones, axial valley or
+    high, ponded sediment. From S0: at this mesh Earth's grain runs mostly along the
+    spreading direction (not along isochrons); the floor's cloud mottling is its two
+    isotropic noise terms above 300 km, and the depth spread they carry has to move
+    into structure or longer waves; the code's fracture zones run at a median 44° to
+    its own flow lines. A prototype on the S0 harness comes before product code.
   - [ ] S2: plateaus as events born at a ridge, split into conjugate pieces, with a
     swell, elongated ridges, a tail and a moat. After S1.
-  - [ ] Look measures in the sea scorecard: fabric direction against spreading
-    direction, a directional spectrum.
+  - [ ] Look measures in the sea scorecard, as S0 chose them: roughness at
+    160–1,000 km over roughness at 24–160 km (Earth 0.9–1.2, the planet 3.6–4.9), and
+    directional band power on ridge flanks with a floor of about 100 m rms.
   - [ ] Z2: overlapping windows that cut a confluence's catchment at different rims: an
     inherited river held to a world-fixed course from its entry, and hillside beyond a
     rim. Ranking by the planet's area is no fix (M6 item below).

@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Sea-floor fabric, a ceiling test — 2026-12-03](2026-12-03-sea-floor-fabric-ceiling.md) draws
+  Earth's sea floor at the planet's 12 km mesh and lays Earth's depth residual along the
+  planet's ridges. Earth still reads as Earth, mostly by lines along the spreading
+  direction; the planet's floor is far off because its roughness sits at 160–1,000 km
+  (3.6–4.9 times its 24–160 km roughness, against Earth's 0.9–1.2). It names what the
+  plate-frame fabric needs from the code and two measures for the scorecard.
 - [Outside view on geography — 2026-12-03](2026-12-03-outside-view-on-geography.md) asks two
   other models and the literature whether geography needs another technique. Asked
   blind, both designed this pipeline; each open gate is tied to a missing mechanism
