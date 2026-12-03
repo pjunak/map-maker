@@ -153,47 +153,20 @@ input and compared with the prototype's output (LW-B0). They are joined in B9a.
 
 Packages may be carried out by several sessions in the one checkout, with one
 session that orchestrates: it hands out packages, verifies each result and keeps the
-shared documents. Then these rules replace steps 4 and 5 above.
+shared documents. The root [AGENTS.md](../../../../AGENTS.md) has the rules for that
+("Heavy runs", "Sessions and context" and "Working with several agents"): the guard,
+memory, staging in a shared checkout, testing a frozen copy, how many workers run at
+once and when a worker ends. They replace steps 4 and 5 above. This track adds:
 
-- **Own files only.** A worker changes the files its package names and files it
-  creates. It does not edit the shared documents: this board, the kinds tables of the
-  data model, `docs/FILE_INDEX.md`, `TODO.md`, `docs/strategy/README.md`,
-  `docs/README.md`, `docs/adr/README.md`, `docs/research/README.md`,
-  `docs/research/status.md`, `docs/research/decision-catalog.md`,
-  `schemas/README.md`, `benchmarks/README.md` and the root `AGENTS.md`. Its report
-  lists the lines those documents need; the orchestrator adds them after verifying.
-- **Stage by explicit path,** check `git status` right before every commit, and
-  never stage a file that holds another session's change.
-- **Test a frozen copy** when another session works on `history/` or on the terrain
-  layers. A history build fingerprints both, and an edit to either while your tests
-  run fails them with "changed during"; edits to the desktop app or `cli.py` do not
-  ([ADR-0187](../../../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
-  Make a copy
-  (`git archive HEAD | tar -x -C <scratch>/repo`), copy your changed and new files
-  over it, and run `ruff`, `pyright` and the tests of your package there with the
-  checkout's `.venv` and `PYTHONPATH=<scratch>/repo/src` as a `C:/...` path
-  (`pyright` needs `--pythonpath <checkout>/.venv/Scripts/python.exe`). That tests
-  what you commit.
-- **The full suite is the orchestrator's.** A worker runs the tests its package
-  touches, not the whole suite: several full runs side by side exhaust the machine.
-  The orchestrator runs the full suite once on the tree that holds the packages it is
-  verifying, and marks them done when it passes. The root `AGENTS.md` ("Working with
-  several agents") says how many workers run at once and how they wait for runs.
-- **Memory.** The machine has 31 GB for every session and other programs hold much
-  of it. Before a heavy run read the available memory
+- **Shared documents.** Besides those the root file names, the orchestrator keeps this
+  board and the kinds tables of the data model.
+- **A frozen copy** is needed when another session works on `history/` or on the terrain
+  layers: a history build fingerprints both.
+- **Memory.** Read the available memory before a heavy run
   (`(Get-Counter '\Memory\Available MBytes').CounterSamples.CookedValue`). A run of up
   to 3 GB (a harness comparison, a test file, a type check) may start with 4,000 MB
   free; a prototype history, a planet build or the reference planet's mesh needs
   6,000. Under that, wait and try again.
-- **Load.** The machine resets when every core is loaded for minutes, which several
-  runs side by side do. Every build, test run, app run and sweep goes through the
-  guard: `python tools/heavy.py --timeout MINUTES -- <command>`. It runs one command
-  at a time on the whole machine, on half the processor, ends it after 30 minutes
-  unless `--timeout` says otherwise (give about twice the expected time), and waits
-  for a run that another session started without it. A guard that reports a busy
-  machine (status 75) is not worked around: end the turn and say so. `ruff` and
-  `pyright` need no guard. The terrain sessions share the guard: queue a run with
-  `--wait 480`.
 - **One planet.** A gate compares histories of one planet build. The reference
   histories stay on the planet build they were made on, which history still reads
   (it takes any planet build of the current build format), so they are not made

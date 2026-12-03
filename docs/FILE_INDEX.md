@@ -27,11 +27,11 @@ Contribution instructions and repository entry points; these are not terrain set
 
 | File | Purpose or document title |
 |---|---|
-| [AGENTS.md](../AGENTS.md) | Repository contribution, scientific integrity, validation and Git instructions. |
+| [AGENTS.md](../AGENTS.md) | Repository instructions for agents: commands, checks, heavy runs, sessions and context, several agents, where documents are, invariants and Git. |
 | [README.md](../README.md) | Product status, installation, launch commands and repository layout. |
 | [TODO.md](../TODO.md) | Grouped feature/research backlog: milestones, geographic context, features and UI. |
-| [src/map_maker/history/AGENTS.md](../src/map_maker/history/AGENTS.md) | History-specific contract, layers, import direction, chance by hash and testing instructions. |
-| [src/map_maker/terrain/AGENTS.md](../src/map_maker/terrain/AGENTS.md) | Terrain-specific contracts and implementation/testing instructions. |
+| [src/map_maker/history/AGENTS.md](../src/map_maker/history/AGENTS.md) | History-specific contract, layout, import direction, chance by hash, versions, run times and testing instructions. |
+| [src/map_maker/terrain/AGENTS.md](../src/map_maker/terrain/AGENTS.md) | Terrain-specific contract, layout, the identifiers that own each output, caches, stage rules and testing instructions. |
 
 ## Active plans and indexes (28)
 
