@@ -121,6 +121,7 @@ except the rows on confluences, held plains and lake districts, re-measured on
 | Overlapping windows draw the same confluence near a routing rim | Since tiles v41 windows draw each main stem in stretches cut at its confluences ([ADR-0112 revision](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)): 0 of 7,568 and 0 of 7,325 line points over 1 m apart on the regional tests' parents. Before: 306 m at 4 of 7,140 points. Widths and bends still follow each window's water | Traced lines within 0.002 of a pixel (7.5 m), ink within 1.5 pixels |
 | Held basin plains stay put | Since tiles v43 a held plain and the land on its way out stay at or below the planet's plain ([ADR-0124 revision](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)): plain more than 5 m above the planet's on none of four tiles (three test-parent sites and one Aethelara 800,000-node tile), and on 1 and 3 of 25,479 and 17,917 nodes of two more (7.3 and 13.0 m at most), all lake shore. Before, on 3.2M tiles of v45: 0.5–0.8 % of a plain, up to 72 m ([ADR-0124 revision of 2026-11-17](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)). The bound's rise above 1 m was not recomputed | Rise above 1 m on under 2 % of the plain and none above 5 m; lowering below −1 m on under 2 %; absolute mean rise under 1 m |
 | Lake districts pass their water on | Since tiles v42 each open lake leaves by the planet's outlet ([ADR-0086 revision](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)): the lakes' median share of the planet's water along their outflow river is 0.97–1.11 on three Aethelara 800,000-node tiles. Open: the cases below. Before: 0.15–0.17 ([ADR-0086 revision of 2026-11-17](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)) | At least 0.9 |
+| Finished windows of the same steep ground agree | Two province windows of the same ground differ by 0.3–1.1 m RMS (p99 0.7–4.7 m, at most 0.1 % of shared land above 10 m) on four summit pairs of a 3.2M-node planet of v56, tiles v43; courses the same, the blend band not visible ([report](../research/2026-12-03-regional-agreement-on-steep-ground.md#3-finished-windows)) | RMS under 10 m, as heights between levels |
 | Heights nest between levels | Not recorded for the current builds | Against the parent: RMS under 10 m, absolute mean bias under a tenth of the mean height |
 | Rivers nest between province and local | 0.71 on the basin front, planet of v39 ([piedmont fans](../research/2026-11-13-piedmont-fans.md)); Earth 0.78–0.80 | 0.70–0.88, pooled over nine local discs |
 
@@ -141,9 +142,21 @@ ADR revisions:
 - Measured on level-1 tiles of an 800,000-node planet of v56 and the regional tests'
   parent, not on a 3.2M planet.
 
+The raw province tiles under those windows do not agree on steep ground: 19–100 m RMS
+(p99 74–420 m) on the four summit pairs, against the 10 m target, and their streams part
+at 24 km² (14 of 93) and, once, at 200 km² (1 of 22: up to 3.2 km apart over about
+15 km). They part in their first erosion runs from identical inputs on the overlap,
+from each tile's own extent and fit. The blend of the tiles hides it, so the general
+tile rework is parked: it matters only if a level reads one tile without the blend.
+The planet's steep-channel and snowline terms in the tiles (122–207 m RMS) and a changed
+start fit (better on two pairs, worse on two) were not adopted
+([report](../research/2026-12-03-regional-agreement-on-steep-ground.md)). Reopen if a
+level or a map reads raw tiles, or if finished windows cross their bound.
+
 Province windows of the same ground still differ in two ways that follow a window's
 routing reach (1.25 window radii), measured on a 3.2M-node planet of v56 with tiles v43
-and v44 ([ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water)):
+and v44 ([ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water),
+[report](../research/2026-12-03-regional-agreement-on-steep-ground.md#4-what-depends-on-the-window)):
 - **River heads.** A window draws a head where the catchment inside its reach passes
   the province threshold of 200 km². A window whose reach cuts off 20–35 % of that
   catchment starts the head 0.6–5.7 km further down: 1–9 % of one window's river pixels
@@ -886,7 +899,12 @@ One line each; none has a gate, and each is picked up when it matters.
   a point ([report](../research/2026-11-10-tile-calibration-miss.md)). The scorecard
   design gates the spread of shared tiles (median under 40 m, p90 under 150 m) and
   accepts for now the RMS below half the parent spacing, with a bound of 40 m, on the
-  same terms as the items of section 3.
+  same terms as the items of section 3. On the steepest ground of a v56 planet (four
+  summit pairs) the raw tiles differ by 19–100 m RMS, above that bound. That is
+  accepted there: finished windows of the same ground agree within 1.1 m RMS, and no
+  level reads a single tile without the blend
+  ([section 2](#agreement-of-regional-maps)). The 40 m bound stands for other ground
+  (11 m on the lowland pair measured with them).
 
 ## 7. Engineering left as it is
 

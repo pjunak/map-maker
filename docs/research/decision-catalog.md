@@ -613,11 +613,30 @@ build, reads as a sea floor at ocean scale and passes the far-sea gates it score
 at 200–3,000 m (4.98 % against 7.48–11.20 %); its port replaces the plateau and margin terms
 ([report](2026-12-03-sea-floor-in-the-plate-frame.md)).
 
+**2026-12-03 (margins and trench, relief v59):** margins follow their type and the size of
+their land part, fitted to Earth's measured margins rather than to the gates: per coast point a
+shelf, slope and rise blended in log between passive and active medians, shortened on small
+land parts, falling as 1 − exp(−(d / L)^1.4) (Earth's passive and active medians fit the
+exponent at 1.37–1.44), the rise from the slope's foot. Passive medians come to 31, 75 and
+125 km (Earth 31, 75 and 131 km) and the median depth past a passive shelf edge lies within
+250 m of Earth's to 500 km. A coastal trench lies 110 km past the shelf edge on the side the
+land's plate moves to, with the margin as its inner wall, and fades off shelves wider than
+100 km. Where several lands' margins reach a node, the shallowest floor stands, which removes
+the 4.7 km step where the nearest coast changed from an island to a continent. The shelf share
+(4.14 %), the far sea at 200–3,000 m (3.37 %) and at 5–6 km (30.84 %) and the 0–25 km median
+(2 m above its band) are left out of band: Earth carries that shallow sea with shelf seas, polar
+shelves and more coast, which the provinces of the next package are to make. Active margins lie
+224–409 m too deep beyond the trench's axis. A trench wall down to the trench's own depth and a
+passive rise of 260 km were not adopted. Measured by recombining the floor on kept ground of a
+3.2M v56 build; no planet build of v59 exists
+([ADR-0189](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame prototype is ported into the planet next, with look measures in the scorecard
+plate-frame port continues with its provinces, shelf seas first, then builds of both seeds,
+look measures in the scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 
 ### D22 — ExoPlaSim, Isca, ROCKE-3D, Generic-PCM reduced ocean and GEOCLIM7
@@ -973,6 +992,22 @@ A held plain and the land on its way out stay at or below the planet's plain, wh
 every rise above 5 m on four of six traced tiles and leaves four lake-shore nodes on the other
 two, 13 m at most (`planet-blended-tiles-v43`, [ADR-0124
 revision](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
+
+**2026-12-03 (steep ground):** the general tile rework is **parked**. On four summit pairs of a
+3.2M-node planet of v56, overlapping province tiles differ by 19–100 m RMS (p99 74–420 m) and
+part at small streams, rarely at drawn-river size (1 of 22 at 200 km²); they diverge in their
+first erosion runs from identical inputs on the overlap, by each tile's own extent and fit.
+Finished province windows of the same ground agree within 0.3–1.1 m RMS, with the same courses
+and no visible blend band, so the blend hides the tiles' disagreement; it would matter only
+where a level reads one tile without it. The planet's steep-channel term removes about 90 % of
+the tiles' unfitted overshoot, but with the tiles' linear fit the planet's steep-channel and
+snowline terms made agreement worse (122–207 m RMS), and a start fit consistent with the tiles'
+own law helped two pairs and hurt two (33 → 137 m on one) while redrawing the map by 105–124 m
+RMS: neither is adopted
+([T36](terrain-method-decisions.md#t36---the-planets-erosion-terms-or-a-linear-start-fit-in-regional-tiles),
+[report](2026-12-03-regional-agreement-on-steep-ground.md)). Only shared context (corrections
+fitted once per level and shared, or overlap heights taken from one tile) could close the
+raw-tile difference; neither was tested.
 
 ### D26 — NPY/NPZ, Float32 GeoTIFF, Rasterio/Affine; GeoPackage, xarray/Zarr
 
@@ -1345,6 +1380,20 @@ history is modelled, or when authored coastal places must stay on the shore.
 ### D30 — regional lake shores: relief flood with refined outlines; cover gate, smooth or distance cover
 
 **Disposition and conclusion**
+
+**2026-12-03:** within a parent lake's outline (cover above 0) the parent's level holds the
+water: ground at or below it, connected to the lake's core, is lake without the window's spill
+test, which stays beyond the outline. A window whose routing rim crossed a lake's bed below its
+level had drained the lake through the rim, so on a 3.2M-node planet of v56 one province window
+dropped 76 km² that its neighbours drew. Lake drawn in one window only on shared ground fell from
+2.51 % to 0.84 % of the lake area; a lake that three nearby windows had cut alike grows by
+204–491 km² in each. Water confined to the outline everywhere, a rim walled at the level inside
+the outline and every rim cell walled at the nearest lake's level were rejected
+([T37](terrain-method-decisions.md#t37---decide-a-parent-lake-in-a-window-by-the-cover-or-by-a-walled-rim);
+`planet-blended-tiles-v44`, [ADR-0092
+revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water),
+[report](2026-12-03-regional-agreement-on-steep-ground.md#4-what-depends-on-the-window)). River
+heads and the pond test still follow a window's routing reach (accepted for now).
 
 **2026-11-15:** closed lakes are saline water at the area their balance gives them on every map,
 never dry salt pans; only dry closed hollows are playas, drawn as mottled crust, clay and damp

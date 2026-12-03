@@ -17,9 +17,9 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 189 |
-| Dated research reports | 207 |
+| Dated research reports | 209 |
 | Maintenance reports | 2 |
-| **Total** | **452** |
+| **Total** | **454** |
 
 ## Project entry and guidance (5)
 
@@ -200,7 +200,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0089-one-map-view-with-drill-down-levels.md](adr/0089-one-map-view-with-drill-down-levels.md) | One World map view: registry themes in any projection, drill-down levels with a breadcrumb, background jobs and shared UI styles. |
 | [docs/adr/0090-regional-coast-detail-below-drawing-precision.md](adr/0090-regional-coast-detail-below-drawing-precision.md) | Regional levels use the drawn coast smoothed at its precision plus nested fractal detail; the planet keeps the exact coast. |
 | [docs/adr/0091-age-wonders-on-their-own-patches.md](adr/0091-age-wonders-on-their-own-patches.md) | Each aged wonder is eroded on its own patch with the planet's stream-power model; maps draw the aged relief in place of the fresh shape. |
-| [docs/adr/0092-regional-lakes-fill-the-regional-relief.md](adr/0092-regional-lakes-fill-the-regional-relief.md) | Regional lakes fill the window relief from the parent lake's core, closed lakes are sinks, tiles hold lakes without young relief, and lake outlines get nested detail. |
+| [docs/adr/0092-regional-lakes-fill-the-regional-relief.md](adr/0092-regional-lakes-fill-the-regional-relief.md) | Regional lakes fill the window relief from the parent lake's core, closed lakes are sinks, tiles hold lakes without young relief, and lake outlines get nested detail. Revision of 2026-12-03: within the parent's outline the level holds the water, so every window draws the same lake (tiles v44). |
 | [docs/adr/0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md](adr/0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md) | Ice sheets grow from snowfall against melt by shallow-ice flow with height, albedo and regional-climate feedbacks; large sheets are drawn with their own surface inside refined margins. |
 | [docs/adr/0094-planet-polar-land-in-true-distance.md](adr/0094-planet-polar-land-in-true-distance.md) | The planet works land poleward of 55° in true distance (opening and closing) and covers a pole that drawn land touches, with a natural cap outline. |
 | [docs/adr/0095-export-the-refined-coast-as-a-source-map.md](adr/0095-export-the-refined-coast-as-a-source-map.md) | `world refine-coast` traces the coast as zoomed maps draw it into a new SVG source map, with ownership by territory and a declared coast detail for the round trip. |
@@ -297,14 +297,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0186-the-sea-floor-follows-earths-depth-by-age.md](adr/0186-the-sea-floor-follows-earths-depth-by-age.md) | ADR-0186: The plate floor follows Earth's depth by age with a spread about it, plateaus as chains of domes and basins behind arcs and narrow openings; built at 800,000 and 400,000 nodes, not yet at 3.2M (`sphere-mesh-stream-power-v57`). |
 | [docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md](adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md) | ADR-0187: A build's source fingerprint covers the four terrain layers, and the history's sources for a history build; the desktop app and the command line are in none, and a test holds imports inside each scope. |
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
-| [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread; margins and provinces follow (`sphere-mesh-stream-power-v58`). |
+| [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread (`sphere-mesh-stream-power-v58`); continental margins by type fitted to Earth, a coastal trench, and the shallowest floor where lands' margins meet (`v59`); provinces follow. |
 
-## Dated research reports (207)
+## Dated research reports (209)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-03-regional-agreement-on-steep-ground.md](research/2026-12-03-regional-agreement-on-steep-ground.md) | Regional agreement on steep ground on a 3.2M v56 planet: where overlapping province tiles take different valleys, why their heights part (the tile's steady state, the planet's terms and start fits tried), finished windows that agree, and parent lakes, river heads and ponds that follow a window's routing reach; the tile rework is parked and the lake rule of tiles v44 adopted. |
 | [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |
 | [docs/research/2026-12-03-where-high-ground-is-lost.md](research/2026-12-03-where-high-ground-is-lost.md) | Where the planet's high ground is lost: range continuity scored on the uplift field, the eroded relief and a 200k erosion history, high ground against depression fill, gate correlations over 35 builds; belt continuity in the forcing comes first. |
 | [docs/research/2026-12-03-sea-floor-fabric-ceiling.md](research/2026-12-03-sea-floor-fabric-ceiling.md) | The sea floor's look at the planet's 12 km mesh: Earth's floor drawn as the planet is, Earth's residual laid along the planet's ridges, the roughness ratio across scales on Earth and the planet, what a fabric needs from the sea-floor code and two scorecard measures. |

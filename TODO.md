@@ -238,11 +238,28 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     wavelengths by 0.2 of 0.3 pixel at 160 pixels. The planet's area sampled at the
     donors would agree by construction but picks another main stem than the window's
     water at 115 of 209 confluences, 84 of them a branch with under half the water.
-  - [ ] Accepted for now within 40 m RMS (the spread of shared tiles is a gate):
-    overlapping province tiles draw different valleys where their drainage networks
-    differ, 13–34 m RMS below the parent's scale and up to 600 m at a point
-    ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md),
-    [accepted for now](docs/strategy/accepted-for-now.md)).
+  - [ ] Accepted for now, the tile rework parked: overlapping province tiles draw
+    different valleys where their drainage networks differ. On steep ground of a v56
+    planet they differ by 19–100 m RMS (above the 40 m bound) and part at small streams
+    (1 of 22 at 200 km²), but finished windows of the same ground agree within
+    0.3–1.1 m RMS; the planet's erosion terms and a changed start fit in the tiles were
+    not adopted. Reopen if a level reads raw tiles
+    ([regional agreement](docs/research/2026-12-03-regional-agreement-on-steep-ground.md),
+    [accepted for now](docs/strategy/accepted-for-now.md#agreement-of-regional-maps)).
+  - [x] A parent lake whose tiles hold its bed below its level was dropped by a window
+    whose routing rim crossed that bed: within the parent's outline the level now holds
+    the water (tiles v44,
+    [ADR-0092 revision](docs/adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water)).
+  - [ ] Whether the tiles' own ground drains lake 115 at a sill beyond the routing
+    reach (31 km): its windows grew it by 204–491 km² under the v44 rule. The run with
+    a doubled reach needs 4.8 GiB free.
+  - [ ] Accepted for now: a river head starts 1–6 km further down in a window whose
+    routing reach cuts off part of its catchment; a doubled reach closed the case tried
+    at twice the time per window.
+  - [ ] Accepted for now: whether a hollow counts as a pond or a filled plain follows
+    the parent rivers that enter where a window's reach crosses them (74 km² in one
+    window only, with a doubled reach).
+  - [ ] Local (level-3) windows over a province split: not checked.
   - [x] **Fix (Z1 above):** level-1 tiles no longer pond a held basin plain behind ground
     rising across its way out: no plain node off lake cover stands more than 5 m above
     the planet's on three Aethelara tiles (up to 36 m before); four lake-shore nodes

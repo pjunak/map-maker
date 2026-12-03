@@ -19,6 +19,15 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Regional agreement on steep ground — 2026-12-03](2026-12-03-regional-agreement-on-steep-ground.md)
+  asks whether overlapping province tiles draw different valleys on steep ground. They
+  do, rarely at drawn-river size (1 of 22 streams at 200 km²), and their heights differ
+  by 19–100 m RMS, parting in the first erosion runs from identical inputs; the
+  planet's erosion terms and a changed start fit in the tiles do not help. Finished
+  windows of the same ground agree within 0.3–1.1 m RMS with no visible blend band, so
+  the tile rework is parked. One parent lake drawn in one window only is fixed by
+  holding the parent's level within its outline (tiles v44); river heads and ponds that
+  follow a window's routing reach are accepted for now.
 - [Where the planet's high ground is lost — 2026-12-03](2026-12-03-where-high-ground-is-lost.md)
   runs the three analyses asked for before any change to the land: the eroded relief
   copies the forcing's belt layout, which keeps its strike less far than Earth's; almost

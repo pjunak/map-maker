@@ -64,11 +64,17 @@ stream-power erosion. Includes plates, collision belts that vary along strike, o
 minor belts on the sutures of older plates as open arcs (ADR-0154), old orogens as low and broad
 as Earth's (ADR-0155), rifts as troughs in broad flanks whose floor steps from side to side,
 inside the range of Earth's rifts (ADR-0156), en echelon fold belts, rifts, volcanism, sediment
-basins and flood basalts. Ocean floor from plate age with transform faults and trenches; past
-the shelf, a slope that differs along the coast and a rise to the plate's floor, fitted to
-Earth's depths (ADR-0153). The floor's depth follows Earth's for its age with a spread about it,
-and a few ocean plateaus and basins behind island arcs and narrow openings stand on it
-(ADR-0186, relief `sphere-mesh-stream-power-v57`). Lakes, and rivers with discharge; lake basins
+basins and flood basalts. Ocean floor from plate age with transform faults and trenches. The
+floor's depth follows Earth's for its age, and a few ocean plateaus and basins behind island
+arcs and narrow openings stand on it (ADR-0186). The deep floor is drawn in the frame of the
+ridge pair that made its crust: a grain along the flow, fracture zones, an axis whose relief
+follows the spreading rate, plains on old floor and clustered seamounts, with a long wave in
+place of the depth spread (ADR-0189, relief v58). Margins follow their type and the size of
+their land part: passive shelves, slopes and rises of Earth's median lengths (31, 75 and 125 km
+against 31, 75 and 131 km), active ones shorter, both falling in Earth's profile shape; a
+coastal trench lies on the side the land's plate moves to, with the margin as its inner wall;
+where the margins of several lands meet, the shallowest floor stands (ADR-0189, relief
+`sphere-mesh-stream-power-v59`). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -83,11 +89,16 @@ distance, smoothed east-west so drawn shapes do not become radial fingers, and t
 covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills each 12 km cell
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
-800,000 and 400,000 nodes only: there its far-sea gates fail only near the margin, they are not
-confirmed at 3.2M, and its plateau outlines are rounder and smoother than Earth's.
+800,000 and 400,000 nodes only, and its plateau outlines are rounder and smoother than Earth's.
+The v58 and v59 floors are measured by recombining them on the kept ground of a 3.2M v56 build;
+no planet build of either exists. With margins of Earth's length the shelf share (4.14 %), the
+far sea at 200–3,000 m (3.37 %) and at 5–6 km (30.84 %) lie out of their bands, and the median
+depth 0–25 km past the shelf edge stands 2 m above its band: Earth carries that shallow sea with
+shelf seas, polar shelves and more coast, which the ocean-scale provinces still to come are to
+make. Active margins lie 224–409 m too deep beyond the trench's axis.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
-ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186
+ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
 
 ### Climate (M3)
 
@@ -185,7 +196,9 @@ at every level, or only below the detail a refined map already carries (ADR-0090
 `world refine-coast` exports that coast as a source map (ADR-0095). Sharp volcanoes, craters and
 chasms; shields flatten into a lava apron. Flood-basalt benches stand where the flows lie flat,
 under no snow, and wander off the contours. Lakes fill the regional relief with refined outlines
-(ADR-0092); closed lakes are saline water, and playas mottled salt crust, clay and damp mud. Big
+(ADR-0092); within a parent lake's outline the parent's level holds the water, so windows
+whose routing rim cuts a lake's bed draw it alike (ADR-0092 revision,
+`planet-blended-tiles-v44`); closed lakes are saline water, and playas mottled salt crust, clay and damp mud. Big
 rivers fill shallow hollows on their course with sediment and run on; no water leaves a map
 where a river comes in. Hollows closed by blending tiles are plains, not lakes: only craters,
 chasms, calderas and volcanic dams hold ponds. Sediment-basin plains keep the planet's height at
@@ -251,10 +264,14 @@ same cells, so they branch without grid directions (ADR-0112 revision). Below so
 outlets the tile's own drainage still takes another course: rivers hold 0.88, 0.45 and 1.95 of
 the planet's water on three Aethelara lakes and 0.06–0.50 of it further down on four test-parent
 lakes (ADR-0086 revision), and four lake-shore nodes beside open lakes whose level lies below
-them still fill, up to 13 m above the planet's (ADR-0124 revision). Overlapping province tiles
-agree at the parent's scale; where their drainage networks differ they still draw different
-valleys, 13–34 m RMS below the parent's scale and up to 600 m at a point ([tile calibration
-miss](2026-11-10-tile-calibration-miss.md)). Province and local drainage networks match
+them still fill, up to 13 m above the planet's (ADR-0124 revision). On steep ground of a
+3.2M-node planet overlapping province tiles differ by 19–100 m RMS and part at small streams,
+rarely at drawn-river size, but finished province windows of the same ground agree within
+0.3–1.1 m RMS, with the same courses and no visible blend band ([regional
+agreement](2026-12-03-regional-agreement-on-steep-ground.md)). A window draws a river head 1–6 km
+further down where its routing reach cuts off part of the head's catchment, and whether a hollow
+is a pond or a filled plain follows the parent rivers its reach takes in; lake drawn in one
+window only covers 0.84 % of the lake area on shared ground. Province and local drainage networks match
 Copernicus DEM ranges in shape ([reference
 terrain](2026-10-29-fine-level-drainage-against-reference-terrain.md)). Drawn alike at the app's
 pixel sizes, the steepest range has 0.88–0.92 of the Annapurna's, Taiwan's and the Southern

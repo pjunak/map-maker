@@ -2,8 +2,8 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-03 through T35 a world-fixed course for inherited rivers; river lines drawn in
-stretches were adopted instead.
+Updated 2026-12-03 through T37 lake rules for windows whose rim cuts a parent lake; the
+parent's level within its outline was adopted instead.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -1117,6 +1117,71 @@ to the world cannot follow the valley the tiles drew.
 **Disposition.** Not adopted. Drawing main stems in stretches gave the same agreement
 (0 of 7,568 points) with natural valleys. The patch and its reproduction scripts are
 kept in `artifacts/research-notes/gates-batch-2026-12-03/z2` (see the ADR revision).
+
+## T36 - The planet's erosion terms or a linear start fit in regional tiles
+
+**Hypothesis.** Overlapping province tiles on steep ground differ by 19–100 m RMS because a
+tile erodes to a steady state far above the planet's: with the planet's uplift and no fit its
+summits stand kilometres above the target. Giving the tiles the planet's steep-channel and
+snowline terms, or a first uplift correction that the tiles' own law can reach, would start
+both tiles near the target and leave less for each tile's own fit to pull apart.
+
+**Control and inputs.** Province tiles `planet-blended-tiles-v43` on a 3.2M-node planet of
+v56: summit pairs 7776/7920 and 14071/14304, then 7428/7572, 17390/17534 and the lowland pair
+16134/16367. Heights compared where both tiles weigh 0.25 or more; terms patched in memory.
+
+**Outcome.**
+- First run, no fit: the steep-channel term (k_c 190) alone brings the summit third from
+  6.2–7.3 km to 0.74–0.79 km above target and the overlap difference from 1.2–1.9 km to
+  0.35–0.43 km RMS; the snowline is second; the planet's length scale overcorrects at 1 km.
+- Full tile pipeline, overlap RMS after the closure (as produced 100 and 75 m): steep and
+  snow 207 and 161 m; with the linear start fit 122 and 128 m; with a start fit for the steep
+  law 128 and 130 m; with start correction 1, 190 and 95 m.
+- The tiles' own law with the unclipped least-squares start fit ("lin"): 87 and 53 m, but
+  33 → 137 m (p99 119 → 499 m, parting streams at 6 km² 2 → 38) on 7428/7572, 19 → 19 m on
+  17390/17534 and 11 → 18 m on the lowland pair. In finished windows agreement is unchanged
+  (about 1 m) and the map moves by 105–124 m RMS.
+
+**Diagnosed cause.** The tiles' fit models a linear law in its start, its steps and its
+factor; with the steep law and that fit, the start cuts uplift too far and the iterations
+pull the tiles apart again. With identical uplift on the overlap the steep law's first run
+still differs by 350–430 m RMS: once the level is right, the difference comes from each
+tile's own extent (upstream ground, divides, edge inflows) and its own correction field.
+
+**Disposition.** Neither is adopted; finished windows already agree, and the general tile
+rework is parked ([report](2026-12-03-regional-agreement-on-steep-ground.md#2-why-the-tiles-part)).
+Revisit with context shared between overlapping tiles (corrections fitted once per level, or
+overlap heights from one tile as the other's boundary), or with a fit that follows the
+nonlinear law in every part, if a level comes to read raw tiles.
+
+## T37 - Decide a parent lake in a window by the cover or by a walled rim
+
+**Hypothesis.** A window dropped a parent lake whose bed its routing rim crossed below the
+level, because the rim drained the lake. Deciding the lake by the parent's cover alone, or
+walling the rim at the lake's level for the spill test, would make every window draw it.
+
+**Control and inputs.** Province windows of tiles v43 on a 3.2M-node planet of v56: three
+windows each on four summit pairs, five planet lakes and three basin floors (36 windows), with
+the rule patched in memory. Lake 152 (6,067 km², level 1,014.7 m) lost 76 km² in one window.
+
+**Outcome.** Lake drawn in one window only on shared ground, before 2.51 %:
+- "cover" (no spill test, water only within the parent's cover): 0.71 %, the case closed, but
+  lakes the tiles hold on flats beyond the outline lose up to 445 km² (lakes 0 and 162).
+- "rim" (rim cells inside the cover walled at the level + 2 m): 2.34 %, the case not closed;
+  the water leaves across low rim ground just outside the outline.
+- "rimall" (every rim cell walled at the nearest lake's level + 2 m): 0.68 %, the case
+  closed, but lake 115 grows by 283–920 km² in its three windows.
+- A doubled routing reach: both windows reach the tiles' own sill, 8.2 m below the level, and
+  drop the lake, and a new 74 km² pond appears in one window only.
+
+**Diagnosed cause.** Whether a parent lake stands was read from routing over the window's
+reach, which sees or misses the basin's sill; lake 115's earlier agreement was the same
+dependence in three nearby windows alike.
+
+**Disposition.** Not adopted. Within the parent's outline the parent's level holds the
+water, with the spill test beyond it (0.84 %; tiles v44,
+[ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water),
+[report](2026-12-03-regional-agreement-on-steep-ground.md#4-what-depends-on-the-window)).
 
 ## What the failures change
 
