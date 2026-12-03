@@ -3,6 +3,7 @@
 """Regional planet detail: parent consistency, window independence, builds and cache."""
 
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -3268,6 +3269,82 @@ def test_tiles_pass_a_big_river_on_through_an_open_lake(parent: PlanetResult) ->
     # The lake passes it on. Held as an outlet, the lake kept it, and the river
     # below began again with the tile's own 0.2 million km².
     assert result.run.flow.area_m2[result.land & ~lake].max() > entering
+
+
+@pytest.mark.parametrize(
+    ("lon", "lat"),
+    [
+        # A lake whose planet river leaves it for another lake 200 km on; the tile's
+        # own relief lies lower beside the lake 340 km from that outlet.
+        (-15.02, -53.86),
+        # A lake whose outlet's starting ground, sampled up a hillside, stood above it.
+        (94.83, -45.39),
+    ],
+)
+def test_tiles_drain_an_open_lake_by_the_planet_outlet_down_its_river(
+    parent: PlanetResult, monkeypatch: pytest.MonkeyPatch, lon: float, lat: float
+) -> None:
+    from map_maker.terrain.pipeline import planet_regional
+    from map_maker.terrain.pipeline.planet_coast import level_finest_m
+    from map_maker.terrain.pipeline.planet_regional import LAKE_CORE_COVER
+
+    planet = RegionalParent.from_result(parent)
+    mesh = parent.mesh
+    outlet, receiver = planet.lake_outlets()
+    here = np.array([
+        np.cos(np.radians(lat)) * np.cos(np.radians(lon)),
+        np.cos(np.radians(lat)) * np.sin(np.radians(lon)),
+        np.sin(np.radians(lat)),
+    ])
+    lake_id = int(np.argmax(np.where(outlet >= 0, mesh.xyz[outlet.clip(0)] @ here, -2.0)))
+    node = int(receiver[lake_id])
+    while node >= 0 and parent.land[node] and parent.lakes.lake[node] < 0:
+        node = int(parent.flow.receiver[node])
+    next_id = int(parent.lakes.lake[node]) if node >= 0 else -1
+    # Every route of the tile, from its start through the run and after the closure,
+    # finds each named exit below the lake nodes beside it.
+    real = planet_evolution.route
+    above: list[float] = []
+
+    def route(
+        mesh: Any, h: np.ndarray, water: np.ndarray, runoff: Any = None,
+        inflow_m2: Any = None, crossed: Any = None, exits: Any = None,
+    ) -> Any:
+        assert exits is not None and crossed is not None
+        for g in np.flatnonzero(exits >= 0).tolist():
+            around = mesh.nbr[mesh.ptr[exits[g]] : mesh.ptr[exits[g] + 1]]
+            above.append(float(h[exits[g]] - h[around[crossed[around] == g]].min()))
+        return real(mesh, h, water, runoff, inflow_m2, crossed, exits)
+
+    monkeypatch.setattr(planet_evolution, "route", route)
+    monkeypatch.setattr(planet_regional, "route", route)
+    region = world_patch(lon, lat, 400, 20, mesh.radius_m, 1)
+    result = enrich(planet, region, process_area_km2=2_000, iterations=1, seed=1)
+    assert above and max(above) < 0.0
+    detail = level_finest_m(region.spacing_m)
+    cover, _, closed = planet.lakes_at(region.mesh.xyz, detail)
+    ids = planet.lake_ids_at(region.mesh.xyz, detail)[1]
+    lake = result.land & (cover > LAKE_CORE_COVER) & ~closed
+    flow = result.run.flow
+    held = lake & (ids == lake_id)
+    members = np.flatnonzero(held)
+    leaving = members[(flow.receiver[members] >= 0) & ~held[flow.receiver[members].clip(0)]]
+    exits = np.unique(flow.receiver[leaving])
+    assert len(exits) == 1
+    # The lake leaves within a tile spacing of the planet's outflow link...
+    link = mesh.xyz[outlet[lake_id]] + np.linspace(0, 1, 41)[:, None] * (
+        mesh.xyz[receiver[lake_id]] - mesh.xyz[outlet[lake_id]]
+    )
+    link /= np.linalg.norm(link, axis=1, keepdims=True)
+    miss = np.min(np.linalg.norm(link - region.mesh.xyz[exits[0]], axis=1)) * mesh.radius_m
+    assert miss < region.spacing_m
+    # ...with the planet's water, and its river ends where the planet's does.
+    _, _, area, _ = planet.river_links()
+    assert flow.area_m2[exits[0]] > 0.9 * area[outlet[lake_id]]
+    node = int(exits[0])
+    while not lake[node] and flow.receiver[node] >= 0:
+        node = int(flow.receiver[node])
+    assert (lake[node] and ids[node] == next_id) if next_id >= 0 else not lake[node]
 
 
 def test_parent_rivers_keep_connected_channels_that_leave_where_they_leave(

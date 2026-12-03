@@ -369,16 +369,47 @@ class RegionalParent:
         if self.lake is None or self.lake_level_m is None or not np.any(self.lake >= 0):
             n = len(xyz)
             return np.zeros(n), np.full(n, -np.inf), np.zeros(n, dtype=bool)
-        mesh = self.mesh if self.planet_mesh is None else self.planet_mesh
-        cover, ids = refined_lake_cover(
-            mesh, self.lake, self.settings.seed, self.on_planet(xyz), detail_m
-        )
+        cover, ids = self.lake_ids_at(xyz, detail_m)
         closed = (
             np.zeros(len(xyz), dtype=bool)
             if self.lake_endorheic is None
             else self.lake_endorheic[ids].astype(bool)
         )
         return cover, self.lake_level_m[ids].astype(np.float64), closed
+
+    def lake_ids_at(self, xyz: F64, detail_m: float) -> tuple[F64, I64]:
+        """Lake cover (0..1) and the nearest lake's id at unit vectors, as ``lakes_at``.
+
+        The parent must hold at least one lake node.
+        """
+        assert self.lake is not None
+        mesh = self.mesh if self.planet_mesh is None else self.planet_mesh
+        return refined_lake_cover(
+            mesh, self.lake, self.settings.seed, self.on_planet(xyz), detail_m
+        )
+
+    def lake_outlets(self) -> tuple[I64, I64]:
+        """Per lake id, the planet node where its water leaves it and the node it goes to
+        (-1 for a closed lake), on the planet mesh (``river_links``).
+
+        Of a lake's nodes that drain out of it, the one gathering most water.
+        """
+        assert self.lake is not None
+        _, receiver, area, _ = self.river_links()
+        lake = self.lake
+        count = int(lake.max()) + 1
+        leaving = np.flatnonzero((lake >= 0) & (receiver >= 0))
+        leaving = leaving[lake[receiver[leaving]] != lake[leaving]]
+        outlet = np.full(count, -1, dtype=np.int64)
+        if not len(leaving):
+            return outlet, outlet.copy()
+        # Per lake, its leaving node with the most water last.
+        leaving = leaving[np.lexsort((area[leaving], lake[leaving]))]
+        last = leaving[np.r_[lake[leaving][1:] != lake[leaving][:-1], True]]
+        outlet[lake[last]] = last
+        if self.lake_endorheic is not None:
+            outlet[self.lake_endorheic.astype(bool)] = -1
+        return outlet, np.where(outlet >= 0, receiver[np.maximum(outlet, 0)], -1)
 
     @cached_property
     def ice_margin_m(self) -> F64 | None:
@@ -567,6 +598,103 @@ def lake_groups(mesh: SphereMesh, lakes: B, level: F64) -> I64:
     )
     _, group = connected_components(graph, directed=False)
     return np.where(lakes, group, -1)
+
+
+def lake_exits(
+    parent: RegionalParent, region: Region, group: I64, ids: I64, channels: B
+) -> I64 | None:
+    """Per lake ``group`` (``lake_groups``), the node beside it where the planet's water
+    leaves that lake (-1 for none); None without one.
+
+    ``ids`` holds each node's planet lake (``lake_ids_at``) and ``channels`` the nodes the
+    planet's rivers are cut along. A tile holds a lake at its level while the ground about
+    it erodes, and left to its lowest exit a lake drained where the tile's relief happened
+    to lie lowest: on Aethelara a lake on a held plain left 227 km from the planet's
+    outlet, into a valley it cut 240 m below itself, and its river reached another lake
+    than the planet's. The exit is the node beside the group nearest the planet's outflow
+    link, on the river's channel where one passes; none where that lies over half a
+    planet spacing off, as when the outlet is beyond the tile.
+    """
+    if parent.lake is None or not np.any(group >= 0):
+        return None
+    pm = parent.mesh if parent.planet_mesh is None else parent.planet_mesh
+    outlet, receiver = parent.lake_outlets()
+    at, _ = on_parent(region, parent.planet_points, pm.radius_m)
+    mesh = region.mesh
+    # Each group's planet lake: the one most of its nodes lie in.
+    members = np.flatnonzero(group >= 0)
+    pairs, counts = np.unique(
+        np.stack([group[members], ids[members]]), axis=1, return_counts=True
+    )
+    pairs = pairs[:, np.lexsort((-counts, pairs[0]))]
+    first = np.r_[True, pairs[0][1:] != pairs[0][:-1]]
+    lake_of = np.full(int(group.max()) + 1, -1, dtype=np.int64)
+    lake_of[pairs[0][first]] = pairs[1][first]
+    # Nodes beside each group, with the planet lake's outflow link.
+    owner = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    edge = (group[owner] >= 0) & (group[mesh.nbr] != group[owner])
+    side_group, side = group[owner[edge]], mesh.nbr[edge]
+    lake = lake_of[side_group]
+    keep = outlet[lake] >= 0
+    side_group, side, lake = side_group[keep], side[keep], lake[keep]
+    exits = np.full(len(lake_of), -1, dtype=np.int64)
+    if not len(side):
+        return None
+    # Distance to the link, a great-circle arc from the outlet to its receiver.
+    a, b = pm.xyz[outlet[lake]], pm.xyz[receiver[lake]]
+    off = np.full(len(side), np.inf)
+    for t in np.linspace(0.0, 1.0, 33):
+        point = a + t * (b - a)
+        point /= np.linalg.norm(point, axis=1, keepdims=True)
+        off = np.minimum(off, np.linalg.norm(at[side] - point, axis=1))
+    off *= pm.radius_m
+    near = off <= pm.spacing_m / 2
+    side_group, side, off = side_group[near], side[near], off[near]
+    # Per group, a node on a channel first, then the nearest the link.
+    order = np.lexsort((side, off, ~channels[side], side_group))
+    side_group, side = side_group[order], side[order]
+    first = np.r_[True, side_group[1:] != side_group[:-1]] if len(side) else np.zeros(0, bool)
+    exits[side_group[first]] = side[first]
+    return exits if np.any(exits >= 0) else None
+
+
+def outflow_ceiling(
+    mesh: SphereMesh, fixed: B, group: I64, ground: F64, exits: I64, drop_m: F64
+) -> F64 | None:
+    """The height (inf elsewhere) the land along each lake's named outflow stays at or
+    below: from ``exits[g]`` (-1: none) beside lake ``group`` g down to another fixed
+    node, starting ``drop_m[g]`` below the lake nodes beside it, which ``route`` compares it
+    with (``single_outlets``). None without a named exit.
+
+    ``ground`` holds the tile's starting surface with the planet's channels cut, fixed
+    nodes at their level. A tile's starting ground at an exit is sampled from the
+    planet's triangle about it, and where a hillside corner weighs in it stood 58 m
+    above the lake while the planet's channel bed lay below it; uplift kept it there,
+    and the lake drained by a lower exit 17-34 km off. The outflow is that ground with
+    the exit lowered and every sill below it breached (``priority_breach``), followed by
+    steepest descent: along the planet's channel where it falls, on to the fixed node it
+    reaches.
+    """
+    named = np.flatnonzero(exits >= 0)
+    if not len(named):
+        return None
+    ceiling = np.full(mesh.size, np.inf)
+    for g in named.tolist():
+        own = group == g
+        h = np.where(own, np.inf, ground)
+        exit_ = int(exits[g])
+        around = mesh.nbr[mesh.ptr[exit_]:mesh.ptr[exit_ + 1]]
+        h[exit_] = min(h[exit_], float(ground[around[own[around]]].min() - drop_m[g]))
+        h = priority_breach(h, fixed & ~own, mesh.ptr, mesh.nbr, FILL_EPS_M)
+        node = exit_
+        while not fixed[node]:
+            ceiling[node] = min(ceiling[node], h[node])
+            around = mesh.nbr[mesh.ptr[node]:mesh.ptr[node + 1]]
+            lowest = int(around[np.argmin(h[around])])
+            if h[lowest] >= h[node]:
+                break
+            node = lowest
+    return ceiling
 
 
 def channel_depth_m(area_m2: F64) -> F64:
@@ -1093,7 +1221,27 @@ def enrich(
     # drainage settles to, without an erosion run. Level parents carry the
     # planet's uplift, which builds finer levels two to three times too high.
     surface = np.where(fixed, level, np.maximum(initial, LAND_FLOOR_M))
-    exits = course_exits(courses, crossed)
+    # Each open lake drains where a drawn river leaves it, else where the planet's does.
+    outlets = None if not np.any(crossed >= 0) else lake_exits(
+        parent, region, crossed,
+        parent.lake_ids_at(mesh.xyz, level_finest_m(region.spacing_m))[1],
+        channels.depth_m > 0,
+    )
+    exits = course_exits(courses, crossed, outlets)
+    # Where it drains by the planet's outlet, the ground along that outflow stands below
+    # the lake from the start and through the run, the closure and the slope limit: the
+    # exit by the channel's bankfull depth, or the least the tile cuts off a channel.
+    ceiling = None
+    if outlets is not None and exits is not None:
+        least = float(channel_depth_m(np.array([process_area_m2]))[0])
+        drop = np.maximum(channels.depth_m[outlets.clip(0)], least)
+        ceiling = outflow_ceiling(
+            mesh, fixed, crossed, np.where(fixed, level, drained),
+            np.where(exits == outlets, outlets, -1), drop,
+        )
+    if ceiling is not None:
+        initial = np.minimum(initial, ceiling)
+        surface = np.minimum(surface, ceiling)
     start = route(mesh, surface, fixed, runoff, inflow, crossed, exits)
     first = steps_of(start, steady, pulse)
     correction = np.clip(
@@ -1126,8 +1274,8 @@ def enrich(
             area_exponent=settings.area_exponent, process_area_m2=process_area_m2,
             runoff=runoff, fixed_level=level, inflow_m2=inflow, floor_m=floor,
             max_slope=THRESHOLD_SLOPE, first_step=0 if whole else resume_step,
-            snapshot_step=pulse_step, crossed=crossed, courses=courses,
-            cancellation=cancellation,
+            snapshot_step=pulse_step, crossed=crossed, courses=courses, outlets=outlets,
+            ceiling_m=ceiling, cancellation=cancellation,
         )
         resumed = run.snapshot
         relief = smooth(np.where(land, run.elevation, 0.0))
@@ -1169,6 +1317,10 @@ def enrich(
     if courses is not None:
         # The closure, breach and slope limit moved the ground the courses lie in.
         moved = courses.hold(mesh, moved, fixed)
+    if ceiling is not None:
+        # Raised by the closure, an outflow stood 8 m above its lake, which drained by its
+        # lowest exit after all, 342 km off.
+        moved = np.minimum(moved, ceiling)
     state = route(mesh, moved, fixed, runoff, inflow, crossed, exits)
     run = EvolutionRun(state.filled, state, run.mean_change_m_per_yr, run.snapshot)
     relief = smooth(np.where(land, run.elevation, 0.0))

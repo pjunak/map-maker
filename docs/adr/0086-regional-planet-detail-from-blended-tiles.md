@@ -324,6 +324,67 @@ into their routed relief. A tile without a course is unchanged bit for bit, so t
 algorithm keeps `planet-blended-tiles-v36`; tiles stay cached under the planet's
 identity, which includes the recipe's rivers.
 
+## Revision (2026-12-03): lakes leave by the planet's outlet
+
+Tiles drained each open lake by its lowest exit on their own relief. On held plains
+between lakes that exit lay where the tile's relief happened to lie lowest, not
+where the planet's river leaves. Three causes were traced on level-1 tiles of
+Aethelara at 800,000 nodes, seed 1337 (`planet-800k-v56-rift-s1337`), and on the
+regional tests' 20,000-node parent:
+
+- The lowest exit decided. Lake 111 of tile 1215 left 227 km from the planet's
+  outlet, into a valley the tile cut 240 m below the lake, and its river missed the
+  next lake.
+- Where the planet names an outlet, the tile's starting ground there is sampled from
+  the planet's triangle about it. Where a hillside corner weighs in, the exit of lake
+  88 stood 58 m above the lake while the planet's channel bed lay 1 m below it, and
+  uplift kept it there.
+- The calibration's closure raised an outflow that the run had held 15 m below its
+  lake to 8 m above it; the final route left the test parent's lake 342 km off.
+
+Each open lake now drains where a drawn river leaves it, else by the planet's
+outlet: of the lake's planet nodes draining out of it, the one gathering most water
+(`RegionalParent.lake_outlets`). The tile's exit is the node beside the lake nearest
+that outflow link, on the planet river's channel where one passes, within half a
+planet spacing (`lake_exits`). The ground along the outflow stays below the lake
+(`outflow_ceiling`): the starting surface with the planet's channels cut, the exit
+set the outflow's bankfull depth below the lake nodes beside it, every sill below
+breached, and the steepest descent from the exit to the next fixed node taken as a
+ceiling. The ceiling holds at the start, after every erosion step and after the
+closure and the slope limit, so the exit never stands above its lake. Measured from
+the lake's lowest node instead of those beside the exit, a lake whose young
+landforms dip 376 m below its level cut a 253-node trench down to 41 m, and a held
+plain beside it rose up to 119 m above the planet's.
+
+Results (exit to the planet's outflow link; share = median tile drainage over the
+planet's along the outflow river within 25 km):
+
+| Lake | before | after |
+| --- | --- | --- |
+| test parent, lake at 15.02° W 53.86° S | 342 km, river ends nowhere, 0.03 | 0.4 km, into the planet's next lake, 0.97 |
+| test parent, lake at 65.68° W 55.10° N | 400 km, 0.22 | 1.8 km, 0.98 |
+| test parent, lake at 76.52° W 34.92° N | 10.8 km, 0.22 | 10.8 km, 0.77 |
+| 800k tile 1215, lake 111 | 227 km, 0.09 | 0.9 km, into lake 108, 1.11 |
+| 800k tile 1181, lake 97 | 33.6 km, 0.05 | 2.4 km, 1.95 |
+| 800k tiles 1181 and 1160, lake 88 | 17.5 km, 0.12-0.21 | 1.6 km, into lake 87, 0.88-0.89 |
+| 800k tile 1215, lake 107 | 22.6 km, 0.91 | 0.9 km, 0.94 |
+| 800k tile 1215, lake 119 | 19.7 km, into another lake, 0.96 | 3.4 km, 0.98 |
+
+Over the three 800k tiles every named exit is taken at every route call, and the
+lakes' median share is 0.97-1.11. The held plains keep their figures (tile 1160:
+0.85 % more than 5 m above the planet's, before 0.98 %). Still open: lake 88's river
+holds 0.88 of the planet's water at its one measured point; four test-parent lakes
+leave within 7 km but their rivers hold 0.06-0.50 of it further down, where the
+tile's own drainage takes another course; lake 90 of tile 1181 holds 0.45; lake 97's
+river carries 1.95 times the planet's water. The three tiles take 13.6-16.8 s against
+12.5-17.0 s before (best of two builds each, kernels compiled); a tile without lakes
+takes 2.6 s as before. The regional algorithm becomes
+`planet-blended-tiles-v42`; cached tiles of every level are rebuilt on first use.
+
+Reproduce with `artifacts/research-notes/gates-batch-2026-12-03/z1/z1trace.py`
+(`tiles` on the build above at 35.5,-64.0 34.0,-67.0 32.7,-57.3; `small` for the
+test parent). `tests/test_planet_regional.py` checks two test-parent lakes.
+
 ## Consequences
 
 - Detail is reproducible and independent of the requested window. Tiles are

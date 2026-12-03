@@ -775,7 +775,7 @@ def _digest(*arrays: np.ndarray) -> str:
 # rivers makes exactly the tiles and windows it made before.
 PLAIN_CENTRE = (69.7, -43.8132)
 PLAIN_TILE = "f34c9f1a9b1d10d7"
-PLAIN_WINDOWS = {1: "c87bcd4da50c785f", 2: "bf9af78fb8be7893"}
+PLAIN_WINDOWS = {1: "2f0b0d9c9ce7d508", 2: "5e1e069a30c3e515"}
 
 
 def test_tiles_and_windows_without_rivers_are_unchanged(

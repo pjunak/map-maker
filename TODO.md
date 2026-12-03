@@ -37,7 +37,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     straight rivers over filled ground.
   - [ ] Z2 rest: where rims cut a confluence's catchment differently, discharges still
     follow each window's water (M6 item below). Ranking by the planet's area is no fix.
-  - [ ] Z1: plains, lakes and outlets carried as objects into level-1 tiles.
+  - [ ] Z1: plains, lakes and outlets carried as objects into level-1 tiles. Lake outlets
+    done: each open lake leaves by the planet's outlet, its outflow held below it
+    ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet));
+    held plains next.
   - [ ] L0: continuity on the uplift field and on erosion snapshots; high ground and
     range gaps on fill paths; which gates move against each other over past scorecards.
   - [ ] L1: closed basins as base levels during erosion, capped belt uplift, late
@@ -200,10 +203,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Fix (Z1 above):** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
-  - [ ] **Fix (Z1 above):** in lake districts on held plains, level-1 tiles lead rivers between
-    lakes to other lakes than the planet's, so their rivers hold 0.15–0.17 of the
-    planet's water where it runs
-    ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)).
+  - [ ] **Fix (Z1 above):** level-1 tiles now drain each open lake by the planet's outlet,
+    within 0.4–3.4 km on the traced lakes, into the planet's next lake; the rest: some
+    rivers below such an outlet hold 0.06–0.50 of the planet's water further down,
+    where the tile's own drainage takes another course, and lake 88's 0.88
+    ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)).
 - [x] **Map views (ADR-0087):** political and history views from overlays
   (package LW-I3 of the living-world plan).
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to

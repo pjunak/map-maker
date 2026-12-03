@@ -233,7 +233,10 @@ the same scale draw the same rivers and bends.
   and points, though a shore can move a few kilometres. Rivers and closed hollows in a
   lake's basin drain into it, so no ring of playa or ponds lines its shore, and
   an open lake drains out over its basin's lowest pass
-  ([ADR-0092](adr/0092-regional-lakes-fill-the-regional-relief.md)).
+  ([ADR-0092](adr/0092-regional-lakes-fill-the-regional-relief.md)). The regional
+  relief puts that pass where the planet's lake drains, usually within 4 km, and its
+  river on to where the planet's goes
+  ([ADR-0086](adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)).
 - Where a sediment plain meets mountains, its edge gains detail as you zoom: the
   plain runs up valleys and spurs of the range reach out into it. Each deeper
   level only adds smaller bends, so the front keeps its course, usually within
