@@ -43,7 +43,7 @@ the mechanisms, each behind a cheap test; the letters are the report's:
 
 | Gate | Order of work | Cheap test first |
 |---|---|---|
-| Sea floor | Relief v57 lands as built once its depth gates are confirmed at 3.2M; its plateau outlines stay as they are. The look follows from the floor built in the plate's own frame: fabric traces and fracture zones, an axis by rate, clustered seamounts, plains, margins by type, plateaus and hotspot chains carried by their plates, arc ridges and submerged continental fragments. It was prototyped on kept ground (S1, S2) and is ported into the product next, with two or three look measures in the scorecard. | S0: Earth's floor at the planet's mesh, and Earth's residual laid along the planet's ridges. Done on 2026-12-03 ([report](../research/2026-12-03-sea-floor-fabric-ceiling.md)): Earth reads as Earth at this mesh. The prototype followed on the same harness ([report](../research/2026-12-03-sea-floor-in-the-plate-frame.md)): at ocean scale it reads as a sea floor, and of the far-sea gates it scores all pass but the share at 200–3,000 m (5.0 % against 7.48–11.20 %), which is short in every setting and is not to be closed by tuning counts. |
+| Sea floor | Relief v57 ([ADR-0186](../adr/0186-the-sea-floor-follows-earths-depth-by-age.md)) has landed on 800k evidence: seed 1337 fails only S5 and S6, seed 20261006 only S5, near-margin medians that lie shallower at 800k than at 3.2M, as on v56. Its confirmation at 3.2M is open, as no 3.2M build of v57 exists; its plateau outlines stay until the port replaces them. The look follows from the floor built in the plate's own frame: fabric traces and fracture zones, an axis by rate, clustered seamounts, plains, margins by type, plateaus and hotspot chains carried by their plates, arc ridges and submerged continental fragments. It was prototyped on kept ground (S1, S2) and is ported into the product next, with two or three look measures in the scorecard. | S0: Earth's floor at the planet's mesh, and Earth's residual laid along the planet's ridges. Done on 2026-12-03 ([report](../research/2026-12-03-sea-floor-fabric-ceiling.md)): Earth reads as Earth at this mesh. The prototype followed on the same harness ([report](../research/2026-12-03-sea-floor-in-the-plate-frame.md)): at ocean scale it reads as a sea floor, and of the far-sea gates it scores all pass but the share at 200–3,000 m (5.0 % against 7.48–11.20 %), which is short in every setting and is not to be closed by tuning counts. |
 | Regional agreement | River lines drawn in stretches between confluences, so they do not depend on which branch continues (Z2, done on 2026-12-03, [ADR-0112](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches); ranking by the planet's area and a world-fixed course for inherited rivers were tried and rejected); plains, lakes and outlets carried as objects, each interpolated from its own nodes with its outlet carved first (Z1). These answer the fixes of step 4. | The two traced confluences, drawn 306 m and 232 m apart at four line points each (now alike); the basin ponded 72 m high; one lake district. |
 | High ground | Three analyses of existing builds (L0): where range continuity is lost, how much high ground lies on fill paths, which gates move against each other. Then closed basins as base levels during erosion, with capped belts and late support for plateaus (L1); belt continuity along strike (L3) and a plate layout chosen for its spread over the continents (L4) where L0 points. | L0 needs no build; L1 starts at 200,000 nodes. |
 
@@ -79,10 +79,10 @@ report; the history of finished steps is in Git.
      planet's), and regional maps over a range on a 3.2M planet and at level 3
      ([drawn ranges](../research/2026-11-26-drawn-ranges.md));
    - sea realism, as one relief version (v57): depth by age, broad rises on the old
-     floor, a few plateaus, basins behind island arcs and narrow openings. Ported
-     onto today's code and being built and measured at 3.2M. The owner compared four
-     plateau outlines on 2026-12-02 and found none close to Earth's; the version
-     lands with the least bad, and the look continues under
+     floor, a few plateaus, basins behind island arcs and narrow openings. Landed,
+     built and measured at 800k and on the four-shores example at 400k; not yet built
+     at 3.2M. The owner compared four plateau outlines on 2026-12-02 and found none
+     close to Earth's; the version landed with the least bad, and the look continues under
      [Now](#now-the-gates-missing-mechanisms).
 2. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
@@ -125,7 +125,9 @@ report; the history of finished steps is in Git.
    - First, where a gate fails: high ground (too little land above 1.5 and 2 km, ranges
      that run on less far than Earth's, the main seed's high ground gathered on one
      landmass), worked as L0 to L4 of [Now](#now-the-gates-missing-mechanisms). The
-     sea floor's gates are met by step 1's sea realism.
+     sea floor's gates are taken up by step 1's sea realism; at 800k they fail only
+     near the margin, where that mesh lies shallower than 3.2M, and their
+     confirmation at 3.2M is open.
    - Then, once every gate passes, return to each item
      [accepted for now](accepted-for-now.md) and look for a solution or a patch: steep
      ground, rough lowlands, the coastal belt, great river basins (with great rivers

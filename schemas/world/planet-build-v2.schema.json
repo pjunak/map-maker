@@ -38,7 +38,7 @@
       "additionalProperties": false,
       "required": ["relief", "climate"],
       "properties": {
-        "relief": { "const": "sphere-mesh-stream-power-v56" },
+        "relief": { "const": "sphere-mesh-stream-power-v57" },
         "climate": { "enum": ["planet-climate-v14", null] }
       }
     },
@@ -91,13 +91,17 @@
     "stage_seeds": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["planet.mesh", "planet.forcing", "planet.initial", "planet.volcanism", "planet.plains"],
+      "required": [
+        "planet.mesh", "planet.forcing", "planet.initial", "planet.volcanism", "planet.plains",
+        "planet.sea-floor"
+      ],
       "properties": {
         "planet.mesh": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "planet.forcing": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "planet.initial": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "planet.volcanism": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
-        "planet.plains": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+        "planet.plains": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "planet.sea-floor": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
       }
     },
     "inputs": {

@@ -791,21 +791,27 @@ messages and the guide when built.
 - The sea's total share at 200–3,000 m stays below Earth's by about 2.7 points because
   Aethelara has less coastline than Earth. That is authored, so the gates score the sea
   more than 200 km past the shelf edge (section 2).
-- Sea realism is designed, not built (`seafloor/design-v4.md`). Earth's depth by plate age
+- Sea realism is built as relief v57
+  ([ADR-0186](../adr/0186-the-sea-floor-follows-earths-depth-by-age.md)) from the design
+  (`seafloor/design-v4.md`). Earth's depth by plate age
   (Seton et al. 2020 ages on the Earth mesh; the grid was fetched for the experiment and
   deleted) shows the planet's floor too deep for its age, not wrongly placed: Earth levels
   off at 5.0–5.1 km past 80 Myr, the planet's curve ran on to 5.4–5.6 km. The design refits
   the depth-for-age curve and a spread about it, the upper slope, plateaus on 1 % of the
   sea, and basins behind island arcs and narrow openings. Scored on the saved floors of
-  both v56 builds, every sea gate then passes; a real build has still to confirm it.
-- Two things the sea design leaves as they are, to be entered in section 3 when the
-  package lands:
+  both v56 builds, every sea gate then passes. Built at 800,000 nodes, the main seed fails
+  only FS5 (995 m) and seed 1337 only FS5 and FS6 (934 and 1,787 m): near-margin medians,
+  which lie 350–400 m shallower at that mesh than at 3.2M, as on v56. No 3.2M build of
+  v57 exists, so the gates are not yet confirmed where they are judged.
+- Two things the sea design leaves as they are, to be entered in section 3 once 3.2M
+  builds confirm them:
   - On the oldest floor (140–160 Myr, 1.4 % of the main seed's far sea and 2.6 % of seed
     1337's) the depth by age misses its tolerance in one band: the main seed's median is
-    325 m shallower than Earth's against a tolerance of 300 m.
+    325 m shallower than Earth's against a tolerance of 300 m (353 m on the 800,000-node
+    build).
   - Sea deeper than 6 km would cover 0.99 % (main) and 1.74 % (1337) of the sea against
-    Earth's 0.9 %. A symmetric spread gave 3.3–4.0 %; halving its deep side is the
-    compromise.
+    Earth's 0.9 % (1.00 and 1.49 % on the 800,000-node builds). A symmetric spread gave
+    3.3–4.0 %; halving its deep side is the compromise.
 
 ## 6. Research items recorded, not gated
 

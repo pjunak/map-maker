@@ -12,7 +12,11 @@ from map_maker.terrain.adapters.planet_render import FrameRaster, land_mask
 from map_maker.terrain.adapters.world_geology import read_geology, world_fingerprint, write_geology
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.domain.geometry import Point2D
-from map_maker.terrain.domain.planet import PLANET_FORCING_STAGE_ID, PLANET_MESH_STAGE_ID
+from map_maker.terrain.domain.planet import (
+    PLANET_FORCING_STAGE_ID,
+    PLANET_MESH_STAGE_ID,
+    PLANET_SEA_FLOOR_STAGE_ID,
+)
 from map_maker.terrain.domain.seeds import stage_seed, validate_master_seed
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
@@ -156,7 +160,8 @@ def preview_sea_floor(
     )
     check_cancelled(cancellation)
     floor, targets = authored_ocean_floor(
-        mesh, coast, ~land, stage_seed(seed, PLANET_FORCING_STAGE_ID), seas=seas
+        mesh, coast, ~land, stage_seed(seed, PLANET_FORCING_STAGE_ID),
+        stage_seed(seed, PLANET_SEA_FLOOR_STAGE_ID), seas=seas,
     )
     check_cancelled(cancellation)
     raster = FrameRaster.build(mesh, frame, width)

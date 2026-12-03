@@ -21,6 +21,7 @@ from numpy.typing import NDArray
 
 from map_maker.terrain.domain.planet import (
     PLANET_FORCING_STAGE_ID,
+    PLANET_SEA_FLOOR_STAGE_ID,
     PLANET_VOLCANISM_STAGE_ID,
     PlanetSettings,
 )
@@ -457,7 +458,7 @@ def _complete(
         ))
     say(0.6, "Measuring relief")
     bathymetry, sea_targets = authored_ocean_floor(
-        mesh, coast, water, seeds[PLANET_FORCING_STAGE_ID],
+        mesh, coast, water, seeds[PLANET_FORCING_STAGE_ID], seeds[PLANET_SEA_FLOOR_STAGE_ID],
         river_sediment(mesh, land, lakes.flow, forcing),
         plates, ground.seas,
     )

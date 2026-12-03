@@ -43,6 +43,7 @@ type B = NDArray[np.bool_]
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples/world"
 SEED = 3
+SEA_SEED = 4
 # A small planet, so 20,000 nodes stand about 50 km apart and resolve margins.
 RADIUS = 2.0e6
 FAST = PlanetSettings(
@@ -78,11 +79,13 @@ class Planet:
         return sea_areas(self.mesh, region.astype(np.int64), regions)
 
     def floor(self, seas: SeaAreas | None = None) -> F64:
-        return -ocean_floor(self.mesh, self.coast, self.water, SEED, None, self.plates, seas)
+        return -ocean_floor(
+            self.mesh, self.coast, self.water, SEED, SEA_SEED, None, self.plates, seas
+        )
 
     def report(self, seas: SeaAreas) -> tuple[F64, dict[str, SeaTarget]]:
         floor, targets = authored_ocean_floor(
-            self.mesh, self.coast, self.water, SEED, None, self.plates, seas
+            self.mesh, self.coast, self.water, SEED, SEA_SEED, None, self.plates, seas
         )
         return -floor, {t.id: t for t in targets}
 
@@ -209,10 +212,11 @@ def test_each_setting_moves_the_floor_its_way() -> None:
         return float(np.percentile(depth, 90) - np.percentile(depth, 10))
 
     assert spread(flat) < 0.5 * spread(kept)
-    # Relief is the amplitude of the abyssal hills.
+    # Relief is the amplitude of the abyssal hills; the spread about the depth for age
+    # (ADR-0186) adds to both.
     rough = SeaProfile("deep-basin", relief_m=1500.0)
     smooth = SeaProfile("deep-basin", relief_m=0.0)
-    assert spread(rough) > spread(smooth) + 500
+    assert spread(rough) > spread(smooth) + 400
     # A wide authored shelf keeps the coast shallow; no shelf drops at once.
     near = strip & (world.coast > 100e3) & (world.coast < 200e3)
     wide = floor(strip=SeaProfile(shelf_width_km=400.0))[near]
@@ -240,7 +244,10 @@ def test_settings_scale_fracture_zones_and_trenches() -> None:
     assert fracture[far].max() > 0.5
     deeper = floor("deep-basin") - floor("marginal-basin")
     troughs = deeper[far] - FRACTURE_TROUGH_M * fracture[far]
-    assert np.ptp(troughs) < 1e-6
+    # Except where plateaus and basins lift the floor towards a depth (ADR-0186), which
+    # flattens the troughs with the rest; both settings keep the same share of structure.
+    alike = np.abs(troughs - np.median(troughs)) < 1e-6
+    assert alike.mean() > 0.8
     # A plateau keeps no trench (factor 0); a marginal basin keeps them. Their other
     # difference, the structure kept (0.1 against 0.3), is far smaller than a trench.
     lifted = floor("marginal-basin") - floor("ocean-plateau")

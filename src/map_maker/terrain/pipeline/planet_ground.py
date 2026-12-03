@@ -20,6 +20,7 @@ from map_maker.terrain.domain.planet import (
     PLANET_INITIAL_STAGE_ID,
     PLANET_MESH_STAGE_ID,
     PLANET_PLAINS_STAGE_ID,
+    PLANET_SEA_FLOOR_STAGE_ID,
     PLANET_VOLCANISM_STAGE_ID,
     PlanetSettings,
 )
@@ -258,6 +259,7 @@ def generate_ground(
             PLANET_INITIAL_STAGE_ID,
             PLANET_VOLCANISM_STAGE_ID,
             PLANET_PLAINS_STAGE_ID,
+            PLANET_SEA_FLOOR_STAGE_ID,
         )
     }
     radius_m = world.project.frame.radius_km * 1000

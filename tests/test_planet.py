@@ -890,7 +890,7 @@ def test_sea_floor_ages_away_from_spreading_ridges() -> None:
         assert np.median(plate_age[ridge]) < np.median(plate_age[ocean])
         # Transform faults cut the ridges; their fracture zones lie only at sea.
         assert fracture[ocean].any() and not fracture[land].any()
-    depth = -ocean_floor(mesh, coast, ocean, 3, None, plates)
+    depth = -ocean_floor(mesh, coast, ocean, 3, 4, None, plates)
     assert np.all(depth[ocean] > 0) and np.all(depth[land] == 0)
 
 
@@ -904,7 +904,7 @@ def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor(
     land = mesh.xyz[:, 2] > 0.5
     coast = coast_distance(mesh, land)
     ocean = ~land
-    depth = -ocean_floor(mesh, coast, ocean, 3)
+    depth = -ocean_floor(mesh, coast, ocean, 3, 4)
     shallow = land | (depth < 200)
     # Distance past the shelf edge: the outer edge of land and shelf together.
     past = coast_distance(mesh, shallow)
@@ -1099,7 +1099,7 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # elevation of every water node (display bathymetry with seamounts) in whole
 # millimetres, so a last-bit difference between platforms does not move it. Update
 # it on purpose when the sea floor is meant to change, never to make a refactor pass.
-SEA_FLOOR_SHA256 = "41fc3927d3d09db67b11dc0c3a575054e5e749280b323b161b82bc5a300a35f5"
+SEA_FLOOR_SHA256 = "7e26c001807b271aba2bd91d17c2c7dabe91170d114a004676306c98ff2ba807"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1112,7 +1112,7 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # of the landform example world and recipe. Geology recipe version 3 changed the file
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
 # it moves only when the planet is meant to change.
-LANDFORM_EXAMPLE_SHA256 = "6544989cf074b2388138444c7f458e3d8e7b59bc57db638d43c1927d2b91c24e"
+LANDFORM_EXAMPLE_SHA256 = "67f90e49d5ae265fc84609207aa4502f57ae2efb9ba8007c9973bda3751e1c8f"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

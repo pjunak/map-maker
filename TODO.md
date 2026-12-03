@@ -24,7 +24,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     spreading direction (not along isochrons); the floor's cloud mottling is its two
     isotropic noise terms above 300 km, and the depth spread they carry has to move
     into structure or longer waves; the code's fracture zones run at a median 44° to
-    its own flow lines. A prototype on the S0 harness comes before product code.
+    its own flow lines. Prototyped with S2 on the S0 harness
+    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md)); the port
+    is the sea-floor item below.
   - [ ] S2: plateaus as events born at a ridge, split into conjugate pieces, with a
     swell, elongated ridges, a tail and a moat. After S1.
   - [ ] Look measures in the sea scorecard, as S0 chose them: roughness at
@@ -140,13 +142,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       90–210 m); levels 1–2 agree as plate belts do (2 % and 5 % above);
     - one level-3 window over the single ridge stands 126 m above its level-2
       window (the other 11 agree within 2 m); not traced.
-  - [ ] Sea realism, one relief version: broad rises on the old floor, a few
-    plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
-    13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.
-    Ported onto today's code (relief v57), with plateaus as chains of domes: the
-    owner compared four outlines on 2026-12-02 and found none close to Earth's.
-    Being built and measured at 800k and 3.2M; it lands as built, with no further
-    outline work, and the look continues as S0 to S2 above.
+  - [x] Sea realism, one relief version: relief v57
+    ([ADR-0186](docs/adr/0186-the-sea-floor-follows-earths-depth-by-age.md)), depth
+    by age, a spread about it, plateaus as chains of domes, basins behind arcs and
+    narrow openings. Landed on 800k builds: seed 1337 fails only S5 and S6, seed
+    20261006 only S5, near-margin medians that lie 350–400 m shallower at 800k
+    than at 3.2M, as on v56; authored sea areas keep their targets.
+    The owner found the plateau outlines not close to Earth's (2026-12-02); they
+    stay until the port below replaces them.
+  - [ ] Confirm the sea gates of v57 on 3.2M builds of both seeds with the scorecard
+    (`w17_land.sh large`): no 3.2M build of v57 exists.
+  - [ ] Port the plate-frame prototype of S1 and S2
+    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms))
+    into the product, replacing v57's plateau and margin terms. Next for the sea floor.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

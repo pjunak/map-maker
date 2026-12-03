@@ -527,7 +527,7 @@ overlapping tiles agree and a local map's snowline follows its province's
 | `parchment.png` | A hand-drawn fantasy map: inked coasts, mountain, hill, tree, marsh and dune symbols at points fixed to the world, and rivers on aged paper (needs climate). |
 | `plates.png`, `seafloor.png` | Tectonic plates with boundary types and motion; ocean-crust age. |
 | `basins.png`, `geology.png` | Drainage basins with divides; geological provinces. |
-| `elevation.tif` | Float32 elevation in metres (land, and an ocean floor with mid-ocean ridges, sea-floor ageing and trenches), on a geographic CRS for your world's sphere radius. |
+| `elevation.tif` | Float32 elevation in metres (land, and an ocean floor with mid-ocean ridges, sea-floor ageing, ocean plateaus, marginal and back-arc basins and trenches), on a geographic CRS for your world's sphere radius. |
 | `rivers.geojson` | Polylines of the rivers that run all year, in world longitude/latitude, with discharge, contributing area and mouth (sea or lake). Rivers drawn in the geology recipe are written whatever the threshold and marked `"authored": true`. |
 | `lakes.geojson` | Lake polygons with surface level, area and whether the lake is closed (endorheic). Outlines are the map's, refined below the mesh spacing. |
 | `volcanoes.geojson` | Volcano points with kind (stratovolcano, shield, caldera, seamount), setting (arc, hotspot, rift, intraplate), activity, age, summit height and size. |
@@ -770,9 +770,19 @@ and a finer mesh resolves more small ones. Names come later.
   and a broad borderland on others, and a rise deepens to the plate's floor, as
   Earth's depths do
   ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)).
-  On its own it has no ocean plateaus or marginal basins; the geology recipe's sea
-  profiles draw them where you want them
-  ([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)). The manifest
+  The floor's median deepens with crust age as Earth's far sea does (about 3.1 km at
+  the ridges to 5.0 km on old floor), and scatters about it in features about 500 km
+  across, more often shallower than deeper. Ocean plateaus, chains of one to four
+  domes with wandering edges, stand 1.8–3 km deep over about 1 % of the sea on old floor far from land;
+  seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
+  separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
+  Earth map would put them, and seas behind narrow openings follow your coastline, so
+  a coast edit can move them
+  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). The geology
+  recipe's sea profiles draw a plateau or basin where you want one
+  ([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)); inside an
+  authored area the planet's own plateaus, basins and scatter keep the setting's
+  share of the floor's structure. The manifest
   reports each authored sea area's target against the measured median depth under
   `metrics.sea_regions`. Regional maps take the planet's floor as it is.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river

@@ -208,7 +208,7 @@ plains), not fits. The numbers act on the planet's own floor inside the area:
   procedural width of 10–260 km. 0 means no shelf: the slope starts at the coast.
   Big rivers still widen any other width with a delta shelf.
 - `slope_length_km` (10–800) replaces the procedural length over which the
-  continental slope falls to its foot (15–800 km).
+  continental slope falls to its foot (30–800 km).
 - `relief_m` (0–2,000) is the amplitude of the abyssal hills; the procedural
   amplitude is 120–400 m by crust age. Hills fade out towards the coast, except in
   shelf seas.
@@ -216,6 +216,13 @@ plains), not fits. The numbers act on the planet's own floor inside the area:
   half inside and half outside, measured through water; the coast is not an edge.
   Neighbouring areas each blend over their own width and share the water in between,
   so the narrower of the two sets how quickly the floor changes there.
+
+The planet's own sea-only features (the scatter of the floor about its depth for
+age, ocean plateaus, seas behind narrow openings and back-arc basins;
+[ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)) keep the setting's
+share of plate structure inside an area, as the plate floor does: all of it in an
+automatic area, 0.3 in marginal and deep basins, 0.1 on an ocean plateau and none in
+a shelf sea. They act before the target is met, so a target still holds.
 
 Land, the coastline and the plates never change, and the sea stays at least 20 m
 deep. When every profile is `automatic` with every number `null`, the planet is
