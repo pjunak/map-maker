@@ -23,8 +23,11 @@ in the current status or a new dated report.
   runs the three analyses asked for before any change to the land: the eroded relief
   copies the forcing's belt layout, which keeps its strike less far than Earth's; almost
   no high ground sits on depression fill; high-ground gates rise together and trade
-  against rough lowland. It puts belt continuity in the forcing first and sets closed
-  basins as base levels and a chosen plate layout aside.
+  against rough lowland. Closed basins as base levels and a chosen plate layout are set
+  aside. Two follow-ups: belt continuity in the forcing reaches 47 %, not the 50 % asked
+  for; the drawn coast explains only 1–2 points of range continuity, the margin belts
+  break along the coast and are cut across it, and margin ranges on a smoothed coast gain
+  about 3 points in 200,000-node builds without rough lowland.
 - [The sea floor in the plate frame — 2026-12-03](2026-12-03-sea-floor-in-the-plate-frame.md)
   prototypes the sea floor on kept ground of a 3.2M-node build: fabric as traces along
   each plate pair's flow, an axis by rate, clustered seamounts, margins by type, and
@@ -37,12 +40,14 @@ in the current status or a new dated report.
   direction; the planet's floor is far off because its roughness sits at 160–1,000 km
   (3.6–4.9 times its 24–160 km roughness, against Earth's 0.9–1.2). It names what the
   plate-frame fabric needs from the code and two measures for the scorecard.
-- [Outside view on geography — 2026-12-03](2026-12-03-outside-view-on-geography.md) asks two
-  other models and the literature whether geography needs another technique. Asked
-  blind, both designed this pipeline; each open gate is tied to a missing mechanism
-  (a sea floor without a plate frame, no internal drainage or deposition, zoom that
-  resamples plains and lakes instead of carrying them), and the ideas are ranked with
-  a cheap test each. Nothing in it was built or measured.
+- [Outside view on geography — 2026-12-03](2026-12-03-outside-view-on-geography.md) asks
+  three other models and the literature whether geography needs another technique.
+  Asked blind, all three designed this pipeline; each open gate is tied to a missing
+  mechanism (a sea floor without a plate frame, no internal drainage or deposition, zoom
+  that resamples plains and lakes instead of carrying them), and the ideas are ranked
+  with a cheap test each. The third model also reviewed the repository: continue in a
+  different order, with a one-day diagnostic per gate before anything is built. Nothing
+  in it was built or measured.
 - [Regional window memory — 2026-12-03](2026-12-03-regional-window-memory.md) finds why a
   level-1 window on a 3.2M-node planet ran out of memory with two tile processes:
   assembling the mesh on load held 5 GiB of tables, and each tile process held its own

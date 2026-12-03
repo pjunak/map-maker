@@ -1,9 +1,12 @@
-# Outside view on geography generation: two models and a literature search
+# Outside view on geography generation: three models and a literature search
 
 2026-12-03. Question: is geography close, is only a lot of work left, or would another
 technique be a vast improvement? Two other models were asked, first blind (goals only),
 then per open problem (method, measured gap, what was tried). A literature search ran
-beside them. Nothing here was built or measured; every gain below is an estimate.
+beside them. Nothing here was built or measured; every gain below is an estimate. A
+third model, asked the same prompts and then given the repository to review, is in
+[section 9](#9-a-third-model-blind-and-with-the-repository); it changes the order of
+work.
 
 The plan follows this report since 2026-12-03: see
 [the gates' missing mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
@@ -30,7 +33,8 @@ The plan follows this report since 2026-12-03: see
   - Sea-floor look: stop work on plateau outlines. Run the ceiling test (S0), then the
     oriented fabric (S1), then plateaus as events (S2). About two weeks; if S0 shows that
     real Earth fabric on the planet's own ridges still does not read as Earth at 12 km,
-    park the look and keep v57's passing gates.
+    park the look and keep v57's gates (they pass on 3.2M estimates; the 800k builds miss
+    the near-margin S5, and S6 on seed 1337).
   - Land: three analyses that need no build (L0), then internal drainage with capped
     plateaus (L1). Deposition (L2) answers three accepted misses at once but is 2–3
     weeks; do it after the gates or not at all.
@@ -56,6 +60,8 @@ The plan follows this report since 2026-12-03: see
   the highest-level answer exists for it.
 - Each prompt went into a new chat. No name, path, repository or world name was sent, and
   no image.
+- The third model of section 9 was asked later, under the same rules for its blind
+  answers.
 
 The goal description, the prompts as sent, the full answers and two literature files
 with their sources stay on disk, ignored by Git, in
@@ -302,7 +308,9 @@ Not worth adopting:
 Earth's floor reads as Earth because nearly everything on it is aligned to spreading,
 and the planet's floor has no direction. So:
 
-1. Keep v57 as designed; its gates pass. Do no more outline work.
+1. Keep v57 as designed. Its gates pass on 3.2M estimates; at 800,000 nodes, the only
+   size it was built at, S5 fails on both seeds and S6 on seed 1337 (section 9). Do no
+   more outline work.
 2. S0, one day: does real fabric on the planet's ridges read as Earth at 12 km and at
    3,000 km? If not, the look is out of reach at this mesh and should be parked.
 3. If it does: S1, then S2 on top of it. Plateaus only look right once the floor around
@@ -341,3 +349,154 @@ and the planet's floor has no direction. So:
   round-two answers asked twice rank the same ideas first, and round one at the highest
   level commits harder to deposition on land, a kinematic sea floor and non-overlapping
   zoom tiles.
+
+## 9. A third model, blind and with the repository
+
+A third model (GPT-6.2-Astra) was asked the seven blind prompts of sections 3 and 4
+unchanged, and was then given the repository read-only at commit `e1be0cc` (relief v58,
+without the sea margins then in progress) for a review of the plan and one follow-up.
+Its answers are in the folder named in section 2.
+
+**Blind, it ranks the same ideas first** as the other two: provinces with separate
+height, uplift and erodibility fields; implicit stream power with deposition; a
+ridge–transform–trench network with ages along flow lines; a reduced seasonal climate;
+lakes from a depression hierarchy. Two emphases are its own: geography as a network of
+features with stable identities (provinces, belts, divides, reaches, lakes, margins),
+which the height grids of every resolution measure; and zoom from fixed blocks with one
+owner per shared edge. All three models now say that overlapping re-eroded tiles cannot
+agree on which tributary exists. The feature network is not a technique to switch to (the
+erosion core is the same) but a direction for the code's structure, which the project
+already follows one feature at a time.
+
+**Verdict: continue in a different order.** Keep the planet generator. The sea floor is
+within reach at ocean scale, high ground is the largest remaining planet-wide miss, and
+province valleys are the one gate that may need another technique. It estimates 3–5
+working weeks for the bounded changes and 3–5 more if province drainage has to be
+replaced, and calls passing all three gates in the first interval uncertain.
+
+**Its findings from the code**, by gate:
+
+- **High ground.** The automatic plateau is a widened, offset profile of the convergent
+  belt and fades towards the coast. The late uplift follows one broad noise field, whose
+  low end also admits the platform basins and switches the hills off. So little can stay
+  high away from a crest: 95 % of the land above 2 km lies in the strongest 15 % of
+  steady uplift. A uniform plateau lift would worsen the imbalance between the
+  landmasses.
+- **Sea floor.** Shelf width and slope length come from two separate noise fields. A
+  broad, directionless long wave is added after the plate-frame fabric; it brings the
+  5–6 km share into its band and leaves broad patches (long to short relief 1.9–2.0 in
+  3,000 km windows against Earth's 0.9–1.1). The far sea is measured from every patch
+  shallower than 200 m, so a bank lifted through 200 m takes its surroundings out of the
+  count. Committed v58, recombined on kept ground, has 7.84 % of the far sea at
+  200–3,000 m, 0.36 points above the band's floor; neither it nor the prototype is a finished
+  two-seed build.
+- **Ranges.** The leading-edge signal is taken from the unsigned coast distance at shore
+  nodes and carried inland from the nearest one, so capes and bends break it. The median
+  active coast lies 737 km from the nearest plate boundary, so ranges moved onto plate
+  edges would part mountains, arcs and trenches. R11 tests only the end of a straight
+  step; among steps that end on land the planets score about 48.5 and 50.3 % against
+  Earth's 62.1 %.
+- **Zoom.** Each province tile builds its own coarser parent disc and routes water on it;
+  mountain rivers may change course while the tile is fitted and eroded, and the tile
+  cache drops receivers and drainage areas, so windows route again. Two tiles can meet
+  the same height target with valley floors kilometres apart. The river-line test
+  compares B's lines with A's only.
+
+**Four one-day diagnostics** on kept builds come before anything is built, because each
+decides how much its gate will cost:
+
+| | Diagnostic | Decides |
+| --- | --- | --- |
+| D1 | Replay the steep province pair of the [tile calibration miss](2026-11-10-tile-calibration-miss.md) and find where the two tiles' courses of one stream first part, measured both ways, through the blend, two shifted windows and a child window | whether zoom needs a shared course per catchment (days), a new way to make province valleys (3–5 weeks), or can be parked |
+| D2 | Matched catchments on the two large landmasses: late uplift, erodibility, runoff-weighted drainage area, channel distance to the outlet | whether a late lift can raise the high land without growing the imbalance |
+| D3 | The sea floor recombined one part at a time on both kept 3.2M grounds, with and without the long wave, scored with the far-sea area held fixed beside the official count, shallow area in km² by setting | which parts earn their shallow area, and whether the depth gates pass without directionless noise |
+| D4 | Continuity split into coastal and interior ranges, traced around bends, before and after the basin fill | whether ranges are lost in the forcing, the erosion, the basin fill or the measure |
+
+D1 is new and its first recommendation; D2 to D4 sharpen steps the plan already had.
+D4's split into coastal and interior ranges has since been measured
+([what a drawn coast can meet](2026-12-03-where-high-ground-is-lost.md#follow-up-what-a-drawn-coast-can-meet-and-margin-ranges-on-a-smooth-arc));
+the trace around bends and the comparison before and after the basin fill are open.
+
+**Its follow-up, ranked:**
+
+1. Automatic plateaus inherit the belt's cross-section and rise steadily. Reuse the
+   finite late uplift that authored plateaus already have over a broad hinterland, with a
+   cap on the total rise (an earlier uncapped trial made a 9,216 m massif); keep it only
+   if the land above 2 km gains on both seeds while rough lowland and the imbalance hold.
+2. The broad ocean noise buys a passing depth distribution. Freeze its amplitude while
+   rises and plateaus are tested, then keep the smallest that improves depth scatter on
+   both seeds.
+3. A coastal bend can switch off a range and its trench together: one smoothed coastal
+   arc for both, from a signed distance.
+4. Tiles fit heights one by one where the disagreement is which valley carries the
+   stream: one course per disputed catchment before either tile erodes.
+5. One authored province smooths the uplift of all land: the forcing takes the median
+   transition width of all authored nodes and diffuses uplift and erodibility over the
+   whole land by half of it.
+6. The river-line test should run both ways.
+
+It would leave alone one field for swell and low (only its double use, hills off and
+basin filled, is worth a test), the erodibility of belts and the snowline boost (which cut
+an 11.3 km peak to 6.4–7.2 km), and the official far-sea count, with a fixed-area count
+beside it. Its first ten days run the diagnostics, then the coastal arc and the capped
+hinterland at 200k, each with a rule for parking it, and the strongest survivor at 3.2M.
+
+**What was checked.** The consultation session read the code and documents at every place
+the review cites, and each said what the review says: the plateau term, the shared swell
+field and the erodibility of belts (`pipeline/planet_forcing.py`), the snowline boost in
+the erosion kernel, the leading-edge signal and the unsigned coast distance, the two
+margin noise fields and the long wave added after the fabric, the far-sea mask and the
+straight-step continuity of the scorecard, the basin fill and the kept ground's two
+surfaces, the tile cache, the parent disc per tile and the one-way line test, the
+scorecard figures and v57's results at 800,000 nodes. On item 5 it found more than the
+review said: the diffusion takes (half width / mesh spacing)² steps, so with the default
+50 km it is 4 steps at 3.2M, 1 at 800k and none at 200k, and a wide transition on one
+province softens every range of the planet; the effect on the owner's world is not
+measured. Not checked: the review's arithmetic on the continuity counts, the 737 km and
+95 % figures (which it took from the dated reports), and its estimates of effort.
+
+**Ideas of this page that did not hold when tested** the same day:
+
+- closed basins as base levels (L1's main part): 2–4 m of fill lies under today's high
+  land ([report](2026-12-03-where-high-ground-is-lost.md));
+- ranking branches by the planet's drainage area (Z2): it differs from the locally fuller
+  branch at 115 of 209 junctions;
+- belt continuity in the forcing (L3): 47 % where 50 % was asked.
+
+**What it corrects.**
+
+- **v57's gates.** Sections 1 and 7 said they pass. At 800,000 nodes, the only size v57
+  was built at, S5 fails on both seeds and S6 on seed 1337; the gates pass on the 3.2M
+  estimates, and no 3.2M build exists
+  ([sea floor by age](2026-11-26-sea-floor-by-age.md#built-on-2026-12-03)). Both
+  sentences are corrected above.
+- **Per-region uplift rescaling** (section 6, among the things not worth adopting) does
+  not shape the automatic world: only authored or setting-implied height targets are
+  corrected, so the calibration gives the author control and hides no mechanism.
+- **Tiles** inherit the planet's uplift but erode with other drainage areas and without
+  the planet's steep-channel and snowline terms (checked); unfitted province runs stood
+  420–1,880 m RMS from their parents. The review infers that the fit makes up for this
+  change of law and leaves the valley's position free; the test is the disagreeing pair
+  with no fit, the starting fit alone, and production.
+- **A plate-edge arc** for the margin ranges (L3 as phrased in section 6) would move them
+  away from the coast; the arc to test is tied to the coast.
+- **High ground, not the sea floor, is now the least certain gate.** Two of the three
+  land ideas were set aside and the third fell short, and the code ties high land to the
+  crests by construction.
+
+**What this changes.** The answer stays: no other technique, a bounded continuation,
+then move on. The diagnostics run first, and zoom gains a decision for the owner: if the
+split survives into the map and one shared course does not hold valley depth and
+discharge, 3–5 more weeks on province drainage or accepting valleys that overlapping
+province maps draw differently. The plan follows in
+[the gates' missing mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
+Cheap tests from the blind answers worth adding to section 6:
+
+- the ridge-normal profile of cooling curve, sampled age and final terrain, before the
+  ridge crest is raised (problem 1);
+- the unlimited-sediment fill of candidate plains, the most deposition can do, before L2
+  is planned (problem 4);
+- a child window with no detail seen at parent resolution on one ridge, to split the
+  crest overshoot into interpolation and detail (problem 3);
+- ten past changes replayed at both mesh sizes, to learn which cheap results can be
+  trusted (problem 6).

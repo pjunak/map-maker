@@ -74,6 +74,9 @@ forcing, rather than closed basins as base levels. **L4** last. Details are belo
 **Tested the same day** ([follow-up](#follow-up-the-forcings-continuity-put-to-the-test)):
 L3 as proposed does not make the forcing continuous (47 % against the 50 % asked for).
 Most of the loss is on the belts along active margins, which follow the drawn coast.
+The coast's shape itself explains only 1–2 points; margin ranges on a smoothed coast
+gain about 3 points of R11 in 200k builds without rough lowland
+([second follow-up](#follow-up-what-a-drawn-coast-can-meet-and-margin-ranges-on-a-smooth-arc)).
 
 ## Method
 
@@ -380,6 +383,185 @@ whether a drawn, bending coast can meet this gate at all. Both are measured befo
 anything is built: Earth's continuity split into coastal and interior ranges against the
 planet's, and the margin-arc forcing in 200k builds for its effect on R11, R7 and R8.
 
+## Follow-up: what a drawn coast can meet, and margin ranges on a smooth arc
+
+Both measurements asked for above, and a first look at the lower of the two large
+landmasses. Nothing in the product changed: the 3.2M figures are analyses of the kept v56
+builds, the 200k figures come from builds with the forcing patched in memory.
+
+**Method.**
+
+- **R11 by where a step starts** (`l5_coast.py`). The scorecard's continuity, with each
+  step counted by where it starts: within 250 km of the coast (coastal) or farther
+  (interior), by landmass size, on the planet's leading edges (margin gate above 0.5),
+  and on Earth's coasts with water deeper than 6,000 m within 300 km offshore (a
+  trench). Earth is ETOPO on its 3.6M mesh. A class's share is its share of coherent
+  rough ground, the steps' weight. The gate figures come out as scored: Earth 50.8, main
+  36.4, 1337 38.1.
+- **The coast alone.** A band 20–250 km inland (land without ice), stepped along the
+  strike of the coast-distance field: how often a straight step lands in the band again.
+  It asks what a coast-following range could hold if it followed the coast perfectly.
+- **Strike against the coast.** The angle between the relief's strike and the
+  coast-distance field's strike, for coherent rough ground within 250 km of the coast.
+- **Margin arcs in the relief** (`l5_snap.py`). 200k builds made as the erosion history
+  above, with the steady uplift taken from `l3lib`'s parts. `base` equals the product to
+  0.0 and reproduces the history's 35.2 and 38.4. `L3m` is L3 as proposed with the
+  active-margin band and push laid on a coast smoothed at 150 km (the third row of the
+  forcing table above); `marc150` is the margin band and push on the smoothed coast, with
+  the leading-edge push smoothed 500 km, without the rest of L3. One build per seed and
+  variant, compared with Earth on its 225k mesh, not with the 3.2M bands.
+
+**R11 by start, 3.2M** (share of steps / continuity at 400 km, %):
+
+| Steps start | Earth | main | 1337 |
+|---|---|---|---|
+| All | 100 / 50.8 | 100 / 36.4 | 100 / 38.1 |
+| Coastal, within 250 km | 50.2 / **42.1** | 58.2 / **25.0** | 54.7 / **27.8** |
+| – within 100 km | 26.5 / 35.6 | 29.5 / 22.1 | 27.5 / 24.5 |
+| – 100–250 km | 23.7 / 49.4 | 28.7 / 27.9 | 27.2 / 31.1 |
+| Interior, beyond 250 km | 49.8 / **59.5** | 41.8 / **52.2** | 45.3 / **50.7** |
+| Large landmasses (≥ 17.4 M km²) | 91.1 / 53.4 | 81.4 / 39.5 | 72.9 / 41.1 |
+| Medium (1–17.4 M km²) | 1.2 / 17.5 | 13.7 / 27.1 | 21.1 / 34.5 |
+| Small (< 1 M km²) | 7.7 / 25.0 | 4.9 / 9.5 | 6.0 / 14.3 |
+| Earth coastal with a trench | 3.9 / 51.5 | | |
+| Planet coastal on a leading edge | | 22.2 / 25.2 | 19.2 / 29.1 |
+| Planet coastal, not on a leading edge | | 36.1 / 24.9 | 35.5 / 27.0 |
+
+Coastal steps land on rough ground again on 42.1 % (Earth), 25.0 % and 27.8 %; at sea on
+34.0, 40.4 and 41.3 %; on low ground on 17.7, 26.6 and 23.4 %, of which beyond 250 km
+inland 6.5, 17.7 and 15.3 %. Interior steps land on low ground on 29.0, 34.6 and 35.4 %.
+
+**The coast alone** (share of the band; landing in the band again at 100 / 200 / 400 /
+800 km, %):
+
+| Coasts | Share | Continuity | At 400 km: sea / beyond 250 km / strip under 20 km |
+|---|---:|---|---|
+| Earth, all | 100 | 88.9 / 70.6 / **45.2** / 26.9 | 22.1 / 27.3 / 5.4 |
+| Earth, with a trench | 3.1 | 86.0 / 72.7 / **52.3** / 33.1 | 31.6 / 9.0 / 7.1 |
+| Earth, large landmasses | 84.6 | 90.0 / 71.7 / 45.9 / 28.3 | |
+| main, all | 100 | 87.6 / 71.5 / **41.8** / 23.9 | 27.9 / 24.6 / 5.2 |
+| main, leading edges | 23.8 | 87.0 / 71.0 / **39.8** / 22.6 | 29.8 / 24.5 / 5.3 |
+| 1337, all | 100 | 87.7 / 71.5 / **41.9** / 23.9 | 28.0 / 24.5 / 5.2 |
+| 1337, leading edges | 20.9 | 87.1 / 71.3 / **42.6** / 23.1 | |
+
+With other trench definitions (−6,000 m within 400 km, −5,500 m within 350 km) Earth's
+trench coasts hold 47.3 and 49.1 %. The trench marks 66–77 % of the band on the Pacific
+coast of the Andes, 0 % on Atlantic coasts, 0–1 % on the North American Cordillera (no
+deep trench) and 12–22 % in the Japan–Kamchatka and Sunda boxes. The set is 3–5 % of
+Earth's band, so its figure is uncertain by a few points.
+
+**Strike of coastal rough ground against the coast**:
+
+| | Earth | main | 1337 |
+|---|---:|---:|---:|
+| Within 45° of the coast, % of coastal rough ground | 81.0 | 61.4 | 61.9 |
+| More than 60° across it | 11.2 | 29.1 | 28.4 |
+| Continuity at 400 km, starts along the coast | 43.5 | 28.3 | 30.8 |
+| – their steps landing on low ground beyond 250 km | 4.8 | 13.7 | 12.1 |
+| Continuity at 400 km, starts across the coast | 36.3 | 19.7 | 22.8 |
+| Coastal rough ground stepped along the coast's strike, at 400 km | 42.9 | 31.6 | 32.2 |
+
+**How much the coast explains.** The planet's coastal band holds 3.4 points less than
+Earth's (41.8 against 45.2). Scaling main's coastal ranges by that gap (25.0 × 45.2 / 41.8
+= 27.0) adds 2.0 points on coastal steps, **1.2 points of R11**. The stricter comparison,
+leading edges (39.8) against Earth's trench coasts (52.3) on the leading-edge share,
+gives 25.2 × 52.3 / 39.8 = 33.1 there, **1.8 points of R11**. Giving the planet's coastal
+starts Earth's mix of along- and across-coast strikes adds about 1 more. Against the 14.4
+and 12.7 points R11 lacks to Earth's 50.8, that is 1–2 points.
+
+**Counterfactuals** (each class's share times a class continuity):
+
+| If | main | 1337 |
+|---|---:|---:|
+| As built | 36.4 | 38.1 |
+| Coastal ranges held their strike as Earth's (42.1) | 46.3 | 46.0 |
+| Interior ranges held it as Earth's (59.5) | 39.4 | 42.2 |
+| Both | 49.4 | 50.0 |
+
+The rest of the way to Earth's 50.8 is the planet's larger share of coastal rough ground
+(58.2 % and 54.7 % against 50.2 %).
+
+**Landmass size.** The planet puts 14 % and 21 % of its coherent rough ground on medium
+landmasses (Earth 1.2 %), which hold their strike on 27–35 % of steps; on the large
+landmasses Earth holds 53.4 %, the planet 39.5 % and 41.1 %. Size is a minor share of the
+gap.
+
+**Margin ranges in 200k builds** (`l5-snapcmp.log`; R11 at 200 / 400 / 800 km; the last
+column is the steady uplift's own continuity at 400 km, area-matched / top 15 %):
+
+| Run | > 1 km | > 1.5 km | > 2 km | R4 | R7 | R8 | R9 | R10 | R11 | Forcing |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Earth 225k | 19.8 | 9.3 | 5.5 | 38.6 | 23.1 | 5.3 | 11.7 | 26.3 | 57.9 / 42.9 / 29.3 | |
+| main base | 18.0 | 4.6 | 1.9 | 24.5 | 29.4 | 9.7 | 13.2 | 12.3 | 49.4 / 35.2 / 23.1 | 37.3 / 25.3 |
+| main L3m | 19.6 | 6.1 | 2.7 | 24.1 | 29.2 | 8.6 | 12.5 | 12.4 | 55.5 / **38.7** / 24.8 | 41.4 / 32.6 |
+| main marc150 | 19.1 | 5.5 | 2.3 | 24.4 | 28.6 | 8.4 | 12.7 | 12.4 | 53.2 / 36.8 / 23.9 | 39.5 / 29.4 |
+| 1337 base | 12.6 | 5.0 | 2.4 | 27.2 | 29.5 | 9.8 | 6.9 | 15.0 | 52.0 / 38.4 / 25.1 | 38.8 / 28.8 |
+| 1337 L3m | 13.9 | 5.8 | 3.0 | 27.1 | 30.5 | 9.5 | 6.9 | 15.4 | 56.1 / **41.3** / 26.3 | 43.5 / 33.5 |
+| 1337 marc150 | 13.2 | 5.5 | 2.6 | 27.3 | 29.4 | 9.2 | 6.7 | 15.5 | 54.2 / 39.1 / 24.7 | 40.5 / 31.4 |
+
+Every gate measured here, `L3m` against `base` (main / 1337): R11 +3.5 / +2.9;
+R2 +1.6 / +1.3; R3a +1.5 / +0.8; R3b +0.8 / +0.6; R8 −1.1 / −0.3; R7 −0.2 / +1.0;
+R9 −0.7 / 0.0; R4 and R10 within ±0.4. `marc150`: R11 +1.6 / +0.7, R3a +0.9 / +0.5,
+R8 −1.3 / −0.6.
+
+**Caveats.**
+
+- **Uplift volume.** `L3m` changes the land-mean steady uplift from 87.3 to 89.2 m/Myr on
+  main (+2.2 %: taking out the belt noise widens the active belts) and from 96.1 to
+  92.7 m/Myr on 1337 (−3.6 %). So part of main's height gain may be volume. `marc150`
+  keeps it (86.7 and 96.2 m/Myr) and still gains 0.9 and 0.5 points above 1.5 km.
+- **Band width.** Laying the margins on the smoothed coast keeps their volume by widening
+  the margin band: ×1.205 (main) and ×1.151 (1337) at 200k, ×1.39 and ×1.25 at 3.2M. A
+  wider band is a broader range, not only a straighter one.
+- **One build** per seed and variant; `base` reproduces the earlier histories exactly.
+
+**Reading.**
+
+- **The drawn coast is not what holds R11 down.** Earth's and the planet's coasts keep a
+  straight 400 km step in the coastal band about equally (45.2 against 41.8 and 41.9 %),
+  and the planet's leading edges as well as its other coasts. Yet Earth's coastal ranges
+  hold their strike nearly as well as the band itself (42.1 %) and the planet's on only
+  25.0 % and 27.8 %. The coast's shape explains 1–2 points of the 13 to 14 missing.
+- **The margin belts break along the coast and are cut across it.** The planet's coastal
+  rough ground runs across the coast far more often than Earth's (29 % against 11 % more
+  than 60° from it); even its coast-parallel part holds its strike on only 28–31 %, and
+  its misses land on low ground inland two to three times as often as Earth's. This is a
+  reading from strike angles; the dissection was not traced.
+- **Margin ranges on a smoothed coast follow into the relief.** The relief gains 3.5 and
+  2.9 points of R11 for the forcing's 4.1 and 4.7, with more land above 1.5 and 2 km and
+  less rough lowland. `L3m` is the first forcing change that raises continuity and high
+  ground without rough lowland. Seed 1337 comes within 1.6 points of Earth's 42.9 at 200k,
+  main within 4.2.
+- **Expected at 3.2M:** about 39.9 (main) and 41.0 (1337), adding the 200k gains to the
+  v56 figures; the forcing gained about as much at 3.2M (4.2 points on both seeds) as at
+  200k. Main would still miss the band's 42.0 by about 2 points. Confidence is high for
+  the 200k figures and medium for the transfer to 3.2M, which only a product build
+  measures.
+
+**The two large landmasses.** Measured: the smaller one (28.9 M km² at 200k, 28.8 M km²
+at 3.2M) stands lower on both seeds, not only on main. Land above 1.5 km is 2.7 % against
+7.2 % (main) and 3.4 % against 6.8 % (1337) at 200k, and 2.3 % against 5.7 % and 2.8 %
+against 5.2 % at 3.2M. The seeds share the drawn land, and on main the two hold similar
+shares of the top 15 % of uplift (12.9 % and 16.3 %), so the shared cause is more likely
+the landmass's shape or position (width, the coast distance of its belts, climate) than
+the plate layout; that is a reading. `L3m` raises the smaller landmass on 1337 (3.4 to
+5.7 %) but hardly on main (2.7 to 3.1 %), which suggests its belts are of another kind
+(margins against orogens) on the two seeds. Not determined: the mechanism. `l5_land.py`
+(uplift by kind per landmass, the coast distance of its belts, erodibility, runoff, flow
+length, and the step at which the heights part) is written and has not been run; the
+commands are under Reproduce.
+
+**What it means for the plan.** The coast's geometry is not worth changing. Margin ranges
+on a coast smoothed at 150 km (`L3m`) are the change to build on, but are expected to miss
+the band on main at 3.2M, so they do not land alone. Next: why the smaller landmass
+stands lower; then the margin range as one continuous crest at a set distance from the
+smoothed arc, with its own height profile along it, narrower across and continuous
+along, tested in the forcing at 3.2M without erosion and then in 200k builds on top of
+`L3m`. Still open: whether the arc reduces the across-coast dissection (the strike split
+on the 200k runs is coarse at 47.6 km spacing, or on a 3.2M build with the arc), and a
+better mark of Earth's active coasts than a deep trench (a plate-boundary dataset would
+include the North American Cordillera).
+
 ## Not determined
 
 - Whether the 3.2M loss after the forcing (44 → 36–38) grows during erosion or comes
@@ -390,8 +572,11 @@ planet's, and the margin-arc forcing in 200k builds for its effect on R11, R7 an
   would settle it; none was fetched for this analysis.
 - What closed basins as base levels would do in a run. No in-memory variant was built;
   the conclusion rests on the absence of high closed depressions in the history.
-- Why the main seed's smaller landmass stands lower with a similar belt share. Candidates
-  are its width (coast distance), the pulse swells, or erodibility.
+- Why the smaller of the two large landmasses stands lower on both seeds with a similar
+  belt share ([follow-up](#follow-up-what-a-drawn-coast-can-meet-and-margin-ranges-on-a-smooth-arc)).
+  Candidates are its width (coast distance), the pulse swells, erodibility or runoff.
+- R11 at 3.2M with margin ranges on a smoothed coast (`L3m`): only a product build
+  measures it.
 - The forcing/erosion split under other mask conventions. The top-15 % mask makes the
   forcing look less continuous than the relief, so the "half and half" figure depends on
   the share-matched convention.
@@ -419,3 +604,15 @@ From the repository root, each through
   `L3-test.md`.
 - Landmasses and layouts: `$H/layouts.py BUILD…`, and
   `$H/layouts.py candidates $H/snap-20261006.npz 20261006 30` → `layouts-*.log`.
+- What a drawn coast can meet: `$H/l5_coast.py earth` (0.8 min, 4.0 GiB; reads
+  `hypsometry/earth-3600000.npz` and `continental-slope/earth-sea-3600000.npz` under
+  `artifacts/research-notes/`) and `$H/l5_coast.py artifacts/aethelara/planet-3200k-v56-rift[-s1337]`
+  (0.6 min, 3.8 GiB) → `l5-coast-<name>.json|.log`; `$H/l5_show.py` prints a JSON.
+- Margin arcs at 200k: `$H/l5_snap.py 20261006|1337 base|L3m|marc150 $H/l5snap-<seed>-<variant>.npz`
+  (1 min, under 1 GiB each), then `$H/l5_snapcmp.py $H/l5snap-*.npz` → `l5-snapcmp.log`;
+  `$H/l5_batch1.sh` runs these and the coast analyses in turn. The note is `L5-report.md`.
+- The two large landmasses (not yet run):
+  `$H/l5_land.py artifacts/aethelara/planet-3200k-v56-rift artifacts/aethelara/planet-3200k-v56-rift-s1337`
+  (`--timeout 5 --memory 10`, about 4.5 GiB) and
+  `$H/l5_land.py snap $H/l5snap-20261006-base.npz $H/l5snap-1337-base.npz $H/l5snap-20261006-L3m.npz $H/l5snap-1337-L3m.npz`
+  (`--timeout 4 --memory 4`, under 1 GiB).
