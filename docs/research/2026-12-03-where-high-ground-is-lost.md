@@ -71,6 +71,10 @@ R11 range continuity at 400 km. "Main" is seed 20261006.
 **Recommendation:** **L3** first. Then the late plateau support of L1, a change to the
 forcing, rather than closed basins as base levels. **L4** last. Details are below.
 
+**Tested the same day** ([follow-up](#follow-up-the-forcings-continuity-put-to-the-test)):
+L3 as proposed does not make the forcing continuous (47 % against the 50 % asked for).
+Most of the loss is on the belts along active margins, which follow the drawn coast.
+
 ## Method
 
 Everything ran through `tools/heavy.py` (each run 0.1–2.3 min, at most 3.7 GiB). The
@@ -309,6 +313,73 @@ The measure is coarse: closing covers half the land, and it is not the belts.
 3. **L4 is not supported.** The lopsidedness of the main seed comes from equal belt
    shares giving unequal heights, not from where the belts lie.
 
+## Follow-up: the forcing's continuity put to the test
+
+The same day the test of the recommendation was run without erosion: can the forcing's
+belts be made to keep their strike by the changes the outside view proposed for L3? It
+cannot, and the test moved the cause.
+
+**Method.** `l3lib.py` copies `procedural_forcing` with its parts (active, old and minor
+belts, active-margin belts, plateau, rift flanks, hills, background) and a switch for
+each cause; with everything on it equals the product exactly and the stored steady uplift
+of the v56 builds to 4.6e-10 m/yr. A cause switched off is replaced by its land mean, so
+its volume stays. Each variant is scored on both seeds' 3.2M meshes with the scorecard's
+strike and continuity, on the area-matched mask (40.7 % of land on main, 39.3 % on 1337)
+and on the top 15 % of land by uplift.
+
+**Continuity at 400 km, area-matched / top 15 %** (pass was set at 50 / 35):
+
+| Forcing | main | 1337 |
+|---|---|---|
+| As built | 44.4 / 25.2 | 43.2 / 29.9 |
+| L3 as proposed: convergence smoothed 500 km along the boundary, a floor of uplift on oblique stretches, belt noise out, the leading-edge push smoothed along the coast | 47.3 / 30.6 | 46.7 / 33.8 |
+| The same with active-margin belts laid on a coast smoothed at 150 km | 48.6 / 34.0 | 47.4 / 35.5 |
+| Upper bound of the present layout: active orogens alone, noise out | 55.2 / 51.1 | 49.7 / 44.3 |
+
+No 200k builds followed, because the forcing did not pass.
+
+**Points per cause** (main; 400 km, area-matched / top 15 %):
+
+| Cause switched off or changed | Points |
+|---|---|
+| Convergence smoothed along the boundary, 500 km (2,000 km) | +0.2 / +0.2 (+0.5 / +0.6) |
+| Floor of uplift on oblique stretches | −0.1 / 0 |
+| Massif and gap noise of the belts | +0.4 / +2.3 (1337: +1.3 / +1.0) |
+| Crest bend and step | +0.2 / +1.8 |
+| Gates of the subsidiary ranges | +1.4 / +1.2 |
+| Hills replaced by their mean | +0.2 / +1.4 |
+| Old orogens or minor belts removed | −0.3 / 0, −0.1 / +0.3 |
+| Plateau removed | −0.6 / −1.3 |
+| Leading-edge push smoothed 500 km along the coast, area kept | +2.0 / +2.6 |
+| Active-margin band and push on a smoothed coast, volume kept | +3.4 / +6.2 (1337: +1.9 / +4.0) |
+| Active-margin belts removed (a diagnosis, not a candidate) | +4.9 / +13.1 (1337: +3.3 / +12.4) |
+
+**Reading.**
+
+- The great orogens are not where most continuity is lost. The belts along active margins
+  are: they make up half of the top 15 % of uplift (7.8 % of land at a land mean of
+  39 m/Myr, against 3.7 % and 24 m/Myr for the active orogens), and a band 20–250 km from
+  a drawn, bending coast cannot hold a straight 400 km step. Of all top-15 % steps on the
+  main seed, 18.5 points start on a margin belt and land at sea, 13.5 land inland beyond
+  the band and 8.1 land where the leading-edge gate, read from the coast's normal at mesh
+  scale, switches off.
+- The causes the outside view named are small: the closing rate is not where the belts
+  break, and the belt noise is worth at most 2.3 points while its saddles are an Earth
+  figure (0.44–0.75 of the crest).
+- On the area-matched mask 46 % of steps start on background uplift (craton, swell,
+  hills), whose layout is a ring 150 km inland of the coast and isotropic swells. Whether
+  that part matters for the eroded rough ground is not known.
+- Earth's uplift is not known, so whether Earth's margin ranges hold their strike better
+  because its active coasts are straighter is a reading, not a figure. Both seeds share
+  the same drawn land, so the two figures are not independent on this point.
+
+**What it means for the plan.** Belt continuity is not a switch in the forcing. The
+candidates are a layout change (margin ranges laid as objects along a smooth plate-edge
+arc; expected gain 2–4 points of R11, still short of Earth's 50.8) and the question
+whether a drawn, bending coast can meet this gate at all. Both are measured before
+anything is built: Earth's continuity split into coastal and interior ranges against the
+planet's, and the margin-arc forcing in 200k builds for its effect on R11, R7 and R8.
+
 ## Not determined
 
 - Whether the 3.2M loss after the forcing (44 → 36–38) grows during erosion or comes
@@ -342,5 +413,9 @@ From the repository root, each through
 - Internal drainage:
   `$H/earth_endorheic.py artifacts/aethelara/planet-3200k-v56-rift artifacts/aethelara/planet-3200k-v56-rift-s1337`
   → `endorheic-2.log`.
+- The continuity test: `$H/l3run.py BUILD VARIANT…` (1.7–3.0 min, 4.4 GiB; presets in the
+  script, among them `base`, `conv500`, `floor25`, `massif+gaps`, `margins`, `lead500m`,
+  `L3`, `marc150`, `L3m`, `ub-active`) → `l3-<build>.jsonl`, `l3-*.log`; the note is
+  `L3-test.md`.
 - Landmasses and layouts: `$H/layouts.py BUILD…`, and
   `$H/layouts.py candidates $H/snap-20261006.npz 20261006 30` → `layouts-*.log`.
