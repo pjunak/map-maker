@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-02. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-03. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -31,6 +31,27 @@ terrain work; the limit of one experiment applies to terrain.
 | **M7** | deferred | Water and materials, plus selected landforms (discharge widths, lake storage, glacial, karst), when integrated results show a need. | A control and a conservation ledger for each mechanism. |
 | **M8** | deferred | Accepted ecology and stronger planetary models. | Traceable classifications and uncertainty. |
 
+## Now: the gates' missing mechanisms
+
+On 2026-12-03 two other models and a literature search were asked whether geography
+needs another technique
+([outside view](../research/2026-12-03-outside-view-on-geography.md)). Asked blind,
+both models designed this pipeline. All three tie each open gate to a mechanism the
+planet lacks, not to its constants, which matches the trials that traded one miss for
+another. So shapes and constants are no longer tuned against the gates. One batch adds
+the mechanisms, each behind a cheap test; the letters are the report's:
+
+| Gate | Order of work | Cheap test first |
+|---|---|---|
+| Sea floor | Relief v57 lands as built once its depth gates are confirmed at 3.2M; its plateau outlines stay as they are. The look follows: a ceiling test (S0), roughness in the plate's own frame with stepped fracture zones and ponded sediment (S1), plateaus as events born at a ridge (S2), and two or three look measures in the scorecard. | S0: Earth's floor at the planet's mesh, and Earth's residual laid along the planet's ridges. If that does not read as Earth in a 3,000 km window, the look is parked on the [accepted list](accepted-for-now.md). |
+| Regional agreement | Confluence branches ranked by the planet's area, not the window's (Z2); plains, lakes and outlets carried as objects, each interpolated from its own nodes with its outlet carved first (Z1). These answer the three fixes of step 4. | The confluence drawn 306–310 m apart at four line points; the basin ponded 72 m high; one lake district. |
+| High ground | Three analyses of existing builds (L0): where range continuity is lost, how much high ground lies on fill paths, which gates move against each other. Then closed basins as base levels during erosion, with capped belts and late support for plateaus (L1); belt continuity along strike (L3) and a plate layout chosen for its spread over the continents (L4) where L0 points. | L0 needs no build; L1 starts at 200,000 nodes. |
+
+The three lines take turns in the one place for heavy runs. Left for the return after
+the gates (step 7): deposition with lateral spread, a late high base level for the
+coast, non-overlapping catchment tiles, the rain, and a screening of the constants.
+Not adopted: another grid, moving continents, a learned generator.
+
 ## Next
 
 In order. Open details are in [TODO](../../TODO.md), what already works is in
@@ -57,10 +78,12 @@ report; the history of finished steps is in Git.
      rivers hold stretches down; regional maps show its crest 9–11 % above the
      planet's), and regional maps over a range on a 3.2M planet and at level 3
      ([drawn ranges](../research/2026-11-26-drawn-ranges.md));
-   - sea realism, as one relief version: broad rises on the old floor, a few
-     plateaus, basins behind island arcs and narrow openings. Paused before the port:
-     the owner settles the plateau outlines on 800k images first, then one 3.2M
-     build and one port follow, with no further round of gate tuning before that.
+   - sea realism, as one relief version (v57): depth by age, broad rises on the old
+     floor, a few plateaus, basins behind island arcs and narrow openings. Ported
+     onto today's code and being built and measured at 3.2M. The owner compared four
+     plateau outlines on 2026-12-02 and found none close to Earth's; the version
+     lands with the least bad, and the look continues under
+     [Now](#now-the-gates-missing-mechanisms).
 2. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
@@ -85,7 +108,8 @@ report; the history of finished steps is in Git.
    [report](../research/2026-11-25-planet-scorecard.md)). Still to come: water and
    climate gates, the tools that rebuild Earth's caches, and the regional gates,
    whose figures still date from planets of v31 to v52.
-4. **M6 regional and local zoom** (active), judged by the scorecard.
+4. **M6 regional and local zoom** (active), judged by the scorecard. The three fixes
+   are worked as Z2 and Z1 of [Now](#now-the-gates-missing-mechanisms).
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.
    - Fix lake districts on held plains, where level-1 rivers run to other lakes than
@@ -100,13 +124,19 @@ report; the history of finished steps is in Git.
 7. **Realism research**, one experiment at a time.
    - First, where a gate fails: high ground (too little land above 1.5 and 2 km, ranges
      that run on less far than Earth's, the main seed's high ground gathered on one
-     landmass). The sea floor's gates are met by step 1's sea realism.
+     landmass), worked as L0 to L4 of [Now](#now-the-gates-missing-mechanisms). The
+     sea floor's gates are met by step 1's sea realism.
    - Then, once every gate passes, return to each item
      [accepted for now](accepted-for-now.md) and look for a solution or a patch: steep
      ground, rough lowlands, the coastal belt, great river basins (with great rivers
      under the new rain and dry-land drawing), and the rain (deserts too wet,
      continental winters, subtropical west coasts, rain shadows;
      [east coasts](../research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
+     The [outside view](../research/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)
+     names a mechanism for each: deposition with lateral spread and room to subside
+     for steep ground, rough lowlands and the coastal belt (L2, L5); basin size, not
+     rain, for great rivers (C1); rain that dries the air it leaves for rain shadows
+     (C2).
    - Recorded on that page without a gate: few minor belts on the main seed, and rift
      flanks that rise at one rate.
 8. **Wonders:** more kinds and settings where wanted ([wonder guide](../wonders.md)).
@@ -132,7 +162,8 @@ Each waits for its trigger, not for a milestone.
 | A native core | A build must ship without Numba, or a profile shows more than a constant factor to gain. The hot loops are already compiled ([build speed](../research/2026-10-19-planet-build-speed.md)). |
 | A project licence and a licence review | Before any distribution. |
 | Monthly climate outputs, an energy-balance check, basins below sea level, ice shelves and sea ice | A map or the living world needs them. |
-| Sediment deposition with flexure; shear in the closing rate at plate boundaries | A gate of the scorecard fails on them. |
+| Sediment deposition with lateral spread and room to subside | The return after the gates (step 7), or sooner if a gate fails on it. |
+| Shear in the closing rate at plate boundaries | A gate of the scorecard fails on it. |
 | GIS and mesh exports, authored passes and breaklines | Wanted for use. |
 | GPU work, noise-certification bounds, speculative tuning | Not planned. |
 

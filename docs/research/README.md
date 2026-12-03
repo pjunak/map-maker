@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Outside view on geography — 2026-12-03](2026-12-03-outside-view-on-geography.md) asks two
+  other models and the literature whether geography needs another technique. Asked
+  blind, both designed this pipeline; each open gate is tied to a missing mechanism
+  (a sea floor without a plate frame, no internal drainage or deposition, zoom that
+  resamples plains and lakes instead of carrying them), and the ideas are ranked with
+  a cheap test each. Nothing in it was built or measured.
 - [Regional window memory — 2026-12-03](2026-12-03-regional-window-memory.md) finds why a
   level-1 window on a 3.2M-node planet ran out of memory with two tile processes:
   assembling the mesh on load held 5 GiB of tables, and each tile process held its own

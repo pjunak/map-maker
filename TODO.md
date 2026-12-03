@@ -14,6 +14,24 @@ small synthetic terrain before choosing one.
 
 See the [plan](docs/strategy/README.md) for states and evidence.
 
+- [ ] **The gates' missing mechanisms** (plan, [Now](docs/strategy/README.md#now-the-gates-missing-mechanisms);
+  letters as in the [outside view](docs/research/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)):
+  - [ ] S0: ceiling test of the sea floor's look, Earth's residual on the planet's
+    ridges at the planet's mesh.
+  - [ ] S1: roughness in the plate's frame (along isochrons, by spreading rate),
+    stepped fracture zones, axial valley or high, ponded sediment. Only if S0 passes.
+  - [ ] S2: plateaus as events born at a ridge, split into conjugate pieces, with a
+    swell, elongated ridges, a tail and a moat. After S1.
+  - [ ] Look measures in the sea scorecard: fabric direction against spreading
+    direction, a directional spectrum.
+  - [ ] Z2: confluence branches ranked by the planet's area or a world-fixed key.
+  - [ ] Z1: plains, lakes and outlets carried as objects into level-1 tiles.
+  - [ ] L0: continuity on the uplift field and on erosion snapshots; high ground and
+    range gaps on fill paths; which gates move against each other over past scorecards.
+  - [ ] L1: closed basins as base levels during erosion, capped belt uplift, late
+    support for plateaus.
+  - [ ] L3 and L4 where L0 points: convergence smoothed along strike; a plate layout
+    chosen from many for its spread over the continents.
 - [ ] **Wonders** (ADR-0097 is the base for these):
   - [ ] More settings where wanted, such as a shattered volcano's breach direction
     (store it with the volcano) or a random tepui group's size.
@@ -24,6 +42,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     below-sea-level floors for chasms and craters.
 - [ ] **M2 planet relief:**
   - [ ] Conserving sediment deposition with flexure (a per-node G term was rejected).
+    The outside view gives the two conditions the rejected trials lacked: spread
+    sideways on low slopes, and room to subside in forelands and along passive
+    margins (L2; after the gates).
   - [ ] Analytic steady-state finish or level-set parallel routing (faster fine builds).
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
@@ -105,11 +126,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Sea realism, one relief version: broad rises on the old floor, a few
     plateaus, basins behind arcs and narrow openings. Depths of 200–3,000 m cover
     13 % of the sea against Earth's 17 %, and 24–30 % lies at 5–6 km against 20 %.
-    Written but not in the repository (paused 2026-12-01 before the port): every
-    sea gate passes on 3.2M estimates for both seeds; no 3.2M build or scorecard
-    yet; plateau outlines read as clusters of round patches and need another pass.
-    Next: the owner settles the outlines on 800k images, then one 3.2M build and
-    one port; no further gate tuning before that.
+    Ported onto today's code (relief v57), with plateaus as chains of domes: the
+    owner compared four outlines on 2026-12-02 and found none close to Earth's.
+    Being built and measured at 800k and 3.2M; it lands as built, with no further
+    outline work, and the look continues as S0 to S2 above.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,
@@ -143,7 +163,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M6 regional and local zoom:**
   - [ ] Acceptance thresholds for parent/child and neighbouring windows, in the
     scorecard.
-  - [ ] **Fix:** overlapping regional windows can rank the two branches of a confluence
+  - [ ] **Fix (Z2 above):** overlapping regional windows can rank the two branches of a confluence
     near a routing rim differently and draw it up to 310 m apart; the regional tests'
     parent keeps its old rates and belts to stay clear of one
     ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
@@ -153,10 +173,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     differ, 13–34 m RMS below the parent's scale and up to 600 m at a point
     ([tile calibration miss](docs/research/2026-11-10-tile-calibration-miss.md),
     [accepted for now](docs/strategy/accepted-for-now.md)).
-  - [ ] **Fix:** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
+  - [ ] **Fix (Z1 above):** level-1 tiles still pond and fill 0.5–0.8 % of a held basin plain up
     to 72 m above the planet's behind ground rising across it during the erosion run
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)).
-  - [ ] **Fix:** in lake districts on held plains, level-1 tiles lead rivers between
+  - [ ] **Fix (Z1 above):** in lake districts on held plains, level-1 tiles lead rivers between
     lakes to other lakes than the planet's, so their rivers hold 0.15–0.17 of the
     planet's water where it runs
     ([ADR-0086 revision](docs/adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)).

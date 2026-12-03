@@ -1,6 +1,6 @@
 # Accepted for now
 
-Updated 2026-11-25. This page records what the planet leaves as it is, for now, and
+Updated 2026-12-03. This page records what the planet leaves as it is, for now, and
 what each such item needs to be finished. It is a living page: later work adds items,
 and removes an item when it is finished or becomes a gate. Order of work is owned by
 the [living plan](README.md); what works today is in
@@ -28,6 +28,14 @@ stay detailed on what is only left as is for now, but not really finished.
   would reopen it. They are not measured further before the return after the gates
   (the plan's [rule for follow-ups](README.md#follow-ups-and-large-checks)). Entries
   with figures stay as they are.
+- **Where to start on the return:** the
+  [outside view of 2026-12-03](../research/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)
+  names a mechanism for most items of section 3, none of them built or measured:
+  deposition that spreads sideways on low slopes, with room to subside, for steep
+  ground, rough lowlands and the coastal belt (its L2), with a late high base level as
+  the cheap trial for the coast (L5); basin size, tested by routing uniform runoff,
+  for great rivers (C1); and rain that dries the air it leaves, with blocking, for
+  rain shadows (C2).
 
 Figures come from the scorecard design, which is on disk and ignored by Git:
 `artifacts/research-notes/designs-2026-11-24/scorecard-design/design-v3.md` with its
