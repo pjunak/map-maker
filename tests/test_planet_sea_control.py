@@ -24,8 +24,8 @@ from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_forcing import coast_distance
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas, sea_areas
+from map_maker.terrain.pipeline.planet_sea_fabric import fracture_zones
 from map_maker.terrain.pipeline.planet_sea_floor import (
-    FRACTURE_TROUGH_M,
     SEA_TARGET_TOLERANCE_M,
     UNRESOLVED,
     SeaTarget,
@@ -212,8 +212,7 @@ def test_each_setting_moves_the_floor_its_way() -> None:
         return float(np.percentile(depth, 90) - np.percentile(depth, 10))
 
     assert spread(flat) < 0.5 * spread(kept)
-    # Relief is the amplitude of the abyssal hills; the spread about the depth for age
-    # (ADR-0186) adds to both.
+    # Relief is the rms of the fabric (ADR-0189); the long wave adds to both.
     rough = SeaProfile("deep-basin", relief_m=1500.0)
     smooth = SeaProfile("deep-basin", relief_m=0.0)
     assert spread(rough) > spread(smooth) + 400
@@ -233,21 +232,21 @@ def test_settings_scale_fracture_zones_and_trenches() -> None:
     world = planet()
 
     def floor(setting: SeaSetting) -> F64:
-        return world.floor(world.areas(ocean=SeaProfile(setting, 3000.0, relief_m=0.0)))
+        return world.floor(world.areas(ocean=SeaProfile(setting, 3000.0, relief_m=150.0)))
 
     # Deep and marginal basins differ only in fracture zones (factors 1 and 0): far
-    # past the margins the deep basin's floor lies deeper by the troughs alone.
-    spreading = plate_sea_floor_age_myr(world.mesh, world.water, world.coast, world.plates, SEED)
-    assert spreading is not None
-    fracture = spreading[1]
+    # past the margins their floors differ where the zones lie and nowhere else, but
+    # for one offset of the target pass; both keep the same share of structure.
+    frame = plate_sea_floor_age_myr(world.mesh, world.water, world.coast, world.plates, SEED)
+    assert frame is not None
+    zones = fracture_zones(frame, world.mesh.spacing_m)
     far = world.water & (world.coast > 1500e3)
-    assert fracture[far].max() > 0.5
+    none, strong = far & (frame.jump == 0), far & (zones > 300.0)
+    assert none.sum() > 100 and strong.sum() > 20
     deeper = floor("deep-basin") - floor("marginal-basin")
-    troughs = deeper[far] - FRACTURE_TROUGH_M * fracture[far]
-    # Except where plateaus and basins lift the floor towards a depth (ADR-0186), which
-    # flattens the troughs with the rest; both settings keep the same share of structure.
-    alike = np.abs(troughs - np.median(troughs)) < 1e-6
-    assert alike.mean() > 0.8
+    deeper -= np.median(deeper[none])
+    assert np.all(np.abs(deeper[none]) < 1e-6)
+    assert np.abs(deeper[strong]).max() > 100.0
     # A plateau keeps no trench (factor 0); a marginal basin keeps them. Their other
     # difference, the structure kept (0.1 against 0.3), is far smaller than a trench.
     lifted = floor("marginal-basin") - floor("ocean-plateau")

@@ -32,7 +32,7 @@ def defaults_text(setting: SeaSetting) -> str:
         else f"floor {_number(defaults.floor_depth_m)} m"
     )
     relief = (
-        "hills by crust age" if defaults.relief_m is None
+        "relief by spreading rate" if defaults.relief_m is None
         else f"relief {_number(defaults.relief_m)} m"
     )
     return (

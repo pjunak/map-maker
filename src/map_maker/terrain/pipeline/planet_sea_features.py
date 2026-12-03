@@ -1,15 +1,16 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
-"""Sea-only features of the planet's floor: spread, ocean plateaus and basins (ADR-0186).
+"""Sea-only features of the planet's floor: ocean plateaus, basins (ADR-0186) and the
+long wave about the depth for age (ADR-0189).
 
-Earth's floor scatters widely about its depth for age, more to the shallow side; it
-holds plateaus and continental fragments without an age, and seas behind narrow
-openings and behind island arcs lie shallower than the open ocean. These features
-add that to the composed floor. Their noise and placement use the sea-floor stage
-seed (``planet.sea-floor``); ages and plate fields stay on the forcing seed. Each
-takes ``kept``, the share of structure an authored sea area keeps (1 outside
-authored areas), so it scales inside drawn sea areas as the plate floor does
-(ADR-0182). All depths are positive down (m).
+Earth's floor scatters about its depth for age, more to the shallow side; it holds
+plateaus and continental fragments without an age, and seas behind narrow openings and
+behind island arcs lie shallower than the open ocean. These features add that to the
+composed floor. Their noise and placement use the sea-floor stage seed
+(``planet.sea-floor``); ages and plate fields stay on the forcing seed. Each scales with
+``kept`` (or a weight that includes it), the share of structure an authored sea area
+keeps (1 outside authored areas), so it scales inside drawn sea areas as the plate floor
+does (ADR-0182). All depths are positive down (m).
 """
 
 from itertools import pairwise
@@ -29,21 +30,25 @@ type F64 = NDArray[np.float64]
 type B = NDArray[np.bool_]
 type I64 = NDArray[np.int64]
 
-# The far sea, where the spread field is centred: sea this far past the shelf edge.
+# The far sea, where the long wave is centred: sea this far past the shelf edge.
 FAR_SEA_M = 200e3
-# Depth spread about the age curve: about 500 km features (frequency 12, three
-# octaves), SPREAD_YOUNG_M on young floor rising to SPREAD_OLD_M on old with an
-# e-folding age of SPREAD_AGE_MYR; the deeper side is scaled by SPREAD_DEEP_SIDE, as
-# Earth's residuals about its median are skewed shallow (p10 1.0-1.5 km above, p90
-# 0.4-0.7 km below on floor older than 50 Myr). The field is centred to a zero median
-# in each age band of the far sea, so that it does not move the curve's medians.
-SPREAD_FREQUENCY = 12.0
-SPREAD_OCTAVES = 3
-SPREAD_YOUNG_M = 350.0
-SPREAD_OLD_M = 700.0
-SPREAD_AGE_MYR = 40.0
-SPREAD_DEEP_SIDE = 0.5
-SPREAD_AGE_BANDS_MYR = (0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200)
+# A weak long wave about the age curve (ADR-0189): features of about 6,300, 3,100 and
+# 1,600 km on a 6,000 km planet (frequency 6, three octaves), LONG_WAVE_YOUNG_M on young
+# floor rising to LONG_WAVE_OLD_M on old with an e-folding age of LONG_WAVE_AGE_MYR; the
+# deeper side is scaled by LONG_WAVE_DEEP_SIDE, as Earth's residuals about its median are
+# skewed shallow. The field is centred to a zero median in each age band of the far sea,
+# so that it does not move the curve's medians. Its amplitudes were fitted by least
+# squares over every age band's p10, p50 and p90 against Earth's depth by age on the
+# plate-frame prototype.
+LONG_WAVE_FREQUENCY = 6.0
+LONG_WAVE_OCTAVES = 3
+LONG_WAVE_YOUNG_M = 200.0
+LONG_WAVE_OLD_M = 800.0
+LONG_WAVE_AGE_MYR = 40.0
+LONG_WAVE_DEEP_SIDE = 0.5
+LONG_WAVE_AGE_BANDS_MYR = (
+    0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200
+)
 # Ocean plateaus stand for the ground Earth's far sea holds without an age (3.9 % at a
 # median of 2.6 km): plateaus on old floor far from land until PLATEAU_SHARE of the sea is
 # raised by more than PLATEAU_RAISED_M. Their centres are random points on the sphere,
@@ -135,24 +140,24 @@ def weighted_quantile(values: F64, weights: F64, q: float) -> float:
     return float(values[order][at])
 
 
-def spread_field(mesh: SphereMesh, water: B, sea_seed: int) -> F64:
-    """The spread field ``n``: about 500 km features with unit standard deviation at sea."""
-    n = fbm3(mesh.xyz, sea_seed + 1, SPREAD_OCTAVES, SPREAD_FREQUENCY)
+def long_wave_field(mesh: SphereMesh, water: B, sea_seed: int) -> F64:
+    """The long-wave field ``n`` with unit standard deviation at sea."""
+    n = fbm3(mesh.xyz, sea_seed + 2201, LONG_WAVE_OCTAVES, LONG_WAVE_FREQUENCY)
     scale = float(np.std(n[water])) if water.any() else 0.0
     return n / scale if scale > 0 else n
 
 
-def depth_spread(
-    mesh: SphereMesh, water: B, age_myr: F64, past_m: F64, blend: F64, n: F64, kept: F64
+def long_wave(
+    mesh: SphereMesh, water: B, age_myr: F64, past_m: F64, weight: F64, n: F64
 ) -> F64:
-    """Depth to add (m, positive deeper): ``kept blend sigma(age) A``.
+    """Depth to add (m, positive deeper): ``weight sigma(age) A``.
 
     ``A`` is ``n`` less its area-weighted median over the far sea in each age band
     (interpolated in age between band middles; bands without far sea are skipped),
     with its deeper side halved.
     """
     far = water & (past_m >= FAR_SEA_M)
-    edges = np.asarray(SPREAD_AGE_BANDS_MYR, dtype=np.float64)
+    edges = np.asarray(LONG_WAVE_AGE_BANDS_MYR, dtype=np.float64)
     middles, medians = [], []
     for low, high in pairwise(edges):
         band = far & (age_myr >= low) & (age_myr < high)
@@ -160,11 +165,11 @@ def depth_spread(
             middles.append(0.5 * (low + high))
             medians.append(weighted_quantile(n[band], mesh.area_m2[band], 0.5))
     centred = n - np.interp(age_myr, middles, medians) if middles else n
-    anomaly = np.where(centred < 0, centred, SPREAD_DEEP_SIDE * centred)
-    sigma = SPREAD_YOUNG_M + (SPREAD_OLD_M - SPREAD_YOUNG_M) * (
-        1 - np.exp(-age_myr / SPREAD_AGE_MYR)
+    anomaly = np.where(centred < 0, centred, LONG_WAVE_DEEP_SIDE * centred)
+    sigma = LONG_WAVE_YOUNG_M + (LONG_WAVE_OLD_M - LONG_WAVE_YOUNG_M) * (
+        1 - np.exp(-age_myr / LONG_WAVE_AGE_MYR)
     )
-    return np.where(water, kept * blend * sigma * anomaly, 0.0)
+    return np.where(water, weight * sigma * anomaly, 0.0)
 
 
 type Massif = tuple[float, float, float, float, float, float]

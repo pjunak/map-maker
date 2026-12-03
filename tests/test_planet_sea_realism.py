@@ -1,6 +1,6 @@
 # pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
-"""The sea floor's depth for age, spread, plateaus and basins (ADR-0186)."""
+"""The sea floor's depth for age, long wave, plateaus and basins (ADR-0186, ADR-0189)."""
 
 from functools import cache
 from types import SimpleNamespace
@@ -16,16 +16,16 @@ from map_maker.terrain.pipeline.planet_sea_features import (
     BACK_ARC_TARGET_M,
     ENCLOSED_TARGET_M,
     FAR_SEA_M,
+    LONG_WAVE_AGE_BANDS_MYR,
     PLATEAU_ROUGH_M,
     PLATEAU_SHARE,
     PLATEAU_TOP_M,
-    SPREAD_AGE_BANDS_MYR,
     back_arc_basins,
-    depth_spread,
     enclosed_seas,
     lift_basins,
+    long_wave,
+    long_wave_field,
     ocean_plateaus,
-    spread_field,
     weighted_quantile,
 )
 from map_maker.terrain.pipeline.planet_sea_floor import (
@@ -65,19 +65,18 @@ def test_depth_for_age_is_continuous_deepens_and_levels_off() -> None:
     assert depth[-1] < OLD_FLOOR_DEPTH_M and OLD_FLOOR_DEPTH_M - depth[-1] < 100
 
 
-def test_the_spread_is_centred_in_each_age_band_and_skewed_shallow() -> None:
+def test_the_long_wave_is_centred_in_each_age_band_and_skewed_shallow() -> None:
     mesh, land, coast, _ = ocean_world()
     water = ~land
     # Six latitude belts, each at the middle age of one band.
-    edges = np.asarray(SPREAD_AGE_BANDS_MYR, dtype=np.float64)
+    edges = np.asarray(LONG_WAVE_AGE_BANDS_MYR, dtype=np.float64)
     middles = 0.5 * (edges[:-1] + edges[1:])[[0, 1, 3, 7, 11, 14]]
     belt = np.clip(((0.5 - mesh.xyz[:, 2]) / 1.5 * 6).astype(np.int64), 0, 5)
     age = middles[belt]
     past = coast
-    blend = np.ones(mesh.size)
-    n = spread_field(mesh, water, SEA_SEED)
+    n = long_wave_field(mesh, water, SEA_SEED)
     assert abs(float(np.std(n[water])) - 1.0) < 1e-9
-    add = depth_spread(mesh, water, age, past, blend, n, np.ones(mesh.size))
+    add = long_wave(mesh, water, age, past, np.ones(mesh.size), n)
     assert np.all(add[land] == 0)
     far = water & (past >= FAR_SEA_M)
     # Centred: in each band of the far sea half the area is raised, half lowered.
@@ -88,9 +87,9 @@ def test_the_spread_is_centred_in_each_age_band_and_skewed_shallow() -> None:
     # The shallow side reaches farther than the deep side (Earth's residuals).
     p10, p90 = np.percentile(add[far], [10, 90])
     assert -p10 > 1.5 * p90 > 0
-    # A sea area that keeps no structure gets no spread; a different sea seed another one.
-    assert np.all(depth_spread(mesh, water, age, past, blend, n, np.zeros(mesh.size)) == 0)
-    assert not np.array_equal(spread_field(mesh, water, SEA_SEED + 1), n)
+    # A sea area that keeps no structure gets no long wave; a different sea seed another one.
+    assert np.all(long_wave(mesh, water, age, past, np.zeros(mesh.size), n) == 0)
+    assert not np.array_equal(long_wave_field(mesh, water, SEA_SEED + 1), n)
 
 
 def test_plateaus_raise_one_percent_of_the_sea_on_old_floor_far_from_land() -> None:
@@ -224,7 +223,8 @@ def test_the_floor_keeps_its_invariants_and_the_sea_seed_moves_only_sea_features
     assert np.array_equal(-ocean_floor(mesh, coast, water, SEED, SEA_SEED, None, plates), depth)
     other = -ocean_floor(mesh, coast, water, SEED, SEA_SEED + 1, None, plates)
     assert not np.array_equal(other, depth)
-    # Near the coast, where neither spread nor plateaus nor basins act, the margins,
+    # Within 50 km past the shelf edge (shelves are at least 10 km wide), where neither
+    # the plate-frame texture nor the long wave, plateaus or basins act, the margins,
     # trenches and their strike field stay on the forcing seed alone.
-    near = water & (coast < 90e3) & (enclosed_seas(mesh, water, coast)[0] == 0)
+    near = water & (coast < 60e3) & (enclosed_seas(mesh, water, coast)[0] == 0)
     assert near.sum() > 100 and np.array_equal(other[near], depth[near])

@@ -8,6 +8,11 @@
   [ADR-0153](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md); builds on the
   authored sea profiles of [ADR-0182](0182-the-sea-floor-takes-authored-profiles.md).
   Relief algorithm `sphere-mesh-stream-power-v57`.
+- Revised 2026-12-03 by
+  [ADR-0189](0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md): the spread of
+  decision 4 is replaced by a weak long wave, and the isotropic abyssal hills and the
+  500 m fracture troughs by a texture drawn in the plate frame; `relief_m` of an
+  authored sea area (decision 7) now sets that texture's rms. The rest stands.
 - Evidence: [sea floor by age](../research/2026-11-26-sea-floor-by-age.md),
   [continental slope and rise](../research/2026-11-18-continental-slope-and-rise.md),
   [planet scorecard](../research/2026-11-25-planet-scorecard.md).

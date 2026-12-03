@@ -201,10 +201,10 @@ def sea_floor_age_image(
 ) -> Image.Image:
     """Ocean crust coloured by age (red young at the ridges, violet oldest); land grey."""
     water = ~result.land
-    spreading = plate_sea_floor_age_myr(
+    frame = plate_sea_floor_age_myr(
         result.mesh, water, result.coast_m, plates, result.stage_seeds[PLANET_FORCING_STAGE_ID]
     )
-    age = sea_floor_age_myr(result.mesh, result.land) if spreading is None else spreading[0]
+    age = sea_floor_age_myr(result.mesh, result.land) if frame is None else frame.age_myr
     raster = rasters.raster
     pixel_age = raster.interpolate(result.mesh, np.where(water, age, 0.0))
     knots = np.array([a for a, _ in AGE_STOPS])

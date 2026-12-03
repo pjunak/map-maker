@@ -68,7 +68,7 @@ Current coverage includes:
   drawn points (held exactly, bounded, straight on short legs, the same on every mesh),
   the stop rule, determinism, the
   report lines, refusals against the world and the editor's size limits
-  (`test_planet_ranges.py`); the sea floor's depth for age, its spread centred in each age band and skewed shallow, plateaus on old floor far from land that stand in the same places on every mesh, seas behind narrow openings and back-arc basins lifted about their own medians, and the floor's invariants (`test_planet_sea_realism.py`); natural features, map themes, projections, globe
+  (`test_planet_ranges.py`); the sea floor's depth for age, its long wave centred in each age band and skewed shallow, plateaus on old floor far from land that stand in the same places on every mesh, seas behind narrow openings and back-arc basins lifted about their own medians, and the floor's invariants (`test_planet_sea_realism.py`); the deep floor's texture in the plate frame: fracture zones on small circles with the age step of their offsets, fabric stronger on slow ridges, continuous traces at their spacing, a rift valley on slow axes and a high on fast ones, seamount counts and heights, and plains on old passive floor (`test_planet_sea_fabric.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures

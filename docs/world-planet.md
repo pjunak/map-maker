@@ -771,8 +771,16 @@ and a finer mesh resolves more small ones. Names come later.
   Earth's depths do
   ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)).
   The floor's median deepens with crust age as Earth's far sea does (about 3.1 km at
-  the ridges to 5.0 km on old floor), and scatters about it in features about 500 km
-  across, more often shallower than deeper. Ocean plateaus, chains of one to four
+  the ridges to 5.0 km on old floor), and a weak long wave of thousands of kilometres
+  scatters it about that, more often shallower than deeper. Past the continental rise
+  the floor is drawn in the frame of the plates
+  ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)): a grain of
+  troughs along the plates' flow lines, stronger where the ridge spread slowly;
+  fracture zones along the same flow lines where ridge segments are offset; a rift
+  valley along slow ridges and a low high along fast ones; plains where sediment fills
+  old floor near passive margins; and seamounts in clusters and chains along the flow.
+  The texture's widths follow the mesh, so it is meant for 3.2M nodes and reads as
+  softer relief on coarser meshes. Ocean plateaus, chains of one to four
   domes with wandering edges, stand 1.8–3 km deep over about 1 % of the sea on old floor far from land;
   seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
@@ -781,8 +789,8 @@ and a finer mesh resolves more small ones. Names come later.
   ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). The geology
   recipe's sea profiles draw a plateau or basin where you want one
   ([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)); inside an
-  authored area the planet's own plateaus, basins and scatter keep the setting's
-  share of the floor's structure. The manifest
+  authored area the planet's own plateaus, basins, long wave, axial relief and
+  seamounts keep the setting's share of the floor's structure. The manifest
   reports each authored sea area's target against the measured median depth under
   `metrics.sea_regions`. Regional maps take the planet's floor as it is.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river

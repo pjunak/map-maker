@@ -185,7 +185,7 @@ default or the procedural value:
 
 | Setting | Floor target | Relief | Transition | Plate structure kept | Fracture zones | Trenches |
 |---|---:|---:|---:|---:|---:|---:|
-| `automatic` | none | by crust age | 200 km | all | kept | kept |
+| `automatic` | none | by spreading rate | 200 km | all | kept | kept |
 | `shelf-sea` | 80 m | 30 m | 100 km | none | off | off |
 | `marginal-basin` | 2,500 m | 300 m | 200 km | 0.3 | off | kept |
 | `ocean-plateau` | 2,000 m | 250 m | 150 km | 0.1 | off | off |
@@ -209,16 +209,21 @@ plains), not fits. The numbers act on the planet's own floor inside the area:
   Big rivers still widen any other width with a delta shelf.
 - `slope_length_km` (10–800) replaces the procedural length over which the
   continental slope falls to its foot (30–800 km).
-- `relief_m` (0–2,000) is the amplitude of the abyssal hills; the procedural
-  amplitude is 120–400 m by crust age. Hills fade out towards the coast, except in
-  shelf seas.
+- `relief_m` (0–2,000) is the rms of the sea floor's fabric, the grain of troughs
+  and abyssal hills drawn along the plates' flow
+  ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)); the
+  procedural rms is about 120–190 m by spreading rate, rougher where the ridge spread
+  slowly. Old floor near passive margins fills part of it flat. The fabric fades out
+  towards the coast, except in shelf seas.
 - `transition_km` (10–1,000) is the full width of the blend across the area's edge,
   half inside and half outside, measured through water; the coast is not an edge.
   Neighbouring areas each blend over their own width and share the water in between,
   so the narrower of the two sets how quickly the floor changes there.
 
-The planet's own sea-only features (the scatter of the floor about its depth for
-age, ocean plateaus, seas behind narrow openings and back-arc basins;
+The planet's own sea-only features (the long wave about the depth for age, the
+axial relief and seamounts of
+[ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md), ocean
+plateaus, seas behind narrow openings and back-arc basins;
 [ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)) keep the setting's
 share of plate structure inside an area, as the plate floor does: all of it in an
 automatic area, 0.3 in marginal and deep basins, 0.1 on an ocean plateau and none in

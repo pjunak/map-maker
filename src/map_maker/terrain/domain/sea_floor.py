@@ -42,8 +42,8 @@ MIN_TARGET_WATER_KM2 = 10_000.0
 class SeaSettingDefaults:
     """What a sea setting asks of the floor when its numbers are blank.
 
-    ``floor_depth_m`` is the floor target (None: no target); ``relief_m`` the amplitude
-    of the abyssal hills (None: the procedural amplitude by crust age);
+    ``floor_depth_m`` is the floor target (None: no target); ``relief_m`` the rms
+    of the sea-floor fabric (None: the procedural rms by spreading rate);
     ``transition_km`` the blend across the area's edge. The three factors are fixed:
     the share of the plate floor's structure kept about the area's median, and the
     strength of fracture-zone troughs and of trenches.
@@ -73,7 +73,7 @@ class SeaProfile:
 
     ``floor_depth_m`` is metres below sea level; ``shelf_width_km`` the distance from
     the coast to the shelf edge (0: no shelf); ``slope_length_km`` the e-folding length
-    of the continental slope; ``relief_m`` the amplitude of the abyssal hills;
+    of the continental slope; ``relief_m`` the rms of the sea-floor fabric;
     ``transition_km`` the full width of the blend across the area's edge.
     """
 
@@ -121,7 +121,7 @@ class SeaProfile:
 
     @property
     def hill_relief_m(self) -> float | None:
-        """Amplitude of the abyssal hills (m); None: the procedural amplitude."""
+        """Rms of the sea-floor fabric (m); None: the procedural rms by spreading rate."""
         return self.defaults.relief_m if self.relief_m is None else self.relief_m
 
     @property

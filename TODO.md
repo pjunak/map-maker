@@ -150,11 +150,21 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     than at 3.2M, as on v56; authored sea areas keep their targets.
     The owner found the plateau outlines not close to Earth's (2026-12-02); they
     stay until the port below replaces them.
-  - [ ] Confirm the sea gates of v57 on 3.2M builds of both seeds with the scorecard
-    (`w17_land.sh large`): no 3.2M build of v57 exists.
-  - [ ] Port the plate-frame prototype of S1 and S2
-    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms))
-    into the product, replacing v57's plateau and margin terms. Next for the sea floor.
+  - [ ] Port the plate-frame prototype
+    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms),
+    [ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)) in four
+    parts:
+    - [x] P1, relief v58: the ridge frame; fabric, fracture zones, axial relief, plains
+      and seamounts; the long wave in place of the depth spread; no isotropic hills;
+      `relief_m` sets the fabric's rms. Checked against the prototype on kept 3.2M
+      ground; no planet build of v58 yet.
+    - [ ] P2: margins by type and land-part size; the coastal trench on the side the
+      land's plate moves to.
+    - [ ] P3: continental fragments, ridge-born plateaus, hotspot tracks and head
+      plateaus in place of v57's plateau outlines; arcs.
+    - [ ] P4: 800k and 3.2M builds of both seeds, the scorecard's long/short and
+      A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
+      at 3.2M).
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

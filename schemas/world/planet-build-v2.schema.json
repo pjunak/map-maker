@@ -38,7 +38,7 @@
       "additionalProperties": false,
       "required": ["relief", "climate"],
       "properties": {
-        "relief": { "const": "sphere-mesh-stream-power-v57" },
+        "relief": { "const": "sphere-mesh-stream-power-v58" },
         "climate": { "enum": ["planet-climate-v14", null] }
       }
     },

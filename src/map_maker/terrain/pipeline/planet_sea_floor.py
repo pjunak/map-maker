@@ -2,13 +2,14 @@
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 """The planet's sea floor: display bathymetry from continental margins and plate age.
 
-Shelf, slope, rise, trenches, fracture zones and abyssal hills of the ocean floor,
-the plate-derived sea-floor age they follow and the delta shelves river sediment
-builds. The trench term shares the land forcing's margin strike field; ages, fracture
-zones and every margin noise field use the forcing seed. The sea-only features (the
-depth spread, ocean plateaus and basins of ``planet_sea_features``) use the sea-floor
-stage seed (ADR-0186). Authored sea profiles shape the floor of their areas
-(ADR-0182).
+Shelf, slope, rise and trenches of the ocean floor, the plate-derived ridge frame and
+sea-floor age it follows, and the delta shelves river sediment builds; this module
+composes them with the sea-only features of ``planet_sea_features`` and the plate-frame
+texture of ``planet_sea_fabric`` (fabric, fracture zones, axial relief, plains and
+seamounts, ADR-0189). The trench term shares the land forcing's margin strike field;
+ages, segments and every margin noise field use the forcing seed. The sea-only features
+and the texture use the sea-floor stage seed (ADR-0186). Authored sea profiles shape the
+floor of their areas (ADR-0182).
 """
 
 from dataclasses import dataclass
@@ -22,17 +23,25 @@ from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.pipeline.planet_forcing import MARGIN_GATE
 from map_maker.terrain.pipeline.planet_kernels import multi_source_distance, multi_source_nearest
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
-from map_maker.terrain.pipeline.planet_noise import fbm3, value_noise3
+from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas
+from map_maker.terrain.pipeline.planet_sea_fabric import (
+    FABRIC_GAIN,
+    FABRIC_PAST_M,
+    RidgeFrame,
+    fabric_amplitude,
+    plate_frame_relief,
+    ridge_frame,
+)
 from map_maker.terrain.pipeline.planet_sea_features import (
     BACK_ARC_TARGET_M,
     ENCLOSED_TARGET_M,
     back_arc_basins,
-    depth_spread,
     enclosed_seas,
     lift_basins,
+    long_wave,
+    long_wave_field,
     ocean_plateaus,
-    spread_field,
 )
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics, plate_tectonics
 
@@ -74,12 +83,6 @@ MAX_DELTA_SHELF_M = 350e3
 MIN_DELTA_FLUX_M3_YR = 1e7
 HALF_SPREADING_M_PER_MYR = 40e3
 RIDGE_COAST_CLEARANCE_M = 80e3
-# Mid-ocean ridge segments between transform faults (m) and their largest
-# sideways offset (m); fracture-zone troughs are a few hundred metres deep.
-TRANSFORM_SPACING_M = 300e3
-TRANSFORM_OFFSET_M = 120e3
-FRACTURE_TROUGH_M = 500.0
-MAX_SEA_FLOOR_AGE_MYR = 200.0
 PLATE_CORE_KM2 = 2e6
 # Authored sea profiles (ADR-0182). Water is at least MIN_SEA_DEPTH_M deep. A floor
 # target is met on the nodes an area alone governs at least TARGET_RAMP_M past the
@@ -132,13 +135,15 @@ def ocean_floor(
     mid-ocean ridges lie where the oceans of two continents meet (like the
     Mid-Atlantic Ridge), crust ages with distance from them at a half spreading
     rate, and the floor's median deepens with age as Earth's does, from ~3.1 km at
-    the ridge to ~5.0 km on old floor (``plate_floor_depth_m``), spread about it as
-    Earth's is. Ocean plateaus, seas behind narrow openings and back-arc basins rise
-    from it (``planet_sea_features``). Trenches follow the active margins whose
-    coastal ranges the forcing raises.
+    the ridge to ~5.0 km on old floor (``plate_floor_depth_m``). Ocean plateaus, seas
+    behind narrow openings and back-arc basins rise from it (``planet_sea_features``).
+    Trenches follow the active margins whose coastal ranges the forcing raises. The
+    deep floor is drawn in the plates' frame (``planet_sea_fabric``): fabric along the
+    flow, fracture zones, axial relief by spreading rate, plains on old passive floor
+    and seamounts; a weak long wave scatters it about its depth for age.
 
-    ``seed`` is the forcing stage seed (ages, plates, margins, trenches) and
-    ``sea_seed`` the sea-floor stage seed (the sea-only features).
+    ``seed`` is the forcing stage seed (ages, segments, plates, margins, trenches) and
+    ``sea_seed`` the sea-floor stage seed (the sea-only features and the texture).
 
     ``sediment`` (mouth nodes, sediment flux in m^3/yr) widens the shelf around
     big river mouths: the volume builds a prograding wedge (Amazon, Yellow Sea,
@@ -160,7 +165,7 @@ class SeaTarget:
     edge), "fallback" (most of the area away from the coast, on coarse meshes),
     "not resolved at this mesh" (too few nodes; no target applied) or "no target".
     ``measured_m`` is the median depth (m below sea level) of the composed floor,
-    before seamounts, on the measure's ``nodes``.
+    before the volcanoes' edifices, on the measure's ``nodes``.
     """
 
     id: str
@@ -190,8 +195,9 @@ def authored_ocean_floor(
     edge (ADR-0182): an authored shelf width or slope length replaces the noise
     field; the plate floor keeps the setting's share of its structure about the
     area's median; a target shallower than the shelf edge levels the area at it;
-    relief sets the abyssal-hill amplitude; fracture zones and trenches take the
-    setting's factors; the sea-only features scale with the share of structure kept.
+    relief sets the rms of the fabric; fracture zones and trenches take the setting's
+    factors; the sea-only features, the long wave, the axial relief and the seamounts
+    scale with the share of structure kept.
     One residual pass then moves each area's median to its target. Land is never
     touched, and water stays at least MIN_SEA_DEPTH_M deep. When every profile is
     automatic the floor is exactly the procedural one.
@@ -222,11 +228,8 @@ def authored_ocean_floor(
     slope = (SLOPE_FOOT_M - SHELF_EDGE_M) * (1 - np.exp(-past / reach))
     if plates is None:
         plates = plate_tectonics(mesh, ~water, coast_m, seed)
-    spreading = plate_sea_floor_age_myr(mesh, water, coast_m, plates, seed)
-    if spreading is None:
-        age_myr, fracture = sea_floor_age_myr(mesh, ~water), np.zeros(mesh.size)
-    else:
-        age_myr, fracture = spreading
+    frame = plate_sea_floor_age_myr(mesh, water, coast_m, plates, seed)
+    age_myr = sea_floor_age_myr(mesh, ~water) if frame is None else frame.age_myr
     abyss = plate_floor_depth_m(age_myr)
     measures: list[tuple[I64, str]] = []
     kept = np.ones(mesh.size)
@@ -241,10 +244,6 @@ def authored_ocean_floor(
     # (young crust off a rifted coast); elsewhere the rise carries on down to it.
     rise = np.maximum(abyss - SLOPE_FOOT_M, 0.0) * (1 - np.exp(-past / RISE_LENGTH_M))
     depth = np.minimum(shelf + slope, np.maximum(abyss, shelf)) + rise
-    blend = _smoothstep(past, 90e3, 700e3)
-    # Rough young crust (abyssal hills, ridge flanks) smooths as sediment drapes it.
-    hills = fbm3(p, seed + 909, 5, 6.0)
-    amplitude = 120 + 280 * np.exp(-age_myr / 30)
     gate = _smoothstep(plates.leading, *MARGIN_GATE)
     strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
     active = _smoothstep(gate * (0.35 + 0.65 * strike), 0.45, 0.85)
@@ -261,28 +260,38 @@ def authored_ocean_floor(
     ocean_trench = (
         0.8 * TRENCH_DEPTH_M * closing * segments * strength * np.exp(-((offset / 50e3) ** 2))
     )
-    features = (mesh, water, age_myr, past, coast_m, blend, plates, kept, sea_seed)
-    if seas is None:
-        depth -= blend * amplitude * hills
-        depth += blend * FRACTURE_TROUGH_M * fracture
-        depth += trench
-        depth += ocean_trench
-        depth = np.maximum(_sea_features(depth, *features), MIN_SEA_DEPTH_M)
-        return np.where(water, -depth, 0.0), ()
-    depth = _level_shallow_floors(seas, depth, coast_m, width)
-    amplitude = seas.blend(
-        [amplitude if s.hill_relief_m is None else s.hill_relief_m for s in seas.profiles],
-        amplitude,
+    # The fabric's rms by spreading rate (Earth's band rms), faded in past the shelf edge.
+    sigma = np.zeros(mesh.size) if frame is None else FABRIC_GAIN * fabric_amplitude(
+        frame.rate_m_yr
     )
-    # Shelf seas keep their hills right up to the coast.
-    fade = seas.blend([1.0 if s.setting == "shelf-sea" else blend for s in seas.profiles], blend)
+    fabric_gate = _smoothstep(past, *FABRIC_PAST_M)
     ones = np.ones(mesh.size)
+    if seas is None:
+        trenches = trench + ocean_trench
+        depth = _sea_features(
+            depth + trenches, mesh, water, age_myr, coast_m, plates, kept, sea_seed
+        )
+        depth = _deep_floor(
+            depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
+            ones, kept, sea_seed,
+        )
+        return np.where(water, -np.maximum(depth, MIN_SEA_DEPTH_M), 0.0), ()
+    depth = _level_shallow_floors(seas, depth, coast_m, width)
+    sigma = seas.blend(
+        [sigma if s.hill_relief_m is None else s.hill_relief_m for s in seas.profiles], sigma
+    )
+    # Shelf seas keep their texture right up to the coast.
+    fabric_gate = seas.blend(
+        [1.0 if s.setting == "shelf-sea" else fabric_gate for s in seas.profiles], fabric_gate
+    )
     fracture_factor = seas.blend([s.defaults.fracture_zones for s in seas.profiles], ones)
     trench_factor = seas.blend([s.defaults.trenches for s in seas.profiles], ones)
-    depth -= fade * amplitude * hills
-    depth += blend * FRACTURE_TROUGH_M * fracture * fracture_factor
-    depth += (trench + ocean_trench) * trench_factor
-    depth = _sea_features(depth, *features)
+    trenches = (trench + ocean_trench) * trench_factor
+    depth = _sea_features(depth + trenches, mesh, water, age_myr, coast_m, plates, kept, sea_seed)
+    depth = _deep_floor(
+        depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
+        fracture_factor, kept, sea_seed,
+    )
     depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
     return np.where(water, -depth, 0.0), _report(seas, depth, measures)
 
@@ -292,23 +301,46 @@ def _sea_features(
     mesh: SphereMesh,
     water: B,
     age_myr: F64,
-    past: F64,
     coast_m: F64,
-    blend: F64,
     plates: Tectonics,
     kept: F64,
     sea_seed: int,
 ) -> F64:
-    """The composed floor with the sea-only features, in this order: the depth spread
-    about the age curve, ocean plateaus, seas behind narrow openings and back-arc
-    basins. ``kept`` (1 outside authored sea areas) scales each."""
-    n = spread_field(mesh, water, sea_seed)
-    depth = depth + depth_spread(mesh, water, age_myr, past, blend, n, kept)
+    """The composed floor with ocean plateaus, seas behind narrow openings and back-arc
+    basins, in this order. ``kept`` (1 outside authored sea areas) scales each."""
     depth, _ = ocean_plateaus(mesh, water, depth, age_myr, coast_m, kept, sea_seed)
     enclosed, seas = enclosed_seas(mesh, water, coast_m)
     depth = lift_basins(depth, enclosed * kept, seas, ENCLOSED_TARGET_M, mesh.area_m2)
     back_arc, basins = back_arc_basins(mesh, water, coast_m, plates, sea_seed)
     return lift_basins(depth, back_arc * kept, basins, BACK_ARC_TARGET_M, mesh.area_m2)
+
+
+def _deep_floor(
+    depth: F64,
+    frame: RidgeFrame | None,
+    mesh: SphereMesh,
+    water: B,
+    age_myr: F64,
+    past: F64,
+    coast_m: F64,
+    trenches: F64,
+    sigma: F64,
+    gate: F64,
+    fracture_factor: F64,
+    kept: F64,
+    sea_seed: int,
+) -> F64:
+    """The floor with its plate-frame texture (none without a ridge frame), at least
+    MIN_SEA_DEPTH_M deep, then the long wave faded in like the fabric and scaled by
+    ``kept`` (ADR-0189)."""
+    if frame is not None:
+        depth = depth + plate_frame_relief(
+            frame, mesh, water, past, coast_m, trenches, sigma, gate, fracture_factor, kept,
+            sea_seed,
+        )
+    depth = np.maximum(depth, MIN_SEA_DEPTH_M)
+    n = long_wave_field(mesh, water, sea_seed)
+    return depth + long_wave(mesh, water, age_myr, past, gate * kept, n)
 
 
 def _shelf_width(profile: SeaProfile, width: F64, delta: F64 | None) -> float | F64:
@@ -436,8 +468,9 @@ def _report(
 
 def plate_sea_floor_age_myr(
     mesh: SphereMesh, water: B, coast_m: F64, plates: Tectonics, seed: int = 0
-) -> tuple[F64, F64] | None:
-    """Sea-floor age and 0..1 fracture-zone troughs from the spreading boundaries.
+) -> RidgeFrame | None:
+    """The ridge frame of every node, with its sea-floor age, from the spreading
+    boundaries (``seed`` is the forcing seed); None when no boundary opens under the sea.
 
     Mid-ocean ridges are the plate boundaries that open under the sea; crust
     ages with distance from them at half the mean opening rate (a single rate
@@ -445,13 +478,11 @@ def plate_sea_floor_age_myr(
     opening boundary crosses a continent it is a rift, so rift valleys on land
     continue offshore as ridges (Red Sea into the Gulf of Aden).
 
-    Real ridges are not smooth arcs: transform faults cut them into segments
-    tens to hundreds of kilometres long and offset each sideways (the
-    Mid-Atlantic Ridge steps every ~50-500 km; the Romanche offset is ~900 km).
-    Each segment's axis shifts by its own offset, and the age step this makes
-    travels with the plates as a fracture zone: a scarp and narrow trough
-    perpendicular to the ridge across the whole ocean. Returns None when no
-    boundary opens under the sea.
+    Each node belongs to the ridge pair of its nearest ridge node: its pole is the
+    pair's relative rotation pole and its rate the full opening rate there. Transform
+    faults cut the ridge into segments by the node's own colatitude about that pole,
+    so fracture zones follow flow lines, small circles about the pole, across the
+    whole ocean (``ridge_frame``).
     """
     near = plates.boundary_m < 0.75 * mesh.spacing_m
     ridge = np.flatnonzero(
@@ -468,32 +499,16 @@ def plate_sea_floor_age_myr(
     # Sources lie on one plate of each pair; the other plate is the far side.
     near_plate, far_plate = plates.plate[owner], plates.across_plate[owner]
     side = np.where(plates.plate == near_plate, 1.0, -1.0)
-    # Transform faults step the ridge at intervals set by the pair's relative
-    # rotation: the angle from its pole along the ridge indexes the segments.
-    # Crust keeps its segment as it moves away, so fracture zones leave the
-    # ridge at right angles and cross the ocean.
-    pole = plates.rotation[near_plate] - plates.rotation[np.maximum(far_plate, 0)]
-    pole /= np.maximum(np.linalg.norm(pole, axis=1), 1e-30)[:, None]
-    along = mesh.radius_m * np.arccos(
-        np.clip(np.einsum("ij,ij->i", mesh.xyz[owner], pole), -1, 1)
-    )
+    omega = plates.rotation[near_plate] - plates.rotation[np.maximum(far_plate, 0)]
+    pole = omega / np.maximum(np.linalg.norm(omega, axis=1), 1e-30)[:, None]
     pair = (near_plate * 64 + far_plate).astype(np.float64)
-    zeros = np.zeros(mesh.size)
-    # Segment lengths vary (~100-500 km) rather than repeating evenly.
-    u = along / TRANSFORM_SPACING_M
-    u = u + 0.45 * value_noise3(np.c_[0.37 * u, pair, zeros + 0.5], seed + 1702)
-    segment = np.floor(u)
-    offset = TRANSFORM_OFFSET_M * value_noise3(np.c_[segment, pair, zeros], seed + 1701)
+    # The local full opening rate at the owning ridge node: |omega_rel x r|.
+    at = mesh.xyz[owner] / np.linalg.norm(mesh.xyz[owner], axis=1)[:, None]
+    rate = mesh.radius_m * np.linalg.norm(np.cross(omega, at), axis=1)
     half_rate = max(0.5 * float(np.mean(-plates.convergence[ridge])), 0.01)  # m/yr
-    age = np.minimum(np.abs(side * distance - offset) / half_rate / 1e6, MAX_SEA_FLOOR_AGE_MYR)
-    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
-    cut = (segment[src] != segment[mesh.nbr]) & (pair[src] == pair[mesh.nbr])
-    # Fracture zones are as prominent as the age contrast across them: big
-    # offsets leave ocean-wide scarps and troughs, small ones fade out.
-    jump = np.abs(offset[src[cut]] - offset[mesh.nbr[cut]]) / (2 * TRANSFORM_OFFSET_M)
-    fracture = np.zeros(mesh.size)
-    np.maximum.at(fracture, src[cut], _smoothstep(jump, 0.15, 0.6))
-    return age, np.where(water, fracture, 0.0)
+    return ridge_frame(
+        mesh.xyz, mesh.radius_m, pole, pair, side * distance, rate, half_rate, seed
+    )
 
 
 def delta_shelf_width(mesh: SphereMesh, mouths: I64, flux_m3_yr: F64) -> F64:
