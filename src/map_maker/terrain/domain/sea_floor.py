@@ -72,9 +72,11 @@ class SeaProfile:
     """Kind of sea and its floor numbers; blank numbers take the setting's default.
 
     ``floor_depth_m`` is metres below sea level; ``shelf_width_km`` the distance from
-    the coast to the shelf edge (0: no shelf); ``slope_length_km`` the e-folding length
-    of the continental slope; ``relief_m`` the rms of the sea-floor fabric;
-    ``transition_km`` the full width of the blend across the area's edge.
+    the coast to the shelf edge (0: no shelf); ``slope_length_km`` the length of the
+    continental slope (its fall from the shelf edge, ``1 - exp(-(d/L)^1.4)``, reaches
+    63 % there, and the rise starts there, at its foot); ``relief_m`` the rms of the
+    sea-floor fabric; ``transition_km`` the full width of the blend across the area's
+    edge.
     """
 
     setting: SeaSetting = "automatic"

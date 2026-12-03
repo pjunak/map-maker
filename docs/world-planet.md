@@ -766,10 +766,14 @@ and a finer mesh resolves more small ones. Names come later.
   between maps where the ground calls for them alike: mountains and hills follow
   each map's own ruggedness, and tree symbols each level's cover, so these differ
   between zooms at forest edges and in mountains.
-- **Ocean floor.** It is display only. Past the shelf its slope is a wall on some coasts
-  and a broad borderland on others, and a rise deepens to the plate's floor, as
-  Earth's depths do
-  ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md)).
+- **Ocean floor.** It is display only. Shelf, slope and the rise that deepens to the
+  plate's floor follow the margin type: passive coasts have wide shelves and long
+  rises, active coasts narrow shelves, steep slopes and a trench on the side their
+  plate moves to, and small islands rise from the deep with a narrow shelf and no rise;
+  where the margins of several lands meet, the shallowest floor stands, so an island
+  on a continent's shelf sits on the shelf
+  ([ADR-0153](adr/0153-continental-slopes-vary-and-rise-to-the-plates-floor.md),
+  [ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
   The floor's median deepens with crust age as Earth's far sea does (about 3.1 km at
   the ridges to 5.0 km on old floor), and a weak long wave of thousands of kilometres
   scatters it about that, more often shallower than deeper. Past the continental rise

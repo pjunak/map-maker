@@ -12,6 +12,7 @@ and the texture use the sea-floor stage seed (ADR-0186). Authored sea profiles s
 floor of their areas (ADR-0182).
 """
 
+import functools
 from dataclasses import dataclass
 
 import numpy as np
@@ -43,28 +44,36 @@ from map_maker.terrain.pipeline.planet_sea_features import (
     long_wave_field,
     ocean_plateaus,
 )
+from map_maker.terrain.pipeline.planet_sea_margins import (
+    TRENCH_DEPTH_M,
+    Trench,
+    coastal_trench,
+    continental_margins,
+    land_part_area,
+)
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics, plate_tectonics
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 type B = NDArray[np.bool_]
 
-TRENCH_DEPTH_M = 3500.0
-# Past the shelf edge the sea floor falls towards SLOPE_FOOT_M over an e-folding
-# length that varies along the coast: SLOPE_LENGTH_M times exp(SLOPE_LENGTH_SPREAD
-# x three-octave noise), within SLOPE_LENGTH_RANGE_M. From the foot a rise deepens
-# to the plate-age floor over RISE_LENGTH_M. Fitted to ETOPO 2022 on 12 km cells by
-# distance past the 200 m line, where Earth's median depth is 0.47 km within 25 km,
-# 1.5 km at 25-50 km, 2.4 km at 50-75 km, 3.5 km at 100-150 km and 4.3 km at
-# 300-500 km (ADR-0186 lengthened the upper slope, which fell too steeply). The shelf
-# edge wanders with the shelf width, so lengths on the map are about two thirds of
-# these.
+# Across the shelf the floor deepens from 20 m at the coast to SHELF_EDGE_M at the
+# shelf width; past the shelf edge it falls towards SLOPE_FOOT_M as
+# 1 - exp(-(distance / slope length) ** MARGIN_SHAPE), and from one slope length past
+# the edge a rise deepens to the plate-age floor the same way over the rise length.
+# MARGIN_SHAPE > 1 starts each gently and steepens it: Earth's passive and active
+# median depth by distance past the shelf edge (ETOPO 2022 on 12 km cells) fits it at
+# 1.37-1.44, where one exponential needs e-folds of 139 km near the edge and 44 km at
+# 125 km. Widths and lengths come by margin type and land-part size from
+# ``planet_sea_margins`` (ADR-0189, P2).
 SHELF_EDGE_M = 140.0
 SLOPE_FOOT_M = 3500.0
-SLOPE_LENGTH_M = 200e3
-SLOPE_LENGTH_SPREAD = 4.0
-SLOPE_LENGTH_RANGE_M = (30e3, 800e3)
-RISE_LENGTH_M = 350e3
+MARGIN_SHAPE = 1.4
+# The coastal trench's inner wall (``trench_relief``): its fall at the axis (two of its
+# lengths), and the trench weight from which it replaces the margin whole. That weight
+# was set by measuring the recombined planet against Earth's active margins (ADR-0189, P2).
+WALL_AT_AXIS = 1 - float(np.exp(-(2.0**MARGIN_SHAPE)))
+WALL_FULL_WEIGHT = 0.25
 # Depth for age of the plate floor (ADR-0186): RIDGE_DEPTH_M + SUBSIDENCE_M * sqrt(t)
 # up to OLD_FLOOR_FROM_MYR, then approaching OLD_FLOOR_DEPTH_M at OLD_FLOOR_RATE per
 # Myr, continuous at the join; t is the age smoothed over about 2 Myr at the crest.
@@ -102,6 +111,58 @@ def _smoothstep(x: F64, a: float | F64, b: float | F64) -> F64:
     return t * t * (3 - 2 * t)
 
 
+def _shelf_depth(coast_m: F64, width: F64) -> F64:
+    """Depth (m) of the shelf ``coast_m`` from the coast: 20 m there, SHELF_EDGE_M at
+    its edge ``width`` out."""
+    return 20 + (SHELF_EDGE_M - 20) * _smoothstep(coast_m, 0, width)
+
+
+def margin_fall(distance_m: F64, length_m: F64 | float) -> F64:
+    """Share (0..1) of a slope's or rise's fall reached ``distance_m`` past its start."""
+    return 1 - np.exp(-((distance_m / length_m) ** MARGIN_SHAPE))
+
+
+def margin_depth(
+    past_m: F64, shelf: F64 | float, slope_m: F64, rise_m: F64, abyss: F64
+) -> F64:
+    """Depth (m) of a margin ``past_m`` past its shelf edge: the slope to SLOPE_FOOT_M,
+    stopped at the plate's floor where that is shallower (young crust off a rifted
+    coast), and from its foot the rise down to the plate's floor; ``shelf`` is the
+    shelf's depth over it."""
+    slope = (SLOPE_FOOT_M - SHELF_EDGE_M) * margin_fall(past_m, slope_m)
+    rise = np.maximum(abyss - SLOPE_FOOT_M, 0.0) * margin_fall(
+        np.maximum(past_m - slope_m, 0.0), rise_m
+    )
+    return np.minimum(shelf + slope, np.maximum(abyss, shelf)) + rise
+
+
+def trench_relief(
+    trench: Trench, past_m: F64, shelf: F64, slope_m: F64, rise_m: F64, abyss: F64,
+    margin: F64,
+) -> F64:
+    """What the coastal trench adds to a margin (m; negative where its inner wall lies
+    above the margin); ``margin`` is ``margin_depth`` of the same arguments, drawn once by
+    the caller.
+
+    Landward of the axis the margin becomes one wall of the margins' own shape from the
+    shelf edge down to the margin's depth at the axis, half the axis's distance past the
+    edge long: Earth's active margins fall so, with 56 km, half the 110 km from their
+    shelf edge to the trench (ADR-0189). The wall replaces the margin in a share that
+    rises with the trench's weight, all of it from WALL_FULL_WEIGHT on, so the short
+    slopes of small land parts give way to it. The trench itself is a Gaussian of
+    TRENCH_DEPTH_M x its weight about the axis (``Trench.depth_m``). Where the trench
+    ends along the coast its weight falls to 0 and the margin returns without a step.
+    """
+    # The axis's distance past this layer's shelf edge, so the wall meets this layer's
+    # margin at the axis in every layer (1 m only avoids dividing by 0).
+    axis = np.maximum(past_m - np.minimum(trench.offset_m, 0.0), 1.0)
+    bottom = margin_depth(axis, SHELF_EDGE_M, slope_m, rise_m, abyss)
+    wall = shelf + (bottom - SHELF_EDGE_M) * margin_fall(past_m, axis / 2) / WALL_AT_AXIS
+    inner = wall - margin
+    share = _smoothstep(trench.weight, 0.0, WALL_FULL_WEIGHT)
+    return np.where(trench.offset_m < 0, share * inner, 0.0) + trench.depth_m()
+
+
 def _young_floor_m(age_myr: F64) -> F64:
     # The ridge crest is a broad swell, not a cusp: age is smoothed over ~2 Myr.
     return RIDGE_DEPTH_M + SUBSIDENCE_M * np.sqrt(np.sqrt(np.square(age_myr) + 4.0) - 2.0)
@@ -128,16 +189,17 @@ def ocean_floor(
 ) -> F64:
     """Display bathymetry (m, negative) from continental margins and plate age.
 
-    Near land: a shelf whose width varies along the coast (about 10-260 km), a
-    continental slope that is a wall on some coasts and a broad borderland on
-    others, and a rise that deepens to the plate's own floor over hundreds of
-    kilometres (see SLOPE_FOOT_M). Offshore the floor follows sea-floor age:
+    Near land: a shelf, a continental slope to SLOPE_FOOT_M and a rise that deepens
+    to the plate's own floor, their lengths set by the margin type (wide passive
+    margins, narrow active ones), varying along the coast and scaled down round small
+    islands (``planet_sea_margins``). Offshore the floor follows sea-floor age:
     mid-ocean ridges lie where the oceans of two continents meet (like the
     Mid-Atlantic Ridge), crust ages with distance from them at a half spreading
     rate, and the floor's median deepens with age as Earth's does, from ~3.1 km at
     the ridge to ~5.0 km on old floor (``plate_floor_depth_m``). Ocean plateaus, seas
     behind narrow openings and back-arc basins rise from it (``planet_sea_features``).
-    Trenches follow the active margins whose coastal ranges the forcing raises. The
+    Trenches follow the active margins whose coastal ranges the forcing raises, on the
+    side the land's plate moves to. The
     deep floor is drawn in the plates' frame (``planet_sea_fabric``): fabric along the
     flow, fracture zones, axial relief by spreading rate, plains on old passive floor
     and seamounts; a weak long wave scatters it about its depth for age.
@@ -192,8 +254,8 @@ def authored_ocean_floor(
     """``ocean_floor`` shaped by authored sea profiles, and how each area came out.
 
     Each profile acts on the procedural terms inside its area, blended across its
-    edge (ADR-0182): an authored shelf width or slope length replaces the noise
-    field; the plate floor keeps the setting's share of its structure about the
+    edge (ADR-0182): an authored shelf width or slope length replaces the margin's
+    own; the plate floor keeps the setting's share of its structure about the
     area's median; a target shallower than the shelf edge levels the area at it;
     relief sets the rms of the fabric; fracture zones and trenches take the setting's
     factors; the sea-only features, the long wave, the axial relief and the seamounts
@@ -205,29 +267,49 @@ def authored_ocean_floor(
     if seas is not None and all(profile.automatic for profile in seas.profiles):
         seas = None
     p = mesh.xyz
-    width = 10e3 + 250e3 * _smoothstep(fbm3(p, seed + 707, 4, 14.0), -0.3, 0.4) ** 1.5
+    if plates is None:
+        plates = plate_tectonics(mesh, ~water, coast_m, seed)
+    # The margin weight of the coastal ranges (planet_forcing): leading edges, varied
+    # along strike.
+    gate = _smoothstep(plates.leading, *MARGIN_GATE)
+    strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
+    active = _smoothstep(gate * (0.35 + 0.65 * strike), 0.45, 0.85)
+    part_m2 = land_part_area(mesh, ~water)
+    margins = continental_margins(mesh, water, coast_m, active, seed, part_m2)
     delta = None
     if sediment is not None and len(sediment[0]):
         delta = delta_shelf_width(mesh, *sediment)
-        width = np.maximum(width, delta)
-    reach = np.clip(
-        SLOPE_LENGTH_M * np.exp(SLOPE_LENGTH_SPREAD * fbm3(p, seed + 808, 3, 9.0)),
-        *SLOPE_LENGTH_RANGE_M,
-    )
-    if seas is not None:
-        width = seas.blend([_shelf_width(s, width, delta) for s in seas.profiles], width)
-        reach = seas.blend(
-            [reach if s.slope_length_km is None else s.slope_length_km * 1e3
-             for s in seas.profiles],
-            reach,
+
+    def lengths(width: F64, reach: F64) -> tuple[F64, F64]:
+        # The delta's shelf and the authored widths and lengths act on every layer.
+        if delta is not None:
+            width = np.maximum(width, delta)
+        if seas is not None:
+            width = seas.blend([_shelf_width(s, width, delta) for s in seas.profiles], width)
+            reach = seas.blend(
+                [reach if s.slope_length_km is None else s.slope_length_km * 1e3
+                 for s in seas.profiles],
+                reach,
+            )
+            # An authored width of 0 (no shelf) must not divide by zero below.
+            width = np.maximum(width, 1.0)
+        return width, reach
+
+    # Per layer of margins (the nearest land's first, then the larger lands'): the distance
+    # past its shelf edge, its shelf's depth, and its slope and rise lengths.
+    layers: list[tuple[F64, F64, F64, F64]] = []
+    for layer_shelf, layer_slope, layer_rise, layer_coast in margins.layers(coast_m):
+        w, r = lengths(layer_shelf, layer_slope)
+        layers.append(
+            (np.maximum(layer_coast - w, 0.0), _shelf_depth(layer_coast, w), r, layer_rise)
         )
-        # An authored width of 0 (no shelf) must not divide by zero below.
-        width = np.maximum(width, 1.0)
-    shelf = 20 + (SHELF_EDGE_M - 20) * _smoothstep(coast_m, 0, width)
-    past = np.maximum(coast_m - width, 0.0)
-    slope = (SLOPE_FOOT_M - SHELF_EDGE_M) * (1 - np.exp(-past / reach))
-    if plates is None:
-        plates = plate_tectonics(mesh, ~water, coast_m, seed)
+    # The coastal trench is placed from the nearest land's shelf.
+    width = lengths(margins.shelf_m, margins.slope_m)[0]
+    # The later stages read the margin that stands: the least distance past a shelf edge
+    # and the shallowest shelf over the layers. Both are continuous, where the shallowest
+    # layer's own would step where another layer becomes the shallowest.
+    past = functools.reduce(np.minimum, [layer[0] for layer in layers])
+    shelf = functools.reduce(np.minimum, [layer[1] for layer in layers])
     frame = plate_sea_floor_age_myr(mesh, water, coast_m, plates, seed)
     age_myr = sea_floor_age_myr(mesh, ~water) if frame is None else frame.age_myr
     abyss = plate_floor_depth_m(age_myr)
@@ -240,14 +322,22 @@ def authored_ocean_floor(
         ]
         abyss = _keep_structure(seas, abyss, measures)
         kept = seas.blend([s.defaults.structure_kept for s in seas.profiles], kept)
-    # The slope stops at the plate's floor where that is shallower than its foot
-    # (young crust off a rifted coast); elsewhere the rise carries on down to it.
-    rise = np.maximum(abyss - SLOPE_FOOT_M, 0.0) * (1 - np.exp(-past / RISE_LENGTH_M))
-    depth = np.minimum(shelf + slope, np.maximum(abyss, shelf)) + rise
-    gate = _smoothstep(plates.leading, *MARGIN_GATE)
-    strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
-    active = _smoothstep(gate * (0.35 + 0.65 * strike), 0.45, 0.85)
-    trench = TRENCH_DEPTH_M * active * np.exp(-(((coast_m - width - 110e3) / 45e3) ** 2))
+    # Where the margins of larger lands reach, the shallowest floor stands (an island on a
+    # continent's shelf sits on the shelf): each layer's margin with the trench's wall and
+    # trough drawn on it, and the shallowest of them.
+    coastal = coastal_trench(mesh, water, coast_m, plates, margins.kind, width, part_m2)
+    depth = np.full(mesh.size, np.inf)
+    floor = np.full(mesh.size, np.inf)
+    for p_layer, s_layer, r, rise in layers:
+        margin = margin_depth(p_layer, s_layer, r, rise, abyss)
+        depth = np.minimum(depth, margin)
+        floor = np.minimum(floor, margin + trench_relief(
+            coastal, p_layer, s_layer, r, rise, abyss, margin
+        ))
+    del layers
+    # What the trench adds to the shallowest margin (authored settings scale it).
+    trench = floor - depth
+    del floor
     # Ocean-ocean convergence: a trench on the down-going side of the boundary
     # (Marianas, Tonga); the volcanic arc would be new land, so it is left out.
     closing = _smoothstep(plates.convergence, 0.01, 0.05) * _smoothstep(coast_m, 150e3, 400e3)
@@ -276,7 +366,7 @@ def authored_ocean_floor(
             ones, kept, sea_seed,
         )
         return np.where(water, -np.maximum(depth, MIN_SEA_DEPTH_M), 0.0), ()
-    depth = _level_shallow_floors(seas, depth, coast_m, width)
+    depth = _level_shallow_floors(seas, depth, shelf)
     sigma = seas.blend(
         [sigma if s.hill_relief_m is None else s.hill_relief_m for s in seas.profiles], sigma
     )
@@ -397,12 +487,12 @@ def _keep_structure(seas: SeaAreas, abyss: F64, measures: list[tuple[I64, str]])
     return seas.blend(kept, zero) * abyss + seas.blend(level, zero)
 
 
-def _level_shallow_floors(seas: SeaAreas, depth: F64, coast_m: F64, width: F64) -> F64:
+def _level_shallow_floors(seas: SeaAreas, depth: F64, shelf: F64) -> F64:
     """Areas whose target is shallower than the shelf edge are levelled at it.
 
-    Inside such an area the floor is ``20 + (target - 20) smoothstep(coast, 0,
-    width)`` m; across its edge this blends with the composed floor by the area's
-    weight.
+    Inside such an area the floor is ``20 + (target - 20) s`` m, ``s`` the share of the
+    standing shelf's fall (``shelf``, m) from 20 m to SHELF_EDGE_M; across its edge this
+    blends with the composed floor by the area's weight.
     """
     targets = [s.target_m for s in seas.profiles]
     shallow = [t is not None and t < SHELF_EDGE_M for t in targets]
@@ -415,7 +505,8 @@ def _level_shallow_floors(seas: SeaAreas, depth: F64, coast_m: F64, width: F64) 
         zero,
     )
     target = np.where(share > 0, weighted / np.maximum(share, 1e-12), SHELF_EDGE_M)
-    level = MIN_SEA_DEPTH_M + (target - MIN_SEA_DEPTH_M) * _smoothstep(coast_m, 0, width)
+    fall = (shelf - 20) / (SHELF_EDGE_M - 20)
+    level = MIN_SEA_DEPTH_M + (target - MIN_SEA_DEPTH_M) * fall
     return depth + share * (level - depth)
 
 

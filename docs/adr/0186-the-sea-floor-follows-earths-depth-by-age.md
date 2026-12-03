@@ -12,7 +12,9 @@
   [ADR-0189](0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md): the spread of
   decision 4 is replaced by a weak long wave, and the isotropic abyssal hills and the
   500 m fracture troughs by a texture drawn in the plate frame; `relief_m` of an
-  authored sea area (decision 7) now sets that texture's rms. The rest stands.
+  authored sea area (decision 7) now sets that texture's rms. Its P2 (relief v59)
+  replaces the longer upper slope of decision 2 with slope lengths by margin type and
+  land-part size. The rest stands.
 - Evidence: [sea floor by age](../research/2026-11-26-sea-floor-by-age.md),
   [continental slope and rise](../research/2026-11-18-continental-slope-and-rise.md),
   [planet scorecard](../research/2026-11-25-planet-scorecard.md).

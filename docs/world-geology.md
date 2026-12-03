@@ -205,10 +205,18 @@ plains), not fits. The numbers act on the planet's own floor inside the area:
   shallower than the shelf edge (140 m) levels the area at it, rising from 20 m at
   the coast across the shelf.
 - `shelf_width_km` (coast to the 140 m shelf edge, 0–1,000) replaces the
-  procedural width of 10–260 km. 0 means no shelf: the slope starts at the coast.
-  Big rivers still widen any other width with a delta shelf.
-- `slope_length_km` (10–800) replaces the procedural length over which the
-  continental slope falls to its foot (30–800 km).
+  procedural width, which follows the margin type (passive about 45 km, active about
+  12 km, 6–300 km) and narrows round small islands. 0 means no shelf: the slope starts
+  at the coast. Big rivers still widen any other width with a delta shelf. Where the
+  margins of several lands reach the area, the width (and an authored slope length)
+  applies to each, and the shallowest floor stands. A coastal trench stands off
+  narrow shelves only: it fades where the shelf is wider than 100 km and is gone at
+  205 km, whether the width is authored, procedural or a delta's.
+- `slope_length_km` (10–800) replaces the procedural length of the continental
+  slope (passive about 75 km, active about 45 km, 12–300 km): its fall from the shelf
+  edge, `1 - exp(-(d/L)^1.4)`, starts gently and steepens, as Earth's slopes do, and
+  reaches 63 % at that distance past the edge. The rise starts there, at the slope's
+  foot, and its length stays procedural.
 - `relief_m` (0–2,000) is the rms of the sea floor's fabric, the grain of troughs
   and abyssal hills drawn along the plates' flow
   ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)); the

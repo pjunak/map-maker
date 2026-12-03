@@ -893,35 +893,72 @@ def test_sea_floor_ages_away_from_spreading_ridges() -> None:
     assert np.all(depth[ocean] > 0) and np.all(depth[land] == 0)
 
 
-def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor() -> None:
+def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from typing import Any
+
+    from map_maker.terrain.pipeline import planet_sea_floor as sea_floor
     from map_maker.terrain.pipeline.planet_forcing import coast_distance
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
-    from map_maker.terrain.pipeline.planet_sea_floor import ocean_floor
+    from map_maker.terrain.pipeline.planet_sea_margins import Margins
 
+    # The margins the floor is drawn with, for their type and lengths.
+    margins: list[Margins] = []
+    real = sea_floor.continental_margins
+
+    def continental_margins(*args: Any, **kwargs: Any) -> Margins:
+        margins.append(real(*args, **kwargs))
+        return margins[-1]
+
+    monkeypatch.setattr(sea_floor, "continental_margins", continental_margins)
     # A small planet, so 60,000 nodes stand 29 km apart and resolve the slope.
     mesh = build_mesh(60_000, 2.0e6, 6)
     land = mesh.xyz[:, 2] > 0.5
     coast = coast_distance(mesh, land)
     ocean = ~land
-    depth = -ocean_floor(mesh, coast, ocean, 3, 4)
+    depth = -sea_floor.ocean_floor(mesh, coast, ocean, 3, 4)
     shallow = land | (depth < 200)
     # Distance past the shelf edge: the outer edge of land and shelf together.
     past = coast_distance(mesh, shallow)
+    # Passive margins: the margin type averaged over the coast is under 0.1.
+    passive = ocean & (margins[0].kind < 0.1)
+    assert passive[coast < 300e3].mean() > 0.5
 
-    def band(near_m: float, far_m: float) -> np.ndarray:
-        return depth[ocean & ~shallow & (past >= near_m) & (past < far_m)]
+    def band(near_m: float, far_m: float, where: np.ndarray = ocean) -> np.ndarray:
+        return depth[where & ~shallow & (past >= near_m) & (past < far_m)]
 
-    # Within 60 km of the edge some margins are still a borderland a few hundred
-    # metres deep and others already a wall kilometres down, as on Earth.
-    first = band(0, 60e3)
-    assert np.percentile(first, 10) < 800 and np.percentile(first, 90) > 3000
+    # Slope lengths differ along a coast of one type: on the passive coast they spread
+    # by the segment draws (log-normal, sigma 0.7, along 300 km), and so does the depth
+    # 25-50 km past the edge from one 30° stretch of coast to another.
+    near = passive & (coast < 2 * mesh.spacing_m)
+    slope = margins[0].slope_m[near]
+    assert np.percentile(slope, 90) > 2 * np.percentile(slope, 10)
+    lon = np.degrees(np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0]))
+    stretches = [
+        float(np.median(band(25e3, 50e3, passive & (lon >= a) & (lon < a + 30))))
+        for a in range(-180, 180, 30)
+        if band(25e3, 50e3, passive & (lon >= a) & (lon < a + 30)).size >= 10
+    ]
+    assert len(stretches) >= 6 and max(stretches) - min(stretches) > 500, stretches
+    # The upper slope starts gently and steepens, and still reaches the deep floor within
+    # 100 km (ADR-0189, P2): on the passive coast, in each 25 km band past the edge, the
+    # median lies within Earth's passive-margin quartiles there (ETOPO 2022 on 12 km
+    # cells, 100 km coast segments; docs/research/2026-12-03-sea-floor-in-the-plate-frame.md):
+    # 0-25 km 338-1,264 m, 25-50 km 1,188-2,933, 50-75 km 1,875-3,792, 75-100 km 2,333-4,109.
+    earth_passive = ((338, 1264), (1188, 2933), (1875, 3792), (2333, 4109))
+    for i, (low, high) in enumerate(earth_passive):
+        assert low < np.median(band(i * 25e3, (i + 1) * 25e3, passive)) < high
     # The floor deepens over hundreds of kilometres, not at one wall.
     medians = [
         float(np.median(band(near, far)))
         for near, far in ((0, 60e3), (60e3, 200e3), (200e3, 500e3), (500e3, 1000e3), (1000e3, 1e12))
     ]
     assert medians == sorted(medians)
-    assert medians[0] < 2500 and 3000 < medians[2] < 4300 and medians[-1] > 4300
+    # Rises start at the slope's foot and follow the margin type (ADR-0189, P2): 200-500 km
+    # past the edge the median lies within Earth's quartiles there, from the 150-300 km
+    # p25 (3,197 m) to the 300-500 km p75 (5,000 m; ETOPO 2022 on 12 km cells, all sea).
+    assert medians[0] < 2500 and 3197 < medians[2] < 5000 and medians[-1] > 4300
 
 
 def test_plates_classify_boundaries_and_leading_edges_deterministically() -> None:
@@ -1098,7 +1135,7 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # elevation of every water node (display bathymetry with seamounts) in whole
 # millimetres, so a last-bit difference between platforms does not move it. Update
 # it on purpose when the sea floor is meant to change, never to make a refactor pass.
-SEA_FLOOR_SHA256 = "ed9b537eacec7391f3f8dc5d9949d073af2ec85d854e713c993ebecb72f73af7"
+SEA_FLOOR_SHA256 = "0bb46901e60d1373d0abf256138e5990f80d4f26da0bffc8a651fc0c5c595941"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1111,7 +1148,7 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # of the landform example world and recipe. Geology recipe version 3 changed the file
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
 # it moves only when the planet is meant to change.
-LANDFORM_EXAMPLE_SHA256 = "54f722283c846ecf84433115199fe341e7b1b4a79905663d688be241e74d43f6"
+LANDFORM_EXAMPLE_SHA256 = "01102999d966ba6cac348173c18d7e2404c697348ea3ede778a7da9f3021d476"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

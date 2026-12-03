@@ -64,3 +64,17 @@ shallower than 0.6 km and a tenth deeper than 4.5 km.
   of its sea against 20.8 %. Beyond that, 5.3 % of the sea is 200–3,000 m deep against
   Earth's 6.2 %; the planet has no ocean plateaus or marginal basins.
 - Old floor is deeper than Earth's: 24 % of the sea lies at 5–6 km against 20 %.
+
+## Revision (2026-12-03): lengths by margin type
+
+[ADR-0189](0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) (P2, relief v59)
+keeps the slope with its foot and the rise to the plate's floor (decisions 1 and 3) but
+replaces how their lengths are set: the slope-length noise (`SLOPE_LENGTH_M`,
+`SLOPE_LENGTH_SPREAD`, `SLOPE_LENGTH_RANGE_M`), the fixed 350 km rise (`RISE_LENGTH_M`)
+and the shelf-width noise give way to shelf, slope and rise lengths by margin type and
+land-part size at coast-segment scale. Slope and rise fall as 1 − exp(−(d / L)^1.4),
+not as one exponential (decision 1), and the rise now starts at the foot, one slope
+length past the shelf edge, as decision 3 says; the code had started it at the edge.
+Where the margins of several lands reach a sea node, the shallowest of their floors
+stands, so an island on a continent's shelf sits on the shelf; off leading coasts the
+coastal trench's inner wall replaces the slope and rise landward of its axis.

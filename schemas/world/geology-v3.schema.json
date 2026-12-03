@@ -394,7 +394,7 @@
           "maximum": 1000
         },
         "slope_length_km": {
-          "description": "E-folding length of the continental slope.",
+          "description": "Length of the continental slope: its fall from the shelf edge, 1 - exp(-(d/L)^1.4), reaches 63 % at this distance past the edge, and the rise starts there, at the slope's foot.",
           "type": [
             "number",
             "null"

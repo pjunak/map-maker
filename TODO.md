@@ -158,10 +158,33 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       and seamounts; the long wave in place of the depth spread; no isotropic hills;
       `relief_m` sets the fabric's rms. Checked against the prototype on kept 3.2M
       ground; no planet build of v58 yet.
-    - [ ] P2: margins by type and land-part size; the coastal trench on the side the
-      land's plate moves to.
+    - [x] P2, relief v59: margins by type and land-part size in place of the shelf-width
+      and slope-length noise; the coastal trench on the side the land's plate moves to.
+      Checked against P1 and the prototype on kept 3.2M ground; no planet build yet.
+      Slope and rise fitted to Earth's margins by type (shape exponent 1.4, rise from
+      the foot, passive rise 300 km); the trench's inner wall is the margin; where
+      several lands' margins overlap the shallowest floor stands, and later stages read
+      that standing margin; the trench fades off shelves wider than 100 km. The shelf
+      share and the far sea at 200–3,000 m and 5–6 km stay out of band for P3: Earth
+      carries them with shelf seas, polar shelves and more coast (1.67 km per 1,000 km²
+      of sea, the planet 1.24).
+    - [ ] Active margins lie within 190 m of Earth's to 100 km past the shelf edge and
+      307 / 409 / 224 m too deep at 100–150 / 150–300 / 300–500 km, past the trench's
+      axis (28 active segments; the wide-shelf fade and the ball front moved which
+      segments count as active, 36 before them)
+      ([ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
+    - [ ] P4: the median depth 0–25 km past the shelf edge (FS4) is 523.1 m, 2 m above
+      its band (to 521.0 m) on P2's 3.2M floor; the depth gates' refit takes it up.
+    - [ ] P3 or P4: the plate-frame relief steepens two edges beyond the step test's
+      bound (614 m/km against 412, at lon −140.8°, lat −19.6°, 264 km off the coast of
+      the 3.2M kept ground); without it the steepest is 387 m/km.
+    - [ ] P3 or P4: a seamount clamped at the minimum sea depth leaves single nodes at
+      20 m beside deep floor, and takes their surroundings out of the scorecard's far
+      sea.
     - [ ] P3: continental fragments, ridge-born plateaus, hotspot tracks and head
-      plateaus in place of v57's plateau outlines; arcs.
+      plateaus in place of v57's plateau outlines; arcs; shelf seas: flooded continental
+      crust in narrow and polar seas. Score each part on its own, with the shallow area
+      it adds in km².
     - [ ] P4: 800k and 3.2M builds of both seeds, the scorecard's long/short and
       A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
       at 3.2M).

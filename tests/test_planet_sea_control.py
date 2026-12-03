@@ -228,6 +228,46 @@ def test_each_setting_moves_the_floor_its_way() -> None:
     assert np.median(long) < np.median(short) - 500
 
 
+def test_an_authored_slope_length_moves_the_rises_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    from map_maker.terrain.pipeline import planet_sea_floor as sea_floor
+
+    world = planet()
+    real = sea_floor.margin_depth
+    lengths: list[F64] = []
+
+    def margin_depth(past: F64, shelf: F64 | float, slope: F64, rise: F64, abyss: F64) -> F64:
+        lengths.append(np.broadcast_to(slope, past.shape).copy())
+        return real(past, shelf, slope, rise, abyss)
+
+    monkeypatch.setattr(sea_floor, "margin_depth", margin_depth)
+    seas = world.areas(strip=SeaProfile(slope_length_km=200.0))
+    world.floor(seas)
+    # The area's own margin takes the authored length (the first margin drawn).
+    assert np.allclose(lengths[0][seas.weight(0) == 1.0], 200e3)
+    # The rise, the depth the floor gains over a deeper plate floor, starts at that length
+    # past the shelf edge and not before: over the area's own margin (a 50 km shelf), a
+    # plate floor 2 km deeper changes nothing within 200 km past the edge, and deepens
+    # the floor beyond 300 km.
+    monkeypatch.setattr(sea_floor, "margin_depth", real)
+    seas = world.areas(strip=SeaProfile(shelf_width_km=50.0, slope_length_km=200.0))
+
+    def floor(abyss_m: float) -> F64:
+        def plate_floor_depth_m(age: F64) -> F64:
+            return np.full_like(age, abyss_m)
+
+        monkeypatch.setattr(sea_floor, "plate_floor_depth_m", plate_floor_depth_m)
+        return world.floor(seas)
+
+    at_foot, deeper = floor(sea_floor.SLOPE_FOOT_M), floor(sea_floor.SLOPE_FOOT_M + 2000.0)
+    past = world.coast - 50e3
+    own = seas.weight(0) == 1.0
+    upper = own & (past > 0) & (past < 200e3)
+    assert upper.sum() >= 20
+    assert np.percentile(np.abs(deeper - at_foot)[upper], 90) < 10
+    beyond = own & (past > 300e3)
+    assert beyond.sum() >= 20 and np.median((deeper - at_foot)[beyond]) > 300
+
+
 def test_settings_scale_fracture_zones_and_trenches() -> None:
     world = planet()
 

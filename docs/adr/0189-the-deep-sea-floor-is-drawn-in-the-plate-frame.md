@@ -1,13 +1,14 @@
 # ADR-0189: The deep sea floor is drawn in the plate frame
 
-- Status: accepted (experimental product path); the first of its parts (P1) is built,
-  the margins (P2) and the ocean-scale provinces (P3) follow
+- Status: accepted (experimental product path); its first parts (P1, P2) are built,
+  the ocean-scale provinces (P3) follow
 - Date: 2026-12-03
 - Refines the sea floor of
   [ADR-0186](0186-the-sea-floor-follows-earths-depth-by-age.md) (its depth spread and
   abyssal hills are replaced) and the relief of authored sea areas of
-  [ADR-0182](0182-the-sea-floor-takes-authored-profiles.md). Relief algorithm
-  `sphere-mesh-stream-power-v58`.
+  [ADR-0182](0182-the-sea-floor-takes-authored-profiles.md), and the margins of
+  [ADR-0153](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) (P2). Relief algorithm
+  `sphere-mesh-stream-power-v58` (P1), `-v59` (P2).
 - Evidence: [the sea floor in the plate frame](../research/2026-12-03-sea-floor-in-the-plate-frame.md)
   (a prototype recombined on kept ground of a 3.2M-node build, with Earth measured on its
   12 km mesh), after the
@@ -96,16 +97,116 @@ comes in parts; this decision covers the whole of it, with the first part's rule
     fallback age and has no texture.
 11. The relief algorithm becomes `sphere-mesh-stream-power-v58`.
 
+### P2: margins by type and the coastal trench
+
+`planet_sea_margins` holds these rules; relief `sphere-mesh-stream-power-v59`.
+
+1. **Lengths per coast point.** Coast points are sea nodes within 1.3 mesh spacings of
+   land. Each gets a shelf width, a slope length and a rise length:
+   the passive and active medians (shelf 45 / 12 km, slope 75 / 45 km, rise 300 / 40 km)
+   blended in log by the margin type, times exp(σ z) and clipped to 6–300, 12–300 and
+   15–1,500 km. z is smooth noise of unit spread at 300 km along the coast (forcing seed
+   + 7071 / 7081 / 7091), and for the shelf 0.45 × that plus 0.95 × a regional draw at
+   2,000 km (+ 7072); σ is 1 (shelf), 0.7 (slope) and 0.9 (rise).
+2. **Margin type** is the coastal ranges' margin weight (leading edges × the strike
+   field, unchanged, so the land does not move), averaged over the coast points within
+   a 150 km ball, so it also takes the coast across straits and narrow peninsulas.
+3. **Land-part size.** Each length is multiplied by a share that rises from 0.15
+   (shelf), 0.5 (slope) and 0.1 (rise) at 10⁴ km² to 1 at 10⁶ km² (smoothstep in log
+   area) of the land part, connected over mesh edges, nearest the coast point. Small
+   islands rise from the deep with an insular shelf and no sediment rise.
+4. **Offshore** each sea node takes the Gaussian-weighted mean, in log, of its 24
+   nearest coast points' values, weighted by their distance beyond the nearest over
+   40 km + 0.35 × the nearest's distance. Delta shelves still widen the shelf, and
+   authored shelf widths and slope lengths still replace the procedural ones in their
+   areas (ADR-0182); the rise stays procedural there. The floor is composed as before
+   (ADR-0153's shelf, slope with its foot and rise to the plate's floor) with these
+   lengths in place of the shelf-width noise (`fbm3(seed + 707)`), the slope-length
+   noise (`fbm3(seed + 808)`) and the fixed 350 km rise, which are removed.
+   **Where the margins of several lands reach a sea node, the shallowest floor stands**
+   (an island on a continent's shelf sits on the shelf). Beside the margins of the
+   nearest land, each node gets those of the land parts of at least 10⁴, 10⁵ and 10⁶ km²
+   alone (`LAYER_AREA_M2`), spread from their own coast points as above and measured
+   from their own coast: the mesh's coast distance plus how much farther that coast is.
+   A layer is computed only where the previous one's 24 points include a smaller part;
+   elsewhere it equals it. Each layer's floor (margin, and the trench's wall and trough
+   of 6 drawn on it) is composed, and the shallowest stands. The minimum of continuous
+   floors is continuous, so no seam forms where the nearest coast changes from one land
+   to another: before this a sea node took the narrow margin of an island 100–250 km off
+   a continent's 300 km shelf and the shelf's edge fell 4.7 km over one or two edges.
+   What follows the margins reads the margin that stands: per node the least distance
+   past a shelf edge and the shallowest shelf over the layers, both continuous. The
+   fabric, the plains, the axial relief, the seamounts and the long wave fade in by that
+   distance, authored areas take their depth targets on it, and authored shallow floors
+   are levelled across that shelf; read from the nearest land's layer alone, they drew
+   deep-sea relief on a continent's shelf about an island.
+5. **Profile shape.** Slope and rise each fall as 1 − exp(−(d / L)^1.4)
+   (`margin_fall`, `MARGIN_SHAPE`) instead of one exponential: the slope from the shelf
+   edge over its length, the rise from one slope length past the edge, at the foot,
+   over its length. Earth's median depth by distance past the shelf edge asks one
+   exponential for e-folds of 139, 81, 63 and 44 km at 12, 37, 62 and 125 km; its
+   passive and active medians fit the exponent at 1.40–1.44 and 1.37. The lengths in 1
+   were set by measuring the recombined 3.2M floor both ways (coast segments and depth
+   past the edge by margin type), not against the scorecard's gates.
+6. **Coastal trench.** The land's envelope is the land and the sea nodes where more
+   than 6 % of the nodes within 100 km are land; it keeps islands over about 2,000 km²
+   and narrow peninsulas and fills bays. Each envelope node has an offset: 78 km, the
+   envelope's offset off a straight coast, times the size share of the land part nearest
+   it (0 at 10⁴ km², 1 at 10⁶ km², as in 3). The trench distance is the least, over the
+   envelope's nodes, of the distance to the node plus its offset (the straight distance
+   to the envelope plus what the offsets add to the least path along mesh edges): where
+   one land governs it is that land's distance plus its offset, and it does not step
+   where the nearest land changes. Inside the envelope it runs on to the coast (the offset less the distance to
+   the envelope's edge). Weight = margin type × front × a fade off wide shelves; the axis
+   lies 110 km past the shelf edge on the trench distance, within 450 km. The fade takes
+   the weight to nothing between shelves 100 km wide and 205 km wide, where the axis plus
+   three seaward half-widths would meet the 450 km reach, so nothing is cut there. A shelf
+   that wide is a passive margin's or a delta's, and on Earth trenches filled by sediment
+   lose their relief as well. The trough is 3.5 km × weight × a Gaussian of the distance
+   past the axis, 45 km wide seaward and 25 km landward. **Inner wall:** landward of the
+   axis the margin becomes one wall of the margins' own shape (`margin_fall`) from the
+   shelf edge to the margin's depth at the axis, half the axis's distance past the edge
+   long (Earth's active margins fall so: 56 km, half the 110 km from their edge to the
+   trench). The axis's distance is taken past each layer's own shelf edge, with no
+   minimum however near the edge the axis lies, so the wall meets each layer's margin at
+   the axis without a step. The wall replaces the margin in a share
+   smoothstep(weight, 0, 0.25), whole from weight 0.25, so the short slopes of small land
+   parts give way to it, and the margin returns without a step where the trench ends. A wall down to the trench's own depth (the
+   margin's depth at the axis + 3.5 km) was tried and not adopted: it overshoots Earth's
+   active medians by 350–1,140 m at 0–100 km past the edge, which follow a wall to about
+   the plate's depth; the trench shows as a narrow landward flank instead.
+   The front is smoothstep 0.1–0.5 of the cosine between the motion of the nearest land
+   node's plate and the envelope's outward direction at the node: the trench lies on the
+   side the land's plate moves to, with no ring round an island. Each node off the
+   envelope within the reach, and each sea node inside it, takes the mean of that over
+   the trench nodes within a fixed 50 km ball (`FRONT_BALL_M`), weighted
+   (1 − (d / 50 km)²)², so the front does not step where the nearest land or its plate
+   changes and is the same at every mesh size; a node with none in its ball takes the
+   nearest's. The ocean-ocean trench is unchanged.
+7. The relief algorithm becomes `sphere-mesh-stream-power-v59`.
+
+**Departures from the prototype.** Land parts are connected over mesh edges with the
+mesh's node areas (the prototype joined land nodes within 1.5 spacings with equal areas;
+0.7 % of the kept ground's land nodes fall in a part of another size). Values are spread
+to sea nodes only. The noise is scaled to unit spread over the whole sphere, not over the
+coast points: on a world with little coast the prototype's scaling blew the draws up (a
+150 km island on a test sphere got a 145 km active shelf). The island offset of the
+trench (in 6) is one of the prototype's two named follow-ups: the axis of the coastal
+trench lay a median 100 km off land parts under 2 × 10⁴ km² and now lies 186 km off them
+(169 km at 2 × 10⁴–10⁵ km², 157 km at 10⁵–10⁶ km², 123 km off larger land, where the
+prototype's lay 128 km off), within Earth's 100–200 km from the arc. The other
+follow-up, a passive rise e-fold of 260 km, was not adopted: in its trial the measured
+passive rise median stayed at 75 km (Earth 131). The profile shape (5) and the start of the rise at the foot are not the
+prototype's: with one exponential, lengths that met Earth's segments near the edge left
+the floor 500–700 m too deep 0–150 km past it.
+
 ### Following parts
 
-- **P2: margins** by margin type and the size of the land part (shelf, slope and rise
-  lengths at coast-segment scale) in place of the shelf-width and slope-length noise, and
-  the coastal trench on the side the land's plate moves to.
 - **P3: provinces.** Continental fragments, ridge-born plateaus of massifs, hotspot tracks
   with head plateaus in place of the current plateau outlines, and arcs behind closing
   boundaries.
 - **P4:** builds of both seeds at 800k and 3.2M nodes, the scorecard's new measures and a
-  refit of the depth gates.
+  refit of the depth gates (the 0–25 km gate stands 2 m above its band after P2).
 
 ## Alternatives considered
 
@@ -152,3 +253,68 @@ comes in parts; this decision covers the whole of it, with the first part's rule
 - Seamounts of this decision are the floor's own; `planet_volcanism`'s volcanoes and
   seamounts still stand on it and are unchanged.
 - Aethelara and its history are rebuilt once on the new relief.
+- **P2, measured on the same kept ground.** Before the two departures below the margin
+  fields equalled the prototype's on the median and the floor without the long wave lies
+  within 25 m of the prototype's by coast distance. With the fitted lengths, shape,
+  inner wall and shallowest-floor rule, margins against Earth (km, p25 / p50 / p75):
+  passive shelf 19 / 31 / 69 (Earth 6 / 31 / 56; P1 19 / 56 / 131), passive slope to
+  3 km 50 / 75 / 112 (50 / 75 / 138), passive rise 50 / 125 / 312 (38 / 131 / 412);
+  active shelf 19 / 19 / 31 (6 / 12 / 19), slope to 3 km 50 / 56 / 62 (38 / 56 / 88),
+  rise 34 / 50 / 66 (25 / 38 / 75), pale band 69 / 81 / 81 (53 / 69 / 106), on 1,147
+  passive and 28 active segments. The median depth past the shelf edge on passive
+  margins lies within 250 m of Earth's passive median at 0–500 km, shallower at every
+  distance and most at 25–50 km: 572 / 1,729 / 2,690 / 3,215 / 3,537 / 3,896 / 4,256 m
+  against Earth's 663 / 1,974 / 2,856 / 3,288 / 3,581 / 3,975 / 4,341 m at 0–25 / 25–50
+  / 50–75 / 75–100 / 100–150 / 150–300 / 300–500 km. The passive rise's upper quartile
+  stays short: longer rises would take the floor 300–500 km out above Earth's. The rise
+  was 450 km before the shallowest-floor rule (4): with the rule, islets along a
+  continent's coast no longer narrow its margin, the floor came up (212 m at 150–300 km)
+  and 300 km restores the fit. The far sea's median depth by age lies 115–309 m deeper
+  than Earth's (P1 within 160 m), most on floor of 100–140 Myr; the worst misses are
+  325 m (p10), 309 m (median) and 338 m (p90).
+- **Active margins come within 190 m of Earth's to 100 km past the edge and lie too
+  deep beyond.** Their median depth past the edge is 717 / 2,020 / 3,232 / 4,118 / 4,943
+  / 5,250 / 5,317 m, against Earth's active 743 / 2,126 / 3,420 / 4,149 / 4,636 / 4,841 /
+  5,093 m: 26–188 m shallower at 0–100 km, and 307, 409 and 224 m deeper at 100–150,
+  150–300 and 300–500 km, past the trench's axis (110 km past the edge). The class
+  counted as active is not the same as before the fade off wide shelves and the
+  ball-averaged front: 28 segments, where there were 36. That miss stays open.
+  The inner wall (6) closed the earlier excess of the slope with the rise stacked on it
+  (840 m at 25–50 km, 830–900 m at 50–100 km); the active slope to 3 km has Earth's
+  median (56 km) but a narrower spread.
+- **Some sea gates stay out of their bands, by decision.** With margins of Earth's
+  passive length and shape the shelf share is 4.14 % (P1 7.53 %; band 6.18–9.75 %), the
+  far sea at 200–3,000 m 3.37 % (7.84 %; 7.48–11.20 %) and at 5–6 km 30.84 % (25.62 %;
+  19.23–30.32 %). **The median depth 0–25 km past the shelf edge is 523.1 m, 2 m above
+  its band (343.3–521.0 m)**; at 25–50 / 50–75 / 100–150 / 300–500 km it is in band
+  (1,624 / 2,586 / 3,529 / 4,250 m), as are the 4–5 km share (40.88 %) and the far
+  sea's p10 / p50 / p90 (3,667 / 4,793 / 5,686 m). No term is added for the misses; P3
+  owns the shares, and P4's refit of the depth gates takes up the 0–25 km band. Earth's passive margins alone are 663 / 1,974 / 2,856 m deep 0–75 km past
+  the edge, above those bands: Earth's pooled figures and its shelf share are carried by
+  sea the planet has little of. Its shelf (0–200 m) by margin class, in % of all sea,
+  Earth against the planet: shelf seas (no 3 km within 1,500 km) 2.73 against 1.00,
+  polar coasts 0.91 against 0.18, unmeasured coast (islands, narrow seas) 1.89 against
+  1.29, passive 1.48 against 1.64, active 0.07 against 0.03; 7.08 against 4.14 in all.
+  Earth has 1.67 km of coast per 1,000 km² of sea, the planet 1.24; at the planet's
+  coast density Earth's shelf share would be about 5.3 %. Passive shelves are Earth's
+  width per km of coast (38.8 km² per km against 37.6). Earth's shelf seas are flooded
+  continental crust in narrow and polar seas, which P2's margins do not make; P1 met the
+  gates with margins three times as
+  long as Earth's by the segment measure. The prototype with the same margins and no
+  provinces misses alike (shelf 2.7 %, far sea at 200–3,000 m 3.3 %). P3's shelf seas,
+  fragments, plateaus, tracks and arcs, and P4's refit, are meant to carry the shallow
+  share.
+- Midway between coasts the 24 nearest coast points switch from one coast to the other,
+  so the nearest land's lengths step there (the prototype's rule does the same). The
+  floor does not: the shallowest of the layers stands (4). The floor between two lands
+  of the same size class still follows the nearest one's lengths; the rise is nearly
+  complete midway between coasts farther apart than about 600 km, so it barely shows.
+- Without the plate-frame relief the largest step between neighbouring sea nodes within
+  450 km of the coast on the 3.2M floor is 4,214 m and the steepest gradient there
+  387 m/km, under the step test's bound of 412 m/km (shortest slope 6 km); no edge
+  exceeds it. With it the steepest is 614 m/km and two edges exceed the bound, both at
+  lon −140.8°, lat −19.6°, 264 km off the coast: the plate-frame relief's, left to P3 or
+  P4. Over all sea edges the largest step is 4,496 m and the 99.99th percentile 2,294 m.
+- The sea floor of a 3.2M-node planet takes 42 s against 26.5 s for P1 (margins 7.4 s,
+  four spreads of the coast points, one per layer; the trench's distance and front
+  4.4 s: two runs over the mesh's edges and the ball mean), 2.26 GiB traced against 1.54.
