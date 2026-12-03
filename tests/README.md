@@ -38,7 +38,7 @@ Current coverage includes:
 - whole-planet builds: mesh, forcing, erosion kernels, climate, ice, lakes, coasts,
   poles, volcanoes and wonders, deterministic repeats and manifest schemas, and a
   build that writes only the maps asked for as the same planet (`test_planet*.py`); regional tiles and windows, nested levels and overlap agreement
-  (`test_planet_regional.py`); drawn rivers on the planet and on its regional tiles,
+  (`test_planet_regional.py`), among them window river lines that do not depend on which branch of a confluence continues and the choice of a main stem's donor; drawn rivers on the planet and on its regional tiles,
   levels and windows, including a tributary, a lake on a course, a walk across holes
   between a graph's nodes, a low reach held near the planet's height, a tile course
   beside ground that drains elsewhere, a window's carve no steeper than the planet's,

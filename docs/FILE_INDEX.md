@@ -1,10 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-12-02. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-12-03. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**445 Markdown files.**
+**447 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,9 +17,9 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 187 |
-| Dated research reports | 202 |
+| Dated research reports | 204 |
 | Maintenance reports | 2 |
-| **Total** | **444** |
+| **Total** | **447** |
 
 ## Project entry and guidance (5)
 
@@ -220,7 +220,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0109-fit-regional-uplift-corrections-along-the-drainage.md](adr/0109-fit-regional-uplift-corrections-along-the-drainage.md) | Regional uplift corrections are fitted to the relief uplift builds along the drainage, from the steady state of the starting surface, so mountain tiles converge (`planet-blended-tiles-v16`). |
 | [docs/adr/0110-spinning-globes-as-animated-webp.md](adr/0110-spinning-globes-as-animated-webp.md) | A globe or polar view turning once eastward, saved as a looping animated WebP (120 frames, 6 s, 720 px by default) by `world spin` and the Explore step. |
 | [docs/adr/0111-regional-maps-in-globe-models.md](adr/0111-regional-maps-in-globe-models.md) | Globe models saved from the app carry the opened regional maps as opaque polar-grid surfaces lifted 0.2 mm per level, their rim fade drawn in against what lies below. |
-| [docs/adr/0112-regional-waters-on-sphere-cells.md](adr/0112-regional-waters-on-sphere-cells.md) | Regional windows work out rivers, lakes and ponds on jittered, triangulated cells of a cubed sphere and draw them into their pixels, with main stems and meander bends fixed to the place, so windows sharing a cell size draw the same waters. |
+| [docs/adr/0112-regional-waters-on-sphere-cells.md](adr/0112-regional-waters-on-sphere-cells.md) | Regional windows work out rivers, lakes and ponds on jittered, triangulated cells of a cubed sphere and draw them into their pixels, with main stems and meander bends fixed to the place, so windows sharing a cell size draw the same waters; main stems are drawn in stretches between confluences, so lines agree whichever branch continues (revision 2026-12-03, `planet-blended-tiles-v41`). |
 | [docs/adr/0113-regional-tiles-on-world-fixed-nodes.md](adr/0113-regional-tiles-on-world-fixed-nodes.md) | Regional tiles and level parents are built on the cubed sphere's world-fixed nodes at each level's spacing, with texture and roughness seeded per level, so overlapping tiles erode the same nodes from the same ground (`planet-blended-tiles-v20`). |
 | [docs/adr/0114-regional-hillslopes-at-a-threshold-slope.md](adr/0114-regional-hillslopes-at-a-threshold-slope.md) | Regional land is lowered after every erosion step to no more than 35° between nodes, as landslides hold Earth's fast-rising ranges, so local maps of the steepest ranges stand at Earth's threshold slopes (`planet-blended-tiles-v22`). |
 | [docs/adr/0115-resume-regional-calibration-on-the-last-drainage.md](adr/0115-resume-regional-calibration-on-the-last-drainage.md) | Regional calibration erodes the whole history three times, then reruns its last third from the run before on that run's drainage network, so tiles in threshold terrain settle on their parent; five updates for the cost of three (`planet-blended-tiles-v23`). |
@@ -257,7 +257,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0146-platforms-sag-into-broad-basins.md](adr/0146-platforms-sag-into-broad-basins.md) | Old platforms sag into broad sediment basins where the swell field is low, as half of Earth's flat land lies on thick sediment. |
 | [docs/adr/0147-plains-rise-inland-and-ranges-cluster.md](adr/0147-plains-rise-inland-and-ranges-cluster.md) | Basin plains rise inland at Earth's flat-sediment heights and minor ranges, hill country and margins cover less land, fitted to Earth's relief by height. |
 | [docs/adr/0148-plains-carry-shallow-valleys.md](adr/0148-plains-carry-shallow-valleys.md) | Basin plains are graded by the area each node drains, varying from plain to plain, so they carry shallow valleys as Earth's do. |
-| [docs/adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md](adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md) | A parent river entering a regional window brings what it gathered beyond its last node outside, not that node's own ground, so overlapping windows rank a confluence's branches alike (`planet-blended-tiles-v32`). |
+| [docs/adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md](adr/0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md) | A parent river entering a regional window brings what it gathered beyond its last node outside, not that node's own ground, so overlapping windows rank a confluence's branches alike (`planet-blended-tiles-v32`); where rims still cut a catchment differently, lines agree by stretches and discharges follow each window's water (revision 2026-12-03). |
 | [docs/adr/0150-rivers-build-delta-plains.md](adr/0150-rivers-build-delta-plains.md) | Low ground around big river mouths fills to delta plains graded from the sea, sized by drainage area as Earth's are. |
 | [docs/adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md) | Flood basalts are hard rock without uplift of their own, stripped where ranges rise fast, so their provinces stand as Earth's do on shields. |
 | [docs/adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md](adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md) | Lake basins are scoured only where the ice sheets of a colder age stood, as many as on the land Earth's ice left, and interior sags stay open only in dry climates. |
@@ -297,12 +297,14 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md](adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md) | ADR-0187: A build's source fingerprint covers the four terrain layers, and the history's sources for a history build; the desktop app and the command line are in none, and a test holds imports inside each scope. |
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 
-## Dated research reports (202)
+## Dated research reports (204)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-03-sea-floor-fabric-ceiling.md](research/2026-12-03-sea-floor-fabric-ceiling.md) | The sea floor's look at the planet's 12 km mesh: Earth's floor drawn as the planet is, Earth's residual laid along the planet's ridges, the roughness ratio across scales on Earth and the planet, what a fabric needs from the sea-floor code and two scorecard measures. |
+| [docs/research/2026-12-03-outside-view-on-geography.md](research/2026-12-03-outside-view-on-geography.md) | Outside view on geography generation: two other models and a literature search asked blind and then per open gate, the mechanisms each gate lacks and the ranked ideas; nothing built or measured. |
 | [docs/research/2026-12-03-regional-window-memory.md](research/2026-12-03-regional-window-memory.md) | Regional window memory: a level-1 window on a 3.2M planet by process, the mesh assembly that held 5 GiB on load, one mapped copy of the planet for the tile processes, the refitted memory check and where a window's time goes. |
 | [docs/research/2026-12-02-planet-build-memory.md](research/2026-12-02-planet-build-memory.md) | Planet build memory: memory by stage at 3.2M nodes, the node-by-terrane table that held 10.7 GiB, peaks at five sizes after the fix and the refitted memory check. |
 | [docs/research/2026-11-26-drawn-ranges.md](research/2026-11-26-drawn-ranges.md) | Drawn ranges: the built mechanism, its departures from the design, crests at 80k/200k/800k on the synthetic world and Aethelara at 800k, the foot-edge trial (straight, outward, inward), regional windows over ranges, the follow-up (a wandering crest from Earth's and the belts' crest departures, regional crests at levels 1–2 against plate belts on 200k and 800k planets, narrow-range variants, 3.2M on Aethelara), a second follow-up (the range tool across the map's edge and structure names, ridges 3–3.6 spacings wide, regional crests by tile position and the trace that did not confirm a rim rise, level 3 and 3.2M windows), and rerun steps (ADR-0185). |

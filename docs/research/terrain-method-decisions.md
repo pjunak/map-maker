@@ -2,8 +2,8 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-02 through T33 a compiled loop for the regional smoother; sharing the
-kernel threads among tile processes was adopted instead.
+Updated 2026-12-03 through T35 a world-fixed course for inherited rivers; river lines drawn in
+stretches were adopted instead.
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -1049,6 +1049,65 @@ kernel threads as the whole run may use.
 **Disposition.** Not adopted. The tile processes now share the kernel threads among them
 instead (`planet_tiles.kernel_threads_each`): the same window took 42.0 and 41.7 s, 13 %
 less than before, with the same files.
+
+## T34 - Rank confluence branches by the planet's area
+
+**Hypothesis.** Overlapping regional windows can rank the branches of a confluence near
+a routing rim differently, since each ranks them by its own water. Ranking by the
+planet's area sampled at the branches' donors would agree between windows by
+construction, so they would continue the same branch.
+
+**Control and inputs.** Overlapping windows traced over the regional tests' parent, with
+its old rates and today's belts and with today's rates ([ADR-0112
+revision](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)).
+Each pair drew one confluence's lines apart, up to 306 m and 232 m.
+
+**Outcome.**
+- With the old rates, a 44,975 km² parent river crossed each window's rim at points of
+  its 160 km step 60 km apart, and the finer relief led it into another branch from each.
+- With today's rates no river entered: window A's rim cut both branches (7,951 and
+  5,173 km²), B's only one (8,810 and 11,599 km²).
+- The planet's area at the donors agrees between windows but picks another main stem
+  than the window's water at 115 of 209 confluences, 84 of them a branch with under
+  half the water.
+
+**Diagnosed cause.** The windows disagree where a rim cuts a branch's catchment, not
+for want of a shared key: an inherited river enters elsewhere, or the rim cuts hillside
+that no planet river drains. The planet's area cannot rank water it does not see.
+
+**Disposition.** Not adopted. Branches are still ranked by discharge, with the
+world-fixed rank breaking ties (`main_donors`). The lines are made to agree by drawing
+main stems in stretches between confluences instead
+([ADR-0112 revision](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)).
+
+## T35 - Hold an inherited river to a course fixed to the world
+
+**Hypothesis.** An inherited river enters each window where its parent step crosses
+that window's rim, and the window's relief then leads it into a branch of its own. A
+course fixed to the world, taken in at the first course cell on each window's land,
+would give every window the same river.
+
+**Control and inputs.** The same overlapping windows as T34. Each parent step the map
+draws was routed over the world's cells within half a parent spacing of the step, from
+its upstream node to past its downstream node.
+
+**Outcome.**
+- Lines agreed as well as stretches do: 0 of 7,627 points apart. The largest discharge
+  gap between windows fell from 79 % to 49 %.
+- The tiles' valleys run up to 97 km off the parent's steps, so in three of four steps
+  the courses ran 17–32 % of their cells over filled ground, and drew straight rivers up
+  to about 100 km long beside the natural valley.
+- Every window needed tiles one parent step and half a spacing beyond its routing reach.
+- Starting the river at the steepest descent from its upstream node instead ended in a
+  hollow of the tiles' blend within 3–20 cells, before most windows, and changed nothing.
+
+**Diagnosed cause.** The tiles cut a river's channel along the parent's step only into
+the ground they start from, and their erosion moves the valley off it. A course fixed
+to the world cannot follow the valley the tiles drew.
+
+**Disposition.** Not adopted. Drawing main stems in stretches gave the same agreement
+(0 of 7,568 points) with natural valleys. The patch and its reproduction scripts are
+kept in `artifacts/research-notes/gates-batch-2026-12-03/z2` (see the ADR revision).
 
 ## What the failures change
 

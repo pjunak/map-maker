@@ -44,7 +44,7 @@ the mechanisms, each behind a cheap test; the letters are the report's:
 | Gate | Order of work | Cheap test first |
 |---|---|---|
 | Sea floor | Relief v57 lands as built once its depth gates are confirmed at 3.2M; its plateau outlines stay as they are. The look follows: a ceiling test (S0), roughness in the plate's own frame with stepped fracture zones and ponded sediment (S1), plateaus as events born at a ridge (S2), and two or three look measures in the scorecard. | S0: Earth's floor at the planet's mesh, and Earth's residual laid along the planet's ridges. Done on 2026-12-03 ([report](../research/2026-12-03-sea-floor-fabric-ceiling.md)): Earth reads as Earth at this mesh, so S1 goes ahead, first as a prototype on the same harness. |
-| Regional agreement | River lines drawn in stretches between confluences, so they do not depend on which branch continues (Z2, done on 2026-12-03, [ADR-0112](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches); ranking by the planet's area and a world-fixed course for inherited rivers were tried and rejected); plains, lakes and outlets carried as objects, each interpolated from its own nodes with its outlet carved first (Z1). These answer the three fixes of step 4. | The two traced confluences, drawn 306 m and 232 m apart at four line points each (now alike); the basin ponded 72 m high; one lake district. |
+| Regional agreement | River lines drawn in stretches between confluences, so they do not depend on which branch continues (Z2, done on 2026-12-03, [ADR-0112](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches); ranking by the planet's area and a world-fixed course for inherited rivers were tried and rejected); plains, lakes and outlets carried as objects, each interpolated from its own nodes with its outlet carved first (Z1). These answer the fixes of step 4. | The two traced confluences, drawn 306 m and 232 m apart at four line points each (now alike); the basin ponded 72 m high; one lake district. |
 | High ground | Three analyses of existing builds (L0): where range continuity is lost, how much high ground lies on fill paths, which gates move against each other. Then closed basins as base levels during erosion, with capped belts and late support for plateaus (L1); belt continuity along strike (L3) and a plate layout chosen for its spread over the continents (L4) where L0 points. | L0 needs no build; L1 starts at 200,000 nodes. |
 
 The three lines take turns in the one place for heavy runs. Left for the return after
@@ -108,8 +108,9 @@ report; the history of finished steps is in Git.
    [report](../research/2026-11-25-planet-scorecard.md)). Still to come: water and
    climate gates, the tools that rebuild Earth's caches, and the regional gates,
    whose figures still date from planets of v31 to v52.
-4. **M6 regional and local zoom** (active), judged by the scorecard. The confluence fix is done (Z2); the two on held plains
-   are worked as Z1 of [Now](#now-the-gates-missing-mechanisms).
+4. **M6 regional and local zoom** (active), judged by the scorecard. The confluence fix
+   is done (Z2); the two on held plains are worked as Z1 of
+   [Now](#now-the-gates-missing-mechanisms).
    - Fix level-1 tiles that pond 0.5–0.8 % of a held basin plain up to 72 m above the
      planet's.
    - Fix lake districts on held plains, where level-1 rivers run to other lakes than
