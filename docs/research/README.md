@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The sea floor in the plate frame — 2026-12-03](2026-12-03-sea-floor-in-the-plate-frame.md)
+  prototypes the sea floor on kept ground of a 3.2M-node build: fabric as traces along
+  each plate pair's flow, an axis by rate, clustered seamounts, margins by type, and
+  plateaus, chains, arcs and continental fragments carried by their plates. It reads as a
+  sea floor at ocean scale; the far-sea share at 200–3,000 m stays short (5.0 % against
+  7.48–11.20 %). It holds the Earth measures and the specification for the port.
 - [Sea-floor fabric, a ceiling test — 2026-12-03](2026-12-03-sea-floor-fabric-ceiling.md) draws
   Earth's sea floor at the planet's 12 km mesh and lays Earth's depth residual along the
   planet's ridges. Earth still reads as Earth, mostly by lines along the spreading
