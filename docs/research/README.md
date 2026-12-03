@@ -19,6 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Where the planet's high ground is lost — 2026-12-03](2026-12-03-where-high-ground-is-lost.md)
+  runs the three analyses asked for before any change to the land: the eroded relief
+  copies the forcing's belt layout, which keeps its strike less far than Earth's; almost
+  no high ground sits on depression fill; high-ground gates rise together and trade
+  against rough lowland. It puts belt continuity in the forcing first and sets closed
+  basins as base levels and a chosen plate layout aside.
 - [The sea floor in the plate frame — 2026-12-03](2026-12-03-sea-floor-in-the-plate-frame.md)
   prototypes the sea floor on kept ground of a 3.2M-node build: fabric as traces along
   each plate pair's flow, an axis by rate, clustered seamounts, margins by type, and

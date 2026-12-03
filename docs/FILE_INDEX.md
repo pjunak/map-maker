@@ -4,7 +4,7 @@ Updated 2026-12-03. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**451 Markdown files.**
+**452 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -17,9 +17,9 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 189 |
-| Dated research reports | 206 |
+| Dated research reports | 207 |
 | Maintenance reports | 2 |
-| **Total** | **451** |
+| **Total** | **452** |
 
 ## Project entry and guidance (5)
 
@@ -299,13 +299,14 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 | [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread; margins and provinces follow (`sphere-mesh-stream-power-v58`). |
 
-## Dated research reports (206)
+## Dated research reports (207)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
 | [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |
+| [docs/research/2026-12-03-where-high-ground-is-lost.md](research/2026-12-03-where-high-ground-is-lost.md) | Where the planet's high ground is lost: range continuity scored on the uplift field, the eroded relief and a 200k erosion history, high ground against depression fill, gate correlations over 35 builds; belt continuity in the forcing comes first. |
 | [docs/research/2026-12-03-sea-floor-fabric-ceiling.md](research/2026-12-03-sea-floor-fabric-ceiling.md) | The sea floor's look at the planet's 12 km mesh: Earth's floor drawn as the planet is, Earth's residual laid along the planet's ridges, the roughness ratio across scales on Earth and the planet, what a fabric needs from the sea-floor code and two scorecard measures. |
 | [docs/research/2026-12-03-outside-view-on-geography.md](research/2026-12-03-outside-view-on-geography.md) | Outside view on geography generation: two other models and a literature search asked blind and then per open gate, the mechanisms each gate lacks and the ranked ideas; nothing built or measured. |
 | [docs/research/2026-12-03-regional-window-memory.md](research/2026-12-03-regional-window-memory.md) | Regional window memory: a level-1 window on a 3.2M planet by process, the mesh assembly that held 5 GiB on load, one mapped copy of the planet for the tile processes, the refitted memory check and where a window's time goes. |
