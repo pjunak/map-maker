@@ -746,7 +746,9 @@ def window_waters(
     # coarse parent mesh. They reach no farther up a drawn river's valley than
     # LAKE_COURSE_SPACINGS from the parent's lake.
     up = up_courses(cells, courses, core, LAKE_COURSE_SPACINGS * spacing_m) & ~core
-    lakes = lake_water(cells, flow.z, land & inside & ~up, flow.filled, core, level)
+    lakes = lake_water(
+        cells, flow.z, land & inside & ~up, flow.filled, core, cover > 0, level
+    )
     if held is not None:
         # A lake a drawn river leaves drains into it alone.
         walled = outlet_walls(
@@ -758,7 +760,9 @@ def window_waters(
             # 50,000 nodes).
             routed = walled
             flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
-            lakes = lake_water(cells, flow.z, land & inside & ~up, flow.filled, core, level)
+            lakes = lake_water(
+                cells, flow.z, land & inside & ~up, flow.filled, core, cover > 0, level
+            )
     salt = lakes & closed
     # Hollows of the tiles' blend are filled plains; only the relief drawn on
     # top of the tiles holds ponds (``drawn_hollows``). The tiles' relief takes
@@ -1331,16 +1335,24 @@ def entry_cells(
     return targets
 
 
-def lake_water(cells: GridCells, z: F64, land: B, filled: F64, core: B, level: F64) -> B:
+def lake_water(
+    cells: GridCells, z: F64, land: B, filled: F64, core: B, outline: B, level: F64
+) -> B:
     """Parent lakes as water standing on the regional relief at the lake level.
 
     Water covers ground up to ``level`` (plus LAKE_SHORE_M) that is connected to
-    a lake's ``core`` (where the tiles hold the parent lake) and lies in a basin
-    that spills no lower than the level, so it does not run out down the outlet
-    valley. Shores are contours of the fine relief, not of the parent's lake
-    cover, which is linear, so straight, inside each parent triangle.
+    a lake's ``core`` (where the tiles hold the parent lake). Within the parent's
+    lake ``outline`` (cover > 0) the parent's level holds the water; beyond it the
+    ground must lie in a basin that spills no lower than the level, so water does
+    not run out down the outlet valley. Inside the outline the window's routing
+    is not asked: the basin's spill there depends on how far the window routes,
+    and a window whose reach cuts a lake's bed below its level would drop a lake
+    that another window of the same ground draws. Shores are contours of the
+    fine relief, not of the parent's lake cover, which is linear, so straight,
+    inside each parent triangle.
     """
-    wet = land & (z <= level + LAKE_SHORE_M) & (filled >= level - LAKE_SHORE_M)
+    held = outline | (filled >= level - LAKE_SHORE_M)
+    wet = land & (z <= level + LAKE_SHORE_M) & held
     labels, count = cells.label(wet)
     keep = np.zeros(count + 1, dtype=bool)
     keep[labels[wet & core]] = True

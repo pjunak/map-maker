@@ -141,6 +141,23 @@ ADR revisions:
 - Measured on level-1 tiles of an 800,000-node planet of v56 and the regional tests'
   parent, not on a 3.2M planet.
 
+Province windows of the same ground still differ in two ways that follow a window's
+routing reach (1.25 window radii), measured on a 3.2M-node planet of v56 with tiles v43
+and v44 ([ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water)):
+- **River heads.** A window draws a head where the catchment inside its reach passes
+  the province threshold of 200 km². A window whose reach cuts off 20–35 % of that
+  catchment starts the head 0.6–5.7 km further down: 1–9 % of one window's river pixels
+  on three steep sites (catchments of 135–190 km² against 97–136 km² in the other
+  window). A doubled reach closed the one case tried, at about twice the time per
+  window (38–66 s against 16–31 s, 3.6 against 3.0 GiB).
+- **Pond or filled plain.** A hollow counts as filled with sediment when its volume is
+  small against its catchment, and the catchment includes parent rivers entering where
+  the window's reach crosses them. In the one case found (with a doubled reach) one
+  window drew a 74 km² pond that another drew as plain: 12,274 against 45,193 km² at
+  the spill.
+- **Lakes** drawn in one window only cover 0.84 % of the lake area on shared ground
+  since tiles v44 (before 2.51 %), and none over 1 km².
+
 ### Gates that pass today, and stay gates
 
 Flat land (Earth 26.0 %; 23.6 / 24.3), slope p90 (0.0224; 0.0211 / 0.0216), rough land

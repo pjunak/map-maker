@@ -2497,14 +2497,22 @@ def _longest_straight_run(shore: np.ndarray, band: float = 1.5, gap: float = 2.0
 
 
 def _lakes(
-    z: np.ndarray, land: np.ndarray, filled: np.ndarray, core: np.ndarray, level: float
+    z: np.ndarray,
+    land: np.ndarray,
+    filled: np.ndarray,
+    core: np.ndarray,
+    level: float,
+    outline: np.ndarray | None = None,
 ) -> np.ndarray:
-    """``lake_water`` on a raster of 500 m pixels, shaped like ``z``."""
+    """``lake_water`` on a raster of 500 m pixels, shaped like ``z``; the parent's lake
+    outline is ``core`` unless given."""
     from map_maker.terrain.adapters.planet_region import lake_water
 
     cells = GridCells.raster(z.shape, 500.0)
+    outline = core if outline is None else outline
     return lake_water(
-        cells, z.ravel(), land.ravel(), filled.ravel(), core.ravel(), np.full(z.size, level)
+        cells, z.ravel(), land.ravel(), filled.ravel(), core.ravel(), outline.ravel(),
+        np.full(z.size, level),
     ).reshape(z.shape)
 
 
@@ -2527,7 +2535,7 @@ def test_lake_shores_follow_the_fine_relief_not_the_parent_mesh() -> None:
     outlet = np.zeros((n, n), dtype=bool)
     outlet[[0, -1], :] = outlet[:, [0, -1]] = True
     _, _, filled = _grid_flow(z, outlet, 500.0, np.zeros((n, n)))
-    lakes = _lakes(z, ~outlet, filled, cover > 0.5, level)
+    lakes = _lakes(z, ~outlet, filled, cover > 0.5, level, cover > 0)
     # Gating the lake by the parent's cover cut it along straight triangle edges
     # (0.85 edges long); the relief's own contour bends within a few pixels.
     gated = (cover > 0.15) & (z <= level + LAKE_SHORE_M)
@@ -2558,6 +2566,35 @@ def test_open_lake_water_stops_at_its_outlet() -> None:
     assert np.all(lakes[r < 25.0])
     assert np.all(lakes[hollow])  # low ground beside the lake fills to its level
     assert not np.any(lakes[valley & (columns > 28)])  # water does not run downstream
+
+
+def test_a_parent_lake_stands_alike_in_windows_whose_reach_cuts_its_bed() -> None:
+    n, level = 160, 1000.0
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5 - n / 2
+    r = np.hypot(rows, columns)
+    # A parent lake whose bed the tiles hold 40 m below its level; its shore, where
+    # the ground rises through the level, lies within the parent's outline.
+    z = level - 40.0 + 3.0 * np.maximum(r - 30.0, 0.0)
+    core, outline = r < 20.0, r < 45.0
+    cells = GridCells.raster(z.shape, 500.0)
+
+    def window(east: float, reach: float) -> tuple[np.ndarray, np.ndarray]:
+        # As ``window_flow`` routes: beyond the reach the ground is a wall at the
+        # highest neighbouring height inside, and water leaves there.
+        inside = np.hypot(rows, columns - east) < reach
+        ground = np.where(inside, z, -np.inf).ravel()
+        wall = cells.neighbour_max(ground)
+        routed = np.where(inside.ravel(), ground, np.where(np.isfinite(wall), wall, 0.0))
+        filled = _route(routed.reshape(z.shape), ~inside, 500.0, np.zeros(z.shape)).filled
+        return _lakes(z, inside, filled.reshape(z.shape), core, level, outline), inside
+
+    # One window holds the whole basin; the other's reach crosses the lake's bed.
+    whole, whole_in = window(0.0, 70.0)
+    cut, cut_in = window(40.0, 30.0)
+    shared = whole_in & cut_in
+    assert np.all(whole[r < 40.0])
+    assert np.array_equal(whole[shared], cut[shared])
+    assert np.all(cut[shared & (r < 40.0)])
 
 
 def test_open_lakes_drain_their_window_basin_without_a_pond_ring() -> None:

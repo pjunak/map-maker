@@ -64,3 +64,62 @@ traced the same straight parent contours.
 - Crater regions lose the rugged relief that tiles had eroded towards the pits.
 - An open lake's outflow can cross a pass above the lake's level that the
   displayed relief does not cut, since only routing lowers it.
+
+## Revision 2026-12-03: within the parent's outline the level holds the water
+
+Tiles `planet-blended-tiles-v44`.
+
+**What was wrong.** Whether a parent lake stood in a window was decided by the spill
+test alone: ground at or below the level counted as lake only where the window's own
+routing filled it to the level. That fill depends on how far the window routes (1.25
+window radii). Where the tiles hold a lake's bed far below its level and a window's
+routing rim crosses that bed, the rim drains the lake and the window drops it, while a
+window placed a few kilometres away keeps it. On a 3.2M-node planet of v56, three
+province windows (25 km radius) of the same ground about lake 152 (6,067 km², level
+1,014.7 m, bed 21 to 245 m below it on the tiles) showed it: two drew lowland with a
+river where the third drew 76 km² of lake.
+
+**Decision.** Within the parent's lake outline (cover above 0) the parent's level holds
+the water: ground at or below the level, connected to the lake's core, is lake, and the
+window's routing is not asked. Beyond the outline the spill test stays, so water still
+does not run out down the outlet valley. This is the zoom rule of ADR-0048 and ADR-0086
+applied to lakes: the level above says a lake stands there, and a finer map draws it.
+
+**Measured** on 36 province windows of that planet (three overlapping windows on each
+of twelve sites: four steep summit pairs, five planet lakes, three basin floors):
+
+- the case is closed: both windows draw the 76.2 km² (0.1 and 0.3 km² in one only,
+  before 0.6 and 75.9);
+- lake drawn in one window only, on ground two windows share: 0.84 % of the lake area
+  (50.5 of 6,024 km²), before 2.51 %; no lake over 1 km² stands in one window only;
+- heights are unchanged (0.00 m in every window);
+- lakes that windows had jointly cut are drawn larger: lake 115 by 204, 441 and
+  491 km² in its three windows (they lie within 33 km of each other and lost the same
+  part across their rims), 1,392 km² over all windows; four other sites change by
+  under 7 km² or not at all.
+
+**Rejected.** Dropping the spill test everywhere and confining water to the outline
+closes the case too (0.71 %) but removes up to 445 km² of lake that the tiles hold
+beyond the parent's outline. Walling the routing rim at the lake's level, inside the
+outline only, does not close it (the water leaves across low rim ground just outside),
+and walling every rim cell changes agreed lakes more (lake 115 by 283 to 920 km²).
+
+**Consequences.**
+
+- A parent lake now stands in a window even where the tiles' own ground would drain it
+  (on lake 152 the tiles' sill lies 8 m below the level), so an outflow can start that
+  much below the lake's surface.
+- Two things still depend on a window's routing reach and are
+  [accepted for now](../strategy/accepted-for-now.md): a river head starts 1 to 6 km
+  further down in a window whose reach cuts off part of its catchment, and whether a
+  hollow counts as a pond or a filled plain follows the catchment a window sees.
+- Whether the tiles really drain lake 115 beyond 31 km was not determined (the run
+  with a doubled reach needs 4.8 GiB, which the machine did not have free).
+
+**Reproduce.** The measuring scripts and their logs are kept, outside Git, under
+`artifacts/research-notes/gates-batch-2026-12-03/z3/`: `z5win.py` builds the three
+windows of a site in one process, `z6diag.py` rebuilds them with a rule patched in
+memory (`Z6FIX=union` is this decision, `cover`, `rim` and `rimall` the rejected
+ones), `z6eval.py` and `z6pairs.py` compare lakes and heights between windows. The
+test `test_a_parent_lake_stands_alike_in_windows_whose_reach_cuts_its_bed` holds the
+case on a synthetic lake.
