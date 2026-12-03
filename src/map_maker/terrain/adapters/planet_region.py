@@ -1497,7 +1497,7 @@ def river_network(
     lines, links = river_lines(
         xy_px[:, 0], xy_px[:, 1], receiver, gathered, major, stop,
         meander_px=np.where(gentle > 0.3, wavelength * gentle, 0.0), meander_scale_px=wavelength,
-        marks=marks, links=flow.links, rank=flow.cells.rank,
+        marks=marks, links=flow.links, rank=flow.cells.rank, stretches=True,
     )
     return RiverNetwork(lines, links, discharge, dry)
 

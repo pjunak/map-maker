@@ -23,6 +23,7 @@ class fills:
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any, cast
 
 import numpy as np
@@ -1137,6 +1138,7 @@ def river_lines(
     links: tuple[tuple[int, int], ...] = (),
     wrap_columns: float | None = None,
     rank: NDArray[np.int64] | None = None,
+    stretches: bool = False,
 ) -> tuple[list[RiverLine], list[tuple[F64, F64, int]]]:
     """Chaikin-smoothed river lines through nodes at pixel (x, y), and splitting links.
 
@@ -1154,6 +1156,11 @@ def river_lines(
     river's branch; they come back as (start, end, end node). With
     ``wrap_columns``, rivers whose steps jump half that far across are skipped.
     Ties between equal rivers break by ``rank`` (node index when None).
+
+    With ``stretches``, each main stem is drawn in stretches between the
+    confluences on it, each from its own nodes alone, ends fixed at the
+    confluence: the lines then do not depend on which branch continues, where
+    two maps holding a confluence rank its branches differently.
     """
     if not major.any():
         return [], []
@@ -1176,8 +1183,13 @@ def river_lines(
             if stop[nxt] or not major[nxt] or main[nxt] != node:
                 break
             node = nxt
-        if len(chain) >= 2:
+        if len(chain) < 2:
+            continue
+        if not stretches:
             chains.append(chain)
+            continue
+        cuts = [0, *(k for k in range(1, len(chain) - 1) if donors[chain[k]] > 1), len(chain) - 1]
+        chains.extend(chain[a : b + 1] for a, b in pairwise(cuts))
     # Larger rivers first, so tributaries end where those are drawn.
     chains.sort(key=lambda chain: (-float(discharge[chain[-1]]), -len(chain), int(order[chain[0]])))
     drawn = np.stack((x, y), axis=1).astype(np.float64)

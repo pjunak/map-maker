@@ -15,6 +15,8 @@
 - Inflowing parent rivers refined by
   [ADR-0149](0149-inherited-rivers-bring-what-they-gathered-beyond-the-rim.md): they
   bring what they gathered beyond the last parent node outside the routing circle.
+- Revised 2026-12-03: windows draw main stems in stretches between confluences
+  ([revision](#revision-2026-12-03-main-stems-drawn-in-stretches)).
 
 ## Context
 
@@ -166,3 +168,54 @@ each later theme renders 0.5–3.5 s faster
 ([report](../research/2026-10-27-display-valleys-on-cells.md)). The world map's
 longitude–latitude raster keeps pixel carving: at its 9 km pixels no grooves show.
 Tiles and exports are unchanged.
+
+## Revision (2026-12-03): main stems drawn in stretches
+
+Decision 6 splits the network by discharge, so two maps that hold a confluence
+continue the same branch only if they give its branches the same water. Windows
+whose routing rims cut a branch's catchment at different places do not. Over the
+regional tests' parent with its old rates and today's belts, a 44,975 km² parent
+river crossed each window's rim at a different point of its 160 km step, and each
+window's relief led it into another branch. With today's rates and belts no river
+entered there: window A's rim cut both branches (7,951 and 5,173 km²), B's only one
+(8,810 and 11,599 km²). In both cases the main stem was smoothed and wound through
+the confluence along a different branch, and two 300 km windows 120 km apart drew
+the lines up to 306 m apart (4 of 7,140 line points) and 232 m (4 of 6,901).
+
+Windows now cut each main stem at every confluence on it and smooth and wind each
+stretch from its own nodes, ends fixed at the confluence (`river_lines(...,
+stretches=True)`, called from `river_network`). The lines then do not depend on
+which branch continues. The planet's world map keeps whole main stems.
+
+- The same windows trace the same lines: 0 of 7,568 points over 1 m apart with the
+  old rates and today's belts (the regional tests' second parent; the first keeps
+  the old belts, which its basin-plain test needs) and 0 of 7,325 with today's
+  rates. Each still ranks one
+  confluence differently.
+- What still follows each window's water: on the 1,672 cells both draw rivers
+  through, 140 carry discharges more than 10 % apart (at most 79 %), so drawn widths
+  differ by up to 0.03 pixel and meander wavelengths by up to 0.2 of 0.3 pixel at
+  160 pixels; with today's rates 143 of 1,616 cells, at most 43 %, 0.01 pixel. The
+  hillside a rim cuts off still ranks differently.
+- At 800 pixels the stretches change 13–15 of about 4,200 river pixels in the
+  windows that changed and none in the others; no corner shows at a confluence.
+  Drawing costs nothing measurable. The regional algorithm becomes
+  `planet-blended-tiles-v41`. Tiles are unchanged.
+
+**Considered: an inherited river held to a course fixed to the world.** Each parent
+step whose river the map draws was routed over the world's cells within half a
+parent spacing of the step, from its upstream node to past its downstream node, and
+every window took the river in at the first course cell on its land and held it
+there. The lines agreed as well (0 of 7,627 points), and the largest discharge gap
+fell from 79 % to 49 %. But the tiles' valleys run up to 97 km off the parent's
+steps, so the courses ran 17–32 % of their cells over filled ground in three of four
+steps and drew straight rivers up to about 100 km long beside the natural valley,
+and every window needed tiles one parent step and half a spacing beyond its routing
+reach. Rejected; the patch is kept with the reproduction scripts. Starting the river
+at the steepest descent from its upstream node instead ends in a hollow of the
+tiles' blend within 3–20 cells, before most windows, and changes nothing.
+
+Reproduce with the scripts in `artifacts/research-notes/gates-batch-2026-12-03/z2`
+(`RESUME.md`): `z2trace.py build` and `trace` for the line agreement, `z2widths.py`
+for discharges and widths, `z2render.py` for the images and `z2descent.py` for the
+courses (`corridor`, `descent` or `none`), each through `tools/heavy.py`.

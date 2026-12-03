@@ -30,9 +30,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Look measures in the sea scorecard, as S0 chose them: roughness at
     160–1,000 km over roughness at 24–160 km (Earth 0.9–1.2, the planet 3.6–4.9), and
     directional band power on ridge flanks with a floor of about 100 m rms.
-  - [ ] Z2: overlapping windows that cut a confluence's catchment at different rims: an
-    inherited river held to a world-fixed course from its entry, and hillside beyond a
-    rim. Ranking by the planet's area is no fix (M6 item below).
+  - [x] Z2: overlapping windows draw a confluence's lines alike whichever branch
+    continues: main stems are drawn in stretches between confluences
+    ([ADR-0112 revision](docs/adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)).
+    Holding an inherited river to a world-fixed course was tried and rejected: it drew
+    straight rivers over filled ground.
+  - [ ] Z2 rest: where rims cut a confluence's catchment differently, discharges still
+    follow each window's water (M6 item below). Ranking by the planet's area is no fix.
   - [ ] Z1: plains, lakes and outlets carried as objects into level-1 tiles.
   - [ ] L0: continuity on the uplift field and on erosion snapshots; high ground and
     range gaps on fill paths; which gates move against each other over past scorecards.
@@ -171,20 +175,23 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [ ] **M6 regional and local zoom:**
   - [ ] Acceptance thresholds for parent/child and neighbouring windows, in the
     scorecard.
-  - [ ] **Fix (Z2 above):** overlapping regional windows can rank the two branches of a confluence
-    near a routing rim differently and draw it up to 310 m apart; the regional tests'
-    parent keeps its old rates and belts to stay clear of one
-    ([ADR-0147](docs/adr/0147-plains-rise-inland-and-ranges-cluster.md),
-    [old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
-    Two causes, both where a window's routing rim cuts a branch's catchment. With the
-    test's old rates and today's belts (4 of 7,140 points, 306 m), a 44,975 km² parent
-    river enters each window where the parent's 160 km step crosses its own rim, and the
-    finer relief leads it from A's entry into the other branch than from B's, 60 km
-    further down the step. With today's rates and belts (4 of 6,905 points, 232 m), no
-    river enters: A's rim cuts both branches (7,951 and 5,173 km²), B's only one (8,810
-    and 11,599 km²). The planet's area sampled at the donors would agree by construction
-    but picks another main stem than the window's water at 115 of 209 confluences,
-    84 of them a branch with under half the water.
+  - [x] Overlapping regional windows drew a confluence up to 306 m apart where they
+    ranked its branches differently; lines drawn in stretches between confluences
+    agree (0 of 7,568 points); the regional tests' overlap test runs on a parent with
+    today's belts (the basin-plain test still needs the old ones)
+    ([ADR-0112 revision](docs/adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)).
+  - [ ] **Fix (Z2 rest above):** widths and bends still follow each window's water. Two
+    causes, both where a window's routing rim cuts a branch's catchment. With the
+    test's old rates and today's belts, a 44,975 km² parent river enters each window
+    where the parent's 160 km step crosses its own rim, and the finer relief leads it
+    from A's entry into the other branch than from B's, 60 km further down the step.
+    With today's rates and belts no river enters: A's rim cuts both branches (7,951 and
+    5,173 km²), B's only one (8,810 and 11,599 km²). On the 1,672 river cells both
+    windows draw, 140 carry discharges more than 10 % apart (at most 79 %; with today's
+    rates 143 of 1,616, at most 43 %): widths differ by up to 0.03 pixel and meander
+    wavelengths by 0.2 of 0.3 pixel at 160 pixels. The planet's area sampled at the
+    donors would agree by construction but picks another main stem than the window's
+    water at 115 of 209 confluences, 84 of them a branch with under half the water.
   - [ ] Accepted for now within 40 m RMS (the spread of shared tiles is a gate):
     overlapping province tiles draw different valleys where their drainage networks
     differ, 13–34 m RMS below the parent's scale and up to 600 m at a point

@@ -7,6 +7,8 @@
   [ADR-0129](0129-inherited-rivers-do-not-leave-beside-their-entry.md)); fixes the
   overlapping-window defect that the coverage of
   [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md) exposed.
+- Revised 2026-12-03: where windows still rank a confluence differently
+  ([revision](#revision-2026-12-03-where-windows-still-rank-a-confluence-differently)).
 
 ## Context
 
@@ -65,3 +67,24 @@ them by, so the test parent had kept the old coverage.
   the size the map draws. Province and local maps take rivers in from level
   parents whose nodes hold about 25 and 1 km², an eighth and a twentieth of the
   land those maps draw rivers from at the mean runoff.
+
+## Revision (2026-12-03): where windows still rank a confluence differently
+
+Bringing in only what a river gathered beyond the rim did not settle every
+confluence. Over the regional tests' parent with the old rates and today's belts,
+a 44,975 km² parent river crossed the two windows' rims at points of its 160 km step
+60 km apart. The tiles cut the river's channel along the step only into the ground
+they start from, and their erosion moves the valley off it: along this step the
+window relief stands 30–115 m above the lowest ground within 40 km, and the routed
+river runs up to 97 km off the step. From A's entry the relief led the river into
+one branch of a confluence below, from B's into the other, and the lines were drawn
+up to 306 m apart (4 of 7,140 points).
+
+Windows still take rivers in where the parent's step crosses their rim. They now
+draw main stems in stretches between confluences, so lines agree whichever branch
+continues (0 of 7,568 points apart;
+[ADR-0112 revision](0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)).
+Holding each inherited river to a course fixed to the world along its step was
+tried and rejected there: it drew straight rivers over filled ground. Discharges,
+and so widths, still follow each window's water (at most 79 % apart on shared
+river cells, 0.03 pixel in width at 160 pixels).

@@ -28,14 +28,12 @@ from map_maker.terrain.pipeline.planet_tiles import (
 )
 
 
-@pytest.fixture(scope="module")
-def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
-    folder = tmp_path_factory.mktemp("w")
+def _test_parent(folder: Path, *, old_belts: bool) -> PlanetResult:
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
     # The erodibility and process area the scenarios below were measured on, apart
     # from the defaults, rivers eroding in proportion to slope at the length of the
     # mesh edges they follow, shields and swells rising steadily at the rates of
-    # that parent, and its old orogens, saddles and terranes.
+    # that parent, and (``old_belts``) its old orogens, saddles and terranes.
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
         process_area_km2=600.0,
@@ -46,11 +44,25 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
         patch.setattr(planet_forcing, "CRATON_UPLIFT", 1.7e-5)
         patch.setattr(planet_forcing, "SWELL_UPLIFT", 4.3e-5)
         patch.setattr(planet_forcing, "SLOW_PULSE_SHARE", 0.0)
-        patch.setattr(planet_forcing, "OLD_OROGEN_SHARE", 0.45)
-        patch.setattr(planet_forcing, "OLD_HALF_WIDTH_M", (40e3, 100e3))
-        patch.setattr(planet_forcing, "MASSIF_FLOOR", 0.15)
-        patch.setattr(planet_forcing, "TERRANE_COUNT", 300)
+        if old_belts:
+            patch.setattr(planet_forcing, "OLD_OROGEN_SHARE", 0.45)
+            patch.setattr(planet_forcing, "OLD_HALF_WIDTH_M", (40e3, 100e3))
+            patch.setattr(planet_forcing, "MASSIF_FLOOR", 0.15)
+            patch.setattr(planet_forcing, "TERRANE_COUNT", 300)
         return generate_planet(world, settings)
+
+
+@pytest.fixture(scope="module")
+def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
+    # The basin plain test needs the old belts: without them 3.3 % of its plain lies
+    # more than a metre below the parent's.
+    return _test_parent(tmp_path_factory.mktemp("w"), old_belts=True)
+
+
+@pytest.fixture(scope="module")
+def belts_parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
+    """Today's belts: overlapping windows rank a confluence's branches differently."""
+    return _test_parent(tmp_path_factory.mktemp("w"), old_belts=False)
 
 
 def _route(z: np.ndarray, outlet: np.ndarray, cell_m: float, inflow: np.ndarray) -> WindowFlow:
@@ -2010,7 +2022,10 @@ def test_nested_windows_draw_the_same_land_cover(parent: PlanetResult, tmp_path:
         assert abs(fine[name] - coarse[name]) < 0.02
 
 
-def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path: Path) -> None:
+def test_overlapping_windows_draw_the_same_rivers(
+    belts_parent: PlanetResult, tmp_path: Path
+) -> None:
+    parent = belts_parent
     from scipy.ndimage import binary_dilation
     from scipy.spatial import KDTree
 
@@ -2058,7 +2073,10 @@ def test_overlapping_windows_draw_the_same_rivers(parent: PlanetResult, tmp_path
     both = np.all(np.arccos(np.clip(lines_b @ middle.T, -1, 1)) * radius_m < 0.98 * 300e3, axis=1)
     assert both.sum() > 1000
     # Each window bends its rivers in its own map plane, which differs from the
-    # other's by a few parts in 10,000 over these distances: a few metres.
+    # other's by a few parts in 10,000 over these distances: a few metres. Here the
+    # windows rank the branches of a confluence 183 km from A's centre differently;
+    # drawn in stretches between confluences, the lines agree there too (306 m
+    # apart when the main stem was smoothed through it).
     assert KDTree(lines_a).query(lines_b[both])[0].max() * radius_m < 0.002 * pixel_m
 
     # So do the drawn maps, but for anti-aliasing on their own pixels: each of B's
@@ -2172,6 +2190,38 @@ def test_main_stems_follow_the_larger_major_donor_and_ties_the_higher_rank() -> 
     assert main[5] == 3
     assert main_donors(receiver, discharge, major)[5] == 4
     assert np.all(main[[0, 1, 3, 4, 6]] == -1)
+
+
+def test_river_stretches_do_not_depend_on_which_branch_continues() -> None:
+    from scipy.spatial import KDTree
+
+    from map_maker.terrain.adapters.planet_natural import river_lines
+
+    # Two winding branches of 12 nodes join at node 24; 16 nodes run on below it.
+    t = np.arange(12, dtype=np.float64)
+    left = np.stack((40 + 4 * t, 10 + 3 * t + 4 * np.sin(t)), axis=1)
+    right = np.stack((140 - 4 * t, 10 + 3 * t + 4 * np.cos(t)), axis=1)
+    s = np.arange(1, 17, dtype=np.float64)
+    below = np.stack((90 + 6 * np.sin(s / 2), 46 + 4 * s), axis=1)
+    xy = np.vstack((left, right, [[90.0, 46.0]], below))
+    receiver = np.r_[np.arange(1, 12), 24, np.arange(13, 24), 24, np.arange(25, 41), -1]
+    major, stop = np.ones(41, dtype=bool), np.zeros(41, dtype=bool)
+    meander = np.full(41, 12.0)
+
+    def drawn(left_q: float, right_q: float, stretches: bool) -> np.ndarray:
+        discharge = np.r_[np.full(12, left_q), np.full(12, right_q), np.full(17, 10.0)]
+        lines, _ = river_lines(
+            xy[:, 0], xy[:, 1], receiver, discharge, major, stop,
+            meander_px=meander, meander_scale_px=meander, stretches=stretches,
+        )
+        return np.vstack([line.path for line in lines])
+
+    # Two maps that rank the branches differently draw the same lines in stretches,
+    # where one smoothed through the confluence along whichever branch continued.
+    for stretches, apart in ((True, False), (False, True)):
+        a, b = drawn(6.0, 4.0, stretches), drawn(4.0, 6.0, stretches)
+        gap = max(KDTree(a).query(b)[0].max(), KDTree(b).query(a)[0].max())
+        assert (gap > 0.1) == apart
 
 
 def _unit(lon: float, lat: float) -> np.ndarray:
