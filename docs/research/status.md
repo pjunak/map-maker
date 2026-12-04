@@ -90,7 +90,9 @@ or left deep by the seed, at Earth's frequency by latitude, unless an authored s
 segments, so fracture zones continue across the axis (ADR-0189, relief v64). Hotspot tracks (an
 aseismic ridge, a chain of edifices, a swell, a moat and a head plateau where a plate carried floor
 over a plume) are the floor's last step and lift it to no shallower than 300 m (ADR-0189, relief
-v65). Lakes, and rivers with discharge; lake basins
+v65). Continental fragments, slivers of continental crust carried seaward off passive coasts at
+Earth's count and area (14), come before the tracks and lift the floor to no shallower than 300 m
+(ADR-0189, relief v66). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -101,14 +103,14 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v65.
+their uplift does (ADR-0185). Relief v66.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
 covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills each 12 km cell
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
-800,000 and 400,000 nodes only. The v58 to v65 floors were first measured by recombining them on the kept ground of a 3.2M v56
+800,000 and 400,000 nodes only. The v58 to v66 floors were first measured by recombining them on the kept ground of a 3.2M v56
 build; relief v62 is now also built at 3.2M on both seeds
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
 200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
@@ -153,8 +155,21 @@ refit). Ridge crest 1.43 km, a sea plume's chain 1.81 km high and 60.1 km wide a
 crest. The tracks' own steps stay under the bound (at most 157.2 m/km on the own seed, 276.0
 over the seeds). An on-ridge plume's bank at the cap looks too smooth by eye, and the
 finished look of a tectonic track with the volcanism stage's volcanoes is not verified.
-Measured on the recombined floor, not on a 3.2M build of v65; continental fragments and
-arcs remain in package 3.
+Measured on the recombined floor, not on a 3.2M build of v65.
+
+The v66 continental fragments ([report](2026-12-04-continental-fragments-on-the-sea-floor.md))
+come after the shallow basins and before the tracks: 14 slivers at Earth's count and area
+(1.64 % of the gate's far sea with weight over 0.5 at the median of 21 seeds against Earth's
+1.63 %), each standing off any land by half its short axis plus 200 km and lifting floor to no
+shallower than 300 m (zero shallower than 200 m on every seed). On the own seed, recombined
+floor: FS1 4.630 to 6.330 % (6.021 % at the seeds' median), still under its band of 7.48 %; S1
+stays 5.794 %; FS2 and FS3 stay inside their bands. Depth by age: the worst p10 / p50 / p90
+miss is 1,072 / 195 / 324 m, and 570 / 201 / 336 m without the fragments' nodes (Earth's
+fragments lie in the sea without a sea-floor age, so the second is the like comparison, an
+inference); the refit is package 4's. No changed node over the step bound was steepened. The
+tops read as nearly flat and the outlines too regular by eye, and two meshes share about
+three quarters of the fragments. Measured on the recombined floor, not on a 3.2M build of
+v66; arcs remain in package 3.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
@@ -383,8 +398,8 @@ Coastal crests stand 2.1 to 2.4 km against Earth's 3.8 km median and the first c
 FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stay out of their bands, as on the plate-frame
 floor recombined. The sea floor's next step is the provinces that carry the far sea at
 200–3,000 m (hotspot tracks with head plateaus, continental fragments, arcs); the basins'
-default, the ridge-born plateaus and the ridge frame's fix are in the product (ADR-0189,
-last revisions).
+default, the ridge-born plateaus, the ridge frame's fix, the tracks and the fragments are
+in the product (ADR-0189, last revisions); arcs remain.
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 

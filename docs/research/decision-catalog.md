@@ -722,12 +722,34 @@ volcanism stage's volcanoes is not verified
 ([report](2026-12-04-hotspot-tracks-on-the-sea-floor.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-fifth-hotspot-tracks-with-head-plateaus)).
 
+**2026-12-04 (continental fragments, relief v66):** a fragment is a sliver of continental
+crust rifted off a passive coast and carried seaward; where its weight is full it replaces
+the floor and its fabric down to its top and never deepens it. Count and areas follow
+Earth's 14 submerged continental parts (areas scaled to `FRAGMENT_SHARE` 0.024 of the sea
+at least 400 km from land); a draw is moved to a passive coastline of a land part over 1 M
+km² and carried along the ridge pair's flow line by a log-normal gap through 220 / 420 /
+1,300 km. The fragments come after the shallow basins and before the tracks, which lift
+them as they lift any floor; what they lift stays 300 m deep, so they make nothing
+shallower than 200 m. A fragment stands off any land by half its short axis plus 200 km:
+without that the coast fade removed half the nominal area at the median fragment and the
+fit needed 0.035, 2.15 times Earth's share; with it 0.024 gives 1.641 % of the gate's far
+sea at the median of 21 seeds against Earth's 1.63 %. The top's relief of 150 m is judged
+by eye, no Earth figure being on record. On the own seed's recombined floor FS1 rises from
+4.630 to 6.330 % (still under its band), S1 does not move, and no changed node over the
+step bound was steepened. The fragments' nodes raise the 10th percentile of old floor's
+depth by up to 500 m (the worst p10 miss 1,072 m, 570 m without them: package 4's refit).
+Accepted for now: two meshes share about three quarters of the fragments, and the largest
+is 1.4 times Earth's largest on the own seed. Open: the nearly flat tops and smooth
+outlines by eye, and a meeting with a margin feature at the shelf edge
+([report](2026-12-04-continental-fragments-on-the-sea-floor.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-sixth-continental-fragments)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
 plate-frame port continues with the provinces that remain
-(continental fragments, then arcs), then builds of both seeds, look measures in the
+(arcs), then builds of both seeds, look measures in the
 scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 
