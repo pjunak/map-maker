@@ -1150,7 +1150,9 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # no conjugate, 106 sea nodes lifted, each half faded towards the other side of its pair).
 # Relief v64: one ridge pair for both flanks of a ridge moves every age, segment and
 # fracture zone (8 provinces, 9 halves with one conjugate, 141 sea nodes lifted).
-SEA_FLOOR_SHA256 = "29fe6e440200ba97978c9a9cc8987e19c4a57e0955ea06fcc0474475349f1a01"
+# Relief v65: hotspot tracks as the floor's last step (20 tracks: 5 tectonic, 2 on-ridge,
+# 13 off-ridge; 9 head plateaus, 264 edifices; 3,253 of 8,384 sea nodes changed).
+SEA_FLOOR_SHA256 = "40901c6ac63690c91d3dfe234e943133d3befcd084725e2461a19be321a8bb96"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1166,8 +1168,10 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # replace the plateau outlines (one province, one half, no conjugate, 434 sea nodes
 # lifted, faded towards the other side of its pair). Relief v64: one ridge pair for both
 # flanks of a ridge moves the sea floor's ages and segments (two provinces, two halves, no
-# conjugate, 888 sea nodes lifted).
-LANDFORM_EXAMPLE_SHA256 = "c1d7c55fde1917b2f48eba6fa67bc4a26eaa0a32b4d67e71a6ea5039f9898849"
+# conjugate, 888 sea nodes lifted). Relief v65: hotspot tracks as the sea floor's last
+# step (9 tracks: 6 tectonic, 3 off-ridge; 6 head plateaus, 21 edifices; 8,137 of 11,145
+# sea nodes changed, most by the swells).
+LANDFORM_EXAMPLE_SHA256 = "e6915cdab1e7fdbcc80237efa5418ebb743ed3f1021adaa62a63115a5ae2a789"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

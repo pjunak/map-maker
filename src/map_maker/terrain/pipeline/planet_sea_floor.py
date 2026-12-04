@@ -53,6 +53,7 @@ from map_maker.terrain.pipeline.planet_sea_margins import (
     continental_margins,
     land_part_area,
 )
+from map_maker.terrain.pipeline.planet_sea_tracks import hotspot_tracks
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics, plate_tectonics
 
 type F64 = NDArray[np.float64]
@@ -204,7 +205,11 @@ def ocean_floor(
     side the land's plate moves to. The
     deep floor is drawn in the plates' frame (``planet_sea_fabric``): fabric along the
     flow, fracture zones, axial relief by spreading rate, plains on old passive floor
-    and seamounts; a weak long wave scatters it about its depth for age.
+    and seamounts; a weak long wave scatters it about its depth for age. Hotspot tracks
+    (``planet_sea_tracks``) are the last step that draws the floor: a load on the
+    finished floor, so nothing is added on them and the floor they lift stays as deep
+    as their cap. Authored seas' targets are met after them, on the floor that carries
+    them.
 
     ``seed`` is the forcing stage seed (ages, segments, plates, margins, trenches) and
     ``sea_seed`` the sea-floor stage seed (the sea-only features and the texture).
@@ -368,6 +373,7 @@ def authored_ocean_floor(
             ones, kept, sea_seed,
         )
         depth = shallow_basins(mesh, water, coast_m, depth, sea_seed)
+        depth, _, _ = hotspot_tracks(mesh, water, depth, frame, coast_m, plates, kept, sea_seed)
         return np.where(water, -np.maximum(depth, MIN_SEA_DEPTH_M), 0.0), ()
     depth = _level_shallow_floors(seas, depth, shelf)
     sigma = seas.blend(
@@ -385,12 +391,15 @@ def authored_ocean_floor(
         depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
         fracture_factor, kept, sea_seed,
     )
-    depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
-    # Enclosed basins are drawn where no authored setting holds.
+    # Enclosed basins are drawn where no authored setting holds. Tracks are the last step
+    # that draws the floor; the authored targets are then met on the floor that carries
+    # them (the target pass moves authored areas only).
     authored = seas.blend(
         [0.0 if s.setting == "automatic" else 1.0 for s in seas.profiles], np.zeros(mesh.size)
     )
     depth = shallow_basins(mesh, water, coast_m, depth, sea_seed, authored)
+    depth, _, _ = hotspot_tracks(mesh, water, depth, frame, coast_m, plates, kept, sea_seed)
+    depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
     return np.where(water, -depth, 0.0), _report(seas, depth, measures)
 
 
@@ -405,7 +414,8 @@ def _sea_features(
     sea_seed: int,
 ) -> F64:
     """The composed floor with ridge-born plateaus, seas behind narrow openings and
-    back-arc basins, in this order. ``kept`` (1 outside authored sea areas) scales each."""
+    back-arc basins, in this order. ``kept`` (1 outside authored sea areas) scales each.
+    Hotspot tracks are not here: they are the floor's last step."""
     depth, _ = ocean_plateaus(mesh, water, depth, frame, coast_m, kept, sea_seed)
     enclosed, seas = enclosed_seas(mesh, water, coast_m)
     depth = lift_basins(depth, enclosed * kept, seas, ENCLOSED_TARGET_M, mesh.area_m2)

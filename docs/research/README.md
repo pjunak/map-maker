@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Hotspot tracks with head plateaus on the sea floor — 2026-12-04](2026-12-04-hotspot-tracks-on-the-sea-floor.md)
+  adds the sea floor's second province of package 3 (relief v65): the tracks plates leave
+  over fixed plumes (an aseismic ridge, a chain of edifices, a swell, a moat, a head
+  plateau), fitted to Earth's shape and laid on the finished floor as its last step, so
+  they make nothing shallower than 200 m. FS2 falls from 30.544 to 27.717 % (inside its
+  band), FS1 rises from 3.723 to 4.630 % (still under). The 10th percentile of depth at
+  90 to 100 Myr is 569 m shallower than Earth's (package 4's refit). One on-ridge bank
+  looks too smooth by eye.
 - [One ridge pair for both flanks of a ridge — 2026-12-04](2026-12-04-one-ridge-pair-for-both-flanks.md)
   fixes the sea floor's ridge frame (relief v64): the ridge's nodes are the opening-boundary
   nodes on the lower-numbered plate of each boundary, so both flanks share one pair, one

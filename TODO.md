@@ -262,8 +262,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         floor, take it to the build's figure exactly. Before and after figures of a
         sea-floor change are read on the recombined floor
         ([report](docs/research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
-      - [ ] Hotspot tracks with head plateaus, continental fragments and arcs. Score
-        each part on its own, with the shallow area it adds in km².
+      - [x] Hotspot tracks with head plateaus: laid on the finished floor as its last
+        step (a track lifts floor to no shallower than 300 m), fitted to Earth's ridge
+        and chain; in the product as relief v65
+        ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On the
+        recombined floor FS1 rises from 3.723 to 4.630 % (band 7.48–11.20) and FS2 falls
+        from 30.544 to 27.717 %, inside its band.
+      - [ ] Continental fragments, then arcs. Score each part on its own, with the
+        shallow area it adds in km².
+      - [ ] Open: an on-ridge plume's bank at the cap (about 600 by 300 km, the fabric
+        smoothed under it) looks too smooth by eye.
+      - [ ] Open: the finished look of a tectonic hotspot track with the volcanism
+        stage's volcanoes on it is not verified; look at it on the first 3.2M build of
+        the new relief (package 4).
       - Not adopted: a rule per node for shelf seas, a flat chance of 0.5 and the shelf
         length by coast class
         ([T40, T41](docs/research/terrain-method-decisions.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).
@@ -282,7 +293,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       on relief v64 the far sea's median at 120 to 140 Myr is 308 m deeper than Earth's
       (241 before) and the 10th percentile at 90 to 100 Myr is 441 m shallower (283
       before); both are accepted for now
-      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)).
+      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). On relief
+      v65 the worst median miss is 195 m and the 10th percentile at 90 to 100 Myr is
+      569 m shallower
+      ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)).
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

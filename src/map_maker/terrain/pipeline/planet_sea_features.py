@@ -221,7 +221,7 @@ class PlateauHalf:
 type Massif = tuple[float, float, float, float, float, float, float]
 
 
-def _massifs(
+def plateau_massifs(
     rng: np.random.Generator, radius_m: float, count: int, aspect: float, flow_max: float
 ) -> list[Massif]:
     """A half's massifs, the largest first at its centre; none nearer the axis than
@@ -251,7 +251,7 @@ def _rotate(v: F64, axis: F64, angle: float) -> F64:
     return v * c + np.cross(axis, v) * s + axis * float(axis @ v) * (1 - c)
 
 
-def _half_lift(
+def plateau_half_lift(
     unit: F64,
     tree: KDTree,
     radius_m: float,
@@ -316,13 +316,26 @@ def _half_lift(
     return idx, lift
 
 
+def towards_axis(
+    tree: KDTree, frame: RidgeFrame, centre: F64, pole: F64, scale: float
+) -> float:
+    """Which way the rotation about ``pole`` runs from ``centre`` towards the axis (+1 or
+    -1): the nearer of two steps of PLATEAU_PROBE_M either way (far longer than a
+    segment's offset). ``scale`` turns metres along the flow into angle about the pole."""
+    ahead, behind = (
+        int(tree.query(_rotate(centre, pole, s * PLATEAU_PROBE_M / scale))[1])
+        for s in (1.0, -1.0)
+    )
+    return 1.0 if abs(frame.across_m[ahead]) < abs(frame.across_m[behind]) else -1.0
+
+
 def _axis_crossing(
     tree: KDTree, frame: RidgeFrame, half: tuple[F64, F64, float, float, float],
     scale: float, step_m: float,
 ) -> float | None:
     """The signed angle about the pole from a half's centre to where its flow line crosses
-    its own pair's axis (``half`` as for ``_half_lift``), midway between the last sample
-    on its side and the first on the other; None when the walk meets another pair or a
+    its own pair's axis (``half`` as for ``plateau_half_lift``), midway between the last
+    sample on its side and the first on the other; None when the walk meets another pair or a
     seam (a sign change away from the axis) first, or finds no crossing within
     PLATEAU_WALK_MAX_M. ``scale`` turns metres along the flow into angle about the pole."""
     centre, pole, towards, side, pair = half
@@ -399,19 +412,15 @@ def ocean_plateaus(
         shrink = np.sqrt(rng.uniform(*PLATEAU_CONJUGATE_SIZE))
         aspect = float(np.exp(rng.uniform(*np.log(PLATEAU_ASPECT))))
         gap = abs(float(frame.across_m[i]))
-        massifs = _massifs(rng, size, count_massifs, aspect, max(gap - PLATEAU_AXIS_GAP_M, 0.0))
+        massifs = plateau_massifs(
+            rng, size, count_massifs, aspect, max(gap - PLATEAU_AXIS_GAP_M, 0.0)
+        )
         # Every value of the province is drawn before the mesh is read again, so a
         # conjugate one mesh keeps and another refuses changes nothing else.
         deeper = top + rng.uniform(0.0, PLATEAU_CONJUGATE_DEEPER_M)
         tapers = rng.uniform(*PLATEAU_TAPER_M, (2, count_massifs))
-        # Which way the rotation about the pole runs towards the axis: the nearer of two
-        # steps of PLATEAU_PROBE_M either way (far longer than a segment's offset).
         scale = radius * max(np.sqrt(max(1 - float(centre @ pole) ** 2, 0.0)), 0.2)
-        ahead, behind = (
-            int(tree.query(_rotate(centre, pole, s * PLATEAU_PROBE_M / scale))[1])
-            for s in (1.0, -1.0)
-        )
-        towards = 1.0 if abs(frame.across_m[ahead]) < abs(frame.across_m[behind]) else -1.0
+        towards = towards_axis(tree, frame, centre, pole, scale)
         first = (centre, pole, towards, side, pair)
         plan = [(first, massifs, top, tapers[0], False)]
         # The conjugate is the centre turned past the axis crossing by as much again.
@@ -426,7 +435,7 @@ def ocean_plateaus(
                 small = [(m[0], m[1] * shrink, m[2] * shrink, *m[3:]) for m in massifs]
                 plan.append(((mirror, pole, -towards, -side, pair), small, deeper, tapers[1], True))
         for half, parts, height, taper, mirrored in plan:
-            idx, up = _half_lift(
+            idx, up = plateau_half_lift(
                 unit, tree, radius, water, depth, frame, half, parts, height, taper, sea_seed,
                 fade,
             )

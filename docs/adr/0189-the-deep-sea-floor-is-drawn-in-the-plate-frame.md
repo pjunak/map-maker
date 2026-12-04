@@ -482,3 +482,51 @@ short:
   over the step bound of 412 m/km.
 - **What remains of package 3:** hotspot tracks with head plateaus, continental fragments
   and arcs, each scored on its own.
+
+## Revision 2026-12-04 (fifth): hotspot tracks with head plateaus
+
+Package 3's second province is built, in the product as relief
+`sphere-mesh-stream-power-v65` (`pipeline/planet_sea_tracks.py`, called from
+`pipeline/planet_sea_floor.py`). The
+[report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md) has the evidence. In
+short:
+
+- **The rule.** Where a plate carried floor over a fixed plume it left a track: an
+  aseismic ridge on floor that was young then, a lower and narrower ridge with a chain of
+  edifices on floor that was old, a swell near the plume, a shallow moat beside the load,
+  and at 40 % of the old ends at sea a head plateau (a ridge-born plateau's half). The
+  plumes are the tectonic plumes (the volcanism stage's chains and the land's flood
+  basalts; a tectonic track has no sea-floor edifices, the volcanism stage's volcanoes
+  stand on its ridge) and sea plumes of the sea floor's own (14 over the 267.5 M km² of
+  sea at least 400 km from land on the measured world, on-ridge with chance 0.3). A track
+  ends at its life, land, sea within 150 km of land, younger floor or another plate. Each
+  track draws from its own stream of the `planet.sea-floor` stage seed; no stage
+  identifier is added.
+- **Tracks are the floor's last step, and why.** A track is a load on the finished floor,
+  after the fabric, the basins and the shallow basins, and what it lifts stays 300 m deep
+  (a smooth cap), so it makes nothing shallower than 200 m (zero on every one of 20 sea
+  seeds). Placed among the sea features, before the fabric, the tracks added 0.024 M km²
+  shallower than 200 m: the fabric's hills and seamounts were drawn on top of floor lifted
+  to the cap.
+- **The authored order.** With authored seas: the floor, the shallow basins, the tracks,
+  then the authored targets. An authored area scales the tracks by the share of structure
+  it keeps and its targets are met after them, so met targets stay met (with the tracks
+  after the targets they moved by up to 76 m against a tolerance of 1 m); there the area's
+  own targets decide the depth, not the tracks' cap.
+- **Fitted to Earth,** as the prototype measured it: ridge crest 1.43 km, a sea plume's
+  chain 1.81 km high and 60.1 km wide at half crest. The chain's crest (a little under
+  Emperor's 1.9 km) and the moat (0.162 km against 0.13 km) are left as they are.
+- **Gates.** On the own seed FS1 rises from 3.723 to 4.630 % (still under its band of 7.48
+  to 11.20) and FS2 falls from 30.544 to 27.717 %, inside its band, and inside on all 20
+  sea seeds. S1 does not move. The tracks' own steps stay under the bound (at most 157.2
+  m/km on the own seed, 276.0 over the seeds). `ocean_floor` at 3.2M nodes takes 49.9 s
+  (the tracks 3.0 s).
+- **What it leaves open.** The 10th percentile of depth at 90 to 100 Myr is 569 m
+  shallower than Earth's (441 before), accepted for now to package 4's refit of the depth
+  law; the worst median miss falls from 308 to 195 m. An on-ridge plume's bank at the cap
+  looks too smooth by eye. A tectonic track's finished look with the volcanism stage's
+  volcanoes is not verified (no 3.2M build of v63 to v65 exists; the evidence floor is
+  recombined before volcanism). On coarse meshes a chain on old floor is narrower than the
+  node spacing: a limit of the mesh.
+- **What remains of package 3:** continental fragments, then arcs, each scored on its own;
+  FS1 is still 2.9 points under its band.

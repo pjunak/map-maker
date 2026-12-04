@@ -376,7 +376,7 @@ def seamounts(
     near-axis rule allows; chains extend along the flow (small circles about the pair's
     pole).
     """
-    xyz, radius, spacing = mesh.xyz, mesh.radius_m, mesh.spacing_m
+    xyz, radius = mesh.xyz, mesh.radius_m
     out = np.zeros(mesh.size)
     if not far.any():
         return out, np.zeros((0, 3)), np.zeros(0)
@@ -440,14 +440,24 @@ def seamounts(
             heights.append(float(height(1)[0]) * trend * rng.uniform(0.5, 1.0))
     centre = np.array(centres).reshape(-1, 3)
     peak = np.array(heights)
-    sigma = SEAMOUNT_SIGMA_SPACINGS * spacing * (peak / 2000.0) ** 0.3
+    out = edifice_heights(mesh, tree, centre, peak)
+    return out * far, centre, peak
+
+
+def edifice_heights(mesh: SphereMesh, tree: KDTree, centre: F64, peak: F64) -> F64:
+    """Height (m, up) of Gaussian edifices with centres ``centre`` (unit vectors) and
+    heights ``peak`` (m): sigma SEAMOUNT_SIGMA_SPACINGS node spacings times (h / 2 km)^0.3,
+    the largest edifice at each node. ``tree`` holds the mesh's nodes."""
+    xyz, radius = mesh.xyz, mesh.radius_m
+    out = np.zeros(mesh.size)
+    sigma = SEAMOUNT_SIGMA_SPACINGS * mesh.spacing_m * (peak / 2000.0) ** 0.3
     for c, h, sg in zip(centre, peak, sigma, strict=True):
         idx = np.asarray(tree.query_ball_point(c, 3 * sg / radius), dtype=np.int64)
         if not len(idx):
             continue
         d = np.linalg.norm(xyz[idx] - c, axis=1) * radius
         out[idx] = np.maximum(out[idx], h * np.exp(-0.5 * (d / sg) ** 2))
-    return out * far, centre, peak
+    return out
 
 
 def passive_weight(mesh: SphereMesh, water: B, trench_m: F64) -> F64:

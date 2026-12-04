@@ -1028,12 +1028,19 @@ messages and the guide when built.
   - Sea deeper than 6 km would cover 0.99 % (main) and 1.74 % (1337) of the sea against
     Earth's 0.9 % (1.00 and 1.49 % on the 800,000-node builds). A symmetric spread gave
     3.3–4.0 %; halving its deep side is the compromise.
-  - On the ridge frame of relief v64 (one pair for both flanks of a ridge), the depth by
-    age at 120 to 140 Myr stands 308 m deeper than Earth's against a tolerance of 300 m
-    (241 m before), and its 10th percentile at 90 to 100 Myr stands 441 m shallower
-    (283 m before), on the main seed's recombined 3.2M floor. The depth law was fitted on
-    the defective frame's ages; its refit is package 4's
-    ([report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md)).
+  - On the ridge frame of relief v64 (one pair for both flanks of a ridge) the depth by
+    age at 120 to 140 Myr stood 308 m deeper than Earth's against a tolerance of 300 m
+    (241 m before), and its 10th percentile at 90 to 100 Myr 441 m shallower (283 m
+    before). With the hotspot tracks of relief v65 the worst median miss is 195 m (inside
+    the tolerance) and the 10th percentile at 90 to 100 Myr stands 569 m shallower than
+    Earth's (Earth 4,010 m), on the main seed's recombined 3.2M floor. The depth law was
+    fitted on the defective frame's ages; its refit is package 4's
+    ([report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md),
+    [report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)).
+  - The hotspot tracks' chain crest (1.81 km, a little under Emperor's 1.9 km) and moat
+    (0.162 km, over Emperor's 0.13 km) stand a little outside Earth's single figures;
+    left as they are, as Earth's figures there have no range
+    ([report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md#the-fit-against-earth)).
 
 ## 6. Research items recorded, not gated
 

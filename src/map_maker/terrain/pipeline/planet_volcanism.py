@@ -369,6 +369,12 @@ def _island_arcs(
     )
 
 
+def hotspot_track_length_m(speed_m_yr: float) -> float:
+    """How far a tectonic plume's track runs (m): HOTSPOT_TRACK_MAX_MYR of plate motion,
+    at most 4,000 km."""
+    return min(HOTSPOT_TRACK_MAX_MYR * 1e6 * speed_m_yr, 4000e3)
+
+
 def _hotspots(
     mesh: SphereMesh, land: B, plates: Tectonics, rng: np.random.Generator, islands: bool
 ) -> Volcanoes:
@@ -384,7 +390,7 @@ def _hotspots(
         speed = float(plates.plume_speed_m_yr[index])
         if speed < 1e-4:
             continue
-        length = min(HOTSPOT_TRACK_MAX_MYR * 1e6 * speed, 4000e3)
+        length = hotspot_track_length_m(speed)
         steps = int(length // HOTSPOT_TRACK_SPACING_M)
         # Volcanoes along a track are unevenly spaced and step off its axis.
         along = np.concatenate(

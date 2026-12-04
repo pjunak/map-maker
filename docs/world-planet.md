@@ -814,7 +814,20 @@ and a finer mesh resolves more small ones. Names come later.
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them
-  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). Enclosed seas
+  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). Hotspot tracks are
+  the floor's last step: where a plate carried floor over a fixed plume it left an
+  aseismic ridge on floor that was young then, a lower and narrower ridge with a chain of
+  edifices on floor that was old, a swell near the plume, a moat beside the load and, at
+  40 % of the old ends at sea, a head plateau. The plumes are the tectonic ones (the
+  volcanism stage stands its volcanoes on their ridge) and sea plumes of the floor's own
+  (about 14 on the measured world, 400 km or more from land); a track ends at land, near
+  land, on younger floor or at another plate. A track lifts floor to no shallower than
+  300 m, so tracks make no shelf sea. An authored sea area keeps the share of a track
+  that its structure setting keeps, and the area's targets are met after the tracks. On
+  coarse meshes a chain on old floor is narrower than the node spacing and is partly
+  missed (at 40k nodes, 106 km apart, 2 of 334 samples lay in a moat, none at 160k): a
+  limit of the mesh
+  ([report](research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). Enclosed seas
   (where at least 0.7 of 16 rays meet land within 1,000 km, 50,000 km² and more) are
   drawn shallow or left deep one by one, at Earth's frequency by latitude (chance 0.28
   below 40°, 0.69 from 40° up): a shallow one takes Earth's shallow-basin depth by coast
