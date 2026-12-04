@@ -206,7 +206,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       its band (to 521.0 m) on P2's 3.2M floor; the depth gates' refit takes it up.
     - [ ] P3 or P4: the plate-frame relief steepens two edges beyond the step test's
       bound (614 m/km against 412, at lon −140.8°, lat −19.6°, 264 km off the coast of
-      the 3.2M kept ground); without it the steepest is 387 m/km.
+      the 3.2M kept ground); without it the steepest is 387 m/km. On relief v64 the
+      steepest is 882 m/km at one axial nodal deep (floor 0.2 Myr old, 2,915 m below the
+      floor without plate-frame relief, on an edge of 2.1 km: the slow-ridge valley, the
+      segment end, the trace and a fracture-zone trough add up on an axis that now
+      exists); four edges lie over 412 m/km, the other three seamount flanks, and the
+      floor without plate-frame relief has none. A deep of that size is judged plausible
+      beside Earth's nodal deeps at slow ridges, not measured
+      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). Not fixed.
     - [ ] P3 or P4: a seamount clamped at the minimum sea depth leaves single nodes at
       20 m beside deep floor, and takes their surroundings out of the scorecard's far
       sea.
@@ -231,16 +238,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         1,270 m (Earth 428 km, 2,900 m, 91 km, 1,600 m), solidity 0.73 against 0.54,
         FS1 3.62 % at the median; the largest step at a changed node is 131 to
         401 m/km.
-      - [ ] The ridge frame's defect, first in order: `plate_sea_floor_age_myr` puts
-        ridge nodes on both plates of an opening boundary (the test `across_m >= 0`
-        also takes the other plate's boundary nodes, at −0.0), so the two flanks of one
-        ridge get reversed pair numbers, each with a positive side: 99.0 % of
-        ridge-boundary edges have the reversed number across them, and 1.9 % of ridge
-        length has two flanks wider than 500 km in the frame (one pair per boundary
-        would give 46.6 %). No plateau keeps a conjugate on the measured world because
-        of it. The fabric, the ages and the fracture zones read the same frame, so the
-        fix is a change of its own with its own evidence
-        ([report](docs/research/2026-12-04-ridge-born-plateaus.md#the-frame-defect)).
+      - [x] The ridge frame's defect: `plate_sea_floor_age_myr` put ridge nodes on both
+        plates of an opening boundary (the test `across_m >= 0` also took the other
+        plate's boundary nodes, at −0.0), so the two flanks of one ridge got reversed
+        pair numbers, each with a positive side
+        ([found in the plateau report](docs/research/2026-12-04-ridge-born-plateaus.md#the-frame-defect)).
+        Fixed in relief v64: the ridge is the boundary nodes of the lower-numbered plate,
+        so both flanks share one pair, one pole and one set of segments
+        ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). Ridge
+        edges with one pair across them rise from 0.6 to 99.6 %, ridge length with two
+        flanks wider than 500 km from 1.9 to 47.4 %, conjugates kept from 0 to 10 over
+        20 seeds (7 of them); no gate changes side. One of 32 opening boundaries has no
+        ridge now (two nodes at the edge of the opening threshold), kept as the simpler
+        rule.
       - [ ] The shallow patch 436 km from land at −62.1°, 36.4° (11 nodes shallower than
         1,000 m within 60 km, down to 20 m) whose flank holds a 515 m/km step in the
         floor, above the step bound of 412; the floor held it before the basins' draw,
@@ -268,7 +278,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
       at 3.2M). The 3.2M builds of relief v62 exist and give S1, FS1 and FS2
       ([report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)); the rest of P4 is
-      open.
+      open. The refit of the depth law on the corrected ridge frame's ages is part of it:
+      on relief v64 the far sea's median at 120 to 140 Myr is 308 m deeper than Earth's
+      (241 before) and the 10th percentile at 90 to 100 Myr is 441 m shallower (283
+      before); both are accepted for now
+      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)).
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

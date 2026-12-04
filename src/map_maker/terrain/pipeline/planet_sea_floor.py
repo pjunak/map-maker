@@ -589,13 +589,15 @@ def plate_sea_floor_age_myr(
         & near
         & (plates.convergence < -0.005)
         & (coast_m > RIDGE_COAST_CLEARANCE_M)
-        & (plates.across_m >= 0)
+        & (plates.plate < plates.across_plate)
     )
     if not len(ridge):
         return None
     distance, owner = multi_source_nearest(ridge, ridge, mesh.ptr, mesh.nbr, mesh.length_m)
     owner = np.maximum(owner, 0)
-    # Sources lie on one plate of each pair; the other plate is the far side.
+    # Sources lie on one plate of each pair, chosen by the plates' identity (the sign of
+    # ``across_m`` is no choice: it is -0.0 on one side's boundary nodes); the other plate
+    # is the far side, so both flanks share the pair's id, pole and segments.
     near_plate, far_plate = plates.plate[owner], plates.across_plate[owner]
     side = np.where(plates.plate == near_plate, 1.0, -1.0)
     omega = plates.rotation[near_plate] - plates.rotation[np.maximum(far_plate, 0)]

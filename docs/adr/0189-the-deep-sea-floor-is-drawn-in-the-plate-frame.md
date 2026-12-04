@@ -446,3 +446,39 @@ evidence. In short:
   plateaus, continental fragments and arcs, each scored on its own. The far-sea
   difference between the 3.2M build and the recombined floor is explained by volcanism
   (islands and shallow tops added after the sea floor).
+
+## Revision 2026-12-04 (fourth): one ridge pair for both flanks of a ridge
+
+The ridge frame's defect named in the third revision is fixed, in the product as relief
+`sphere-mesh-stream-power-v64` (`plate_sea_floor_age_myr` in
+`pipeline/planet_sea_floor.py`). The
+[report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md) has the evidence. In
+short:
+
+- **The rule.** The ridge's nodes are the opening-boundary nodes on one plate of each
+  boundary, the lower-numbered one (`plates.plate < plates.across_plate`). Both flanks of a
+  ridge share one pair number, one pole and one set of transform segments; the ridge
+  plate's flank is the positive side and every other node the negative side. The tectonics
+  is unchanged.
+- **Why identity and not the sign.** Both plates' boundary nodes lie at a distance of zero,
+  and the sign of −0.0 is no choice: `across_m >= 0` took the other plate's nodes as well.
+  An ordering of the plates tells them apart, and gives the pair one number from either
+  flank.
+- **What it changes.** Segments and offsets are drawn once per ridge, not once per flank,
+  so fracture zones continue across the axis (the same segment across ridge edges 3 to 8 %
+  before, 97 to 99 % after, on a small test planet). Every segment has zero-age floor on
+  one side of its boundary only (30 to 40 % of pair-and-segment groups had none before).
+  On the measured 3.2M ground, ridge nodes fall from 12,204 to 6,715 and ridge length with
+  two flanks wider than 500 km rises from 1.9 to 47.4 %. Plateau conjugates are kept: 0 to
+  10 over 20 sea seeds, in 7 of them (none on the world's own seed). No gate changes side;
+  FS1 rises from 3.604 to 3.723 %. One of 32 opening boundaries has no ridge now (two
+  nodes at the edge of the opening threshold); kept, as the simpler rule.
+- **What it leaves open.** Depth by age is the one reading that got worse: the median at
+  120 to 140 Myr is 308 m deeper than Earth's (241 before) and the 10th percentile at 90 to
+  100 Myr is 441 m shallower (283 before). The depth law was fitted on the defective
+  frame's ages; its refit belongs to package 4 and is accepted for now. The whole floor's
+  steepest step rises from 617 to 882 m/km, at one axial nodal deep that the axis now
+  carries (judged plausible for a slow ridge); it joins the open item on plate-frame edges
+  over the step bound of 412 m/km.
+- **What remains of package 3:** hotspot tracks with head plateaus, continental fragments
+  and arcs, each scored on its own.

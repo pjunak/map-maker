@@ -902,6 +902,7 @@ def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor(
     from map_maker.terrain.pipeline.planet_forcing import coast_distance
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
     from map_maker.terrain.pipeline.planet_sea_margins import Margins
+    from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
 
     # The margins the floor is drawn with, for their type and lengths.
     margins: list[Margins] = []
@@ -949,12 +950,20 @@ def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor(
     earth_passive = ((338, 1264), (1188, 2933), (1875, 3792), (2333, 4109))
     for i, (low, high) in enumerate(earth_passive):
         assert low < np.median(band(i * 25e3, (i + 1) * 25e3, passive)) < high
-    # The floor deepens over hundreds of kilometres, not at one wall.
+    # The floor deepens over hundreds of kilometres, not at one wall, through the margins'
+    # reach. Past 1,000 km on this small planet lie the ridges and their youngest floor, so
+    # the depth there follows age: its floor older than 20 Myr lies deeper than the band
+    # before it (the whole band's median may not, with each segment's axis on one flank).
     medians = [
         float(np.median(band(near, far)))
         for near, far in ((0, 60e3), (60e3, 200e3), (200e3, 500e3), (500e3, 1000e3), (1000e3, 1e12))
     ]
-    assert medians == sorted(medians)
+    assert medians[:4] == sorted(medians[:4])
+    frame = sea_floor.plate_sea_floor_age_myr(
+        mesh, ocean, coast, plate_tectonics(mesh, land, coast, 3), 3
+    )
+    assert frame is not None
+    assert float(np.median(band(1000e3, 1e12, ocean & (frame.age_myr >= 20)))) > medians[3]
     # Rises start at the slope's foot and follow the margin type (ADR-0189, P2): 200-500 km
     # past the edge the median lies within Earth's quartiles there, from the 150-300 km
     # p25 (3,197 m) to the 300-500 km p75 (5,000 m; ETOPO 2022 on 12 km cells, all sea).
@@ -1139,7 +1148,9 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # Relief v62: 17 of the build's 54 enclosed basins are drawn shallow (137 sea nodes).
 # Relief v63: ridge-born plateaus replace the plateau outlines (7 provinces, 7 halves,
 # no conjugate, 106 sea nodes lifted, each half faded towards the other side of its pair).
-SEA_FLOOR_SHA256 = "a7a48b314a31e0ff9663a266ff7ad984ac3aee435c97b365614962aa7aa5e213"
+# Relief v64: one ridge pair for both flanks of a ridge moves every age, segment and
+# fracture zone (8 provinces, 9 halves with one conjugate, 141 sea nodes lifted).
+SEA_FLOOR_SHA256 = "29fe6e440200ba97978c9a9cc8987e19c4a57e0955ea06fcc0474475349f1a01"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1153,8 +1164,10 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
 # it moves only when the planet is meant to change. Relief v63: ridge-born plateaus
 # replace the plateau outlines (one province, one half, no conjugate, 434 sea nodes
-# lifted, faded towards the other side of its pair).
-LANDFORM_EXAMPLE_SHA256 = "062b4129a18dfe0b7955760c37b49c5961d416838aba3d804a14f33d73276524"
+# lifted, faded towards the other side of its pair). Relief v64: one ridge pair for both
+# flanks of a ridge moves the sea floor's ages and segments (two provinces, two halves, no
+# conjugate, 888 sea nodes lifted).
+LANDFORM_EXAMPLE_SHA256 = "c1d7c55fde1917b2f48eba6fa67bc4a26eaa0a32b4d67e71a6ea5039f9898849"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

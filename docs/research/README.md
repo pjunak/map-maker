@@ -19,6 +19,15 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [One ridge pair for both flanks of a ridge — 2026-12-04](2026-12-04-one-ridge-pair-for-both-flanks.md)
+  fixes the sea floor's ridge frame (relief v64): the ridge's nodes are the opening-boundary
+  nodes on the lower-numbered plate of each boundary, so both flanks share one pair, one
+  pole and one set of segments. Ridge edges with one pair across them rise from 0.6 to
+  99.6 %, ridge length with two flanks wider than 500 km from 1.9 to 47.4 %, kept
+  conjugates from 0 to 10 over 20 seeds (7 of them). No gate changes side. Depth by age
+  is the one reading that got worse (120 to 140 Myr median 308 m deeper than Earth's,
+  90 to 100 Myr 10th percentile 441 m shallower): its refit is package 4's. The steepest
+  step rises from 617 to 882 m/km at one axial nodal deep.
 - [Ridge-born plateaus on the sea floor — 2026-12-04](2026-12-04-ridge-born-plateaus.md)
   builds the sea floor's ocean plateaus as provinces of massifs born at a ridge, in the
   frame of its pair (relief v63): six per 123.2 M km² of sea 35 to 140 Myr old and over

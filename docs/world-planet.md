@@ -792,7 +792,9 @@ and a finer mesh resolves more small ones. Names come later.
   the floor is drawn in the frame of the plates
   ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)): a grain of
   troughs along the plates' flow lines, stronger where the ridge spread slowly;
-  fracture zones along the same flow lines where ridge segments are offset; a rift
+  fracture zones along the same flow lines where ridge segments are offset, continuing
+  across the axis (both flanks of a ridge share one pair, one pole and one set of
+  segments); a rift
   valley along slow ridges and a low high along fast ones; plains where sediment fills
   old floor near passive margins; and seamounts in clusters and chains along the flow.
   The texture's widths follow the mesh, so it is meant for 3.2M nodes and reads as
@@ -805,9 +807,10 @@ and a finer mesh resolves more small ones. Names come later.
   side of its ridge and fades out towards the other side, at the axis and where two plates
   meet away from their ridge. Each province is drawn from its own stream of the sea-floor
   seed, so another seed gives other plateaus and a mesh change moves at most one;
-  conjugate halves across the axis are tried but not yet kept, because the ridge frame
-  gives a ridge's two flanks different pair numbers
-  ([report](research/2026-12-04-ridge-born-plateaus.md)); seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
+  70 % of provinces try a conjugate half across the axis, found by walking the flow line,
+  and keep it where the walk reaches the axis in the same pair (ten kept over 20 seeds on
+  the measured world, in seven of them)
+  ([report](research/2026-12-04-one-ridge-pair-for-both-flanks.md)); seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them

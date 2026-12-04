@@ -1028,6 +1028,12 @@ messages and the guide when built.
   - Sea deeper than 6 km would cover 0.99 % (main) and 1.74 % (1337) of the sea against
     Earth's 0.9 % (1.00 and 1.49 % on the 800,000-node builds). A symmetric spread gave
     3.3–4.0 %; halving its deep side is the compromise.
+  - On the ridge frame of relief v64 (one pair for both flanks of a ridge), the depth by
+    age at 120 to 140 Myr stands 308 m deeper than Earth's against a tolerance of 300 m
+    (241 m before), and its 10th percentile at 90 to 100 Myr stands 441 m shallower
+    (283 m before), on the main seed's recombined 3.2M floor. The depth law was fitted on
+    the defective frame's ages; its refit is package 4's
+    ([report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md)).
 
 ## 6. Research items recorded, not gated
 
