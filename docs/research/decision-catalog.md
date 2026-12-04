@@ -704,12 +704,30 @@ the simpler rule
 ([report](2026-12-04-one-ridge-pair-for-both-flanks.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-fourth-one-ridge-pair-for-both-flanks-of-a-ridge)).
 
+**2026-12-04 (hotspot tracks with head plateaus, relief v65):** where a plate carried floor
+over a fixed plume it left a track: an aseismic ridge on floor that was young then, a lower
+and narrower ridge with a chain of edifices on floor that was old, a swell, a moat and, at 40 %
+of the old ends at sea, a head plateau. The plumes are the tectonic ones and sea plumes of the
+floor's own (14 on the measured world). The tracks are the floor's last step, a load that
+lifts floor to no shallower than 300 m, so they make nothing shallower than 200 m (placed
+among the sea features they added 0.024 M km² there, the fabric's hills drawn on floor lifted
+to the cap); with authored seas the order is the floor, the shallow basins, the tracks, then
+the authored targets. The ridge and chain are fitted to Earth's (ridge crest 1.43 km, a sea
+plume's chain 1.81 km high and 60.1 km wide at half crest). On the own seed's recombined
+floor FS2 falls from 30.544 to 27.717 % (inside its band, as on all 20 seeds) and FS1 rises
+from 3.723 to 4.630 % (still under its band). The 10th percentile of depth at 90 to 100 Myr
+is 569 m shallower than Earth's (441 before): accepted for now, package 4's refit. Open: an
+on-ridge plume's bank looks too smooth by eye, and a tectonic track's finished look with the
+volcanism stage's volcanoes is not verified
+([report](2026-12-04-hotspot-tracks-on-the-sea-floor.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-fifth-hotspot-tracks-with-head-plateaus)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
 plate-frame port continues with the provinces that remain
-(hotspot tracks with head plateaus, fragments, arcs), then builds of both seeds, look measures in the
+(continental fragments, then arcs), then builds of both seeds, look measures in the
 scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 

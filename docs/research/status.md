@@ -87,7 +87,10 @@ where the margins of several lands meet, the shallowest floor stands (ADR-0189, 
 `sphere-mesh-stream-power-v59`). Each enclosed sea basin of 50,000 km² and more is drawn shallow
 or left deep by the seed, at Earth's frequency by latitude, unless an authored sea area sets it
 (ADR-0189, relief v62). A ridge's two flanks share one pair, one pole and one set of
-segments, so fracture zones continue across the axis (ADR-0189, relief v64). Lakes, and rivers with discharge; lake basins
+segments, so fracture zones continue across the axis (ADR-0189, relief v64). Hotspot tracks (an
+aseismic ridge, a chain of edifices, a swell, a moat and a head plateau where a plate carried floor
+over a plume) are the floor's last step and lift it to no shallower than 300 m (ADR-0189, relief
+v65). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -98,14 +101,14 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v64.
+their uplift does (ADR-0185). Relief v65.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
 covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills each 12 km cell
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
-800,000 and 400,000 nodes only. The v58 to v64 floors were first measured by recombining them on the kept ground of a 3.2M v56
+800,000 and 400,000 nodes only. The v58 to v65 floors were first measured by recombining them on the kept ground of a 3.2M v56
 build; relief v62 is now also built at 3.2M on both seeds
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
 200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
@@ -139,6 +142,19 @@ shallower (283 before); the depth law's refit is package 4's. The whole floor's 
 step is 882 m/km (617 before), at one axial nodal deep. One of 32 opening boundaries has no
 ridge now (two nodes at the edge of the opening threshold). Measured on the recombined
 floor, not on a 3.2M build of v64.
+
+The v65 hotspot tracks ([report](2026-12-04-hotspot-tracks-on-the-sea-floor.md)) are laid
+on the finished floor, so they make nothing shallower than 200 m (zero on every one of 20
+seeds). On the own seed, recombined floor: FS1 3.723 to 4.630 % (still under its band of
+7.48 %) and FS2 30.544 to 27.717 %, inside its band, and inside on all 20 seeds; S1 stays
+5.794 %. Depth by age: the worst median miss falls from 308 to 195 m, and the 10th
+percentile at 90 to 100 Myr is 569 m shallower than Earth's (441 before; package 4's
+refit). Ridge crest 1.43 km, a sea plume's chain 1.81 km high and 60.1 km wide at half
+crest. The tracks' own steps stay under the bound (at most 157.2 m/km on the own seed, 276.0
+over the seeds). An on-ridge plume's bank at the cap looks too smooth by eye, and the
+finished look of a tectonic track with the volcanism stage's volcanoes is not verified.
+Measured on the recombined floor, not on a 3.2M build of v65; continental fragments and
+arcs remain in package 3.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
