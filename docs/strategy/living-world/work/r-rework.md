@@ -751,18 +751,211 @@ It ends by completing this section and setting the status to `ready`.
 
 It ends by completing this section and setting the status to `ready`.
 
-## LW-R11: Stages declare what they read and write
+## LW-R11: Each value of a century is set once
 
-- **Status:** design first. **After:** LW-B9a. Reworks LW-B9a.
-- **Read:** `history/pipeline/step.py`; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#architecture).
+- **Status:** ready. **After:** LW-B9a. Reworks LW-B9a.
+- **Read:** `history/pipeline/step.py` (`century`, `_kingdoms`, `_middle`, `_end`,
+  `_empty`, `_fates`, `_others`, `causes`, `_Edits`, `_state_facts`, `Work`, `_Clock`);
+  in `authored.py` `Century` (`of`, `resolve`, `against`, `province_steer`,
+  `claim_relations`, `client_steer`, `kingdom_local`, `row`, `settle`, `bounds`,
+  `Claims`); `tests/test_history_step.py`, `tests/test_history_authored.py`
+  (`AUTHORED`), `tests/test_history_wards.py` (`ALL`);
+  `benchmarks/history_reference/century.py`; the
+  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#architecture).
 - **Why:** a stage that reads what a later stage of the same century writes, or reads
   the entry list a second time, gives a build that depends on an order nobody stated.
-  LW-R5's review found such paths by hand.
-- **Settle:** how each stage of the century step states what it reads and writes (the
-  step already hands a stage the boundaries before its own), and the test that fails
-  on a read that was not stated or that was written later.
-- **Gate:** the test passes on the step as it is, or names what it found; a stage
-  changed by hand to read a later state fails it. Outputs do not change.
-- **Leave out:** a change of the stages' order.
+  A stage of the step is not handed its inputs: it reads members of `Work` and of the
+  plan (`authored.Century`), often through locals bound earlier, so a list of declared
+  reads cannot be checked. An order dependence needs a value that changes after
+  someone read it, or a read before the value exists. Both can be refused.
+- **Found:** a block is the part of `century()` between two calls of the clock, named
+  by its stage and its place (`history.relations` runs three times). On the synthetic
+  world, 100 to 400, with `AUTHORED`, with `AUTHORED` and a ward of all harms, with
+  faiths off, and on the path without kingdoms:
+  - **written twice:**
+    - `plan.overrides`: made with the kingdom scopes carried from the century before,
+      replaced in `resolve` (the first `history.relations`) with this century's. Before
+      `resolve` only division and `province_steer` read it, and neither reads kingdom
+      scopes: a kingdom-scoped `DIVISION` is refused when the scenario loads
+      (`world.py`), `Overrides.divided` skips kingdom scopes, and `province_steer` and
+      its `against` pass no kingdom. The two values act alike; two names keep the read
+      honest;
+    - `plan.towns`: by `history.town-sites` and again by `resolve`, the same mapping;
+    - `plan.kingdoms`, `plan.union_clients`: once each, over a default;
+    - `work.court_record`: twice in the first `history.faith-court`
+      (`_converted_by_hand`);
+    - `work.spared`: a list from the people stage, extended by `history.towns-courts`;
+    - `work.union_clients`: the same list as `plan.union_clients`;
+    - `work.sites` and `work.town_ids`: reset by `_empty` on the path without kingdoms;
+    - `work.rows`: gathered by the stages, every key rewritten by `_Edits.apply` in
+      `history.step`, then replaced whole by `history.dating`;
+  - **read before it is written** (its default): `work.pins` and `work.unified` with no
+    entries; `work.court` in `_end` with faiths off; `work.bond` in the first century
+    when `LOYAL` is off (written only with kingdoms before or `loyal`); `work.fates` in
+    `Work.century()` without a ledger; `work.settled` on the path without town sites;
+    `work.empty` in `_fates`;
+  - **keys written by another block:** `rows["history.town-sites"]` by
+    `history.towns-courts`; `rows["history.wars"]` by the second `history.plunder`;
+  - **changed in place:** no array of a member, at two levels deep, after it was set
+    (all four runs pass with them read-only). The plan's gathering members change in
+    place: `claims`, `fits`, `resolved`, `applied`, `beliefs`, `union_realms`,
+    `province_risers`, `provinces`, `clients`, `realms_given`, `acted`, and the
+    ledger's notes (also through `overrides.decisions`); `found_scopes` in `resolve`;
+  - **the entry list read twice:** `authored.entries` in `century()` and in
+    `Century.of`. `world.acting` and `world.schedule` are read in several blocks; the
+    world keeps the schedules, so the reads agree;
+  - no block reads a member a later block writes, besides the cases above.
 
-It ends by completing this section and setting the status to `ready`.
+### What it changes
+
+- **Set once.** Every member of `Work` is written once in a century and has no
+  default: until it is written it does not exist, and a read raises `AttributeError`.
+  Binding it to a local is such a read. `Work.__setattr__` refuses a second write with
+  `StepError("work.power is written twice: ...")`. A top-level array is made read-only
+  when it is written. The step enforces this in every build: a dictionary lookup per
+  write, about 150 a century.
+- **The plan** refuses a second write of a member after it is made, as `Work` does.
+  Two kinds of member keep a default:
+  - the gathering members (`claims`, `fits`, `resolved`, `applied`, `beliefs`,
+    `acted`, `union_realms`, `province_risers`, `provinces`, `clients`,
+    `realms_given`): empty containers that blocks add keys to, each key by one block
+    (the table below);
+  - `kingdoms`, `None` until `resolve` writes it once: on the path without kingdoms it
+    is never written, and `row` and `bounds` read `None` there.
+
+  `towns`, `overrides`, `found_scopes` and `union_clients` have no default.
+- **A block that runs writes every member it owns,** empty where it has nothing:
+  `pins=()`, `unified={}`, `authored_rows={}`, `authored_causes={}`, `steer=None`,
+  `bond=None` when there were no kingdoms before and `loyal` is off, `fates=()`
+  without a ledger. With faiths off the faith blocks write their members once as
+  `None` or `()` where they would run: `court`, `court_record`, `holy_record` and
+  `land` `None`, `holy` `()`. On the path without kingdoms the blocks that do not run
+  write nothing, and nothing reads their members.
+- **Two values, two names:**
+  - the plan keeps `overrides_before` (made by `of`) and `overrides` (written by
+    `resolve`); division, `province_steer` and its `against` calls read
+    `overrides_before`, everything after `resolve` reads `overrides`. `against` and
+    `local` take the `Overrides` they use as a parameter. `radius_km` is a member of
+    its own, made with the plan;
+  - the plan keeps `carried_scopes` (made by `of`) and `found_scopes` (written once by
+    `resolve`: the carried and the newly found);
+  - `resolve` no longer writes `towns`; `history.town-sites` does, once;
+  - `work.spared_troubles` (made with `Work`, a tuple) and `work.spared` (written by
+    `history.towns-courts`: the troubles', wars', raids', plunder's and towns', in that
+    order);
+  - `work.court_record` is worked out in a local and written once;
+  - `work.union_clients` goes: its readers read `plan.union_clients`, a tuple;
+  - `_empty` writes neither `sites` nor `town_ids`; `century()` writes `work.empty`
+    once, where it chooses the path, and tests `len(sites.node)` before
+    `work.settled`;
+  - `work.rows` is gathered by the stages; `history.step` writes `work.linked` (the
+    rows with their causes, `_Edits.apply`'s result, a new dict) and
+    `history.dating` writes `work.dated`. On the path without kingdoms `_empty` writes
+    `dated` (its rows need no dating) and no `rows` or `linked`. `Work.events()` and
+    `Work.century()` read `dated`, so `_fates` (`plan.after_dating`) reads `dated` on
+    both paths.
+- **The entry list is read once:** `Century.of` takes the tuple `century()` read.
+- **Outputs do not change:** every value is the one read today; the order of `spared`
+  and of the keys of `rows` stays. `step.ALGORITHM` stays.
+
+### Who writes what
+
+`Work` and the plan, by block, on the path with kingdoms. Keys of a gathering
+container are written by one block each; that block may add to a key's list.
+
+| Block | Writes |
+|---|---|
+| `Work(...)`, plan `of` | `year`, `settings`, `previous`, `people`, `plan`, `ward`, `ledger`, `under_way`, `spared_troubles`; plan `scenario`, `year`, `active`, `reaching`, `lingering`, `ledger`, `radius_km`, `overrides_before`, `carried_scopes` |
+| choice of path | `empty` |
+| `history.town-sites` | `sites`, `town_ids`, `old`; plan `towns` |
+| `history.division` | `rivers`, `divided` |
+| `history.kingdoms.potential` | `potentials` |
+| `history.kingdoms` | `ruled`, `settled` |
+| `history.unions` (1) | `pins`, `steer`, `merger`; plan `union_realms`, `province_risers`, `provinces`, `realms_given`, claims `rising/province`, `realm` |
+| `history.kingdoms.falls` | `fallen` |
+| `history.kingdoms.lineage` | `link`, `kingdoms`, `ids`, `ever`, `realm`, rows `history.kingdoms.lineage` |
+| `history.relations` (1) | `borders`, `power`, `plain`, `authored_rows`, `unified`; plan `kingdoms`, `overrides`, `found_scopes`, `resolved`, fits of unions |
+| `history.faith-court` (1) | `court`, `court_record`; plan `beliefs`, applied and fits of courts, claims `creed` |
+| `history.houses` | `ruling`, rows `history.houses` |
+| `history.risings` (1) | `provinces`, `bond`, `risen`; plan `union_clients`, `clients`, claims `rising/client`, `overlord`, `stance`, relations |
+| `history.relations` (2) | `clients`; plan applied and fits of relations and risings |
+| `history.risings` (2) | `client_rows`, `authored_causes`, rows `history.risings` |
+| `history.relations` (3) | `relations`, rows `history.relations` |
+| `history.house-seat` | `seat`, `unified_clients` (`_union_clients_taken` runs before the clock names the next block) |
+| `history.faith-court` (2) | `holy`, `holy_record`, rows `history.faith-court` |
+| `history.wars` | `others`, `wars` |
+| `history.raids` | `cap_town`, `worth`, `raided`, rows `history.raids` |
+| `history.plunder` (1) | `shock`, `harm` |
+| `history.towns-courts` | `grown`, `spared`, rows `history.town-sites` and `history.towns-courts`; claims `size` |
+| `history.plunder` (2) | `plundered`, `drafts`, rows `history.wars` and `history.plunder` |
+| `history.roads` | `roads` |
+| `history.unions` (2) | `after`, rows `history.unions`; `fixed` made, with the keys of unions set by hand that break |
+| `history.faith-land` | `land`, rows `history.faith-land` |
+| `history.troubles` | rows `history.troubles` |
+| `history.step` | rows `history.wards`, `history.authored`; keys of `fixed` from the causes and the wards; `results`, `same_date`, `linked`, `columns`, `snapshot`; fits of wards |
+| `history.state-facts` | `linked["history.state-facts"]` |
+| `history.dating` | `dated`, `plans` |
+| `history.fates` | `fates`; reads the ledger, which every block may note in |
+
+`fixed` gathers from two blocks, as `rows` does from many: each key by one of them.
+On the path without kingdoms `_empty`, in `history.troubles`, writes `dated`,
+`columns`, `snapshot` and `fates`.
+
+### Building the set-once step
+
+- **Build:**
+  - `pipeline/step.py`: `StepError`; `Work` with `field(init=False)` members and
+    `__setattr__` refusing a second write and making a top-level array read-only;
+    the renames, the single writes and the empty values above; `causes(work, linked)`
+    and `_state_facts` read the `linked` they are handed, `plan.bounds` the events of
+    `linked`; `events(rows)` for a dict handed in, `Work.events()` for `dated`;
+    `_empty` writes `dated`.
+  - `pipeline/authored.py`: `Century.of(..., found)`; `__setattr__` as for `Work`;
+    defaults only for the members named above; `overrides_before`, `carried_scopes`,
+    `radius_km`; `against` and `local` callers pass their `Overrides`; `resolve`
+    writes `overrides` and `found_scopes` once and not `towns`; `union_clients` a
+    tuple.
+  - Readers outside the step: `benchmarks/history_reference/century.py` reads
+    `work.dated` for `work.rows` (line 340); its reads of `court`, `court_record`,
+    `holy` and `land` and their `is not None` checks stay, as does the `work.court is
+    None` of `tests/test_history_step.py` with faiths off. `tests/test_history_step.py`
+    (the causes test) and `tests/test_history_importance.py` read `work.dated` or
+    `work.linked` where they read `work.rows`.
+  - Documents: the module docstring of `step.py` says the rule; LW-B9a's section links
+    here.
+- **Gate:**
+  - `tests/test_history_step_order.py` on the synthetic world, each case passing with
+    the checks below:
+    - `AUTHORED`, 100 to 400;
+    - `AUTHORED` with a ward of `ALL` on a town of the century of 200, from 230 for 150
+      years, 100 to 400;
+    - faiths off, 100 to 300; and `LOYAL` off, the century of 100;
+    - the century of 300 without kingdoms (`Given(people=0, low=0)` from the plain
+      build's 200);
+    - the famine of `AUTHORED` alone, the century of 600 without kingdoms from that
+      build's 500: `plan.row`, `settle` and `after_dating` run without a resolved
+      century.
+  - The checks:
+    - the step's own (no second write, no read before a write);
+    - a test-only `Recording(Work)` and `RecordingPlan(Century)`, patched in with
+      `_Clock.__call__`, that note the block of each write and of each key written to
+      `rows`, `linked`, `fixed`, `results`, `same_date`, `authored_rows`,
+      `authored_causes`, `unified` and the plan's gathering members, and make the
+      arrays of every member read-only two levels deep;
+    - every write and every key by the block of `WRITERS`, a table in the test file
+      (the table above); the ledger's rows read only in `history.fates` or `_empty`;
+    - each century's rows, facts, entities and snapshot byte-identical to the same
+      build without the recorder; `authored.entries` called once a century.
+  - Counterexamples, each patched in for one century of `AUTHORED`:
+    - `_others` reads `work.grown`: `AttributeError` in `history.wars`;
+    - `_fit_unions` writes `work.power = work.power`: `StepError` naming `power`, in
+      the first `history.relations`;
+    - `kingdoms.settle` changes the `divided` it is handed: `ValueError` (read-only);
+    - `_others` writes `work.authored_rows[...]`: the recorder fails, naming
+      `authored_rows`, the key and `history.wars`.
+  - `tests/test_history_step.py`, `tests/test_history_authored.py` and the other
+    `test_history*.py` files pass; `ruff` and `pyright` are clean; the full suite runs
+    once in the batch.
+- **Leave out:** a change of the stages' order; declared reads; a graph or a scheduler
+  of stages; freezing nested values in a build; the world's schedule cache, which
+  changes no value.
