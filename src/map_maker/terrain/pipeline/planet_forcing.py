@@ -34,7 +34,7 @@ from map_maker.terrain.pipeline.planet_kernels import (
     priority_breach,
     steepest_receivers,
 )
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh, smooth_over_land
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_tectonics import (
     Tectonics,
@@ -257,6 +257,15 @@ def coast_distance(mesh: SphereMesh, land: B) -> F64:
     return multi_source_distance(
         src[crossing], mesh.length_m[crossing] / 2, mesh.ptr, mesh.nbr, mesh.length_m
     )
+
+
+def edge_distance(mesh: SphereMesh, src: I64, side: B, edges: B) -> F64:
+    """Graph distance (m) within ``side`` from the midpoints of ``edges``, which leave it."""
+    seed = np.full(mesh.size, np.inf)
+    np.minimum.at(seed, src[edges], 0.5 * mesh.length_m[edges])
+    seeds = np.flatnonzero(np.isfinite(seed))
+    length = np.where(side[src] & side[mesh.nbr], mesh.length_m, np.inf)
+    return multi_source_distance(seeds, seed[seeds], mesh.ptr, mesh.nbr, length)
 
 
 def _smoothstep(x: F64, a: float | F64, b: float | F64) -> F64:
@@ -753,39 +762,65 @@ def build_forcing(
     base_erodibility: float,
     duration_yr: float,
 ) -> Forcing:
-    """Combine procedural and authored forcing; ``scale`` multiplies each region's uplift."""
+    """Combine procedural and authored forcing; ``scale`` multiplies each region's uplift.
+
+    Each authored province's weight is 1 inside it and falls to 0 across its own
+    transition, half inside and half outside, by graph distance through land from its
+    edge. Where the weights sum past 1 they are normalised; the procedural forcing
+    takes what is left, so land beyond every transition keeps it exactly.
+    """
     procedural = procedural_forcing(mesh, land, coast_m, seed)
-    steady = np.zeros(mesh.size)
-    pulse = np.zeros(mesh.size)
-    factor = np.ones(mesh.size)
-    transition = np.zeros(mesh.size)
     automatic = land.copy() if regions is None else land & (regions.region < 0)
+    steady = np.where(land, procedural.uplift, 0.0)
+    pulse = np.where(land, procedural.pulse_uplift, 0.0)
+    factor = np.ones(mesh.size)
     pulse_years = PLATEAU_PULSE_FRACTION * duration_yr
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    dry = land[src] & land[mesh.nbr]
+    authored: list[tuple[I64, F64, F64, F64, float]] = []
+    total = np.zeros(mesh.size)
     for index, intent in enumerate(() if regions is None else regions.intents):
         assert regions is not None
-        nodes = regions.region == index
+        inside = regions.region == index
         if intent is None:
-            automatic |= nodes
+            automatic |= inside
             continue
+        if not inside.any():
+            continue
+        outside = land & ~inside
+        signed = np.where(inside, np.inf, -np.inf)
+        crossing = dry & inside[src] & outside[mesh.nbr]
+        if crossing.any():
+            into = edge_distance(mesh, src, inside, crossing)
+            away = edge_distance(mesh, src, outside, dry & outside[src] & inside[mesh.nbr])
+            signed = np.where(inside, into, -away)
+        half = intent.transition_km * 1e3 / 2
+        nodes = np.flatnonzero(land & (signed > -half))
+        weight = _smoothstep(signed[nodes], -half, half)
         target = max(intent.target_m, 20.0)
         if intent.character == "plateau":
             # Late block uplift leaves a little-dissected surface with incised edges.
-            steady[nodes] = 2e-5 * scale[index]
-            pulse[nodes] = target / pulse_years * scale[index]
+            up = np.full(nodes.size, 2e-5 * scale[index])
+            lift = np.full(nodes.size, target / pulse_years * scale[index])
         else:
-            steady[nodes] = target / REFERENCE_RELIEF_M_PER_MM_YR * 1e-3 * scale[index]
+            up = np.full(nodes.size, target / REFERENCE_RELIEF_M_PER_MM_YR * 1e-3 * scale[index])
             if intent.character in ("plain", "hills"):
-                steady[nodes] *= cratonic_profile(coast_m[nodes])
-        factor[nodes] = intent.erodibility
-        transition[nodes] = intent.transition_km * 1e3
-    steady = np.where(automatic, procedural.uplift, steady * procedural.uplift_texture)
-    pulse = np.where(automatic, procedural.pulse_uplift, pulse)
-    authored = land & ~automatic
-    if np.any(authored):
-        half = float(np.median(transition[authored])) / 2
-        steady = smooth_over_land(mesh, steady, land, half)
-        pulse = smooth_over_land(mesh, pulse, land, half)
-        factor = smooth_over_land(mesh, factor, land, half)
+                up *= cratonic_profile(coast_m[nodes])
+            lift = np.zeros(nodes.size)
+        up *= procedural.uplift_texture[nodes]
+        authored.append((nodes, weight, up, lift, intent.erodibility))
+        total[nodes] += weight
+    if authored:
+        norm = np.maximum(total, 1.0)
+        rest = 1 - total / norm
+        steady *= rest
+        pulse *= rest
+        factor = np.where(land, rest, 1.0)
+        for nodes, weight, up, lift, erodibility in authored:
+            share = weight / norm[nodes]
+            steady[nodes] += share * up
+            pulse[nodes] += share * lift
+            factor[nodes] += share * erodibility
     erodibility = base_erodibility * factor * procedural.texture
     basin_depth = np.where(automatic, procedural.basin_depth_m, 0.0)
     return Forcing(

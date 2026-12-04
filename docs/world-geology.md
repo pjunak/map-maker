@@ -127,7 +127,11 @@ age-to-erodibility conversion, lithology or epoch schedule is inferred.
 Explicit `landform` controls are a character (plain, hills, plateau or mountains),
 nonnegative base height and relief in metres, and a positive transition length in
 kilometres. These are artistic physical-unit controls, not geological coefficients,
-and the planet reads all of them. Version 3 removed the landform's feature size and
+and the planet reads all of them. The transition is the full width of the blend
+across the province's edge, half inside and half outside, measured through land; the
+coast is not an edge. Land beyond every province's transition keeps the planet's own
+uplift and erodibility exactly, and where neighbouring provinces' transitions overlap
+they share the land in between. Version 3 removed the landform's feature size and
 direction, which the planet never read: a range's direction is drawn as a range.
 Selecting a setting or changing an age never creates landform guidance automatically.
 

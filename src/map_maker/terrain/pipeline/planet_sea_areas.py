@@ -18,8 +18,7 @@ from numpy.typing import NDArray
 
 from map_maker.terrain.domain.sea_floor import SeaProfile
 from map_maker.terrain.domain.world import WorldFrame
-from map_maker.terrain.pipeline.planet_forcing import node_source_xy
-from map_maker.terrain.pipeline.planet_kernels import multi_source_distance
+from map_maker.terrain.pipeline.planet_forcing import edge_distance, node_source_xy
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.world_geology import SeaRegion
 
@@ -81,15 +80,6 @@ def _smoothstep(x: F64, a: float, b: float) -> F64:
     return t * t * (3 - 2 * t)
 
 
-def _edge_distance(mesh: SphereMesh, src: I64, side: B, edges: B) -> F64:
-    """Distance (m) within ``side`` from the midpoints of ``edges``, which leave it."""
-    seed = np.full(mesh.size, np.inf)
-    np.minimum.at(seed, src[edges], 0.5 * mesh.length_m[edges])
-    seeds = np.flatnonzero(np.isfinite(seed))
-    length = np.where(side[src] & side[mesh.nbr], mesh.length_m, np.inf)
-    return multi_source_distance(seeds, seed[seeds], mesh.ptr, mesh.nbr, length)
-
-
 def sea_areas(
     mesh: SphereMesh,
     region: I64,
@@ -116,8 +106,8 @@ def sea_areas(
         signed = np.where(inside, np.inf, -np.inf)
         if crossing.any():
             back = wet & outside[src] & inside[mesh.nbr]
-            into = _edge_distance(mesh, src, inside, crossing)
-            away = _edge_distance(mesh, src, outside, back)
+            into = edge_distance(mesh, src, inside, crossing)
+            away = edge_distance(mesh, src, outside, back)
             signed = np.where(inside, into, -away)
         transition = item.profile.transition_m
         weight = np.where(water, _smoothstep(signed, -transition / 2, transition / 2), 0.0)

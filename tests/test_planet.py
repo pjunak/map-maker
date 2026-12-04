@@ -1148,7 +1148,7 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # of the landform example world and recipe. Geology recipe version 3 changed the file
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
 # it moves only when the planet is meant to change.
-LANDFORM_EXAMPLE_SHA256 = "01102999d966ba6cac348173c18d7e2404c697348ea3ede778a7da9f3021d476"
+LANDFORM_EXAMPLE_SHA256 = "87ddfa53781e868c257fa6fa85eab023aed1d88a91ef08c456eefe7b06800e38"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:
