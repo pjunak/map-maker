@@ -667,15 +667,34 @@ by the draw. The provinces of package 3 come next
 reads as it did recombined: 56 and 58 basins found, 22 and 17 drawn, all of them under
 200 m. S1 (5.89 and 4.69 %) and FS1 (3.34 and 3.54 %) stay below their bands, the
 plate-frame floor's known state, not a new loss; the far-sea area differs from the
-recombined floor's (264.3 against 275.8 M km² on main) and is not determined
+recombined floor's (264.3 against 275.8 M km² on main), by the volcanism stage's islands and
+shallow tops, as the next paragraph's report shows
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md#2-enclosed-sea-basins-on-the-builds)).
+
+**2026-12-04 (ridge-born plateaus in the product, relief v63):** the sea floor's ocean
+plateaus are provinces of massifs born at a ridge, in the frame of its pair: six per
+123.2 M km² of sea 35 to 140 Myr old and over 500 km from land (Earth's density, the
+fraction rounded by a draw; 7 or 8 on the measured world), each from its own stream of the
+sea-floor stage seed, with smooth flanks (profile power 6 to 8) and no rim. Fitted over two
+rounds to Earth's plateaus; over 20 seeds on the kept ground the radius is 437 km, the top
+2,734 m and the flank 87 km (Earth 428 km, 2,900 m, 91 km); solidity 0.73 against 0.54 did
+not move in 14 variants and top relief is 1,270 m against 1,600 m. A half fades out towards
+the other side of its pair, which takes the largest step at a changed node from up to
+2,144 m/km to 131 to 401 m/km (bound 412). No province keeps a conjugate half: the ridge
+frame puts a ridge's two flanks in reversed pair numbers (99.0 % of ridge-boundary edges),
+a defect found on the way and left as the next open item. FS1 rises 0.04 points at the
+median (3.58 to 3.62 %). The far-sea area's difference is explained: the volcanism stage's
+1,716 islands and 2,297 submerged tops shallower than 200 m, put into the recombined floor,
+take 275.82 to the build's 264.28 M km² exactly
+([report](2026-12-04-ridge-born-plateaus.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-third-ridge-born-plateaus-are-built)).
 
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port continues with the enclosed basins' seeded default, then the provinces
-(fragments, plateaus, hotspot tracks, arcs), then builds of both seeds, look measures in the
+plate-frame port continues with the ridge frame's fix, then the provinces that remain
+(hotspot tracks with head plateaus, fragments, arcs), then builds of both seeds, look measures in the
 scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 

@@ -72,8 +72,11 @@ minor belts on the sutures of older plates as open arcs (ADR-0154), old orogens 
 as Earth's (ADR-0155), rifts as troughs in broad flanks whose floor steps from side to side,
 inside the range of Earth's rifts (ADR-0156), en echelon fold belts, rifts, volcanism, sediment
 basins and flood basalts. Ocean floor from plate age with transform faults and trenches. The
-floor's depth follows Earth's for its age, and a few ocean plateaus and basins behind island
-arcs and narrow openings stand on it (ADR-0186). The deep floor is drawn in the frame of the
+floor's depth follows Earth's for its age, and basins behind island arcs and narrow
+openings stand on it (ADR-0186). Ocean plateaus are ridge-born provinces of massifs, six
+per 123.2 M km² of sea 35 to 140 Myr old and over 500 km from land, Earth's density, laid out
+in the frame of the ridge pair and fading out towards the other side of it (ADR-0189,
+relief v63). The deep floor is drawn in the frame of the
 ridge pair that made its crust: a grain along the flow, fracture zones, an axis whose relief
 follows the spreading rate, plains on old floor and clustered seamounts, with a long wave in
 place of the depth spread (ADR-0189, relief v58). Margins follow their type and the size of
@@ -94,25 +97,36 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v62.
+their uplift does (ADR-0185). Relief v63.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
 covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills each 12 km cell
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
-800,000 and 400,000 nodes only, and its plateau outlines are rounder and smoother than Earth's.
-The v58 to v62 floors were first measured by recombining them on the kept ground of a 3.2M v56
+800,000 and 400,000 nodes only. The v58 to v63 floors were first measured by recombining them on the kept ground of a 3.2M v56
 build; relief v62 is now also built at 3.2M on both seeds
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
 200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
-main build the far-sea area is 264.3 M km² against 275.8 recombined (not determined). Before the basins' draw (v62) the shelf share was 4.14 %, the
+main build the far-sea area is 264.3 M km² against 275.8 recombined: the volcanism stage's islands
+and shallow tops, which the recombined floor (the floor before volcanism) does not hold, account
+for all of it. Before the basins' draw (v62) the shelf share was 4.14 %, the
 far sea at 200–3,000 m 3.37 % and at 5–6 km 30.84 %. With the draw, over 20 seeds, the shelf
 share is 5.43 % at the median (5.01 to 5.80) against a band of 6.18–9.75 %, the far sea at
 200–3,000 m 3.57 % (band 7.48–11.20 %) and at 5–6 km 30.74 %: all lie out of their bands, and the median
 depth 0–25 km past the shelf edge stands 2 m above its band: Earth carries that shallow sea with
 shelf seas, polar shelves and more coast, which the ocean-scale provinces still to come are to
 make. Active margins lie 224–409 m too deep beyond the trench's axis.
+The v63 plateaus
+are measured on the recombined floor of the kept 3.2M ground, not on a 3.2M build
+([report](2026-12-04-ridge-born-plateaus.md)): over 20 seeds 7 or 8 provinces (radius
+437 km, top 2,734 m, flank 87 km against Earth's 428 km, 2,900 m and 91 km; the outline
+fills 0.73 of its hull against Earth's median 0.54, and top relief is 1,270 m against
+1,600 m), FS1 3.62 % at the median (3.58 before) and the largest step at a changed node
+131 to 401 m/km. No province keeps a conjugate half across its ridge's axis: the ridge
+frame gives a ridge's two flanks reversed pair numbers (99.0 % of ridge-boundary edges),
+so the frame's fix is known and open, and the fabric, the ages and the fracture zones read
+the same frame.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
@@ -339,9 +353,10 @@ Coastal crests stand 2.1 to 2.4 km against Earth's 3.8 km median and the first c
 225 km inland where it is drawn at 150, both accepted for now. Seed 1337's terminal lake of
 800,000 nodes is an open lake of 0.158 M km² at 3.2M. The sea gates S1 (5.89 and 4.69 %),
 FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stay out of their bands, as on the plate-frame
-floor recombined. The sea floor's next step is the provinces that carry
-the far sea at 200–3,000 m (continental fragments, ridge-born plateaus, hotspot tracks, arcs);
-the basins' default is in the product (ADR-0189, last revision).
+floor recombined. The sea floor's next step is the ridge frame's fix (a ridge's two flanks
+take two pair numbers), then the provinces that carry the far sea at 200–3,000 m (hotspot
+tracks with head plateaus, continental fragments, arcs); the basins' default and the
+ridge-born plateaus are in the product (ADR-0189, last revisions).
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
@@ -349,6 +364,7 @@ mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 now](../strategy/accepted-for-now.md), [outside view](2026-12-03-outside-view-on-geography.md),
 [the coastal crest in the product](2026-12-04-the-coastal-crest-in-the-product.md),
 [relief v62 at 3.2M nodes](2026-12-04-relief-v62-at-3.2m-nodes.md),
+[ridge-born plateaus](2026-12-04-ridge-born-plateaus.md),
 [sea-floor fabric ceiling](2026-12-03-sea-floor-fabric-ceiling.md), [sea floor in the plate
 frame](2026-12-03-sea-floor-in-the-plate-frame.md), [sea floor by
 age](2026-11-26-sea-floor-by-age.md)
