@@ -689,11 +689,26 @@ take 275.82 to the build's 264.28 M km² exactly
 ([report](2026-12-04-ridge-born-plateaus.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-third-ridge-born-plateaus-are-built)).
 
+**2026-12-04 (one ridge pair for both flanks, relief v64):** the ridge frame's defect is
+fixed: the ridge's nodes are the opening-boundary nodes of the lower-numbered plate of
+each boundary, chosen by the plates' identity (the sign of a distance of −0.0 is no
+choice), so both flanks share one pair, one pole and one set of segments. On the kept
+ground, ridge-boundary edges with one pair across them rise from 0.6 to 99.6 % and ridge
+length with two flanks wider than 500 km from 1.9 to 47.4 %; over 20 seeds conjugates are
+kept in 7 (ten in all, none on the world's own seed). No gate changes side (FS1 3.604 to
+3.723 %). Depth by age is the one reading that got worse (the median at 120 to 140 Myr
+308 m deeper than Earth's, the 10th percentile at 90 to 100 Myr 441 m shallower): accepted
+for now, its refit is package 4's. The whole floor's largest step rises from 617 to
+882 m/km at one axial nodal deep. One of 32 opening boundaries has no ridge now, kept as
+the simpler rule
+([report](2026-12-04-one-ridge-pair-for-both-flanks.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-fourth-one-ridge-pair-for-both-flanks-of-a-ridge)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port continues with the ridge frame's fix, then the provinces that remain
+plate-frame port continues with the provinces that remain
 (hotspot tracks with head plateaus, fragments, arcs), then builds of both seeds, look measures in the
 scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).

@@ -86,7 +86,8 @@ coastal trench lies on the side the land's plate moves to, with the margin as it
 where the margins of several lands meet, the shallowest floor stands (ADR-0189, relief
 `sphere-mesh-stream-power-v59`). Each enclosed sea basin of 50,000 km² and more is drawn shallow
 or left deep by the seed, at Earth's frequency by latitude, unless an authored sea area sets it
-(ADR-0189, relief v62). Lakes, and rivers with discharge; lake basins
+(ADR-0189, relief v62). A ridge's two flanks share one pair, one pole and one set of
+segments, so fracture zones continue across the axis (ADR-0189, relief v64). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -97,14 +98,14 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v63.
+their uplift does (ADR-0185). Relief v64.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
 covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills each 12 km cell
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
-800,000 and 400,000 nodes only. The v58 to v63 floors were first measured by recombining them on the kept ground of a 3.2M v56
+800,000 and 400,000 nodes only. The v58 to v64 floors were first measured by recombining them on the kept ground of a 3.2M v56
 build; relief v62 is now also built at 3.2M on both seeds
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
 200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
@@ -123,10 +124,21 @@ are measured on the recombined floor of the kept 3.2M ground, not on a 3.2M buil
 437 km, top 2,734 m, flank 87 km against Earth's 428 km, 2,900 m and 91 km; the outline
 fills 0.73 of its hull against Earth's median 0.54, and top relief is 1,270 m against
 1,600 m), FS1 3.62 % at the median (3.58 before) and the largest step at a changed node
-131 to 401 m/km. No province keeps a conjugate half across its ridge's axis: the ridge
-frame gives a ridge's two flanks reversed pair numbers (99.0 % of ridge-boundary edges),
-so the frame's fix is known and open, and the fabric, the ages and the fracture zones read
-the same frame.
+131 to 401 m/km. The ridge frame then gave a ridge's two flanks reversed pair numbers
+(99.0 % of ridge-boundary edges), so no province kept a conjugate half across its ridge's
+axis.
+
+The v64 ridge frame ([report](2026-12-04-one-ridge-pair-for-both-flanks.md)) takes the
+ridge on the lower-numbered plate of each boundary: ridge-boundary edges with one pair
+across them rise from 0.6 to 99.6 %, ridge length with two flanks wider than 500 km from
+1.9 to 47.4 %, and over 20 seeds ten conjugates are kept, in 7 of the seeds (none on
+the world's own seed). No gate changes side (FS1 3.604 to 3.723 % on the own seed, recombined
+floor). Depth by age is the one reading that got worse: the median at 120 to 140 Myr is
+308 m deeper than Earth's (241 before) and the 10th percentile at 90 to 100 Myr 441 m
+shallower (283 before); the depth law's refit is package 4's. The whole floor's largest
+step is 882 m/km (617 before), at one axial nodal deep. One of 32 opening boundaries has no
+ridge now (two nodes at the edge of the opening threshold). Measured on the recombined
+floor, not on a 3.2M build of v64.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
@@ -353,10 +365,10 @@ Coastal crests stand 2.1 to 2.4 km against Earth's 3.8 km median and the first c
 225 km inland where it is drawn at 150, both accepted for now. Seed 1337's terminal lake of
 800,000 nodes is an open lake of 0.158 M km² at 3.2M. The sea gates S1 (5.89 and 4.69 %),
 FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stay out of their bands, as on the plate-frame
-floor recombined. The sea floor's next step is the ridge frame's fix (a ridge's two flanks
-take two pair numbers), then the provinces that carry the far sea at 200–3,000 m (hotspot
-tracks with head plateaus, continental fragments, arcs); the basins' default and the
-ridge-born plateaus are in the product (ADR-0189, last revisions).
+floor recombined. The sea floor's next step is the provinces that carry the far sea at
+200–3,000 m (hotspot tracks with head plateaus, continental fragments, arcs); the basins'
+default, the ridge-born plateaus and the ridge frame's fix are in the product (ADR-0189,
+last revisions).
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
