@@ -89,7 +89,9 @@ Current coverage includes:
   pages, search, knowledge and the player export, against the reference figures
   (`test_history*.py`); the player export against twin worlds, two builds that differ
   only in what the party does not get and give the same export bytes, one pair for each
-  kind of withheld row (`test_history_player_twin.py`);
+  kind of withheld row (`test_history_player_twin.py`); the century step's order: each
+  value written once, by the block its table names, and a read before the write, a second
+  write and a change of a stored array refused (`test_history_step_order.py`);
 - a planet's kept ground: a second run starts from it and gives the same planet, other
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);

@@ -153,6 +153,24 @@ class AuthoredError(ValueError):
     """An authored entry that cannot be honoured: the build stops."""
 
 
+class StepError(ValueError):
+    """A value of a century written a second time (LW-R11): the build stops."""
+
+
+def write_once(owner: object, who: str, name: str, value: object, *,
+               after_none: Iterable[str] = ()) -> None:
+    """Set ``name`` of ``owner`` (``who`` names it) once in a century: a second write raises
+    ``StepError``, except over a ``None`` default of a member in ``after_none``; a
+    top-level array is made read-only."""
+    held = owner.__dict__
+    if name in held and not (name in after_none and held[name] is None):
+        raise StepError(f"{who}.{name} is written twice: each value of a century is set "
+                        "once, by one block of the step.")
+    if isinstance(value, np.ndarray):
+        value.setflags(write=False)
+    object.__setattr__(owner, name, value)
+
+
 def refusal(kind: EventKind) -> str | None:
     """Why an event of ``kind`` set by hand is not honoured; None when it is."""
     if kind in HONOURED:
@@ -955,15 +973,26 @@ def _circle(where: Where, xyz: F64, node: int) -> Area:
 @dataclass(eq=False)
 class Century:
     """The authored entries of one century and what they resolved to: the risings set by
-    hand, the fit notes of entries that begin in it, the towns of the century."""
+    hand, the fit notes of entries that begin in it, the towns of the century.
+
+    Each member is written once (``write_once``). ``overrides_before`` and
+    ``carried_scopes`` hold the kingdom scopes carried from the century before; ``resolve``
+    writes ``overrides`` and ``found_scopes`` with those found in this century. ``towns``,
+    ``overrides``, ``found_scopes`` and ``union_clients`` do not exist until written;
+    ``kingdoms`` is None until ``resolve`` writes it (never in a century without kingdoms).
+    The gathering members (``claims``, ``fits``, ``resolved`` and the like) are made empty
+    and gather from several blocks."""
 
     scenario: Scenario
     year: int
     active: tuple[Entry, ...]
-    overrides: Overrides
-    found_scopes: dict[int, Identity]
-    towns: dict[Identity, int] = field(default_factory=dict[Identity, int])
-    kingdoms: Kingdoms | None = None
+    overrides_before: Overrides
+    carried_scopes: Mapping[int, Identity]
+    overrides: Overrides = field(init=False)
+    found_scopes: dict[int, Identity] = field(init=False)
+    towns: dict[Identity, int] = field(init=False)
+    union_clients: tuple[tuple[int, list[int], Entry], ...] = field(init=False)
+    kingdoms: Kingdoms | None = field(default=None, init=False)
     resolved: dict[Identity, Resolved] = field(default_factory=dict[Identity, Resolved])
     clients: list[Rising] = field(default_factory=list[Rising])
     provinces: list[Rising] = field(default_factory=list[Rising])
@@ -972,8 +1001,6 @@ class Century:
     claims: Claims = field(default_factory=lambda: Claims())
     beliefs: list[tuple[B, int, Entry]] = field(default_factory=list[tuple[B, int, Entry]])
     acted: dict[Identity, int] = field(default_factory=dict[Identity, int])
-    union_clients: list[tuple[int, list[int], Entry]] = field(
-        default_factory=list[tuple[int, list[int], Entry]])
     province_risers: list[tuple[Entry, list[int]]] = field(
         default_factory=list[tuple[Entry, list[int]]])
     union_realms: list[tuple[Entry, list[int], list[str]]] = field(
@@ -985,18 +1012,22 @@ class Century:
     reaching: tuple[Entry, ...] = ()  # entries a strength's own years alone bring in
     lingering: tuple[Entry, ...] = ()  # wards a lean spell they turn away brings in
 
+    def __setattr__(self, name: str, value: object) -> None:
+        write_once(self, "plan", name, value, after_none=("kingdoms",))
+
     @classmethod
     def of(cls, scenario: Scenario, year: int, radius_km: float, previous: Snapshot,
-           ledger: fates.Ledger | None = None, lingering: Sequence[Entry] = ()) -> Century:
-        """The century ``year``: ``lingering`` are the wards whose years do not touch it,
+           found: Sequence[Entry], ledger: fates.Ledger | None = None,
+           lingering: Sequence[Entry] = ()) -> Century:
+        """The century ``year`` of the scenario's entries ``found`` (``entries``, read once
+        a century by the step): ``lingering`` are the wards whose years do not touch it,
         brought in by a lean spell that started in them (``wards``)."""
         carried = carried_scopes(previous)
-        found = entries(scenario)
         active = tuple(e for e in found if e.active(year))
         reaching = tuple(e for e in found if e.reaches(year) and not e.active(year))
         decisions = None if ledger is None else ledger.decisions
         return cls(scenario, year, active,
-                   Overrides(scenario, year, radius_km, carried, decisions), dict(carried),
+                   Overrides(scenario, year, radius_km, carried, decisions), carried,
                    ledger=ledger, reaching=reaching, lingering=tuple(lingering))
 
     @property
@@ -1053,14 +1084,15 @@ class Century:
                   f"{winner if outcome else loser} wins.", by=other)
         return outcome
 
-    def against(self, names: Iterable[str], place: Point, kingdom: Identity | None,
-                 faith: Identity | None, entry: Entry, what: str) -> None:
+    def against(self, overrides: Overrides, names: Iterable[str], place: Point,
+                kingdom: Identity | None, faith: Identity | None, entry: Entry, what: str
+                ) -> None:
         """An entry forced what the settings ``names`` govern at a kingdom's heart: the
-        override that gives each there says so."""
+        override that gives each there (of ``overrides``) says so."""
         if self.ledger is None:
             return
         ref = fates.by(self.ledger.ref(entry))
-        for name, decision in self.overrides.decide_at(names, place, kingdom, faith).items():
+        for name, decision in overrides.decide_at(names, place, kingdom, faith).items():
             if decision.winner is None:
                 continue
             self.ledger.decisions.note_against(decision.winner, name, Note(
@@ -1070,7 +1102,7 @@ class Century:
 
     @property
     def radius_km(self) -> float:
-        return self.overrides.radius_km
+        return self.overrides_before.radius_km
 
     def of_kind(self, kind: EventKind) -> list[Entry]:
         return [e for e in self.active if e.event.kind is kind]
@@ -1211,7 +1243,8 @@ class Century:
         faiths: list[Identity | None] = [
             None if belief is None or int(belief[h]) <= 0 else faith_ids[int(belief[h]) - 1]
             for h in hearts.tolist()]
-        local = self.overrides.local(_PROVINCE_SETTINGS, places, [None] * len(places), faiths)
+        local = self.overrides_before.local(_PROVINCE_SETTINGS, places, [None] * len(places),
+                                           faiths)
         self._union_realms(xyz, own, hearts, places, faiths)
         found: list[tuple[Entry, list[int]]] = []
         for entry in self.of_kind(EventKind.PROVINCE_ROSE):
@@ -1247,8 +1280,8 @@ class Century:
                                            f"the realm of {about}")
                 forced[y] = outcome
                 self.provinces.append(Rising(y, outcome, entry))
-                self.against(_PROVINCE_SETTINGS, places[y], None, faiths[y], entry,
-                              f"the rising of {about}")
+                self.against(self.overrides_before, _PROVINCE_SETTINGS, places[y], None,
+                             faiths[y], entry, f"the rising of {about}")
         if local is None and not forced and not odds:
             return None
         return risings.Steer(local, odds, forced)
@@ -1277,8 +1310,8 @@ class Century:
                 self.claims.add(("realm", y), ("held", unifier), entry, f"the realm of {about}",
                                 self.when)
                 if y != unifier:
-                    self.against(("RISE", "RISE_KM"), places[y], None, faiths[y], entry,
-                                  f"the union of {about} with its unifier")
+                    self.against(self.overrides_before, ("RISE", "RISE_KM"), places[y], None,
+                                 faiths[y], entry, f"the union of {about} with its unifier")
             if self.ledger is None or self.ledger.decisions.division is None:
                 continue
             ref = fates.by(self.ledger.ref(entry))
@@ -1352,8 +1385,9 @@ class Century:
                                                f"the overlord of {ident}")
                     forced[y] = outcome
                     self.clients.append(Rising(y, outcome, entry))
-                    self.against(_CLIENT_SETTINGS, node_point(lon, lat, int(k.hearts[y])),
-                                  ident, k.creed[y], entry, f"the rising of {ident}")
+                    self.against(self.overrides, _CLIENT_SETTINGS,
+                                 node_point(lon, lat, int(k.hearts[y])), ident, k.creed[y],
+                                 entry, f"the rising of {ident}")
         if local is None and not forced and not odds:
             return None
         return risings.Steer(local, odds, forced)
@@ -1379,14 +1413,14 @@ class Century:
                                         words, self.when)
                 if relation in ("client", "free"):
                     y = k.index[target]
-                    self.against((*_CLIENT_SETTINGS, *_ANNEX_SETTINGS),
-                                  node_point(lon, lat, int(k.hearts[y])), target, k.creed[y],
-                                  entry, f"the overlord of {target}")
+                    self.against(self.overrides, (*_CLIENT_SETTINGS, *_ANNEX_SETTINGS),
+                                 node_point(lon, lat, int(k.hearts[y])), target, k.creed[y],
+                                 entry, f"the overlord of {target}")
                 for thing, words in _relation_things(relation, target, other):
                     if thing[0] == "stance":
                         self.claims.add(thing, "one bloc" if relation == "client" else relation,
                                         entry, words, self.when)
-        self.union_clients = self.client_unions(xyz)
+        self.union_clients = tuple(self.client_unions(xyz))
         for head, members, entry in self.union_clients:
             lord = k.arrays.kingdoms[head]
             for y in members:
@@ -1396,16 +1430,18 @@ class Century:
                 a, b = sorted((ident, lord), key=str)
                 self.claims.add(("stance", a, b), "one bloc", entry, f"how {a} and {b} stand",
                                 self.when)
-                self.against(_ANNEX_SETTINGS, node_point(lon, lat, int(k.hearts[y])), ident,
-                              k.creed[y], entry, f"the overlord of {ident}")
+                self.against(self.overrides, _ANNEX_SETTINGS,
+                             node_point(lon, lat, int(k.hearts[y])), ident, k.creed[y], entry,
+                             f"the overlord of {ident}")
         for entry in self.of_kind(EventKind.UNION):
             if not bool(entry.event.outcome.get("merge", True)):
                 continue
             y = int(k.arrays.node_kingdom[self.place_node(entry, xyz)])
             if y >= 0:
                 ident = k.arrays.kingdoms[y]
-                self.against(("UNION_BREAKS",), node_point(lon, lat, int(k.hearts[y])), ident,
-                              k.creed[y], entry, f"the union of {ident}")
+                self.against(self.overrides, ("UNION_BREAKS",),
+                             node_point(lon, lat, int(k.hearts[y])), ident, k.creed[y], entry,
+                             f"the union of {ident}")
 
     def free_kingdoms(self, pred: I64, succ: I64, crown_before: I64, xyz: F64) -> list[int]:
         """Kingdoms in the area of a client rising set to win that had no overlord to rise
@@ -1526,16 +1562,17 @@ class Century:
 
     def resolve(self, kingdoms: Kingdoms) -> None:
         """Resolve every active entry, and every kingdom scope that holds for the first
-        time, against the century's kingdoms."""
+        time, against the century's kingdoms: writes ``kingdoms``, ``found_scopes`` (the
+        carried and the newly found) and ``overrides`` with them."""
         self.kingdoms = kingdoms
-        self.towns = dict(kingdoms.towns)
         for entry in self.acting:
             if entry.kingdoms:
                 self.resolved[entry.event.id] = resolve(entry, self.year, kingdoms)
+        found_scopes = dict(self.carried_scopes)
         for number, override in enumerate(overrides_of(self.scenario)):
             scope = override.scope
             if scope.kind is not ScopeKind.KINGDOM or scope.selector is None or \
-                    number in self.found_scopes or not override.active(self.year):
+                    number in found_scopes or not override.active(self.year):
                 continue
             try:
                 found = select(scope.selector, kingdoms.arrays, {})
@@ -1545,8 +1582,9 @@ class Century:
             if found.kind != EntityKind.KINGDOM:
                 raise AuthoredError(f"Override {number}: its selector finds {found}, not a "
                                     "kingdom.")
-            self.found_scopes[number] = found
-        self.overrides = replace(self.overrides, kingdoms=dict(self.found_scopes))
+            found_scopes[number] = found
+        self.found_scopes = found_scopes
+        self.overrides = replace(self.overrides_before, kingdoms=dict(found_scopes))
 
     def kingdom_local(self, names: Iterable[str], lon: F64, lat: F64) -> Local | None:
         """Settings resolved for each of the century's kingdoms."""

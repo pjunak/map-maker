@@ -337,7 +337,7 @@ def compare_stages(report: Report, work: step.Work, reads: Mapping[str, Boundary
         if not np.array_equal(mine, theirs):
             report.found.append(Difference(f"harm.{name}", "differs from the stages' arrays"))
     _owned(report, "towns_courts", reads["towns-courts"], towns_courts.arrays(work.grown))
-    _, stormed = plunder.damage(work.rows[plunder.STAGE].events, work.town_ids)
+    _, stormed = plunder.damage(work.dated[plunder.STAGE].events, work.town_ids)
     if not np.array_equal(stormed, work.grown.plundered):
         count = int(np.count_nonzero(stormed != work.grown.plundered))
         report.found.append(Difference("plunder (storm)", f"the rows plunder {count} towns "

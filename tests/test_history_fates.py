@@ -278,7 +278,8 @@ def test_an_event_that_forces_what_a_setting_governs_is_named_by_the_override() 
     century = authored.Century(doc, 300, (entry,), Overrides(doc, 300, RADIUS_KM, {},
                                                              ledger.decisions), {},
                                ledger=ledger)
-    century.against(("REVOLT",), Point(0.0, 0.0), A, None, entry, f"the rising of {A}")
+    century.against(century.overrides_before, ("REVOLT",), Point(0.0, 0.0), A, None, entry,
+                    f"the rising of {A}")
     found = {r.entry.at: r for r in ledger.rows()}
     note = next(n for n in found["/overrides/1"].notes if n.code is Code.AGAINST_SETTING)
     assert note.by is not None and note.by.entry.id == Identity.parse("event-a-rising")
@@ -293,8 +294,9 @@ def test_a_relation_the_rules_could_not_set_is_not_held() -> None:
     century = authored.Century(doc, 300, (entry,), Overrides(doc, 300, RADIUS_KM, {}),
                                {}, ledger=ledger)
     century.kingdoms = cast(Any, type("K", (), {"index": {A: 0, B: 1, C: 2}}))
+    century.union_clients = ()  # as claim_relations writes it, with no union of clients
     effect = entry.event.effects[0]
-    century.resolved = {entry.event.id: Resolved(entry, {"a": A, "b": B}, ((effect, A, B),))}
+    century.resolved[entry.event.id] = Resolved(entry, {"a": A, "b": B}, ((effect, A, B),))
     century.applied.add((entry.event.id, 0))  # pinned: the relation forced the snapshot
     one_bloc = cast(relations.Standing, type("S", (), {
         "lord": np.array([2, 2, -1]), "crown": np.array([2, 2, 2]),
@@ -511,8 +513,8 @@ def test_the_later_court_sets_the_creed_whatever_the_order_of_the_list() -> None
     century, ledger = century_of(doc, 500)
     century.kingdoms = kingdoms_of(A)
     late, early = century.active
-    century.resolved = {e.event.id: Resolved(e, {"court": A, "faith": f}, ())
-                        for e, f in ((late, dusk), (early, dawn))}
+    century.resolved.update({e.event.id: Resolved(e, {"court": A, "faith": f}, ())
+                             for e, f in ((late, dusk), (early, dawn))})
     creed, by = century.creeds(np.array([0]), np.zeros((1, 3)), (dawn, dusk), 0.3)
     assert creed.tolist() == [2] and by[0] is late
     assert {n.code for n in rows_by_at(ledger)["/events/1"].notes} == {Code.GAVE_WAY}
@@ -524,9 +526,11 @@ def test_only_the_relation_that_holds_is_pinned_and_the_other_says_so() -> None:
     check_scenario(scenario(doc))
     century, ledger = century_of(doc, 500)
     century.kingdoms = kingdoms_of(A, B, C)
+    century.overrides = century.overrides_before  # as resolve writes it, with no scope found
     late, early = century.active
-    century.resolved = {late.event.id: Resolved(late, {}, ((late.event.effects[0], A, B),)),
-                        early.event.id: Resolved(early, {}, ((early.event.effects[0], A, C),))}
+    century.resolved.update({
+        late.event.id: Resolved(late, {}, ((late.event.effects[0], A, B),)),
+        early.event.id: Resolved(early, {}, ((early.event.effects[0], A, C),))})
     lon = lat = np.zeros(3)
     century.claim_relations(np.zeros((3, 3)), lon, lat)
     pins = century.relation_pins({})
@@ -590,7 +594,7 @@ def test_a_province_rising_acts_only_on_provinces_of_a_union_and_has_no_fit_with
                              ([0, 0, 1, 2], [0, 2, 3], Fate.HONOURED)):
         century, ledger = century_of(doc, 500)
         [entry] = century.active
-        century.province_risers = [(entry, [1])]
+        century.province_risers.append((entry, [1]))
         century.check_provinces((), np.array(into), np.array(kept))
         century.settle()
         [found] = ledger.rows()
@@ -620,8 +624,8 @@ def test_a_belief_of_the_century_that_a_later_one_overwrites_says_so() -> None:
     century, ledger = century_of(doc, 500)
     century.kingdoms = kingdoms_of(A, B)
     early, late = century.active
-    century.resolved = {e.event.id: Resolved(e, {}, ((e.event.effects[0], A, None),))
-                        for e in (early, late)}
+    century.resolved.update({e.event.id: Resolved(e, {}, ((e.event.effects[0], A, None),))
+                             for e in (early, late)})
     out = century.belief(np.zeros(3, dtype=np.int16), np.array([0, 0, 1]), np.zeros((3, 3)),
                          (dawn, dusk))
     assert out.tolist() == [2, 2, 0]

@@ -136,7 +136,7 @@ def test_the_causes_between_stages_name_rows_of_the_century(
     counts = Counts()
     assert violations(undated, dated, counts) == []
     assert counts.wars == len(work.plans) > 0 and counts.sacks > 0 and counts.shortened == 0
-    assert work.rows == dated.rows
+    assert work.dated == dated.rows
     assert work.century().snapshot.tables.keys() == read_snapshot(made, 600).tables.keys()
     events = {e.id: e for e in work.events()}
     parents = {d.parent for d in work.drafts}

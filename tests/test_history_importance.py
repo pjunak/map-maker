@@ -180,7 +180,7 @@ def test_the_step_writes_no_importance_and_refuses_one(monkeypatch: pytest.Monke
     scenario = Scenario("synthetic")
     world = StepWorld.of(synthetic_ground(), scenario)
     work = step.century(Snapshot.empty(0), world, scenario, 100)
-    rows = [row for written in work.rows.values()
+    rows = [row for written in work.dated.values()
             for row in (*written.entities, *written.events, *written.facts)]
     assert rows and {row.importance for row in rows if row.origin is Origin.GENERATED} == {0.0}
     entity = town_records.entity
