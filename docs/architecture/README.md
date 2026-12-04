@@ -41,7 +41,7 @@ history only through an `OverlayOpener` the command line hands it
       finishes it into the base planet with lakes, ice and the sea floor
       (planet_sea_floor, composing the margins and coastal trench of planet_sea_margins,
       planet_sea_features and the plate-frame texture of
-      planet_sea_fabric), and a separate pass adds wonders and works those out again
+      planet_sea_fabric, and each enclosed basin drawn shallow or left deep by planet_sea_basins), and a separate pass adds wonders and works those out again
       (ADR-0097). The ground can be kept between builds (ADR-0188)
    -> PlanetResult: node elevation on the sphere mesh is authoritative (ADR-0085)
    -> adapters/planet_build.py: planet.npz, GeoTIFF, rivers, lakes, previews and the

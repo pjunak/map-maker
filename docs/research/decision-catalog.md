@@ -641,13 +641,27 @@ basins are shallow throughout or deep with partial shelves, and only latitude te
 apart (9 of 32 mostly shallow below 40°, 25 of 36 from 40° up), while the planet's 55 are
 low-latitude and deep. An authored sea area sets any basin (ADR-0181, ADR-0182); the default
 for the rest is a seeded draw, basin by basin, at Earth's frequency by latitude (0.28 and
-0.69), the next product step and not built. On the kept ground over 20 seeds it adds 2.6 /
+0.69), built next as relief v62 (below). On the kept ground over 20 seeds it adds 2.6 /
 4.4 / 6.8 Mkm², takes the shelf share to 4.90 / 5.40 / 6.10 % (below its band, with about
 half of the new shelf on floor deeper than 2 km today) and leaves the far-sea gates nearly
 where they were. A flat chance of 0.5 and the shelf length by coast class (T41) were not
 adopted. What stays short is largely the drawn world's shorter polar and enclosed coast,
 accepted for now ([report](2026-12-04-shelf-seas-basin-by-basin.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-package-3-starts-with-enclosed-basins-drawn-one-by-one)).
+
+**2026-12-04 (the basins' default in the product, relief v62):** the seeded draw is built:
+each enclosed basin of 50,000 km² and more is shallow with chance 0.28 below 40° and 0.69
+from 40° up, keyed by the sea-floor stage seed and the cell of a 300 km grid that holds the
+basin's centre, and takes Earth's shallow-basin depth by coast distance; its open side falls
+to the floor outside, 90 % of the way at 436 km, Earth's measure. An authored sea area with a
+setting other than automatic overrides the draw for its water. Over 20 seeds on the kept
+ground it adds 3.02 / 4.47 / 5.77 Mkm² and takes the shelf share to 5.01 / 5.43 / 5.80 %,
+below its band in every seed; FS1 3.57 % and FS2 30.74 % at the median. The open side's 90 %
+(the prototype's was 100 %) puts FS1 about 0.1 point higher. The largest step at a changed
+node is 512.8 m/km (514.8 before), the floor's own flank of a small shallow patch, not made
+by the draw. The provinces of package 3 come next
+([report](2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-second-the-basins-default-is-built)).
 
 **Evidence / reason to revisit**
 

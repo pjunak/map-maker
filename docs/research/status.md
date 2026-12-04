@@ -81,7 +81,9 @@ their land part: passive shelves, slopes and rises of Earth's median lengths (31
 against 31, 75 and 131 km), active ones shorter, both falling in Earth's profile shape; a
 coastal trench lies on the side the land's plate moves to, with the margin as its inner wall;
 where the margins of several lands meet, the shallowest floor stands (ADR-0189, relief
-`sphere-mesh-stream-power-v59`). Lakes, and rivers with discharge; lake basins
+`sphere-mesh-stream-power-v59`). Each enclosed sea basin of 50,000 km² and more is drawn shallow
+or left deep by the seed, at Earth's frequency by latitude, unless an authored sea area sets it
+(ADR-0189, relief v62). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -92,7 +94,7 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v61.
+their uplift does (ADR-0185). Relief v62.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
@@ -100,9 +102,11 @@ covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
 800,000 and 400,000 nodes only, and its plateau outlines are rounder and smoother than Earth's.
-The v58 and v59 floors are measured by recombining them on the kept ground of a 3.2M v56 build;
-no planet build of either exists. With margins of Earth's length the shelf share (4.14 %), the
-far sea at 200–3,000 m (3.37 %) and at 5–6 km (30.84 %) lie out of their bands, and the median
+The v58 to v62 floors are measured by recombining them on the kept ground of a 3.2M v56 build;
+no planet build of any exists. Before the basins' draw (v62) the shelf share was 4.14 %, the
+far sea at 200–3,000 m 3.37 % and at 5–6 km 30.84 %. With the draw, over 20 seeds, the shelf
+share is 5.43 % at the median (5.01 to 5.80) against a band of 6.18–9.75 %, the far sea at
+200–3,000 m 3.57 % (band 7.48–11.20 %) and at 5–6 km 30.74 %: all lie out of their bands, and the median
 depth 0–25 km past the shelf edge stands 2 m above its band: Earth carries that shallow sea with
 shelf seas, polar shelves and more coast, which the ocean-scale provinces still to come are to
 make. Active margins lie 224–409 m too deep beyond the trench's axis.
@@ -323,8 +327,9 @@ Earth or holds it on two seeds, except R7 and R9 on seed 1337; range continuity 
 below Earth's on the main seed (41.0 against 42.9) and coastal crests stand about 2 km against
 Earth's 3.8 km median, both accepted for now. At 800,000 nodes the same figures move the same
 way (continuity at 400 km 36.0 → 42.8 and 38.3 → 43.4), and seed 1337 gains a terminal lake of
-0.60 M km² behind a coastal range that now runs unbroken. The sea floor's next step is the port of the
-plate-frame prototype.
+0.60 M km² behind a coastal range that now runs unbroken. The sea floor's next step is the provinces that carry
+the far sea at 200–3,000 m (continental fragments, ridge-born plateaus, hotspot tracks, arcs);
+the basins' default is in the product (ADR-0189, last revision).
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
