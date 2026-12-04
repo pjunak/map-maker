@@ -2,8 +2,9 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-03 through T37 lake rules for windows whose rim cuts a parent lake; the
-parent's level within its outline was adopted instead.
+Updated 2026-12-04 through T39 a margin crest at a set distance inland and a late lift tied
+to the ranges; before that T37 lake rules for windows whose rim cuts a parent lake (the
+parent's level within its outline was adopted instead).
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
 as references. A failed method does not remove its desired feature from the plan.
@@ -1182,6 +1183,59 @@ dependence in three nearby windows alike.
 water, with the spill test beyond it (0.84 %; tiles v44,
 [ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-03-within-the-parents-outline-the-level-holds-the-water),
 [report](2026-12-03-regional-agreement-on-steep-ground.md#4-what-depends-on-the-window)).
+
+## T38 - Smooth the uplift of all land over the median province transition
+
+**Hypothesis.** Smoothing the steady uplift, the pulse and the erodibility factor over all
+land with the median `transition_km` of the authored provinces only softens the edges of
+provinces and leaves the rest of the land as it was.
+
+**Control and inputs.** The procedural steady uplift of both seeds at 3.2M and 200k, half
+widths of 25, 100 and 250 km (median transitions of 50, 200 and 500 km), no erosion; far land
+is more than 1,400 km from a 400 km disc standing for the province. The kept v56 builds have
+no authored province.
+
+**Outcome.** The smoothing is linear and runs over all land, so one province smooths the
+uplift of every belt. Belt mean uplift fell by 5 to 7 % at 3.2M with the default 50 km
+transition and not at all at 200k (no steps), by 21 to 27 % at 200 km and 41 to 46 % at
+500 km; 51 to 97 % of far belts changed by more than 5 %.
+
+**Diagnosed cause.** The reach was a number of diffusion steps, not kilometres, so the same
+inputs gave different belts by mesh.
+
+**Disposition.** Replaced by a distance-to-edge smoothstep per province's transition; land
+beyond every transition keeps the procedural forcing exactly. Adopted, relief v60
+([report](2026-12-04-coastal-ranges-against-earth.md#3-the-authored-province-smoothing-l6)).
+
+## T39 - A margin crest at a set distance inland, and a late lift tied to the ranges
+
+**Hypothesis.** Moving margin ranges inland as one crest (171, 284 or 396 km from the smoothed
+coast) gives rivers more length and the ranges more height and continuity; a late lift that
+follows the ranges in place of the free swell pulse raises land above 2 km on both seeds.
+
+**Control and inputs.** `L3m` in the 3.2M forcing without erosion and in 200k builds of both
+seeds against Earth on its 225k mesh; the crest's half-width solved for the area of `L3m`'s
+band and its volume held. A hard core for margin ranges (`arccore`) in the same builds.
+
+**Outcome.**
+- The crests at 284 and 396 km pass land above 2 km, R8, the landmass gap and R11 at
+  400 km (44.9 and 45.6; 47.1 and 47.0); at 171 km main's R11 is 40.8. R10 nearly doubles.
+- The late lift alone fails on 1337 (land above 2 km 2.4 against 2.4) and lowers R9 by 1.8
+  to 5.1 points, land above 1 km by 1.4 to 4.2 and R10 by 4.9 to 6.0; with the 396 km
+  crest it passes every term but leaves R9 at 6.4 and 4.2 (Earth 11.7).
+- `arccore` raised R7 by 1.5 and 1.8 and R8 by 0.4 and 0.8.
+
+**Diagnosed cause.** Earth's first crest behind a trench coast stands at 138 km (median),
+and 284 and 396 km lie at its 75th to 90th percentile and beyond: the crests passed by
+moving margin volume inland into the reach of the interior belts' continuity. The late lift
+concentrates the pulse on belts already high, and the uplands between belts, which the free
+pulse lifted into flat uplands, stay low.
+
+**Disposition.** The crest at a set distance is not adopted; the crest in Earth's shape
+replaces it for the port ([catalog D23](decision-catalog.md)). The late lift is held. The
+hard core is not adopted. Revisit the late lift with part of the pulse kept on the uplands
+between belts
+([report](2026-12-04-coastal-ranges-against-earth.md#4-the-margin-range-as-one-crest-at-a-set-distance-l7)).
 
 ## What the failures change
 

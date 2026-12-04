@@ -45,12 +45,29 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     held plains done: a held plain and the land on its way out stay at or below the
     planet's plain, so it drains where the planet's does
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
-  - [ ] L0: continuity on the uplift field and on erosion snapshots; high ground and
-    range gaps on fill paths; which gates move against each other over past scorecards.
-  - [ ] L1: closed basins as base levels during erosion, capped belt uplift, late
-    support for plateaus.
-  - [ ] L3 and L4 where L0 points: convergence smoothed along strike; a plate layout
-    chosen from many for its spread over the continents.
+  - [x] L0: continuity on the uplift field and on erosion snapshots; high ground and
+    range gaps on fill paths; which gates move against each other over past scorecards
+    ([report](docs/research/2026-12-03-where-high-ground-is-lost.md)).
+  - [x] L6 to L9: why the smaller large landmass stands lower, the basin fill's cost
+    (0.6 and 0.8 points of R11 at 400 km), the authored province's smoothing, the margin
+    crest at a set distance and in Earth's shape, and the late lift
+    ([report](docs/research/2026-12-04-coastal-ranges-against-earth.md)).
+  - [x] An authored province changes the planet forcing only across its own transition
+    (relief v60), where it had smoothed the uplift of all land.
+  - [ ] Port the margin crest in Earth's shape with `L3m`'s parts as one product change
+    (in progress, not committed): the crest at 150 km (69 km seaward, 119 km inland at half
+    height), as the report's decisions set. Evidence: 800k builds of both seeds; R11 at
+    400 km on main is 40.9 against 42.9 in the 200k build.
+  - [ ] The length of leading stretches: coastal ranges lose continuity where the
+    leading-edge gate ends. Earth's and the planet's stretch lengths are being measured;
+    whether the gate smoothed further than 500 km along the coast closes R11 is untested.
+  - [ ] The crest's height: about 2 km against Earth's 3.8 km, with ranges on 34 to 35 % of
+    leading coasts against 28 %.
+  - [ ] Late lift tied to the ranges, held: alone it fails and lowers broad high ground
+    (R9) by 1 to 5 points. A next version keeps part of the pulse on the uplands between
+    belts.
+  - [ ] L1: closed basins as base levels during erosion, capped belt uplift (set aside
+    with L4, a plate layout chosen from many for its spread over the continents).
 - [ ] **Wonders** (ADR-0097 is the base for these):
   - [ ] More settings where wanted, such as a shattered volcano's breach direction
     (store it with the volcano) or a random tepui group's size.

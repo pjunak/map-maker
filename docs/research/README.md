@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Coastal ranges against Earth — 2026-12-04](2026-12-04-coastal-ranges-against-earth.md)
+  continues the high-ground line: the smaller landmass stands lower by a late swell pulse
+  that falls by chance (main) and by margin ranges at half the height per uplift (1337);
+  the basin fill costs 0.6 and 0.8 points of R11; one authored province smoothed the
+  uplift of all land, now fixed (relief v60). Earth's leading margins crest about 150 km
+  inland, so a crest at 284 or 396 km passes the gate by being too far; the crest in
+  Earth's shape lands with the margin parts as one change, and what remains is the length
+  of leading stretches and the crest's height. A late lift tied to ranges is held.
 - [Regional agreement on steep ground — 2026-12-03](2026-12-03-regional-agreement-on-steep-ground.md)
   asks whether overlapping province tiles draw different valleys on steep ground. They
   do, rarely at drawn-river size (1 of 22 streams at 200 km²), and their heights differ

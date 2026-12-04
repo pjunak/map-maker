@@ -1,6 +1,6 @@
 # Complete documentation file inventory
 
-Updated 2026-12-03. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-12-04. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
@@ -305,6 +305,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-04-coastal-ranges-against-earth.md](research/2026-12-04-coastal-ranges-against-earth.md) | Coastal ranges against Earth: why the smaller large landmass stands lower, the basin fill's cost to range continuity, the authored-province smoothing (fixed, relief v60), a margin crest at a set distance and in Earth's shape against Earth's measured coastal ranges, and a late lift tied to ranges (held). |
 | [docs/research/2026-12-03-regional-agreement-on-steep-ground.md](research/2026-12-03-regional-agreement-on-steep-ground.md) | Regional agreement on steep ground on a 3.2M v56 planet: where overlapping province tiles take different valleys, why their heights part (the tile's steady state, the planet's terms and start fits tried), finished windows that agree, and parent lakes, river heads and ponds that follow a window's routing reach; the tile rework is parked and the lake rule of tiles v44 adopted. |
 | [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |
 | [docs/research/2026-12-03-where-high-ground-is-lost.md](research/2026-12-03-where-high-ground-is-lost.md) | Where the planet's high ground is lost: range continuity scored on the uplift field, the eroded relief and a 200k erosion history, high ground against depression fill, gate correlations over 35 builds; belt continuity in the forcing comes first. |

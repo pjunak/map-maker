@@ -562,6 +562,10 @@ on the 200k runs is coarse at 47.6 km spacing, or on a 3.2M build with the arc),
 better mark of Earth's active coasts than a deep trench (a plate-boundary dataset would
 include the North American Cordillera).
 
+The analyses that followed (the smaller landmass, the basin fill, the authored province,
+the crest at a set distance and in Earth's shape, the late lift) are in
+[Coastal ranges against Earth](2026-12-04-coastal-ranges-against-earth.md).
+
 ## Not determined
 
 - Whether the 3.2M loss after the forcing (44 → 36–38) grows during erosion or comes

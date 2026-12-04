@@ -657,6 +657,25 @@ circulation/history gap on frozen world fixtures.
 
 **Disposition and conclusion**
 
+**2026-12-04 (province blend):** an authored province changes the forcing only across its own
+transition, by a distance-to-edge smoothstep per province's `transition_km`; smoothing all
+land over the median transition took 5 to 46 % off belt uplift everywhere, differently by
+mesh, and was a defect. **Adopted**, relief v60 (commit `c067ed2`,
+[report](2026-12-04-coastal-ranges-against-earth.md#3-the-authored-province-smoothing-l6)).
+
+**2026-12-04 (coastal ranges against Earth):** margin ranges are drawn as a crest in Earth's
+shape (distance min(D, 0.45 W) with D about 150 km, 69 km seaward and 119 km inland at half
+height) with `L3m`'s parts, as one product change: **adopted for the port**, which is in
+progress and not committed. At 200k against today's product land above 1, 1.5 and 2 km, R8,
+R10 and R11 move toward Earth on both seeds; R11 at 400 km stays 40.9 on main (Earth 42.9)
+and reaches 42.9 on 1337, held down where the leading-edge gate ends. A crest at a set
+distance inland (284 or 396 km) passes the gate but is not Earth's distance (Earth's first
+crest behind a trench coast: 138 km), so it is **not adopted**. A late lift tied to the
+ranges is **held**: alone it fails and lowers R9 by 1 to 5 points. Remaining: the length of
+leading stretches, then the crest's height
+([report](2026-12-04-coastal-ranges-against-earth.md),
+[register T38 and T39](terrain-method-decisions.md#t38---smooth-the-uplift-of-all-land-over-the-median-province-transition)).
+
 **2026-11-18 (rift flanks):** rift flanks rise at 0.4 mm/yr at the border faults and fall away
 over 70 km, the flank away from the master fault at half the rate, and the floor lies 0.8 of its
 half-width towards the master fault, so the valley steps sideways; twin shoulder ridges 25–45 km

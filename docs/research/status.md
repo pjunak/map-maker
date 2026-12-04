@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-03. This page says what works now. Order of work is owned by the
+Updated 2026-12-04. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
@@ -82,7 +82,9 @@ length on a 12 km mesh (ADR-0140). Steep channels erode as the square of slope, 
 ranges stand about as steep as Earth's and stop near the snowline (ADR-0141). Basin plains rise
 in alluvial fans below their ranges, as Earth's piedmonts do (ADR-0143). Swells rise late and
 shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as on Earth
-(ADR-0144).
+(ADR-0144). An authored province changes the planet forcing only across its own transition
+(half inside, half outside, measured through land); land beyond it keeps the procedural
+forcing exactly, on every mesh. Relief v60.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
