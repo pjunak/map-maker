@@ -306,7 +306,9 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   scenario's `knowledge.rows` replaces both.
 - **`export`** writes a new folder with every row the party knows, cut to its level: a
   rumour gives the century and a place to about 37 km and names one participant; known
-  rows give the decade, the true place and every participant, and the facts that hold;
+  rows give the decade, the true place where it is a place the party knows (a town,
+  village, stronghold, site or feature it knows; elsewhere the rumour's 37 km) and every
+  participant, and the facts that hold;
   detailed rows give everything up to the date. Beside the rows are their names as the
   party's people says them, the local calendars, the political map and the land the
   party knows at the date, player pages and a search index. The lists of player pages
@@ -325,8 +327,8 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
 - **Leak check.** Before its manifest is written, every file of the export is read back
   by its type and the export is refused, naming the file and the row, if anything holds
   a true identity, the key or the name of a row the players do not get, the secret of
-  its keys, or a row finer than its level allows. A known row's place is shown coarsely
-  where it is the place of something hidden; an event still under way shows no end; rows
+  its keys, or a row finer than its level allows, or a place exactly on something hidden;
+  an event still under way shows no end; rows
   lie in the order of what they show. The check takes each row's level from the same
   reckoning that chose the rows, so it catches what the export shows beyond a level, not
   a level that is wrong. A folder without `manifest.json` is not an export.

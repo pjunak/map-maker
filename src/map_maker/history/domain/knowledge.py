@@ -63,7 +63,7 @@ from map_maker.history.domain.record import (
 type F64 = NDArray[np.float64]
 type Json = object
 
-ALGORITHM = "history-knowledge-v2"
+ALGORITHM = "history-knowledge-v3"
 COMMON = "common"  # the one source of LW-G1; LW-G2 adds the others
 RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this level, about 37 km
 DECADE_YEARS = 10
@@ -624,8 +624,8 @@ class CutContext:
     """What the cut of a row needs: the opaque identity of every exported row (None for
     one not exported), the position of an entity, the observer's year and the owner's
     text shown to players by row, tokens already resolved; whether a row's place must be
-    shown as a rumour's coarse cell (it is the position of something hidden or only
-    rumoured, see ``pipeline/player.py``), whether an event ends after the date, and
+    shown as a rumour's coarse cell (it is not a place players know, see
+    ``pipeline/player.py``), whether an event ends after the date, and
     whether a length from a start reaches past the date."""
 
     exported: Callable[[Identity], Identity | None]
@@ -649,7 +649,7 @@ def _date_json(date: StandardDate) -> dict[str, object]:
 def _place_json(place: Place, shown: Level, context: CutContext, row: Identity
                 ) -> dict[str, object] | None:
     """A place as ``shown``: a rumour's coarse cell, also for a known or detailed row
-    whose place is the position of something hidden or only rumoured; else true, with
+    whose place is not one players know (``context.coarse``); else true, with
     ``at`` only when that entity is exported."""
     lon, lat = place.lon, place.lat
     if (lon is None or lat is None) and place.at is not None:

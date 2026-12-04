@@ -87,7 +87,9 @@ Current coverage includes:
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export, against the reference figures
-  (`test_history*.py`);
+  (`test_history*.py`); the player export against twin worlds, two builds that differ
+  only in what the party does not get and give the same export bytes, one pair for each
+  kind of withheld row (`test_history_player_twin.py`);
 - a planet's kept ground: a second run starts from it and gives the same planet, other
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);

@@ -249,17 +249,23 @@ class PlayerRows:
 
 @dataclass(frozen=True, eq=False)
 class Positions:
-    """The level-12 cells that hold the position of something hidden or only rumoured
-    and nothing placed that players know: a row's place there is shown as a rumour's."""
+    """The level-12 cells of the places players know (``known_cells``: of a town, village,
+    stronghold, site or feature known to them) and those that hold the position of
+    something hidden or only rumoured and nothing placed that players know
+    (``hidden_cells``, which the leak check reads). A row's place is shown exactly only in
+    a known cell: whether a place is shown exactly depends on what players know alone,
+    never on whether something hidden stands there (LW-R9)."""
 
     hidden_cells: frozenset[str]
+    known_cells: frozenset[str]
 
     def public(self, lon: float, lat: float) -> bool:
-        return str(cell_of(lon, lat)) not in self.hidden_cells
+        return str(cell_of(lon, lat)) in self.known_cells
 
 
 def positions(selection: Selection, record: Record) -> Positions:
-    """Where something players do not know stands, as level-12 cells."""
+    """Where the places players know stand, and where something they do not know stands,
+    as level-12 cells."""
     hidden: set[str] = set()
     known: set[str] = set()
     for identity, entity in record.entities.items():
@@ -272,7 +278,7 @@ def positions(selection: Selection, record: Record) -> Positions:
             known.add(cell)
         elif level is None or level is Level.RUMOUR:
             hidden.add(cell)
-    return Positions(frozenset(hidden - known))
+    return Positions(frozenset(hidden - known), frozenset(known))
 
 
 def _position(record: Record, identity: Identity, path: tuple[Identity, ...] = ()
@@ -303,9 +309,9 @@ def _shown_year(row: Json, key: str) -> int:
 def player_rows(selection: Selection, assessment: Assessment, record: Record,
                 scenario: Scenario, names: PlayerNames, places: Positions) -> PlayerRows:
     """Every exported row cut to its level. A known or detailed row's place is shown as a
-    rumour's when it is the position of something hidden or only rumoured (its ``at``, or
-    whatever stands in its level-12 cell), unless it is the row's own place (a town's, a
-    stronghold's); a detailed event still under way at the date shows no end."""
+    rumour's unless it is the row's own place (a town's, a stronghold's) or lies in the
+    level-12 cell of a place players know, and when its ``at`` is something hidden or only
+    rumoured; a detailed event still under way at the date shows no end."""
     date = assessment.observer.date
     year = date.year
     days = scenario.calendar.days_per_year
