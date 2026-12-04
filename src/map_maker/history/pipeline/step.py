@@ -51,7 +51,7 @@ import math
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Any
+from typing import Any, ClassVar
 
 import numpy as np
 from numpy.typing import NDArray
@@ -267,7 +267,9 @@ class Work:
     Each member is written once in a century and has no default (``authored.write_once``):
     until a block writes it, it does not exist. A member is None where its stage ran
     with nothing to give (``court`` without faiths, ``bond`` without an overlord to keep);
-    on the path without kingdoms the stages that do not run write nothing."""
+    on the path without kingdoms the stages that do not run write nothing. A dict stored
+    is a read-only copy, except the containers of ``GATHERING``, whose keys several stages
+    add."""
 
     year: int
     settings: Any
@@ -313,7 +315,7 @@ class Work:
     authored_causes: dict[Identity, list[Identity]] = field(init=False)
     relations: relations.Record = field(init=False)
     seat: houses.HouseSeat = field(init=False)
-    unified_clients: dict[tuple[int, int], Event] = field(init=False)
+    unified_clients: Mapping[tuple[int, int], Event] = field(init=False)
     holy: tuple[faiths.HolyWar, ...] = field(init=False)
     holy_record: faiths.Record | None = field(init=False)
     others: marches.Others = field(init=False)
@@ -334,14 +336,18 @@ class Work:
     results: dict[Identity, tuple[Identity, ...]] = field(init=False)
     same_date: dict[Identity, Identity] = field(init=False)
     linked: dict[str, Rows] = field(init=False)  # the rows with the causes between stages
-    columns: dict[Column[Any], NDArray[Any]] = field(init=False)
+    columns: Mapping[Column[Any], NDArray[Any]] = field(init=False)
     snapshot: Snapshot = field(init=False)
-    dated: dict[str, Rows] = field(init=False)  # the rows dated
-    plans: dict[Identity, Plan] = field(init=False)
+    dated: Mapping[str, Rows] = field(init=False)  # the rows dated
+    plans: Mapping[Identity, Plan] = field(init=False)
     fates: tuple[FateRow, ...] = field(init=False)
 
+    GATHERING: ClassVar[frozenset[str]] = frozenset((
+        "rows", "linked", "fixed", "results", "same_date", "authored_rows", "authored_causes",
+        "unified"))
+
     def __setattr__(self, name: str, value: object) -> None:
-        authored.write_once(self, "work", name, value)
+        authored.write_once(self, "work", name, value, self.GATHERING)
 
     def events(self) -> tuple[Event, ...]:
         """The century's events, dated."""
@@ -486,6 +492,8 @@ def century(
                                                  work.divided, settings.kingdoms)
     work.empty = settled is None or len(settled.hearts) == 0
     if work.empty:
+        if plan is not None:
+            plan.kingdoms = None  # read by the authored rows and the fates
         clock(troubles.STAGE)
         _empty(work, world, year)
         clock.done()
@@ -1135,7 +1143,7 @@ def _risings_by_hand(work: Work) -> dict[Identity, list[Identity]]:
     return caused
 
 
-def _union_clients_taken(work: Work, world: World) -> dict[tuple[int, int], Event]:
+def _union_clients_taken(work: Work, world: World) -> Mapping[tuple[int, int], Event]:
     """The courts a union of clients set by hand made its clients this century, each by a
     war of unification caused by the union."""
     link, clients, plan = work.link, work.clients, work.plan
@@ -1151,8 +1159,8 @@ def _union_clients_taken(work: Work, world: World) -> dict[tuple[int, int], Even
             out[(head, y)] = authored.unification_wars(
                 work.year, [(x, by, entry.event.id)], prev.ids, prev.hearts, world.lon,
                 world.lat, clients=True)[x]
-    work.unified_clients = dict(out)
-    return out
+    work.unified_clients = out
+    return work.unified_clients
 
 
 def _spared_rows(work: Work, world: World) -> None:

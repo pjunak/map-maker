@@ -277,7 +277,7 @@ def test_an_event_that_forces_what_a_setting_governs_is_named_by_the_override() 
     assert ledger is not None
     century = authored.Century(doc, 300, (entry,), Overrides(doc, 300, RADIUS_KM, {},
                                                              ledger.decisions), {},
-                               ledger=ledger)
+                               ledger=ledger, reaching=(), lingering=())
     century.against(century.overrides_before, ("REVOLT",), Point(0.0, 0.0), A, None, entry,
                     f"the rising of {A}")
     found = {r.entry.at: r for r in ledger.rows()}
@@ -292,7 +292,7 @@ def test_a_relation_the_rules_could_not_set_is_not_held() -> None:
     ledger = fates.Ledger.of(doc, 300, (entry,))
     assert ledger is not None
     century = authored.Century(doc, 300, (entry,), Overrides(doc, 300, RADIUS_KM, {}),
-                               {}, ledger=ledger)
+                               {}, ledger=ledger, reaching=(), lingering=())
     century.kingdoms = cast(Any, type("K", (), {"index": {A: 0, B: 1, C: 2}}))
     century.union_clients = ()  # as claim_relations writes it, with no union of clients
     effect = entry.event.effects[0]
@@ -463,7 +463,7 @@ def century_of(doc: dict[str, Any], year: int) -> tuple[authored.Century, fates.
     assert ledger is not None
     century = authored.Century(made, year, acting,
                                Overrides(made, year, RADIUS_KM, {}, ledger.decisions), {},
-                               ledger=ledger)
+                               ledger=ledger, reaching=(), lingering=())
     return century, ledger
 
 

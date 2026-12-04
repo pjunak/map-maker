@@ -43,10 +43,11 @@ had no overlord to rise against, a union whose place nobody holds.
 """
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from math import asin, atan2, degrees
-from typing import Any, cast
+from types import MappingProxyType
+from typing import Any, ClassVar, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -157,17 +158,25 @@ class StepError(ValueError):
     """A value of a century written a second time (LW-R11): the build stops."""
 
 
-def write_once(owner: object, who: str, name: str, value: object, *,
-               after_none: Iterable[str] = ()) -> None:
+def write_once(owner: object, who: str, name: str, value: object,
+               gathering: Container[str] = ()) -> None:
     """Set ``name`` of ``owner`` (``who`` names it) once in a century: a second write raises
-    ``StepError``, except over a ``None`` default of a member in ``after_none``; a
-    top-level array is made read-only."""
-    held = owner.__dict__
-    if name in held and not (name in after_none and held[name] is None):
+    ``StepError``. A member has no default, so a read before the write raises
+    ``AttributeError``. What is stored cannot change: a top-level array is made read-only;
+    a dict is stored as a read-only copy, a list as a tuple and a set as a frozenset,
+    except the members in ``gathering``, which several blocks add keys to."""
+    if name in owner.__dict__:
         raise StepError(f"{who}.{name} is written twice: each value of a century is set "
                         "once, by one block of the step.")
     if isinstance(value, np.ndarray):
         value.setflags(write=False)
+    elif name not in gathering:
+        if isinstance(value, dict):
+            value = MappingProxyType(dict(cast(dict[Any, Any], value)))
+        elif isinstance(value, list):
+            value = tuple(cast(list[Any], value))
+        elif isinstance(value, set):
+            value = frozenset(cast(set[Any], value))
     object.__setattr__(owner, name, value)
 
 
@@ -975,29 +984,32 @@ class Century:
     """The authored entries of one century and what they resolved to: the risings set by
     hand, the fit notes of entries that begin in it, the towns of the century.
 
-    Each member is written once (``write_once``). ``overrides_before`` and
+    Each member is written once (``write_once``) and has no default, except the gathering
+    members (``GATHERING``: ``claims``, ``fits``, ``resolved`` and the like), which are
+    made empty and gather from several blocks. ``overrides_before`` and
     ``carried_scopes`` hold the kingdom scopes carried from the century before; ``resolve``
-    writes ``overrides`` and ``found_scopes`` with those found in this century. ``towns``,
-    ``overrides``, ``found_scopes`` and ``union_clients`` do not exist until written;
-    ``kingdoms`` is None until ``resolve`` writes it (never in a century without kingdoms).
-    The gathering members (``claims``, ``fits``, ``resolved`` and the like) are made empty
-    and gather from several blocks."""
+    writes ``overrides`` and ``found_scopes`` with those found in this century, and
+    ``kingdoms``. In a century without kingdoms the step writes ``kingdoms`` None where it
+    chooses that path. ``towns``, ``overrides``, ``found_scopes``, ``union_clients`` and
+    ``kingdoms`` do not exist until written."""
 
     scenario: Scenario
     year: int
     active: tuple[Entry, ...]
     overrides_before: Overrides
     carried_scopes: Mapping[int, Identity]
+    ledger: fates.Ledger | None
+    reaching: tuple[Entry, ...]  # entries a strength's own years alone bring in
+    lingering: tuple[Entry, ...]  # wards a lean spell they turn away brings in
     overrides: Overrides = field(init=False)
-    found_scopes: dict[int, Identity] = field(init=False)
-    towns: dict[Identity, int] = field(init=False)
+    found_scopes: Mapping[int, Identity] = field(init=False)
+    towns: Mapping[Identity, int] = field(init=False)
     union_clients: tuple[tuple[int, list[int], Entry], ...] = field(init=False)
-    kingdoms: Kingdoms | None = field(default=None, init=False)
+    kingdoms: Kingdoms | None = field(init=False)
     resolved: dict[Identity, Resolved] = field(default_factory=dict[Identity, Resolved])
     clients: list[Rising] = field(default_factory=list[Rising])
     provinces: list[Rising] = field(default_factory=list[Rising])
     fits: dict[Identity, FitNote] = field(default_factory=dict[Identity, FitNote])
-    ledger: fates.Ledger | None = None
     claims: Claims = field(default_factory=lambda: Claims())
     beliefs: list[tuple[B, int, Entry]] = field(default_factory=list[tuple[B, int, Entry]])
     acted: dict[Identity, int] = field(default_factory=dict[Identity, int])
@@ -1009,11 +1021,13 @@ class Century:
         default_factory=set[tuple[Identity, int]])  # a union's province a later rising took
     applied: set[tuple[Identity, int | None]] = field(
         default_factory=set[tuple[Identity, int | None]])  # relations and courts applied
-    reaching: tuple[Entry, ...] = ()  # entries a strength's own years alone bring in
-    lingering: tuple[Entry, ...] = ()  # wards a lean spell they turn away brings in
+
+    GATHERING: ClassVar[frozenset[str]] = frozenset((
+        "resolved", "clients", "provinces", "fits", "claims", "beliefs", "acted",
+        "province_risers", "union_realms", "realms_given", "applied"))
 
     def __setattr__(self, name: str, value: object) -> None:
-        write_once(self, "plan", name, value, after_none=("kingdoms",))
+        write_once(self, "plan", name, value, self.GATHERING)
 
     @classmethod
     def of(cls, scenario: Scenario, year: int, radius_km: float, previous: Snapshot,
@@ -1022,7 +1036,7 @@ class Century:
         """The century ``year`` of the scenario's entries ``found`` (``entries``, read once
         a century by the step): ``lingering`` are the wards whose years do not touch it,
         brought in by a lean spell that started in them (``wards``)."""
-        carried = carried_scopes(previous)
+        carried = MappingProxyType(carried_scopes(previous))  # shared by the overrides
         active = tuple(e for e in found if e.active(year))
         reaching = tuple(e for e in found if e.reaches(year) and not e.active(year))
         decisions = None if ledger is None else ledger.decisions
@@ -1584,7 +1598,7 @@ class Century:
                                     "kingdom.")
             found_scopes[number] = found
         self.found_scopes = found_scopes
-        self.overrides = replace(self.overrides_before, kingdoms=dict(found_scopes))
+        self.overrides = replace(self.overrides_before, kingdoms=self.found_scopes)
 
     def kingdom_local(self, names: Iterable[str], lon: F64, lat: F64) -> Local | None:
         """Settings resolved for each of the century's kingdoms."""
