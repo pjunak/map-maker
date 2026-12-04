@@ -663,6 +663,13 @@ by the draw. The provinces of package 3 come next
 ([report](2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-second-the-basins-default-is-built)).
 
+**2026-12-04 (relief v62 at 3.2M nodes):** on 3.2M builds of both seeds the basins' default
+reads as it did recombined: 56 and 58 basins found, 22 and 17 drawn, all of them under
+200 m. S1 (5.89 and 4.69 %) and FS1 (3.34 and 3.54 %) stay below their bands, the
+plate-frame floor's known state, not a new loss; the far-sea area differs from the
+recombined floor's (264.3 against 275.8 M km² on main) and is not determined
+([report](2026-12-04-relief-v62-at-3.2m-nodes.md#2-enclosed-sea-basins-on-the-builds)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
@@ -707,6 +714,14 @@ main and the height of coastal crests stay without a mechanism, accepted for now
 [register T42 to T44](terrain-method-decisions.md#t42---bridge-or-smooth-the-leading-gate-further),
 [accepted for now](../strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
 The port named in the entry below is this change.
+
+**2026-12-04 (relief v62 at 3.2M nodes):** read on 3.2M builds of both seeds, every high-ground
+figure that was short is closer and none is worse. R11 at 400 km is 41.5 on main (band from
+42.0) and 42.1 on 1337; R10 gains 4.5 and 4.1 points and stays short; ranges above 1,500 m stand on
+27.5 and 27.1 % of leading coasts against Earth's 28.4 % on the same measure (800,000-node
+builds read 37 to 39 % on a like disc: the share falls on the finer mesh). Crest height (2.1 to 2.4 km) and the first crest's place (212 to
+225 km inland, drawn at 150) stay accepted for now
+([report](2026-12-04-relief-v62-at-3.2m-nodes.md#1-the-gates-v56-against-v62)).
 
 **2026-12-04 (province blend):** an authored province changes the forcing only across its own
 transition, by a distance-to-edge smoothstep per province's `transition_km`; smoothing all

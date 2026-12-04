@@ -83,7 +83,7 @@ out. One guard prevents both, and every session shares it.
   `python.exe` machine-wide. When you cannot end your run, give the owner the command and
   say when the guard will end it.
 - **Memory.** Other programs often hold most of the machine's 31 GiB, so read what is
-  available before a large run. A 3.2M-node planet build needs about 8.5 GiB (6.5 with
+  available before a large run. A 3.2M-node planet build needs about 8.5 GiB (6.8 with
   `--maps relief`); a level-1 window on that planet about 4 GiB, and 1.4 GiB for each
   tile process ([figures by size](docs/world-planet.md#run-it-from-the-command-line)).
   Planet and region builds refuse to start when memory is short; `--allow-low-memory`

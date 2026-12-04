@@ -102,8 +102,11 @@ covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
 800,000 and 400,000 nodes only, and its plateau outlines are rounder and smoother than Earth's.
-The v58 to v62 floors are measured by recombining them on the kept ground of a 3.2M v56 build;
-no planet build of any exists. Before the basins' draw (v62) the shelf share was 4.14 %, the
+The v58 to v62 floors were first measured by recombining them on the kept ground of a 3.2M v56
+build; relief v62 is now also built at 3.2M on both seeds
+([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
+200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
+main build the far-sea area is 264.3 M km² against 275.8 recombined (not determined). Before the basins' draw (v62) the shelf share was 4.14 %, the
 far sea at 200–3,000 m 3.37 % and at 5–6 km 30.84 %. With the draw, over 20 seeds, the shelf
 share is 5.43 % at the median (5.01 to 5.80) against a band of 6.18–9.75 %, the far sea at
 200–3,000 m 3.57 % (band 7.48–11.20 %) and at 5–6 km 30.74 %: all lie out of their bands, and the median
@@ -323,11 +326,20 @@ gate: relief and sea gates, with the owner's classes (ADR-0180).
 fails the far sea only near the margin at 800,000 nodes (FS5 on both seeds, FS6 on seed 1337);
 no 3.2M build of v57 exists, so its gates are an indication only. Water, climate and regional
 gates are not scored yet. Relief v61 (ADR-0190) moves every high-ground figure at 200,000 nodes toward
-Earth or holds it on two seeds, except R7 and R9 on seed 1337; range continuity at 400 km stays
-below Earth's on the main seed (41.0 against 42.9) and coastal crests stand about 2 km against
-Earth's 3.8 km median, both accepted for now. At 800,000 nodes the same figures move the same
-way (continuity at 400 km 36.0 → 42.8 and 38.3 → 43.4), and seed 1337 gains a terminal lake of
-0.60 M km² behind a coastal range that now runs unbroken. The sea floor's next step is the provinces that carry
+Earth or holds it on two seeds, except R7 and R9 on seed 1337; at 800,000 nodes the same figures
+move the same way (continuity at 400 km 36.0 → 42.8 and 38.3 → 43.4). Relief v62 is read at 3.2M
+on both seeds ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): every high-ground figure that
+was short is closer and none is worse. Range continuity at 400 km (R11) is 41.5 on main (band from
+42.0) and 42.1 on seed 1337 (v56: 36.4 and 38.1); the coastal belt (R10) 17.1 and 16.6 against
+12.6 and 12.5, still below its band; land above 1.5 and 2 km (5.3 and 4.8 %, 2.6 and 2.4 %) is
+closer and still short. Ranges above 1,500 m stand on 27.5 and 27.1 % of leading coasts against
+Earth's 28.4 % on the same measure (a 19-node disc; 800,000-node builds read 37 to 39 % on a
+like disc).
+Coastal crests stand 2.1 to 2.4 km against Earth's 3.8 km median and the first crest 212 to
+225 km inland where it is drawn at 150, both accepted for now. Seed 1337's terminal lake of
+800,000 nodes is an open lake of 0.158 M km² at 3.2M. The sea gates S1 (5.89 and 4.69 %),
+FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stay out of their bands, as on the plate-frame
+floor recombined. The sea floor's next step is the provinces that carry
 the far sea at 200–3,000 m (continental fragments, ridge-born plateaus, hotspot tracks, arcs);
 the basins' default is in the product (ADR-0189, last revision).
 The order of work on the open gates is the plan's [missing
@@ -336,6 +348,7 @@ mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 **Owner:** [Scorecard report](2026-11-25-planet-scorecard.md), [accepted for
 now](../strategy/accepted-for-now.md), [outside view](2026-12-03-outside-view-on-geography.md),
 [the coastal crest in the product](2026-12-04-the-coastal-crest-in-the-product.md),
+[relief v62 at 3.2M nodes](2026-12-04-relief-v62-at-3.2m-nodes.md),
 [sea-floor fabric ceiling](2026-12-03-sea-floor-fabric-ceiling.md), [sea floor in the plate
 frame](2026-12-03-sea-floor-in-the-plate-frame.md), [sea floor by
 age](2026-11-26-sea-floor-by-age.md)

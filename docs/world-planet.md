@@ -383,9 +383,11 @@ of an 8-core, 16-thread desktop
 | 200k nodes | 2.2 min | 5.7 GiB |
 | 800k nodes | 3.3 min | 6.2 GiB |
 | 1.6M nodes | 4.6 min | 7.0 GiB |
-| 3.2M nodes | 7.0 min with `--maps relief` | 8.4 GiB (6.5 with `--maps relief`) |
+| 3.2M nodes | 7.7 min with `--maps relief` | 8.4 GiB (6.75 with `--maps relief`) |
 
-About a minute of each is drawing and saving the maps, whatever the mesh size.
+About a minute of each is drawing and saving the maps, whatever the mesh size. The 3.2M
+row with `--maps relief` is measured on relief v62
+([report](research/2026-12-04-relief-v62-at-3.2m-nodes.md)).
 
 **Memory check.** Before it starts, a planet or regional build estimates its peak memory
 and refuses when the machine has less available, saying what it needs, what is free and
@@ -403,7 +405,7 @@ the peak memory measured with the `four-shores` example and its geology (every m
 Map width matters as much as the mesh, because the maps are drawn at that width: peak
 memory is about 0.6 GiB plus 0.3 GiB per megapixel of map, plus 0.9 GiB per million
 nodes. The estimate adds 20% and comes to about 10 GiB at 3.2M nodes with 4,096 px maps.
-It does not know about `--maps`, which lowers the real need (6.5 GiB at 3.2M with
+It does not know about `--maps`, which lowers the real need (6.75 GiB at 3.2M with
 `--maps relief`), and a recipe with drawn ranges, rivers and lakes was not measured.
 A level-1 regional window peaks at 2.1-2.4 GiB on a 200k planet and at 4.0 GiB on a
 3.2M one ([measurements](research/2026-12-03-regional-window-memory.md)): about 2.2 GiB

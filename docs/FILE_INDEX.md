@@ -4,7 +4,7 @@ Updated 2026-12-04. Scope: every version-controlled Markdown document in Map Mak
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**455 Markdown files.**
+**456 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -306,6 +306,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md](research/2026-12-04-relief-v62-at-3.2m-nodes.md) | Relief v62 at 3.2M nodes: the batch of relief changes (v60 to v62) read once on two builds beside the last ones (v56): the high-ground, shelf and far-sea gates, the enclosed sea basins drawn, seed 1337's lake (open at 3.2M), the far-sea area left open, and regional agreement on province windows and nested levels. |
 | [docs/research/2026-12-04-the-coastal-crest-in-the-product.md](research/2026-12-04-the-coastal-crest-in-the-product.md) | The coastal crest in the product: how long leading coasts run on Earth and on the planet, the gate bridged, smoothed and weighted by stretch length, a share of the late lift tied to the ranges (none adopted), the crest and belts in the product (relief v61), why the first port gained less (the crest softened its own rock) and the rock under a drawn range across a belt. |
 | [docs/research/2026-12-04-shelf-seas-basin-by-basin.md](research/2026-12-04-shelf-seas-basin-by-basin.md) | Shelf seas, basin by basin: what predicts Earth's shallow seas node by node, the planet's plate model and crust definitions against Earth's no-age sea, Earth's 68 enclosed basins against the planet's 55, a seeded default drawn by latitude over 20 seeds, its build in the product (relief v62) and the shelf length by coast class; no rule per node is adopted and what stays short is largely the drawn coast. |
 | [docs/research/2026-12-04-coastal-ranges-against-earth.md](research/2026-12-04-coastal-ranges-against-earth.md) | Coastal ranges against Earth: why the smaller large landmass stands lower, the basin fill's cost to range continuity, the authored-province smoothing (fixed, relief v60), a margin crest at a set distance and in Earth's shape against Earth's measured coastal ranges, and a late lift tied to ranges (held). |

@@ -19,6 +19,16 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Relief v62 at 3.2M nodes — 2026-12-04](2026-12-04-relief-v62-at-3.2m-nodes.md)
+  reads the batch (v60 to v62) once on two 3.2M builds beside the last ones (v56). High
+  ground is closer on every short measure and none is worse: continuity at 400 km 41.5 and
+  42.1 (band from 42.0), the coastal belt up 4.5 and 4.1 points and still short, ranges above
+  1,500 m on 27.5 and 27.1 % of leading coasts against Earth's 28.4 % on the same
+  measure; crest height and the first crest's place stay accepted for now. The shelf
+  and far-sea shares stay below their bands (the plate-frame floor's state), and the
+  far-sea area differs from the recombined floor's, not determined. Seed 1337's terminal
+  lake is an open lake at 3.2M. Finished province windows agree within 0.5 to 1.5 m RMS
+  and a big river keeps one course through three levels.
 - [The coastal crest in the product — 2026-12-04](2026-12-04-the-coastal-crest-in-the-product.md)
   puts the crest in Earth's shape and the continuity changes into the product (relief
   v61) and asks what is left. The planet's leading coast already runs as long as Earth's
@@ -36,9 +46,9 @@ in the current status or a new dated report.
   made, and no crust definition places shallow water well enough (precision 0.34 as a depth
   rule, 0.70 on Earth's true edge). Earth's 68 enclosed basins are shallow throughout or
   deep, told apart only by latitude (9 of 32 below 40°, 25 of 36 above); the planet's 55
-  are low-latitude and deep. The default is a seeded draw at that frequency, not built:
-  over 20 seeds it adds 2.6 / 4.4 / 6.8 Mkm² and leaves the shelf share at 4.90 / 5.40 /
-  6.10 % (band 6.18–9.75), with about half of the new shelf on floor deeper than 2 km. What
+  are low-latitude and deep. The default is a seeded draw at that frequency, built as
+  relief v62: over 20 seeds it adds 3.0 / 4.5 / 5.8 Mkm² and leaves the shelf share at
+  5.01 / 5.43 / 5.80 % (band 6.18–9.75), with about half of the new shelf on floor deeper than 2 km. What
   stays short is largely the drawn world's shorter polar and enclosed coast.
 - [Coastal ranges against Earth — 2026-12-04](2026-12-04-coastal-ranges-against-earth.md)
   continues the high-ground line: the smaller landmass stands lower by a late swell pulse

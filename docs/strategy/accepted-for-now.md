@@ -71,16 +71,19 @@ the whole picture is in one place. Values are Earth / main / seed 1337.
 | Gate | Earth | Main | 1337 | Band | Where it fails |
 |---|---:|---:|---:|---|---|
 | Median land height | 379 m | 392 | 328 | 293–438 | Planet-wide it passes. The main seed's largest landmass stands at 659 m against 212–532. |
-| Land above 1 km | 19.9 % | 16.4 | 10.5 | 15.5–22.9 | Main fails on its landmasses: 28.3 % and 6.3 % against 11.1–25.2. Seed 1337 fails planet-wide. |
-| Land above 1.5 km | 9.5 % | 3.7 | 4.0 | 6.0–12.0 | Both seeds, planet-wide. |
-| Land above 2 km | 5.7 % | 1.5 | 2.0 | 2.8–7.6 | Both seeds, planet-wide. |
-| Broad high ground (1–2 km high, relief within 50 km under 1 km) | 8.0 % | 9.9 | 3.4 | 4.8–9.8 | Main: its largest landmass holds 19.3 % against up to 17.2. Seed 1337 fails planet-wide. |
-| Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 36.4 | 38.1 | 42.0–57.5 | Both seeds, planet-wide. |
+| Land above 1 km | 19.9 % | 17.9 | 11.5 | 15.5–22.9 | Main passes planet-wide; its landmasses were not read again (v56: 28.3 % and 6.3 % against 11.1–25.2). Seed 1337 fails planet-wide. |
+| Land above 1.5 km | 9.5 % | 5.3 | 4.8 | 6.0–12.0 | Both seeds, planet-wide, closer than before (v56: 3.7 and 4.0). |
+| Land above 2 km | 5.7 % | 2.6 | 2.4 | 2.8–7.6 | Both seeds, planet-wide, closer than before (v56: 1.5 and 2.0). |
+| Broad high ground (1–2 km high, relief within 50 km under 1 km) | 8.0 % | 9.8 | 3.4 | 4.8–9.8 | Main passes planet-wide; its largest landmass was not read again (v56: 19.3 % against up to 17.2). Seed 1337 fails planet-wide. |
+| Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 41.5 | 42.1 | 42.0–57.5 | Main just below its band, seed 1337 just in (v56: 36.4 and 38.1). |
 
-The main seed piles its high ground on its largest landmass and leaves its other
-landmass low. Seed 1337 has too little high ground everywhere. The figures above are
-those of relief v56; relief v61 moved them at 200,000 nodes, and the two misses it
-leaves without a mechanism are in [3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests).
+The main seed piled its high ground on its largest landmass and left its other
+landmass low, and seed 1337 had too little high ground everywhere, on relief v56. The
+figures above are those of relief v62 at 3.2M
+([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md)), except the median land
+height and the landmass sentences, which are v56's and were not read again. What relief
+v61 and v62 leave without a mechanism is in
+[3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests).
 
 ### Sea floor
 
@@ -93,8 +96,8 @@ shares are reported and not gated.
 
 | Gate | Earth | Main | 1337 | Band |
 |---|---:|---:|---:|---|
-| FS1 share at 200–3,000 m | 8.53 % | 6.29 | 6.12 | 7.48–11.20 |
-| FS2 share at 5–6 km | 26.2 % | 31.1 | 38.1 | 19.2–30.3 |
+| FS1 share at 200–3,000 m | 8.53 % | 3.34 | 3.54 | 7.48–11.20 |
+| FS2 share at 5–6 km | 26.2 % | 31.1 | 31.3 | 19.2–30.3 |
 | FS3 share at 4–5 km | 39.4 % | 41.8 | 36.9 | 34.6–45.5 |
 | FS4 median depth 0–25 km past the edge | 471 m | 638 | 599 | 343–521 |
 | FS5 median depth 25–50 km | 1,532 m | 1,857 | 1,676 | 1,067–1,708 |
@@ -103,17 +106,21 @@ shares are reported and not gated.
 | FS8 median depth 300–500 km | 4,336 m | 4,250 | 4,417 | 3,844–4,790 |
 | FS9 p10 / p50 / p90 at 800–1,200 km | 3,354 / 4,619 / 5,494 m | 3,545 / 4,754 / 5,401 | 3,630 / 4,938 / 5,489 | all three inside |
 
-FS1, FS2, FS4 fail on both seeds; FS5 and FS6 fail on the main seed. These bands were
+FS1 and FS2 are those of relief v62 at 3.2M
+([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md); v56: FS1 6.29 and 6.12,
+FS2 31.1 and 38.1); the other rows are v56's and were not read on v62. FS1 and FS2 fail on
+both seeds (FS2 on seed 1337 is much closer than on v56), and so, on v56, did FS4; FS5 and
+FS6 failed on the main seed. These bands were
 proposed in the sea design and are fixed before any fitting; they are measured by
 `python -m benchmarks.planet.scorecard`
 ([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)). Totals reported for reference (Earth / main /
-1337): sea at 200–3,000 m 17.4 / 13.2 / 13.4 %, sea at 5–6 km 20.2 / 24.3 / 30.1 %. The
-shelf (0–200 m) passes (7.1 / 7.5 / 7.6 %; sea nodes standing above 0 m, mostly volcanic
+1337, v56): sea at 200–3,000 m 17.4 / 13.2 / 13.4 %, sea at 5–6 km 20.2 / 24.3 / 30.1 %. The
+shelf (0–200 m) passed on v56 (7.1 / 7.5 / 7.6 %; sea nodes standing above 0 m, mostly volcanic
 islands outside the drawn land, are not counted). Source:
 `artifacts/research-notes/designs-2026-11-24/seafloor/design-v3.md`.
 
-Those figures are of builds before relief v59. With margins of Earth's length (v59) the
-shelf share is 4.14 % on the kept 3.2M ground and fails its band:
+Those totals and the shelf are of builds before relief v59. With margins of Earth's length (v59) the
+shelf share fell, and on the 3.2M builds of relief v62 it is 5.89 and 4.69 % and fails its band:
 [the shelf share on the drawn world](#36-the-shelf-share-on-the-drawn-world).
 
 ### Agreement of regional maps
@@ -127,7 +134,7 @@ except the rows on confluences, held plains and lake districts, re-measured on
 | Overlapping windows draw the same confluence near a routing rim | Since tiles v41 windows draw each main stem in stretches cut at its confluences ([ADR-0112 revision](../adr/0112-regional-waters-on-sphere-cells.md#revision-2026-12-03-main-stems-drawn-in-stretches)): 0 of 7,568 and 0 of 7,325 line points over 1 m apart on the regional tests' parents. Before: 306 m at 4 of 7,140 points. Widths and bends still follow each window's water | Traced lines within 0.002 of a pixel (7.5 m), ink within 1.5 pixels |
 | Held basin plains stay put | Since tiles v43 a held plain and the land on its way out stay at or below the planet's plain ([ADR-0124 revision](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)): plain more than 5 m above the planet's on none of four tiles (three test-parent sites and one Aethelara 800,000-node tile), and on 1 and 3 of 25,479 and 17,917 nodes of two more (7.3 and 13.0 m at most), all lake shore. Before, on 3.2M tiles of v45: 0.5–0.8 % of a plain, up to 72 m ([ADR-0124 revision of 2026-11-17](../adr/0124-close-each-tiles-calibration-miss.md#revision-2026-11-17-held-basin-plains-stay-put)). The bound's rise above 1 m was not recomputed | Rise above 1 m on under 2 % of the plain and none above 5 m; lowering below −1 m on under 2 %; absolute mean rise under 1 m |
 | Lake districts pass their water on | Since tiles v42 each open lake leaves by the planet's outlet ([ADR-0086 revision](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)): the lakes' median share of the planet's water along their outflow river is 0.97–1.11 on three Aethelara 800,000-node tiles. Open: the cases below. Before: 0.15–0.17 ([ADR-0086 revision of 2026-11-17](../adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-11-17-open-lakes-pass-their-rivers-on)) | At least 0.9 |
-| Finished windows of the same steep ground agree | Two province windows of the same ground differ by 0.3–1.1 m RMS (p99 0.7–4.7 m, at most 0.1 % of shared land above 10 m) on four summit pairs of a 3.2M-node planet of v56, tiles v43; courses the same, the blend band not visible ([report](../research/2026-12-03-regional-agreement-on-steep-ground.md#3-finished-windows)) | RMS under 10 m, as heights between levels |
+| Finished windows of the same steep ground agree | Two province windows of the same ground differ by 0.5–1.5 m RMS (p99 2.0–6.8 m, at most 0.3 % of shared land above 10 m) on four pairs of a 3.2M-node planet of relief v62, tiles v45; courses the same apart from three lines below, the blend band not visible ([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md#5-regional-agreement)). On v56, tiles v43: 0.3–1.1 m RMS (p99 0.7–4.7 m, at most 0.1 % above 10 m) ([report](../research/2026-12-03-regional-agreement-on-steep-ground.md#3-finished-windows)) | RMS under 10 m, as heights between levels |
 | Heights nest between levels | Not recorded for the current builds | Against the parent: RMS under 10 m, absolute mean bias under a tenth of the mean height |
 | Rivers nest between province and local | 0.71 on the basin front, planet of v39 ([piedmont fans](../research/2026-11-13-piedmont-fans.md)); Earth 0.78–0.80 | 0.70–0.88, pooled over nine local discs |
 
@@ -176,6 +183,21 @@ and v44 ([ADR-0092 revision](../adr/0092-regional-lakes-fill-the-regional-relief
   the spill.
 - **Lakes** drawn in one window only cover 0.84 % of the lake area on shared ground
   since tiles v44 (before 2.51 %), and none over 1 km².
+
+Three more lines were read on the 3.2M builds of relief v62 with tiles v45, and are
+accepted for now without further measurement
+([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md#5-regional-agreement)):
+- **Rivers drawn in one window only.** On one pair of windows (20810/21043) one
+  direction has 35 % of 467 river pixels more than 1 km from the other window's rivers
+  (up to 6 km), the other 12 %; on another pair one window draws 41 pixels of river where
+  the other draws none. On v56 such stretches were 1–9 %.
+- **Courses of levels 1 and 2 on a steep crest.** At the leading coast's crest
+  (73.82° E, 5.58° N) the level-1 and level-2 courses run 1–3 km apart (16 and 59 %
+  within 250 m and 1 km); levels 2 and 3 agree (91 and 100 %).
+- **A lake's outflow past the planet's outlet.** At the outlet of main's lake 189
+  (156.605° E, −2.142°) the windows' lake extends past the planet's outlet node and the
+  outflow river is drawn about 20 km east and south-east of it, while the outline nests
+  (overlap 0.90 between levels 1 and 2, 0.995 between 2 and 3).
 
 ### Gates that pass today, and stay gates
 
@@ -283,6 +305,9 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
   | Landmasses | | 7.5, 16.6 | 12.7, 12.5 | 18.2–26.5 | at least 5.34 % |
 
   The coastal belt report (v47) gave 12 % against 22 %, and its trials 11.8–14.7 %.
+  On relief v62 at 3.2M the planet-wide share is 17.1 and 16.6
+  ([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md#1-the-gates-v56-against-v62));
+  the landmasses were not read again.
 - **Tried** ([coastal belt report](../research/2026-11-17-coastal-belt.md),
   [lowlands outside basins](../research/2026-11-17-lowlands-outside-basins.md),
   [coastal plains](../research/2026-11-17-coastal-plains.md)):
@@ -491,6 +516,17 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   at the median over 20 seeds of the draw (5.01 to 5.80), against a band of 6.18–9.75 %.
   The far sea at 200–3,000 m was 3.37 % and is 3.57 % (3.49 to 3.69) against
   7.48–11.20 %.
+- **On the builds themselves.** On the 3.2M builds of relief v62 (7.7 min, 6.75 GiB
+  each; [report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md)) the shelf share is
+  5.89 and 4.69 % on main and seed 1337 and the far sea at 200–3,000 m 3.34 and 3.54 %,
+  both below their bands (6.18–9.75 and 7.48–11.20 %); on main they nearly equal the
+  recombined figures (5.796 and 3.510 %). The v56 builds read 7.52 and 7.59 % and 6.29 and
+  6.12 %; the fall is the plate-frame floor's (v57, v59), not the draw's, since v56 carries
+  the floor from before the plate frame. The builds find 56 and 58 enclosed basins and draw
+  22 and 17, which lie 100 % under 200 m. The far sea at 5–6 km is 31.11 and 31.26 % (seed
+  1337's was 38.05 on v56). The far-sea area differs between the build and the
+  recombination (264.3 against 275.8 M km² on main): not determined, being checked with
+  the next package.
 - **On a map.** Gulfs, channels and enclosed seas that are 1.7–3.0 km deep where Earth's
   are shelf; few wide polar shelves.
 - **What the default reaches.** The seeded draw of enclosed basins, at Earth's
@@ -515,8 +551,9 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   0.49, and the added shelf mostly on floor deeper than 2 km today), a flat chance of 0.5,
   and a wider shelf-sea class (0.13 % of the sea, a step of 543 m/km): none adopted
   ([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)).
-- **Reopens when.** The shelf share is read on a planet build of relief v62 (the figures
-  above are on the kept ground), or the owner draws more polar and enclosed coast.
+- **Reopens when.** The sea-floor provinces are built, or the owner draws more polar and
+  enclosed coast. The shelf share is read on planet builds of relief v62 (above); the
+  paragraph's other figures are on the kept ground.
 
 ### 3.7 Range continuity on the main seed and the height of coastal crests
 
@@ -537,6 +574,18 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   - At 800,000 nodes (relief v60 → v61): continuity at 400 km 36.0 → 42.8 / 38.3 → 43.4;
     crest height 1,803 → 2,358 / 1,792 → 2,137 m; ranges above 1,500 m on 35.0 / 37.2 % of
     leading coasts.
+  - At 3.2M (relief v62, both seeds; v56 in brackets;
+    [report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md)): continuity at 400 km
+    41.5 / 42.1 (36.4 / 38.1) against a band from 42.0, so main stays just below and seed
+    1337 is just in. Ranges above 1,500 m stand on 27.5 / 27.1 % of leading coasts
+    (13.5 / 13.8) against 28.4 % of Earth's trench coasts, **by the same measure** (a
+    19-node disc, from which Earth's figure comes); 800,000-node builds read higher,
+    37.2 / 39.3 % on a like disc and 35.0 / 37.2 % on the 24 km cell, so the share falls
+    on the finer mesh. Crest height, median 2,375 / 2,075 m
+    (1,790 / 1,736) against 3,838 m. The first crest stands 212 / 225 km from the coast
+    (162 / 188) where it is drawn at 150 and Earth's stands at 138. Seed 1337's terminal
+    lake of 0.599 M km² at 800,000 nodes is an open lake of 0.158 M km² at 3.2M, with an
+    outlet to the south: nothing to fix.
 - **Why continuity stays short.** The gate ends where the coast turns against the plate's
   motion (two thirds of the ends; 3 and 5 are plate changes), and 43 and 47 % of the gaps
   between leading runs on one coast are under 100 km against 22 % on Earth (9 gaps). By
@@ -559,8 +608,8 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   of interior orogens (short rivers to the coast), for which no mechanism exists.
 - **Measured by.** `python -m benchmarks.planet.scorecard`, gate R11; the height by the
   coastal-range measure of the high-ground notes.
-- **Reopens when.** The next 3.2M builds read the gate, or a mechanism for coastal crest
-  height exists.
+- **Reopens when.** A mechanism for coastal crest height or for the crest's place exists.
+  The 3.2M builds of relief v62 have read the gate (main just below its band).
 
 ## 4. Blocked checks
 

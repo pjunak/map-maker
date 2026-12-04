@@ -321,6 +321,32 @@ The sea-floor figures hold: on main none moves by more than 0.04 points or 6 m; 
 and FS9, a far-sea figure over few nodes at this mesh, by +130 / +133 / +63 m at p10 / p50 /
 p90.
 
+### At 3.2M nodes
+
+Product builds of both seeds on relief v62 (v61 plus the enclosed sea basins), beside the
+kept builds of v56, read once for the whole batch
+([report](2026-12-04-relief-v62-at-3.2m-nodes.md)). Main | 1337, v56 → v62; Earth's band
+or figure in brackets:
+
+| | main | 1337 |
+|---|---|---|
+| land above 1.5 km (5.9–12.0 %) | 3.7 → 5.3 | 4.0 → 4.8 |
+| above 2 km (2.8–7.6 %) | 1.5 → 2.6 | 2.0 → 2.4 |
+| R10 coastal belt (19.6–24.7 %) | 12.6 → 17.1 | 12.5 → 16.6 |
+| R11 at 400 km (42.0–57.5 %) | 36.4 → 41.5 | 38.1 → 42.1 |
+| leading coasts with a range above 1,500 m (28.4 %) | 13.5 → 27.5 | 13.8 → 27.1 |
+| crest height, median (3,838 m) | 1,790 → 2,375 | 1,736 → 2,075 |
+| first crest from the coast, median (138 km; drawn at 150) | 162 → 212 | 188 → 225 |
+
+Every high-ground figure that was short is closer and none is worse. R11 stands just
+below its band on main and just in on 1337; R10 and the land above 1.5 and 2 km are closer
+and still short. The range share is read on a 19-node disc, the measure Earth's 28.4 % and
+3,838 m come from: by it the planet's share equals Earth's. The 800,000-node builds
+above read higher on a like disc (37.2 and 39.3 %), as their baselines did, so the share
+falls on the finer mesh. Crest height and the first
+crest's place stay as the two misses accepted for now. Seed 1337's terminal lake of the
+800,000-node build is an open lake of 0.158 M km² at 3.2M, with an outlet to the south.
+
 ## 5. Why the first port gained less than the prototype
 
 The first port reached 2.6 / 2.6 % land above 2 km where the prototype scored 3.3 / 3.2,

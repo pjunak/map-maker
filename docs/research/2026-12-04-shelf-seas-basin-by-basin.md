@@ -502,6 +502,33 @@ world's coast ([accepted for now](../strategy/accepted-for-now.md), 3.6).
   drawn, 137 of 8,384 sea nodes changed; land equal). The landform example holds no basin
   and did not move.
 
+**On the builds themselves.** Relief v62 is built at 3.2M nodes on both seeds of the
+private drawn world, 7.7 min and 6.75 GiB each
+([report](2026-12-04-relief-v62-at-3.2m-nodes.md)), beside the last builds of v56.
+
+| | v56 main / 1337 | v62 main / 1337 | band |
+|---|---|---|---|
+| S1 shelf (%) | 7.52 / 7.59 | 5.89 / 4.69 | 6.18–9.75 |
+| FS1 far sea at 200–3,000 m (%) | 6.29 / 6.12 | 3.34 / 3.54 | 7.48–11.20 |
+| FS2 far sea at 5–6 km (%) | 31.05 / 38.05 | 31.11 / 31.26 | 19.2–30.3 |
+| far sea (M km²) | 263.8 / 263.6 | 264.3 / 266.5 | – |
+
+- **Basins.** The builds find 56 (main) and 58 (1337) enclosed basins and draw 22 and 17,
+  which stand 100 % under 200 m (the same basins on v56: 54 to 63 %). The drawn shallow
+  area is 7.83 and 4.43 M km².
+- **The gates stay out of their bands,** as the plate-frame floor recombined on the v56
+  ground did: on main S1 is 5.892 against 5.796 recombined, FS1 3.344 against 3.510,
+  FS2 31.107 against 30.804. The fall of S1 and FS1 from v56 to v62 is the plate-frame
+  floor's (v57, v59), since the v56 builds carry the floor from before the plate frame. The
+  largest step on main is the same 512.8 m/km at the same place; on 1337 363.3 m/km at
+  −62.74°, 15.43°, and one island gives the largest step inside a drawn basin there,
+  195.7 m/km.
+- **The far-sea area is open.** It is 264.28 M km² on the main build against 275.82
+  recombined, with the same gates function. The build's floor holds volcanic islands
+  (about 1,700 sea-mask nodes above sea level on main, 2,300 on 1337); they stand on v56
+  too, and whether they make the difference was not tested. It is checked with the next
+  package.
+
 ## Not determined
 
 - Former ice as a predictor of shelf seas (no data on disk, no downloads).
@@ -518,6 +545,7 @@ world's coast ([accepted for now](../strategy/accepted-for-now.md), 3.6).
 - A few of P3a's coast-class figures differ from P3c's for the same measure; see below.
 - What makes the shallow patch at −62.1°, 36.4°, 436 km from land, whose flank holds the
   floor's largest step (512.8 m/km).
+- Why the far-sea area is 264.28 M km² on the 3.2M build and 275.82 recombined (section 9).
 
 ## Differences between the notes
 

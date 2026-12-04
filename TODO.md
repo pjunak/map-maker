@@ -60,11 +60,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     rock gives way under a drawn range
     ([ADR-0190](docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md),
     [report](docs/research/2026-12-04-the-coastal-crest-in-the-product.md)).
-  - [ ] Read the high-ground gates on the next 3.2M builds of relief v61, and the lakes:
-    at 800k seed 1337 gains a terminal lake of 0.60 M km² behind an unbroken coastal range.
-  - [ ] Range continuity at 400 km on the main seed (41.0 against 42.9 at 200k) and the
-    crest's height (about 2 km against Earth's 3.8 km; ranges on 34 % of leading coasts
-    against 28 %): no mechanism, accepted for now
+  - [x] The high-ground gates and the lakes are read on 3.2M builds of both seeds (relief
+    v62, [report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)): every short
+    figure is closer and none is worse; seed 1337's terminal lake of 0.60 M km² at 800k is
+    an open lake of 0.158 M km² at 3.2M, with an outlet to the south.
+  - [ ] Range continuity at 400 km on the main seed (41.5 against a band from 42.0 at
+    3.2M), the crest's height (2.1 to 2.4 km against Earth's 3.8 km) and the first crest's
+    place (212 to 225 km inland, drawn at 150): no mechanism, accepted for now
     ([accepted for now](docs/strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
   - [ ] Late lift tied to the ranges, held: a trade at every share (30 to 100 %). A next
     version needs more late volume on the ranges without taking it from the uplands
@@ -223,7 +225,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       - [ ] The shallow patch 436 km from land at −62.1°, 36.4° (11 nodes shallower than
         1,000 m within 60 km, down to 20 m) whose flank holds a 515 m/km step in the
         floor, above the step bound of 412; the floor held it before the basins' draw,
-        which lessens it. Not located before, and what makes it is not determined.
+        which lessens it. Not located before, and what makes it is not determined. The
+        3.2M build of relief v62 has the same step at the same place (512.8 m/km).
+      - [ ] The far-sea area on the 3.2M build of relief v62 is 264.28 M km² against
+        275.82 recombined on the v56 ground, with the same gates function; not determined
+        (the build's floor holds volcanic islands, about 1,700 sea-mask nodes above sea
+        level on main and 2,300 on seed 1337, that stand on v56 too; whether they make the
+        difference was not tested). Check with the next package
+        ([report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md#3-what-stays-open-on-the-sea)).
       - [ ] Continental fragments, ridge-born plateaus, hotspot tracks and head
         plateaus in place of v57's plateau outlines; arcs. Score each part on its own,
         with the shallow area it adds in km².
@@ -239,7 +248,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         data on disk); Earth's crust type (CRUST1.0) in place of "no sea-floor age".
     - [ ] P4: 800k and 3.2M builds of both seeds, the scorecard's long/short and
       A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
-      at 3.2M).
+      at 3.2M). The 3.2M builds of relief v62 exist and give S1, FS1 and FS2
+      ([report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)); the rest of P4 is
+      open.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,
