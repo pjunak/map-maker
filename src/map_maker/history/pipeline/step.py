@@ -404,7 +404,7 @@ def century(
     prev = Previous.of(previous, world)
     size = world.size
     found = authored.entries(scenario)
-    lingering = _lingering(found, world, year)
+    lingering = _lingering(found, world, year, previous, prev)
     ledger = fates.Ledger.of(scenario, year, (
         e for e in found if e.reaches(year) or e in lingering))
     plan = (authored.Century.of(scenario, year, world.radius_km, previous, ledger, lingering)
@@ -505,17 +505,30 @@ def century(
     return work
 
 
-def _lingering(found: Sequence[authored.Entry], world: World, year: int
-               ) -> tuple[authored.Entry, ...]:
-    """The wards whose years do not touch the century ``year`` that a lean spell acting in
-    it, which started in their years, brings in: they turn it away whole (LW-R6)."""
+def _lingering(found: Sequence[authored.Entry], world: World, year: int, previous: Snapshot,
+               prev: Previous) -> tuple[authored.Entry, ...]:
+    """The wards whose own years do not touch the century ``year`` (a ``strength`` of
+    theirs may) that a lean spell acting in it brings in: one that started in their years
+    (an instant's: in its year) and reaches the market area of their town at the century's
+    start, from which they turn it away whole (LW-R6). Worked out from the century's
+    troubles and the snapshot before alone, so a century stepped alone finds the same."""
     lean = [h for h in wards.TROUBLES.values() if h != "pestilence"]
-    listing = [e for e in found if not e.reaches(year) and any(e.lists(h) for h in lean)]
-    if not listing:
+    listing = [e for e in found if not e.active(year) and any(e.lists(h) for h in lean)]
+    if not listing or prev.towns is None:
         return ()
-    spells = [(wards.TROUBLES[t.kind], float(t.year)) for t in world.acting(year) if t.lean]
-    return tuple(e for e in listing
-                 if any(e.lists(h) and e.start <= start < e.end for h, start in spells))
+    spells = [t for t in world.acting(year) if t.lean]
+    held = [(e, [(w, t) for w in wards.Wards.of(year, ((e.event, e.start, e.end),)).wards
+                 for t in spells if wards.TROUBLES[t.kind] in w.harms
+                 and w.holds(float(t.year))])
+            for e in listing]
+    held = [(e, pairs) for e, pairs in held if pairs]
+    if not held:
+        return ()
+    areas = wards.market_areas(world.trade, prev.towns.node, previous[towns.IDENTITY],
+                               {w.town for _, pairs in held for w, _ in pairs})
+    return tuple(e for e, pairs in held
+                 if any(w.town in areas and np.isin(t.nodes, areas[w.town]).any()
+                        for w, t in pairs))
 
 
 def _fates(work: Work, world: World) -> None:
@@ -1144,6 +1157,8 @@ def _spared_rows(work: Work, world: World) -> None:
         moved: list[tuple[float, float]] = []
         if grown.unbanded is not None:
             for town in dict.fromkeys(w.town for w in mine if w.least is not None):
+                if not plan.holds_band(entry, town):
+                    continue  # its band did not set the century's snapshot
                 t = index[town]
                 if grown.unbanded[t] != grown.size[t]:
                     moved.append((float(grown.unbanded[t]), float(grown.size[t])))
@@ -1185,15 +1200,16 @@ def _ward_fates(work: Work, world: World) -> None:
                 if spell is None or not spell.lean:
                     continue  # a pestilence that started in the ward's years
                 lifted = math.ceil(spell.end + troubles.LIFT_YEARS) - 1
-                if spell.end + troubles.LIFT_YEARS > max(entry.end, first) and \
-                        entry.end <= last_day:
+                ended = wards.after(entry.start, entry.end)
+                if spell.end + troubles.LIFT_YEARS > max(ended, first) and ended <= last_day:
+                    own = (f"years {math.floor(entry.start)} to {math.ceil(ended) - 1}"
+                           if entry.lasting else f"year {math.floor(entry.start)}")
                     plan.note(entry, part, fates.Code.WHOLE_CENTURY,
                               f"A lean spell that starts in a ward's years is turned away "
                               f"whole: the {words} started in {spell.year} and "
-                              f"acts until {lifted}, past the ward's years "
-                              f"{math.floor(entry.start)} to {math.ceil(entry.end) - 1}; in "
+                              f"acts until {lifted}, past the ward's {own}; in "
                               f"the century to {work.year} from "
-                              f"{max(math.floor(entry.end), first)} to {min(lifted, work.year)}.",
+                              f"{max(math.floor(ended), first)} to {min(lifted, work.year)}.",
                               where=turned.town)
                 continue
             row = None if turned.cause is None else dated.get(turned.cause)

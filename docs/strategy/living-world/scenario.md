@@ -243,7 +243,8 @@ the unions set by hand, gave the unifier (a union of clients: the share the rela
 without forcing made the unifier's or its clients); a relation: whether the rules had it;
 a rising: the rule's chance, or 0 where strength alone would have decided otherwise; a
 court converted or belief: the share of its people that held the faith; a ward: 1 / (1 +
-the harms it turned away + the sizes its band moved); an event that acts only through
+the harms it turned away + the sizes its band moved, where the band set the century's
+snapshot); an event that acts only through
 `people`, `harvest` or `strength`: 1, nothing in the history stood against it.
 
 Precedence (as built, LW-R5): an entry wins over the rules. Of two overrides that hold
@@ -272,7 +273,7 @@ says so (`whole_century`):
 | `union` | pinned in every century its years touch, merged in the century of its start, its wars dated in its years, broken at its end when `outlasts` is false |
 | `client_rose`, `province_rose` | in every century its years touch; its rows dated in its years |
 | `protect` against `pestilence` | turned away when the pestilence starts in the ward's years (by the year its row is dated; an instant ward: in its year), and the town is not named as reached |
-| `protect` against `drought`, `cold_spell` | one that starts in the ward's years is turned away whole, also after the ward ends (`whole_century`, naming those years); one under way at the ward's start is not turned away (`in_part`, `under_way`) |
+| `protect` against `drought`, `cold_spell` | one that starts in the ward's years (an instant ward: in its year) is turned away whole, also after the ward ends (`whole_century`, naming those years): there the ward acts in each century the spell reaches its town, for that alone, even where a `strength` of the event still acts; one under way at the ward's start is not turned away (`in_part`, `under_way`) |
 | `protect` against `raid`, `sack`, `conquest`, `unrest` | on the whole centuries its years touch (`whole_century`, naming each harm turned away from outside its years) |
 | a setting of an override | on the centuries whose last year lies in its years (`whole_century`, naming the years set outside its own and its own left unset) |
 

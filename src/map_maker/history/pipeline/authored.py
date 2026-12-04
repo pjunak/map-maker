@@ -109,7 +109,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.authored"
-ALGORITHM = "authored@4"
+ALGORITHM = "authored@5"
 
 
 # A kingdom scope found by a selector, resolved in the first century it holds: the
@@ -1738,10 +1738,15 @@ class Century:
         if moved:
             said += " Its band held the town's size: " + "; ".join(
                 f"{was:,.0f} people became {now:,.0f}" for was, now in moved) + "."
-        elif any(e.lever is Lever.SIZE_BAND for e in entry.event.effects) and \
-                entry.forces(self.year):
+        elif any(e.lever is Lever.SIZE_BAND and isinstance(e.target, Identity)
+                 and self.holds_band(entry, e.target) for e in entry.event.effects):
             said += " The town's size lay in its band."
         self._fit(entry, 1.0 / (1 + len(harms) + len(moved)), said)
+
+    def holds_band(self, entry: Entry, town: Identity) -> bool:
+        """Whether a band of ``entry`` set the size of ``town`` in the century's snapshot:
+        it forced the snapshot and gave way to no later band (``bands``)."""
+        return any(e.number == entry.number for _, e in self.claims.holding(("size", town)))
 
     def fit_levers(self, entry: Entry) -> None:
         """An entry that acts only through levers no rule weighs (people, harvest,
@@ -1857,7 +1862,8 @@ class Century:
     def settle(self) -> None:
         """What every century notes of its entries: a rising that found nothing to act on,
         harms a ward lists that no rule makes yet; and each entry's fit."""
-        for entry in (*self.acting, *self.lingering):
+        lingering = [e for e in self.lingering if e not in self.acting]  # one a strength reaches
+        for entry in (*self.acting, *lingering):
             event = entry.event
             if entry not in self.active:  # a strength's own years or a lean spell bring it in
                 self.fit_levers(entry)

@@ -22,8 +22,9 @@ These rules decide once a century, so a ward against raids, sacks, conquest or u
 in every century its years touch, on the whole century. Troubles have dates (LW-R6): a
 ward turns away a trouble that starts in its years (an instant ward: in its year). A lean
 spell that starts in them is turned away whole, also in a century after the ward's years
-(the ward is then ``lingering``); one under way at the ward's start is not turned away
-(``UnderWay``).
+(the ward is then ``lingering`` there: brought in only where such a spell reaches its
+town's market area, and only for that, even when a ``strength`` of its own still acts);
+one under way at the ward's start is not turned away (``UnderWay``).
 
 A ``size_band`` scales the town's size into its band once it has grown (towns): the band
 the century's snapshot holds (``authored.Century.bands``).
@@ -65,7 +66,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.wards"
-ALGORITHM = "wards@3"
+ALGORITHM = "wards@4"
 
 
 RAID, SACK, CONQUEST, UNREST = "raid", "sack", "conquest", "unrest"
@@ -128,9 +129,20 @@ class Ward:
 
     def holds(self, when: float) -> bool:
         """Whether its years hold the time ``when``; an instant ward holds its year."""
-        if self.end > self.begin:
-            return self.begin <= when < self.end
-        return math.floor(when) == self.start
+        return holds(self.begin, self.end, when)
+
+
+def holds(begin: float, end: float, when: float) -> bool:
+    """Whether the years of a ward from ``begin`` until ``end`` hold the time ``when``; an
+    instant ward (``end`` at ``begin``) holds its year."""
+    if end > begin:
+        return begin <= when < end
+    return math.floor(when) == math.floor(begin)
+
+
+def after(begin: float, end: float) -> float:
+    """The time a ward's years end: ``end``, or the start of the year after an instant's."""
+    return end if end > begin else math.floor(begin) + 1.0
 
 
 def _ward(event: AuthoredEvent, effect_number: int, begin: float, end: float,

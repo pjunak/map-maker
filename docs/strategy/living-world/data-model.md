@@ -424,7 +424,8 @@ build; the runtime. A directory without a manifest is not a build.
 
 `fates.jsonl` holds one row per entry of the scenario (event, ward, override) that acts in
 the century: whose years touch it, an event a `strength` effect's own years bring into it,
-a ward a drought or cold spell it turned away brings into it after its years. Rows are
+a ward a drought or cold spell it turned away from its town brings into it after its years
+(one row where both bring it in). Rows are
 sorted by document and pointer, the file empty when no entry acts
 ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
 `schemas/history/fates-v1.schema.json`):
