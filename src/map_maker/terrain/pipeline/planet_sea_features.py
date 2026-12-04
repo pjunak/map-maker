@@ -328,7 +328,7 @@ def _plateau_lift(depth: F64, weight: F64, top: float | F64, median: float) -> F
     return np.maximum(depth - goal, 0.0) * weight
 
 
-def _components(mesh: SphereMesh, mask: B) -> I64:
+def mesh_components(mesh: SphereMesh, mask: B) -> I64:
     """Connected parts of ``mask`` on the mesh graph: a label per node, -1 outside it."""
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
     keep = mask[src] & mask[mesh.nbr]
@@ -353,7 +353,7 @@ def enclosed_seas(mesh: SphereMesh, water: B, coast_m: F64) -> tuple[F64, I64]:
     core = water & (coast_m > ENCLOSED_OPENING_M / 2)
     if not core.any():
         return nothing
-    component = _components(mesh, core)
+    component = mesh_components(mesh, core)
     sizes = np.bincount(component[core], mesh.area_m2[core], int(component.max()) + 1)
     main = int(np.argmax(sizes))
     unit = mesh.xyz / np.linalg.norm(mesh.xyz, axis=1)[:, None]
@@ -400,10 +400,10 @@ def back_arc_basins(
     w = np.where(water, w, 0.0)
     # Basins are the parts where the weight passes one half; their fading edges join
     # the nearest of them through the weighted floor.
-    core = _components(mesh, w > 0.5)
+    core = mesh_components(mesh, w > 0.5)
     seeds = np.flatnonzero(core >= 0)
     if not len(seeds):
-        return w, _components(mesh, w > 0)
+        return w, mesh_components(mesh, w > 0)
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
     length = np.where((w[src] > 0) & (w[mesh.nbr] > 0), mesh.length_m, np.inf)
     _, label = multi_source_nearest(seeds, core[seeds], mesh.ptr, mesh.nbr, length)

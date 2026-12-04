@@ -6,7 +6,8 @@ Shelf, slope, rise and trenches of the ocean floor, the plate-derived ridge fram
 sea-floor age it follows, and the delta shelves river sediment builds; this module
 composes them with the sea-only features of ``planet_sea_features`` and the plate-frame
 texture of ``planet_sea_fabric`` (fabric, fracture zones, axial relief, plains and
-seamounts, ADR-0189). The trench term shares the land forcing's margin strike field;
+seamounts, ADR-0189); enclosed basins are then drawn shallow one by one
+(``planet_sea_basins``). The trench term shares the land forcing's margin strike field;
 ages, segments and every margin noise field use the forcing seed. The sea-only features
 and the texture use the sea-floor stage seed (ADR-0186). Authored sea profiles shape the
 floor of their areas (ADR-0182).
@@ -26,6 +27,7 @@ from map_maker.terrain.pipeline.planet_kernels import multi_source_distance, mul
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas
+from map_maker.terrain.pipeline.planet_sea_basins import shallow_basins
 from map_maker.terrain.pipeline.planet_sea_fabric import (
     FABRIC_GAIN,
     FABRIC_PAST_M,
@@ -365,6 +367,7 @@ def authored_ocean_floor(
             depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
             ones, kept, sea_seed,
         )
+        depth = shallow_basins(mesh, water, coast_m, depth, sea_seed)
         return np.where(water, -np.maximum(depth, MIN_SEA_DEPTH_M), 0.0), ()
     depth = _level_shallow_floors(seas, depth, shelf)
     sigma = seas.blend(
@@ -383,6 +386,11 @@ def authored_ocean_floor(
         fracture_factor, kept, sea_seed,
     )
     depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
+    # Enclosed basins are drawn where no authored setting holds.
+    authored = seas.blend(
+        [0.0 if s.setting == "automatic" else 1.0 for s in seas.profiles], np.zeros(mesh.size)
+    )
+    depth = shallow_basins(mesh, water, coast_m, depth, sea_seed, authored)
     return np.where(water, -depth, 0.0), _report(seas, depth, measures)
 
 

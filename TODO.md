@@ -211,13 +211,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [ ] P3, in this order
       ([report](docs/research/2026-12-04-shelf-seas-basin-by-basin.md),
       [ADR-0189 revision](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-package-3-starts-with-enclosed-basins-drawn-one-by-one)):
-      - [ ] The seeded default for enclosed basins nobody authored: a draw basin by
+      - [x] The seeded default for enclosed basins nobody authored: a draw basin by
         basin at Earth's frequency by latitude (0.28 below 40°, 0.69 from 40° up),
         a drawn basin shallow throughout on Earth's shallow-basin profile, falling to
-        the neighbouring floor over 436 km on its open side; an authored sea area
-        sets any basin. Not built. On the kept ground over 20 seeds it adds
-        2.6 / 4.4 / 6.8 Mkm² and takes S1 to 4.90 / 5.40 / 6.10 % (band 6.18–9.75),
-        about half of it on floor deeper than 2 km today; largest step 270 m/km.
+        the floor outside over its open side (90 % of the way at 436 km); an authored
+        sea area sets any basin. In the product as relief v62
+        ([report](docs/research/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)).
+        On the kept ground over 20 seeds it adds 3.02 / 4.47 / 5.77 Mkm² and takes S1
+        to 5.01 / 5.43 / 5.80 % (band 6.18–9.75); the largest step at a changed node is
+        512.8 m/km (see the open item below).
+      - [ ] The shallow patch 436 km from land at −62.1°, 36.4° (11 nodes shallower than
+        1,000 m within 60 km, down to 20 m) whose flank holds a 515 m/km step in the
+        floor, above the step bound of 412; the floor held it before the basins' draw,
+        which lessens it. Not located before, and what makes it is not determined.
       - [ ] Continental fragments, ridge-born plateaus, hotspot tracks and head
         plateaus in place of v57's plateau outlines; arcs. Score each part on its own,
         with the shallow area it adds in km².

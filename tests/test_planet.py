@@ -1136,7 +1136,8 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # elevation of every water node (display bathymetry with seamounts) in whole
 # millimetres, so a last-bit difference between platforms does not move it. Update
 # it on purpose when the sea floor is meant to change, never to make a refactor pass.
-SEA_FLOOR_SHA256 = "ec96495900052fb4d23ca8227b43f3a7b946d061ba13c757cd606106bac60fd7"
+# Relief v62: 17 of the build's 54 enclosed basins are drawn shallow (137 sea nodes).
+SEA_FLOOR_SHA256 = "c6217f3cadbe6295b048fb42adcb56092f48056ecd380f8d0bac143c42b87c93"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:

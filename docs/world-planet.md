@@ -800,7 +800,15 @@ and a finer mesh resolves more small ones. Names come later.
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them
-  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). The geology
+  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). Enclosed seas
+  (where at least 0.7 of 16 rays meet land within 1,000 km, 50,000 km² and more) are
+  drawn shallow or left deep one by one, at Earth's frequency by latitude (chance 0.28
+  below 40°, 0.69 from 40° up): a shallow one takes Earth's shallow-basin depth by coast
+  distance, and its open side falls to the floor outside. Which basins are shallow
+  depends on the seed, and the same basin keeps its draw at another node count unless
+  its centre crosses a cell of a 300 km grid
+  ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md), last
+  revision). The geology
   recipe's sea profiles draw a plateau or basin where you want one
   ([ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md)); inside an
   authored area the planet's own plateaus, basins, long wave, axial relief and

@@ -87,7 +87,7 @@ Decisions taken on these results:
      frequency by latitude:** the cut `lab7c60`, a chance of 0.28 below 40° and 0.69 from
      40° up (9 of 32 and 25 of 36 basins), a drawn basin shallow throughout with Earth's
      shallow-basin depth profile, and a fall to the neighbouring floor on its open side.
-     **This is the next product step of package 3 and is not built yet.** It leaves S1
+     **This is in the product since relief v62** (section 9). It leaves S1
      below its band at the median, and about half of the shelf it makes lies on floor
      deeper than 2 km today; a drawn basin is shallow throughout, as Earth's shallow
      basins are (section 6).
@@ -432,6 +432,76 @@ three cover the sea 50 km and more from the coast, the last the strip within 50 
   the P3a rule that leaves about 11.8 Mkm² of plateaus, fragments, arcs and rises. FS2
   needs about 1.8 Mkm² (0.66 points of the far sea) of 5 to 6 km floor to leave its band.
 
+## 9. The default in the product (relief v62)
+
+The seeded default of section 6 is built: relief `sphere-mesh-stream-power-v62`, the
+module `planet_sea_basins.py` called at the end of `authored_ocean_floor`. The rule is
+the prototype's, with these points as built:
+
+- **Basins.** A sea node is enclosed where at least 0.7 of 16 rays meet land within
+  1,000 km (rays sampled every 20 km on a 10 km land raster, from a 50 km lattice).
+  Cores are enclosed sea at least 60 km from the coast; each connected core is one basin
+  with the enclosed sea nearest to it through enclosed sea, measured in metres (the
+  prototype counted hops). Basins under 50,000 km² are not drawn. The product finds 56
+  basins on 16.29 Mkm² (prototype 55 on 16.0).
+- **The draw.** Shallow with chance 0.28 where the basin's area-weighted centre lies
+  below 40° of latitude, 0.69 from 40° up. It is keyed by the `planet.sea-floor` stage
+  seed, a stream number of its own and the cell of a 300 km cubic grid that holds the
+  centre. It does not depend on the basins' order or labels, and the same world at
+  another node count keeps a basin's draw unless its centre crosses a cell. Two basins
+  whose centres share a cell share one number, which is rare from 50,000 km² up. There
+  is no new stage identifier.
+- **The floor.** A drawn basin takes Earth's shallow-basin depth by coast distance where
+  that is shallower (21, 45, 58, 67, 74, 99 m at 12.5, 37.5, 75, 125, 175, 250 km, held
+  beyond). Outside it, through water, the floor falls linearly from the basin's median
+  depth at its opening to the floor already there, 90 % of the way at 436 km (Earth's
+  measure; all the way at 484 km). A node takes the nearest drawn basin's fall, and the
+  fall only makes the floor shallower. A basin not drawn that lies beside a drawn one is
+  reached by that fall; beyond it, and everywhere else, a basin not drawn keeps its floor
+  node for node.
+- **Authored sea areas win.** Where an authored sea area has a setting other than
+  `automatic`, changed nodes are blended back to the floor they had by the area's
+  weight. Land is byte-identical.
+
+Where it differs from the prototype: the open side reaches 90 %, not 100 %, at 436 km;
+basins are joined to their cores by metres, not hops; a node in two basins' falls takes
+the nearest basin's, where the prototype took the shallowest of all; the draw's key is
+the seed, the stream and the centre's cell, not the basin's label.
+
+On the kept 3.2M ground of the private drawn world, with the product's floor recombined
+(20 seeds; min / median / max):
+
+| | before (v61) | build's own seed | product, 20 seeds | prototype, 20 seeds |
+|---|---|---|---|---|
+| shallow added (Mkm²) | – | 5.74 | 3.02 / 4.47 / 5.77 | 2.62 / 4.36 / 6.80 |
+| S1 (%) | 4.139 | 5.796 | 5.01 / 5.43 / 5.80 | 4.90 / 5.40 / 6.10 |
+| FS1 (%) | 3.366 | 3.510 | 3.49 / 3.57 / 3.69 | 3.39 / 3.45 / 3.53 |
+| FS2 (%) | 30.836 | 30.804 | 30.67 / 30.74 / 30.80 | 30.73 / 30.77 / 30.83 |
+| far sea (Mkm²) | 276.90 | 275.82 | 275.49 / 275.89 / 276.35 | 275.2 / 275.8 / 276.4 |
+
+The product's floor equals the draw applied to the floor without it. The shelf gate's
+band (6.18 to 9.75 %) is still not reached in any seed; what stays short is the drawn
+world's coast ([accepted for now](../strategy/accepted-for-now.md), 3.6).
+
+- **FS1 stands about 0.1 point above the prototype's** because the open side reaches
+  90 %, not 100 %, at 436 km. One-at-a-time variants over six seeds (the build's own
+  seed and seeds 0 to 4): open side at 100 %, FS1 median 3.497 against 3.570; joining by
+  hops 3.561; the shallowest of all falls instead of the nearest, identical (no node lies
+  in two falls here).
+- **Steps.** At changed nodes the 99th percentile is 57 to 67 m/km after against 97 to
+  113 before. The largest is 512.8 m/km (514.8 before the draw; bound 412) and is the
+  floor's own: the flank of a small shallow patch 436 km from land at −62.1°, 36.4° (11
+  nodes shallower than 1,000 m within 60 km, down to 20 m), lessened by the draw, not
+  made by it. It is not one of the plate-frame edges
+  [ADR-0189](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) names. The
+  next is 341.4 m/km (386.7 before). In 12 of the 20 seeds the largest is 177 to
+  341 m/km (339 to 387 before). What makes the patch is not determined.
+- **Cost.** 4.5 s at 200k nodes (58 basins, 21 drawn, 0.81 GiB). At 3.2M the sea floor
+  takes 49.6 s against 40.7 s, 8.9 s more.
+- **Small builds.** The pinned sea-floor example moved (17 of its 54 enclosed basins
+  drawn, 137 of 8,384 sea nodes changed; land equal). The landform example holds no basin
+  and did not move.
+
 ## Not determined
 
 - Former ice as a predictor of shelf seas (no data on disk, no downloads).
@@ -446,6 +516,8 @@ three cover the sea 50 km and more from the coast, the last the strip within 50 
   history (a continental block with a stretched margin set per coast), after which Earth's
   edge rule would apply with precision 0.70. Not attempted.
 - A few of P3a's coast-class figures differ from P3c's for the same measure; see below.
+- What makes the shallow patch at −62.1°, 36.4°, 436 km from land, whose flank holds the
+  floor's largest step (512.8 m/km).
 
 ## Differences between the notes
 
@@ -486,8 +558,16 @@ $G $N/p3c_cut.py planet                         # 0.1 min, 1.3 GiB
 $G $N/p3c_planet.py lab7c60 lat:0.28,0.69,40    # 0.4 min, 1.7 GiB
 $G $N/p3c_planet.py lab7c60 0.5                 # 0.4 min, 1.7 GiB
 $G $N/p3c_shelf.py $N/p3c-draw-lat0.28_0.69_40-median.npy   # 0.2 min, 1.3 GiB
+
+# The product (relief v62) on the working tree, on the kept 3.2M ground
+$G $N/p3d_floor.py time artifacts/aethelara/planet-3200k-v56-rift   # the stage's parts
+$G $N/p3d_floor.py run artifacts/aethelara/planet-3200k-v56-rift    # 3.2 min, 4.17 GiB, 20 seeds
+$G $N/p3d_floor.py sheet artifacts/aethelara/planet-3200k-v56-rift  # under 1 min, about 1 GiB
+$G $N/p3e_small.py                                                  # the synthetic fast build
+$G $N/p3e_step.py artifacts/aethelara/planet-3200k-v56-rift         # about 1.5 GiB
+$G $N/p3e_fs1.py                                                    # 3.0 min, 2.36 GiB
 ~~~
 
 The planet's ground is `artifacts/aethelara/planet-3200k-v56-rift` with the recombined v59
-floor `p2-cand.npz`. The sheets that show the draws and the crust classes are private to
+floor `p2-cand.npz` for P3a to P3c; the product's runs build the floor themselves. The sheets that show the draws and the crust classes are private to
 the machine and are not part of the results.

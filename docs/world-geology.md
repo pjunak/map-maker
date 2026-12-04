@@ -196,7 +196,12 @@ default or the procedural value:
 | `deep-basin` | 5,000 m | 150 m | 300 km | 0.3 | kept | kept |
 
 The defaults are Earth examples (North Sea, Sea of Japan, Ontong Java, abyssal
-plains), not fits. The numbers act on the planet's own floor inside the area:
+plains), not fits. An enclosed basin that no area sets is drawn shallow or left deep by
+the planet's seed. An area with a setting other than `automatic` overrides that draw
+for its water (changed nodes are blended back to the floor they had, by the area's weight), so an author
+fixes which basin is a shelf sea
+([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md), last
+revision). The numbers act on the planet's own floor inside the area:
 
 - `floor_depth_m` (metres below sea level, 20–7,000) is the area's **floor target**.
   Before it is met the plate floor keeps only the setting's share of its structure

@@ -362,3 +362,42 @@ begins. Decisions taken on these results:
 provinces that carry the far sea at 200 to 3,000 m (continental fragments, ridge-born
 plateaus, hotspot tracks, arcs), each scored on its own: the provinces under "Following
 parts" above come after the basins. Package 4 is unchanged.
+
+## Revision 2026-12-04 (second): the basins' default is built
+
+The seeded default above is in the product as relief `sphere-mesh-stream-power-v62`, in
+`pipeline/planet_sea_basins.py`, called at the end of `authored_ocean_floor`. The
+[report](../research/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)
+has the rule in full and the measures. In short:
+
+- **The rule.** A sea node is enclosed where at least 0.7 of 16 rays meet land within
+  1,000 km. Each connected core (enclosed sea 60 km and more from the coast) is a basin
+  with the enclosed sea nearest to it through enclosed sea; basins under 50,000 km² are
+  not drawn. A basin is shallow with chance 0.28 where its area-weighted centre lies
+  below 40° of latitude and 0.69 from 40° up. A drawn basin takes Earth's shallow-basin
+  depth by coast distance where that is shallower, and outside it the floor falls
+  linearly to the floor already there. A basin not drawn keeps its floor beyond a drawn
+  neighbour's fall. An authored sea area with a setting other than `automatic` blends the
+  changed nodes back by its weight; land is unchanged.
+- **Differences from the prototype, and why.** The open side reaches 90 %, not 100 %, of
+  the way at 436 km, which is Earth's measure (all the way at 484 km). That puts FS1
+  about 0.1 point above the prototype's (median 3.570 against 3.497 with the prototype's
+  100 %). Basins join their cores by metres, not by hops (FS1 3.561 with hops); a node in
+  two falls takes the nearest basin's (identical to the prototype's shallowest on the
+  kept ground).
+- **The draw's key and its cost.** The draw is keyed by the `planet.sea-floor` stage seed,
+  a stream of its own and the cell of a 300 km cubic grid that holds the basin's centre.
+  It does not depend on the basins' order or labels, and the same world at another node
+  count keeps a basin's draw unless its centre crosses a cell. Two basins whose centres
+  share a cell share one number, which is rare from 50,000 km² up. No stage identifier is
+  added. At 3.2M nodes the sea floor takes 49.6 s against 40.7 s.
+- **Result** (kept 3.2M ground, 20 seeds, median and range): shallow added 4.47
+  (3.02 to 5.77) Mkm², S1 5.43 (5.01 to 5.80) %, below its band in every seed; FS1 3.57,
+  FS2 30.74, far sea 275.89 Mkm². The largest step at a changed node is 512.8 m/km (514.8
+  before the draw), the flank of a small shallow patch 436 km from land that the floor
+  already held; it is not one of the plate-frame edges named above, and what makes it is
+  not determined.
+- **What remains of package 3:** the provinces that carry the far sea at 200 to 3,000 m
+  (continental fragments, ridge-born plateaus, hotspot tracks, arcs), each scored on its
+  own. The shelf gate's remaining miss is the drawn world's coast
+  ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world)).
