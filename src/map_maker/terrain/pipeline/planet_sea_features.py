@@ -13,6 +13,7 @@ keeps (1 outside authored areas), so it scales inside drawn sea areas as the pla
 does (ADR-0182). All depths are positive down (m).
 """
 
+from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
@@ -22,8 +23,9 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import KDTree
 
 from map_maker.terrain.pipeline.planet_kernels import multi_source_nearest
-from map_maker.terrain.pipeline.planet_mesh import SphereMesh, fibonacci_nodes
+from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3
+from map_maker.terrain.pipeline.planet_sea_fabric import TRANSFORM_OFFSET_M, RidgeFrame
 from map_maker.terrain.pipeline.planet_tectonics import Tectonics
 
 type F64 = NDArray[np.float64]
@@ -49,57 +51,82 @@ LONG_WAVE_DEEP_SIDE = 0.5
 LONG_WAVE_AGE_BANDS_MYR = (
     0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200
 )
-# Ocean plateaus stand for the ground Earth's far sea holds without an age (3.9 % at a
-# median of 2.6 km): plateaus on old floor far from land until PLATEAU_SHARE of the sea is
-# raised by more than PLATEAU_RAISED_M. Their centres are random points on the sphere,
-# kept where the nearest node is eligible, so every mesh places the same plateaus. Each
-# has a size R in PLATEAU_RADIUS_M and a top in PLATEAU_TOP_M, and is a chain of
-# PLATEAU_MASSIFS massifs, as Earth's are (Shatsky's three, Kerguelen's banks):
-# - the first is an ellipse of R sqrt(q) by R / sqrt(q), q in PLATEAU_ELONGATION, on a
-#   random heading;
-# - each further one is PLATEAU_MASSIF_SIZE of the one before and PLATEAU_MASSIF_HEIGHT as
-#   high, PLATEAU_MASSIF_STEP of their summed half-lengths farther along a heading that
-#   turns by up to PLATEAU_MASSIF_TURN radians.
-# A massif has full weight within PLATEAU_CORE of the way to its edge and none past
-# PLATEAU_RIM; massifs join as 1 - prod(1 - weight), so two of them meet in a saddle. Edges
-# wander: the way to an edge is stretched by exp of two noise fields (PLATEAU_EDGE_WARP
-# times fields of PLATEAU_EDGE_FREQUENCY, features of about 430 and 130 km on a 6,000 km
-# planet), within exp(+-PLATEAU_WARP_LIMIT). Earth's plateaus measured on ETOPO 2022
-# (Ontong Java, Kerguelen, Shatsky, Manihiki, Hikurangi, Agulhas, the Mid-Pacific
-# Mountains, the Beata Rise) have an outline of 0.4-0.8 of its convex hull (median 0.54),
-# a flank of 20-190 km between 20 and 80 % of the rise (median 90 km), and 0.6-2.2 km
-# between the 10th and 90th percentile of depth on top (median 1.6 km). A plateau lifts
-# the floor by its median's height above the top, so the top keeps the floor's relief
-# (PLATEAU_RELIEF_KEPT) within PLATEAU_RELIEF_LIMIT_M of its median, about half Earth's
-# widest spread, so that a trench or deep beside a plateau does not carry onto its top;
-# a third field (PLATEAU_ROUGH_FREQUENCY) roughens it by up to PLATEAU_ROUGH_M.
-PLATEAU_SHARE = 0.01
-PLATEAU_MIN_AGE_MYR = 50.0
-PLATEAU_MIN_COAST_M = 600e3
-PLATEAU_RADIUS_M = (250e3, 500e3)
-PLATEAU_TOP_M = (1800.0, 3000.0)
-PLATEAU_MASSIFS = (1, 4)
-PLATEAU_ELONGATION = (1.2, 2.2)
-PLATEAU_MASSIF_SIZE = (0.55, 0.85)
-PLATEAU_MASSIF_HEIGHT = (0.7, 1.0)
-PLATEAU_MASSIF_STEP = (0.6, 1.0)
-PLATEAU_MASSIF_TURN = 0.5
-PLATEAU_CORE = 0.3
-PLATEAU_RIM = 1.15
-PLATEAU_EDGE_WARP = (1.2, 0.2)
-PLATEAU_EDGE_FREQUENCY = (14.0, 45.0)
-PLATEAU_WARP_LIMIT = 0.9
-PLATEAU_ROUGH_M = 800.0
-PLATEAU_ROUGH_FREQUENCY = 25.0
-PLATEAU_RELIEF_KEPT = 1.0
-PLATEAU_RELIEF_LIMIT_M = 1000.0
-PLATEAU_RAISED_M = 100.0
-MAX_PLATEAUS = 200
-MAX_CENTRE_DRAWS = 10_000
-# The share of sea raised is counted on a fixed set of points (a Fibonacci lattice of
-# PLATEAU_SAMPLES on the sphere, each taking its nearest node's floor), so every mesh
-# stops after the same plateau.
-PLATEAU_SAMPLES = 200_000
+# Ridge-born ocean plateaus (Ontong Java-Manihiki-Hikurangi, Kerguelen-Broken Ridge,
+# Shatsky, Agulhas, the Mid-Pacific Mountains, the Caribbean): provinces born at a
+# spreading ridge on floor PLATEAU_AGE_MYR old and over PLATEAU_COAST_M from land, at
+# Earth's density over such floor, PLATEAU_PER_M2 (its six provinces over the 123.2 M km2
+# of sea 35-140 Myr old and over 500 km from land, Seton ages on ETOPO 2022's 3.6M mesh).
+# Each is laid out in the frame of its ridge pair's pole, along the isochron and along the
+# flow line, on one side of the axis; PLATEAU_CONJUGATE of them have a conjugate half,
+# PLATEAU_CONJUGATE_SIZE of the first, mirrored across the axis. A half is
+# PLATEAU_MASSIFS massifs with log-normal areas (sigma PLATEAU_MASSIF_SIGMA) that sum to
+# PLATEAU_OVERLAP times the province's, of equal-area radius PLATEAU_RADIUS_M
+# (log-uniform): the largest at the centre, each later one beside a random earlier one at
+# PLATEAU_STEP of their summed radii, its offset stretched by PLATEAU_ASPECT (isochron
+# over flow, log-uniform) and kept PLATEAU_AXIS_GAP_M plus 1.2 of its radius short of the
+# axis. Each massif is an ellipse of its own aspect PLATEAU_MASSIF_ASPECT on a random
+# turn, with the profile w = exp(-ln 2 rho^p), p in PLATEAU_POWER: smooth flanks and no
+# rim. rho is scaled by 1 + PLATEAU_LOBES times a field of features about 150 km, so
+# outlines lobe. A massif lifts the floor by w (depth - top): its top is the province's
+# PLATEAU_TOP_M, PLATEAU_LOW_M (1 - h) deeper for a later massif of height share h in
+# PLATEAU_LOW, deepening by PLATEAU_TAPER_M towards the axis side, with a top relief of
+# PLATEAU_RELIEF_M rms at about 80 km. A half takes the largest lift of its massifs and the
+# floor the largest of all halves. Earth's plateaus measured on ETOPO 2022 have an
+# equal-area radius of 200-909 km (median 428), a top (p25 of the core) of median 2.9 km, a
+# flank between 20 and 80 % of the rise of 21-185 km (median 91), an outline of 0.39-0.80
+# of its convex hull (median 0.54) and 0.6-2.2 km between the 10th and 90th percentile of
+# depth on top (median 1.6); the radius, power, overlap, top and top relief were fitted to
+# these.
+PLATEAU_PER_M2 = 6 / 123.2e12
+PLATEAU_AGE_MYR = (35.0, 140.0)
+PLATEAU_COAST_M = 500e3
+PLATEAU_RADIUS_M = (220e3, 700e3)
+PLATEAU_TOP_M = (1500.0, 3600.0)
+PLATEAU_MASSIFS = (3, 8)
+PLATEAU_MASSIF_SIGMA = 0.7
+PLATEAU_OVERLAP = 1.0
+PLATEAU_STEP = (0.5, 0.95)
+PLATEAU_ASPECT = (0.6, 2.0)
+PLATEAU_MASSIF_ASPECT = (0.6, 1.7)
+PLATEAU_AXIS_GAP_M = 50e3
+PLATEAU_POWER = (6.0, 8.0)
+PLATEAU_LOW = (0.55, 1.0)
+PLATEAU_LOW_M = 1800.0
+PLATEAU_TAPER_M = (200.0, 600.0)
+PLATEAU_LOBES = 0.15
+PLATEAU_RELIEF_M = 600.0
+PLATEAU_CONJUGATE = 0.7
+PLATEAU_CONJUGATE_SIZE = (0.35, 1.0)
+PLATEAU_CONJUGATE_DEEPER_M = 600.0
+# Every province draws from its own stream, keyed by the sea-floor stage seed, this stream
+# and the draw's index: a centre one mesh refuses and another keeps changes no other
+# province. A province ends where its lift is negligible, PLATEAU_REACH radii out.
+PLATEAU_STREAM = 0x91A7
+PLATEAU_MAX_DRAWS = 5000
+PLATEAU_REACH = 2.3
+PLATEAU_PROBE_M = 500e3
+# A half lifts only its own side of its pair, and fades out towards the other side: at
+# its axis, and at seams where the pair's two plates meet away from their ridge (a drawn
+# world's ridges are oblique, and the nearest ridge, which gives the side, changes
+# there). The fade runs from 0 at the nearest node of the other side to 1 at
+# PLATEAU_FADE_M, about a plateau's flank (Earth's median 91 km), so the edge falls no
+# steeper than a flank does; never over less than PLATEAU_FADE_NODES node spacings, so a
+# coarse mesh gets no wall either.
+PLATEAU_FADE_M = 100e3
+PLATEAU_FADE_NODES = 2.5
+# A conjugate is mirrored where its province's flow line crosses the axis: a walk along
+# the small circle about the pole from the centre towards the axis, in steps of
+# PLATEAU_WALK_STEP_M (or one node spacing if that is more), until the nearest node is of
+# the same pair on the other side. Oblique ridges put the crossing several times the
+# distance to the axis away. The sign of ``across_m`` changes at the axis, but also at
+# seams where the pair's two plates meet away from their ridge; the walk takes the change
+# as the axis only where the samples either side of it lie within twice the transform
+# offset (a segment's axis shifts by up to the offset either way) and one step of it. At
+# a seam, when the walk leaves the pair first, or past PLATEAU_WALK_MAX_M, the province has
+# no conjugate. The cap bounds the samples a walk takes; on a drawn world of Earth's size
+# the flow lines met their first sign change 238 to 3,363 km from the centre.
+PLATEAU_WALK_STEP_M = 25e3
+PLATEAU_WALK_MAX_M = 6000e3
 # Basins lift the floor towards a target, keeping BASIN_RELIEF_KEPT of its relief about
 # each basin's own median and never deepening it.
 BASIN_RELIEF_KEPT = 0.3
@@ -172,160 +199,241 @@ def long_wave(
     return np.where(water, weight * sigma * anomaly, 0.0)
 
 
-type Massif = tuple[float, float, float, float, float, float]
+@dataclass(frozen=True, slots=True)
+class PlateauHalf:
+    """One half of a ridge-born plateau province.
+
+    ``centre`` is a unit vector; ``side`` the sign of ``RidgeFrame.across_m`` on the side
+    of its ridge axis it stands on, ``pair`` its ridge pair; ``conjugate`` whether it is
+    the half mirrored across the axis; ``nodes`` the nodes it lifts.
+    """
+
+    centre: F64
+    side: float
+    pair: float
+    province: int
+    conjugate: bool
+    nodes: I64
 
 
-def _massifs(rng: np.random.Generator, size: float) -> list[Massif]:
-    """A plateau's massifs: (x, y, half-length, half-width, heading, height) each, in
-    metres and radians on the plane tangent at the plateau's centre."""
-    elongation = rng.uniform(*PLATEAU_ELONGATION)
-    a, b = size * np.sqrt(elongation), size / np.sqrt(elongation)
-    massifs: list[Massif] = [(0.0, 0.0, a, b, 0.0, 1.0)]
-    x = y = heading = 0.0
-    height = 1.0
-    way = 1.0 if rng.random() < 0.5 else -1.0
-    for _ in range(int(rng.integers(PLATEAU_MASSIFS[0], PLATEAU_MASSIFS[1] + 1)) - 1):
-        share = rng.uniform(*PLATEAU_MASSIF_SIZE)
-        heading += rng.uniform(-PLATEAU_MASSIF_TURN, PLATEAU_MASSIF_TURN)
-        step = rng.uniform(*PLATEAU_MASSIF_STEP) * (1 + share) * a
-        x += way * step * np.cos(heading)
-        y += way * step * np.sin(heading)
-        height *= rng.uniform(*PLATEAU_MASSIF_HEIGHT)
-        a, b = share * a, share * b
-        massifs.append((x, y, a, b, heading, height))
+# (isochron offset, flow offset towards the axis, radius at half height, own aspect,
+# turn, height share, profile power), in metres and radians.
+type Massif = tuple[float, float, float, float, float, float, float]
+
+
+def _massifs(
+    rng: np.random.Generator, radius_m: float, count: int, aspect: float, flow_max: float
+) -> list[Massif]:
+    """A half's massifs, the largest first at its centre; none nearer the axis than
+    ``flow_max`` less 1.2 of its radius."""
+    share = np.sort(np.exp(rng.normal(0.0, PLATEAU_MASSIF_SIGMA, count)))[::-1]
+    sizes = radius_m * np.sqrt(PLATEAU_OVERLAP * share / share.sum())
+    massifs: list[Massif] = []
+    for size in map(float, sizes):
+        own = float(np.exp(rng.uniform(*np.log(PLATEAU_MASSIF_ASPECT))))
+        turn, power = rng.uniform(0.0, np.pi), rng.uniform(*PLATEAU_POWER)
+        if not massifs:
+            flow = min(0.0, flow_max - 1.2 * size)
+            massifs.append((0.0, flow, size, own, turn, 1.0, power))
+            continue
+        parent = massifs[int(rng.integers(len(massifs)))]
+        heading = rng.uniform(0.0, 2 * np.pi)
+        step = rng.uniform(*PLATEAU_STEP) * (parent[2] + size)
+        iso = parent[0] + step * np.cos(heading) * np.sqrt(aspect)
+        flow = min(parent[1] + step * np.sin(heading) / np.sqrt(aspect), flow_max - 1.2 * size)
+        massifs.append((iso, flow, size, own, turn, rng.uniform(*PLATEAU_LOW), power))
     return massifs
 
 
-def _plateau_weight(
-    points: F64, centre: F64, east: F64, radius_m: float, massifs: list[Massif], stretch: F64
-) -> F64:
-    """0..1 weight of a plateau at unit ``points``: its massifs joined as 1 - prod(1 - w).
+def _rotate(v: F64, axis: F64, angle: float) -> F64:
+    """``v`` turned by ``angle`` about the unit ``axis`` (right-handed)."""
+    c, s = np.cos(angle), np.sin(angle)
+    return v * c + np.cross(axis, v) * s + axis * float(axis @ v) * (1 - c)
 
-    ``east`` is a unit tangent at ``centre``; points are laid on the tangent plane by
-    their great-circle distance and bearing. ``stretch`` scales the way to every edge.
+
+def _half_lift(
+    unit: F64,
+    tree: KDTree,
+    radius_m: float,
+    water: B,
+    depth: F64,
+    frame: RidgeFrame,
+    half: tuple[F64, F64, float, float, float],
+    massifs: list[Massif],
+    top: float,
+    tapers: F64,
+    sea_seed: int,
+    fade_m: float,
+) -> tuple[I64, F64]:
+    """The nodes a half lifts and by how much (m, up). ``half`` is its centre, its pair's
+    pole, the sign that turns the pole's rotation towards the axis, its side and pair;
+    ``tapers`` each massif's deepening towards the axis.
+
+    A massif's coordinates are along the isochron (the colatitude about the pole) and
+    along the flow (the rotation about it). The half takes no node of its own pair on the
+    other side (the sign of ``across_m``), and fades to nothing over ``fade_m`` towards the
+    nearest such node within its reach.
     """
-    cosine = np.clip(points @ centre, -1, 1)
-    tangent = points - cosine[:, None] * centre
-    scale = np.arccos(cosine) * radius_m / np.maximum(np.linalg.norm(tangent, axis=1), 1e-12)
-    x, y = scale * (tangent @ east), scale * (tangent @ np.cross(centre, east))
-    gap = np.ones(len(points))
-    for cx, cy, a, b, heading, height in massifs:
-        dx, dy = x - cx, y - cy
-        along = dx * np.cos(heading) + dy * np.sin(heading)
-        across = dy * np.cos(heading) - dx * np.sin(heading)
-        edge = np.hypot(along / a, across / b) * stretch
-        gap *= 1 - height * (1 - _smoothstep(edge, PLATEAU_CORE, PLATEAU_RIM))
-    return 1 - gap
-
-
-def _edge_stretch(points: F64, sea_seed: int) -> F64:
-    """How far the way to a plateau's edge is stretched at unit ``points``."""
-    warp = np.zeros(len(points))
-    for k, (amount, frequency) in enumerate(
-        zip(PLATEAU_EDGE_WARP, PLATEAU_EDGE_FREQUENCY, strict=True)
+    centre, pole, towards, side, pair = half
+    reach = max(
+        np.hypot(m[0], m[1]) + PLATEAU_REACH * m[2] * max(np.sqrt(m[3]), 1 / np.sqrt(m[3]))
+        for m in massifs
+    ) / radius_m
+    idx = np.asarray(
+        tree.query_ball_point(centre, 2 * np.sin(min(reach, np.pi) / 2)), dtype=np.int64
+    )
+    idx = idx[water[idx]]
+    beyond = (frame.pair[idx] == pair) & (frame.across_m[idx] * side < 0)
+    other, idx = idx[beyond], idx[~beyond]
+    points = unit[idx]
+    colatitude = float(np.arccos(np.clip(centre @ pole, -1, 1)))
+    e1 = centre - (centre @ pole) * pole
+    e1 /= max(float(np.linalg.norm(e1)), 1e-12)
+    e2 = np.cross(pole, e1)
+    iso = (np.arccos(np.clip(points @ pole, -1, 1)) - colatitude) * radius_m
+    flow = towards * np.arctan2(points @ e2, points @ e1) * radius_m * max(
+        np.sin(colatitude), 0.2
+    )
+    lobes = 1 + PLATEAU_LOBES * fbm3(points, sea_seed + 5, 2, radius_m / 150e3, 0.4)
+    # fbm3's rms is about 0.35.
+    relief = PLATEAU_RELIEF_M / 0.35 * fbm3(points, sea_seed + 7, 3, radius_m / 80e3, 0.5)
+    lift = np.zeros(len(idx))
+    for (along, across, size, aspect, turn, height, power), most in zip(
+        massifs, tapers, strict=True
     ):
-        warp += amount * fbm3(points, sea_seed + 5 + k, 2, frequency)
-    return np.exp(np.clip(warp, -PLATEAU_WARP_LIMIT, PLATEAU_WARP_LIMIT))
+        x, y = iso - along, flow - across
+        u = np.cos(turn) * x + np.sin(turn) * y
+        v = np.cos(turn) * y - np.sin(turn) * x
+        rho = np.hypot(u / (size * np.sqrt(aspect)), v * np.sqrt(aspect) / size) * lobes
+        w = np.exp(-np.log(2) * rho**power)
+        taper = most * 0.5 * (1 + np.clip(y / size, -1, 1))
+        goal = top + (1 - height) * PLATEAU_LOW_M + taper + relief
+        lift = np.maximum(lift, w * np.maximum(depth[idx] - goal, 0.0))
+    if len(other) and len(idx):
+        # Chord distance; at these lengths it is the arc within 0.1 %.
+        apart = KDTree(unit[other]).query(points)[0] * radius_m
+        lift = lift * _smoothstep(apart, 0.0, fade_m)
+    return idx, lift
 
 
-def _top_roughness(points: F64, sea_seed: int) -> F64:
-    """Depth to add on a plateau's top at unit ``points`` (m, within PLATEAU_ROUGH_M)."""
-    return PLATEAU_ROUGH_M * fbm3(points, sea_seed + 7, 2, PLATEAU_ROUGH_FREQUENCY)
+def _axis_crossing(
+    tree: KDTree, frame: RidgeFrame, half: tuple[F64, F64, float, float, float],
+    scale: float, step_m: float,
+) -> float | None:
+    """The signed angle about the pole from a half's centre to where its flow line crosses
+    its own pair's axis (``half`` as for ``_half_lift``), midway between the last sample
+    on its side and the first on the other; None when the walk meets another pair or a
+    seam (a sign change away from the axis) first, or finds no crossing within
+    PLATEAU_WALK_MAX_M. ``scale`` turns metres along the flow into angle about the pole."""
+    centre, pole, towards, side, pair = half
+    # The first sample is the centre itself, so the one before a crossing always exists.
+    angles = towards * step_m / scale * np.arange(int(PLATEAU_WALK_MAX_M / step_m) + 1)
+    c, s = np.cos(angles)[:, None], np.sin(angles)[:, None]
+    points = centre * c + np.cross(pole, centre) * s + pole * float(pole @ centre) * (1 - c)
+    near = np.asarray(tree.query(points)[1], dtype=np.int64)
+    elsewhere = frame.pair[near] != pair
+    stop = np.flatnonzero(elsewhere | (frame.across_m[near] * side < 0))
+    if not len(stop) or elsewhere[stop[0]] or stop[0] == 0:
+        return None
+    either = np.abs(frame.across_m[near[stop[0] - 1 : stop[0] + 1]])
+    if either.max() > 2 * TRANSFORM_OFFSET_M + step_m:
+        return None
+    return float((stop[0] - 0.5) * towards * step_m / scale)
 
 
 def ocean_plateaus(
     mesh: SphereMesh,
     water: B,
     depth: F64,
-    age_myr: F64,
+    frame: RidgeFrame | None,
     coast_m: F64,
     kept: F64,
     sea_seed: int,
-) -> tuple[F64, B]:
-    """The floor with ocean plateaus, and the nodes they raise by more than 100 m.
+) -> tuple[F64, tuple[PlateauHalf, ...]]:
+    """The floor with ridge-born plateaus (none without a ridge frame), and their halves.
 
-    A plateau's weight ``w`` joins its massifs' (1 in a massif's core, 0 past its warped
-    rim); it lifts the floor towards ``top + rough + k (depth - M)``, ``M`` the floor's
-    median where ``w`` passes one half and ``k`` PLATEAU_RELIEF_KEPT, never deepening
-    it, scaled by ``kept``. Plateaus are added until PLATEAU_SHARE of the sea is raised by
-    more than PLATEAU_RAISED_M, counted on a fixed lattice of points so that every mesh
-    places the same plateaus; at most MAX_PLATEAUS.
+    Their number is PLATEAU_PER_M2 times the area of the eligible sea (floor
+    PLATEAU_AGE_MYR old over PLATEAU_COAST_M from land), its fraction rounded up by a
+    draw. Each province is the first of its draws (a random point on the sphere) whose
+    nearest node is eligible; that node gives its pole, pair and side. The floor is lifted
+    by the largest lift of all halves, scaled by ``kept``; it is never deepened.
     """
-    out = depth.copy()
-    raised = np.zeros(mesh.size, dtype=bool)
-    eligible = water & (age_myr > PLATEAU_MIN_AGE_MYR) & (coast_m > PLATEAU_MIN_COAST_M)
-    if not eligible.any():
-        return out, raised
+    nothing: tuple[PlateauHalf, ...] = ()
+    if frame is None:
+        return depth.copy(), nothing
+    age = frame.age_myr
+    eligible = (
+        water & (coast_m > PLATEAU_COAST_M)
+        & (age >= PLATEAU_AGE_MYR[0]) & (age < PLATEAU_AGE_MYR[1])
+    )
+    expected = PLATEAU_PER_M2 * float(mesh.area_m2[eligible].sum())
+    count = int(expected) + int(
+        np.random.default_rng([sea_seed, PLATEAU_STREAM]).random() < expected % 1
+    )
+    if not count:
+        return depth.copy(), nothing
     unit = mesh.xyz / np.linalg.norm(mesh.xyz, axis=1)[:, None]
     tree = KDTree(unit)
-    stretch = _edge_stretch(unit, sea_seed)
-    rough = _top_roughness(unit, sea_seed)
-    lattice = fibonacci_nodes(PLATEAU_SAMPLES, 0, jitter=0.0)
-    lattice_tree = KDTree(lattice)
-    lattice_node = np.asarray(tree.query(lattice)[1], dtype=np.int64)
-    lattice_sea = water[lattice_node]
-    lattice_stretch = _edge_stretch(lattice, sea_seed)
-    lattice_rough = _top_roughness(lattice, sea_seed)
-    lattice_raised = np.zeros(PLATEAU_SAMPLES, dtype=bool)
-    sea_count = int(lattice_sea.sum())
-    # The farthest a massif's weight reaches, in its half-lengths.
-    rim = PLATEAU_RIM * np.exp(PLATEAU_WARP_LIMIT)
-    draws = 0
-    for _ in range(MAX_PLATEAUS):
-        if lattice_raised.sum() >= PLATEAU_SHARE * sea_count:
+    radius = mesh.radius_m
+    spacing = float(np.sqrt(mesh.area_m2.mean()))
+    fade = max(PLATEAU_FADE_M, PLATEAU_FADE_NODES * spacing)
+    walk = max(PLATEAU_WALK_STEP_M, spacing)
+    lift = np.zeros(mesh.size)
+    halves: list[PlateauHalf] = []
+    province = 0
+    for draw in range(PLATEAU_MAX_DRAWS):
+        if province == count:
             break
-        # Each candidate draws its centre and shape from its own stream, so a candidate
-        # that one mesh keeps and another refuses changes no other plateau.
-        found: tuple[F64, np.random.Generator] | None = None
-        for _ in range(MAX_CENTRE_DRAWS):
-            stream = np.random.default_rng([sea_seed, 2, draws])
-            draws += 1
-            point = stream.standard_normal(3)
-            point /= np.linalg.norm(point)
-            if eligible[int(tree.query(point)[1])]:
-                found = point, stream
-                break
-        if found is None:
-            break
-        centre, rng = found
-        size = rng.uniform(*PLATEAU_RADIUS_M)
-        top = rng.uniform(*PLATEAU_TOP_M)
-        east = rng.standard_normal(3)
-        east -= (east @ centre) * centre
-        east /= np.linalg.norm(east)
-        massifs = _massifs(rng, size)
-        reach = max(float(np.hypot(m[0], m[1])) + rim * m[2] for m in massifs) / mesh.radius_m
-        chord = 2 * np.sin(min(reach, np.pi) / 2)
-        idx = np.asarray(tree.query_ball_point(centre, chord), dtype=np.int64)
-        idx = idx[water[idx]]
-        if not len(idx):
+        rng = np.random.default_rng([sea_seed, PLATEAU_STREAM, draw])
+        centre = rng.standard_normal(3)
+        centre /= np.linalg.norm(centre)
+        i = int(tree.query(centre)[1])
+        if not eligible[i]:
             continue
-        w = _plateau_weight(unit[idx], centre, east, mesh.radius_m, massifs, stretch[idx])
-        body = w > 0.5
-        median = float(np.median(out[idx][body] if body.any() else out[idx]))
-
-        # The share counted on the lattice, before the floor under it changes.
-        near = np.asarray(lattice_tree.query_ball_point(centre, chord), dtype=np.int64)
-        near = near[lattice_sea[near]]
-        if len(near):
-            wl = _plateau_weight(
-                lattice[near], centre, east, mesh.radius_m, massifs, lattice_stretch[near]
+        pole, pair = frame.pole[i], float(frame.pair[i])
+        side = 1.0 if frame.across_m[i] >= 0 else -1.0
+        size = float(np.exp(rng.uniform(*np.log(PLATEAU_RADIUS_M))))
+        top = rng.uniform(*PLATEAU_TOP_M)
+        count_massifs = int(rng.integers(PLATEAU_MASSIFS[0], PLATEAU_MASSIFS[1] + 1))
+        conjugate = rng.random() < PLATEAU_CONJUGATE
+        shrink = np.sqrt(rng.uniform(*PLATEAU_CONJUGATE_SIZE))
+        aspect = float(np.exp(rng.uniform(*np.log(PLATEAU_ASPECT))))
+        gap = abs(float(frame.across_m[i]))
+        massifs = _massifs(rng, size, count_massifs, aspect, max(gap - PLATEAU_AXIS_GAP_M, 0.0))
+        # Every value of the province is drawn before the mesh is read again, so a
+        # conjugate one mesh keeps and another refuses changes nothing else.
+        deeper = top + rng.uniform(0.0, PLATEAU_CONJUGATE_DEEPER_M)
+        tapers = rng.uniform(*PLATEAU_TAPER_M, (2, count_massifs))
+        # Which way the rotation about the pole runs towards the axis: the nearer of two
+        # steps of PLATEAU_PROBE_M either way (far longer than a segment's offset).
+        scale = radius * max(np.sqrt(max(1 - float(centre @ pole) ** 2, 0.0)), 0.2)
+        ahead, behind = (
+            int(tree.query(_rotate(centre, pole, s * PLATEAU_PROBE_M / scale))[1])
+            for s in (1.0, -1.0)
+        )
+        towards = 1.0 if abs(frame.across_m[ahead]) < abs(frame.across_m[behind]) else -1.0
+        first = (centre, pole, towards, side, pair)
+        plan = [(first, massifs, top, tapers[0], False)]
+        # The conjugate is the centre turned past the axis crossing by as much again.
+        crossing = _axis_crossing(tree, frame, first, scale, walk) if conjugate else None
+        if crossing is not None:
+            mirror = _rotate(centre, pole, 2 * crossing)
+            j = int(tree.query(mirror)[1])
+            if (
+                water[j] and coast_m[j] > PLATEAU_COAST_M and frame.pair[j] == pair
+                and frame.across_m[j] * side < 0
+            ):
+                small = [(m[0], m[1] * shrink, m[2] * shrink, *m[3:]) for m in massifs]
+                plan.append(((mirror, pole, -towards, -side, pair), small, deeper, tapers[1], True))
+        for half, parts, height, taper, mirrored in plan:
+            idx, up = _half_lift(
+                unit, tree, radius, water, depth, frame, half, parts, height, taper, sea_seed,
+                fade,
             )
-            at = lattice_node[near]
-            gain = _plateau_lift(out[at], kept[at] * wl, top + lattice_rough[near], median)
-            lattice_raised[near[gain > PLATEAU_RAISED_M]] = True
-        lifted = out[idx] - _plateau_lift(out[idx], kept[idx] * w, top + rough[idx], median)
-        raised[idx[lifted < out[idx] - PLATEAU_RAISED_M]] = True
-        out[idx] = lifted
-    return out, raised
-
-
-def _plateau_lift(depth: F64, weight: F64, top: float | F64, median: float) -> F64:
-    """How far a plateau lifts the floor: towards ``top`` plus the floor's relief about
-    ``median`` (PLATEAU_RELIEF_KEPT of it, within PLATEAU_RELIEF_LIMIT_M), never deeper."""
-    relief = np.clip(depth - median, -PLATEAU_RELIEF_LIMIT_M, PLATEAU_RELIEF_LIMIT_M)
-    goal = top + PLATEAU_RELIEF_KEPT * relief
-    return np.maximum(depth - goal, 0.0) * weight
+            lift[idx] = np.maximum(lift[idx], up)
+            halves.append(PlateauHalf(half[0], half[3], pair, province, mirrored, idx[up > 0]))
+        province += 1
+    return depth - kept * lift, tuple(halves)
 
 
 def mesh_components(mesh: SphereMesh, mask: B) -> I64:

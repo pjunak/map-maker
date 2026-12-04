@@ -177,8 +177,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     narrow openings. Landed on 800k builds: seed 1337 fails only S5 and S6, seed
     20261006 only S5, near-margin medians that lie 350–400 m shallower at 800k
     than at 3.2M, as on v56; authored sea areas keep their targets.
-    The owner found the plateau outlines not close to Earth's (2026-12-02); they
-    stay until the port below replaces them.
+    The owner found the plateau outlines not close to Earth's (2026-12-02); relief v63
+    replaced them with ridge-born plateaus (the port below).
   - [ ] Port the plate-frame prototype
     ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms),
     [ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)) in four
@@ -222,20 +222,38 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         On the kept ground over 20 seeds it adds 3.02 / 4.47 / 5.77 Mkm² and takes S1
         to 5.01 / 5.43 / 5.80 % (band 6.18–9.75); the largest step at a changed node is
         512.8 m/km (see the open item below).
+      - [x] Ridge-born plateaus of massifs in place of v57's plateau outlines: six
+        provinces per 123.2 M km² of sea 35 to 140 Myr old and over 500 km from land
+        (Earth's density), laid out in the frame of the ridge pair, each half fading
+        out towards the other side of its pair; in the product as relief v63
+        ([report](docs/research/2026-12-04-ridge-born-plateaus.md)). On the kept ground over 20
+        seeds the radius is 437 km, the top 2,734 m, the flank 87 km and the top relief
+        1,270 m (Earth 428 km, 2,900 m, 91 km, 1,600 m), solidity 0.73 against 0.54,
+        FS1 3.62 % at the median; the largest step at a changed node is 131 to
+        401 m/km.
+      - [ ] The ridge frame's defect, first in order: `plate_sea_floor_age_myr` puts
+        ridge nodes on both plates of an opening boundary (the test `across_m >= 0`
+        also takes the other plate's boundary nodes, at −0.0), so the two flanks of one
+        ridge get reversed pair numbers, each with a positive side: 99.0 % of
+        ridge-boundary edges have the reversed number across them, and 1.9 % of ridge
+        length has two flanks wider than 500 km in the frame (one pair per boundary
+        would give 46.6 %). No plateau keeps a conjugate on the measured world because
+        of it. The fabric, the ages and the fracture zones read the same frame, so the
+        fix is a change of its own with its own evidence
+        ([report](docs/research/2026-12-04-ridge-born-plateaus.md#the-frame-defect)).
       - [ ] The shallow patch 436 km from land at −62.1°, 36.4° (11 nodes shallower than
         1,000 m within 60 km, down to 20 m) whose flank holds a 515 m/km step in the
         floor, above the step bound of 412; the floor held it before the basins' draw,
         which lessens it. Not located before, and what makes it is not determined. The
         3.2M build of relief v62 has the same step at the same place (512.8 m/km).
-      - [ ] The far-sea area on the 3.2M build of relief v62 is 264.28 M km² against
-        275.82 recombined on the v56 ground, with the same gates function; not determined
-        (the build's floor holds volcanic islands, about 1,700 sea-mask nodes above sea
-        level on main and 2,300 on seed 1337, that stand on v56 too; whether they make the
-        difference was not tested). Check with the next package
-        ([report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md#3-what-stays-open-on-the-sea)).
-      - [ ] Continental fragments, ridge-born plateaus, hotspot tracks and head
-        plateaus in place of v57's plateau outlines; arcs. Score each part on its own,
-        with the shallow area it adds in km².
+      - [x] The far-sea area on the 3.2M build of relief v62 is 264.28 M km² against
+        275.82 recombined on the v56 ground: the volcanism stage's 1,716 islands above
+        sea level and 2,297 submerged tops shallower than 200 m, put into the recombined
+        floor, take it to the build's figure exactly. Before and after figures of a
+        sea-floor change are read on the recombined floor
+        ([report](docs/research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
+      - [ ] Hotspot tracks with head plateaus, continental fragments and arcs. Score
+        each part on its own, with the shallow area it adds in km².
       - Not adopted: a rule per node for shelf seas, a flat chance of 0.5 and the shelf
         length by coast class
         ([T40, T41](docs/research/terrain-method-decisions.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).

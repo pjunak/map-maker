@@ -523,11 +523,14 @@ private drawn world, 7.7 min and 6.75 GiB each
   largest step on main is the same 512.8 m/km at the same place; on 1337 363.3 m/km at
   −62.74°, 15.43°, and one island gives the largest step inside a drawn basin there,
   195.7 m/km.
-- **The far-sea area is open.** It is 264.28 M km² on the main build against 275.82
-  recombined, with the same gates function. The build's floor holds volcanic islands
-  (about 1,700 sea-mask nodes above sea level on main, 2,300 on 1337); they stand on v56
-  too, and whether they make the difference was not tested. It is checked with the next
-  package.
+- **The far-sea area differs by volcanism.** It is 264.28 M km² on the main build against
+  275.82 recombined, with the same gates function. The build's floor holds volcanic
+  islands (about 1,700 sea-mask nodes above sea level on main, 2,300 on 1337). A later
+  check ([ridge-born plateaus report](2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)) put the
+  volcanism stage's 1,716 islands and 2,297 submerged tops shallower than 200 m into the
+  recombined floor and took 275.82 to 264.28 exactly (islands alone 266.70, tops alone
+  269.36); the far sea counts sea at least 200 km from land or from sea shallower than
+  200 m.
 
 ## Not determined
 
@@ -545,7 +548,6 @@ private drawn world, 7.7 min and 6.75 GiB each
 - A few of P3a's coast-class figures differ from P3c's for the same measure; see below.
 - What makes the shallow patch at −62.1°, 36.4°, 436 km from land, whose flank holds the
   floor's largest step (512.8 m/km).
-- Why the far-sea area is 264.28 M km² on the 3.2M build and 275.82 recombined (section 9).
 
 ## Differences between the notes
 

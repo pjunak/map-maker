@@ -1137,7 +1137,9 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # millimetres, so a last-bit difference between platforms does not move it. Update
 # it on purpose when the sea floor is meant to change, never to make a refactor pass.
 # Relief v62: 17 of the build's 54 enclosed basins are drawn shallow (137 sea nodes).
-SEA_FLOOR_SHA256 = "c6217f3cadbe6295b048fb42adcb56092f48056ecd380f8d0bac143c42b87c93"
+# Relief v63: ridge-born plateaus replace the plateau outlines (7 provinces, 7 halves,
+# no conjugate, 106 sea nodes lifted, each half faded towards the other side of its pair).
+SEA_FLOOR_SHA256 = "a7a48b314a31e0ff9663a266ff7ad984ac3aee435c97b365614962aa7aa5e213"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1149,8 +1151,10 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # The digest pins every node's elevation, in whole millimetres, of the small FAST build
 # of the landform example world and recipe. Geology recipe version 3 changed the file
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
-# it moves only when the planet is meant to change.
-LANDFORM_EXAMPLE_SHA256 = "6ec13f96fc12d9b9ec0d7f9d6a7f2563f3e6beb6b604e88cd4b2db65846c26dc"
+# it moves only when the planet is meant to change. Relief v63: ridge-born plateaus
+# replace the plateau outlines (one province, one half, no conjugate, 434 sea nodes
+# lifted, faded towards the other side of its pair).
+LANDFORM_EXAMPLE_SHA256 = "062b4129a18dfe0b7955760c37b49c5961d416838aba3d804a14f33d73276524"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

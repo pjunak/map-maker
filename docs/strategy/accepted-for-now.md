@@ -525,8 +525,10 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   the floor from before the plate frame. The builds find 56 and 58 enclosed basins and draw
   22 and 17, which lie 100 % under 200 m. The far sea at 5–6 km is 31.11 and 31.26 % (seed
   1337's was 38.05 on v56). The far-sea area differs between the build and the
-  recombination (264.3 against 275.8 M km² on main): not determined, being checked with
-  the next package.
+  recombination (264.3 against 275.8 M km² on main) is the volcanism stage's: its 1,716
+  islands above sea level and 2,297 submerged tops shallower than 200 m, put into the
+  recombined floor, take it to the build's figure exactly
+  ([report](../research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
 - **On a map.** Gulfs, channels and enclosed seas that are 1.7–3.0 km deep where Earth's
   are shelf; few wide polar shelves.
 - **What the default reaches.** The seeded draw of enclosed basins, at Earth's

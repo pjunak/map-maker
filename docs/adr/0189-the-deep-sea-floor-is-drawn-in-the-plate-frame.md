@@ -401,3 +401,48 @@ has the rule in full and the measures. In short:
   (continental fragments, ridge-born plateaus, hotspot tracks, arcs), each scored on its
   own. The shelf gate's remaining miss is the drawn world's coast
   ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world)).
+
+## Revision 2026-12-04 (third): ridge-born plateaus are built
+
+The sea floor's ocean plateaus are ridge-born plateaus of massifs, in the product as
+relief `sphere-mesh-stream-power-v63` (`ocean_plateaus` in
+`pipeline/planet_sea_features.py`), in place of the outlines dropped on old floor. The
+[report](../research/2026-12-04-ridge-born-plateaus.md) has the rule, the fit and the
+evidence. In short:
+
+- **The rule.** Six provinces per 123.2 M km² of eligible sea (floor 35 to 140 Myr old,
+  over 500 km from land), which is Earth's density; the fraction is rounded by a draw
+  (7 or 8 provinces on the measured world). Each province is 3 to 8 massifs laid out in
+  the frame of its ridge pair (along the isochron and the flow line), on one side of the
+  axis, with smooth flanks (profile power 6 to 8) and no rim, tops 1.5 to 3.6 km deep and
+  600 m of top relief. A half lifts only its own side of its ridge pair and fades out
+  over `max(100 km, 2.5 node spacings)` towards the other side, at the axis and at seams.
+  70 % of provinces try a conjugate half across the axis, found by walking the flow line
+  to the axis crossing. Each province draws from its own stream of the `planet.sea-floor`
+  stage seed (no stage identifier is added) and draws every value before the mesh is
+  read, so what one mesh refuses changes nothing else; between meshes all but at most
+  one province are shared.
+- **Differences from the prototype, and why.** The count follows Earth's density in place
+  of a fixed seven; the first massif is kept short of the axis, as the later ones are;
+  the sign of the way to the axis is read from probes 500 km either way (the prototype's
+  100 km flipped on test meshes, because a transform segment's offset jumps the
+  distance); the 0 to 2 top edifices are dropped (the fabric's seamounts stand there);
+  the fade replaces a clip at the sign change of `across_m`, which cut walls of up to
+  2,144 m/km at seams (131 to 401 m/km now, under the bound of 412); and the walk along
+  the flow line replaces the turn by twice the gap, which lands short of the axis or in
+  another pair. The shape fits Earth's plateaus in radius (437 against 428 km), top
+  (2,734 against 2,900 m) and flank (87 against 91 km); solidity (0.73 against 0.54) and
+  top relief (1,270 against 1,600 m) stay off, and solidity did not move in 14 variants.
+- **Conjugates wait on a defect of the ridge frame.** `plate_sea_floor_age_myr` takes the
+  ridge's nodes on both plates of an opening boundary (the other plate's boundary nodes
+  have a distance of −0.0, which passes `across_m >= 0`), and the ordered pair number
+  gives the two flanks of one ridge reversed numbers, each with a positive side: 99.0 %
+  of ridge-boundary edges have the reversed number across them, and only 1.9 % of ridge
+  length has two flanks wider than 500 km in the frame, where one pair per boundary
+  would give 46.6 %. So on the measured world no province keeps a conjugate. The fabric,
+  the ages and the fracture zones read the same frame, so its fix is a change of its own
+  with its own evidence; it is not part of this change.
+- **What remains of package 3:** the frame's fix first, then hotspot tracks with head
+  plateaus, continental fragments and arcs, each scored on its own. The far-sea
+  difference between the 3.2M build and the recombined floor is explained by volcanism
+  (islands and shallow tops added after the sea floor).

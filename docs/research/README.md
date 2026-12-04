@@ -19,6 +19,16 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Ridge-born plateaus on the sea floor — 2026-12-04](2026-12-04-ridge-born-plateaus.md)
+  builds the sea floor's ocean plateaus as provinces of massifs born at a ridge, in the
+  frame of its pair (relief v63): six per 123.2 M km² of sea 35 to 140 Myr old and over
+  500 km from land, Earth's density, fitted to Earth's plateaus (radius 437 against
+  428 km, top 2,734 against 2,900 m, flank 87 against 91 km; solidity 0.73 against 0.54
+  does not move). A fade towards the other side of the pair removes walls of up to
+  2,144 m/km (131 to 401 m/km now). No province keeps a conjugate: the ridge frame puts
+  a ridge's two flanks in two pairs (99.0 % of edges), which is the next open item. FS1
+  rises 0.04 points at the median. The far-sea area's difference on the 3.2M build is
+  explained: volcanism adds islands and shallow tops.
 - [Relief v62 at 3.2M nodes — 2026-12-04](2026-12-04-relief-v62-at-3.2m-nodes.md)
   reads the batch (v60 to v62) once on two 3.2M builds beside the last ones (v56). High
   ground is closer on every short measure and none is worse: continuity at 400 km 41.5 and
@@ -26,7 +36,8 @@ in the current status or a new dated report.
   1,500 m on 27.5 and 27.1 % of leading coasts against Earth's 28.4 % on the same
   measure; crest height and the first crest's place stay accepted for now. The shelf
   and far-sea shares stay below their bands (the plate-frame floor's state), and the
-  far-sea area differs from the recombined floor's, not determined. Seed 1337's terminal
+  far-sea area differs from the recombined floor's by the volcanism stage's islands and shallow
+  tops (explained by the [ridge-born plateaus report](2026-12-04-ridge-born-plateaus.md)). Seed 1337's terminal
   lake is an open lake at 3.2M. Finished province windows agree within 0.5 to 1.5 m RMS
   and a big river keeps one course through three levels.
 - [The coastal crest in the product — 2026-12-04](2026-12-04-the-coastal-crest-in-the-product.md)

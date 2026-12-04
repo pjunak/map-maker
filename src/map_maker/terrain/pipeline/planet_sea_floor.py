@@ -361,7 +361,7 @@ def authored_ocean_floor(
     if seas is None:
         trenches = trench + ocean_trench
         depth = _sea_features(
-            depth + trenches, mesh, water, age_myr, coast_m, plates, kept, sea_seed
+            depth + trenches, mesh, water, frame, coast_m, plates, kept, sea_seed
         )
         depth = _deep_floor(
             depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
@@ -380,7 +380,7 @@ def authored_ocean_floor(
     fracture_factor = seas.blend([s.defaults.fracture_zones for s in seas.profiles], ones)
     trench_factor = seas.blend([s.defaults.trenches for s in seas.profiles], ones)
     trenches = (trench + ocean_trench) * trench_factor
-    depth = _sea_features(depth + trenches, mesh, water, age_myr, coast_m, plates, kept, sea_seed)
+    depth = _sea_features(depth + trenches, mesh, water, frame, coast_m, plates, kept, sea_seed)
     depth = _deep_floor(
         depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
         fracture_factor, kept, sea_seed,
@@ -398,15 +398,15 @@ def _sea_features(
     depth: F64,
     mesh: SphereMesh,
     water: B,
-    age_myr: F64,
+    frame: RidgeFrame | None,
     coast_m: F64,
     plates: Tectonics,
     kept: F64,
     sea_seed: int,
 ) -> F64:
-    """The composed floor with ocean plateaus, seas behind narrow openings and back-arc
-    basins, in this order. ``kept`` (1 outside authored sea areas) scales each."""
-    depth, _ = ocean_plateaus(mesh, water, depth, age_myr, coast_m, kept, sea_seed)
+    """The composed floor with ridge-born plateaus, seas behind narrow openings and
+    back-arc basins, in this order. ``kept`` (1 outside authored sea areas) scales each."""
+    depth, _ = ocean_plateaus(mesh, water, depth, frame, coast_m, kept, sea_seed)
     enclosed, seas = enclosed_seas(mesh, water, coast_m)
     depth = lift_basins(depth, enclosed * kept, seas, ENCLOSED_TARGET_M, mesh.area_m2)
     back_arc, basins = back_arc_basins(mesh, water, coast_m, plates, sea_seed)

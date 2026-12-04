@@ -796,9 +796,18 @@ and a finer mesh resolves more small ones. Names come later.
   valley along slow ridges and a low high along fast ones; plains where sediment fills
   old floor near passive margins; and seamounts in clusters and chains along the flow.
   The texture's widths follow the mesh, so it is meant for 3.2M nodes and reads as
-  softer relief on coarser meshes. Ocean plateaus, chains of one to four
-  domes with wandering edges, stand 1.8–3 km deep over about 1 % of the sea on old floor far from land;
-  seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
+  softer relief on coarser meshes. Ocean plateaus are provinces of three to eight
+  massifs born at a spreading ridge and laid out in the frame of its plate pair, on
+  floor 35 to 140 million years old and over 500 km from land: six per 123.2 M km² of such
+  sea (Earth's density; the fraction is rounded by a draw), so seven or eight on a world
+  of Earth's size. A province is about 440 km in radius, its massifs have smooth
+  flanks and no rim, and its top stands 1.5 to 3.6 km deep. A plateau lifts only its own
+  side of its ridge and fades out towards the other side, at the axis and where two plates
+  meet away from their ridge. Each province is drawn from its own stream of the sea-floor
+  seed, so another seed gives other plateaus and a mesh change moves at most one;
+  conjugate halves across the axis are tried but not yet kept, because the ridge frame
+  gives a ridge's two flanks different pair numbers
+  ([report](research/2026-12-04-ridge-born-plateaus.md)); seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them

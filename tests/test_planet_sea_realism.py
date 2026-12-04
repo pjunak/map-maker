@@ -8,7 +8,6 @@ from typing import cast
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.spatial import KDTree
 
 from map_maker.terrain.pipeline.planet_forcing import coast_distance
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
@@ -17,15 +16,11 @@ from map_maker.terrain.pipeline.planet_sea_features import (
     ENCLOSED_TARGET_M,
     FAR_SEA_M,
     LONG_WAVE_AGE_BANDS_MYR,
-    PLATEAU_ROUGH_M,
-    PLATEAU_SHARE,
-    PLATEAU_TOP_M,
     back_arc_basins,
     enclosed_seas,
     lift_basins,
     long_wave,
     long_wave_field,
-    ocean_plateaus,
     weighted_quantile,
 )
 from map_maker.terrain.pipeline.planet_sea_floor import (
@@ -90,62 +85,6 @@ def test_the_long_wave_is_centred_in_each_age_band_and_skewed_shallow() -> None:
     # A sea area that keeps no structure gets no long wave; a different sea seed another one.
     assert np.all(long_wave(mesh, water, age, past, np.zeros(mesh.size), n) == 0)
     assert not np.array_equal(long_wave_field(mesh, water, SEA_SEED + 1), n)
-
-
-def test_plateaus_raise_one_percent_of_the_sea_on_old_floor_far_from_land() -> None:
-    mesh, land, coast, _ = ocean_world()
-    water = ~land
-    age = np.full(mesh.size, 100.0)
-    lon = np.arctan2(mesh.xyz[:, 1], mesh.xyz[:, 0])
-    depth = np.where(water, 5000.0 + 400.0 * np.sin(9 * lon), 0.0)
-    ones = np.ones(mesh.size)
-    lifted, raised = ocean_plateaus(mesh, water, depth, age, coast, ones, SEA_SEED)
-    sea_m2 = mesh.area_m2[water].sum()
-    share = mesh.area_m2[raised].sum() / sea_m2
-    # Plateaus are added until the share, counted on a fixed lattice, is reached; the
-    # last may overshoot it, and the mesh counts it a little differently.
-    assert 0.9 * PLATEAU_SHARE <= share < 4 * PLATEAU_SHARE
-    assert np.all(lifted <= depth) and np.all(lifted[land] == 0)
-    assert lifted[water].min() >= PLATEAU_TOP_M[0] - PLATEAU_ROUGH_M - 800.0 - 1e-9
-    # The top keeps the floor's relief: it is the floor lifted, not levelled.
-    top = raised & (depth - lifted > 1500.0)
-    assert np.ptp(lifted[top]) > 0.5 * np.ptp(depth[top])
-    # The same plateaus again for the same seed.
-    again, _ = ocean_plateaus(mesh, water, depth, age, coast, ones, SEA_SEED)
-    assert np.array_equal(again, lifted)
-    # None on young floor, none near land, none where a sea area keeps no structure.
-    young_age = np.full(mesh.size, 20.0)
-    young, none = ocean_plateaus(mesh, water, depth, young_age, coast, ones, SEA_SEED)
-    assert not none.any() and np.array_equal(young, depth)
-    near = np.minimum(coast, 500e3)
-    _, none = ocean_plateaus(mesh, water, depth, age, near, ones, SEA_SEED)
-    assert not none.any()
-    flat, _ = ocean_plateaus(mesh, water, depth, age, coast, np.zeros(mesh.size), SEA_SEED)
-    assert np.array_equal(flat, depth)
-
-
-def test_plateaus_stand_in_the_same_places_on_every_mesh() -> None:
-    raised, meshes, shares = [], [], []
-    for nodes in (40_000, 90_000):
-        mesh = build_mesh(nodes, RADIUS, 6)
-        land = mesh.xyz[:, 2] > 0.5
-        water = ~land
-        coast = coast_distance(mesh, land)
-        depth = np.where(water, 5000.0, 0.0)
-        _, r = ocean_plateaus(
-            mesh, water, depth, np.full(mesh.size, 100.0), coast, np.ones(mesh.size), SEA_SEED
-        )
-        raised.append(mesh.xyz[r] / np.linalg.norm(mesh.xyz[r], axis=1)[:, None])
-        meshes.append(mesh)
-        shares.append(mesh.area_m2[r].sum() / mesh.area_m2[water].sum())
-    # The same plateaus: the share of sea raised agrees, and each mesh's raised nodes lie
-    # within a node or two of the other's, but for specks only the finer mesh resolves.
-    coarse, fine = raised
-    assert len(coarse) > 100 and abs(shares[1] - shares[0]) < 0.05 * shares[0]
-    spacing = float(np.sqrt(meshes[0].area_m2.mean()))
-    for here, there in ((fine, coarse), (coarse, fine)):
-        apart = KDTree(there).query(here)[0] * RADIUS
-        assert np.quantile(apart, 0.99) < 1.5 * spacing
 
 
 def test_a_sea_behind_a_narrow_opening_is_lifted_and_the_open_ocean_is_not() -> None:
