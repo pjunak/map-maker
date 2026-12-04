@@ -39,7 +39,7 @@ Statuses:
 | [LW-R3](r-rework.md#lw-r3-pages-and-search-leftovers) | Pages and search, leftovers | done | C2, C3, C5 |
 | [LW-R4](r-rework.md#lw-r4-the-step-leftovers) | The step, leftovers | done | B9c, E1 |
 | [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | done | E1, E2, R2, R3 |
-| [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | built; to verify | R5 |
+| [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | done | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
 | [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | design first | R6 |
 | [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | ready | G1, R7 |
@@ -74,8 +74,8 @@ Statuses:
 | [LW-D2](d-persons.md#lw-d2-residents-families-and-trades) | Residents, families and trades | done | A2, A3 |
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | postponed | D1, E1 |
-| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done; rework R6 | B3, B7 |
-| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R6, R8 | B5, E1 |
+| [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done | B3, B7 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R8 | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | design first | B1, R8 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
@@ -132,18 +132,17 @@ Statuses:
 Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
-1. **Verify LW-R6,** which is built.
-2. **The rest of track R:** LW-R9 (the export against a twin world), LW-R11 (stages
+1. **The rest of track R:** LW-R9 (the export against a twin world), LW-R11 (stages
    declare what they read), LW-R10 (figures as a report), then LW-R8 (harm checked on
    its day), on which disasters and dooms build.
-3. **A rehearsal at the table,** at any time and with no package: the owner plays 45
+2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
-   down every question the build could not answer. That list reorders step 6.
-4. **The first slice of play:** LW-G0 with the present of one place, then the first
+   down every question the build could not answer. That list reorders step 5.
+3. **The first slice of play:** LW-G0 with the present of one place, then the first
    step of LW-G3 (the record of what was shown), then LW-G5.
-5. **Speed,** beside step 4: LW-B12, measuring first. One century of an edit previewed
+4. **Speed,** beside step 3: LW-B12, measuring first. One century of an edit previewed
    in under a minute is what makes draw again, goals and edits in play practical.
-6. **Then,** until the rehearsal's list says otherwise:
+5. **Then,** until the rehearsal's list says otherwise:
    - what a game master reads at the table: LW-D3 offices and notables, LW-G2 rumours
      and sources, LW-I7 sites, LW-J7 itineraries, LW-I12 conditions by season;
    - the first shaping tools: LW-K1 finder, LW-E4 places set by hand, LW-K2 what
@@ -153,7 +152,7 @@ rules. Nothing the owner asked for is dropped by it.
      warded town, with LW-F1), then LW-D1;
    - the rest as its "After" allows: LW-F3, LW-H1 and LW-H2, LW-I4, LW-I5, LW-G6,
      LW-G7, LW-C6, LW-I8, LW-I11, track J, LW-K4, LW-K6, LW-K7, LW-B11.
-7. **Postponed,** each with what would take it up in its section: LW-D4 great persons,
+6. **Postponed,** each with what would take it up in its section: LW-D4 great persons,
    LW-K8 goals, LW-K9 draft builds, LW-I9 fields and parcels, LW-I10 battle maps,
    LW-J6 resources, LW-J8 heraldry, LW-J9 languages.
 
@@ -163,7 +162,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R6 (to verify) · R9 · R11 (design) · R10 (design), then R8 |
+| first | R9 · R11 (design) · R10 (design), then R8 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

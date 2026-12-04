@@ -7,7 +7,6 @@ Points the owner sets, and disasters
 
 ## LW-E1: Authored events
 
-- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century).
 - **Status:** done (2026-11-20, commits 9ad1303, d4a2b06, 6b0cb10, 309d579, 6210b21 and
   8e2a78d; the gate's numbers are in 8e2a78d's message).
 - **As built:**
@@ -22,7 +21,8 @@ Points the owner sets, and disasters
     narrower scope is refused;
   - selectors resolve anew in every century an event acts in; a kingdom scope found by
     a selector is resolved once and carried (`authored_scope`);
-  - an authored event keeps its date, acts from its start, and is written once; what
+  - an authored event keeps its date, acts from its start to its end where its rule
+    has dates and on whole centuries elsewhere (LW-R6), and is written once; what
     became of it, with its fit, is its fate in every century it acts in (LW-R5).
     Centuries before its start are unchanged byte for byte;
   - two events that claim one thing with values that do not agree stop the build:
@@ -51,8 +51,7 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
-- **Rework:** [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century),
-  [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
+- **Rework:** [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**
@@ -73,7 +72,8 @@ Points the owner sets, and disasters
     every other town's draws are unchanged;
   - one `spared` event per town and cause, with a `protect` effect per harm, caused by
     the cause and the ward and dated after the cause's end and the ward's start; a
-    lean spell that lasts into later centuries is turned away once in each;
+    lean spell that starts in the ward's years is turned away whole, also past the
+    ward's end; one under way at its start is not (LW-R6);
   - a size band scales the town's size (trade, court and garrison alike) into its
     band after it grows;
   - the ward's fit: 1 / (1 + harms turned away + sizes its band moved), worked out in

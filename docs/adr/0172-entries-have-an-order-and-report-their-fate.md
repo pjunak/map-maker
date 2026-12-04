@@ -1,7 +1,8 @@
 # ADR-0172: Entries have an order of precedence and each reports its fate
 
 - Status: accepted (the fates and the precedence of a scenario's entries are
-  implemented, LW-R5; the ranks of the shaping tools and of a campaign are planned)
+  implemented, LW-R5 and LW-R6; the ranks of the shaping tools and of a campaign are
+  planned)
 - Date: 2026-11-21
 - Evidence: none measured.
 - Plan: [rework](../strategy/living-world/work/r-rework.md#lw-r5-fates-and-precedence),
@@ -84,3 +85,14 @@ overridden.
 - Two entries whose years do not meet do not contradict, though both touch one
   century: the later one's value is applied and the earlier says so (`gave_way`).
   Two beliefs contradict only when set for one date.
+
+2026-12-04, from the build of entries that start inside a century (LW-R6):
+
+- An entry is exact where its rule has dates. A state is forced in the snapshot of
+  every century whose last day it holds, and one that lies inside a single century
+  in that century (`outlived`). Rows it causes start in its years unless what they
+  follow ends later (`caused_late`).
+- A ward against raids, sacks, conquest or unrest and an override still act on
+  whole centuries.
+- `cut_short` is gone, and `gave_way` arises only between entries that force one
+  snapshot.

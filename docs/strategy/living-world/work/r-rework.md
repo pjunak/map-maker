@@ -518,9 +518,28 @@ naming the winner and its rank, `where` and `when`.
 
 ## LW-R6: Entries that start inside a century
 
-- **Status:** built (commit 4f84ad2); the orchestrator's verification is open.
+- **Status:** done (2026-12-04, commits 4f84ad2 and d2a52d8; the gate's numbers are in
+  the first message, the fixes after its review in the second).
   [LW-R8](#lw-r8-harm-checked-on-its-day) changes what it does against harm (the rows
   on `protect` below) and removes `outlived`.
+- **As built:**
+  - an entry forces the snapshot where it holds a century's last day, or where it
+    lies inside the century (`outlived`): `Entry.forces`, `holds_last_day`,
+    `ends_in`, `latest`, `strength_years` and `reaches` in `pipeline/authored.py`;
+  - `Century.bounds` hands dating the latest year of a caused row and the earliest
+    year of the pair's `became_client` and `left_overlord` and of the court's
+    `court_converted` (`Undated.latest` and `earliest`, `placement.place(latest=)`,
+    `War.setting_out`);
+  - a ward matches a trouble by the year its row carries, and an instant ward holds
+    its year. A lean spell it turned away brings it into later centuries (a fates
+    row with share 0 and `whole_century`): by its own years, also while a strength
+    of its entry still acts, and only where the spell reaches its town's market
+    area;
+  - a fate says a town lay in its band only where the band set the snapshot;
+  - `gave_way` for relations, courts and bands arises only between entries that
+    force one snapshot; risings, unions and beliefs are as LW-R5 left them;
+  - identifiers `authored@5`, `wards@4`, `dating@5`, `fates@4`; `spans@1` is
+    unchanged.
 - **After:** LW-R5. Reworks LW-E1 and LW-E2.
 - **Read:** [LW-R5](#lw-r5-fates-and-precedence); `history/pipeline/authored.py`
   (`Entry.active`, `strengths`, the pins, `creeds`), `wards.py` (`spare_troubles`,
@@ -574,7 +593,7 @@ says so (LW-R5's `whole_century`).
 |---|---|---|
 | raids, sacks, conquest and unrest against a ward in a century its years cut | turned away in the whole century | `in_part`, `whole_century`, naming each turned away from outside its years (unrest, and a sack without a war, by the century alone) |
 | a lean spell under way at a ward's start | not turned away | `in_part`, `under_way` |
-| a lean spell that starts in a ward's years and outlasts it | turned away whole | `in_part`, `whole_century` |
+| a lean spell that starts in a ward's years (an instant ward: in its year) and outlasts it | turned away whole; in later centuries the ward acts only against that spell, and only where the spell reaches its town's market area | `in_part`, `whole_century` |
 | an override whose years cut a century | sets the whole centuries whose last year lies in its years | `in_part`, `whole_century`, naming the years set outside its own and its own left unset |
 | a state with a duration inside one century | the snapshot at the century's end shows it, after its end | `in_part`, `outlived` |
 | a row it caused whose other causes end after the entry | dated after its end | `in_part`, `caused_late` |
@@ -674,6 +693,8 @@ years; the fate says where they did not.
   - "through a day" ends before the next day begins, everywhere;
   - whether a dated battle takes the strength in force on its day in place of the
     century's share;
+  - a ward matches a trouble by its exact start; LW-R6 reads the year its row
+    carries;
   - which cases stay on whole centuries, with their notes, and which `ALGORITHM`
     constants change.
 - **Gate, at least:**
