@@ -48,7 +48,12 @@ the drawn lines. Regional tiles, levels and windows hold drawn rivers (ADR-0183 
 checked on 80,000-node and 3.2M parents: windows draw every course, and since tiles v40 a tile's
 course falls no faster than the planet's and stays above its exit, its banks above it: every
 tile crossing of the 80,000-node parent keeps 0.98 or more of its course and every Aethelara
-tile 0.99 or more. Tiles hold closed lakes on volcano flanks far below their ground (open
+tile 0.99 or more. A window lets a drawn river leave at its own mouth, where the planet's
+routing may cross the window's rim elsewhere (`planet-blended-tiles-v45`, [ADR-0129
+revision](../adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md#revision-2026-12-04-a-drawn-river-leaves-a-window-at-its-own-mouth)).
+A tile's course on a low reach can start up to 65.9 m under the planet's course line
+([accepted for now](../strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design)).
+Tiles hold closed lakes on volcano flanks far below their ground (open
 defect). Sea profiles are edited in the Geology step; its sea-floor preview has no erosion or
 rivers, so no delta shelves. A drawn range's crest wanders between its drawn points. A range
 drawn beside a plate belt has stretches held down by the belt's rivers (reported), and its
@@ -60,7 +65,9 @@ maps over a range are not measured on a 3.2M planet.
 ### Planet relief (M2)
 
 **Works now:** `map-maker world planet`. Builds up to 3.2M nodes (about 12 km), with uplift and
-stream-power erosion. Includes plates, collision belts that vary along strike, old orogens and
+stream-power erosion. Includes plates, collision belts that keep one height along strike and run
+on where the boundary bends (the erosion raises their massifs and cuts their passes), a coastal
+range that is one crest in Earth's shape on each leading coast (ADR-0190), old orogens and
 minor belts on the sutures of older plates as open arcs (ADR-0154), old orogens as low and broad
 as Earth's (ADR-0155), rifts as troughs in broad flanks whose floor steps from side to side,
 inside the range of Earth's rifts (ADR-0156), en echelon fold belts, rifts, volcanism, sediment
@@ -84,7 +91,8 @@ in alluvial fans below their ranges, as Earth's piedmonts do (ADR-0143). Swells 
 shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as on Earth
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
-forcing exactly, on every mesh. Relief v60.
+forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
+their uplift does (ADR-0185). Relief v61.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
@@ -310,12 +318,19 @@ gate: relief and sea gates, with the owner's classes (ADR-0180).
 **Limits:** The v56 builds fail high ground and the far sea on both seeds. Relief v57 (ADR-0186)
 fails the far sea only near the margin at 800,000 nodes (FS5 on both seeds, FS6 on seed 1337);
 no 3.2M build of v57 exists, so its gates are an indication only. Water, climate and regional
-gates are not scored yet. The sea floor's next step is the port of the plate-frame prototype.
+gates are not scored yet. Relief v61 (ADR-0190) moves every high-ground figure at 200,000 nodes toward
+Earth or holds it on two seeds, except R7 and R9 on seed 1337; range continuity at 400 km stays
+below Earth's on the main seed (41.0 against 42.9) and coastal crests stand about 2 km against
+Earth's 3.8 km median, both accepted for now. At 800,000 nodes the same figures move the same
+way (continuity at 400 km 36.0 → 42.8 and 38.3 → 43.4), and seed 1337 gains a terminal lake of
+0.60 M km² behind a coastal range that now runs unbroken. The sea floor's next step is the port of the
+plate-frame prototype.
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
 **Owner:** [Scorecard report](2026-11-25-planet-scorecard.md), [accepted for
 now](../strategy/accepted-for-now.md), [outside view](2026-12-03-outside-view-on-geography.md),
+[the coastal crest in the product](2026-12-04-the-coastal-crest-in-the-product.md),
 [sea-floor fabric ceiling](2026-12-03-sea-floor-fabric-ceiling.md), [sea floor in the plate
 frame](2026-12-03-sea-floor-in-the-plate-frame.md), [sea floor by
 age](2026-11-26-sea-floor-by-age.md)

@@ -676,6 +676,24 @@ circulation/history gap on frozen world fixtures.
 
 **Disposition and conclusion**
 
+**2026-12-04 (the coastal crest in the product):** the crest in Earth's shape on a leading
+coast, belts at one height along strike with a closing rate smoothed along the boundary, and
+the leading push smoothed along the coast are **adopted** as one product change, relief v61
+([ADR-0190](../adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md)).
+At 200k every high-ground figure moves toward Earth or holds against today's product on both
+seeds, except R7 and R9 on 1337; R11 at 400 km is 41.0 on main (Earth 42.9) and 42.8 on 1337.
+The margin's rock weight is the old band's (a crest in the rock texture softened its own rock
+and took back half the gain), and the generated ranges' rock gives way under a drawn range
+([ADR-0185](../adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md#revision-2026-12-04-the-generated-ranges-rock-gives-way-under-a-drawn-range)).
+**Not adopted:** bridging or smoothing the leading gate further (the planet's leading coast
+is as long as Earth's by coast share), sharing the crest's volume by stretch length, and any
+share of the late lift tied to the ranges (a trade at every share). Continuity at 400 km on
+main and the height of coastal crests stay without a mechanism, accepted for now
+([report](2026-12-04-the-coastal-crest-in-the-product.md),
+[register T42 to T44](terrain-method-decisions.md#t42---bridge-or-smooth-the-leading-gate-further),
+[accepted for now](../strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
+The port named in the entry below is this change.
+
 **2026-12-04 (province blend):** an authored province changes the forcing only across its own
 transition, by a distance-to-edge smoothstep per province's `transition_km`; smoothing all
 land over the median transition took 5 to 46 % off belt uplift everywhere, differently by
@@ -684,8 +702,7 @@ mesh, and was a defect. **Adopted**, relief v60 (commit `c067ed2`,
 
 **2026-12-04 (coastal ranges against Earth):** margin ranges are drawn as a crest in Earth's
 shape (distance min(D, 0.45 W) with D about 150 km, 69 km seaward and 119 km inland at half
-height) with `L3m`'s parts, as one product change: **adopted for the port**, which is in
-progress and not committed. At 200k against today's product land above 1, 1.5 and 2 km, R8,
+height) with `L3m`'s parts, as one product change: **adopted for the port**, which landed as relief v61 (entry above). At 200k against today's product land above 1, 1.5 and 2 km, R8,
 R10 and R11 move toward Earth on both seeds; R11 at 400 km stays 40.9 on main (Earth 42.9)
 and reaches 42.9 on 1337, held down where the leading-edge gate ends. A crest at a set
 distance inland (284 or 396 km) passes the gate but is not Earth's distance (Earth's first
@@ -1046,6 +1063,20 @@ RMS: neither is adopted
 [report](2026-12-03-regional-agreement-on-steep-ground.md)). Only shared context (corrections
 fitted once per level and shared, or overlap heights taken from one tile) could close the
 raw-tile difference; neither was tested.
+
+**2026-12-04 (drawn rivers' mouths):** a drawn river leaves a window at its own mouth: the
+cells beyond the routing reach beside the last cell of each stretch that leaves count as exits
+for the entry walls and the seal. The planet's routing can leave a node of a course out, so the
+parent river crossed a window's rim about 70 km from the course's mouth; the window closed the
+rim at the mouth, the course filled to a sill (409.8 m at level 2, 433.7 m at level 3) and the
+river left there, so windows kept 1.000, 0.608 and 0.710 of the course at levels 1, 2 and 3
+and keep 1.000 at all three now (`planet-blended-tiles-v45`, [ADR-0129
+revision](../adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md#revision-2026-12-04-a-drawn-river-leaves-a-window-at-its-own-mouth),
+[report](2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief)).
+A floor at the planet's course line in a tile's erosion would narrow the entry dip of a tile's
+course on a low reach (65.9 m to 35.2 m) but loses the level-2 window's course: not adopted
+([T45](terrain-method-decisions.md#t45---a-floor-at-the-planets-course-line-in-a-tiles-erosion));
+the dip is accepted for now.
 
 ### D26 — NPY/NPZ, Float32 GeoTIFF, Rasterio/Affine; GeoPackage, xarray/Zarr
 

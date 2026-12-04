@@ -19,6 +19,17 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The coastal crest in the product — 2026-12-04](2026-12-04-the-coastal-crest-in-the-product.md)
+  puts the crest in Earth's shape and the continuity changes into the product (relief
+  v61) and asks what is left. The planet's leading coast already runs as long as Earth's
+  trench coast by coast share (Earth's one long trench coast is the Andes), so bridging or
+  smoothing the gate gains nothing; sharing the crest's volume by stretch length lowers
+  rough land but the crests stand no higher; a share of the late lift tied to the ranges is
+  a trade at every share. The first port gained less than the prototype because the crest
+  softened its own rock (erodibility 1.48 and 1.44 times today's on its footprint), so the
+  margin's rock weight is the old band's; the generated ranges' rock gives way under a drawn
+  range. Continuity at 400 km stays below Earth's on main (41.0 against 42.9) and coastal
+  crests stand at about 2 km against 3.8 km, both accepted for now.
 - [Shelf seas, basin by basin — 2026-12-04](2026-12-04-shelf-seas-basin-by-basin.md)
   asks whether a rule finds the sea that should be shallow: none does. Enclosure selects
   deep sea for half of what it selects, the planet's plate model has no sea that no ridge
