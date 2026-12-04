@@ -19,6 +19,16 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Shelf seas, basin by basin — 2026-12-04](2026-12-04-shelf-seas-basin-by-basin.md)
+  asks whether a rule finds the sea that should be shallow: none does. Enclosure selects
+  deep sea for half of what it selects, the planet's plate model has no sea that no ridge
+  made, and no crust definition places shallow water well enough (precision 0.34 as a depth
+  rule, 0.70 on Earth's true edge). Earth's 68 enclosed basins are shallow throughout or
+  deep, told apart only by latitude (9 of 32 below 40°, 25 of 36 above); the planet's 55
+  are low-latitude and deep. The default is a seeded draw at that frequency, not built:
+  over 20 seeds it adds 2.6 / 4.4 / 6.8 Mkm² and leaves the shelf share at 4.90 / 5.40 /
+  6.10 % (band 6.18–9.75), with about half of the new shelf on floor deeper than 2 km. What
+  stays short is largely the drawn world's shorter polar and enclosed coast.
 - [Coastal ranges against Earth — 2026-12-04](2026-12-04-coastal-ranges-against-earth.md)
   continues the high-ground line: the smaller landmass stands lower by a late swell pulse
   that falls by chance (main) and by margin ranges at half the height per uplift (1337);

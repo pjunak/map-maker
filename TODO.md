@@ -198,10 +198,29 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [ ] P3 or P4: a seamount clamped at the minimum sea depth leaves single nodes at
       20 m beside deep floor, and takes their surroundings out of the scorecard's far
       sea.
-    - [ ] P3: continental fragments, ridge-born plateaus, hotspot tracks and head
-      plateaus in place of v57's plateau outlines; arcs; shelf seas: flooded continental
-      crust in narrow and polar seas. Score each part on its own, with the shallow area
-      it adds in km².
+    - [ ] P3, in this order
+      ([report](docs/research/2026-12-04-shelf-seas-basin-by-basin.md),
+      [ADR-0189 revision](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-package-3-starts-with-enclosed-basins-drawn-one-by-one)):
+      - [ ] The seeded default for enclosed basins nobody authored: a draw basin by
+        basin at Earth's frequency by latitude (0.28 below 40°, 0.69 from 40° up),
+        a drawn basin shallow throughout on Earth's shallow-basin profile, falling to
+        the neighbouring floor over 436 km on its open side; an authored sea area
+        sets any basin. Not built. On the kept ground over 20 seeds it adds
+        2.6 / 4.4 / 6.8 Mkm² and takes S1 to 4.90 / 5.40 / 6.10 % (band 6.18–9.75),
+        about half of it on floor deeper than 2 km today; largest step 270 m/km.
+      - [ ] Continental fragments, ridge-born plateaus, hotspot tracks and head
+        plateaus in place of v57's plateau outlines; arcs. Score each part on its own,
+        with the shallow area it adds in km².
+      - Not adopted: a rule per node for shelf seas, a flat chance of 0.5 and the shelf
+        length by coast class
+        ([T40, T41](docs/research/terrain-method-decisions.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).
+      - [ ] Open: how the enclosed shortfall below 60° (1.70 Mkm² after the median draw)
+        splits between the drawn world's shorter coast and the draw; whether blending
+        widened and unchanged shelf segments removes the 543 m/km step of the shelf-length
+        change; a crust field of the planet's own (a continental block with a stretched
+        margin set per coast from the plate history), to which Earth's edge rule would
+        apply; former ice as a predictor of Earth's polar shelves and its basins (no
+        data on disk); Earth's crust type (CRUST1.0) in place of "no sea-floor age".
     - [ ] P4: 800k and 3.2M builds of both seeds, the scorecard's long/short and
       A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
       at 3.2M).

@@ -2,8 +2,9 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-04 through T39 a margin crest at a set distance inland and a late lift tied
-to the ranges; before that T37 lake rules for windows whose rim cuts a parent lake (the
+Updated 2026-12-04 through T41 shelf seas by a rule per node, by shelf length by coast class
+and by a flat chance per basin (none adopted); before that T39 a margin crest at a set
+distance inland and a late lift tied to the ranges, and T37 lake rules for windows whose rim cuts a parent lake (the
 parent's level within its outline was adopted instead).
 This is the living record of
 material generation approaches that were rejected, constrained or retained only
@@ -1236,6 +1237,72 @@ replaces it for the port ([catalog D23](decision-catalog.md)). The late lift is 
 hard core is not adopted. Revisit the late lift with part of the pulse kept on the uplands
 between belts
 ([report](2026-12-04-coastal-ranges-against-earth.md#4-the-margin-range-as-one-crest-at-a-set-distance-l7)).
+
+## T40 - A rule per node for shelf seas: enclosure or a crust definition from the plate model
+
+**Hypothesis.** Where Earth's shelf seas lie can be read off geometry the planet already
+has (enclosure by rays to land, sea width, the land envelope, distance to a second
+landmass), or off its plate model (sea that no ridge made stands for flooded continent),
+so shallow water can be placed by a rule per node.
+
+**Control and inputs.** Earth on its 3.6M mesh: sea under 200 m beyond 50 km of the coast
+(13.04 Mkm² in the zone) and sea without a sea-floor age beyond 100 km (36.62 Mkm², 20.2 %
+shallow). The planet: the kept 3.2M ground of relief v56 with the v59 floor, 18 plates,
+12,204 ridge nodes; selected nodes take 70 m.
+
+**Outcome.**
+- The best enclosure rule (enc1000 by coast distance) selects 13.09 Mkm² against 13.04 and
+  overlaps 45 % of Earth's shallow area at precision 0.45. On the planet it adds 8.19 Mkm²
+  and takes S1 to 6.503 % (band 6.18–9.75) but FS1 to 3.160 (band 7.48–11.20).
+- 91.5 % of the planet's sea lies on one of its ridge's two plates and 99.99 % is reachable
+  from a ridge over sea; what no ridge made is straight-edged wedges in open ocean.
+- On Earth the envelope `env600` has recall 0.369 and precision 0.595 against no age beyond
+  100 km, land on the line from the ridge 0.222 and 0.354, a trench between 0.024 and 0.032.
+  Earth's no age holds undated deep basins.
+- Shelf at 69 m beyond 600 km of the continent's edge has precision 0.70 on Earth's true
+  edge and 0.34 on the predicted one. On the planet it adds 5.26 Mkm² and takes S1 to
+  5.657, FS1 to 3.310 and FS2 to 30.883, with 71 % of it on floor deeper than 2 km today
+  and a step of 1,127 m/km.
+
+**Diagnosed cause.** Enclosure finds where Earth's shelf seas lie but also its deep enclosed
+basins on oceanic or thinned crust; the planet's enclosed basins are low-latitude and deep,
+and its plate model carries no history of rifted margins from which to tell flooded
+continent from basin.
+
+**Disposition.** Not adopted. Which enclosed basin is shallow is history the planet does not
+have, so an authored sea area sets it and the default is a seeded draw at Earth's frequency
+by latitude ([catalog D21](decision-catalog.md),
+[report](2026-12-04-shelf-seas-basin-by-basin.md#decisions)). Revisit with a continental
+block drawn from the plate history, to which Earth's edge rule would then apply
+([report](2026-12-04-shelf-seas-basin-by-basin.md#3-crust-definitions-on-earth-and-on-the-planet-p3b)).
+
+## T41 - Widen the shelf-sea class by coast class, and a flat chance of 0.5 for the basin draw
+
+**Hypothesis.** The planet's shelf is shorter than Earth's by coast class, so widening each
+class to Earth's width closes the shelf share; and a flat chance of 0.5 per enclosed basin
+is a fair default for the draw.
+
+**Control and inputs.** Shelf widths by class on Earth and on the planet (coast 141,719 km
+passive and 113,782 km shelf sea on Earth, 152,834 and 54,682 km on the planet); the same
+kept 3.2M ground; 20 seeds of the draw under each chance.
+
+**Outcome.**
+- Only the shelf-sea class is narrower on the planet (median 68.8 against 93.8 km); the
+  polar shelves are wider and the passive coasts match. Widening it adds 0.462 Mkm² (0.133 %
+  of the sea): S1 4.139 to 4.273. Its largest step is 542.9 m/km against 269.8, over the
+  bound of 412.
+- A flat chance of 0.5 adds 4.42 / 6.16 / 7.89 Mkm² and takes S1 to 5.41 / 5.92 / 6.42 %
+  (the latitude split: 2.62 / 4.36 / 6.80 Mkm², 4.90 / 5.40 / 6.10 %), but puts more of it
+  in the low latitudes, where Earth's frequency is lowest.
+
+**Diagnosed cause.** The planet's miss is in the length of its coast (4,257 km of northern
+polar coast against 32,995 km; 54,682 km of shelf-sea coast against 113,782 km), not in the
+width of its shelves. Latitude is the only basin measure that moves Earth's frequency.
+
+**Disposition.** Neither adopted. A wider shelf-sea class would need blending across
+segments before a port. The part of the miss that is the drawn world's coast is accepted for
+now ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world),
+[report](2026-12-04-shelf-seas-basin-by-basin.md#7-shelf-length-by-coast-class-p3c)).
 
 ## What the failures change
 

@@ -318,3 +318,47 @@ the floor 500–700 m too deep 0–150 km past it.
 - The sea floor of a 3.2M-node planet takes 42 s against 26.5 s for P1 (margins 7.4 s,
   four spreads of the coast points, one per layer; the trench's distance and front
   4.4 s: two runs over the mesh's edges and the ball mean), 2.26 GiB traced against 1.54.
+
+## Revision 2026-12-04: package 3 starts with enclosed basins drawn one by one
+
+Three analyses of shelf seas, node by node and basin by basin, on Earth's 3.6M mesh and on
+kept 3.2M ground of relief v56 with the v59 floor
+([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)), changed how package 3
+begins. Decisions taken on these results:
+
+- **A rule per node is not adopted** (an enclosure rule, crust definitions from the plate
+  model). Enclosure finds where Earth's shelf seas lie, but half of what it selects is
+  deep. The planet's plate model has no sea that no ridge made. No definition from
+  ridges, trenches and the land envelope finds Earth's continental sea well enough to
+  place shallow water (precision 0.595 for the envelope against no age, 0.34 as a depth
+  rule from the predicted edge). On the planet both flood every enclosed basin, and 71 %
+  of the shelf the crust rule adds lies on floor deeper than 2 km today.
+- **Which enclosed basin is shallow is history the planet does not have.** The owner can
+  say it: an authored sea area with the setting `shelf-sea`, `marginal-basin` or
+  `deep-basin` sets any basin ([ADR-0181](0181-geology-recipe-version-3.md),
+  [ADR-0182](0182-the-sea-floor-takes-authored-profiles.md); in the product today). **The
+  default for a basin nobody authored is a seeded draw, basin by basin, at Earth's
+  frequency by latitude:** a chance of 0.28 below 40° and 0.69 from 40° up (Earth's
+  enclosed basins, 9 of 32 and 25 of 36 mostly shallow), a drawn basin shallow throughout
+  on Earth's shallow-basin profile, falling to the neighbouring floor on its open side.
+  **This is the next product step of package 3 and is not built yet.** On the kept
+  ground over 20 seeds it adds 2.6 / 4.4 / 6.8 Mkm² (min / median / max) and takes S1
+  to 4.90 / 5.40 / 6.10 %: below its band (6.18–9.75 %) at the median and in every seed.
+  FS1 stays at 3.4 to 3.5 %, FS2 at 30.7 to 30.8 %, the far sea at 275.2 to 276.4 Mkm²,
+  and the largest step is 270 m/km, under the bound of 412. About half of the shelf it
+  makes lies on floor deeper than 2 km today: a drawn basin is shallow throughout, as
+  Earth's shallow basins are, and the planet's basins are deep.
+- **A flat chance of 0.5 is not taken.** Latitude is the only basin measure that moves
+  Earth's frequency. The caveats: few basins, small Arctic channels that are not
+  independent of one another, former ice not testable.
+- **Shelf length by coast class is not adopted.** It adds 0.13 % of the sea, and widening
+  each segment alone makes a 543 m/km step, above the bound.
+- **What stays short is the drawn world's coast, not a missing rule:** its northern polar
+  coast (4,257 km against Earth's 32,995 km) and its shelf-sea class coast (54,682 km
+  against 113,782 km). That part of the shelf gate's miss is accepted for now
+  ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world)).
+
+**The order of package 3 becomes:** enclosed basins by the seeded default first; then the
+provinces that carry the far sea at 200 to 3,000 m (continental fragments, ridge-born
+plateaus, hotspot tracks, arcs), each scored on its own: the provinces under "Following
+parts" above come after the basins. Package 4 is unchanged.

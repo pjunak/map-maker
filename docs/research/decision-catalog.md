@@ -631,12 +631,31 @@ passive rise of 260 km were not adopted. Measured by recombining the floor on ke
 3.2M v56 build; no planet build of v59 exists
 ([ADR-0189](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
 
+**2026-12-04 (shelf seas, basin by basin):** no rule per node finds Earth's shelf seas
+(T40). Enclosure matches Earth's shallow area in the zone 50 km and more from the coast but
+half of what it selects is deep; the planet's plate model has no sea that no ridge made; no
+crust definition from ridges, trenches and the land envelope places shallow water well
+enough (precision 0.34 as a depth rule from the predicted edge, 0.70 on Earth's true edge).
+Which enclosed basin is shallow is history the planet does not have: Earth's 68 enclosed
+basins are shallow throughout or deep with partial shelves, and only latitude tells them
+apart (9 of 32 mostly shallow below 40°, 25 of 36 from 40° up), while the planet's 55 are
+low-latitude and deep. An authored sea area sets any basin (ADR-0181, ADR-0182); the default
+for the rest is a seeded draw, basin by basin, at Earth's frequency by latitude (0.28 and
+0.69), the next product step and not built. On the kept ground over 20 seeds it adds 2.6 /
+4.4 / 6.8 Mkm², takes the shelf share to 4.90 / 5.40 / 6.10 % (below its band, with about
+half of the new shelf on floor deeper than 2 km today) and leaves the far-sea gates nearly
+where they were. A flat chance of 0.5 and the shelf length by coast class (T41) were not
+adopted. What stays short is largely the drawn world's shorter polar and enclosed coast,
+accepted for now ([report](2026-12-04-shelf-seas-basin-by-basin.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-package-3-starts-with-enclosed-basins-drawn-one-by-one)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port continues with its provinces, shelf seas first, then builds of both seeds,
-look measures in the scorecard and a refit of the depth gates
+plate-frame port continues with the enclosed basins' seeded default, then the provinces
+(fragments, plateaus, hotspot tracks, arcs), then builds of both seeds, look measures in the
+scorecard and a refit of the depth gates
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 
 ### D22 — ExoPlaSim, Isca, ROCKE-3D, Generic-PCM reduced ocean and GEOCLIM7

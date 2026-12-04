@@ -17,7 +17,7 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 189 |
-| Dated research reports | 209 |
+| Dated research reports | 210 |
 | Maintenance reports | 2 |
 | **Total** | **454** |
 
@@ -299,12 +299,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 | [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread (`sphere-mesh-stream-power-v58`); continental margins by type fitted to Earth, a coastal trench, and the shallowest floor where lands' margins meet (`v59`); provinces follow. |
 
-## Dated research reports (209)
+## Dated research reports (210)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-04-shelf-seas-basin-by-basin.md](research/2026-12-04-shelf-seas-basin-by-basin.md) | Shelf seas, basin by basin: what predicts Earth's shallow seas node by node, the planet's plate model and crust definitions against Earth's no-age sea, Earth's 68 enclosed basins against the planet's 55, a seeded default drawn by latitude over 20 seeds and the shelf length by coast class; no rule per node is adopted and what stays short is largely the drawn coast. |
 | [docs/research/2026-12-04-coastal-ranges-against-earth.md](research/2026-12-04-coastal-ranges-against-earth.md) | Coastal ranges against Earth: why the smaller large landmass stands lower, the basin fill's cost to range continuity, the authored-province smoothing (fixed, relief v60), a margin crest at a set distance and in Earth's shape against Earth's measured coastal ranges, and a late lift tied to ranges (held). |
 | [docs/research/2026-12-03-regional-agreement-on-steep-ground.md](research/2026-12-03-regional-agreement-on-steep-ground.md) | Regional agreement on steep ground on a 3.2M v56 planet: where overlapping province tiles take different valleys, why their heights part (the tile's steady state, the planet's terms and start fits tried), finished windows that agree, and parent lakes, river heads and ponds that follow a window's routing reach; the tile rework is parked and the lake rule of tiles v44 adopted. |
 | [docs/research/2026-12-03-sea-floor-in-the-plate-frame.md](research/2026-12-03-sea-floor-in-the-plate-frame.md) | The sea floor built in the plate's frame on kept ground of a 3.2M v56 build: fabric along each plate pair's flow, an axis by rate, clustered seamounts, margins by type and carried plateaus; what reads right against Earth, the far-sea gates it scores and the specification for the port; nothing in the product changed. |

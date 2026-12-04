@@ -1,6 +1,6 @@
 # Accepted for now
 
-Updated 2026-12-03. This page records what the planet leaves as it is, for now, and
+Updated 2026-12-04. This page records what the planet leaves as it is, for now, and
 what each such item needs to be finished. It is a living page: later work adds items,
 and removes an item when it is finished or becomes a gate. Order of work is owned by
 the [living plan](README.md); what works today is in
@@ -109,6 +109,10 @@ proposed in the sea design and are fixed before any fitting; they are measured b
 shelf (0–200 m) passes (7.1 / 7.5 / 7.6 %; sea nodes standing above 0 m, mostly volcanic
 islands outside the drawn land, are not counted). Source:
 `artifacts/research-notes/designs-2026-11-24/seafloor/design-v3.md`.
+
+Those figures are of builds before relief v59. With margins of Earth's length (v59) the
+shelf share is 4.14 % on the kept 3.2M ground and fails its band:
+[the shelf share on the drawn world](#36-the-shelf-share-on-the-drawn-world).
 
 ### Agreement of regional maps
 
@@ -477,6 +481,35 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
 - **Not tried yet.** No untried change is named in the reports.
 - **Reopens when.** The moisture mesh or the downscaling of orographic rain is
   reworked, or a ratio passes its bound.
+
+### 3.6 The shelf share on the drawn world
+
+- **What it is.** The shelf (0–200 m) is 4.14 % of the sea against a band of
+  6.18–9.75 %, and the far sea at 200–3,000 m is 3.37 % against
+  7.48–11.20 %, on the kept 3.2M ground of relief v56 with the v59 floor.
+- **On a map.** Gulfs, channels and enclosed seas that are 1.7–3.0 km deep where Earth's
+  are shelf; few wide polar shelves.
+- **What the default is expected to reach.** The seeded draw of enclosed basins, at
+  Earth's frequency by latitude, is the next step of package 3 and not built. Over 20
+  seeds it adds 2.6 / 4.4 / 6.8 Mkm² (min / median / max) and takes the shelf share to
+  4.90 / 5.40 / 6.10 %: below the band at the median and in every seed. About half of the
+  shelf it makes lies on floor deeper than 2 km today. An authored sea area
+  (`shelf-sea`, `marginal-basin` or `deep-basin`,
+  [ADR-0182](../adr/0182-the-sea-floor-takes-authored-profiles.md)) sets any basin
+  instead.
+- **What stays short, and why.** After the median draw plus a wider shelf-sea class the
+  shallow sea is 5.3 Mkm² short of Earth's share: polar 1.93, enclosed below 60° 1.70,
+  the strip within 50 km of the coast 1.29, open shelves 0.35. Most of the polar part, and
+  part of the enclosed part, is the drawn world's own coast, which no default fixes: 4,257
+  km of northern polar coast against Earth's 32,995 km, and 54,682 km of shelf-sea coast
+  against 113,782 km. The split of the enclosed part between the shorter coast and the
+  draw could not be determined.
+- **Tried.** A rule per node from enclosure and from crust definitions (precision 0.34 to
+  0.49, and the added shelf mostly on floor deeper than 2 km today), a flat chance of 0.5,
+  and a wider shelf-sea class (0.13 % of the sea, a step of 543 m/km): none adopted
+  ([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)).
+- **Reopens when.** The default is built and the shelf share is read on a planet build,
+  or the owner draws more polar and enclosed coast.
 
 ## 4. Blocked checks
 
