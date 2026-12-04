@@ -43,7 +43,13 @@ Current coverage includes:
   between a graph's nodes, a low reach held near the planet's height, a tile course
   beside ground that drains elsewhere, a window's carve no steeper than the planet's,
   saved builds and
-  tiles and windows pinned unchanged without rivers (`test_planet_rivers.py`); drawn
+  tiles and windows pinned unchanged without rivers, a plain planet whose drainage leaves each
+  drawn course at once and never meets it again (the premise of the followed-course test),
+  and one expected failure, `xfail(strict=True)`, that fails the suite the day it passes: a
+  tile's course entering a low reach within 60 m of the planet's, accepted for now and
+  reopened by reworking the window's inner course and mouth level
+  ([accepted for now](../docs/strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design))
+  (`test_planet_rivers.py`); drawn
   lakes always full at two sizes or filled by their climate, skipped below the build
   size, left out of province calibration, with rivers into and through them, on a long
   river across four-shores without flooding, one or two rivers ending in a lake that
@@ -62,14 +68,21 @@ Current coverage includes:
   (`test_planet_drawn_lakes.py`); drawn ranges at 80,000 and 20,000 nodes: a composite
   and a single ridge shaped and calibrated to their drawn crests, one inside a
   province whose target is met with the ranges' feet left out, one beside a plate belt
-  that it replaces, one crossed by a drawn river (a gorge, reported as crossed), a lake
+  that it replaces, one across a plate belt that stands at its drawn height because the
+  belt's soft rock gives way under it, one crossed by a drawn river (a gorge, reported as crossed), a lake
   in a range's foot, uplift beyond the feet unchanged, carried below the size that
   shapes them (one test for shaping and widening), the crest wandering between its
   drawn points (held exactly, bounded, straight on short legs, the same on every mesh),
   the stop rule, determinism, the
   report lines, refusals against the world and the editor's size limits
   (`test_planet_ranges.py`); an authored province changing the forcing only across
-  its own transition, at two mesh sizes (`test_planet_province_blend.py`); the sea
+  its own transition, at two mesh sizes (`test_planet_province_blend.py`); the margin
+  crest and the plate belts' height: one crest on a leading coast at the rule's distance
+  and half-widths and none on a trailing one, the crest at its share of a narrow strip,
+  the margins holding the uplift of the band they replaced, the crest leaving the rock of
+  the margin it stands in, belts following a closing rate smoothed along the boundary
+  and floored, and the raw closing rate and leading edge unchanged
+  (`test_planet_margin_crest.py`); the sea
   floor's depth for age, its long wave centred in each age band and skewed shallow, plateaus on old floor far from land that stand in the same places on every mesh, seas behind narrow openings and back-arc basins lifted about their own medians, and the floor's invariants (`test_planet_sea_realism.py`); the deep floor's texture in the plate frame: fracture zones on small circles with the age step of their offsets, fabric stronger on slow ridges, continuous traces at their spacing, a rift valley on slow axes and a high on fast ones, seamount counts and heights, and plains on old passive floor (`test_planet_sea_fabric.py`); the continental margins: land parts with their own areas, shelf, slope and rise by coast type and land-part size varying continuously between neighbouring sea nodes, a narrow margin without a rise off a small island, the coastal trench only on the side the land moves to, the same margins for the same seeds and others for another, the passive margin everywhere without land, slopes and rises that start gently and steepen as Earth's do, no cliff where the trench's inner wall meets the margin and the wall meeting the margin at the axis however near the shelf edge it lies, no step in the trench where the nearest land changes (plate moving towards, away and along, at two mesh sizes) and none at its reach off a wide shelf, the larger lands' floors joining the floor that stands at the edge of where they are recomputed, and an island on a continent's wide shelf sitting on the shelf, where the shallowest floor stands, with no deep-sea relief drawn on that shelf (`test_planet_sea_margins.py`), passive slopes that spread along the coast and median depths past the shelf edge within Earth's passive quartiles (`test_planet.py`), and an authored slope length that moves the rise's start (`test_planet_sea_control.py`); natural features, map themes, projections, globe
   models, overlays and the known-land mask;
 - the generated history: identities and rows, scenario, every rule group, dating,

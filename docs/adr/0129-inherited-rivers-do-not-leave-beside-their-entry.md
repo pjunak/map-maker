@@ -64,3 +64,26 @@ river filled the reach and left across the rim, up its own valley.
   and 0.959), their oxbows on 0.93 and 0.94 (0.95 and 0.87).
 - A window routes again at most four times; the windows measured needed it
   only where a river leaked.
+
+## Revision (2026-12-04): a drawn river leaves a window at its own mouth
+
+Evidence: [what the full suite found on the new relief](../research/2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief).
+
+The planet's routing can leave one node of a drawn course out
+([ADR-0183](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)). In the
+river tests' synthetic world the belt course's node 8 drains to node 10, not 9, so the
+parent river crosses a window's rim about 70 km from where the course leaves it. The window
+took the course's own mouth for ground beside a river's entry and closed the rim there (the
+entry walls and the seal); the carved course filled to a sill along the rim (409.8 m at
+level 2, 433.7 m at level 3) and the river left at that sill. Windows kept 1.000, 0.608 and
+0.710 of the course at levels 1, 2 and 3 (1.000 at all three on relief v60's parent).
+
+A drawn river leaves a window at its own mouth. The cells beyond the routing reach beside
+the last cell of each stretch that leaves (`course_mouths` in `adapters/planet_region.py`)
+count as exits, with the cells where the parent's routing crosses the rim, for the entry
+walls and for the seal (`window_flow`): the rim there stays open. With the rule the window
+keeps 1.000 of the course at all three levels. Lowering the rim wall as well was tried and
+is not needed.
+
+Windows of builds with drawn rivers change; tiles, and builds without drawn rivers, do not
+(their digests are pinned). The regional algorithm becomes `planet-blended-tiles-v45`.

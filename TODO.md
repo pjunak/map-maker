@@ -54,18 +54,21 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([report](docs/research/2026-12-04-coastal-ranges-against-earth.md)).
   - [x] An authored province changes the planet forcing only across its own transition
     (relief v60), where it had smoothed the uplift of all land.
-  - [ ] Port the margin crest in Earth's shape with `L3m`'s parts as one product change
-    (in progress, not committed): the crest at 150 km (69 km seaward, 119 km inland at half
-    height), as the report's decisions set. Evidence: 800k builds of both seeds; R11 at
-    400 km on main is 40.9 against 42.9 in the 200k build.
-  - [ ] The length of leading stretches: coastal ranges lose continuity where the
-    leading-edge gate ends. Earth's and the planet's stretch lengths are being measured;
-    whether the gate smoothed further than 500 km along the coast closes R11 is untested.
-  - [ ] The crest's height: about 2 km against Earth's 3.8 km, with ranges on 34 to 35 % of
-    leading coasts against 28 %.
-  - [ ] Late lift tied to the ranges, held: alone it fails and lowers broad high ground
-    (R9) by 1 to 5 points. A next version keeps part of the pulse on the uplands between
-    belts.
+  - [x] The margin crest in Earth's shape, belts at one height along strike and the
+    smoothed closing rate and leading push are in the product (relief v61); the length of
+    leading stretches was measured and the gate is not lengthened; the generated ranges'
+    rock gives way under a drawn range
+    ([ADR-0190](docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md),
+    [report](docs/research/2026-12-04-the-coastal-crest-in-the-product.md)).
+  - [ ] Read the high-ground gates on the next 3.2M builds of relief v61, and the lakes:
+    at 800k seed 1337 gains a terminal lake of 0.60 M km² behind an unbroken coastal range.
+  - [ ] Range continuity at 400 km on the main seed (41.0 against 42.9 at 200k) and the
+    crest's height (about 2 km against Earth's 3.8 km; ranges on 34 % of leading coasts
+    against 28 %): no mechanism, accepted for now
+    ([accepted for now](docs/strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
+  - [ ] Late lift tied to the ranges, held: a trade at every share (30 to 100 %). A next
+    version needs more late volume on the ranges without taking it from the uplands
+    between belts.
   - [ ] L1: closed basins as base levels during erosion, capped belt uplift (set aside
     with L4, a plate layout chosen from many for its spread over the continents).
 - [ ] **Wonders** (ADR-0097 is the base for these):
@@ -132,6 +135,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Tile courses stand a median 23–28 m below the planet's (80,000-node
     parent); a level-3 tile on a low reach keeps 0.28 of its course (not
     examined).
+  - [ ] Rework the window's inner course and its mouth level (the level-2 window's
+    course is a filled flat for about 80 km; raised it spills sideways), then try the floor
+    at the planet's course line in a tile's erosion again: a tile's course on a low reach
+    starts up to 65.9 m under the planet's line, and the expected failure
+    `test_a_tile_course_enters_a_low_reach_within_60_m_of_the_planet` reopens it
+    ([accepted for now](docs/strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design),
+    [T45](docs/research/terrain-method-decisions.md#t45---a-floor-at-the-planets-course-line-in-a-tiles-erosion)).
   - [x] A second river into a lake is held only above the lake, so it cannot pull
     the lake down (ADR-0184, revision of 2026-11-29;
     [measurements](docs/research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).

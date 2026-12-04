@@ -9,10 +9,13 @@ width and a foreland side. It is checked against the world before any heavy work
 Its belt replaces the generated uplift under it (``PlacedRanges.apply``): procedural
 uplift above twice the median of the land beside the range (plate belts) is replaced
 inside its foot, so a drawn crest lower than a plate belt is reachable, while hills and
-plains keep their own uplift; basins and the late plateau pulse are removed under it.
+plains keep their own uplift; basins and the late plateau pulse are removed under it. The
+rock there loses the softening of the generated ranges (``Forcing.shield_rock``), so a
+plate belt crossing a range leaves no step in its rock within a stretch, which the
+stretch calibration cannot follow (one such stretch stood a third above its height).
 A range at least ``COMPOSITE_MIN_WIDTH_M`` wide is a composite orogen (a main ridge of a
 fifth of its width with flanking ranges, ``orogen_profile``); a narrower one is a single
-ridge. Its rock is the rock already there: erosion makes the range, and calibration
+ridge. Its rock is otherwise the rock already there: erosion makes the range, and calibration
 finds the uplift that holds each stretch of the crest at its drawn height.
 
 A mesh on which the main ridge's half-width is below ``RESOLVED_SPACINGS`` spacings
@@ -513,11 +516,14 @@ class PlacedRanges:
 
         ``scales`` holds each range's uplift per stretch, as a share of BELT_UPLIFT.
         Inside the foot, uplift above CAP times the median of the land beside the range
-        is replaced by the belt and the pulse is removed; basins are removed over the
-        foot and out to the replacement's edge mirrored beyond it, and blend back over
-        the blend beyond that. Land beyond the foot keeps its uplift exactly.
+        is replaced by the belt, the pulse is removed and the rock becomes shield rock
+        (``Forcing.shield_rock``) as far as the uplift is replaced; basins are removed
+        over the foot and out to the replacement's edge mirrored beyond it, and blend
+        back over the blend beyond that. Land beyond the foot keeps its uplift and rock
+        exactly.
         """
         steady = forcing.steady_uplift.copy()
+        shielded = np.zeros(len(steady))
         pulse = forcing.pulse_uplift.copy()
         basin = None if forcing.basin_depth_m is None else forcing.basin_depth_m.copy()
         for line, placed, scale in zip(self.lines, self.ranges, scales, strict=True):
@@ -545,6 +551,7 @@ class PlacedRanges:
             cap = _cap(f, on, d, s, foot, line)
             steady[idx] = (1 - replaced) * f + replaced * np.minimum(f, cap) + keep_belt * belt
             pulse[idx] = (1 - replaced) * pulse[idx]
+            shielded[idx] = np.maximum(shielded[idx], replaced)
             if basin is not None:
                 # Basins are not uplift: removed over the whole foot, to the edge mirrored
                 # outside it, and blended back beyond that, so no plain lies under a flank
@@ -552,9 +559,12 @@ class PlacedRanges:
                 beyond = 2 * foot - edge
                 gone = np.where(on, 1 - _smooth(d, beyond, beyond + blend), 0.0)
                 basin[idx] = (1 - gone) * basin[idx]
+        erodibility = forcing.erodibility
+        if forcing.shield_rock is not None:
+            erodibility = erodibility * (1 - shielded * (1 - forcing.shield_rock))
         return replace(
             forcing, steady_uplift=np.where(land, steady, 0.0), pulse_uplift=pulse,
-            basin_depth_m=basin,
+            basin_depth_m=basin, erodibility=erodibility,
         )
 
     def crests(self, h: F64, land: B, area_m2: F64, exclude: B | None) -> tuple[F64, ...]:

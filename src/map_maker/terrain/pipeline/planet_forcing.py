@@ -20,6 +20,7 @@ from numpy.typing import NDArray
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import KDTree
+from scipy.special import ndtri
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
@@ -39,6 +40,7 @@ from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_tectonics import (
     Tectonics,
     fossil_sutures,
+    margin_leading,
     plate_tectonics,
     plume_track,
 )
@@ -206,11 +208,38 @@ OLD_PLATE_COUNT = 30
 OLD_SUTURE_GATE = (0.02, 0.045)
 TERRANE_COUNT = 450
 TERRANE_GATE = (-0.005, 0.01)
-# Along-strike height of a belt between saddles (this share) and massifs (1). The
-# lowest tenth of the crest of Earth's young ranges (Alps, Pyrenees, Caucasus,
-# Zagros, Tian Shan, Himalaya) stands 0.44-0.75 of the median above the land
-# beside them.
-MASSIF_FLOOR = 0.3
+# Belts keep one height along strike. Noise in their height (massifs and saddles), in
+# where they end (gaps) and in their segments' strength broke ranges into pieces where
+# Earth's run on (continuity at 400 km, R11); the erosion still raises massifs and cuts
+# passes. BELT_HEIGHT and SEGMENT_HEIGHT are the land means of the noises they
+# replace (measured on Aethelara's land at 200k, two seeds: belt height 0.546 / 0.591
+# for active belts, 0.511 / 0.563 for old orogens, 0.516 / 0.575 for minor belts;
+# segments 0.784 / 0.806), so the belts keep their uplift.
+BELT_HEIGHT = 0.55
+SEGMENT_HEIGHT = 0.795
+# Active-margin ranges stand as one crest on a leading coast, in Earth's shape (trench
+# coasts on GLO-90, 3.6M samples): the first crest stands 62 / 100 / 138 / 175 / 212 km
+# from the coast at p10 / p25 / p50 / p75 / p90, and a crest is 95 km wide at half
+# height, 69 km to seaward and 119 km inland. On land narrower than about 400 km it
+# stands at 43-45 % of the width. The crest stands CREST_DISTANCE_M from the coast:
+# varying slowly along the coast as a normal of this mean and spread (quartiles 100 /
+# 200 km), no nearer than the floor, the middle of the coastal fade, and at most
+# CREST_WIDTH_SHARE of the land's width. The width is twice the largest coast distance
+# reachable over land within CREST_WIDTH_REACH_M. Margins follow the plate edge's arc,
+# not the coast's bays and headlands, so distances are taken from the coast smoothed
+# over MARGIN_COAST_SMOOTHING_M. The crest holds the uplift a band 60-120 km inland
+# carried before, which the high-ground gate was fitted with (MARGIN_GATE).
+CREST_DISTANCE_M = (150e3, 74e3)  # mean and standard deviation along the coast
+CREST_DISTANCE_FLOOR_M = 40e3
+CREST_WIDTH_SHARE = 0.45
+CREST_WIDTH_REACH_M = 400e3
+CREST_HALF_WIDTH_M = (69e3, 119e3)  # at half height: seaward, inland
+MARGIN_COAST_SMOOTHING_M = 150e3
+# Points of the coarse sphere on which the coast is smoothed (about 90 km apart on a
+# 6,000 km planet).
+SMOOTH_COAST_POINTS = 60_000
+# ridge_profile(x, h) stands at half height at x = RIDGE_HALF_HEIGHT h.
+RIDGE_HALF_HEIGHT = 0.625
 # Flood basalts are hard rock that neither rises nor stands high on its own: on shields
 # Earth's traps stand 0.4-0.9 km (Deccan, Siberian, Parana, Columbia River), higher
 # only on other uplift (the Ethiopian and Emeishan traps). Ranges rising faster than
@@ -306,29 +335,24 @@ OROGEN_RANGES = (
 
 def strike_variation(
     p: F64, seed: int, across_m: F64, half_width_m: F64, side: F64
-) -> tuple[F64, F64, F64]:
-    """Along-strike variety of a mountain belt: (bent across distance, half-width, height).
+) -> tuple[F64, F64]:
+    """Along-strike variety of a mountain belt: (bent across distance, half-width).
 
     A single cross-section swept along a 3,000-5,000 km plate boundary erodes
     into an evenly high wall with rail-like parallel valleys. Real belts vary
     along strike:
     * the crest bends and wanders (~400 km) and steps sideways between en
       echelon segments (Zagros, Tien Shan, the Andean oroclines);
-    * width changes two- to threefold (Andes ~200 km, ~700 km at the Altiplano);
-    * height rises into massifs and falls to saddles and passes every few
-      hundred kilometres (Alps: Mont Blanc and Monte Rosa massifs, the Brenner).
+    * width changes two- to threefold (Andes ~200 km, ~700 km at the Altiplano).
 
-    The bend and the steps go to one side of the boundary, so they fade with
-    ``side`` (``Tectonics.side``) where the nearest boundary changes.
+    The height stays (BELT_HEIGHT). The bend and the steps go to one side of the
+    boundary, so they fade with ``side`` (``Tectonics.side``) where the nearest
+    boundary changes.
     """
     bend = 0.8 * half_width_m * fbm3(p, seed + 1501, 3, 14.0)
     step = 0.9 * half_width_m * np.tanh(3.0 * fbm3(p, seed + 1502, 2, 7.0))
     half = half_width_m * (0.6 + 0.8 * _smoothstep(fbm3(p, seed + 1503, 3, 6.0), -0.4, 0.4))
-    relief = fbm3(p, seed + 1504, 3, 9.0) + 0.5 * fbm3(p, seed + 1505, 2, 22.0)
-    massif = MASSIF_FLOOR + (1 - MASSIF_FLOOR) * _smoothstep(relief, -0.35, 0.35)
-    # Belts end and restart: gaps of low ground between segments.
-    gaps = _smoothstep(fbm3(p, seed + 1506, 3, 4.0), -0.45, -0.1)
-    return across_m - side * (bend + step), half, massif * gaps
+    return across_m - side * (bend + step), half
 
 
 def orogen_profile(across_m: F64, half_width_m: F64, p: F64, seed: int, side: F64) -> F64:
@@ -461,7 +485,7 @@ def older_belts(
     p = mesh.xyz
     sutures = fossil_sutures(mesh, seed, OLD_PLATE_COUNT, 1)
     narrow, broad = OLD_HALF_WIDTH_M
-    old_across, old_half, old_massif = strike_variation(
+    old_across, old_half = strike_variation(
         p,
         seed + 7,
         sutures.across_m,
@@ -470,14 +494,14 @@ def older_belts(
     )
     old = (
         OLD_OROGEN_SHARE
-        * old_massif
+        * BELT_HEIGHT
         * orogen_profile(old_across, old_half, p, seed + 7, sutures.side)
         * _smoothstep(sutures.convergence, *OLD_SUTURE_GATE)
         * _smoothstep(coast_m, 0.0, 150e3)
         * unrifted
     )
     terranes = fossil_sutures(mesh, seed, TERRANE_COUNT, 2)
-    minor_across, minor_half, minor_massif = strike_variation(
+    minor_across, minor_half = strike_variation(
         p,
         seed + 13,
         terranes.across_m,
@@ -492,7 +516,7 @@ def older_belts(
     minor = (
         ridge_profile(np.abs(minor_across), 1.6 * minor_half * (1 + folded))
         * (1 - folded + folded * folds)
-        * minor_massif
+        * BELT_HEIGHT
         * _smoothstep(terranes.convergence, *TERRANE_GATE)
         * _smoothstep(fbm3(p, seed + 212, 3, 2.5), *MINOR_GATE)
         * _smoothstep(coast_m, 0.0, 80e3)
@@ -500,6 +524,103 @@ def older_belts(
         * (1 - _smoothstep(greater, 0.1, 0.5))
     )
     return OlderBelts(old, minor, old_across, old_half, sutures.side)
+
+
+def smooth_coast(mesh: SphereMesh, land: B, radius_m: float) -> tuple[B, F64]:
+    """Land smoothed over ``radius_m`` and its coast distance (m).
+
+    A node is smoothed land where more than half of the mesh within ``radius_m``
+    is land, counted on a coarse Fibonacci sphere and carried to the node from its
+    three nearest coarse points, weighted by inverse distance.
+    """
+    if not land.any():
+        return land.copy(), coast_distance(mesh, land)
+    k = np.arange(SMOOTH_COAST_POINTS) + 0.5
+    z = 1 - 2 * k / SMOOTH_COAST_POINTS
+    phi = np.pi * (1 + 5**0.5) * k
+    r = np.sqrt(1 - z * z)
+    coarse = np.stack([r * np.cos(phi), r * np.sin(phi), z], axis=1)
+    reach = radius_m / mesh.radius_m
+    found = KDTree(mesh.xyz).query_ball_point(coarse, reach, return_length=True, workers=-1)
+    on_land = KDTree(mesh.xyz[land]).query_ball_point(
+        coarse, reach, return_length=True, workers=-1
+    )
+    share = np.asarray(on_land) / np.maximum(np.asarray(found), 1)
+    distance, nearest = KDTree(coarse).query(mesh.xyz, k=3, workers=-1)
+    weight = 1 / np.maximum(distance, 1e-9)
+    smoothed = (share[nearest] * weight).sum(axis=1) / weight.sum(axis=1) > 0.5
+    return smoothed, coast_distance(mesh, smoothed)
+
+
+def land_reach(mesh: SphereMesh, land: B, coast_m: F64, reach_m: float) -> F64:
+    """The largest coast distance (m) reachable over ``land`` within ``reach_m``.
+
+    Twice it is the width of the land there. The reach is walked in steps of the
+    mesh spacing; off ``land`` it is 0.
+    """
+    value = np.where(land, coast_m, -np.inf)
+    starts = mesh.ptr[:-1]
+    for _ in range(max(1, round(float(reach_m / mesh.spacing_m)))):
+        widest = np.maximum.reduceat(value[mesh.nbr], starts)
+        value = np.where(land, np.maximum(value, widest), -np.inf)
+    return np.where(land, value, 0.0)
+
+
+def _margin_band(mesh: SphereMesh, coast_m: F64, seed: int, plates: Tectonics) -> F64:
+    """The deformed margin: a band 60-120 km inland of the raw leading coasts, varied
+    along strike, as a share of MARGIN_UPLIFT.
+
+    It serves twice. Its volume is the uplift the margin ranges hold: the high-ground
+    gate (MARGIN_GATE, MARGIN_UPLIFT) was fitted with it, and the crest keeps that
+    land-mean uplift. And it is the margin's weight in the rock texture: a range's
+    crest is not weaker rock than the margin it stands in (arc cores are batholiths),
+    so where the crest stands does not soften the rock it raises.
+    """
+    return (
+        _smoothstep(plates.leading, *MARGIN_GATE)
+        * (0.35 + 0.65 * _smoothstep(fbm3(mesh.xyz, seed + 232, 3, 6.0), -0.4, 0.4))
+        * _smoothstep(coast_m, 20e3, 60e3)
+        * (1 - _smoothstep(coast_m, 120e3, 250e3))
+    )
+
+
+def margin_ranges(
+    mesh: SphereMesh, land: B, coast_m: F64, seed: int, plates: Tectonics, band: F64
+) -> F64:
+    """Active-margin ranges (Andes, Coast Mountains), as a share of MARGIN_UPLIFT.
+
+    One crest stands on each leading coast at CREST_DISTANCE_M from the smoothed
+    coast, with Earth's half-widths (CREST_HALF_WIDTH_M). Its height varies slowly
+    along the arc and fades within 20-60 km of the coast itself. The ranges hold
+    the land-mean uplift of ``band``, the band they replaced (``_margin_band``).
+    """
+    p = mesh.xyz
+    w = mesh.area_m2
+    land_s, coast_s = smooth_coast(mesh, land, MARGIN_COAST_SMOOTHING_M)
+    gate = _smoothstep(margin_leading(mesh, land_s, coast_s, plates), *MARGIN_GATE)
+    leading = land & (gate > 0)
+    # Seed offset 232 is shared with the band's strike noise (and the sea floor's copy
+    # of it), as the crest was scored; octaves and frequency differ.
+    height = 0.35 + 0.65 * _smoothstep(fbm3(p, seed + 232, 2, 2.0), -0.4, 0.4)
+    stem = np.where(land, gate * height * _smoothstep(coast_m, 20e3, 60e3), 0.0)
+    # The distance varies slowly along the coast, as a normal by the rank of a noise.
+    mean, spread = CREST_DISTANCE_M
+    order = np.argsort(fbm3(p[leading], seed + 233, 2, 2.0), kind="stable")
+    rank = np.empty(len(order))
+    rank[order] = (np.arange(len(order)) + 0.5) / max(len(order), 1)
+    distance = np.full(mesh.size, mean)
+    distance[leading] = mean + spread * ndtri(rank)
+    distance = np.minimum(
+        np.maximum(distance, CREST_DISTANCE_FLOOR_M),
+        2 * CREST_WIDTH_SHARE * land_reach(mesh, land_s, coast_s, CREST_WIDTH_REACH_M),
+    )
+    across = np.where(land_s, coast_s, -coast_s) - distance
+    seaward, inland = CREST_HALF_WIDTH_M
+    crest = stem * ridge_profile(
+        np.abs(across), np.where(across < 0, seaward, inland) / RIDGE_HALF_HEIGHT
+    )
+    total = float((crest * w)[land].sum())
+    return crest * (float((band * w)[land].sum()) / total) if total > 0 else crest
 
 
 @dataclass(frozen=True, slots=True)
@@ -511,6 +632,7 @@ class ProceduralForcing:
     basin_depth_m: F64  # flexural subsidence filled with sediment after erosion
     tectonics: Tectonics
     flood_basalt: F64  # 0..1 cover of flood-basalt plateaus (traps)
+    shield_rock: F64  # texture factor (<= 1) that turns the ranges' rock to shield rock
 
 
 def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> ProceduralForcing:
@@ -529,20 +651,18 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # half-widths from Earth's ranges (Himalaya 150-350 km wide, Andes ~200 km,
     # Alps ~200 km) that grow with the closing rate.
     plates = plate_tectonics(mesh, land, coast_m, seed)
-    closing = plates.convergence
+    closing = plates.belt_convergence
     # Signed distance across strike, positive on the foreland side, bent and
     # varied along strike.
-    across, major_half, massif = strike_variation(
+    across, major_half = strike_variation(
         p, seed, plates.across_m, 50e3 + 80e3 * _smoothstep(closing, 0.01, 0.06), plates.side
     )
-    segments = _smoothstep(closing, 0.004, 0.02) * (
-        0.6 + 0.4 * _smoothstep(fbm3(p, seed + 151, 3, 3.5), -0.3, 0.3)
-    )
+    segments = _smoothstep(closing, 0.004, 0.02) * SEGMENT_HEIGHT
     inland_fade = _smoothstep(coast_m, 0.0, 150e3)
     active_belts = (
         orogen_profile(across, major_half, p, seed, plates.side)
         * segments
-        * massif
+        * BELT_HEIGHT
         * inland_fade
     )
     # Divergent boundaries inside continents open rift valleys with raised
@@ -573,23 +693,13 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     hills = _smoothstep(hill_ridged, 0.65, 0.95) * _smoothstep(
         fbm3(p, seed + 222, 3, 3.5), *HILL_GATE
     )
-    # Active-margin ranges (100-300 km wide: Andes, Coast Mountains) stand on
-    # plates' leading edges and vary along strike; a uniform coastal band erodes
-    # into a comb of identical valleys.
-    gate = _smoothstep(plates.leading, *MARGIN_GATE)
-    strike = _smoothstep(fbm3(p, seed + 232, 3, 6.0), -0.4, 0.4)
-    # The floor deepens and shallows along strike, and the flanks rise into
-    # massifs and fall to saddles.
+    # The floor deepens and shallows along strike.
     rift_floor = (
         floor * opening * (0.5 + 0.5 * _smoothstep(fbm3(p, seed + 1512, 3, 12.0), -0.4, 0.3))
     )
-    rift_flanks = flanks * opening * massif
-    margins = (
-        gate
-        * (0.35 + 0.65 * strike)
-        * _smoothstep(coast_m, 20e3, 60e3)
-        * (1 - _smoothstep(coast_m, 120e3, 250e3))
-    )
+    rift_flanks = flanks * opening * BELT_HEIGHT
+    band = _margin_band(mesh, coast_m, seed, plates)
+    margins = margin_ranges(mesh, land, coast_m, seed, plates, band)
     # Uniform uplift erodes into a smooth dome with radial drainage. Inherited
     # structure (warps, faults, lithology) breaks that symmetry from 100 to 2000 km.
     uplift_texture = np.exp(UPLIFT_TEXTURE * fbm3(p, seed + 505, 6, 3.0, 0.6))
@@ -615,7 +725,9 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         * (1 - np.clip(4 * traps, 0.0, 1.0))
     )
     uplift = craton + (1 - SLOW_PULSE_SHARE) * slow + ranges + HILL_UPLIFT * hills * (1 - platform)
-    active = np.clip(np.maximum(np.maximum(belts, minor), margins), 0.0, 1.0)
+    # The margin's rock is the band's, not the crest's (``_margin_band``).
+    active = np.clip(np.maximum(np.maximum(belts, minor), band), 0.0, 1.0)
+    ranges_rock = SHIELD_ERODIBILITY + (1 - SHIELD_ERODIBILITY) * active
     # Lithology varies down to ~30 km; without it rivers run straight and parallel
     # down every uniform slope.
     lithology = np.exp(1.1 * fbm3(p, seed + 404, 7, 3.0, 0.6))
@@ -634,7 +746,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
             3.0 * fbm3(p, seed + 274, 3, 8.0),
             older.old_side,
         )
-        * (SHIELD_ERODIBILITY + (1 - SHIELD_ERODIBILITY) * active)
+        * ranges_rock
     )
     # Mountain loads flex the crust down in front of a range (foreland basins:
     # Indo-Gangetic, Po, Mesopotamia, ~200-400 km wide) and between parallel
@@ -658,6 +770,7 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         np.where(land, basin_depth, 0.0),
         plates,
         traps,
+        SHIELD_ERODIBILITY / ranges_rock,
     )
 
 
@@ -750,6 +863,8 @@ class Forcing:
     basin_depth_m: F64 | None = None  # filled after erosion (see fill_basins)
     tectonics: Tectonics | None = None
     flood_basalt: F64 | None = None  # 0..1 trap cover (display: dark soils, terraces)
+    # Erodibility factor (<= 1) where the generated ranges give way to a drawn one.
+    shield_rock: F64 | None = None
 
 
 def build_forcing(
@@ -825,7 +940,7 @@ def build_forcing(
     basin_depth = np.where(automatic, procedural.basin_depth_m, 0.0)
     return Forcing(
         steady, pulse, erodibility, automatic, basin_depth, procedural.tectonics,
-        np.where(automatic, procedural.flood_basalt, 0.0),
+        np.where(automatic, procedural.flood_basalt, 0.0), procedural.shield_rock,
     )
 
 

@@ -265,6 +265,52 @@ def test_a_range_beside_a_plate_belt_replaces_the_belt_under_it(
         assert line.warning is not None and because in line.warning
 
 
+# A single ridge drawn at one height along the Spine's northern leg, where the
+# southern-hemisphere plate belt crosses it.
+ACROSS_BELT = ((4.604, -46.0), (4.604, -43.2), (4.604, -40.383))
+
+
+def test_a_range_across_a_plate_belt_stands_at_its_drawn_height(world: WorldMap) -> None:
+    frame = world.project.frame
+    drawn = DrawnRange("range-across", "Across", _source(frame, ACROSS_BELT),
+                       (1500.0, 1500.0, 1500.0), 260.0, "none")
+    recipe = replace(blank_geology(world.project), ranges=(drawn,))
+    shown = planet_world(world, SETTINGS.seed)
+    mesh = build_mesh(SETTINGS.nodes, frame.radius_km * 1000,
+                      stage_seed(SETTINGS.seed, PLANET_MESH_STAGE_ID))
+    land = land_on_mesh(shown, mesh)
+    placed = place_ranges(resolve_ranges(shown, recipe, SETTINGS.seed), mesh, land)
+    forcing = build_forcing(
+        mesh, land, coast_distance(mesh, land), None, np.ones(0),
+        stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
+        SETTINGS.duration_myr * 1e6,
+    )
+    applied = placed.apply(forcing, land, mesh.xyz, initial_scales(placed.lines))
+    (line,), (across,) = placed.lines, placed.ranges
+    idx, d = across.nodes, across.distance_m
+    foot = max(line.foot_m, across.half_m)
+    # The belt reaches under the range and on beyond it.
+    belt = forcing.steady_uplift[idx] > 0.1 * BELT_UPLIFT
+    assert (land[idx] & belt & (d < 0.5 * foot)).any()
+    beyond = land[idx] & (d > foot)
+    assert (beyond & belt).any()
+    # Beyond the range's width the belt is unchanged, uplift and rock alike; under its
+    # crest, rock and uplift are the range's, the belt's soft rock gone with its uplift.
+    for field in ("steady_uplift", "erodibility"):
+        assert np.array_equal(getattr(applied, field)[idx][beyond],
+                              getattr(forcing, field)[idx][beyond])
+    core = land[idx] & (d < (1 - FRONT_RAGGED - FRONT_BLEND) * foot)
+    assert forcing.shield_rock is not None
+    assert np.allclose(applied.erodibility[idx][core],
+                       (forcing.erodibility * forcing.shield_rock)[idx][core])
+    # Built, it stands at its drawn height along the whole crest, belt crossing included.
+    entry = _report(generate_planet(world, SETTINGS, recipe))["Across"]
+    assert entry["shaped"] is True
+    stretches: list[dict[str, object]] = entry["stretches"]  # pyright: ignore[reportAssignmentType]
+    assert sum(s["crest_m"] is not None for s in stretches) >= 4
+    assert float(entry["rms_pct"]) <= 100 * RMS_TOLERANCE  # pyright: ignore[reportArgumentType]
+
+
 def test_a_river_across_a_range_cuts_a_gorge_and_both_are_reported(built: PlanetResult) -> None:
     river = _report(built, "rivers")["Crossing"]
     assert river["enforced"] is True and river["honoured"] is True
@@ -303,7 +349,8 @@ def test_uplift_beyond_the_foot_is_the_generated_uplift(
     assert np.array_equal(applied.pulse_uplift[~touched], forcing.pulse_uplift[~touched])
     assert forcing.basin_depth_m is not None and applied.basin_depth_m is not None
     assert np.array_equal(applied.basin_depth_m[~blended], forcing.basin_depth_m[~blended])
-    assert np.array_equal(applied.erodibility, forcing.erodibility)
+    # The rock changes only where the uplift is replaced, inside the foot.
+    assert np.array_equal(applied.erodibility[~touched], forcing.erodibility[~touched])
     # And the build's own forcing differs from the generated one only near its ranges.
     built_regions = built.regions
     assert built_regions is not None

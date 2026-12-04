@@ -607,7 +607,14 @@ and a finer mesh resolves more small ones. Names come later.
    recipe, the world is split into 18 rotating tectonic plates. Ranges rise
    where plates collide inside continents, rift valleys open where they pull
    apart, and coasts on a plate's leading edge get coastal ranges and offshore
-   trenches. Volcanoes follow the plates: arcs inland of leading-edge coasts,
+   trenches. A plate belt keeps one height along its strike and one closing rate
+   smoothed along the boundary, so belts run on where the boundary bends; erosion
+   raises the massifs and cuts the passes. A coastal range is one crest in Earth's
+   shape: about 150 km inland (never nearer than 40 km, nor beyond 0.45 of the land's
+   width), 69 km wide to seaward and 119 km inland at half height, drawn on the coast
+   smoothed over 150 km and along a leading edge smoothed along the coast
+   ([ADR-0190](adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md)).
+   Volcanoes follow the plates: arcs inland of leading-edge coasts,
    hotspot tracks (shield volcanoes and calderas on land, seamount chains at
    sea) and rift volcanoes. An old hotspot's first eruption leaves a flood-basalt
    plateau of hard lava at the far end of its track. On a shield it stands a few

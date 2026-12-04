@@ -2,8 +2,11 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-04 through T41 shelf seas by a rule per node, by shelf length by coast class
-and by a flat chance per basin (none adopted); before that T39 a margin crest at a set
+Updated 2026-12-04 through T45 a floor at the planet's course line in a tile's erosion (not
+adopted); before that T44 the leading gate bridged or smoothed further, the crest's
+volume shared by stretch length and a share of the late lift tied to the ranges (none
+adopted); before that T41 shelf seas by a rule per node, by shelf length by coast class
+and by a flat chance per basin (none adopted), and T39 a margin crest at a set
 distance inland and a late lift tied to the ranges, and T37 lake rules for windows whose rim cuts a parent lake (the
 parent's level within its outline was adopted instead).
 This is the living record of
@@ -1303,6 +1306,121 @@ width of its shelves. Latitude is the only basin measure that moves Earth's freq
 segments before a port. The part of the miss that is the drawn world's coast is accepted for
 now ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world),
 [report](2026-12-04-shelf-seas-basin-by-basin.md#7-shelf-length-by-coast-class-p3c)).
+
+## T42 - Bridge or smooth the leading gate further
+
+**Hypothesis.** Coastal ranges lose continuity where the leading-edge gate ends, so
+lengthening the gate along the coast (bridging its gaps, or smoothing its push over more
+than 500 km) makes coastal ranges run on.
+
+**Control and inputs.** The crest in Earth's shape handed the prototype's gate, in the 3.2M
+forcing of two seeds without erosion; Earth's 17 trench stretches on its 3.6M mesh; the
+gate's stretches on the 200k snapshots and the 3.2M forcing.
+
+**Outcome.**
+- The planet's leading coast already runs as long as Earth's trench coast by coast share:
+  weighted median 1.6 to 1.8 thousand km at 3.2M against 1.36; 41 to 44 % in stretches of
+  2,000 km or more against 19 %. Earth has one long stretch, the Andes (4,021 km, 100 %
+  range, crest 4.3 km); the others are island arcs.
+- Bridging gaps under 300 km (Earth's 25th percentile of gap, 309 km) moves matched
+  continuity at 400 km by 0.0 and −0.2, raises coastal starts by 1.0 and 0.7, and spreads
+  the volume over a fifth more land: the crest peak falls to 0.79 and 0.87 mm/yr (from 1.23
+  and 1.31) and top-15 % continuity at 400 km falls by 2.6 and 2.2. Smoothing over 1,000 km
+  instead of 500 changes no matched figure (+0.1, 0.0).
+
+**Diagnosed cause.** Two thirds of the gate's ends are the coast turning against the plate's
+motion, not plate changes (3 and 5 ends), and 43 and 47 % of the gaps between leading runs on
+one coast are under 100 km against Earth's 22 % (9 gaps); the stretches are long by coast
+share and many by count. A margin crest along a bending coast loses strike within 400 km
+whatever the gate.
+
+**Disposition.** Not adopted. Continuity at 400 km on the main seed is accepted for now
+([accepted for now](../strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests),
+[report](2026-12-04-the-coastal-crest-in-the-product.md#1-how-long-leading-coasts-run-earth-against-the-planet)).
+
+## T43 - Share the crest's volume by the length of its stretch
+
+**Hypothesis.** Earth puts its high range on its one long trench coast and little on the
+island arcs, while the planet gives every stretch the same crest; weighting the gate by the
+length of its stretch concentrates the volume on the long stretches and raises their crests.
+
+**Control and inputs.** The prototype with the gate times a weight by stretch length (0.15 at
+0 km, 0.2 at 1,000, 0.35 at 2,000, 1.5 at 3,000, 2.5 at 4,000 km, a shape read from few Earth
+stretches), in the 3.2M forcing and in 200k builds of both seeds.
+
+**Outcome.**
+- Forcing: matched continuity at 400 km holds (−0.2 and −0.1); the crest peak rises to 3.20
+  and 4.99 mm/yr from 1.23 and 1.31.
+- 200k, main | 1337: rough land (R7) 28.4 | 30.3 falls to 26.7 | 29.6, R8 8.3 | 9.3 to 7.6 |
+  9.0; land above 2 km 3.3 | 3.2 becomes 2.9 | 3.2; R11 at 400 km 40.9 | 42.9 becomes 40.5 |
+  43.1; the crest's median height 2,121 | 1,955 m becomes 2,022 | 2,021 m (Earth 3,838).
+
+**Diagnosed cause.** Uplift concentrated on a coastal crest does not limit its height: an
+earlier analysis found margin ranges standing at half the height per uplift of interior
+orogens (short rivers to the coast).
+
+**Disposition.** Not adopted. The height of coastal crests is accepted for now
+([report](2026-12-04-the-coastal-crest-in-the-product.md#2-sharing-the-crests-volume-by-stretch-length)).
+
+## T44 - A share of the late lift tied to the ranges
+
+**Hypothesis.** With the crest in Earth's shape, part of the late pulse tied to the ranges
+and their hinterland raises land above 2 km and range continuity without the losses the
+whole pulse tied to them caused (T39).
+
+**Control and inputs.** The prototype in 200k builds of both seeds with 0, 30, 50, 70 and
+100 % of the pulse on the ranges and their hinterland (cap 1.5 between landmasses), the rest
+left as today's free pulse.
+
+**Outcome.** Every figure moves monotonically with the share. R8, R11 and land above 2 km
+move toward Earth (100 %: R8 6.5 | 7.2, R11 44.0 | 44.5, land above 2 km 4.1 | 3.5); land
+above 1 km, flat land (R4), broad high ground (R9) and the coastal belt move away (100 %: R9
+6.7 | 5.1 against 11.4 | 6.6 at 0 %, R10 11.7 | 14.3 against 15.3 | 19.8). No share holds
+both groups.
+
+**Diagnosed cause.** Today's free pulse makes the planet's broad uplands and much of its land
+above 1 km; tied to the ranges it makes them higher and continuous instead, and one volume
+cannot do both.
+
+**Disposition.** Held, not adopted. More late volume on the ranges without taking it from the
+uplands would be tuning the total, not a mechanism
+([report](2026-12-04-the-coastal-crest-in-the-product.md#3-a-share-of-the-late-lift-tied-to-the-ranges)).
+
+## T45 - A floor at the planet's course line in a tile's erosion
+
+**Hypothesis.** A tile's drawn course on a low reach lies up to 65.9 m below the planet's
+course line at the tile's upstream entry because the tile's erosion grades the entering big
+river to the lowest level downstream; a floor at the planet's course line in that erosion
+keeps the course within the test's 60 m bound.
+
+**Control and inputs.** The river tests' synthetic world, the belt course's tile and the
+other course's, on the parents of relief v61 and relief v60. The floor was the planet's
+course heights (linear between the held course nodes) at the tile's course nodes, added to
+the deposit floor of the tile's erosion and its final maximum (about 30 lines). Also tried:
+the floor less the channel depth.
+
+**Outcome.** The largest gap falls from 65.9 m (median 25.1 m) to 35.2 m (median 13.1 m);
+on relief v60's parent from 56.7 m (median 15.8 m) to 20.0 m (median -0.1 m); less the
+channel depth, 35.2 m (median 13.8 m). The other course's largest stays at -1.5 m (median
+-8.0 to -11.3 m). But the
+level-2 window then keeps 0.608 of the course (level 3: 1.000): its inner course is a filled
+flat for about 80 km (350.6 m without the floor, 361.8 m with it), and raised it spills
+sideways at 372 m. And a tributary's last node stands 0.06 m above its trunk where a test
+asks 0.5 m (the product's rule is one scaled step, about 0.03 m on 10 km tiles).
+
+**Diagnosed cause.** The course starts 10 to 30 m under the planet's line (a channel cut of
+10 to 11 m and a smooth sample flat at 178.8 m over nodes 0 to 8), the tile's erosion cuts
+the entering river's stretch from about 168 m to 87 m at node 10, the closure lifts it to 106
+m, and the hold carries that level about 200 km on. Downstream a residual 35 m remains at
+nodes 46 to 58: the smooth (Clough-Tocher) sample of a basin plain, clipped to its
+triangle's low corner (79.7 m against 114 m linear), which also sets the plain's ceiling.
+The window's inner course lies below its mouth already, with or without the floor, which the
+floor exposes.
+
+**Disposition.** Not adopted. It needs the window's course and its mouth level reworked
+first; the entry dip is accepted for now
+([accepted for now](../strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design),
+[report](2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief)).
 
 ## What the failures change
 

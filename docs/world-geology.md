@@ -447,7 +447,10 @@ its trunk. Only the node just before such an exit is held above it, by 0.5 m. A
 regional map's rivers are routed over the river's line carved 0.1 m per cell below its
 banks (the drawn relief is not changed), and the map draws a drawn river from its own
 line whatever the map's river threshold, dashed where it runs dry. A river the build
-did not enforce drains as the land does on regional maps as well. Builds without
+did not enforce drains as the land does on regional maps as well. A window lets a drawn
+river leave at its own mouth, where the planet's routing may cross the window's rim
+elsewhere ([ADR-0129](adr/0129-inherited-rivers-do-not-leave-beside-their-entry.md),
+revision 2026-12-04). Builds without
 rivers make exactly the regional maps they made before.
 
 ## Lakes
@@ -709,7 +712,11 @@ file keeps them in its `ranges` list (at most 64):
 
 **What the planet does.** While the planet erodes, the range's belt replaces the
 generated uplift under it, and erosion makes the mountains: their valleys, spurs and
-peaks are the planet's own, and the rock is the rock already there.
+peaks are the planet's own, and the rock is the rock already there, except that the
+soft rock of the generated ranges gives way as their uplift does: where the belt
+replaces the uplift, the rock becomes shield rock in the same share, so a plate belt
+the range crosses leaves no step of rock inside a calibration stretch
+([ADR-0185](adr/0185-drawn-ranges-replace-the-generated-uplift-under-them.md#revision-2026-12-04-the-generated-ranges-rock-gives-way-under-a-drawn-range)).
 
 - **Shape across the range.** A range at least 300 km wide is a composite orogen: a main
   ridge a fifth of the width wide on each side of the line, with a frontal range and

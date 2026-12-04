@@ -814,7 +814,7 @@ def test_platform_basins_sag_between_swells_and_stop_at_ranges(
     # Hill country gives way inside them; ranges and flood basalts bound them.
     monkeypatch.setattr(pf, "HILL_UPLIFT", 0.0)
     bare = pf.procedural_forcing(mesh, land, coast, 11)
-    full = platform & np.isclose(sagged.basin_depth_m, depth) & (level.basin_depth_m < 1.0)
+    full = platform & (sagged.basin_depth_m == depth) & (level.basin_depth_m < 1.0)
     assert full.sum() > 0.05 * land.sum()
     np.testing.assert_allclose(sagged.uplift[full], bare.uplift[full], rtol=1e-12, atol=1e-18)
     assert not np.any(platform & (bare.uplift > 3e-4))
@@ -1067,11 +1067,12 @@ def test_older_belts_rise_slowly_and_give_way_to_younger_structures() -> None:
     coast = coast_distance(mesh, land)
     none, whole = np.zeros(mesh.size), np.ones(mesh.size)
     free = pf.older_belts(mesh, coast, 11, none, whole)
-    # Old orogens rise at a small share of an active belt's rate; minor belts
-    # reach their full rate in massifs and fall to saddles and gaps between.
+    # Old orogens rise at a small share of an active belt's rate; minor belts rise
+    # at one height along strike (BELT_HEIGHT), falling away across it.
     assert 0.5 * pf.OLD_OROGEN_SHARE < free.old.max() <= pf.OLD_OROGEN_SHARE < 0.1
     standing = free.minor[free.minor > 0.02]
-    assert standing.max() > 0.7 and np.median(standing) < 0.5
+    assert 0.9 * pf.BELT_HEIGHT < standing.max() <= pf.BELT_HEIGHT + 1e-12
+    assert np.median(standing) < 0.5 * pf.BELT_HEIGHT
     # A minor belt gives way where an old orogen stands ...
     assert (free.old > 0.5 * pf.OLD_OROGEN_SHARE).sum() > 100
     assert not free.minor[free.old > 0.5 * pf.OLD_OROGEN_SHARE].any()
@@ -1135,7 +1136,7 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # elevation of every water node (display bathymetry with seamounts) in whole
 # millimetres, so a last-bit difference between platforms does not move it. Update
 # it on purpose when the sea floor is meant to change, never to make a refactor pass.
-SEA_FLOOR_SHA256 = "0bb46901e60d1373d0abf256138e5990f80d4f26da0bffc8a651fc0c5c595941"
+SEA_FLOOR_SHA256 = "ec96495900052fb4d23ca8227b43f3a7b946d061ba13c757cd606106bac60fd7"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1148,7 +1149,7 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # of the landform example world and recipe. Geology recipe version 3 changed the file
 # (ADR-0181) and was checked to build these exact bytes from the converted recipe, so
 # it moves only when the planet is meant to change.
-LANDFORM_EXAMPLE_SHA256 = "87ddfa53781e868c257fa6fa85eab023aed1d88a91ef08c456eefe7b06800e38"
+LANDFORM_EXAMPLE_SHA256 = "6ec13f96fc12d9b9ec0d7f9d6a7f2563f3e6beb6b604e88cd4b2db65846c26dc"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:
@@ -1258,12 +1259,8 @@ def test_flood_basalts_are_hard_rock_stripped_from_fast_rising_ground(
     )
 
 
-def test_mountain_belts_vary_along_strike() -> None:
-    from map_maker.terrain.pipeline.planet_forcing import (
-        MASSIF_FLOOR,
-        orogen_profile,
-        strike_variation,
-    )
+def test_mountain_belts_bend_and_widen_along_strike_at_one_height() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import orogen_profile, strike_variation
     from map_maker.terrain.pipeline.planet_mesh import build_mesh
 
     mesh = build_mesh(40_000, RADIUS, 12)
@@ -1272,21 +1269,21 @@ def test_mountain_belts_vary_along_strike() -> None:
     across_m = p[:, 2] * RADIUS
     half_width = np.full(mesh.size, 100e3)
     side = np.ones(mesh.size)
-    across, half, massif = strike_variation(p, 5, across_m, half_width, side)
+    across, half = strike_variation(p, 5, across_m, half_width, side)
     assert np.all(np.abs(across - across_m) <= 1.7 * half_width + 1)
+    assert np.std(across - across_m) > 0.2 * 100e3
     # The bend goes to one side of the boundary: none is left where no side counts.
     np.testing.assert_array_equal(
         strike_variation(p, 5, across_m, half_width, np.zeros(mesh.size))[0], across_m
     )
     assert np.all((half >= 0.6 * half_width - 1) & (half <= 1.4 * half_width + 1))
-    assert np.all((massif >= 0) & (massif <= 1))
-    # Along the crest the height rises into massifs and falls to saddles and gaps
-    # instead of running at one even height for thousands of kilometres.
-    crest = orogen_profile(across, half, p, 5, side) * massif
-    on_axis = np.abs(across) < 0.2 * half
-    heights = crest[on_axis]
-    assert heights.max() > 0.8
-    assert (heights < MASSIF_FLOOR).mean() > 0.1
+    assert np.ptp(half) > 0.5 * 100e3
+    # The main axis runs at one height wherever the belt stands: no saddles or gaps
+    # break it into pieces (the erosion still raises massifs and cuts passes).
+    crest = orogen_profile(across, half, p, 5, side)
+    heights = crest[np.abs(across) < 0.2 * half]
+    assert len(heights) > 100
+    np.testing.assert_allclose(heights, 1.0)
 
 
 def test_fold_belts_are_en_echelon_anticlines_not_rails() -> None:

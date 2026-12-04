@@ -203,3 +203,29 @@ not the drawn range's: 1–3 % is the smooth sampling of the planet a tile is fi
 to, the rest is not traced. Level-3 shifts are level 2's detail below the planet's
 spacing (15 km squares of a level-2 window scatter by 90–210 m). Both stay open for
 the regional tiles; no range change is made.
+
+
+## Revision (2026-12-04): the generated ranges' rock gives way under a drawn range
+
+Decision 2 said erodibility is unchanged under a range. That changes: **where the belt
+replaces the generated uplift, the generated ranges' soft rock gives way as the uplift
+does.** `Forcing.shield_rock` is the texture factor that turns the generated ranges' rock
+(`SHIELD_ERODIBILITY + (1 - SHIELD_ERODIBILITY) * active`) into shield rock, and
+`PlacedRanges.apply` multiplies the erodibility by `1 - replaced * (1 - shield_rock)`,
+`replaced` being the largest replacement weight over the ranges. Land beyond the foot keeps
+its uplift and its rock exactly, and a range with no generated range under it changes
+nothing.
+
+The reason: plate belts now run on without gaps
+([ADR-0190](0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md)), and a
+plate belt crossing a drawn range left a step in the rock inside one calibration stretch,
+which the stretch scales, interpolated between the vertices, cannot follow. On the
+composite-range test (80,000 nodes) one stretch stood 3,616 m against 2,667 m drawn
+(3,071 m before the change), and the range's rms miss was 8.3 % against the bound of 7 %
+(3.9 % before). The cap already removed the belt's uplift under the range; the cause was
+the belt's rock, erodibility 1.4 to 1.5e-6 in the crest's strips at 1,700 to 1,850 km where
+a belt lay against 0.6e-6 where there had been a gap. With the rule the test is within the
+bound. Capping the rock at the median of the quiet ring beside the zone gave 4.4 %, and at
+the replacement's cap times that median 8.2 %, which did not help; the rule that landed is
+the weight of the replacement, not a cap. The evidence is in
+[the coastal crest in the product](../research/2026-12-04-the-coastal-crest-in-the-product.md#6-a-drawn-range-across-a-plate-belt).

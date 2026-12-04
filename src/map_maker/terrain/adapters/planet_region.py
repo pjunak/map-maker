@@ -693,6 +693,18 @@ def outlet_walls(
     return out
 
 
+def course_mouths(cells: GridCells, courses: CoursePaths, inside: B) -> B:
+    """Cells beyond the routing reach (off ``inside``) where drawn rivers leave across it:
+    the neighbours there of each stretch's last cell."""
+    out = np.zeros(cells.size, dtype=bool)
+    ends = np.flatnonzero((courses.exits < 0) | ~inside[np.maximum(courses.exits, 0)])
+    for c in ends.tolist():
+        last = int(courses.nodes[courses.starts[c + 1] - 1])
+        around = cells.nbr[cells.ptr[last]:cells.ptr[last + 1]]
+        out[around[~inside[around]]] = True
+    return out
+
+
 def up_courses(cells: GridCells, courses: B, lakes: B, reach_m: float) -> B:
     """Cells within ``reach_m`` of a ``courses`` cell lying farther than that from
     every ``lakes`` cell."""
@@ -740,7 +752,8 @@ def window_waters(
         parent, cells, ground.elevation, land & inside & ~core, relief_points
     )
     courses = np.zeros(cells.size, dtype=bool) if held is None else held.on_course
-    flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
+    mouths = None if held is None else course_mouths(cells, held, inside)
+    flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2, mouths)
     # Lakes fill the regional relief up to the parent lake level, so shores
     # follow the fine terrain (and a crater's sharp trough) instead of the
     # coarse parent mesh. They reach no farther up a drawn river's valley than
@@ -759,7 +772,9 @@ def window_waters(
             # reaches the valleys it ran out by (a thin arm 400 km round Glassmere at
             # 50,000 nodes).
             routed = walled
-            flow = window_flow(parent, centre, reach_m, cells, routed, land, inside, river_km2)
+            flow = window_flow(
+                parent, centre, reach_m, cells, routed, land, inside, river_km2, mouths
+            )
             lakes = lake_water(
                 cells, flow.z, land & inside & ~up, flow.filled, core, cover > 0, level
             )
@@ -1083,6 +1098,7 @@ def window_flow(
     land: B,
     inside: B,
     river_km2: float,
+    mouths: B | None = None,
 ) -> WindowFlow:
     """One drainage network over ``cells`` within ``reach_m`` of ``centre`` (``inside``).
 
@@ -1096,6 +1112,8 @@ def window_flow(
     gathers as much water as ``river_km2`` of land at the mean runoff, no water
     leaves (``entry_walls``), nor where its water would leave across the rim
     nearer to where rivers enter than to where they leave (``sealed_entries``).
+    Drawn rivers leave at their ``mouths`` (``course_mouths``; None: none), which
+    count as exits wherever the parent's routing crosses the rim.
     """
     planet_m = parent.mesh.radius_m
     ground = np.where(inside, np.nan_to_num(elevation, nan=0.0), -np.inf)
@@ -1112,8 +1130,14 @@ def window_flow(
         exits, _, out_runoff_area = river_crossings(parent, centre, reach_m, outward=True)
         exit_xyz = inverse_aeqd(exits[:, 0], exits[:, 1], *centre, planet_m)
         big = runoff_area >= river_km2 * 1e6
-        leave = out_runoff_area >= river_km2 * 1e6
-        walls = entry_walls(cells, entry_xyz[big], exit_xyz[leave], inside, spread_m)
+        exit_xyz = exit_xyz[out_runoff_area >= river_km2 * 1e6]
+        if mouths is not None:
+            # The planet's routing may leave a node of a course out and cross the rim
+            # away from the course, so the course's own mouth counts as an exit too:
+            # walled or sealed as beside an entry, the rim there would hold the course
+            # back to fill behind it.
+            exit_xyz = np.vstack((exit_xyz, cells.xyz[mouths]))
+        walls = entry_walls(cells, entry_xyz[big], exit_xyz, inside, spread_m)
         z = np.where(walls, float(ground.max()) + ENTRY_WALL_M, z)
         dry = WindowFlow.route(cells, z, outlet, np.zeros(cells.size))
         target = entry_cells(
@@ -1122,7 +1146,7 @@ def window_flow(
         entered = target >= 0
         np.add.at(inflow, target[entered], area[entered])
         np.add.at(runoff_inflow, target[entered], runoff_area[entered])
-        seal = (target[entered & big], entry_xyz[big], exit_xyz[leave], spread_m)
+        seal = (target[entered & big], entry_xyz[big], exit_xyz, spread_m)
     # A splitting river's branch starts with its share of the river's water.
     links: list[tuple[int, int]] = []
     forks = None if parent.wonders is None else parent.wonders.forks

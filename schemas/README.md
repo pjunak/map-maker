@@ -32,7 +32,7 @@ Only the current formats are supported:
   (ADR-0098).
 
 - [Planet build v2](world/planet-build-v2.schema.json): experimental whole-planet relief
-  (`sphere-mesh-stream-power-v60`), provisional climate and ice sheets
+  (`sphere-mesh-stream-power-v61`), provisional climate and ice sheets
   (`planet-climate-v14`), with wonder settings and the identity of the planet
   without wonders (`base_sha256`, ADR-0097). Its settings include
   `range_calibration_runs`, the extra relief runs that calibrate drawn ranges
@@ -40,7 +40,7 @@ Only the current formats are supported:
   GeoTIFF/images are derived. Not a world parent.
 
 - [Planet region v1](world/planet-region-v1.schema.json): experimental regional detail
-  window (`planet-blended-tiles-v44`) from cached tiles of a planet build; local
+  window (`planet-blended-tiles-v45`) from cached tiles of a planet build; local
   azimuthal-equidistant GeoTIFF and previews.
 
 - [Planet features v1](world/planet-features-v1.schema.json): the natural features

@@ -34,7 +34,7 @@ def _test_parent(folder: Path, *, old_belts: bool) -> PlanetResult:
     # The erodibility and process area the scenarios below were measured on, apart
     # from the defaults, rivers eroding in proportion to slope at the length of the
     # mesh edges they follow, shields and swells rising steadily at the rates of
-    # that parent, and (``old_belts``) its old orogens, saddles and terranes.
+    # that parent, and (``old_belts``) its old orogens and terranes.
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
         process_area_km2=600.0,
@@ -48,7 +48,6 @@ def _test_parent(folder: Path, *, old_belts: bool) -> PlanetResult:
         if old_belts:
             patch.setattr(planet_forcing, "OLD_OROGEN_SHARE", 0.45)
             patch.setattr(planet_forcing, "OLD_HALF_WIDTH_M", (40e3, 100e3))
-            patch.setattr(planet_forcing, "MASSIF_FLOOR", 0.15)
             patch.setattr(planet_forcing, "TERRANE_COUNT", 300)
         return generate_planet(world, settings)
 
@@ -3460,33 +3459,45 @@ def test_channel_beds_fall_along_the_planet_river_through_a_gap_between_hills(
 
     planet = RegionalParent.from_result(parent)
     mesh = parent.mesh
-    node = _river_step(parent)
-    receiver = int(parent.flow.receiver[node])
-    # Hills on both sides of the river's link: the third corners of the two
-    # triangles on its edge stand a kilometre higher.
-    triangles = mesh.triangles[np.isin(mesh.triangles, [node, receiver]).sum(axis=1) == 2]
-    hills = np.setdiff1d(triangles.ravel(), [node, receiver])
-    assert len(hills) == 2
-    raised = np.where(np.isin(np.arange(mesh.size), hills), 1000.0, 0.0)
-    hilly = replace(planet, surface_m=planet.surface_m + raised)
-    middle = _lonlat(mesh.xyz[node] + mesh.xyz[receiver])
-    region = world_patch(*middle, 150, 10, mesh.radius_m, 1)
-    channels = parent_channels(hilly, region, 2_000e6)
-    target = hilly.smooth_sampler(region.mesh.xyz)(hilly.surface_m - hilly.young_m())
-    # The channel along the link, away from its ends.
-    xy = forward_aeqd(region.mesh.xyz, *middle, mesh.radius_m)
-    ends = forward_aeqd(mesh.xyz[[node, receiver]], *middle, mesh.radius_m)
-    along = (xy - ends[0]) @ (ends[1] - ends[0]) / np.sum((ends[1] - ends[0]) ** 2)
-    deep = channel_depth_m(parent.flow.area_m2[node : node + 1])[0]
-    on = (channels.depth_m >= deep) & (along > 0.2) & (along < 0.8)
-    assert on.sum() > 3
-    # Sampled between the planet's nodes, the ground beside the link rises
-    # towards the hills, and the smooth surface along it rises above both its
-    # ends; a tile held there filled the plain upstream like a lake. The bed
-    # falls from one end to the other instead, its depth below the planet's river.
-    plain = hilly.surface_m - hilly.young_m()
-    top, low = plain[node], plain[receiver]
-    assert target[on].max() > max(top, low) + 20.0
+    receiver_of = parent.flow.receiver
+    inland = parent.land & (parent.coast_m > 300e3) & (parent.lakes.lake < 0)
+    steps = inland & (receiver_of >= 0) & inland[np.maximum(receiver_of, 0)]
+    # The largest inland river steps first; the test takes the first whose link runs
+    # through a gap between hills: with the third corners of the two triangles on its
+    # edge a kilometre higher, the smooth surface sampled along the link's channel
+    # rises more than 20 m above both its ends.
+    for node in np.argsort(-np.where(steps, parent.flow.area_m2, 0.0))[:30]:
+        node = int(node)
+        receiver = int(receiver_of[node])
+        triangles = mesh.triangles[np.isin(mesh.triangles, [node, receiver]).sum(axis=1) == 2]
+        hills = np.setdiff1d(triangles.ravel(), [node, receiver])
+        assert len(hills) == 2
+        raised = np.where(np.isin(np.arange(mesh.size), hills), 1000.0, 0.0)
+        hilly = replace(planet, surface_m=planet.surface_m + raised)
+        middle = _lonlat(mesh.xyz[node] + mesh.xyz[receiver])
+        region = world_patch(*middle, 150, 10, mesh.radius_m, 1)
+        channels = parent_channels(hilly, region, 2_000e6)
+        target = hilly.smooth_sampler(region.mesh.xyz)(hilly.surface_m - hilly.young_m())
+        # The channel along the link, away from its ends.
+        xy = forward_aeqd(region.mesh.xyz, *middle, mesh.radius_m)
+        ends = forward_aeqd(mesh.xyz[[node, receiver]], *middle, mesh.radius_m)
+        link = ends[1] - ends[0]
+        along = (xy - ends[0]) @ link / np.sum(link**2)
+        # Distance from the link, so another river in the window is left out.
+        beside = np.abs((xy - ends[0]) @ np.array([-link[1], link[0]])) / np.linalg.norm(link)
+        deep = channel_depth_m(parent.flow.area_m2[node : node + 1])[0]
+        near = beside < 0.25 * np.linalg.norm(link)
+        on = (channels.depth_m >= deep) & (along > 0.2) & (along < 0.8) & near
+        plain = hilly.surface_m - hilly.young_m()
+        top, low = plain[node], plain[receiver]
+        if on.sum() > 3 and target[on].max() > max(top, low) + 20.0:
+            break
+    else:
+        pytest.fail("no large inland river step runs through a gap between hills")
+    # Sampled between the planet's nodes, the ground beside the link rises towards the
+    # hills, and the smooth surface along it rises above both its ends; a tile held
+    # there filled the plain upstream like a lake. The bed falls from one end to the
+    # other instead, its depth below the planet's river.
     cut = channels.cut(target)[on]
     expected = top + along[on] * (low - top) - channels.depth_m[on]
     assert np.allclose(cut, np.minimum(target[on] - channels.depth_m[on], expected), atol=0.5)

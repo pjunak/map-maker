@@ -78,7 +78,9 @@ the whole picture is in one place. Values are Earth / main / seed 1337.
 | Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 36.4 | 38.1 | 42.0–57.5 | Both seeds, planet-wide. |
 
 The main seed piles its high ground on its largest landmass and leaves its other
-landmass low. Seed 1337 has too little high ground everywhere.
+landmass low. Seed 1337 has too little high ground everywhere. The figures above are
+those of relief v56; relief v61 moved them at 200,000 nodes, and the two misses it
+leaves without a mechanism are in [3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests).
 
 ### Sea floor
 
@@ -511,6 +513,50 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
 - **Reopens when.** The default is built and the shelf share is read on a planet build,
   or the owner draws more polar and enclosed coast.
 
+### 3.7 Range continuity on the main seed and the height of coastal crests
+
+- **What it is.** Two misses of the high-ground gates that relief v61
+  ([ADR-0190](../adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md))
+  leaves without a mechanism: range continuity at 400 km on the main seed, and the
+  height of coastal crests.
+- **On a map.** Coastal ranges break where the leading coast bends, and where they stand
+  they reach about 2 km where Earth's Andes reach 4 km.
+- **Figures** (200,000 nodes, Earth on its 225k mesh; main / 1337).
+  - Continuity at 400 km: 41.0 / 42.8 against Earth's 42.9 (today's product before v61
+    35.2 / 38.4). Coastal starts at 400 km hold 39.8 and 36.1 against 61.0 and 59.2 for
+    interior starts (forcing at 3.2M, the crest's prototype); coastal ranges lose
+    continuity where the leading-edge gate ends.
+  - Crest height on leading coasts, median: 2,138 / 1,952 m against Earth's trench coasts'
+    3,838 m (today's product 1,670 / 1,769 m). Ranges above 1,500 m stand on 34.3 / 34.0 %
+    of leading coasts against 28 % of Earth's trench coasts.
+  - At 800,000 nodes (relief v60 → v61): continuity at 400 km 36.0 → 42.8 / 38.3 → 43.4;
+    crest height 1,803 → 2,358 / 1,792 → 2,137 m; ranges above 1,500 m on 35.0 / 37.2 % of
+    leading coasts.
+- **Why continuity stays short.** The gate ends where the coast turns against the plate's
+  motion (two thirds of the ends; 3 and 5 are plate changes), and 43 and 47 % of the gaps
+  between leading runs on one coast are under 100 km against 22 % on Earth (9 gaps). By
+  coast share the leading stretches are not short: weighted median 1.6 to 1.8 thousand km
+  at 3.2M against Earth's 1.36.
+- **Tried** ([report](../research/2026-12-04-the-coastal-crest-in-the-product.md)).
+  - Bridging gaps under 300 km in the gate: continuity at 400 km moves −0.2 to +0.1; coastal
+    starts rise by 1.0 and 0.7 but the volume spreads over a fifth more land, so top-15 %
+    continuity falls by 2.6 and 2.2. Smoothing the push over 1,000 km instead of 500 km:
+    no change. Neither adopted.
+  - Sharing the crest's volume by stretch length (`L3melen`): continuity holds (−0.2 / −0.1)
+    and rough land falls, but the crest median stays at 2,022 / 2,021 m with the forcing's
+    peak at 3.2 and 5.0 mm/yr against 1.23 and 1.31. Not adopted.
+  - A share of the late lift tied to the ranges: 30, 50, 70 and 100 % trade rough lowland,
+    continuity and land above 2 km for broad high ground, land above 1 km, flat land and
+    the coastal belt at every share. Held.
+- **Not tried.** More late volume on the ranges without taking it from the uplands, which is
+  tuning the total, not a mechanism. Concentrating the uplift does not limit the crest's
+  height; an earlier analysis found margin ranges standing at half the height per uplift
+  of interior orogens (short rivers to the coast), for which no mechanism exists.
+- **Measured by.** `python -m benchmarks.planet.scorecard`, gate R11; the height by the
+  coastal-range measure of the high-ground notes.
+- **Reopens when.** The next 3.2M builds read the gate, or a mechanism for coastal crest
+  height exists.
+
 ## 4. Blocked checks
 
 | Check | What it would measure | What unblocks it |
@@ -817,6 +863,39 @@ messages and the guide when built.
   - Not rerun on the final code: the four 3.2M windows, the level-2 and level-3 tiles
     and the belt image. They were measured on the same rule before stretches leaving
     a lake were left unbounded; none of those places has such a stretch.
+- **A tile's drawn course dips at its upstream entry on a low reach**
+  ([report](../research/2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief)).
+  - **What it is.** Where a big river enters a tile on a low reach, the tile's drawn course
+    is cut below the planet's course line and a monotone hold carries that level downstream.
+    The promise of the earlier rule holds: a tile's course falls no faster than the planet's.
+  - **On a map.** A tile's drawn river lies under the planet's course line where it
+    enters, and the level it was cut to holds for about 200 km on.
+  - **Figures** (the river tests' synthetic world). Largest gap 65.9 m, median 25.1 m, on
+    relief v61's parent; 56.7 m (median 15.8 m) on relief v60's; 39 m (median 20 m) when
+    the 60 m bound was set. Over the reach the tile falls 137 m against the planet's 148 m
+    (142 against 149 before).
+  - **Cause** (belt course's tile, relief v61's parent). The course starts 10 to 30 m under
+    the planet's line (a channel cut of 10 to 11 m, and a smooth sample flat at 178.8 m over
+    nodes 0 to 8). The tile's erosion cuts the entering big river's stretch from about 168 m
+    to 87 m at node 10, grading it to the lowest starting level downstream; the closure
+    lifts it to 106 m and the hold, which only lets a course descend, carries it about
+    200 km on. The low start downstream (nodes 46 to 58: 79.7 m against a line of 114.7 m)
+    is the smooth (Clough-Tocher) sample of a basin plain, clipped to its triangle's low
+    corner; the linear sample gives 114 m.
+  - **Tried** ([T45](../research/terrain-method-decisions.md#t45---a-floor-at-the-planets-course-line-in-a-tiles-erosion)).
+    A floor at the planet's course line in the tile's erosion: gap 35.2 m (median 13.1 m),
+    but the level-2 window keeps 0.608 of the course (its inner course is a filled flat for
+    about 80 km, 350.6 m without the floor and 361.8 m with it; raised it spills sideways at
+    372 m) and a tributary's last node stands 0.06 m above its trunk where a test asks
+    0.5 m. Not adopted.
+  - **Why accepted.** The defect is on a synthetic test world, breaks no invariant, and the
+    owner's world has no drawn rivers.
+  - **Measured by.** `test_a_tile_course_enters_a_low_reach_within_60_m_of_the_planet` in
+    `tests/test_planet_rivers.py`, an expected failure (`xfail(strict=True)`; its bound
+    stays 60 m); the rest of the old test stays strict.
+  - **Reopens when.** The window's inner course and its mouth level are reworked, then the
+    floor at the course line is tried again. The expected failure fails the suite the day
+    the bound is met, which is the signal to remove its mark and this entry.
 - On regional maps a drawn river follows its drawn great-circle legs closely, so long
   straight reaches and sharp corners at the drawn points show, with only small
   meanders. A very large drawn river's belt is drawn as a uniform wide band. In the

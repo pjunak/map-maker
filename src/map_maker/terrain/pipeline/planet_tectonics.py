@@ -1,4 +1,5 @@
 # pyright: reportUnknownArgumentType=false, reportUnknownVariableType=false
+# pyright: reportMissingTypeStubs=false, reportUnknownMemberType=false
 """Procedural plate tectonics that place belts, active margins, trenches and rifts.
 
 A light version of plate-driven terrain (after Cortial et al. 2019, "Procedural
@@ -24,11 +25,16 @@ The authored coastline stays authoritative: plates never move land, they only
 decide where tectonic uplift and subsidence act.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import chain
 from math import sqrt
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import KDTree
 
 from map_maker.terrain.pipeline.planet_climate import surface_gradient, tangent_frame
 from map_maker.terrain.pipeline.planet_kernels import multi_source_nearest
@@ -51,6 +57,22 @@ SECONDS_PER_MYR = 1e6
 # SEAM_FADE_M of the change, a width that itself varies by as much again.
 SEAM_BLEND_M = 100e3
 SEAM_FADE_M = 120e3
+# The closing rate the belts follow is a Gaussian mean along the boundary of one plate
+# pair, BELT_CLOSING_ALONG_M at half height, and on a convergent stretch it stays at
+# least BELT_CLOSING_FLOOR of the plates' relative speed: an oblique stretch still
+# builds its range, as Earth's ranges run on along oblique margins. With the rate of
+# each boundary node, belts broke into pieces where the boundary bent, and ranges ran
+# on at 400 km a fifth less often than Earth's (continuity on the 225k mesh, R11: 35
+# against 43; 41 / 43 on two seeds with the smoothed rate, the margins of
+# MARGIN_LEADING_ALONG_M and the forcing's crest).
+BELT_CLOSING_ALONG_M = 500e3
+BELT_CLOSING_FLOOR = 0.25
+# The margin ranges follow a coast's leading edge as a Gaussian mean along the coast
+# (MARGIN_LEADING_ALONG_M at half height, same landmass, seaward directions agreeing),
+# rank-matched to the unsmoothed push so the gate keeps its share of the coast.
+MARGIN_LEADING_ALONG_M = 500e3
+# Points of a Gaussian mean along a line looked up at a time (memory per chunk).
+_ALONG_CHUNK = 4000
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +83,9 @@ class Tectonics:
     boundary_m: F64  # distance to the nearest plate boundary
     across_m: F64  # signed distance across that boundary, positive on its foreland side
     convergence: F64  # closing rate at that boundary (m/yr), negative where it opens
+    # The closing rate the forcing's belts and rifts follow (m/yr): smoothed along the
+    # boundary and floored on convergent stretches (BELT_CLOSING_ALONG_M).
+    belt_convergence: F64
     leading: F64  # 0..1 leading-edge strength of the nearest coast (active margin)
     plumes: F64  # (k, 3) fixed mantle-plume (hotspot) positions
     plume_heading: F64  # (k, 3) unit tangent of plate motion over each plume (0 if still)
@@ -85,6 +110,7 @@ class _Boundaries:
     distance: F64
     across: F64
     convergence: F64
+    belt_convergence: F64
     side: F64
     far: I64
 
@@ -118,8 +144,14 @@ def _plates(mesh: SphereMesh, rng: np.random.Generator, count: int, seed: int) -
     return plate, omega
 
 
-def _boundaries(mesh: SphereMesh, plate: I64, omega: F64, seed: int) -> _Boundaries:
-    """What each node sees of its nearest plate boundary."""
+def _boundaries(
+    mesh: SphereMesh, plate: I64, omega: F64, seed: int, belts: bool = False
+) -> _Boundaries:
+    """What each node sees of its nearest plate boundary.
+
+    With ``belts`` the closing rate the belts follow is worked out as well
+    (BELT_CLOSING_ALONG_M); otherwise it is the closing rate itself.
+    """
     # Surface velocity v = omega x r (m/yr).
     velocity = np.cross(omega[plate], mesh.xyz) * mesh.radius_m
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
@@ -128,7 +160,8 @@ def _boundaries(mesh: SphereMesh, plate: I64, omega: F64, seed: int) -> _Boundar
     normal = mesh.xyz[b] - mesh.xyz[a]
     normal -= np.einsum("ij,ij->i", normal, mesh.xyz[a])[:, None] * mesh.xyz[a]
     normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-15)[:, None]
-    closing: F64 = np.einsum("ij,ij->i", velocity[a] - velocity[b], normal)
+    relative = velocity[a] - velocity[b]
+    closing: F64 = np.einsum("ij,ij->i", relative, normal)
     boundary_nodes = np.unique(a)
     convergence_at = np.zeros(mesh.size)
     count = np.zeros(mesh.size)
@@ -137,6 +170,23 @@ def _boundaries(mesh: SphereMesh, plate: I64, omega: F64, seed: int) -> _Boundar
     convergence_at /= np.maximum(count, 1.0)
     other = np.full(mesh.size, -1, dtype=np.int64)
     other[a] = plate[b]
+    belt_at = convergence_at
+    if belts and len(boundary_nodes):
+        speed_at = np.zeros(mesh.size)
+        np.add.at(speed_at, a, np.linalg.norm(relative, axis=1))
+        speed_at /= np.maximum(count, 1.0)
+        nodes = boundary_nodes
+        low = np.minimum(plate[nodes], other[nodes])
+        node_pair = low * (len(omega) + 1) + np.maximum(plate[nodes], other[nodes])
+        rate, speed = _gaussian_along(
+            mesh.xyz[nodes],
+            mesh.radius_m,
+            (convergence_at[nodes], speed_at[nodes]),
+            BELT_CLOSING_ALONG_M,
+            lambda i, j: node_pair[i] == node_pair[j],
+        )
+        belt_at = convergence_at.copy()
+        belt_at[nodes] = np.where(rate > 0, np.maximum(rate, BELT_CLOSING_FLOOR * speed), rate)
 
     distance, label = multi_source_nearest(
         boundary_nodes, boundary_nodes, mesh.ptr, mesh.nbr, mesh.length_m
@@ -158,21 +208,61 @@ def _boundaries(mesh: SphereMesh, plate: I64, omega: F64, seed: int) -> _Boundar
     wobble = SEAM_FADE_M * (0.5 + 0.5 * fbm3(mesh.xyz, seed + 4242, 3, 12.0))
     t = np.clip((seam_m - wobble) / SEAM_FADE_M, 0.0, 1.0)
     blend = land_smoother(mesh, np.ones(mesh.size, dtype=np.bool_), SEAM_BLEND_M)
+    convergence = blend(convergence_at[label])
     return _Boundaries(
-        velocity, distance, across, blend(convergence_at[label]), t * t * (3 - 2 * t), far
+        velocity,
+        distance,
+        across,
+        convergence,
+        blend(belt_at[label]) if belt_at is not convergence_at else convergence,
+        t * t * (3 - 2 * t),
+        far,
     )
+
+
+def _gaussian_along(
+    xyz: F64,
+    radius_m: float,
+    values: tuple[F64, ...],
+    length_m: float,
+    joined: Callable[[I64, I64], B],
+) -> tuple[F64, ...]:
+    """Gaussian means of ``values`` at each point (``length_m`` at half height).
+
+    The mean is taken over the points within 1.5 ``length_m`` (chord) for which
+    ``joined(i, j)`` holds; every point joins itself.
+    """
+    sigma = length_m / 2.355
+    tree = KDTree(xyz)
+    reach = 1.5 * length_m / radius_m
+    n = len(xyz)
+    weight = np.zeros(n)
+    sums = [np.zeros(n) for _ in values]
+    for start in range(0, n, _ALONG_CHUNK):
+        found = tree.query_ball_point(xyz[start : start + _ALONG_CHUNK], reach)
+        sizes = np.fromiter((len(f) for f in found), dtype=np.int64, count=len(found))
+        j = np.fromiter(chain.from_iterable(found), dtype=np.int64, count=int(sizes.sum()))
+        i = np.repeat(np.arange(start, start + len(found)), sizes)
+        keep = joined(i, j)
+        i, j = i[keep], j[keep]
+        chord = np.linalg.norm(xyz[i] - xyz[j], axis=1) * radius_m
+        w = np.exp(-0.5 * (chord / sigma) ** 2)
+        weight += np.bincount(i, w, minlength=n)
+        for total, value in zip(sums, values, strict=True):
+            total += np.bincount(i, w * value[j], minlength=n)
+    return tuple(total / weight for total in sums)
 
 
 def plate_tectonics(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Tectonics:
     rng = np.random.default_rng([seed, 4040])
     plate, omega = _plates(mesh, rng, PLATE_COUNT, seed)
-    at = _boundaries(mesh, plate, omega, seed)
+    at = _boundaries(mesh, plate, omega, seed, belts=True)
     velocity = at.velocity
     east, north = tangent_frame(mesh.xyz)
     v_east = np.einsum("ij,ij->i", velocity, east)
     v_north = np.einsum("ij,ij->i", velocity, north)
 
-    leading = _leading_edges(mesh, land, coast_m, velocity, east, north)
+    leading = _leading_edges(mesh, land, coast_m, v_east, v_north, east, north)
     plumes = rng.normal(size=(PLUME_COUNT, 3))
     plumes /= np.linalg.norm(plumes, axis=1)[:, None]
     over = np.argmax(plumes @ mesh.xyz.T, axis=1)
@@ -180,8 +270,8 @@ def plate_tectonics(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Tecto
     speed = np.linalg.norm(motion, axis=1)
     heading = motion / np.maximum(speed, 1e-12)[:, None]
     return Tectonics(
-        plate, v_east, v_north, at.distance, at.across, at.convergence, leading, plumes, heading,
-        speed, omega, at.far, at.side,
+        plate, v_east, v_north, at.distance, at.across, at.convergence, at.belt_convergence,
+        leading, plumes, heading, speed, omega, at.far, at.side,
     )
 
 
@@ -207,20 +297,78 @@ def plume_track(plates: Tectonics, index: int, distance_m: F64, radius_m: float)
     return np.cos(angle)[:, None] * plume + np.sin(angle)[:, None] * heading
 
 
-def _leading_edges(
-    mesh: SphereMesh, land: B, coast_m: F64, velocity: F64, east: F64, north: F64
-) -> F64:
-    """How strongly each coast's plate drives its land seaward (0..1), spread from the coast."""
+def _seaward_push(
+    mesh: SphereMesh, coast_m: F64, v_east: F64, v_north: F64, east: F64, north: F64
+) -> tuple[F64, F64, F64]:
+    """How fast the plate drives land seaward (4 cm/yr -> 1), and the seaward direction."""
     gradient_east, gradient_north = surface_gradient(mesh, coast_m, east, north)
     norm = np.maximum(np.hypot(gradient_east, gradient_north), 1e-12)
     # On land, coast distance grows inland, so -grad points to the sea.
     seaward_east, seaward_north = -gradient_east / norm, -gradient_north / norm
-    v_east = np.einsum("ij,ij->i", velocity, east)
-    v_north = np.einsum("ij,ij->i", velocity, north)
-    push = (v_east * seaward_east + v_north * seaward_north) / 0.04  # 4 cm/yr -> 1
+    push = (v_east * seaward_east + v_north * seaward_north) / 0.04
+    return push, seaward_east, seaward_north
+
+
+def _coastal_nodes(mesh: SphereMesh, land: B) -> I64:
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
-    coastal = np.unique(src[land[src] & ~land[mesh.nbr]])
-    if not len(coastal):
-        return np.zeros(mesh.size)
+    return np.unique(src[land[src] & ~land[mesh.nbr]])
+
+
+def _spread_from_coast(mesh: SphereMesh, coastal: I64, push: F64) -> F64:
+    """``push`` of the nearest coastal node, clipped to 0..1."""
     _, label = multi_source_nearest(coastal, coastal, mesh.ptr, mesh.nbr, mesh.length_m)
     return np.clip(push[np.maximum(label, 0)], 0.0, 1.0)
+
+
+def _leading_edges(
+    mesh: SphereMesh, land: B, coast_m: F64, v_east: F64, v_north: F64, east: F64, north: F64
+) -> F64:
+    """How strongly each coast's plate drives its land seaward (0..1), spread from the coast."""
+    push, _, _ = _seaward_push(mesh, coast_m, v_east, v_north, east, north)
+    coastal = _coastal_nodes(mesh, land)
+    if not len(coastal):
+        return np.zeros(mesh.size)
+    return _spread_from_coast(mesh, coastal, push)
+
+
+def margin_leading(mesh: SphereMesh, land: B, coast_m: F64, plates: Tectonics) -> F64:
+    """Leading-edge strength (0..1) the margin ranges follow, of the coast of ``land``.
+
+    The forcing passes a smoothed coast. The push of each coastal node is its Gaussian
+    mean along the coast (MARGIN_LEADING_ALONG_M) over the coastal nodes of the same
+    landmass whose seaward directions agree, then takes the place of the same rank in
+    the unsmoothed push, and spreads inland from the nearest coastal node.
+    """
+    coastal = _coastal_nodes(mesh, land)
+    if not len(coastal):
+        return np.zeros(mesh.size)
+    east, north = tangent_frame(mesh.xyz)
+    push, seaward_east, seaward_north = _seaward_push(
+        mesh, coast_m, plates.velocity_east, plates.velocity_north, east, north
+    )
+    src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
+    link = land[src] & land[mesh.nbr]
+    _, landmass = connected_components(
+        coo_matrix(
+            (np.ones(int(link.sum())), (src[link], mesh.nbr[link])), shape=(mesh.size, mesh.size)
+        ),
+        directed=False,
+    )
+    seaward = (
+        seaward_east[coastal, None] * east[coastal] + seaward_north[coastal, None] * north[coastal]
+    )
+    mass = landmass[coastal]
+    raw = push[coastal]
+
+    def joined(i: I64, j: I64) -> B:
+        agree: F64 = np.einsum("ij,ij->i", seaward[i], seaward[j])
+        return (mass[i] == mass[j]) & (agree > 0)
+
+    (smooth,) = _gaussian_along(
+        mesh.xyz[coastal], mesh.radius_m, (raw,), MARGIN_LEADING_ALONG_M, joined
+    )
+    matched = np.empty(len(coastal))
+    matched[np.argsort(smooth, kind="stable")] = np.sort(raw)
+    push = push.copy()
+    push[coastal] = matched
+    return _spread_from_coast(mesh, coastal, push)
