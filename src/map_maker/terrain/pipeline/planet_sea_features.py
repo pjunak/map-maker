@@ -245,7 +245,7 @@ def plateau_massifs(
     return massifs
 
 
-def _rotate(v: F64, axis: F64, angle: float) -> F64:
+def rotate_about(v: F64, axis: F64, angle: float) -> F64:
     """``v`` turned by ``angle`` about the unit ``axis`` (right-handed)."""
     c, s = np.cos(angle), np.sin(angle)
     return v * c + np.cross(axis, v) * s + axis * float(axis @ v) * (1 - c)
@@ -264,10 +264,12 @@ def plateau_half_lift(
     tapers: F64,
     sea_seed: int,
     fade_m: float,
-) -> tuple[I64, F64]:
-    """The nodes a half lifts and by how much (m, up). ``half`` is its centre, its pair's
-    pole, the sign that turns the pole's rotation towards the axis, its side and pair;
-    ``tapers`` each massif's deepening towards the axis.
+    relief_m: float = PLATEAU_RELIEF_M,
+) -> tuple[I64, F64, F64]:
+    """The nodes a half lifts, by how much (m, up) and its weight there (0..1, the largest
+    massif profile). ``half`` is its centre, its pair's pole, the sign that turns the
+    pole's rotation towards the axis, its side and pair; ``tapers`` each massif's
+    deepening towards the axis; ``relief_m`` the rms of its top's relief.
 
     A massif's coordinates are along the isochron (the colatitude about the pole) and
     along the flow (the rotation about it). The half takes no node of its own pair on the
@@ -296,8 +298,11 @@ def plateau_half_lift(
     )
     lobes = 1 + PLATEAU_LOBES * fbm3(points, sea_seed + 5, 2, radius_m / 150e3, 0.4)
     # fbm3's rms is about 0.35.
-    relief = PLATEAU_RELIEF_M / 0.35 * fbm3(points, sea_seed + 7, 3, radius_m / 80e3, 0.5)
+    relief = np.zeros(len(idx))
+    if relief_m:
+        relief = relief_m / 0.35 * fbm3(points, sea_seed + 7, 3, radius_m / 80e3, 0.5)
     lift = np.zeros(len(idx))
+    weight = np.zeros(len(idx))
     for (along, across, size, aspect, turn, height, power), most in zip(
         massifs, tapers, strict=True
     ):
@@ -309,11 +314,13 @@ def plateau_half_lift(
         taper = most * 0.5 * (1 + np.clip(y / size, -1, 1))
         goal = top + (1 - height) * PLATEAU_LOW_M + taper + relief
         lift = np.maximum(lift, w * np.maximum(depth[idx] - goal, 0.0))
+        weight = np.maximum(weight, w)
     if len(other) and len(idx):
         # Chord distance; at these lengths it is the arc within 0.1 %.
         apart = KDTree(unit[other]).query(points)[0] * radius_m
-        lift = lift * _smoothstep(apart, 0.0, fade_m)
-    return idx, lift
+        fade = _smoothstep(apart, 0.0, fade_m)
+        lift, weight = lift * fade, weight * fade
+    return idx, lift, weight
 
 
 def towards_axis(
@@ -323,7 +330,7 @@ def towards_axis(
     -1): the nearer of two steps of PLATEAU_PROBE_M either way (far longer than a
     segment's offset). ``scale`` turns metres along the flow into angle about the pole."""
     ahead, behind = (
-        int(tree.query(_rotate(centre, pole, s * PLATEAU_PROBE_M / scale))[1])
+        int(tree.query(rotate_about(centre, pole, s * PLATEAU_PROBE_M / scale))[1])
         for s in (1.0, -1.0)
     )
     return 1.0 if abs(frame.across_m[ahead]) < abs(frame.across_m[behind]) else -1.0
@@ -426,7 +433,7 @@ def ocean_plateaus(
         # The conjugate is the centre turned past the axis crossing by as much again.
         crossing = _axis_crossing(tree, frame, first, scale, walk) if conjugate else None
         if crossing is not None:
-            mirror = _rotate(centre, pole, 2 * crossing)
+            mirror = rotate_about(centre, pole, 2 * crossing)
             j = int(tree.query(mirror)[1])
             if (
                 water[j] and coast_m[j] > PLATEAU_COAST_M and frame.pair[j] == pair
@@ -435,7 +442,7 @@ def ocean_plateaus(
                 small = [(m[0], m[1] * shrink, m[2] * shrink, *m[3:]) for m in massifs]
                 plan.append(((mirror, pole, -towards, -side, pair), small, deeper, tapers[1], True))
         for half, parts, height, taper, mirrored in plan:
-            idx, up = plateau_half_lift(
+            idx, up, _ = plateau_half_lift(
                 unit, tree, radius, water, depth, frame, half, parts, height, taper, sea_seed,
                 fade,
             )

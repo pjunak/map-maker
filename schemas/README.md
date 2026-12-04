@@ -32,7 +32,7 @@ Only the current formats are supported:
   (ADR-0098).
 
 - [Planet build v2](world/planet-build-v2.schema.json): experimental whole-planet relief
-  (`sphere-mesh-stream-power-v65`), provisional climate and ice sheets
+  (`sphere-mesh-stream-power-v66`), provisional climate and ice sheets
   (`planet-climate-v14`), with wonder settings and the identity of the planet
   without wonders (`base_sha256`, ADR-0097). Its settings include
   `range_calibration_runs`, the extra relief runs that calibrate drawn ranges

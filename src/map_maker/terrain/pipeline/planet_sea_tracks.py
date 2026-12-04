@@ -416,7 +416,7 @@ def hotspot_tracks(
             )
             half = (centre, pole, towards_axis(tree, frame, centre, pole, scale), side,
                     float(frame.pair[end]))
-            idx, up = plateau_half_lift(
+            idx, up, _ = plateau_half_lift(
                 unit, tree, radius, water, depth, frame, half, massifs, v.head_top,
                 v.head_tapers[: v.head_count], sea_seed, fade,
             )

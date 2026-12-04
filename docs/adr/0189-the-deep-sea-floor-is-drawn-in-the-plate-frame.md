@@ -530,3 +530,63 @@ short:
   node spacing: a limit of the mesh.
 - **What remains of package 3:** continental fragments, then arcs, each scored on its own;
   FS1 is still 2.9 points under its band.
+
+## Revision 2026-12-04 (sixth): continental fragments
+
+Package 3's third province is built, in the product as relief
+`sphere-mesh-stream-power-v66` (`pipeline/planet_sea_fragments.py`, called from
+`pipeline/planet_sea_floor.py`). The
+[report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md) has the
+evidence. In short:
+
+- **The rule.** A fragment is a sliver of continental crust rifted off a passive coast and
+  carried seaward as the ocean opened. Where its weight is full it replaces the floor down
+  to its top, so the fabric under it goes; it never deepens the floor. Count and areas
+  follow Earth's 14 submerged continental parts, as the prototype measured them: their
+  number per area of sea at least 400 km from land, their areas in rank order scaled to a
+  sum of `FRAGMENT_SHARE` (0.024) of that sea. A draw is moved to the nearest passive
+  coastline of a land part over 1 M km² (floor at the coast older than 30 Myr, within 300
+  km), and carried along the flow line of the coast's ridge pair towards the axis by a gap
+  (log-normal through 220 / 420 / 1,300 km) plus half its short axis. The reach to a
+  passive coast is read to the coastline, not to the coast node. Each fragment draws from
+  its own stream of the `planet.sea-floor` stage seed; no stage identifier is added.
+  Without a ridge frame there are no fragments.
+- **The order, and why.** Floor and fabric, shallow basins, continental fragments, hotspot
+  tracks, then (authored seas only) the authored targets. A fragment replaces the fabric
+  under it, so it follows the fabric; a track that crosses a fragment lifts it as it
+  lifts any floor, so the tracks stay last. An authored area scales the fragments by the
+  share of structure it keeps, and its targets are met after them.
+- **The shape.** 2 to 5 massifs of the plateaus' builder, long along the isochron (aspect
+  1.6 to 3.2), the top 0.9 to 2.7 km below sea level, banks and troughs of 150 m rms,
+  faded in over 100 to 200 km from land. What a fragment lifts stays 300 m deep, so it
+  makes nothing shallower than 200 m (zero on every one of 20 sea seeds). The first build
+  lifted each core to a level floor; the 150 m of relief is judged by eye, with no Earth
+  figure on record, and set so the top is less rough between neighbouring nodes than the
+  rough open floor beside it.
+- **The stand-off and the fit.** A fragment stands off any land by half its short axis
+  plus 200 km (the far end of the coast fade). Without it the coast fade removed half the
+  nominal area at the median fragment, the fit needed `FRAGMENT_SHARE` 0.035 (2.15 times
+  Earth's 0.0163) and the largest stood at 5.3 M km², twice Earth's largest. With it the
+  area with weight over 0.5 is 0.639 / 0.818 / 0.949 of the nominal (p10 / p50 / p90), and
+  0.024 gives 1.641 % of the gate's far sea at the median of 21 seeds against Earth's
+  1.63 % (band 1.4 to 1.9 %).
+- **Gates.** On the own seed FS1 rises from 4.630 to 6.330 % (6.021 % at the median of 20
+  seeds), still under its band of 7.48 to 11.20; the fragments add 1.70 points of FS1
+  (1.39 at the median) where Earth's carry 1.18. S1 does not move (5.794 %); FS2 goes from
+  27.72 to 27.30 % and FS3 from 40.66 to 39.65 %, inside their bands. No changed node over
+  the bound of 412 m/km was steepened. `ocean_floor` at 3.2M nodes takes about 56 s, the
+  fragments 2.0 s.
+- **What it leaves open.** The fragments' own nodes raise the 10th percentile of depth at
+  80 to 120 Myr floor by up to 500 m (the worst p10 miss is 1,072 m, and 570 m without the
+  fragments' nodes, the like comparison with Earth's fragment-free depth by age, an
+  inference); the refit of the depth law is package 4's. The tops read as nearly flat and
+  the outlines as too regular by eye (an hourglass of two smooth ovals), and a fragment
+  can meet a margin feature at the shelf edge, since the stand-off is measured from land;
+  both are to be looked at on the first 3.2M build of the new relief (package 4). Accepted
+  for now: two meshes share about three quarters of the fragments (78 of 101 between 40k
+  and 160k nodes), the gates being read to a node's spacing; the largest fragment is 1.4
+  times Earth's largest on the own seed (the seeds' median is 2.37 M km² against Earth's
+  2.49). The finished look is not verified (no 3.2M build of v63 to v66 exists; the
+  evidence floor is recombined before volcanism).
+- **What remains of package 3:** arcs, scored on their own; FS1 is still 1.2 points under
+  its band on the own seed.

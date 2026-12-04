@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Continental fragments on the sea floor — 2026-12-04](2026-12-04-continental-fragments-on-the-sea-floor.md)
+  adds the sea floor's third province of package 3 (relief v66): slivers of continental
+  crust rifted off passive coasts and carried seaward, at Earth's count (14) and area
+  (1.64 % of the gate's far sea at the median of 21 seeds against Earth's 1.63 %), standing
+  off any land by half their short axis plus 200 km and lifting floor to no shallower than
+  300 m. FS1 rises from 4.630 to 6.330 % (still under its band of 7.48). Their nodes raise
+  the 10th percentile of old floor's depth by up to 500 m (the worst p10 miss 1,072 m, 570
+  m without them). Tops and outlines look too flat and regular by eye.
 - [Hotspot tracks with head plateaus on the sea floor — 2026-12-04](2026-12-04-hotspot-tracks-on-the-sea-floor.md)
   adds the sea floor's second province of package 3 (relief v65): the tracks plates leave
   over fixed plumes (an aseismic ridge, a chain of edifices, a swell, a moat, a head

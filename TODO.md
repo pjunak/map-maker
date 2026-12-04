@@ -268,8 +268,18 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On the
         recombined floor FS1 rises from 3.723 to 4.630 % (band 7.48–11.20) and FS2 falls
         from 30.544 to 27.717 %, inside its band.
-      - [ ] Continental fragments, then arcs. Score each part on its own, with the
+      - [x] Continental fragments: slivers of continental crust off passive coasts at
+        Earth's count and area, standing off any land, laid after the shallow basins
+        and before the tracks; in the product as relief v66
+        ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
+        On the recombined floor FS1 rises from 4.630 to 6.330 % (band 7.48–11.20).
+      - [ ] Arcs, the last province of package 3. Score it on its own, with the
         shallow area it adds in km².
+      - [ ] Open: the fragments' nearly flat tops and smooth outlines by eye (an
+        hourglass of two smooth ovals); look at them on the first 3.2M build of the new
+        relief (package 4).
+      - [ ] Open: a fragment can meet a margin feature at the shelf edge, since the
+        stand-off is measured from land.
       - [ ] Open: an on-ridge plume's bank at the cap (about 600 by 300 km, the fabric
         smoothed under it) looks too smooth by eye.
       - [ ] Open: the finished look of a tectonic hotspot track with the volcanism
@@ -296,7 +306,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). On relief
       v65 the worst median miss is 195 m and the 10th percentile at 90 to 100 Myr is
       569 m shallower
-      ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)).
+      ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On
+      relief v66 the worst 10th-percentile miss is 1,072 m with the fragments' nodes
+      and 570 m without them
+      ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

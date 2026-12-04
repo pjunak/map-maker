@@ -1036,11 +1036,24 @@ messages and the guide when built.
     Earth's (Earth 4,010 m), on the main seed's recombined 3.2M floor. The depth law was
     fitted on the defective frame's ages; its refit is package 4's
     ([report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md),
-    [report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)).
+    [report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). With the
+    continental fragments of relief v66 the worst 10th-percentile miss is 1,072 m, and
+    570 m without the fragments' nodes (median 195 m and 201 m); the fragments raise the
+    10th percentile of 80 to 120 Myr floor by up to 500 m. Earth's depth by age holds no
+    fragment, so the comparison without their nodes is the like one (an inference)
+    ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
   - The hotspot tracks' chain crest (1.81 km, a little under Emperor's 1.9 km) and moat
     (0.162 km, over Emperor's 0.13 km) stand a little outside Earth's single figures;
     left as they are, as Earth's figures there have no range
     ([report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md#the-fit-against-earth)).
+  - Two meshes share about three quarters of the continental fragments (78 of 101
+    between 40k and 160k nodes over six seeds, up to 206 km apart): the gates that place
+    them (the stand-off from land, the coast's reach, an earlier fragment's faded edge)
+    are read to a node's spacing
+    ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md#2-two-meshes)).
+  - The largest continental fragment is 1.4 times Earth's largest on the own seed (3.45 M
+    km² with weight over 0.5 against 2.49 M km²); the seeds' median is 2.37 M km²
+    ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md#outcome)).
 
 ## 6. Research items recorded, not gated
 

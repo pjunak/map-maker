@@ -7,8 +7,10 @@ sea-floor age it follows, and the delta shelves river sediment builds; this modu
 composes them with the sea-only features of ``planet_sea_features`` and the plate-frame
 texture of ``planet_sea_fabric`` (fabric, fracture zones, axial relief, plains and
 seamounts, ADR-0189); enclosed basins are then drawn shallow one by one
-(``planet_sea_basins``). The trench term shares the land forcing's margin strike field;
-ages, segments and every margin noise field use the forcing seed. The sea-only features
+(``planet_sea_basins``), continental fragments laid on it (``planet_sea_fragments``)
+and hotspot tracks last (``planet_sea_tracks``). The trench term shares the land
+forcing's margin strike field; ages, segments and every margin noise field use the
+forcing seed. The sea-only features
 and the texture use the sea-floor stage seed (ADR-0186). Authored sea profiles shape the
 floor of their areas (ADR-0182).
 """
@@ -46,6 +48,7 @@ from map_maker.terrain.pipeline.planet_sea_features import (
     long_wave_field,
     ocean_plateaus,
 )
+from map_maker.terrain.pipeline.planet_sea_fragments import continental_fragments
 from map_maker.terrain.pipeline.planet_sea_margins import (
     TRENCH_DEPTH_M,
     Trench,
@@ -373,6 +376,9 @@ def authored_ocean_floor(
             ones, kept, sea_seed,
         )
         depth = shallow_basins(mesh, water, coast_m, depth, sea_seed)
+        depth, _, _ = continental_fragments(
+            mesh, water, depth, frame, coast_m, margins.kind, part_m2, kept, sea_seed
+        )
         depth, _, _ = hotspot_tracks(mesh, water, depth, frame, coast_m, plates, kept, sea_seed)
         return np.where(water, -np.maximum(depth, MIN_SEA_DEPTH_M), 0.0), ()
     depth = _level_shallow_floors(seas, depth, shelf)
@@ -391,13 +397,16 @@ def authored_ocean_floor(
         depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
         fracture_factor, kept, sea_seed,
     )
-    # Enclosed basins are drawn where no authored setting holds. Tracks are the last step
-    # that draws the floor; the authored targets are then met on the floor that carries
-    # them (the target pass moves authored areas only).
+    # Enclosed basins are drawn where no authored setting holds, then the fragments. Tracks
+    # are the last step that draws the floor; the authored targets are then met on the
+    # floor that carries them (the target pass moves authored areas only).
     authored = seas.blend(
         [0.0 if s.setting == "automatic" else 1.0 for s in seas.profiles], np.zeros(mesh.size)
     )
     depth = shallow_basins(mesh, water, coast_m, depth, sea_seed, authored)
+    depth, _, _ = continental_fragments(
+        mesh, water, depth, frame, coast_m, margins.kind, part_m2, kept, sea_seed
+    )
     depth, _, _ = hotspot_tracks(mesh, water, depth, frame, coast_m, plates, kept, sea_seed)
     depth = np.maximum(_meet_targets(seas, depth, past, measures), MIN_SEA_DEPTH_M)
     return np.where(water, -depth, 0.0), _report(seas, depth, measures)
