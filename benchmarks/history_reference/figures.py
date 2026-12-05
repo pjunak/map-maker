@@ -7,11 +7,11 @@ Each ``FOLDER`` is a product history build (a folder with a ``manifest.json``, r
 prototype (``out/t/towns-NAME``) on the planet build ``BUILD`` (default
 ``artifacts/aethelara/planet-3200k-v32``). The command prints every figure beside
 Earth's and the mean and error of the three reference histories in
-``docs/strategy/living-world/rules.md``, and each value's distance from that mean in
-errors when it lies beyond ``MARK``. A history is one of the references' process when no
-value lies beyond ``FAIL`` errors (marked ``OUT``) and every value can be measured; the
-command ends with status 1 when a history is not. ``--json`` also writes the figures and
-the distances to a new file.
+``docs/strategy/living-world/rules.md``, each value with its distance from that mean in
+errors, ``(+0.4)``, and ``n/a`` for a value it cannot measure. The figures are for
+reading: they fail no history, and the command ends with status 0. ``--json`` also writes
+the figures and the distances to a new file. A change of a rule is read in
+``report.py``, which compares two sources built on the same seeds.
 
 Every figure follows the prototype's measure script named in its function, with the same
 rule of inclusion. Figures of towns count, as Earth's city table does, the towns that
@@ -43,8 +43,6 @@ COST_CASES = 5  # plundered towns needed for a cost after a given number of cent
 FRONTIER_KM = 300.0  # a town this near a town under a court of another faith is at a frontier
 LAST = 10  # centuries averaged for raids and risings
 LATE = 3  # ends of centuries averaged for the kingdoms and leagues of the end
-MARK = 2.0  # errors beyond which a value's distance is printed
-FAIL = 3.0  # errors beyond which a value is out and the history fails
 # A new history against the mean of the three references: its own scatter and the mean's.
 ERROR_FACTOR = math.sqrt(1.0 + 1.0 / 3.0)
 PLANET = Path("artifacts/aethelara/planet-3200k-v32")
@@ -254,7 +252,8 @@ def leagues(view: HistoryView) -> tuple[float, float]:
     for century in late:
         member = (century.kingdom_people > 0) & (century.kingdom_league >= 0)
         counts.append(float(len(np.unique(century.kingdom_league[member]))))
-        shares.append(100.0 * float(century.kingdom_people[member].sum()) / century.people)
+        shares.append(100.0 * float(century.kingdom_people[member].sum()) / century.people
+                      if century.people else math.nan)  # a world without people: no case
     return sum(counts) / len(late), sum(shares) / len(late)
 
 
@@ -271,8 +270,8 @@ def provinces(view: HistoryView) -> tuple[float, float]:
 class Figure:
     """One figure to keep, with Earth's value, the three reference histories' and their
     spread per value: the larger of the sample standard deviation of the three and their
-    root-mean-square bootstrap error over the window (for the means of the last
-    centuries, the standard deviation alone)."""
+    root-mean-square bootstrap error over the window (for the kingdoms and leagues of the
+    end, means of the last ``LATE`` ends, the standard deviation alone)."""
 
     label: str
     measure: Callable[[HistoryView], tuple[float, ...]]
@@ -293,10 +292,6 @@ class Figure:
         """Per value: how many errors it lies from the references' mean (NaN unmeasured)."""
         return tuple((v - m) / e for v, m, e in zip(values, self.mean(), self.error(),
                                                     strict=True))
-
-    def kept(self, values: Sequence[float]) -> bool:
-        """Every value measured and within ``FAIL`` errors."""
-        return all(abs(d) <= FAIL for d in self.distance(values))
 
 
 # The table "Figures to keep" in docs/strategy/living-world/rules.md: Earth, then the three
@@ -344,18 +339,11 @@ def _text(values: Sequence[float], digits: Sequence[int]) -> str:
     return "; ".join(f"{v:.{d}f}" for v, d in zip(values, digits, strict=True))
 
 
-def _marked(values: Sequence[float], distances: Sequence[float], digits: Sequence[int]) -> str:
-    """The values, each with its distance in errors beyond ``MARK`` and ``OUT`` beyond
-    ``FAIL`` or when it cannot be measured."""
-    cells: list[str] = []
-    for v, d, n in zip(values, distances, digits, strict=True):
-        cell = f"{v:.{n}f}"
-        if math.isnan(d):
-            cell += "  OUT"
-        elif abs(d) > MARK:
-            cell += f" ({d:+.1f})" + ("  OUT" if abs(d) > FAIL else "")
-        cells.append(cell)
-    return "; ".join(cells)
+def _placed(values: Sequence[float], distances: Sequence[float], digits: Sequence[int]) -> str:
+    """The values, each with its distance in errors, or ``n/a`` when it cannot be
+    measured."""
+    return "; ".join("n/a" if math.isnan(v) else f"{v:.{n}f} ({d:+.1f})"
+                     for v, d, n in zip(values, distances, digits, strict=True))
 
 
 def read(folder: Path, planet: Path) -> HistoryView:
@@ -384,40 +372,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         measured[folder.name] = [figure.measure(view) for figure in FIGURES]
         del view
     rows = [["Figure", "Earth", "References: mean ± error", *measured]]
-    failed: set[str] = set()
     for i, figure in enumerate(FIGURES):
-        reference = "; ".join(f"{m:.{d}f} ± {e:.{d}f}" for m, e, d in zip(
-            figure.mean(), figure.error(), figure.digits, strict=True))
-        earth = _text(figure.earth, figure.digits) if figure.earth else ""
-        cells = [figure.label, earth, reference]
-        for name, values in measured.items():
-            if not figure.kept(values[i]):
-                failed.add(name)
-            cells.append(_marked(values[i], figure.distance(values[i]), figure.digits))
+        cells = [figure.label, _text(figure.earth, figure.digits) if figure.earth else "",
+                 references(figure)]
+        cells += [_placed(values[i], figure.distance(values[i]), figure.digits)
+                  for values in measured.values()]
         rows.append(cells)
     widths = [max(len(row[c]) for row in rows) for c in range(len(rows[0]))]
     for row in rows:
         print("  ".join(cell.ljust(width) for cell, width in zip(row, widths, strict=True)))
-    for name in measured:
-        verdict = "is not" if name in failed else "is"
-        print(f"{name} {verdict} a history of the references' process")
     if json_path is not None:
-        def finite(values: Sequence[float]) -> list[float | None]:
-            return [None if math.isnan(v) else v for v in values]
-
         report = {
             "figures": [{"label": f.label, "key": f.measure.__name__, "earth": f.earth,
                          "mean": f.mean(), "error": f.error()} for f in FIGURES],
             "histories": {name: {
-                "passes": name not in failed,
                 "figures": {f.measure.__name__: {
-                    "values": finite(values[i]), "distance": finite(f.distance(values[i])),
-                    "kept": f.kept(values[i])} for i, f in enumerate(FIGURES)}}
+                    "values": finite(values[i]), "distance": finite(f.distance(values[i]))}
+                    for i, f in enumerate(FIGURES)}}
                 for name, values in measured.items()},
         }
         with json_path.open("x", encoding="utf-8") as out:
             json.dump(report, out, indent=1)
-    return 1 if failed else 0
+    return 0
+
+
+def references(figure: Figure) -> str:
+    """The references' mean ± error of each value, as the figures print them."""
+    return "; ".join(f"{m:.{d}f} ± {e:.{d}f}" for m, e, d in zip(
+        figure.mean(), figure.error(), figure.digits, strict=True))
+
+
+def finite(values: Sequence[float]) -> list[float | None]:
+    """The values for JSON: ``None`` for one that cannot be measured."""
+    return [None if math.isnan(v) else v for v in values]
 
 
 if __name__ == "__main__":

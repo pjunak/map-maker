@@ -188,6 +188,8 @@ def test_leagues_and_their_share_of_people() -> None:
                                (0.0, 4, 0, 2)]
     view = history([century(100, kingdoms=kingdoms, people=20e6)])
     assert figures.leagues(view) == (2.0, 45.0)
+    count, share = figures.leagues(history([century(100, kingdoms=kingdoms, people=0.0)]))
+    assert count == 2.0 and math.isnan(share)  # a world without people
 
 
 def test_leagues_are_a_mean_of_the_last_three_centuries() -> None:
@@ -206,39 +208,41 @@ def test_distance_in_errors_of_the_references() -> None:
     assert figure.mean() == pytest.approx((2.0, 20.0))
     assert figure.error() == pytest.approx((0.75 * math.sqrt(4 / 3), 3.0 * math.sqrt(4 / 3)))
     assert figure.distance((4.0, 20.0)) == pytest.approx((2 / (0.75 * math.sqrt(4 / 3)), 0.0))
-    assert figure.kept((2.0 + 2.9 * figure.error()[0], 20.0))
-    assert not figure.kept((2.0 - 3.1 * figure.error()[0], 20.0))
-    assert not figure.kept((math.nan, 20.0))  # a value that cannot be measured
+    assert math.isnan(figure.distance((math.nan, 20.0))[0])  # a value that cannot be measured
 
 
-@pytest.mark.parametrize(("errors", "status", "mark"), [
-    (1.9, 0, None), (2.9, 0, "(+2.9)"), (-2.9, 0, "(-2.9)"), (3.1, 1, "(+3.1)  OUT")])
-def test_a_history_fails_only_beyond_three_errors(
+@pytest.mark.parametrize(("errors", "mark"), [
+    (0.4, "  2.2 (+0.4)"), (-1.9, "  0.9 (-1.9)"), (3.1, "  3.8 (+3.1)"), (-5.0, "  -0.9 (-5.0)")])
+def test_a_value_prints_its_distance_and_fails_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
-    errors: float, status: int, mark: str | None,
+    errors: float, mark: str,
 ) -> None:
     error = 0.5 * figures.ERROR_FACTOR
     value = 2.0 + errors * error
 
-    def measure(view: HistoryView) -> tuple[float]:
-        return (value,)
+    def measure(view: HistoryView) -> tuple[float, float]:
+        return value, math.nan
 
     def read(folder: Path, planet: Path) -> HistoryView:
         return history([century(100)])
 
-    figure = figures.Figure("Test figure", measure, (1,), None, ((1.5,), (2.0,), (2.5,)), (0.5,))
+    figure = figures.Figure("Test figure", measure, (1, 1), None,
+                            ((1.5, 1.0), (2.0, 1.0), (2.5, 1.0)), (0.5, 0.5))
     monkeypatch.setattr(figures, "FIGURES", (figure,))
     monkeypatch.setattr(figures, "read", read)
     out = tmp_path / "figures.json"
-    assert figures.main([str(tmp_path / "h"), "--json", str(out)]) == status
-    line = next(row for row in capsys.readouterr().out.splitlines() if row.startswith("Test"))
-    assert ("(" in line) == (mark is not None) and (mark is None or mark in line)
+    assert figures.main([str(tmp_path / "h"), "--json", str(out)]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    line = next(row for row in printed if row.startswith("Test"))
+    assert line.rstrip().endswith(f"{mark}; n/a")
+    assert len(printed) == 2  # the head and the figure: no verdict
     report = json.loads(out.read_text(encoding="utf-8"))
-    assert report["figures"][0]["mean"] == [2.0]
-    assert report["figures"][0]["error"] == [pytest.approx(error)]
+    assert report["figures"][0]["mean"] == [2.0, 1.0]
+    assert report["figures"][0]["error"] == [pytest.approx(error)] * 2
     result = report["histories"]["h"]
-    assert result["figures"]["measure"]["distance"] == [pytest.approx(errors)]
-    assert result["passes"] == (status == 0)
+    assert result.keys() == {"figures"}
+    assert result["figures"]["measure"].keys() == {"values", "distance"}
+    assert result["figures"]["measure"]["distance"] == [pytest.approx(errors), None]
 
 
 def test_every_figure_has_three_references_and_spreads_of_its_width() -> None:
@@ -252,7 +256,7 @@ def test_every_figure_has_three_references_and_spreads_of_its_width() -> None:
 def test_the_references_lie_within_their_own_errors() -> None:
     for figure in figures.FIGURES:
         for reference in figure.reference:
-            assert figure.kept(reference) and max(map(abs, figure.distance(reference))) < 2
+            assert max(map(abs, figure.distance(reference))) < 2
 
 
 def _archive(path: Path, **arrays: NDArray[Any]) -> None:
@@ -318,7 +322,8 @@ def _event(kind: EventKind, number: int, *roles: str) -> Event:
     return town_records.event(kind, 100, Place(10.0, 20.0, cell), who)
 
 
-def test_a_history_build_reads_into_a_view(tmp_path: Path) -> None:
+def test_a_history_build_reads_into_a_view(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     ground = synthetic_ground(300)
     planet = write_planet(tmp_path / "planet", ground)
     planet_sha256 = json.loads((planet / "manifest.json").read_bytes())["build_sha256"]
@@ -371,7 +376,9 @@ def test_a_history_build_reads_into_a_view(tmp_path: Path) -> None:
     assert (two.raids, two.unions_standing, two.provinces_risen) == (0, 0, 0)
     assert figures.read(build, tmp_path / "no planet").centuries[1].town_people.tolist() == [
         6000.0, 7000.0, 8000.0]
-    assert figures.main([str(build)]) == 1  # two centuries: most values cannot be measured
+    capsys.readouterr()
+    assert figures.main([str(build)]) == 0  # two centuries: most values cannot be measured
+    assert "n/a" in capsys.readouterr().out
 
     other = BuildWriter(tmp_path / "other.history", planet_sha256="c" * 64, seed=1,
                         resolved=encode_scenario(Scenario("../planet")), parent=None,

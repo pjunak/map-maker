@@ -80,19 +80,68 @@ All print every array that differs and end with status 1 when any does.
 ```
 
 Works out the [figures to keep](../../docs/strategy/living-world/rules.md#figures-to-keep)
-from a history's arrays and gives each value's distance from the mean of the three
-reference histories in their errors. A history is one of the references' process when
-no value lies beyond three errors (status 1 otherwise); values beyond two are marked.
-The references' values and spreads are constants in `FIGURES`, made once from three
-prototype histories at one source. When a rule is changed on purpose, the prototype no
-longer follows it: the references then become product builds of three seeds at the
-commit before the change, with the bootstrap of their errors in the harness.
-[`history_view.py`](history_view.py) is the view of a history the figures read. A
-`HISTORY` with a `manifest.json` is a product build of `map-maker history
+from a history's arrays and gives each value and its distance from the mean of the three
+reference histories in their errors, for reading. It fails no history. The references'
+values and spreads are constants in `FIGURES`, made once from three prototype histories
+at one source. [`history_view.py`](history_view.py) is the view of a history the figures
+read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
 build`, which [`product_history.py`](product_history.py) reads one century at a time on
 the planet build its resolved scenario names; any other is a prototype folder, which
 [`prototype_history.py`](prototype_history.py) reads on `--planet` (the reference
 planet by default).
+
+## The figures report
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.history_reference.report sources OLD NEW --output DIR
+.\.venv\Scripts\python.exe -m benchmarks.history_reference.report seeded SCENARIO
+.\.venv\Scripts\python.exe tools\heavy.py -- .\.venv\Scripts\python.exe -m benchmarks.history_reference.report measure BUILD --output FILE.json
+.\.venv\Scripts\python.exe tools\heavy.py -- .\.venv\Scripts\python.exe -m benchmarks.history_reference.report compare --old X... --new X... --output FILE.md
+```
+
+`sources` builds the reference scenario on three seeds, the whole history, at two
+commits (`.` is HEAD with the files named by `--files` copied over it and those named
+by `--remove` deleted; both are refused when neither side is `.`, and a path with a
+drive, a root or a `..` part is refused before any file is touched), each build through
+`tools/heavy.py` from a copy of its source, and has each copy measure its own builds
+(`measure`). It starts its builds through the guard itself, so start it without
+`tools/heavy.py`: the guard does not mark the commands it runs, so `sources` cannot
+tell, and inside the guard its first build would wait for the guard's own place until
+the guard gives up (status 75). `measure` and `compare` on build folders read whole
+builds and run through the guard, as above. One `sources` runs at a time: it holds
+`artifacts/history-figures/sources.lock`, and a second one is refused, naming the
+holder; the lock of a process that has ended is taken over.
+
+The copies go to `DIR/old` and `DIR/new`, made again on every run; a folder of that
+name that the command did not make (it has no `.report-copy`) is refused. A report
+whose `report.md` or `report.json` exists is refused at the start. Builds are kept
+under `artifacts/history-figures/builds/` by source fingerprint; a kept build is
+reused when its manifest's runtime, the source fingerprint and `map_maker_version`
+aside, is what a build made now writes. The old side thus usually reuses the last
+report's builds. During a run, a kept build of another runtime and a build folder
+without a manifest whose newest file is older than ten minutes are removed with their
+measure and built again; a younger one may be a build still being written, so the
+command stops with status 1 and asks to be run again later. The removal at the end of
+a report waits for status 0: it then removes the builds of the report before it (named
+in `last-report.json`) that it does not share, and its `again` builds. A repeat that
+fails leaves `.failed-repeat` in its `again` folder, and a later run of that source
+refuses to start until the folder is moved or deleted. A build the guard gave up waiting for
+(status 75) or ended at its time limit ends the command with status 1 and keeps what
+was built: run the command again to go on. The last line names every other build
+folder with its size; the whole `builds` folder may be deleted by hand at any time.
+
+`seeded` writes a scenario's seeded files. `compare` pairs measures or builds by order
+(the first `--old` with the first `--new`), refuses a pair of two seeds, two planets,
+other centuries or one folder on both sides, and writes the report: where the files of
+each pair part, the algorithms and runtime keys that differ, the figures, the sacks of
+one town and the busiest year of the century for dated rows, old beside new, with the
+difference in the errors of a difference. It fails nothing, except a pair of one
+source and scenario whose files differ (in `sources`, where both sides read one seeded
+file, also one whose resolved scenarios differ), or a build of another source than its
+copy.
+[`rows.py`](rows.py) works out the two measures of the record; the
+[package](../../docs/strategy/living-world/work/r-rework.md#lw-r10-figures-as-a-report)
+says what each column holds.
 
 ## Stages
 
