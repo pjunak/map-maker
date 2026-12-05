@@ -543,6 +543,16 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   than Earth. On seed 1337 the shelves are about 11 % narrower than Earth's, mostly the
   polar ones (25.7 km² per km against Earth's 64.7)
   ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
+- **Tested directly.** Earth's own coastline was given to the generator (Earth's land on
+  Earth's 3.6M-node mesh, the generator's own plates and floor, no delta shelves): the
+  shelf share is 6.52 / 7.21 / 8.32 % (minimum / median / maximum of eight floors, two
+  plate sets with four sea seeds each), inside the band on every floor; Earth's real
+  floor through the same script gives the reference's 7.08 %. So the generator makes
+  Earth's shelf share on a coast of Earth's length. Its shelf stands elsewhere than
+  Earth's, though: about half is shared on a map; it misses Earth's few very wide shelves
+  (the Siberian Arctic, Barents and the North Sea, Patagonia, Sunda, Arafura) and makes
+  shelf of enclosed basins that are deep on Earth (Banda, the Black Sea, the Sea of
+  Japan, Baffin Bay) ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
 - **On a map.** Gulfs, channels and enclosed seas that are 1.7–3.0 km deep where Earth's
   are shelf; few wide polar shelves.
 - **What the default reaches.** The seeded draw of enclosed basins, at Earth's
@@ -651,7 +661,9 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   6.1 %), and floor older than 120 Myr is scarce on the planet. So the shortfall is
   neither the depth law nor the age mix; it is the share Earth carries on submerged
   continental crust and marginal seas far from the coast (inferred from the three
-  figures).
+  figures). It is not the drawn coast's: on Earth's own coastline the generator's FS1 is
+  5.85 to 7.31 % over eight floors, under the band on every one
+  ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
 - **Tried.** The sea floor's provinces, each recombined on the kept ground: hotspot
   tracks (FS1 3.723 to 4.630 %), continental fragments (4.630 to 6.330 %) and island
   arcs (6.330 to 6.963 %); then the refit of the depth for age and of the long wave

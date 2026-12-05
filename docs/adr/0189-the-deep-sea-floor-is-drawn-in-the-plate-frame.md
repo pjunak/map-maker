@@ -726,3 +726,9 @@ evidence. In short:
   product and the builds of both seeds are scored. **The sea is closed for now** (the
   owner's decision of 2026-12-05); work on the geography returns to the other gates when
   the owner says so.
+- **Tested directly the same day:** given Earth's own coastline, the generator makes a
+  shelf share of 6.52 / 7.21 / 8.32 % (minimum / median / maximum of eight floors), inside
+  Earth's band on every floor, so the drawn world's low S1 is its shorter coast's. Its
+  shelf stands elsewhere than Earth's (about half shared on a map), and FS1 stays under
+  its band on Earth's coastline too (5.85 to 7.31 %), so FS1's shortfall is not the
+  coast's.

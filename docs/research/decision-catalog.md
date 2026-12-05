@@ -781,7 +781,9 @@ numbers in [accepted for now](../strategy/accepted-for-now.md): S1 5.89 and 4.68
 because the drawn world's coast is shorter than Earth's (at Earth's coast density 7.94 and
 6.32 %); FS1 6.42 and 6.02 %, equal to Earth's aged ocean floor (6.34 %) while Earth's other
 2.44 points stand on submerged continental crust and marginal seas; seed 1337's FS4 and FS5
-13 and 21 m past their band; the depth by age in the old bands. Open: the arcs, tracks,
+13 and 21 m past their band; the depth by age in the old bands. Tested directly: on Earth's
+own coastline the generator's S1 is 6.52 / 7.21 / 8.32 % over eight floors, inside the band on
+every one, while its FS1 stays under (5.85 to 7.31 %). Open: the arcs, tracks,
 fragments, plumes and basins by eye on the builds, FS1 higher at 800k than at 3.2M, the step
 at an axial nodal deep and the look measures not read on a build
 ([report](2026-12-05-sea-depth-refit-and-relief-v68-builds.md),

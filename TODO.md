@@ -211,6 +211,16 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       island and mainland margins, not read for seed 1337). Accepted for now; reopens
       with the islands' flanks (an apron or shelf about a volcanic island) or with the
       active margins (the item above).
+    - [ ] On Earth's own coastline the generator's shelf share is inside Earth's band
+      (6.52 / 7.21 / 8.32 % over eight floors), so a drawn world's low share is its
+      shorter coast's
+      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
+      Open: the shelf stands elsewhere than Earth's (about half shared on a map): an even
+      coastal strip and drawn enclosed basins instead of Earth's few very wide shelves,
+      and shelf in enclosed basins that are deep on Earth. On the same floors FS1 is
+      under its band on every floor (5.85 to 7.31 %), S2 under (13.3 to 14.4 %), and FS2
+      over on one plate set (32.6 to 34.0 % against 30.32): too little floor between
+      200 m and 3 km and too much at 5 to 6 km, also on Earth's coast.
     - [ ] P3 or P4: the plate-frame relief steepens two edges beyond the step test's
       bound (614 m/km against 412, at lon −140.8°, lat −19.6°, 264 km off the coast of
       the 3.2M kept ground); without it the steepest is 387 m/km. On relief v64 the

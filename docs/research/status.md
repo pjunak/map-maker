@@ -204,7 +204,10 @@ and S1 (5.89 and 4.68 %) and FS1 (6.42 and 6.02 %) stay under theirs, with FS4 a
 1337 13 and 21 m past theirs. S1 is short because the drawn world's coast is shorter than Earth's
 (at Earth's coast density 7.94 and 6.32 %), FS1 because Earth carries 2.44 of its 8.53 points on
 submerged continental crust and marginal seas; the four are accepted for now. The drawn land,
-rivers and lakes are identical to v62's; only volcanic islands move. The sea is closed for now.
+rivers and lakes are identical to v62's; only volcanic islands move. Tested directly, the
+generator's shelf share on Earth's own coastline is 7.21 % at the median of eight floors (6.52 to
+8.32), inside Earth's band, though its shelf stands elsewhere than Earth's. The sea is closed for
+now.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189

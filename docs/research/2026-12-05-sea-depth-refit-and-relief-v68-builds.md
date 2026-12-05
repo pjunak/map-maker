@@ -44,7 +44,8 @@ after it measured them. The form of build evidence follows the
 4. **Outside the band on the builds:** S1 and FS1 on both seeds, and FS4 and FS5 on seed
    1337. S1 is short because the drawn world has less coast than Earth, not because its
    shelves are narrower; FS1 is short by the share that Earth carries on submerged
-   continental crust and marginal seas.
+   continental crust and marginal seas. Tested directly: on Earth's own coastline the
+   generator's S1 is 7.21 % at the median of eight floors, inside the band.
 5. **A change of the sea floor leaves the drawn land, its rivers and its lakes exactly as
    they were**, on both seeds: only volcanic islands, and with them their climate, move.
 6. **Package 4 is done and the sea-floor port is complete.** The sea is closed for now;
@@ -337,6 +338,73 @@ drawn world's shorter coast, not narrower shelves**: per km of coast the main se
 more shelf than Earth. On seed 1337 the shelves are about 11 % narrower than Earth's,
 mostly the polar ones (25.7 km² per km against Earth's 64.7).
 
+### The generator on Earth's coastline (a direct test of S1)
+
+The scaling above is indirect, so the claim was tested directly. Earth's land on Earth's
+3.6M-node mesh (the scorecard's caches) was given to the generator, which made its own
+plates there (`plate_tectonics`) and its sea floor (`ocean_floor`, relief v68); the floor
+was scored with the scorecard's sea measures. No river sediment was passed (Earth's land
+has no generated rivers here), so there are no delta shelves, which can only lower the
+shelf share; no sea was authored, so the seeded draw of enclosed basins ran. The rule was
+set before the run: confirmed if S1 lies inside 6.18–9.75 % at the median of the tested
+seeds, not confirmed if it lies under.
+
+- **The check.** Earth's real floor through the same script gives S1 7.0797 % (the
+  reference: 7.07967) and every other sea gate to the reference's last digit; the product's
+  coast distance on Earth's land equals the cache's (largest difference 0.0 m).
+- **S1 of the generated floor on Earth's coastline**, by master seed (plates and margins)
+  and sea seed (the stage's own seed and three more):
+
+  | Master seed | Own sea seed | +1 | +2 | +3 |
+  |---|---|---|---|---|
+  | 20261006 | 6.615 | 6.519 | 6.723 | 7.059 |
+  | 1337 | 7.970 | 7.364 | 8.321 | 7.474 |
+
+  Minimum 6.52, median 7.21, maximum 8.32 %: all eight floors lie inside the band.
+  **Confirmed: on a coast of Earth's length the generator makes a shelf share inside
+  Earth's band, so the drawn world's 5.89 and 4.68 % come from its shorter coast.** The
+  plate set moves S1 more than the sea seed does.
+- **Per km of coast** the generated floor has 39.6 and 47.7 km² of shelf (the two master
+  seeds' own sea seeds) against Earth's real 42.4; the coast is 1.6695 km per 1,000 km² of
+  sea.
+- **Where the shelf stands** (master seed 20261006, own sea seed; the classes of the
+  margins' measurement, of which passive, active and shelf sea depend on the floor's depth,
+  so their coast lengths differ between the two floors):
+
+  | Class | Earth, M km² | Earth, km² per km | Generator, M km² | Generator, km² per km |
+  |---|---|---|---|---|
+  | Passive | 5.354 | 37.8 | 4.301 | 27.8 |
+  | Active | 0.246 | 14.1 | 0.156 | 17.1 |
+  | Shelf sea | 9.869 | 86.7 | 8.064 | 73.6 |
+  | Polar | 3.281 | 64.7 | 3.325 | 65.6 |
+  | Unmeasured | 6.837 | 24.4 | 8.078 | 28.8 |
+  | All | 25.613 | 42.4 | 23.931 | 39.6 |
+
+  On master seed 1337 the total is 28.83 M km² (47.7 km² per km): passive 4.61, shelf sea
+  13.12, polar 2.66, unmeasured 8.37.
+- **By eye** on a sheet of the two shelves (a judgement): the total is about right, the
+  places are not. About half of the shelf is shared on the map (31,424 pixels of Earth's
+  58,603 and the generator's 56,028; not weighted by area). The generator misses Earth's
+  wide epicontinental shelves (the Siberian Arctic, Bering and Chukchi, Barents and the
+  North Sea, Patagonia, Sunda, Arafura and Sahul, the Yellow and East China seas) and
+  makes shelf of enclosed basins that are deep on Earth (Banda and Celebes, the Black Sea,
+  the Sea of Japan and Okhotsk, Baffin Bay and the Canadian Arctic channels, the
+  Caribbean), of the Pacific margin of North America and of a strip off West Antarctica.
+  Its shelf is a fairly even coastal strip with drawn enclosed basins, not Earth's few
+  very wide shelves.
+- **The other sea gates on Earth's coastline, for information** (eight floors): FS1 is
+  5.85 to 7.31 %, under its band on every floor, so FS1's shortfall is not the drawn
+  coast's (the next section says what it is); S2 is 13.3 to 14.4 % (under); FS2 is 32.6 to
+  34.0 % on master seed 20261006 (over its band's 30.32) and 28.3 to 30.2 % on 1337
+  (inside); S3 is 25.8 to 26.7 and 22.6 to 24.0 % (band to 23.40). FS3 to FS9 are inside
+  on the two own sea seeds.
+- **The control on the drawn world.** The main seed's ground recombined the same way (no
+  river sediment, before volcanism) gives S1 5.793 %, its build 5.889 %: delta shelves and
+  the volcanism stage together carry about 0.10 points. The recombined floors of part 1
+  are without delta shelves as well.
+- **The run:** 9.6 min and 4.70 GiB at the peak (plates 14 s per master seed, a floor
+  about 1 min at 3.6M nodes); the control 1.4 min and 4.93 GiB.
+
 ### Why FS1 is under its band (measured)
 
 - Earth's FS1 is 8.53 %. Of it, 2.44 points come from far sea **without an oceanic age**
@@ -477,6 +545,9 @@ $P $S/p4b_land.py OLD NEW ...  # the land compared, under 1 GiB
 $P $S/p4b_sea.py BUILD ...     # the sea on the builds, 0.8 min, 3.24 GiB
 $P $S/p4b_shelf.py BUILD ...   # coast, shelf and FS1 by age, Earth first, 1.0 min, 4.29 GiB
 $P $S/p4b_sheets.py            # the sheets, 1.3 min, 4.15 GiB
+$P $S/p5_earth_coast.py earth  # the generator on Earth's coastline, 9.6 min, 4.70 GiB
+$P $S/p5_earth_coast.py control   # the drawn world without river sediment, 1.4 min, 4.93 GiB
+$P $S/p5_earth_coast.py sheet  # the two shelves (private)
 ~~~
 
 The covering files (`tests/test_planet.py`, the `test_planet_sea_*.py` files, rivers,
