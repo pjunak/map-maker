@@ -60,7 +60,7 @@ from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.record import AGAIN, ENDS, Entity, Event, Fact, Predicate
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import Snapshot
-from map_maker.history.domain.text import PAGES_STAGE
+from map_maker.history.domain.text import PAGES_STAGE, parse_text
 from map_maker.history.pipeline.knowledge import (
     Assessment,
     Knowledge,
@@ -69,7 +69,7 @@ from map_maker.history.pipeline.knowledge import (
     Record,
     make_weights,
 )
-from map_maker.history.pipeline.names import Names
+from map_maker.history.pipeline.names import Names, renamings
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
 from map_maker.history.pipeline.player import (
     Positions,
@@ -287,30 +287,60 @@ def _runs(text: str) -> set[tuple[str, ...]]:
     return phrases(text, len(normalized(text)))
 
 
-def _hidden_names(opened: Opened, selection: Selection, names: Names, year: int,
-                  carried: Iterable[str]) -> dict[tuple[str, ...], Identity]:
-    """The names of the rows players do not get, as words, with the row of each; but none
-    the export may hold for another reason. Those are a run of words of a name an exported
-    row bears, of a string players get (``carried``: the names it shows, the owner's text
-    for players, the names of its calendars), or of the words every export may hold (the
-    templates, the kinds, and the roles, sub-kinds and tags of exported rows). Such a name
-    is not looked for: the leak check is a net for a programming error, and a hidden row
-    that shares a name with something players get cannot be told from it."""
+def _carried(scenario: Scenario, selection: Selection) -> list[str]:
+    """The strings of the scenario that players get as written: the words of the owner's
+    text for players of each exported row, its tokens left out, and the names of the
+    months, week days, festivals and era of each local calendar an exported people or
+    kingdom uses (calendars are not renamed). Taken from the inputs, never from what the
+    export wrote, so that a token written out as a hidden row's name is caught."""
+    found: list[str] = []
+    for row in scenario.text:
+        if row.players and row.id in selection.opaque:
+            found += [part for part in parse_text(row.text) if isinstance(part, str)]
+    for entry in scenario.calendar.local:
+        if any(user in selection.opaque for user in entry.used_by):
+            local = entry.calendar
+            found += [month.name for month in local.months]
+            found += [*local.week, *(feast.name for feast in local.festivals)]
+            if local.era is not None:
+                found.append(local.era)
+    return found
+
+
+def _hidden_names(opened: Opened, selection: Selection, names: Names, shown_names: Names,
+                  year: int) -> dict[tuple[str, ...], Identity]:
+    """The names of the rows players do not get (by the game master's ``names``), as
+    words, with the row of each; but none the export may hold for another reason. Those
+    are a run of words of a name an exported row bears (by the game master's naming at the
+    date, or by the players' ``shown_names`` at the date or at the start of a renaming),
+    of a string of the scenario players get as written (``_carried``), or of the words
+    every export may hold (the templates, the kinds, and the roles, sub-kinds and tags of
+    exported rows). Such a name is not looked for: the leak check is a net for a
+    programming error, and a hidden row that shares a name with something players get
+    cannot be told from it. The exemptions come from the inputs of the export, not from
+    the names and text it wrote, so an error in writing those is caught."""
     scenario, record = opened.scenario, opened.record
     every = [*record.entities, *record.events, *_scenario_identities(scenario)]
     readers: list[Identity | None] = [p.id for race in scenario.races for p in race.peoples]
     readers.append(None)
     owner_named = {row.id for row in scenario.names}
+    starts: dict[Identity, set[int]] = {}
+    for row in (*scenario.names, *renamings(selection.named)):
+        starts.setdefault(row.id, set())
+        if row.start is not None and row.start <= year:
+            starts[row.id].add(row.start)
 
-    def all_names(identity: Identity) -> set[tuple[str, ...]]:
+    def all_names(identity: Identity, naming: Names = names, named: Iterable[Identity]
+                  = owner_named, years: Iterable[int] = (year,)) -> set[tuple[str, ...]]:
         found: set[tuple[str, ...]] = set()
-        if identity.kind == EVENT_KIND and identity not in owner_named:
+        if identity.kind == EVENT_KIND and identity not in named:
             return found  # an event without a name row has a title, not a name
         for reader in readers:
-            try:
-                found.add(normalized(names.lookup(identity, reader, year)))
-            except (LookupError, ValueError):
-                continue
+            for when in years:
+                try:
+                    found.add(normalized(naming.lookup(identity, reader, when)))
+                except (LookupError, ValueError):
+                    continue
         return found
 
     found: dict[tuple[str, ...], Identity] = {}
@@ -320,9 +350,10 @@ def _hidden_names(opened: Opened, selection: Selection, names: Names, year: int,
                 found.setdefault(name, identity)
     held: set[tuple[str, ...]] = set(fixed_phrases())
     for identity in selection.opaque:
-        for name in all_names(identity):
+        shown = all_names(identity, shown_names, starts, {year, *starts.get(identity, ())})
+        for name in all_names(identity) | shown:
             held.update(_runs(" ".join(name)))
-    for text in carried:
+    for text in _carried(scenario, selection):
         held.update(_runs(text))
     for identity in selection.opaque:
         entity = record.entities.get(identity)
@@ -424,14 +455,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     rows = player_rows(selection, assessment, record, scenario, shown, places)
     calendars, calendar_ids, calendars_of = _calendars(read_resolved(build), scenario,
                                                        selection, secret_bytes)
-    carried = [str(row["name"]) for row in shown.rows]
-    carried += rows.texts.values()
-    for local in calendars_of.values():
-        carried += [month.name for month in local.months]
-        carried += [*local.week, *(feast.name for feast in local.festivals)]
-        if local.era is not None:
-            carried.append(local.era)
-    hidden_names = _hidden_names(opened, selection, every_name, year, carried)
+    hidden_names = _hidden_names(opened, selection, every_name, names, year)
     found_map = player_map(selection, assessment, record,
                            read_snapshot(build, assessment.snapshot), opened.planet,
                            opened.settings)

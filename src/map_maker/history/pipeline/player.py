@@ -66,7 +66,14 @@ from map_maker.history.domain.record import (
 )
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import Snapshot
-from map_maker.history.domain.text import DateToken, date_words, parse_text, with_article, words
+from map_maker.history.domain.text import (
+    DATE_UNKNOWN,
+    DateToken,
+    date_words,
+    parse_text,
+    with_article,
+    words,
+)
 from map_maker.history.pipeline.knowledge import (
     Assessment,
     KnowledgePlanet,
@@ -235,7 +242,7 @@ def player_texts(selection: Selection, scenario: Scenario, shown_names: Mapping[
                 parts.append(part)
             elif isinstance(part, DateToken):
                 date = dates.get(row.id, {}).get(part.name)
-                parts.append("at a time unknown" if date is None else date_words(date))
+                parts.append(DATE_UNKNOWN if date is None else date_words(date))
             else:
                 me = selection.exported(part.id)
                 name = None if me is None else shown_names.get(me)

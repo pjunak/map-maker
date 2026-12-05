@@ -23,10 +23,13 @@ from map_maker.history.adapters.player_export import (
     check_leaks,
     read_manifest,
 )
+from map_maker.history.application import knowledge
 from map_maker.history.application.knowledge import Exported, export_player
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import opaque
 from map_maker.history.domain.names import NameRow
+from map_maker.history.domain.scenario import TextRow
+from map_maker.history.pipeline import player
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA: dict[str, Any] = json.loads(
@@ -357,6 +360,72 @@ def test_a_true_identity(world: World, home: Exported, tmp_path: Path) -> None:
     page.write_text(page.read_text(encoding="utf-8") + f"\nSee {world.ids['n1']}.\n",
                     encoding="utf-8")
     _refused(home, copy, f"true identity {world.ids['n1']}")
+
+
+# An error in what the export makes is caught: the names it may hold are taken from the
+# inputs, never from what it wrote.
+
+
+def test_a_text_that_names_a_hidden_row(world: World, build: Path, tmp_path: Path,
+                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    true_texts = player.player_texts
+
+    def leaking(*args: Any) -> dict[Identity, str]:
+        # The hidden town's token written out as a hidden row's name (the cult's: the
+        # town's own, Ashgrove, is also a calendar's name that players get).
+        return {i: text.replace("to a town", "to Veilward")
+                for i, text in true_texts(*args).items()}
+
+    monkeypatch.setattr(player, "player_texts", leaking)
+    with pytest.raises(LeakError, match="'veilward'"):
+        _export(world, build, tmp_path / "text.player")
+
+
+def test_a_name_row_that_bears_a_hidden_name(world: World, build: Path, tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    true_names = knowledge.player_names
+
+    def leaking(*args: Any) -> player.PlayerNames:
+        shown = true_names(*args)
+        rows = shown.rows[0]
+        return player.PlayerNames((*shown.rows, {"id": rows["id"], "name": "Veilward"}),
+                                  shown.shown)
+
+    monkeypatch.setattr(knowledge, "player_names", leaking)
+    with pytest.raises(LeakError, match="'veilward'"):
+        _export(world, build, tmp_path / "names.player")
+
+
+def test_a_calendar_that_bears_a_hidden_name(world: World, build: Path, tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    true_calendars = knowledge._calendars  # pyright: ignore[reportPrivateUsage]
+
+    def leaking(*args: Any) -> Any:
+        written, shown, users = true_calendars(*args)
+        local = cast(list[dict[str, Any]], written["local"])
+        written = {**written, "local": [{**local[0], "era": "Veilward"}, *local[1:]]}
+        return written, shown, {user: replace(calendar, era="Veilward")
+                                for user, calendar in users.items()}
+
+    monkeypatch.setattr(knowledge, "_calendars", leaking)
+    with pytest.raises(LeakError, match="'veilward'"):
+        _export(world, build, tmp_path / "calendar.player")
+
+
+def test_a_date_unknown_beside_a_hidden_row_called_time(tmp_path: Path) -> None:
+    # The words written for a date that shows none are those of every export, so a hidden
+    # row called Time does not refuse it.
+    found = make_world()
+    assert found.scenario is not None
+    found.scenario = replace(
+        found.scenario,
+        names=(*found.scenario.names, NameRow(found.ids["cult"], "Time")),
+        text=(TextRow(found.ids["c1"], "The tolls end {date:end}.", players=True),))
+    built = write_world(found, tmp_path / "world.history",
+                        write_planet(found, tmp_path / "planet"))
+    exported = _export(found, built, tmp_path / "time.player")
+    assert _by_id(exported.folder)[_shown(found, "c1")]["text"] == \
+        "The tolls end at a time unknown."
 
 
 def _rewrite(copy: Path, name: str, change: Any) -> None:

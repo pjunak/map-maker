@@ -30,6 +30,7 @@ PAGES_STAGE = "history.pages"  # the stage whose seed the choice of a variant us
 VARIANT = chance.salt("history.pages.variant")  # a template of a tier, per row and sentence
 
 DATE_NAMES = frozenset({"start", "end", "born", "ended", "at"})
+DATE_UNKNOWN = "at a time unknown"  # a date token whose date players are not shown
 PLANNED_EVENT_KINDS = ("coalition_formed", "coalition_ended")
 """Event kinds of the data model's table that no rule writes yet and ``EventKind`` lacks;
 they have templates so their package needs none."""
