@@ -713,10 +713,28 @@ It ends by completing this section and setting the status to `ready`.
 
 ## LW-R9: The player export against a twin world
 
-- **Status:** built (commits 9bbc0c2 and 6dc4775, the second with the fixes after
-  its review). Open: the leak scan takes the strings it does not look for from
-  what the export wrote, so a hidden name that the export's own naming or text
-  wrongly wrote would pass it; the fix is under verification.
+- **Status:** done (2026-12-05, commits 9bbc0c2, 6dc4775 and 1691a94; the gate's
+  numbers are in their messages, the fixes after its reviews in the later two).
+- **As built:**
+  - the export takes the rows the party gets first and works out everything it
+    shows from them alone: a row the party does not get changes nothing in it. A
+    fact it does not get ends none it does, and a renaming reaches the party only
+    when the party gets it;
+  - one exception: a known entity keeps the formula name the game master's record
+    gives it, also when a hidden entity is why it has that name. Such a pair is
+    not a twin, and the pairs' own check refuses it;
+  - a place is exact only in the cell of a placed thing the party knows;
+  - the manifest holds no hash of the build or of its knowledge settings; both are
+    kept beside the secret in `player-secrets/`;
+  - the leak scan is a net for a programming error: it does not look for a hidden
+    name that the export holds for another reason, takes those reasons from the
+    export's inputs and never from what it wrote, and a refusal names the hidden
+    row and quotes the line;
+  - `tests/test_history_player_twin.py` holds the pairs, built from a written
+    history. Each is first checked to differ only in what the party does not get
+    (rows, snapshot members, scenario rows and names), then the two exports must be
+    the same bytes, manifest included. Six mutants made by hand each fail a pair;
+  - `history-knowledge-v4`.
 - **After:** LW-G1, LW-R7. Reworks LW-G1.
 - **Read:** `history/pipeline/player.py`, `tests/test_history_player_export.py`; the
   [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version).

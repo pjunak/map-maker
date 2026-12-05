@@ -10,10 +10,13 @@ the local events offered to the game master
 
 ## LW-G1: Knowledge and the player export
 
-- **Rework:** [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world).
 - **Status:** done (2026-11-20, commits 5b3b180 to 33e76e8 and 6a584d2; the gate's
   numbers are in the messages of 5b3b180, 49117b7, f065fbf and 6a584d2).
 - **As built,** where it departs from the text below:
+  - the export filters first and derives after, its manifest holds no hash of the
+    build or of the knowledge settings, and its identifier is
+    `history-knowledge-v4`
+    ([LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world));
   - generated rows write 0 and take the tables' importance and secrecy (LW-R2);
   - the snapshot keeps only freight links of class 2 and more, so the network of hours
     adds a walk from every town to its nearest towns of the same landmass; one search

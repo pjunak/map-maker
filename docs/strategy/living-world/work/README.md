@@ -42,7 +42,7 @@ Statuses:
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | done | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
 | [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | design first | R6 |
-| [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | built; to verify | G1, R7 |
+| [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | done | G1, R7 |
 | [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | ready | B0, B9c |
 | [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | done | B9a |
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
@@ -83,7 +83,7 @@ Statuses:
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | folded into LW-G0 | |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
 | [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | design first | G1, C4 |
-| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done; rework R9 | B9c, C2, C3, C4, I3 |
+| [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G0, G1, G2, E1; its second step D3, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | folded into LW-G6 and LW-G7 | |
@@ -132,9 +132,8 @@ Statuses:
 Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
-1. **The rest of track R:** LW-R9 (the export against a twin world; built, one fix
-   under verification), LW-R10 (figures as a report), then LW-R8 (harm checked on its
-   day), on which disasters and dooms build.
+1. **The rest of track R:** LW-R10 (figures as a report), then LW-R8 (harm checked
+   on its day), on which disasters and dooms build.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
@@ -162,7 +161,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R9 (to verify) · R10, then R8 |
+| first | R10, then R8 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |
