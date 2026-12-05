@@ -273,8 +273,18 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         and before the tracks; in the product as relief v66
         ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
         On the recombined floor FS1 rises from 4.630 to 6.330 % (band 7.48–11.20).
-      - [ ] Arcs, the last province of package 3. Score it on its own, with the
-        shallow area it adds in km².
+      - [x] Island arcs, the last province of package 3, which is complete: a frontal
+        arc behind each ocean-ocean trench and a remnant arc past its back-arc basin,
+        laid after the shallow basins and before the fragments; in the product as
+        relief v67
+        ([report](docs/research/2026-12-05-island-arcs-on-the-sea-floor.md)). On the
+        recombined floor FS1 rises from 6.330 to 6.963 % (band 7.48–11.20); nothing
+        shallower than 200 m is made.
+      - [ ] Open: back-arc basins take their segments from a field of their own, so a
+        basin and its remnant arc can stand without a trench or frontal arc, and a
+        basin reads as a rectangle by eye.
+      - [ ] Open: the arcs' smooth crests and their look with the volcanism stage's
+        islands; look at them on the first 3.2M build of the new relief (package 4).
       - [ ] Open: the fragments' nearly flat tops and smooth outlines by eye (an
         hourglass of two smooth ovals); look at them on the first 3.2M build of the new
         relief (package 4).
@@ -309,7 +319,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On
       relief v66 the worst 10th-percentile miss is 1,072 m with the fragments' nodes
       and 570 m without them
-      ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
+      ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)). On
+      relief v67 it is 1,136 m
+      ([report](docs/research/2026-12-05-island-arcs-on-the-sea-floor.md)).
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

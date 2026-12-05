@@ -814,15 +814,23 @@ and a finer mesh resolves more small ones. Names come later.
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them
-  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). Continental
+  ([ADR-0186](adr/0186-the-sea-floor-follows-earths-depth-by-age.md)). Island arcs
+  stand behind ocean-ocean trenches: a frontal arc about 150 km behind the trench axis,
+  with a crest 0.4 to 1.9 km below the sea and a half width of 55 km, where the trench
+  stands (its height does not follow the trench's depth), and a remnant arc beside a
+  back-arc basin, 60 km past the basin's far edge, with a crest 1.5 to 3.3 km deep and a
+  half width of 30 km. Arcs are ridges under water that lift floor to no shallower than
+  300 m; the volcanism stage stands the islands on them. They follow the shallow basins
+  and precede the continental fragments
+  ([report](research/2026-12-05-island-arcs-on-the-sea-floor.md)). Continental
   fragments are slivers of continental crust rifted off a passive coast and carried
   seaward: 14 on the measured world, Earth's count by area of sea, together 2.4 % of the
   sea at least 400 km from land as drawn. Each stands off any land by half its short axis
   plus 200 km, on its coast's flank, on younger floor than the coast and short of the
   ridge axis, long along the isochron, with a top 0.9 to 2.7 km below the sea and banks
   of 150 m. It replaces the floor and its fabric down to its top and lifts nothing above
-  300 m depth, so fragments make no shelf sea; they follow the shallow basins and
-  precede the tracks. Two meshes share about three quarters of them
+  300 m depth, so fragments make no shelf sea; they follow the arcs and precede the
+  tracks. Two meshes share about three quarters of them
   ([report](research/2026-12-04-continental-fragments-on-the-sea-floor.md)). Hotspot tracks are
   the floor's last step: where a plate carried floor over a fixed plume it left an
   aseismic ridge on floor that was young then, a lower and narrower ridge with a chain of

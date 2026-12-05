@@ -1041,7 +1041,10 @@ messages and the guide when built.
     570 m without the fragments' nodes (median 195 m and 201 m); the fragments raise the
     10th percentile of 80 to 120 Myr floor by up to 500 m. Earth's depth by age holds no
     fragment, so the comparison without their nodes is the like one (an inference)
-    ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
+    ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md)). With the
+    island arcs of relief v67 the worst 10th-percentile miss is 1,136 m and the worst median
+    miss 160 m (fragments' nodes included, as before)
+    ([report](../research/2026-12-05-island-arcs-on-the-sea-floor.md)).
   - The hotspot tracks' chain crest (1.81 km, a little under Emperor's 1.9 km) and moat
     (0.162 km, over Emperor's 0.13 km) stand a little outside Earth's single figures;
     left as they are, as Earth's figures there have no range
@@ -1054,6 +1057,15 @@ messages and the guide when built.
   - The largest continental fragment is 1.4 times Earth's largest on the own seed (3.45 M
     km² with weight over 0.5 against 2.49 M km²); the seeds' median is 2.37 M km²
     ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md#outcome)).
+  - The share of the far sea within 500 km of an ocean-ocean trench that stands at 200 to
+    3,000 m is 9.2 % on the own seed after the island arcs (9.06 / 9.47 / 9.80 % over 20
+    seeds) against Earth's 8.2 %, and the arcs add 0.63 points of FS1 (0.57 / 0.64 / 0.68
+    over 21 seeds) against Earth's 0.56: a little over Earth's
+    ([report](../research/2026-12-05-island-arcs-on-the-sea-floor.md#2-the-frontal-arcs-top)).
+  - The frontal arc's flank lifts its trench's axis: by 30 m at the median, 667 m at the
+    99th percentile and at most 1,023 m on the own seed (283 axis nodes by more than 100
+    m)
+    ([report](../research/2026-12-05-island-arcs-on-the-sea-floor.md#evidence-on-the-kept-32m-ground)).
 
 ## 6. Research items recorded, not gated
 

@@ -192,7 +192,7 @@ def _sphere_sample(count: int) -> F64:
     return np.c_[r * np.cos(lon), r * np.sin(lon), z]
 
 
-def _noise(mesh: SphereMesh, points: I64, scale_m: float, seed: int) -> F64:
+def sphere_noise(mesh: SphereMesh, points: I64, scale_m: float, seed: int) -> F64:
     """Smooth noise with features of ``scale_m`` at the nodes ``points``, in units of its
     spread over the whole sphere (a short coast alone would give a spread of almost 0),
     measured on a fixed sample of NOISE_SAMPLE points, so it does not depend on the mesh."""
@@ -273,8 +273,8 @@ def continental_margins(
         )
     radius = mesh.radius_m
     pc = mesh.xyz[cp]
-    segment = [_noise(mesh, cp, SEGMENT_M, seed + s) for s in SEGMENT_SEEDS]
-    region = _noise(mesh, cp, REGION_M, seed + REGION_SEED)
+    segment = [sphere_noise(mesh, cp, SEGMENT_M, seed + s) for s in SEGMENT_SEEDS]
+    region = sphere_noise(mesh, cp, REGION_M, seed + REGION_SEED)
     kind = _along_coast_mean(pc, np.clip(active[cp], 0, 1), radius)
     # The land part each coast point faces: its nearest land node's.
     li = np.flatnonzero(land)

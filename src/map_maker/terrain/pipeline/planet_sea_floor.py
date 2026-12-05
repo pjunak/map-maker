@@ -7,8 +7,9 @@ sea-floor age it follows, and the delta shelves river sediment builds; this modu
 composes them with the sea-only features of ``planet_sea_features`` and the plate-frame
 texture of ``planet_sea_fabric`` (fabric, fracture zones, axial relief, plains and
 seamounts, ADR-0189); enclosed basins are then drawn shallow one by one
-(``planet_sea_basins``), continental fragments laid on it (``planet_sea_fragments``)
-and hotspot tracks last (``planet_sea_tracks``). The trench term shares the land
+(``planet_sea_basins``), island arcs raised behind ocean trenches (``planet_sea_arcs``),
+continental fragments laid on it (``planet_sea_fragments``) and hotspot tracks last
+(``planet_sea_tracks``). The trench term shares the land
 forcing's margin strike field; ages, segments and every margin noise field use the
 forcing seed. The sea-only features
 and the texture use the sea-floor stage seed (ADR-0186). Authored sea profiles shape the
@@ -28,6 +29,7 @@ from map_maker.terrain.pipeline.planet_forcing import MARGIN_GATE
 from map_maker.terrain.pipeline.planet_kernels import multi_source_distance, multi_source_nearest
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh
 from map_maker.terrain.pipeline.planet_noise import fbm3
+from map_maker.terrain.pipeline.planet_sea_arcs import island_arcs
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas
 from map_maker.terrain.pipeline.planet_sea_basins import shallow_basins
 from map_maker.terrain.pipeline.planet_sea_fabric import (
@@ -47,6 +49,7 @@ from map_maker.terrain.pipeline.planet_sea_features import (
     long_wave,
     long_wave_field,
     ocean_plateaus,
+    ocean_trench_gate,
 )
 from map_maker.terrain.pipeline.planet_sea_fragments import continental_fragments
 from map_maker.terrain.pipeline.planet_sea_margins import (
@@ -349,16 +352,15 @@ def authored_ocean_floor(
     trench = floor - depth
     del floor
     # Ocean-ocean convergence: a trench on the down-going side of the boundary
-    # (Marianas, Tonga); the volcanic arc would be new land, so it is left out.
-    closing = _smoothstep(plates.convergence, 0.01, 0.05) * _smoothstep(coast_m, 150e3, 400e3)
-    # Trenches wander off the plate boundary, deepen and shallow along strike
-    # and break into segments at fracture zones and subducting ridges. A trench
-    # lies on one side, so it shallows out where the nearest boundary changes.
+    # (Marianas, Tonga), and behind it on the overriding side its island arc under water
+    # (``island_arcs``, where the trench stands, whatever its depth; the volcanism stage
+    # stands the islands). Trenches wander off the plate boundary, deepen and shallow
+    # along strike and break into segments at fracture zones and subducting ridges. A
+    # trench lies on one side, so it shallows out where the nearest boundary changes.
+    arc_gate, trench_strength = ocean_trench_gate(mesh, plates, coast_m, seed)
     offset = plates.across_m - 40e3 - 30e3 * fbm3(p, seed + 1401, 3, 12.0)
-    segments = plates.side * _smoothstep(fbm3(p, seed + 1402, 3, 10.0), -0.35, 0.05)
-    strength = 0.55 + 0.45 * _smoothstep(fbm3(p, seed + 1403, 3, 6.0), -0.4, 0.4)
     ocean_trench = (
-        0.8 * TRENCH_DEPTH_M * closing * segments * strength * np.exp(-((offset / 50e3) ** 2))
+        0.8 * TRENCH_DEPTH_M * (arc_gate * trench_strength) * np.exp(-((offset / 50e3) ** 2))
     )
     # The fabric's rms by spreading rate (Earth's band rms), faded in past the shelf edge.
     sigma = np.zeros(mesh.size) if frame is None else FABRIC_GAIN * fabric_amplitude(
@@ -376,6 +378,7 @@ def authored_ocean_floor(
             ones, kept, sea_seed,
         )
         depth = shallow_basins(mesh, water, coast_m, depth, sea_seed)
+        depth, _, _ = island_arcs(mesh, water, depth, coast_m, plates, arc_gate, kept, sea_seed)
         depth, _, _ = continental_fragments(
             mesh, water, depth, frame, coast_m, margins.kind, part_m2, kept, sea_seed
         )
@@ -397,13 +400,15 @@ def authored_ocean_floor(
         depth, frame, mesh, water, age_myr, past, coast_m, trenches, sigma, fabric_gate,
         fracture_factor, kept, sea_seed,
     )
-    # Enclosed basins are drawn where no authored setting holds, then the fragments. Tracks
-    # are the last step that draws the floor; the authored targets are then met on the
-    # floor that carries them (the target pass moves authored areas only).
+    # Enclosed basins are drawn where no authored setting holds, then the island arcs and
+    # the fragments. Tracks are the last step that draws the floor; the authored targets
+    # are then met on the floor that carries them (the target pass moves authored areas
+    # only).
     authored = seas.blend(
         [0.0 if s.setting == "automatic" else 1.0 for s in seas.profiles], np.zeros(mesh.size)
     )
     depth = shallow_basins(mesh, water, coast_m, depth, sea_seed, authored)
+    depth, _, _ = island_arcs(mesh, water, depth, coast_m, plates, arc_gate, kept, sea_seed)
     depth, _, _ = continental_fragments(
         mesh, water, depth, frame, coast_m, margins.kind, part_m2, kept, sea_seed
     )

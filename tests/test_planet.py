@@ -1153,8 +1153,10 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # Relief v65: hotspot tracks as the floor's last step (20 tracks: 5 tectonic, 2 on-ridge,
 # 13 off-ridge; 9 head plateaus, 264 edifices; 3,253 of 8,384 sea nodes changed).
 # Relief v66: continental fragments before the tracks, standing off the coast (14
-# fragments, 120 of 8,384 sea nodes lifted).
-SEA_FLOOR_SHA256 = "569188448cee368128defe3dead37a8fe77ff37f06e406ad5c40b52e8d2f8e30"
+# fragments, 120 of 8,384 sea nodes lifted). Relief v67: island arcs behind the
+# ocean-ocean trenches and past the back-arc basins, under water (16 frontal and 4 remnant
+# crest nodes; 423 of 8,384 sea nodes lifted, by up to 3.7 km).
+SEA_FLOOR_SHA256 = "5fa8216758108ff8b00f010a16bd2da6f8edab295e773dfeb0985d0f383aa02e"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1174,8 +1176,10 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # step (9 tracks: 6 tectonic, 3 off-ridge; 6 head plateaus, 21 edifices; 8,137 of 11,145
 # sea nodes changed, most by the swells). Relief v66: continental fragments before the
 # tracks, standing off the coast (one fragment placed of two, the other found no place;
-# 47 of 11,145 sea nodes lifted).
-LANDFORM_EXAMPLE_SHA256 = "205e9ae3027c564c8ffca9b8dcae7c0a351ad804ee84f35e3055c47946c86e0d"
+# 47 of 11,145 sea nodes lifted). Relief v67: island arcs behind the ocean-ocean trenches,
+# under water (3 frontal crest nodes, no remnant arc; 1,128 of 11,145 sea nodes lifted, by
+# up to 1.7 km).
+LANDFORM_EXAMPLE_SHA256 = "16212d11810a0ec1c88346f9bf50e587f5fc12710ce089cfc83893437aac6c1d"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

@@ -494,11 +494,29 @@ def enclosed_seas(mesh: SphereMesh, water: B, coast_m: F64) -> tuple[F64, I64]:
     return weight, np.where(inner, sea, -1).astype(np.int64)
 
 
-def back_arc_basins(
+def ocean_trench_gate(
+    mesh: SphereMesh, plates: Tectonics, coast_m: F64, seed: int
+) -> tuple[F64, F64]:
+    """Where an ocean-ocean trench stands (Marianas, Tonga), and how deep it runs.
+
+    The presence (0..1) is closing boundaries away from land, broken into segments at
+    fracture zones and subducting ridges (none where the nearest boundary changes); the
+    strength (0.55..1) makes the trench deeper and shallower along strike. The trench
+    takes their product; its island arc stands where the trench does, so it takes the
+    presence alone, and its height does not follow the trench's depth. Its noise fields
+    use the forcing ``seed``."""
+    closing = _smoothstep(plates.convergence, 0.01, 0.05) * _smoothstep(coast_m, 150e3, 400e3)
+    segments = plates.side * _smoothstep(fbm3(mesh.xyz, seed + 1402, 3, 10.0), -0.35, 0.05)
+    strength = 0.55 + 0.45 * _smoothstep(fbm3(mesh.xyz, seed + 1403, 3, 6.0), -0.4, 0.4)
+    return closing * segments, strength
+
+
+def back_arc_weight(
     mesh: SphereMesh, water: B, coast_m: F64, plates: Tectonics, sea_seed: int
-) -> tuple[F64, I64]:
+) -> tuple[F64, F64]:
     """0..1 weight of back-arc basins behind closing boundaries, on the overriding side,
-    and which basin each node belongs to (-1 for none).
+    and the distance behind the boundary (m) of their far edge, where the weight starts
+    to fall.
 
     Basins end along strike where the segment field is low (and where the nearest
     boundary changes); their far edge lies nearer or farther with the width field.
@@ -521,7 +539,15 @@ def back_arc_basins(
         * _smoothstep(coast_m, *BACK_ARC_COAST_M)
         * segments
     )
-    w = np.where(water, w, 0.0)
+    return np.where(water, w, 0.0), far
+
+
+def back_arc_basins(
+    mesh: SphereMesh, water: B, coast_m: F64, plates: Tectonics, sea_seed: int
+) -> tuple[F64, I64]:
+    """The back-arc basins' weight (``back_arc_weight``) and which basin each node belongs
+    to (-1 for none)."""
+    w, _ = back_arc_weight(mesh, water, coast_m, plates, sea_seed)
     # Basins are the parts where the weight passes one half; their fading edges join
     # the nearest of them through the weighted floor.
     core = mesh_components(mesh, w > 0.5)

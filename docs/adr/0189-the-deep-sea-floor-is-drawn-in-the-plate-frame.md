@@ -590,3 +590,65 @@ evidence. In short:
   evidence floor is recombined before volcanism).
 - **What remains of package 3:** arcs, scored on their own; FS1 is still 1.2 points under
   its band on the own seed.
+
+## Revision 2026-12-05 (seventh): island arcs
+
+Package 3's last province is built, in the product as relief
+`sphere-mesh-stream-power-v67` (`pipeline/planet_sea_arcs.py`, called from
+`pipeline/planet_sea_floor.py`). The
+[report](../research/2026-12-05-island-arcs-on-the-sea-floor.md) has the evidence. In short:
+
+- **The rule.** Behind an ocean-ocean trench, on the overriding plate, stands the frontal
+  arc; past the back-arc basin behind it stands the remnant arc, the older arc the basin
+  split off. Both are ridges under water: a ridge lifts the floor towards its top, never
+  deepens it, and whatever it lifts stays at least 300 m deep, so arcs make no land and
+  nothing shallower than 200 m (zero on every one of 20 sea seeds); the volcanism stage
+  stands the islands. The frontal arc's crest is about 150 km behind the trench axis
+  (110 km behind the boundary), its half width 55 km and its top drawn from 0.4 to 1.9 km
+  below sea level. The remnant arc's crest is 60 km past the back-arc basin's far edge,
+  only beside a basin and 300 to 1,000 km behind the boundary, its half width 30 km and
+  its top 1.5 to 3.3 km, faded in over 100 to 200 km from land and out where the nearest
+  boundary changes. The noise fields use the `planet.sea-floor` stage seed with offsets of
+  their own (4101 to 4105); no stage identifier is added.
+- **The gate.** `ocean_trench_gate` gives where an ocean-ocean trench stands (the
+  presence: closing boundaries away from land, in segments) and how deep it runs along
+  strike (the strength, 0.55 to 1). The trench takes their product, as before (without
+  arcs the floor equals v66, largest difference 0.0004 m). The frontal arc takes the
+  presence alone: it stands where its trench stands, and its height does not follow the
+  trench's depth. With the strength scaling its weight and lumps of 0.65 to 1 the top per
+  profile came to 1.38 / 2.42 / 3.26 km (p10 / p50 / p90), the one profile measure outside
+  Earth's range, because the crest rarely reached its weight of 1.
+- **The order, and why.** Floor and fabric, shallow basins, island arcs, continental
+  fragments, hotspot tracks, then (authored seas only) the authored targets. Arcs come
+  after the fabric, as every step that lifts floor towards a top does, and before the
+  fragments and the tracks, which lift them as they lift any floor. An authored area
+  scales the arcs by the share of structure it keeps, and its targets are met after them.
+- **The fit.** One round of four variants set the frontal arc's lumps and top, pooled over
+  21 seeds: lumps 0.65 to 1 with a top of 0.6 to 2.4 km, lumps 0.8 to 1, a top of 0.4 to
+  1.9 km, and both. Adopted: both (lumps 0.8 to 1, top 0.4 to 1.9 km), the variant whose
+  median top (1,707 m) lies inside Earth's 0.4 to 1.9 km (the top-only variant's is 1,900.3
+  m). FS1 points added 0.567 / 0.636 / 0.679 (min / median / max) where Earth's carry
+  0.56. Without the remnant's fade where the nearest boundary changes, 1 or 2 changed
+  nodes on 3 of 20 seeds were steepened past 412 m/km, up to 664 m/km; with it no changed
+  node over 412 m/km is steepened on any seed.
+- **Gates.** On the own seed FS1 rises from 6.330 to 6.963 % (6.971 % at the median of 20
+  seeds), still under its band of 7.48 to 11.20; S1 does not move (5.794 %); FS2 goes from
+  27.30 to 26.81 % and FS3 from 39.65 to 39.22 %, inside their bands. On profiles from 269
+  trench-axis stations the frontal arc stands 160 km behind the axis, its top 1.70 km and
+  its width 110 km (medians; Earth's about 150, 0.4 to 1.9 and 110); the remnant arc 650
+  km behind, top 2.84 km, width 70 km (Earth's 450 to 850, 1.5 to 3.4 and about 60).
+  `ocean_floor` at 3.2M nodes takes about 52 s, the arcs 0.52 s.
+- **What it leaves open.** Back-arc basins take their segments from a field of their own,
+  so a basin and its remnant arc can stand without a trench or frontal arc, and a basin
+  reads as a rectangle by eye. The arcs' smooth crests, and their look with the
+  volcanism stage's islands, are to be looked at on the first 3.2M build of the new relief
+  (package 4); the evidence floor is recombined before volcanism and no 3.2M build of
+  v63 to v67 exists. Depth by age: the worst p10 miss is 1,136 m (1,072 m before); the
+  refit of the depth law is package 4's. Accepted for now: the share of the far sea near
+  a trench at 200 to 3,000 m is 9.2 % on the own seed against Earth's 8.2 %, the arcs' FS1
+  points a little over Earth's (0.63 against 0.56), and the frontal arc's flank lifts its
+  trench's axis by up to 1.0 km at a few nodes (median 30 m).
+- **Package 3 is complete:** ridge-born plateaus, hotspot tracks, continental fragments
+  and island arcs are in. FS1 is still under its band (6.963 % on the own seed against
+  7.48 %) and S1 is unchanged (5.794 % against 6.18 %); what is left belongs to package 4
+  (the refit of the depth law on the corrected frame, then builds of both seeds).

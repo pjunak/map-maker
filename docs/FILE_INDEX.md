@@ -1,6 +1,6 @@
 # Complete documentation file inventory
 
-Updated 2026-12-04. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-12-05. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
@@ -306,6 +306,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-05-island-arcs-on-the-sea-floor.md](research/2026-12-05-island-arcs-on-the-sea-floor.md) | Island arcs on the sea floor (relief v67): the rule and the trench's gate, the order after the shallow basins and before the fragments, the remnant arc's ends, the frontal arc's top and the fit of lumps and top to Earth, tests, evidence on the kept 3.2M ground over 20 seeds (gates, near-trench share, depth by age, areas, coverage, profiles against Earth, the trench axis, steps, time), the look by eye and what stays open. |
 | [docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md](research/2026-12-04-continental-fragments-on-the-sea-floor.md) | Continental fragments on the sea floor (relief v66): the rule, the order after the shallow basins and before the tracks, the top's relief, two meshes, the stand-off from land and the fit to Earth's share, tests, evidence on the kept 3.2M ground over 20 seeds (gates, depth by age with and without the fragments' nodes, areas, fragments, steps, time), the look by eye and what stays open. |
 | [docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md](research/2026-12-04-hotspot-tracks-on-the-sea-floor.md) | Hotspot tracks with head plateaus on the sea floor (relief v65): the rule, tracks as the floor's last step and why, the authored order, the fit of ridge and chain to Earth, evidence on the kept 3.2M ground over 20 seeds (gates, depth by age, areas, tracks, steps, time), the look by eye and what stays open. |
 | [docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md](research/2026-12-04-one-ridge-pair-for-both-flanks.md) | One ridge pair for both flanks of a ridge (relief v64): the sea floor's ridge frame fixed by taking the ridge on the lower-numbered plate, what the defect did to segments, fracture zones and zero age, evidence on the kept 3.2M ground (frame, gates, depth by age, fabric, plateaus' conjugates, steps, time) and the boundary left without a ridge. |

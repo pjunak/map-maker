@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Island arcs on the sea floor — 2026-12-05](2026-12-05-island-arcs-on-the-sea-floor.md)
+  adds the sea floor's fourth and last province of package 3 (relief v67): the frontal arc
+  behind an ocean-ocean trench and the remnant arc past its back-arc basin, ridges that
+  lift floor to no shallower than 300 m. The frontal arc stands where its trench stands, at
+  Earth's crest, top and width (crest 160 km behind the axis, top 1.70 km, width 110 km at
+  the median). FS1 rises from 6.330 to 6.963 % (still under its band of 7.48); the arcs add
+  0.63 points where Earth's carry 0.56. Package 3 is complete; the depth law's refit is
+  package 4's.
 - [Continental fragments on the sea floor — 2026-12-04](2026-12-04-continental-fragments-on-the-sea-floor.md)
   adds the sea floor's third province of package 3 (relief v66): slivers of continental
   crust rifted off passive coasts and carried seaward, at Earth's count (14) and area
