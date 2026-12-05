@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-04. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-05. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -177,6 +177,18 @@ Each waits for its trigger, not for a milestone.
   with no further measurement, and waits for the return after the gates (step 7).
 - **Checks on 3.2M-node builds and on regional levels 2 and 3** run once per batch, not
   per change.
+- **The generator is rated on Earth's own shape first, then on the drawn world** (the
+  owner's rule of 2026-12-05). Earth's land on Earth's mesh goes in as the input, and
+  the result is set beside Earth's real figure and the gate's band. A part that is
+  inside its band there is left as it is: a miss that then shows only on the drawn
+  world belongs to the drawn map (its coast, its landmasses) and is no reason to change
+  the generator. The shelf share showed why: under its band on the drawn world, inside
+  it on Earth's coastline
+  ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
+  The climate is read this way already
+  ([report](../research/2026-11-19-rain-inland-and-at-high-latitudes.md)); the sea
+  floor was once, by a trial script; the land's relief has not been, and no command
+  does it yet ([TODO](../../TODO.md)).
 - **A batch** is at most four changes. It also ends before a pause, a hand-over or a
   push.
 

@@ -388,6 +388,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     refreshed windows (agreement of overlapping and nested maps, ponds on held
     plains, lake districts, colour slopes, nesting); then the first full run and
     the adoption ADR.
+  - [ ] The generator on Earth's own land as the first reading of a gate, before the
+    drawn world (the owner's rule of 2026-12-05,
+    [plan](docs/strategy/README.md#follow-ups-and-large-checks)): Earth's land on
+    Earth's 3.6M-node mesh as the input, the result beside Earth's real figure and the
+    band. Done once for the sea floor, without deltas and volcanism, by a trial script
+    ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
+    Not built: a command for it in `benchmarks/planet`, and a run of the land's relief
+    (uplift and erosion) on Earth's land, which the high-ground gate needs before any
+    further change to it.
   - [ ] Gates and bounds as the owner chose on 2026-11-25, recorded in
     [accepted for now](docs/strategy/accepted-for-now.md): gates are sea-floor depths,
     high ground and the agreement of regional maps; steep ground, rough lowlands, the
