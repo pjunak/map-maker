@@ -316,11 +316,21 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   town's size band on its map), and they name and count only what the party knows.
   The owner's text reaches the players only from a scenario `text` row marked
   `"players": true`.
+- **Nothing hidden shows.** The export takes the rows the party gets first and works
+  out everything it shows from them alone, so a row the party does not get changes
+  nothing in it, not even a count or an order. A fact it does not get ends none it does;
+  a renaming inside history reaches the party from its date only when the party gets
+  that renaming; a place found only through something hidden is not shown; a local
+  calendar the party gets is shown as written, also where a month or an era bears the
+  name of something hidden. The one exception is a formula name: a known town keeps the
+  name the game master sees, also when a hidden older town is why it has that name.
 - **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a
   row's year or place. Without `--secret` the secret of the keys is kept with the build,
   in `player-secrets/party.player.secret`, drawn the first time and used again by every
   export of that folder name, so the same players keep the same keys; `--secret`
-  (hexadecimal, at least 32 digits) overrides it.
+  (hexadecimal, at least 32 digits) overrides it. The hashes of the build and of its
+  knowledge settings are kept there too, in `player-secrets/party.player.inputs.json`;
+  the export's manifest holds neither.
 - `--home` may be repeated for a party from several towns; `--people`, `--faith`,
   `--kingdom` and `--order` give the party's own in place of the homes'. The manifest
   names the party's people either way, and the map shows that people's names.
@@ -331,7 +341,12 @@ map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 
   an event still under way shows no end; rows
   lie in the order of what they show. The check takes each row's level from the same
   reckoning that chose the rows, so it catches what the export shows beyond a level, not
-  a level that is wrong. A folder without `manifest.json` is not an export.
+  a level that is wrong. It is a net for a programming error, and it does not look for
+  a hidden row's name that the export holds for another reason: a name or a word of a
+  row the party gets, of the owner's text for players or of a calendar it gets (a guild
+  called Tolls beside "the river tolls"), or a word of every export (a guild called
+  Harvest, the name of an effect). When it refuses a name, it says which hidden row
+  bears it and quotes the line. A folder without `manifest.json` is not an export.
 
 How far news travels follows from the formula of
 [LW-G1](strategy/living-world/work/g-knowledge-and-play.md#the-formula): with the

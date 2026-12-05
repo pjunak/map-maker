@@ -25,7 +25,11 @@ that is not that of what they show, or an end of an entity that no event of its 
 A folder without a manifest is not an export.
 
 The check takes each row's level and cap from the same assessment that chose the rows:
-it catches a writer that shows more than a row's level, not a level that is wrong.
+it catches a writer that shows more than a row's level, not a level that is wrong. It
+looks for a hidden row's name only where nothing players get holds the same words (a
+name, the owner's text for players, a calendar, a word of every export), so a guild
+called "Harvest" is not looked for. It is a net for a programming error; that a hidden row
+changes nothing players get is shown by the twin tests (``tests/test_history_player_twin.py``).
 """
 
 import json
@@ -218,7 +222,9 @@ class Secrets:
     ``true_ids`` are the identities of every row of the build and the scenario, with
     ``true_keys`` the generated keys among them and ``true_numbers`` their key numbers;
     ``hidden_ids`` the opaque identities of rows not exported; ``hidden_names`` the names
-    of those rows as words, less any name an exported row bears; ``exported`` the opaque
+    of those rows as words, each with the true identity of its row for the game master's
+    message, less any that players get for another reason (a name an exported row bears,
+    a string a row they get carries, a word of every export); ``exported`` the opaque
     identities of exported rows with their rules; ``date`` the observer's date; ``key``
     the secret of the opaque keys; ``hidden_cells`` the level-12 cells where something
     hidden or only rumoured stands and nothing placed that players know; ``subjects`` the
@@ -229,7 +235,7 @@ class Secrets:
     true_keys: frozenset[str]
     true_numbers: frozenset[int]
     hidden_ids: frozenset[str]
-    hidden_names: frozenset[tuple[str, ...]]
+    hidden_names: Mapping[tuple[str, ...], str]
     exported: Mapping[str, RowRule]
     date: StandardDate
     key: bytes
@@ -279,14 +285,17 @@ class _Check:
             return
         # Names are looked for line by line: the lines of a text are separate values (the
         # parts of an index's body), so a name never runs from one into the next.
-        for line in lowered.splitlines():
-            words = _WORD.findall(line)
+        for line in value.splitlines():
+            words = _WORD.findall(line.lower())
             for size in range(1, min(s.longest, len(words)) + 1):
                 for start in range(len(words) - size + 1):
                     gram = tuple(words[start:start + size])
                     if gram in s.hidden_names:
+                        shown = line.strip() if len(line.strip()) <= 120 \
+                            else line.strip()[:117] + "..."
                         raise self.fail(where, "holds the name of a hidden row: "
-                                               f"{' '.join(gram)!r}.")
+                                               f"{' '.join(gram)!r} (the name of "
+                                               f"{s.hidden_names[gram]}), in {shown!r}.")
 
     def json_value(self, value: object, where: str) -> None:
         if isinstance(value, str):
@@ -664,7 +673,7 @@ _FIELDS = frozenset({
     "under_way",
     "year", "day", "precision", "days", "years", "schema", "observer", "homes", "date",
     "people", "faith", "kingdom", "orders", "files", "sha256", "bytes", "algorithm",
-    "knowledge_sha256", "campaign_sha256", "build_sha256", "days_per_year", "local",
+    "campaign_sha256", "days_per_year", "local",
     "used_by", "epoch_year", "new_year_day", "era", "months", "week", "festivals", "month",
     "place", "town", "node", "band", "kingdoms", "towns", "planet", "known", "area", "map",
 })

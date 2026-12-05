@@ -6,6 +6,7 @@ import re
 import shutil
 import sqlite3
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
@@ -25,6 +26,7 @@ from map_maker.history.adapters.player_export import (
 from map_maker.history.application.knowledge import Exported, export_player
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import opaque
+from map_maker.history.domain.names import NameRow
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA: dict[str, Any] = json.loads(
@@ -36,7 +38,12 @@ LINK = re.compile(r"\]\(([^)]+\.md)\)")
 
 @pytest.fixture(scope="module")
 def world() -> World:
-    return make_world()
+    """The written history; the owner calls its hidden cult Veilward."""
+    found = make_world()
+    assert found.scenario is not None
+    found.scenario = replace(found.scenario, names=(
+        *found.scenario.names, NameRow(found.ids["cult"], "Veilward")))
+    return found
 
 
 @pytest.fixture(scope="module")
@@ -147,18 +154,24 @@ def test_what_hidden_things_would_give_away_is_held_back(world: World,
     assert "ended:" not in kingdom_page.read_text(encoding="utf-8").split("\n---\n")[0]
     event_page = (folder / "pages/event" / f"{_shown(world, 'end_d').partition('-')[2]}.md")
     assert "a kingdom" in event_page.read_text(encoding="utf-8").lower()
-    # A renaming's end after the date is not told; the calendar names no hidden town.
+    # A renaming's end after the date is not told.
     names = [json.loads(line) for line in
              (folder / "names.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {"id": _shown(world, "a"), "name": "Asterland", "from": 150} in names
-    # The people's calendar counts from a hidden town: it is left out, and the pages of
-    # its users show standard dates. The crown's names that town only in a feast.
+    # A calendar players get is shown as written, though its names are those of hidden
+    # towns: the people count their years from Ashgrove, the crown's first month is Thaw
+    # and its feast is of Ashgrove.
     calendar = json.loads((folder / "calendars.json").read_text(encoding="utf-8"))
-    (local,) = calendar["local"]
-    assert local["used_by"] == [_shown(world, "a")] and local["epoch_year"] == 20
-    assert [m["name"] for m in local["months"]] == ["Month 1", "Harvest"]
-    assert local["festivals"] == [{"name": "Feast of 1 Harvest", "month": 2, "day": 1}]
-    assert local["era"] == "AR" and local["week"] == ["First", "Second"]
+    local = {tuple(found["used_by"]): found for found in calendar["local"]}
+    people = str(opaque(Identity("people", "lowlanders"), bytes.fromhex(SECRET)))
+    assert sorted(local) == sorted([(_shown(world, "a"),), (people,)])
+    crown = local[(_shown(world, "a"),)]
+    assert crown["epoch_year"] == 20
+    assert [m["name"] for m in crown["months"]] == ["Thaw", "Harvest"]
+    assert crown["festivals"] == [{"name": "Feast of Ashgrove", "month": 2, "day": 1}]
+    assert crown["era"] == "AR" and crown["week"] == ["First", "Second"]
+    assert local[(people,)]["era"] == "Ashgrove"
+    assert [m["name"] for m in local[(people,)]["months"]] == ["Spring", "Autumn"]
     assert " AR" in kingdom_page.read_text(encoding="utf-8")
     town_page = (folder / "pages/town" / f"{_shown(world, 'n1').partition('-')[2]}.md")
     assert " AR" in town_page.read_text(encoding="utf-8")  # a town of A: the crown's
@@ -299,16 +312,18 @@ def test_the_check_passes_a_correct_export(home: Exported, tmp_path: Path) -> No
 def test_a_hidden_name_in_a_page(world: World, home: Exported, tmp_path: Path) -> None:
     copy = _planted(home, tmp_path)
     page = next((copy / "pages" / "town").glob("*.md"))
-    page.write_text(page.read_text(encoding="utf-8") + "\nThey trade with Ashgrove.\n",
+    page.write_text(page.read_text(encoding="utf-8") + "\nThey trade with Veilward.\n",
                     encoding="utf-8")
-    _refused(home, copy, "name of a hidden row: 'ashgrove'")
+    # The game master is told the text and the row whose name it holds.
+    _refused(home, copy, re.escape(f"name of a hidden row: 'veilward' (the name of "
+                                   f"{world.ids['cult']}), in 'They trade with Veilward.'"))
 
 
 def test_a_hidden_name_in_a_json_string(world: World, home: Exported, tmp_path: Path) -> None:
     copy = _planted(home, tmp_path)
     with (copy / "names.jsonl").open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps({"id": _shown(world, "h"), "name": "Ashgrove"}) + "\n")
-    _refused(home, copy, "names.jsonl line .*'ashgrove'")
+        stream.write(json.dumps({"id": _shown(world, "h"), "name": "Veilward"}) + "\n")
+    _refused(home, copy, "names.jsonl line .*'veilward'")
 
 
 def test_a_hidden_name_in_an_archive(world: World, home: Exported, tmp_path: Path) -> None:
@@ -316,22 +331,22 @@ def test_a_hidden_name_in_an_archive(world: World, home: Exported, tmp_path: Pat
     path = copy / "present/state.npz"
     with np.load(path) as data:
         arrays = {name.removesuffix(".npy"): data[name] for name in data.files}
-    arrays["kingdom.id"] = np.append(arrays["kingdom.id"], "the road to Ashgrove")
+    arrays["kingdom.id"] = np.append(arrays["kingdom.id"], "the road to Veilward")
     path.unlink()
     with path.open("xb") as stream:
         np.savez(stream, allow_pickle=False, **arrays)
-    _refused(home, copy, "state.npz:kingdom.id.*'ashgrove'")
+    _refused(home, copy, "state.npz:kingdom.id.*'veilward'")
 
 
 def test_a_hidden_name_in_the_index(world: World, home: Exported, tmp_path: Path) -> None:
     copy = _planted(home, tmp_path)
     with closing(sqlite3.connect(copy / INDEX)) as db:
-        db.execute("UPDATE text SET body = body || ' Ashgrove' WHERE n = 1")
+        db.execute("UPDATE text SET body = body || ' Veilward' WHERE n = 1")
         db.commit()
-    _refused(home, copy, "index.sqlite:text row 1.*'ashgrove'")
+    _refused(home, copy, "index.sqlite:text row 1.*'veilward'")
     copy = _planted(home, tmp_path / "fts")
     with closing(sqlite3.connect(copy / INDEX)) as db:  # in the full-text index alone
-        db.execute("INSERT INTO text_fts (rowid, name, body) VALUES (9999, 'x', 'Ashgrove')")
+        db.execute("INSERT INTO text_fts (rowid, name, body) VALUES (9999, 'x', 'Veilward')")
         db.commit()
     _refused(home, copy, "full-text index text_fts holds words its text does not have")
 
@@ -419,7 +434,14 @@ def test_a_secret_drawn_for_an_export_is_kept_with_the_build(world: World, build
     assert drawn.secret_file == kept and not drawn.secret_reused
     assert sorted(p.name for p in tmp_path.iterdir()) == ["keyed.player"]  # nothing beside
     secret = kept.read_text(encoding="ascii").strip()
-    assert len(secret) == 64 and secret != _manifest(drawn.folder)["build_sha256"]
+    assert len(secret) == 64
+    # The hashes of the game master's inputs are kept beside it, not in the export.
+    inputs = json.loads((build / "player-secrets" / "keyed.player.inputs.json").read_bytes())
+    assert drawn.inputs_file == build / "player-secrets" / "keyed.player.inputs.json"
+    assert sorted(inputs) == ["build_sha256", "knowledge_sha256"]
+    assert inputs["build_sha256"] == json.loads((build / MANIFEST).read_bytes())["build_sha256"]
+    assert sorted(_manifest(drawn.folder)) == ["algorithm", "campaign_sha256", "files",
+                                               "observer", "schema"]
     for path in drawn.folder.rglob("*"):
         assert not path.is_file() or secret.encode() not in path.read_bytes().lower(), path
     # An export of the same name uses the kept secret again: the same keys, the same files.
@@ -430,10 +452,11 @@ def test_a_secret_drawn_for_an_export_is_kept_with_the_build(world: World, build
     given = _export(world, build, tmp_path / "given" / "keyed.player")  # --secret wins
     assert given.secret_file is None
     assert _manifest(given.folder)["files"] != _manifest(drawn.folder)["files"]
-    # Keys made with anything an export holds would undo themselves: the build's hash.
-    with pytest.raises(LeakError, match="secret of the export's keys"):
-        _export(world, build, tmp_path / "preview.player",
-                secret=_manifest(drawn.folder)["build_sha256"])
+    # An export that holds the secret of its keys would undo them.
+    copy = _planted(drawn, tmp_path / "planted")
+    page = copy / "pages" / "index.md"
+    page.write_text(page.read_text(encoding="utf-8") + f"\n{secret}\n", encoding="utf-8")
+    _refused(drawn, copy, "secret of the export's keys")
 
 
 def test_rows_out_of_their_shown_order_in_the_index(home: Exported, tmp_path: Path) -> None:
@@ -503,9 +526,9 @@ def test_a_future_renaming_and_a_hidden_name_in_a_calendar(world: World, home: E
     copy = _planted(home, tmp_path / "calendar")
     path = copy / "calendars.json"
     calendar = json.loads(path.read_text(encoding="utf-8"))
-    calendar["local"][0]["era"] = "Ashgrove"
+    calendar["local"][0]["era"] = "Veilward"
     path.write_text(json.dumps(calendar), encoding="utf-8")
-    _refused(home, copy, "calendars.json.*'ashgrove'")
+    _refused(home, copy, "calendars.json.*'veilward'")
 
 
 def test_an_end_told_of_another_kingdom(world: World, home: Exported, tmp_path: Path) -> None:

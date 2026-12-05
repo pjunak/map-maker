@@ -66,14 +66,12 @@
       }
     },
     "manifest": {
-      "description": "manifest.json, written last. No times and no absolute paths, so the same inputs give the same bytes.",
+      "description": "manifest.json, written last. No times, no absolute paths and no hash of the game master's build or knowledge settings (those are kept with the build in player-secrets/<export folder name>.inputs.json), so the same inputs give the same bytes, and so do two builds that differ only in rows the party does not get.",
       "type": "object",
       "required": [
         "schema",
         "algorithm",
-        "build_sha256",
         "observer",
-        "knowledge_sha256",
         "campaign_sha256",
         "files"
       ],
@@ -83,14 +81,7 @@
           "const": "history-player-v1"
         },
         "algorithm": {
-          "const": "history-knowledge-v3"
-        },
-        "build_sha256": {
-          "$ref": "#/$defs/sha256"
-        },
-        "knowledge_sha256": {
-          "$ref": "#/$defs/sha256",
-          "description": "The hash of the resolved knowledge settings."
+          "const": "history-knowledge-v4"
         },
         "campaign_sha256": {
           "oneOf": [

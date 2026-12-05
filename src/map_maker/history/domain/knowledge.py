@@ -63,7 +63,7 @@ from map_maker.history.domain.record import (
 type F64 = NDArray[np.float64]
 type Json = object
 
-ALGORITHM = "history-knowledge-v3"
+ALGORITHM = "history-knowledge-v4"
 COMMON = "common"  # the one source of LW-G1; LW-G2 adds the others
 RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this level, about 37 km
 DECADE_YEARS = 10
@@ -71,8 +71,8 @@ CENTURY_YEARS = 100
 COARSE_AFTER_YEARS = 100  # a known row older than this shows its century, not its decade
 PLACED = frozenset({"town", "village", "stronghold", "site", "feature"})
 """Kinds whose place is their own: shown exactly from known on. Another row's place (an
-event's, a kingdom's at its capital) is shown exactly only where nothing hidden or only
-rumoured stands (``pipeline/player.py``)."""
+event's, a kingdom's at its capital) is shown exactly only in the level-12 cell of a
+place of these kinds that players know (``pipeline/player.py``)."""
 
 
 class Level(IntEnum):
