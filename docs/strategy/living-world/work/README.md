@@ -42,9 +42,9 @@ Statuses:
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | done | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
 | [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | design first | R6 |
-| [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | ready | G1, R7 |
-| [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | design first | B0, B9c |
-| [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | ready | B9a |
+| [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | built; to verify | G1, R7 |
+| [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | ready | B0, B9c |
+| [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | done | B9a |
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
 | [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | done | A0 |
 | [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | done | A1 |
@@ -58,7 +58,7 @@ Statuses:
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
-| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done; rework R11 | B1 to B8 |
+| [LW-B9a](b-history-engine.md#lw-b9a-the-step-and-the-snapshot) | The step and the snapshot | done | B1 to B8 |
 | [LW-B9b](b-history-engine.md#lw-b9b-dating-the-century) | Dating the century | done | B9a |
 | [LW-B10](b-history-engine.md#lw-b10-facts-of-state) | Facts of state | done | B9b |
 | [LW-B9c](b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history) | The command, the reader and the whole history | done | B9b, B10 |
@@ -132,9 +132,9 @@ Statuses:
 Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
-1. **The rest of track R:** LW-R9 (the export against a twin world), LW-R11 (each
-   value of a century set once), LW-R10 (figures as a report), then LW-R8 (harm checked on
-   its day), on which disasters and dooms build.
+1. **The rest of track R:** LW-R9 (the export against a twin world; built, one fix
+   under verification), LW-R10 (figures as a report), then LW-R8 (harm checked on its
+   day), on which disasters and dooms build.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
@@ -162,7 +162,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R9 · R11 · R10 (design), then R8 |
+| first | R9 (to verify) · R10, then R8 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

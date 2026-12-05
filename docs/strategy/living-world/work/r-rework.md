@@ -713,6 +713,10 @@ It ends by completing this section and setting the status to `ready`.
 
 ## LW-R9: The player export against a twin world
 
+- **Status:** built (commits 9bbc0c2 and 6dc4775, the second with the fixes after
+  its review). Open: the leak scan takes the strings it does not look for from
+  what the export wrote, so a hidden name that the export's own naming or text
+  wrongly wrote would pass it; the fix is under verification.
 - **After:** LW-G1, LW-R7. Reworks LW-G1.
 - **Read:** `history/pipeline/player.py`, `tests/test_history_player_export.py`; the
   [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version).
@@ -729,31 +733,389 @@ It ends by completing this section and setting the status to `ready`.
 
 ## LW-R10: Figures as a report
 
-- **Status:** design first. **After:** LW-B0, LW-B9c. Reworks LW-B0.
-- **Read:** `benchmarks/history_reference/figures.py`; the
-  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#judging-plausibility).
-- **Why:** three references leave a value two degrees of freedom, so for any one
-  figure 9.55 % of sound histories lie beyond three errors and 18.4 % beyond two. A
-  gate over many figures fails by chance, and it cannot tell a change from the spread
-  of seeds.
-- **Settle:**
-  - the figures as a report that fails nothing: the old and the new source built on
-    the same seeds, and the difference per figure;
-  - what stays a failure: exact promises (wards, fates, identities, a repeated build);
-  - two more measures: the years between sacks of one town, and the share of dated
-    rows by `year mod 100`;
-  - whether all thirty century ends are read in place of the last eleven (`WINDOW`);
-  - what a package that changes a rule then has to show, and the words of "Done means"
-    and of the packages' gates that name the figures.
-- **Gate:** a source compared with itself differs by nothing; the report of the three
-  reference histories is reproduced.
-- **Leave out:** Earth's distributions as gates.
+- **Status:** ready. **After:** LW-B0, LW-B9c. Reworks LW-B0.
+- **Read:** `benchmarks/history_reference/figures.py`, `product_history.py`,
+  `history_view.py` and the harness's `README.md`;
+  `tests/test_history_reference_figures.py`; `history/adapters/build_files.py`
+  (`read_build`, `read_century`, the manifest's `files` and `runtime`);
+  `history/application/build.py` (`HISTORY_SOURCES`);
+  `terrain/adapters/build_identity.py` (`source_sha256`);
+  [rules, figures to keep](../rules.md#figures-to-keep); the
+  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#judging-plausibility);
+  root `AGENTS.md`, "Heavy runs" and "Sessions and context".
+- **Found:**
+  - `figures.py` fails a history (status 1) when a value lies beyond three errors of the
+    references' mean, or cannot be measured. The error is `s · √(1 + 1/3)`. For the
+    three values of the end (kingdoms, leagues and their share) `s` is the spread of
+    the three references alone, with two degrees of freedom: a sound value lies beyond
+    three errors 9.55 % of the time. For the others `s` is the larger of the spread and
+    the bootstrap error over the window; where the bootstrap sets it and is right,
+    0.27 %. Four more values have `s` equal to their spread. A sound history then fails
+    somewhere between about 29 % (three values) and 52 % (seven) of the time, with the
+    values taken as independent. The research report's 5 % assumed every error known.
+  - It cannot tell a change from seeds. A and A2 of LW-B9c, one source on two seeds,
+    lie 1.8 errors apart on towns plundered under a large state (−0.3 and −2.1), and
+    A2 has two values beyond two errors.
+  - Measured on the three reference histories (2026-12-04): `figures.py` gives every
+    value of `FIGURES.reference` to three decimals. Reading all thirty ends in place
+    of the last eleven moves the means by at most 1.6 errors (towns under a large state,
+    68 against 70 %) and changes the spread of the three by a factor of 0.26 to 1.86,
+    with no gain that shows.
+  - The world keeps changing to 3000. Read at 1500, the last eleven ends give 150
+    kingdoms against 470 at 3000, 32 raids a century against 113, 2.5 risings of
+    provinces against 7.8, and no court that changes faith and no frontier of faith
+    (0 %). At 2000: 220 kingdoms, 59 raids, 2 % near a frontier. On a shorter span the
+    seeds also scatter more: at 1000 the spread of the three references is 1.5 to 6.7
+    times the error at 3000 for 10 of 20 values, at 1500 up to 4.1 times.
+  - The builds of LW-B9c can no longer be read: the reader refuses a build of another
+    `BUILD_VERSION`. Old builds go stale when the build files change.
+  - A build's manifest holds the sha256 of every file of every century and the source
+    fingerprint of the run (`runtime.package_source_sha256`, over the terrain layers
+    and `history/`). Two builds therefore show where they part and whether one source
+    made them. No tool compares two builds.
+  - No tool reads the sacks of one town or the dates of rows; `HistoryView` holds
+    neither. A generated sack has exactly one participant of role `town`
+    (`pipeline/plunder.py`); an authored one may name its town as `target`
+    (`domain/text.py`). Generated rows are dated to the day by dating, to the year by
+    the troubles, and otherwise keep the century's first year at precision `century`:
+    122 of the 2,751 sacks of A's last 1,000 years. The reference scenario has 360
+    days a year.
+  - Terrain files are often changed in the checkout by other sessions, so a copy of the
+    working tree is no fixed source.
+- **Order:** any time; it changes no rule and no file a build fingerprints.
 
-It ends by completing this section and setting the status to `ready`.
+### What it changes
+
+The figures stop being a gate. A change of a rule is read in a report: the reference
+scenario built on the same seeds at the source before the change and at the change,
+and per figure the difference. The report fails nothing. What fails is an exact
+promise: a test, and a pair of builds of one source that differ.
+
+### What is built
+
+| Item | Value |
+|---|---|
+| Scenario | the reference scenario of LW-B9c, `artifacts/research-notes/living-world-port/b9c/reference.scenario.json` (`REFERENCE_SCENARIO`; `--scenario` gives another). Every build reads the planet build it names |
+| Seeds | three: the scenario's seed and the next two (20261118, 20261119, 20261120); `--seeds` gives another count |
+| Span | the whole history, 100 to 3000: about 27 minutes and 5.6 GiB a build |
+| Sources | each a commit: old, the one before the change; new, the change. `.` stands for HEAD with the files named by `--files` copied over it from the checkout (the package's own changed and new files, as the frozen-copy recipe of the root `AGENTS.md` does) and the files named by `--remove` deleted (those the package deletes) |
+| Reuse | the old side's builds are taken from the last report when they have the old source's fingerprint, the same scenario file and the same span; so a package usually builds three histories, about 80 minutes of guarded runs. When both sides have one fingerprint nothing is reused: the new side is built again in a folder of its own |
+| Order | one build at a time through `tools/heavy.py` with `--timeout` two minutes per century (60 for a whole history); 8,000 MB available before the command starts |
+
+A shorter span does not serve for the package's report. Its last 1,000 years are
+another world: a third of the kingdoms and raids, no change of faith to measure, and
+too few sacks of one town. Its seeds scatter more than the errors of `FIGURES` say,
+so its shift cannot be read. Builds to 1000 take 27 % of the time and still show
+nothing of the late rules. `--until` stays as an option for a first look while a rule
+is tuned, with no rule for reading it.
+
+### The command
+
+~~~text
+python -m benchmarks.history_reference.report sources OLD NEW --output DIR
+       [--files PATH...] [--remove PATH...] [--scenario FILE] [--seeds 3]
+       [--until YEAR]
+python -m benchmarks.history_reference.report seeded SCENARIO [--seeds 3]
+python -m benchmarks.history_reference.report measure BUILD --output FILE.json
+python -m benchmarks.history_reference.report compare --old X... --new X... --output FILE.md
+~~~
+
+- **`sources`** refuses at its start, before any build, an output whose `report.md`
+  exists. It copies each source into `DIR/old` and `DIR/new` by `git archive COMMIT
+  src benchmarks`, and for `.` copies the `--files` over the copy of HEAD and deletes
+  the `--remove` paths from it. Copies are made again on every run, also a resumed
+  one (seconds).
+- **Seeded scenarios** are written once to
+  `artifacts/history-figures/scenarios/<scenario>/seed-N.scenario.json`, `<scenario>`
+  the first 12 hex digits of the sha256 of the scenario file given: the scenario's
+  JSON with `seed` set and `planet` made relative to that folder, and nothing else
+  changed. Both sides, and a later report in another `DIR`, read these same files:
+  each source reads them with its own reader, both read one planet build, and the
+  resolved scenarios of a pair have one sha256 unless a source resolves otherwise.
+  `seeded` writes them for any scenario and prints their paths, for a package that
+  builds two scenarios at one source and reads them with `compare` (LW-K6, LW-K7).
+- **Builds** are kept under `artifacts/history-figures/builds/<fingerprint>/<span>/`,
+  `<fingerprint>` the first 12 hex digits of the source's, `<span>` the first and last
+  year and `<scenario>`; each seed in `seed-N`, its measure beside it in
+  `seed-N.json`. When both sides have one fingerprint, the new side is built into
+  `again/seed-N` under the same folder, so the pair is two runs and never one build
+  read twice. A build is made by `tools/heavy.py
+  --timeout T -- python -m map_maker history build FILE --output OUT --until YEAR` with
+  `PYTHONPATH` the copy's `src` as a `C:/...` path, then measured by `measure` with the
+  copy's own harness (`PYTHONPATH` the copy and its `src`). A build with a manifest is
+  kept, so a stopped run goes on; its measure is kept with it when the measure names
+  the copy's harness (`harness_sha256` below), and is made again otherwise (seconds).
+  A folder without a manifest, left by a stopped or timed-out build, is removed and
+  the build made again (`history build` refuses an existing output).
+- **Removal.** `artifacts/history-figures/last-report.json` names the two
+  fingerprints of the report written last. When a report is written, `sources`
+  removes the builds of those two that are not its own sides, the `again/` builds
+  when its sides have one fingerprint, and then names its own two there; nothing
+  else is removed. A report run again against the same commit before thus reuses
+  its old side, and the new side waits for the next package as its old side.
+  Folders that a stopped report or another session left are not touched: the
+  command's last line names them with their size, and the whole folder may be
+  deleted by hand at any time.
+- **Why each source measures its own builds.** The reader refuses a build of another
+  `BUILD_VERSION` (the builds of LW-B9c can no longer be read). A package that changes
+  the build files would otherwise leave its old builds unreadable.
+- **`measure`** writes one build's values to a new JSON file: `format` (an integer,
+  `MEASURE_FORMAT` in `report.py`, raised when its keys change, as a package that
+  changes `figures.py` does), `harness_sha256` (the sha256 over the `*.py` files of
+  the `benchmarks/history_reference/` that measured it: the build's fingerprint does
+  not cover the harness), the figures by key, the two measures of the record, and
+  from the manifest its seed, `planet_sha256`, `scenario_sha256`,
+  `runtime.package_source_sha256`, every century's year, the sha256 of each file and
+  the algorithm identifiers. It reads one century at a time.
+- **Its source check.** Each copy's fingerprint is `source_sha256(copy/src/map_maker,
+  HISTORY_SOURCES)`. Every build must carry its copy's fingerprint in
+  `runtime.package_source_sha256`; one that does not ran another source (the editable
+  checkout instead of the copy) and fails the command.
+- **`compare`** takes measure files, or builds, which it measures with the harness it
+  runs in (for builds of one source, as LW-K6 and LW-K7 compare scenarios). It pairs
+  them by order. A pair must have one seed, one planet and the same century years;
+  otherwise it is refused, naming both. Values are paired by key; a key on one side
+  only is `n/a` on the other, and two formats are named in the report's head. It
+  writes `FILE.md` and `FILE.json`, both new.
+- **Status:** 0 with the report written. 1 when a pair is refused, a build ran another
+  source, or a pair of one fingerprint and one resolved scenario has a file whose
+  sha256 differs: that is a repeat that failed, and the report names the first century
+  and file.
+- **Time and memory:** `measure` reads one century at a time. The probe read the rows
+  of a whole build in 2 seconds and a reference history's figures in 3, under 1 GiB;
+  a product build's figures add the planet's positions, under 3 GiB.
+
+### The report
+
+`report.md` has two tables, one line on dated rows, and the commands that made it
+(sources with their commit and fingerprint, scenario, seeds, span, measure formats).
+
+**Files**, one row per pair:
+
+| Column | What it holds |
+|---|---|
+| Seed | the pair's seed |
+| Old; new source | the first 12 hex digits of each fingerprint |
+| Scenario | `same` when the resolved scenarios have one sha256, else `differs` |
+| First century that differs | the first century with a file whose sha256 differs, and the file; `none` |
+| Algorithms | every algorithm identifier that differs between the two manifests, as `history.plunder: plunder@2 → plunder@3` |
+
+**Figures**, one row per figure, values of several kinds joined by `; ` as
+`figures.py` prints them:
+
+| Column | What it holds |
+|---|---|
+| Figure | the label (`FIGURES`, then the measures below) |
+| Earth | Earth's value, where `FIGURES` has one |
+| References | the references' mean ± error, as `figures.py` prints them |
+| Old | the mean over the seeds of the old builds' values |
+| New | the same of the new builds |
+| New − old | the mean over the seeds of each pair's difference |
+| By seed | each pair's difference, in the order of the seeds |
+| Shift | New − old in errors of a difference: `(new − old) / (s · √(2/3))`, `s` the figure's `spread`. Blank for the measures of the record, which have none, and for every value when the span is not 100 to 3000: the constants are of that span |
+
+A value that cannot be measured is `n/a`, and so is every column it enters. Were old
+and new two unrelated histories of one process, a shift would lie beyond two for about
+one value in twenty. A pair shares its seed and its first centuries, so the error is
+too large where the two part late: a shift is understated, never overstated.
+
+**Dated rows**, one line: the busiest year of the century and its share of the dated
+rows, old and new, mean over the seeds. `report.json` holds every value of every
+build, each pair's file comparison and the hundred shares of dated rows per build.
+
+### The years read
+
+The figures read, as now, the last eleven ends of centuries of the span (`WINDOW`):
+the last 1,000 years. The two measures of the record read the rows of the same years:
+the events of the century files whose end lies after the first end in the window, up
+to the last (2001 to 3000 for the whole history).
+
+All thirty ends are not read. On the three references they move no mean by more than
+1.6 errors and narrow the spread of the three for some values and widen it for
+others, so the gain does not show. They mix in a world still filling: in the first
+1,000 years there is no faith to change and a third of the kingdoms, while Earth's
+figures and the constants in `FIGURES` are of a full world and of eleven ends.
+Changing the window would also change every constant, and the reproduction of the
+references with it.
+
+### Two measures of the record
+
+Both read `events.jsonl` of each century file through `read_century`, and nothing
+else. Only rows of origin `generated` count: an authored row is the owner's, and its
+date and town are what the owner wrote.
+
+- **Sacks of one town.** A sack is a generated event of kind `sack` whose `start` has
+  precision `year` or `day`; a sack at precision `century` carries the century's first
+  year, which would invent gaps, and is left out. Its town is its one participant of
+  role `town` (a generated sack with none or two is an error). A town's sacks in the
+  years read are ordered by `start` (year, then day). A gap is the difference of the
+  `start` years of two successive sacks of one town, in whole years; a town's first
+  sack in the years read has none, also when it was sacked before them. Values:
+  - **Sacks**, the number of these rows;
+  - **Towns sacked once, %** of the towns sacked at least once;
+  - **Years between sacks of one town**, the 10th, 50th and 90th percentile of the
+    gaps (linear interpolation, `numpy.percentile`); `n/a` under 20 gaps;
+  - **Sacks within a century of the town's last, %** of the gaps: a gap under 100
+    years.
+- **Dated rows by year of the century.** A dated row is a generated event whose
+  `start` has precision `year` or `day`. Its year of the century is `year mod 100`,
+  read with 0 as 100: 1 is a century's first year, 100 its last, the snapshot's.
+  Values:
+  - **Dated rows in a century's first year; last year; busiest year, %** of the dated
+    rows: the shares at 1, at 100 and the largest of the hundred (its year in the
+    JSON). A flat spread gives 1 %;
+  - **Rows at the precision of a century, %** of the generated events in the years
+    read.
+
+On A and A2 of LW-B9c (one source, two seeds; 2001 to 3000), read from their rows:
+
+| Measure | A | A2 |
+|---|---:|---:|
+| Sacks | 2,629 | 2,220 |
+| Towns sacked once, % | 93.8 | 94.0 |
+| Years between sacks of one town (10th; 50th; 90th) | 49; 185; 567 | 69; 175; 470 |
+| Gaps; within a century, % | 178; 27.0 | 145; 20.7 |
+| Dated rows in the first year; last year; busiest year, % | 0.9; 6.7; 6.7 | 0.5; 6.5; 6.5 |
+| Dated rows in years 91 to 100, % | 24.7 | 25.4 |
+| Rows at the precision of a century, % | 96.0 | 96.5 |
+
+To 1500 (501 to 1500) the same sacks give 20 and 16 gaps, so A2's percentiles are
+`n/a` there.
+
+The busiest year is the last, the snapshot's, at six to seven times a flat share, and
+the last ten years hold a quarter of the dated rows: the century's tick shows.
+
+### What stays a failure
+
+| Promise | Checked by |
+|---|---|
+| A ward turns its harm away; the same build without it shows the harm | `test_history_wards.py`, `test_history_inside.py` (pairs on the synthetic world) |
+| Every entry has a fate in every century it acts in, with its notes | `test_history_fates.py` |
+| An identity depends on what began, where and when, never on the order of a run | `test_history_domain.py` (the same origin, the same identity), `test_history_dating.py` (`test_the_same_rows_give_the_same_dates_in_any_order`), `test_history_kingdoms.py` and `test_history_relations.py` (identities kept) |
+| A repeated build gives the same files; a continued build equals one that ran through | `test_history_step.py` (`test_a_repeat_gives_the_same_bytes`, `test_a_run_stopped_and_continued_equals_one_that_ran_through`), `test_history_build.py` (the resolved file, continued builds), `test_history_wards.py` (`test_a_build_with_a_ward_is_repeated_byte_for_byte`), `test_history_inside.py` (a century stepped alone) |
+| Each value of a century is set once | `test_history_step_order.py` |
+| The player export shows nothing the party does not know | `test_history_player_twin.py`, `test_history_player_export.py` |
+| The same on the reference world: a repeat gives the same files | missing as a check (recorded runs only): `compare` fails a pair of one source and one scenario whose files differ |
+| A build is of the source it names | missing: `sources` fails a build whose fingerprint is not its copy's |
+
+No check is added for a ward, a fate or an identity on the reference world: the pairs
+on the synthetic world hold them exactly, and the report would see them only as noise.
+
+### What a package that changes a rule shows
+
+A package that bumps an algorithm identifier of history:
+
+1. names in its section, before its run, the figures it expects to move and which way;
+2. runs `report sources` of the commit before it against its own source, the whole
+   history on three seeds, and keeps `report.md` and `report.json` under
+   `artifacts/research-notes/<package>/`;
+3. puts the Files and Figures tables in its commit message, or in its dated research
+   report with a link from the message. For each expected figure it says whether it
+   moved as expected. For each other figure with a shift beyond two it gives one line:
+   the cause, or "seeds" when its differences by seed do not share one sign;
+4. passes the tests of the exact promises above.
+
+Nothing else fails by number. The orchestrator reads the report in its review; a figure
+that moves the wrong way is a finding, as a test that passes on a mutant is. A package
+that bumps no identifier of history needs no report. The changed words of "Done means"
+and of the gates that named the figures are in the plan's README, LW-B0, LW-B9c, LW-B11,
+LW-D1, LW-H2, LW-K6 and LW-K7.
+
+### Building the report
+
+- **Build:**
+  - `benchmarks/history_reference/rows.py`: `Sacks` and `Dated` (frozen dataclasses of
+    the values above, `Dated.shares` the hundred shares), `sacks(build, first, last)`
+    and `dated(build, first, last)`, `first` and `last` ends of centuries, reading one
+    century at a time through `read_century`.
+  - `benchmarks/history_reference/report.py`: `sources`, `measure` and `compare` as
+    above; `copy_source(commit, files, removed, folder) -> str` (the copy's
+    fingerprint), `harness_sha256(folder) -> str`,
+    `seeded(scenario, seed, folder) -> Path`, `measure(build) -> dict` (the figures,
+    `Sacks`, `Dated` and the manifest's fields), `pair(old, new) -> Pair` (the Files
+    row), `write(pairs, path)`; `REFERENCE_SCENARIO`, `MEASURE_FORMAT`, `BUILDS`,
+    `SCENARIOS`, `LAST_REPORT`.
+    Builds run as child processes through `tools/heavy.py`; the command itself holds
+    one measure at a time.
+  - `benchmarks/history_reference/figures.py`: no status. `FAIL`, `MARK`,
+    `Figure.kept`, `OUT` and the verdict lines go; `main` prints every value with its
+    distance in errors, `(+0.4)`, and `n/a` for a value it cannot measure, and returns
+    0. The JSON loses `passes` and `kept`. The module docstring says the figures are
+    for reading and that `report.py` compares sources. The docstring of `Figure` is
+    corrected: "for the means of the last centuries, the standard deviation alone"
+    fits the kingdoms and leagues of the end, not the risings of provinces, whose
+    spreads (0.893 and 0.626) are their bootstrap errors.
+  - `tests/test_history_reference_figures.py`: the test of the status becomes one that
+    a value beyond three errors prints its distance and returns 0;
+    `test_the_references_lie_within_their_own_errors` keeps its distance under two; the
+    build test expects 0 and `n/a`.
+  - `tests/test_history_reference_report.py` (new), on the synthetic world and on
+    builds written by hand (`BuildWriter`, as the figures test does).
+  - Documents: the lines in the wording list
+    (`artifacts/research-notes/living-world-r10/lw-r10-wording.md`: rules, the
+    harness's README, the plan's README and board, LW-B0, LW-B9c, LW-B11, LW-D1,
+    LW-H2, LW-K6, LW-K7, `history/AGENTS.md`, `tests/README.md`).
+- **Gate:**
+  - tests: two builds of the synthetic world, one source, scenario and seed, to 400:
+    every difference 0 or `n/a` on both sides, first century that differs `none`,
+    status 0. Two builds written by hand with one runtime, seed and resolved scenario
+    and one event changed in their second century: status 1, naming that century and
+    `events.jsonl`. A pair of two seeds, and a pair of two spans, is refused. Two
+    measure files of two formats pair their common keys and name both formats. On a
+    build written by hand with a town sacked in 1210, 1230 and 1390 and another in
+    1250, all at precision `day`, one sack at precision `century` and one authored
+    sack: the sacks give 4, towns sacked once 50 %, gaps 20 and 160 (percentiles `n/a`
+    under 20 gaps; 21 gaps give theirs) and 50 % within a century. Dated rows in known
+    years give their shares, a year 1300 counted as 100 and a year 1201 as 1, and
+    neither a row at precision `century` nor an authored row is counted. A build of
+    another source than its copy fails `sources` (the check run on a hand-made
+    manifest). With a stand-in for `history build`: a folder without a manifest is
+    removed and built again; two sides of one fingerprint are built into two folders
+    (`seed-N` and `again/seed-N`); a kept measure of another harness is made again; a
+    report written after another removes that report's sides that are not its own,
+    keeps an old side both share, and removes no other folder; `seeded` writes the
+    same bytes as `sources` does; a path given
+    to `--remove` is absent from the copy. `figures.main` on a value beyond three
+    errors returns 0;
+  - the report of the three reference histories is reproduced: `figures.py` on
+    `out-rN/t/towns-siterefN-quick-100` for N = 1, 2, 3
+    (`artifacts/research-notes/living-world-refs/`, 6 seconds a run) gives every value
+    of `FIGURES.reference` to its three decimals, each within two errors of the mean;
+  - a source compared with itself differs by nothing: `report sources HEAD HEAD` on
+    this package's commit (the commit before has no `measure`), three seeds `--until
+    1000` (six builds, the new side in `again/`, about 45 minutes). Status 0, one
+    fingerprint, every file of
+    every pair identical, every difference 0 or `n/a` on both sides (at 1000 both
+    values of faith are 0 and the third cost of a plunder cannot be measured for two
+    of three seeds), every shift blank. The time and peak memory of a build and of a
+    measure go in the commit message.
+- **Leave out:** Earth's distributions as gates (the sizes and lifetimes of states,
+  reigns): they stay a reading list. New reference histories, and a bootstrap of
+  errors in the harness: the report compares sources, not a history with a fixed
+  past. A test of significance over the report, and a span or seed count chosen per
+  figure. Prototype histories in the report: they have no record. Authored rows in
+  the two measures.
 
 ## LW-R11: Each value of a century is set once
 
-- **Status:** ready. **After:** LW-B9a. Reworks LW-B9a.
+- **Status:** done (2026-12-05, commits 877a496 and 71a624e; the gate's numbers are
+  in their messages, the fixes after its review in the second).
+- **As built,** where it departs from the text below:
+  - `write_once` and `StepError` live in `pipeline/authored.py`, which the step
+    imports; `radius_km` stayed a property that reads `overrides_before`, and of the
+    plan's methods only `against` takes its overrides as a parameter;
+  - no member has a default but the plan's gathering members (`GATHERING`, pinned
+    by a test); `kingdoms` is written `None` where the path without kingdoms is
+    chosen;
+  - a dict stored as a member outside `GATHERING` is stored as a read-only copy, a
+    list as a tuple, a set as a frozenset; nested containers are not converted;
+  - with faiths off the faith members are written by the block before the faith
+    stage that does not run, and `empty` where the path is chosen. `WRITERS` holds
+    the path with kingdoms and faiths; `NO_FAITH` and `EMPTY_PATH` allow the other
+    block only on their own path;
+  - the recorder sees every change in place of a gathering container and refuses
+    one changed through another name.
+- **After:** LW-B9a. Reworks LW-B9a.
 - **Read:** `history/pipeline/step.py` (`century`, `_kingdoms`, `_middle`, `_end`,
   `_empty`, `_fates`, `_others`, `causes`, `_Edits`, `_state_facts`, `Work`, `_Clock`);
   in `authored.py` `Century` (`of`, `resolve`, `against`, `province_steer`,
@@ -815,13 +1177,12 @@ It ends by completing this section and setting the status to `ready`.
   when it is written. The step enforces this in every build: a dictionary lookup per
   write, about 150 a century.
 - **The plan** refuses a second write of a member after it is made, as `Work` does.
-  Two kinds of member keep a default:
-  - the gathering members (`claims`, `fits`, `resolved`, `applied`, `beliefs`,
-    `acted`, `union_realms`, `province_risers`, `provinces`, `clients`,
-    `realms_given`): empty containers that blocks add keys to, each key by one block
-    (the table below);
-  - `kingdoms`, `None` until `resolve` writes it once: on the path without kingdoms it
-    is never written, and `row` and `bounds` read `None` there.
+  Only the gathering members keep a default (`claims`, `fits`, `resolved`,
+  `applied`, `beliefs`, `acted`, `union_realms`, `province_risers`, `provinces`,
+  `clients`, `realms_given`): empty containers that blocks add keys to, each key by
+  one block (the table below). `kingdoms` has none: `resolve` writes it, and where
+  the path without kingdoms is chosen it is written `None` once, which `row` and
+  `bounds` read there.
 
   `towns`, `overrides`, `found_scopes` and `union_clients` have no default.
 - **A block that runs writes every member it owns,** empty where it has nothing:

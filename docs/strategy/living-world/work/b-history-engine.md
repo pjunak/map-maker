@@ -544,7 +544,6 @@ world): a build from 100 to 600; a build from 100 to 300 continued from 300 to 6
 
 ## LW-B9a: The step and the snapshot
 
-- **Rework:** [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once).
 - **Status:** done (2026-11-19, commits b2cd748 to eb8404f; the gate's numbers are in
   the last one's message).
 - **After:** LW-B1 to LW-B8.
