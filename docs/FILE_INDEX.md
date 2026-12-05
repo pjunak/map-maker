@@ -90,7 +90,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | File | Purpose or document title |
 |---|---|
 | [benchmarks/README.md](../benchmarks/README.md) | Planet and history harnesses and the water-piece connectivity probe. |
-| [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep of prototype histories and product builds. |
+| [benchmarks/history_reference/README.md](../benchmarks/history_reference/README.md) | Harness that holds a ported stage of the generated history against the research prototype: dumps, stage and whole-century comparison, figures to keep of prototype histories and product builds, and the figures report of two sources built on the same seeds. |
 | [benchmarks/planet/README.md](../benchmarks/planet/README.md) | Whole-planet sphere-mesh erosion harness, synthetic test worlds and metrics. |
 | [examples/README.md](../examples/README.md) | Public example projects and their supported behaviors. |
 | [schemas/README.md](../schemas/README.md) | Current world, planet, context, geology, wonders and history formats. |

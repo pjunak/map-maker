@@ -164,9 +164,17 @@ years (standard deviation 13.2) as cited by Morris (2025, *Ex Historia*).
 - **Temperament:** over the reference world's houses the factor of every row averages
   within 0.02 of 1 (prototype 0.988 to 1.011) and the four draws are uncorrelated
   (|r| < 0.03; prototype 0.011).
-- **Default spread:** both worlds keep every [figure to keep](../rules.md#figures-to-keep)
-  within three errors of the references. If one lies beyond, lower `TEMPER_SPREAD` in
-  steps of 0.05 until none does, and write the value here and as the default.
+- **Default spread:** before its run the package names the figures temperament may
+  move and which way (wars, unions, risings, kingdoms that grow or lose). The
+  [figures report](r-rework.md#lw-r10-figures-as-a-report) of this package against the
+  commit before it shows them. Where one of those named figures moves against the
+  direction named, with its differences by seed all of one sign, lower
+  `TEMPER_SPREAD` in steps of 0.05 and run the report again; write the value here and
+  as the default. With three seeds a figure that does not move falls against its
+  direction on all three one time in eight, so a lowered value stays only when the
+  report after it no longer shows that figure against its direction; otherwise the
+  value before is restored and the figure explained. A shift of another figure is
+  explained in the commit, as for every package.
 - **Rulers in events:** every generated event with a kingdom participant that had a
   house in the event's year has exactly one `ruler`, of the house chosen above, whose
   reign covers the date or is the house's last; no other event has one.

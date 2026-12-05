@@ -333,7 +333,7 @@ In the group `peoples` of `domain/settings.py`, set in the scenario's `settings`
   | traits, zeal | wars of faith a century, west at 0.5 | −57 % |
   | interleaved, every trait at 1.0 | people on mixed land in 3000 (whole world) | 4.1 % |
   | | towns with a second people of a tenth or more in 3000 (whole world) | 4.2 % |
-  | | figures to keep beyond three errors of the references (LW-B9c) | none |
+  | | figures to keep with a shift beyond two in the LW-R10 report against one people on the same seeds | each explained (read, not a gate) |
   | red at aggression 2, coalition on | coalitions a century, last 1,000 years | 3.9 |
   | | red's kingdoms that are clients, against the history without the coalition | 44.5 against 50.2 % |
   | one people, `COALITION_FROM` 0 | coalitions a century, last 1,000 years | 18.7 |

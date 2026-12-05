@@ -137,8 +137,10 @@ pass must settle:
   what it does where the history gives it nothing to work with;
 - how the resolved scenario shows the entries with the situation they came from, and
   how a single entry of the owner wins over one of them (ADR-0172);
-- for each situation, a build of the reference world that shows it, with the figures
-  it moves.
+- for each situation, a build of the reference world that shows it, and the
+  [figures report](r-rework.md#lw-r10-figures-as-a-report) against the same seeds
+  without it: the package writes both scenarios' seeded files with `report seeded`,
+  builds them with `history build`, and `report compare` reads the builds.
 
 ## LW-K7: Tones
 
@@ -153,7 +155,10 @@ states", "an old empire in decline". The pass must settle:
   disasters, how full) and the settings each moves;
 - the first tones as sets of those dials;
 - the figures a history of each tone gives on the reference world (kingdoms, wars and
-  plunder a century, towns), printed with the tone, from a whole build each;
+  plunder a century, towns), printed with the tone: the
+  [figures report](r-rework.md#lw-r10-figures-as-a-report) of the tone against no tone
+  on the same seeds (both scenarios seeded by `report seeded`, built with `history
+  build`, read by `report compare`);
 - which tones leave the baseline fitted to Earth (ADR-0163) and say so.
 
 ## LW-K8: Goals

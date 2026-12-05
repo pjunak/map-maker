@@ -201,10 +201,12 @@ histories' standard deviation and their root-mean-square bootstrap error over th
 | Leagues; their share of people, %, mean of the last three centuries |  | 41.0; 19.0 | 42.7; 19.7 | 35.7; 17.1 | 4.22; 1.54 |
 | Risings of provinces; that break away, a century |  | 7.4; 4.1 | 8.5; 3.9 | 7.4; 4.3 | 1.03; 0.72 |
 
-A history is one of the references' process when no value lies more than three errors
-from the references' mean; a value beyond two errors is marked for reading and does
-not fail. `figures.py` applies the rule (status 1 when a history fails), and
-`sum_annex.py` in the prototype prints these figures and some sixty more.
+The figures fail no history. `figures.py` gives each value and its distance from the
+references' mean in errors, for reading. A change of a rule is read in the
+[figures report](work/r-rework.md#lw-r10-figures-as-a-report): the same seeds built at
+the source before and after it, the difference per figure in the errors of a
+difference, and the sacks of one town and the dated rows beside them. `sum_annex.py` in
+the prototype prints these figures and some sixty more.
 
 ## Known gaps
 

@@ -50,8 +50,10 @@ Earth, gate by gate:
 
 The [history reference harness](history_reference/README.md) holds a ported stage, or
 a whole century of the product, against the research prototype, and works out the
-figures a whole history must keep, from a prototype history or a product build. The
-prototype and its world are not in the repository.
+figures to keep of a whole history, from a prototype history or a product build, for
+reading. Its figures report builds the reference scenario on the same seeds at two
+commits and sets them side by side. The prototype and its world are not in the
+repository.
 
 ## World water-piece connectivity
 

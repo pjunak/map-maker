@@ -43,13 +43,13 @@ Statuses:
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
 | [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | design first | R6 |
 | [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | done | G1, R7 |
-| [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | ready | B0, B9c |
+| [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | done | B0, B9c |
 | [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | done | B9a |
 | [LW-A0](a-foundations.md#lw-a0-package-skeleton) | Package skeleton | done | |
 | [LW-A1](a-foundations.md#lw-a1-identities-dates-rows-and-chance) | Identities, dates, rows and chance | done | A0 |
 | [LW-A2](a-foundations.md#lw-a2-scenario-document) | Scenario document | done | A1 |
 | [LW-A3](a-foundations.md#lw-a3-build-container-and-snapshots) | Build container and snapshots | done | A1 |
-| [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done; rework R10 | |
+| [LW-B0](b-history-engine.md#lw-b0-reference-harness) | Reference harness | done | |
 | [LW-B1](b-history-engine.md#lw-b1-ground-capacity-and-people) | Ground, capacity and people | done | A3, B0 |
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | done | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | done | A3, B0 |
@@ -132,8 +132,8 @@ Statuses:
 Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
-1. **The rest of track R:** LW-R10 (figures as a report), then LW-R8 (harm checked
-   on its day), on which disasters and dooms build.
+1. **The rest of track R:** LW-R8 (harm checked on its day), on which disasters and
+   dooms build.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
@@ -161,7 +161,7 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R10, then R8 |
+| first | R8 (design) |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |
@@ -185,6 +185,11 @@ input and compared with the prototype's output (LW-B0). They are joined in B9a.
 - `python -m ruff check .`, `python -m pyright` and the tests pass. No fingerprinted
   source is edited while pytest runs (root `AGENTS.md`, "No edits to running code").
 - An algorithm identifier is bumped when outputs change.
+- A package that bumps an algorithm identifier of history runs the
+  [figures report](r-rework.md#lw-r10-figures-as-a-report) of its source against the
+  commit before it. The commit message carries the report's tables, the figures the
+  section said would move and which way, and a line on each other figure that shifted
+  by more than two. The report fails nothing; the tests of the exact promises do.
 - Documents changed in the same commit; nothing under `artifacts/` is committed.
 - A local commit only. Nothing is pushed without the owner's word for that push.
 

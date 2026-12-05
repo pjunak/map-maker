@@ -71,3 +71,6 @@ a work package names.
   two outcomes, no expectation is worked out by the code under test, nothing is
   asserted about the clock, and a branch that ran proves nothing. A ward or a promise
   is tested as a pair: the same build without it shows the harm.
+- A change of a rule is judged by the figures report of its source against the commit
+  before it (`python -m benchmarks.history_reference.report sources`). The figures fail
+  nothing; the tests of the exact promises do.

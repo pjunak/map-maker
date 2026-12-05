@@ -751,7 +751,39 @@ It ends by completing this section and setting the status to `ready`.
 
 ## LW-R10: Figures as a report
 
-- **Status:** ready. **After:** LW-B0, LW-B9c. Reworks LW-B0.
+- **Status:** done (2026-12-05, commit c544343; the gate's numbers are in its
+  message). **After:** LW-B0, LW-B9c. Reworked LW-B0.
+- **As built,** where it departs from the text below:
+  - `sources` starts its builds through `tools/heavy.py` and is itself started
+    without it. It holds `artifacts/history-figures/sources.lock` for its run; a
+    second run there is refused, naming the holder;
+  - it refuses at its start: an output whose `report.md` or `report.json` exists;
+    `--files` or `--remove` when neither side is `.`; a path with a drive, a root
+    or `..`, or one that lies outside the copy; a `DIR/old` or `DIR/new` without
+    the marker `.report-copy` it writes into each copy; and an `again/` folder
+    that a failed repeat marked (`.failed-repeat`), until it is moved or deleted;
+  - a kept build is reused only when its manifest's `runtime`, the source
+    fingerprint and `map_maker_version` aside, is what a build made now writes.
+    The Files table has a column Runtime: `same`, or the keys that differ;
+  - a folder without a manifest is removed and built again when its newest file
+    is older than ten minutes; a younger one stops the command, since a build
+    may still be writing it. A build's measure is removed with it. Measures and
+    `last-report.json` are written whole;
+  - the removal at the end waits for a report of status 0, and
+    `last-report.json` must name two fingerprints of 64 hex digits, or nothing
+    is removed. The last line names every other folder left in the builds;
+  - the Scenario column compares the resolved scenarios without the planet's
+    path, which a build writes from its own folder. In `sources` a pair of one
+    fingerprint whose resolved scenarios differ is a failed repeat too; in
+    `compare` it stays `differs`;
+  - a build's time limit is two minutes a century and two more; a build the
+    guard gave up on (status 75) or timed out ends the command with status 1 and
+    keeps what was built; under 8,000 MB available the command refuses and does
+    not wait;
+  - the measures of the record read the rows through `read_rows`; `measure`
+    holds the manifest's `runtime`, and `MEASURE_FORMAT` is 2; `compare` pairs by
+    order and refuses one folder on both sides;
+  - `figures.leagues` gives no share for a century without people.
 - **Read:** `benchmarks/history_reference/figures.py`, `product_history.py`,
   `history_view.py` and the harness's `README.md`;
   `tests/test_history_reference_figures.py`; `history/adapters/build_files.py`

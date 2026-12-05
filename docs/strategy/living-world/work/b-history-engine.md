@@ -20,7 +20,6 @@ Common to B1 to B8:
 
 ## LW-B0: Reference harness
 
-- **Rework:** [LW-R10](r-rework.md#lw-r10-figures-as-a-report).
 - **Status:** done (2026-11-19).
 - **Built:** [`benchmarks/history_reference`](../../../../benchmarks/history_reference/README.md):
   - the prototype writes its arrays at 16 boundaries of chosen centuries
@@ -31,7 +30,9 @@ Common to B1 to B8:
     and compares what it returns; `compare self` holds two prototype runs against
     each other;
   - `figures` works out the [figures to keep](../rules.md#figures-to-keep) of a whole
-    history.
+    history, for reading; `report` sets two sources built on the same seeds side by
+    side, with the sacks of one town and the dated rows by year of the century
+    ([LW-R10](r-rework.md#lw-r10-figures-as-a-report)).
 - **Gate met:** two prototype runs to the year 1100 give identical dumps at every
   boundary of the years 1000 and 1100; with the dump on, the history equals the
   reference history in every century file up to 1100; the figures tool gives every
@@ -834,8 +835,9 @@ and the century after, in a module of its own.
   - risings of provinces are as many as their rule expects, in the product and in the
     prototype; the prototype's few breakaways in its late centuries are the chance of
     its one seed (1 in 2,000 seeds), so LW-B7 stands unchanged;
-  - when a rule is changed on purpose, the references become product builds of three
-    seeds at the commit before the change: the prototype does not follow new rules.
+  - when a rule is changed on purpose, the prototype does not follow it: the
+    [figures report](r-rework.md#lw-r10-figures-as-a-report) builds three seeds at the
+    commit before the change and at the change.
 
   The command, the use case
   (`build_history`, `continue_history`, `check_scenario`), the reader
@@ -930,7 +932,8 @@ them: LW-B9c refuses a scenario that sets either. The pass must settle:
   whole builds, and what then stays fitted to Earth;
 - how settlement runs for `age` years before the first snapshot, and what the first
   century then reads;
-- which figures to keep still hold with a fuller or an emptier world, and the gate.
+- what the [figures report](r-rework.md#lw-r10-figures-as-a-report) shows for a fuller
+  and an emptier world against the default on the same seeds, and the gate.
 
 It ends by completing this section and setting the status to `ready`.
 
