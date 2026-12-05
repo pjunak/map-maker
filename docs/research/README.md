@@ -20,7 +20,8 @@ in the current status or a new dated report.
 ## Current reassessment
 
 - [The sea depth's refit and the builds of relief v68 — 2026-12-05](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)
-  is package 4 of the sea-floor port: the depth for age and the long wave refitted to Earth
+  is package 4 of the sea-floor port, with a direct test of the shelf share on Earth's own
+  coastline: the depth for age and the long wave refitted to Earth
   on the corrected frame (mean signed miss of the median by age +74.4 to +2.1 m; worst
   misses p10 / p50 / p90 1,136 / 160 / 321 to 947 / 93 / 377 m), and the first planet
   builds since v62, both seeds at 3.2M and 800k nodes, scored. On the 3.2M builds FS2 is

@@ -112,8 +112,9 @@ Every row is read on the 3.2M builds of relief v68
 [their report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md) and those of the v56
 builds in the sea design below. Outside the band: S1 and FS1 on both seeds, and FS4 and
 FS5 on seed 1337 (534.3 and 1,730 m, 13 and 21 m past the deep edges of their bands); every
-other sea gate passes on both seeds. Main's FS5 is inside by 8.5 m only. They are accepted
-for now: S1 in [3.6](#36-the-shelf-share-on-the-drawn-world), FS1 in
+other sea gate passes on both seeds. Main's FS5 is inside by 8.5 m only. S1's shortfall is the
+drawn map's shorter coast, tested on Earth's own coastline
+([3.6](#36-the-shelf-share-on-the-drawn-world)); accepted for now are FS1 in
 [3.8](#38-the-far-sea-at-2003000-m), FS4 and FS5 in
 [3.9](#39-the-margins-depth-just-past-the-shelf-edge-on-seed-1337). The bands were
 proposed in the sea design and are fixed before any fitting; they are measured by
@@ -512,6 +513,12 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
 
 ### 3.6 The shelf share on the drawn world
 
+- **Verdict (2026-12-05): the drawn map's, not the generator's.** The shelf share is
+  under its band because this world's coast is shorter than Earth's. Given Earth's own
+  coastline the generator makes Earth's shelf share (tested directly, below), so nothing
+  is owed in the generator for S1 and the gate will keep failing on this world as drawn.
+  The share rises if the owner draws more coast or authors shelf seas. What stays open is
+  where the generator puts its shelf, in [TODO](../../TODO.md).
 - **What it is.** On the kept 3.2M ground of relief v56 with the product's floor
   recombined, the shelf (0–200 m) was 4.14 % of the sea before relief v62 and is 5.43 %
   at the median over 20 seeds of the draw (5.01 to 5.80), against a band of 6.18–9.75 %.
@@ -572,13 +579,15 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   part of the enclosed part, is the drawn world's own coast, which no default fixes: 4,257
   km of northern polar coast against Earth's 32,995 km, and 54,682 km of shelf-sea coast
   against 113,782 km. The split of the enclosed part between the shorter coast and the
-  draw could not be determined.
+  draw could not be determined by class; in total the direct test above settles it: on a
+  coast of Earth's length the share is inside the band.
 - **Tried.** A rule per node from enclosure and from crust definitions (precision 0.34 to
   0.49, and the added shelf mostly on floor deeper than 2 km today), a flat chance of 0.5,
   and a wider shelf-sea class (0.13 % of the sea, a step of 543 m/km): none adopted
   ([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)).
-- **Reopens when.** The owner draws more coast (polar and enclosed) or authors shelf seas.
-  The sea-floor provinces are built (relief v63 to v68) and leave S1 where it is. The
+- **Reopens when.** Nothing reopens it in the generator. The share rises when the owner
+  draws more coast (polar and enclosed) or authors shelf seas. The sea-floor provinces
+  are built (relief v63 to v68) and leave S1 where it is. The
   shelf share is read on planet builds of relief v68 (above); the paragraph's other
   figures are on the kept ground.
 

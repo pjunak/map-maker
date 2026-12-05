@@ -479,12 +479,15 @@ scorecard.
 
 ## Not determined and open
 
-Accepted for now, each with its numbers in [accepted for now](../strategy/accepted-for-now.md):
+Outside its band or its aim, each with its numbers in
+[accepted for now](../strategy/accepted-for-now.md); the first is the drawn map's own, the
+other three are accepted for now:
 
 1. **S1**, the shelf share: 5.89 and 4.68 % against 6.18–9.75. The drawn world's shorter
    coast (1.24 against Earth's 1.67 km per 1,000 km² of sea); at Earth's coast density
-   7.94 and 6.32 %, inside the band. Reopens when the owner draws more coast or authors
-   shelf seas.
+   7.94 and 6.32 %, inside the band, and on Earth's own coastline the generator makes 7.21 %
+   at the median. It is the drawn map's own, not a miss of the generator; it rises when the
+   owner draws more coast or authors shelf seas.
 2. **FS1**, the far sea at 200 to 3,000 m: 6.42 and 6.02 % against 7.48–11.20. The planet
    equals Earth's aged ocean floor (6.34 %); Earth's other 2.44 points stand on submerged
    continental crust and marginal seas. Reopens with authored or drawn shelf seas far from
@@ -515,6 +518,9 @@ Open, in TODO (one item each, under the sea floor):
    build).
 10. The look measures (long to short ratio, A along the flow) are not read on builds: the
     prototype's script would have to be ported.
+11. On Earth's coastline the generator's shelf stands elsewhere than Earth's (about half
+    shared on a map), and S1 as a gate reads the drawn coast as much as the generator:
+    shelf per km of coast would test the generator alone (not built).
 
 ## Reproduce
 

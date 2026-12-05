@@ -220,7 +220,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       and shelf in enclosed basins that are deep on Earth. On the same floors FS1 is
       under its band on every floor (5.85 to 7.31 %), S2 under (13.3 to 14.4 %), and FS2
       over on one plate set (32.6 to 34.0 % against 30.32): too little floor between
-      200 m and 3 km and too much at 5 to 6 km, also on Earth's coast.
+      200 m and 3 km and too much at 5 to 6 km, also on Earth's coast. The gate S1 reads
+      the drawn coast as much as the generator: shelf per km of coast would test the
+      generator alone (not built).
     - [ ] P3 or P4: the plate-frame relief steepens two edges beyond the step test's
       bound (614 m/km against 412, at lon −140.8°, lat −19.6°, 264 km off the coast of
       the 3.2M kept ground); without it the steepest is 387 m/km. On relief v64 the

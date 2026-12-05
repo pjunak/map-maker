@@ -203,7 +203,7 @@ FS2 is inside its band on both seeds (25.14 and 26.94 %), no sea gate left its b
 and S1 (5.89 and 4.68 %) and FS1 (6.42 and 6.02 %) stay under theirs, with FS4 and FS5 on seed
 1337 13 and 21 m past theirs. S1 is short because the drawn world's coast is shorter than Earth's
 (at Earth's coast density 7.94 and 6.32 %), FS1 because Earth carries 2.44 of its 8.53 points on
-submerged continental crust and marginal seas; the four are accepted for now. The drawn land,
+submerged continental crust and marginal seas; S1 is the drawn map's own and the other three are accepted for now. The drawn land,
 rivers and lakes are identical to v62's; only volcanic islands move. Tested directly, the
 generator's shelf share on Earth's own coastline is 7.21 % at the median of eight floors (6.52 to
 8.32), inside Earth's band, though its shelf stands elsewhere than Earth's. The sea is closed for

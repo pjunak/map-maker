@@ -866,8 +866,9 @@ and a finer mesh resolves more small ones. Names come later.
   reports each authored sea area's target against the measured median depth under
   `metrics.sea_regions`. Regional maps take the planet's floor as it is. On the
   measured world the shelf share of the sea and the far sea at 200 to 3,000 m stay under
-  Earth's bands, because its coast is shorter than Earth's and Earth carries part of that
-  share on submerged continental crust and marginal seas far from the coast ([accepted for
+  Earth's bands, because its coast is shorter than Earth's (given Earth's own coastline
+  the generator's shelf share lies inside Earth's band) and Earth carries part of the
+  second share on submerged continental crust and marginal seas far from the coast ([accepted for
   now](strategy/accepted-for-now.md)); the drawn land, rivers and lakes do not change with
   the sea floor.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river

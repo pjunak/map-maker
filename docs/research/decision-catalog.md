@@ -793,8 +793,9 @@ at an axial nodal deep and the look measures not read on a build
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port is complete (packages 1 to 4) and the sea is closed for now: it reopens when
-the owner draws more coast or authors shelf seas (S1), with shelf seas far from the coast or a
+plate-frame port is complete (packages 1 to 4) and the sea is closed for now. S1's shortfall
+is the drawn map's shorter coast (tested on Earth's own coastline) and rises only when the owner
+draws more coast or authors shelf seas; the sea reopens with shelf seas far from the coast or a
 province for submerged continental crust (FS1), with the volcanic islands' flanks or the
 active margins (FS4 and FS5 on seed 1337), or to take up an open item of the sea floor in [TODO](../../TODO.md)
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
