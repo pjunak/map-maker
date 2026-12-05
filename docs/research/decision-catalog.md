@@ -763,12 +763,38 @@ own, and the arcs' look with the volcanism stage's islands
 ([report](2026-12-05-island-arcs-on-the-sea-floor.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-05-seventh-island-arcs)).
 
+**2026-12-05 (the depth refit and the builds, relief v68):** the depth for age and the long
+wave are refitted to Earth's median by age on the corrected frame's ages; the form of both is
+unchanged (ADR-0186), only the constants move (ridge depth 2,871 to 2,765 m, subsidence 310 to
+298, old floor 5,678 to 5,537 m, long wave 200 / 800 m to 276 / 587 m with its age scale 40 to
+138 Myr, its deep side 0.5 to 0.6). The law was fitted to the composed floor's median on the own
+seed, the long wave to its p90 and p10 over 21 seeds. The mean signed miss of the median by age
+band falls from +74.4 to +2.1 m and the worst misses p10 / p50 / p90 from 1,136 / 160 / 321 m to
+947 / 93 / 377 m; the bands older than 70 Myr stay up to 93 m off, not the 60 m aimed at,
+because the provinces lift the median unevenly and a monotone law cannot follow that without a
+new term (none added). On the recombined floor FS1 rises from 6.963 to 7.120 %, FS2 falls from
+26.81 to 24.52 % and S1 stays 5.793 %. Both seeds are built at 3.2M and 800k nodes, the first
+planet builds since v62: FS2 is inside its band on both seeds (25.14 and 26.94 %), no sea gate
+left its band against v62, and the drawn land, rivers and lakes are identical to v62's (only
+volcanic islands move, so a later sea change leaves the land as it is). Accepted for now, with
+numbers in [accepted for now](../strategy/accepted-for-now.md): S1 5.89 and 4.68 %, short
+because the drawn world's coast is shorter than Earth's (at Earth's coast density 7.94 and
+6.32 %); FS1 6.42 and 6.02 %, equal to Earth's aged ocean floor (6.34 %) while Earth's other
+2.44 points stand on submerged continental crust and marginal seas; seed 1337's FS4 and FS5
+13 and 21 m past their band; the depth by age in the old bands. Open: the arcs, tracks,
+fragments, plumes and basins by eye on the builds, FS1 higher at 800k than at 3.2M, the step
+at an axial nodal deep and the look measures not read on a build
+([report](2026-12-05-sea-depth-refit-and-relief-v68-builds.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-05-eighth-the-depth-refit-and-the-builds-the-port-is-complete)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port continues with builds of both seeds, look measures in the
-scorecard and a refit of the depth gates (package 3's provinces are all in)
+plate-frame port is complete (packages 1 to 4) and the sea is closed for now: it reopens when
+the owner draws more coast or authors shelf seas (S1), with shelf seas far from the coast or a
+province for submerged continental crust (FS1), with the volcanic islands' flanks or the
+active margins (FS4 and FS5 on seed 1337), or to take up an open item of the sea floor in [TODO](../../TODO.md)
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 
 ### D22 — ExoPlaSim, Isca, ROCKE-3D, Generic-PCM reduced ocean and GEOCLIM7

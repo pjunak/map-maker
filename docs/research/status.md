@@ -94,7 +94,8 @@ v65). Continental fragments, slivers of continental crust carried seaward off pa
 Earth's count and area (14), come before the tracks and lift the floor to no shallower than 300 m
 (ADR-0189, relief v66). Island arcs, the frontal arc behind an ocean-ocean trench and the
 remnant arc past its back-arc basin, come before the fragments and lift the floor to no
-shallower than 300 m (ADR-0189, relief v67). Lakes, and rivers with discharge; lake basins
+shallower than 300 m (ADR-0189, relief v67). The depth for age and the long wave are refitted to
+Earth's median by age on the corrected frame's ages (ADR-0189, relief v68). Lakes, and rivers with discharge; lake basins
 are scoured only where the ice of a colder age stood, about as many as on the land Earth's ice
 left, and interior sags stay open only in dry climates (ADR-0152). Land stands as high as
 Earth's without its ice sheets (median about 380 m), on any mesh: rivers erode each edge at its
@@ -105,7 +106,7 @@ shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as
 (ADR-0144). An authored province changes the planet forcing only across its own transition
 (half inside, half outside, measured through land); land beyond it keeps the procedural
 forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v67.
+their uplift does (ADR-0185). Relief v68.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
@@ -113,7 +114,8 @@ covered, ADR-0094, ADR-0100); no below-sea-level land basins. Mountain ice fills
 as a slab, about three times Earth's glacier volume on Earth's relief (ADR-0142); steep ground
 is gentler than Earth's on 12 km cells (ADR-0144). The v57 sea floor is built and measured at
 800,000 and 400,000 nodes only. The v58 to v67 floors were first measured by recombining them on the kept ground of a 3.2M v56
-build; relief v62 is now also built at 3.2M on both seeds
+build; relief v62 is built at 3.2M on both seeds, and relief v68 at 3.2M and 800,000 nodes on both
+seeds (see the v68 refit below)
 ([report](2026-12-04-relief-v62-at-3.2m-nodes.md)): shelf share 5.89 and 4.69 %, far sea at
 200–3,000 m 3.34 and 3.54 %, at 5–6 km 31.11 and 31.26 %, all out of their bands, and on the
 main build the far-sea area is 264.3 M km² against 275.8 recombined: the volcanism stage's islands
@@ -187,7 +189,22 @@ add 0.63 points of FS1 where Earth's carry 0.56; the share near a trench at 200 
 over the step bound was steepened. Back-arc basins stay a field of their own, so a basin
 reads as a rectangle by eye, and the arcs' look with the volcanism stage's islands is not
 verified. Measured on the recombined floor, not on a 3.2M build of v67; package 3 is
-complete and package 4 (the depth law's refit, then builds of both seeds) is next.
+complete.
+
+The v68 refit and builds ([report](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)), package 4, complete the sea-floor port. The depth law
+and the long wave keep their form and take new constants fitted to Earth's median by age on the
+corrected frame (mean signed miss of the median by age band +74.4 to +2.1 m; worst p10 / p50 / p90
+miss 1,136 / 160 / 321 m to 947 / 93 / 377 m; bands older than 70 Myr are up to 93 m off, not the
+60 m aimed at, because the provinces lift the median unevenly). On the own seed, recombined
+floor: FS1 6.963 to 7.120 %, FS2 26.81 to 24.52 %, FS3 39.22 to 42.52 %, S1 5.793 %. Planet
+builds of both seeds at 3.2M nodes (8.1 and 7.9 min, 6.74 GiB) and 800,000 nodes exist for v68,
+the first since v62 (v63 to v67 were scored on recombined floors only). On the 3.2M builds
+FS2 is inside its band on both seeds (25.14 and 26.94 %), no sea gate left its band against v62,
+and S1 (5.89 and 4.68 %) and FS1 (6.42 and 6.02 %) stay under theirs, with FS4 and FS5 on seed
+1337 13 and 21 m past theirs. S1 is short because the drawn world's coast is shorter than Earth's
+(at Earth's coast density 7.94 and 6.32 %), FS1 because Earth carries 2.44 of its 8.53 points on
+submerged continental crust and marginal seas; the four are accepted for now. The drawn land,
+rivers and lakes are identical to v62's; only volcanic islands move. The sea is closed for now.
 
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
 ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
@@ -412,12 +429,13 @@ Earth's 28.4 % on the same measure (a 19-node disc; 800,000-node builds read 37 
 like disc).
 Coastal crests stand 2.1 to 2.4 km against Earth's 3.8 km median and the first crest 212 to
 225 km inland where it is drawn at 150, both accepted for now. Seed 1337's terminal lake of
-800,000 nodes is an open lake of 0.158 M km² at 3.2M. The sea gates S1 (5.89 and 4.69 %),
-FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stay out of their bands, as on the plate-frame
-floor recombined. The sea floor's next step is the provinces that carry the far sea at
-200–3,000 m (hotspot tracks with head plateaus, continental fragments, arcs); the basins'
-default, the ridge-born plateaus, the ridge frame's fix, the tracks, the fragments and the
-arcs are in the product (ADR-0189, last revisions); package 3 is complete.
+800,000 nodes is an open lake of 0.158 M km² at 3.2M. On the v62 builds the sea gates S1 (5.89
+and 4.69 %), FS1 (3.34 and 3.54 %) and FS2 (31.11 and 31.26 %) stood out of their bands. The sea
+floor's provinces (the basins' default, the ridge-born plateaus, the ridge frame's fix, the
+tracks, the fragments and the arcs) and the depth refit are in the product (ADR-0189, last
+revisions), and the sea-floor port is complete. On the v68 builds ([report](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)) S1 is 5.89 and
+4.68 %, FS1 6.42 and 6.02 % and FS2 25.14 and 26.94 %: FS2 is inside its band, S1 and FS1
+stay under theirs and are accepted for now. The sea is closed for now.
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
