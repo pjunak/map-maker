@@ -744,13 +744,31 @@ outlines by eye, and a meeting with a margin feature at the shelf edge
 ([report](2026-12-04-continental-fragments-on-the-sea-floor.md),
 [ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-sixth-continental-fragments)).
 
+**2026-12-05 (island arcs, relief v67):** behind an ocean-ocean trench stands a frontal arc,
+and past its back-arc basin a remnant arc; both are ridges under water that lift floor
+towards their top and never deepen it, and what they lift stays 300 m deep, so they make
+nothing shallower than 200 m. The frontal arc takes the trench gate's presence alone, so it
+stands where its trench stands and its height does not follow the trench's depth: with the
+trench's strength scaling it the top per profile came to a median of 2.42 km against Earth's
+0.4 to 1.9; lumps of 0.8 to 1 and a drawn top of 0.4 to 1.9 km give 1.70 km (the fit of four
+variants over 21 seeds). The remnant arc fades out where the nearest boundary changes:
+without that, changed nodes were steepened past the step bound on 3 of 20 seeds. Arcs come
+after the shallow basins and before the fragments. On the own seed's recombined floor FS1
+rises from 6.330 to 6.963 % (still under its band; the arcs add 0.63 points where Earth's
+carry 0.56), S1 does not move, and no changed node over the step bound was steepened.
+Package 3 is complete; the depth law's refit is package 4's. Accepted for now: the share
+near a trench at 200 to 3,000 m (9.2 % against Earth's 8.2 %), the arcs' FS1 points and the
+trench axis lifted by up to 1.0 km at a few nodes. Open: back-arc basins as a field of their
+own, and the arcs' look with the volcanism stage's islands
+([report](2026-12-05-island-arcs-on-the-sea-floor.md),
+[ADR-0189 revision](../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-05-seventh-island-arcs)).
+
 **Evidence / reason to revisit**
 
 [Bathymetry evidence](2026-09-25-authored-world-bathymetry.md), world contract. **Next:** none
 for the removed product; the planet's sea floor takes authored sea profiles (ADR-0182). The
-plate-frame port continues with the provinces that remain
-(arcs), then builds of both seeds, look measures in the
-scorecard and a refit of the depth gates
+plate-frame port continues with builds of both seeds, look measures in the
+scorecard and a refit of the depth gates (package 3's provinces are all in)
 ([plan](../strategy/README.md#now-the-gates-missing-mechanisms)).
 
 ### D22 — ExoPlaSim, Isca, ROCKE-3D, Generic-PCM reduced ocean and GEOCLIM7
