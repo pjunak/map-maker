@@ -39,15 +39,16 @@ FAR_SEA_M = 200e3
 # floor rising to LONG_WAVE_OLD_M on old with an e-folding age of LONG_WAVE_AGE_MYR; the
 # deeper side is scaled by LONG_WAVE_DEEP_SIDE, as Earth's residuals about its median are
 # skewed shallow. The field is centred to a zero median in each age band of the far sea,
-# so that it does not move the curve's medians. Its amplitudes were fitted by least
-# squares over every age band's p10, p50 and p90 against Earth's depth by age on the
-# plate-frame prototype.
+# so that it does not move the curve's medians. Its amplitudes are fitted so that the
+# composed floor's p90 by age from 0 to 140 Myr and its p10 below 30 Myr follow Earth's
+# depth by age, averaged over 21 sea seeds on a kept 3.2M-node planet ground; the deeper
+# side stays scaled under two thirds, so the field stays skewed shallow.
 LONG_WAVE_FREQUENCY = 6.0
 LONG_WAVE_OCTAVES = 3
-LONG_WAVE_YOUNG_M = 200.0
-LONG_WAVE_OLD_M = 800.0
-LONG_WAVE_AGE_MYR = 40.0
-LONG_WAVE_DEEP_SIDE = 0.5
+LONG_WAVE_YOUNG_M = 276.0
+LONG_WAVE_OLD_M = 587.0
+LONG_WAVE_AGE_MYR = 138.0
+LONG_WAVE_DEEP_SIDE = 0.6
 LONG_WAVE_AGE_BANDS_MYR = (
     0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200
 )

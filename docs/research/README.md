@@ -19,6 +19,15 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The sea depth's refit and the builds of relief v68 — 2026-12-05](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)
+  is package 4 of the sea-floor port: the depth for age and the long wave refitted to Earth
+  on the corrected frame (mean signed miss of the median by age +74.4 to +2.1 m; worst
+  misses p10 / p50 / p90 1,136 / 160 / 321 to 947 / 93 / 377 m), and the first planet
+  builds since v62, both seeds at 3.2M and 800k nodes, scored. On the 3.2M builds FS2 is
+  inside its band on both seeds and no sea gate left its band; S1 (the drawn world's
+  shorter coast) and FS1 (Earth's submerged continental crust and marginal seas) stay under
+  theirs, and FS4 and FS5 on seed 1337 are 13 and 21 m past theirs. The drawn land, rivers
+  and lakes are identical to v62's. The port is complete and the sea is closed for now.
 - [Island arcs on the sea floor — 2026-12-05](2026-12-05-island-arcs-on-the-sea-floor.md)
   adds the sea floor's fourth and last province of package 3 (relief v67): the frontal arc
   behind an ocean-ocean trench and the remnant arc past its back-arc basin, ridges that

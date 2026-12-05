@@ -387,7 +387,9 @@ of an 8-core, 16-thread desktop
 
 About a minute of each is drawing and saving the maps, whatever the mesh size. The 3.2M
 row with `--maps relief` is measured on relief v62
-([report](research/2026-12-04-relief-v62-at-3.2m-nodes.md)).
+([report](research/2026-12-04-relief-v62-at-3.2m-nodes.md)); the relief v68 builds took 8.1
+and 7.9 min at 6.74 GiB for the two seeds measured
+([report](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
 
 **Memory check.** Before it starts, a planet or regional build estimates its peak memory
 and refuses when the machine has less available, saying what it needs, what is free and
@@ -788,7 +790,11 @@ and a finer mesh resolves more small ones. Names come later.
   [ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
   The floor's median deepens with crust age as Earth's far sea does (about 3.1 km at
   the ridges to 5.0 km on old floor), and a weak long wave of thousands of kilometres
-  scatters it about that, more often shallower than deeper. Past the continental rise
+  scatters it about that, more often shallower than deeper. Both are fitted to Earth's
+  median by age on the corrected plate frame's ages (relief v68; the mean signed miss of
+  the median over the age bands is +2 m, and no band's median is more than 93 m off,
+  the worst at 120 to 140 Myr
+  ([report](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md))). Past the continental rise
   the floor is drawn in the frame of the plates
   ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)): a grain of
   troughs along the plates' flow lines, stronger where the ridge spread slowly;
@@ -858,7 +864,12 @@ and a finer mesh resolves more small ones. Names come later.
   authored area the planet's own plateaus, basins, long wave, axial relief and
   seamounts keep the setting's share of the floor's structure. The manifest
   reports each authored sea area's target against the measured median depth under
-  `metrics.sea_regions`. Regional maps take the planet's floor as it is.
+  `metrics.sea_regions`. Regional maps take the planet's floor as it is. On the
+  measured world the shelf share of the sea and the far sea at 200 to 3,000 m stay under
+  Earth's bands, because its coast is shorter than Earth's and Earth carries part of that
+  share on submerged continental crust and marginal seas far from the coast ([accepted for
+  now](strategy/accepted-for-now.md)); the drawn land, rivers and lakes do not change with
+  the sea floor.
 - **Regional detail.** It blends overlapping tiles. Inside the blend zones, river
   lines may jog slightly. Regional maps draw the planet's lakes on their own
   relief, smaller lakes where Earth has them, and ponds in craters, chasms,

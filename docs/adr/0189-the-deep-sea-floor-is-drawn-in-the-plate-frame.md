@@ -652,3 +652,77 @@ Package 3's last province is built, in the product as relief
   and island arcs are in. FS1 is still under its band (6.963 % on the own seed against
   7.48 %) and S1 is unchanged (5.794 % against 6.18 %); what is left belongs to package 4
   (the refit of the depth law on the corrected frame, then builds of both seeds).
+
+## Revision 2026-12-05 (eighth): the depth refit and the builds; the port is complete
+
+Package 4 is done, in the product as relief `sphere-mesh-stream-power-v68`
+(`pipeline/planet_sea_floor.py` and `pipeline/planet_sea_features.py`: constants only). It
+has two halves, a refit of the depth for age and of the long wave, and planet builds of
+both seeds on the result. The
+[report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md) has the
+evidence. In short:
+
+- **The refit replaces the fitted values of ADR-0186 and of the long wave's first fit; the
+  form and the rule stay.** The law is still `RIDGE_DEPTH_M + SUBSIDENCE_M * sqrt(t)` up to
+  `OLD_FLOOR_FROM_MYR`, then an approach to `OLD_FLOOR_DEPTH_M`, continuous at the join,
+  and the composed floor's median still follows Earth's median by age while the curve
+  itself lies deeper. The long wave is still centred to a zero median in each age band. No term or noise field was added. The law
+  was fitted on a ridge frame that had a defect (fixed in v64) and the long wave on a
+  prototype without the provinces; on v67 the far sea's median was deeper than Earth's in
+  nearly every age band.
+
+  | Constant | v67 | v68 |
+  |---|---|---|
+  | `RIDGE_DEPTH_M` | 2,871 | 2,765 |
+  | `SUBSIDENCE_M` | 310 | 298 |
+  | `OLD_FLOOR_DEPTH_M` | 5,678 | 5,537 |
+  | `OLD_FLOOR_RATE` | 0.0286 | 0.0301 |
+  | `OLD_FLOOR_FROM_MYR` | 17.6 | 19.4 |
+  | `LONG_WAVE_YOUNG_M` | 200 | 276 |
+  | `LONG_WAVE_OLD_M` | 800 | 587 |
+  | `LONG_WAVE_AGE_MYR` | 40 | 138 |
+  | `LONG_WAVE_DEEP_SIDE` | 0.5 | 0.6 |
+
+  The law was fitted to Earth's median by age on the composed floor of the own seed, the
+  long wave's p90 (0 to 140 Myr) and p10 (below 30 Myr) to Earth's over 21 sea seeds.
+  `LONG_WAVE_DEEP_SIDE` stops at 0.6 so that the field stays skewed shallow, as the test
+  states.
+- **What the fit reached (own seed, recombined floor).** The mean signed miss of the
+  median by age falls from +74.4 to +2.1 m (aim within 20 m: met); the worst misses
+  p10 / p50 / p90 fall from 1,136 / 160 / 321 m to 947 / 93 / 377 m. Every band within 60
+  m is not met: the bands older than 70 Myr miss by up to 93 m, changing sign from band to
+  band where the provinces lift the median, which a monotone law cannot follow without a
+  new term. The long wave's p90 is within 150 m in every band to 140 Myr (largest 78 m).
+- **Gates on the recombined floor.** FS1 6.963 to 7.120 %, FS2 26.81 to 24.52 %, FS3 39.22
+  to 42.52 %, S1 5.794 to 5.793 %; every gate that was inside its band stays inside. No
+  step over the bound is new (largest 889.3 m/km, at an axial nodal deep). The two rule
+  tests pass unchanged; two digests in `tests/test_planet.py` are re-pinned.
+- **The builds.** Both seeds at 3.2M nodes (8.1 and 7.9 min, 6.74 GiB) and 800k nodes (3.2
+  min, 4.40 GiB) are the first planet builds since v62. On the 3.2M builds FS2 is inside
+  its band on both seeds (25.14 and 26.94 %), FS5 and FS6 moved inside on main, FS6 and
+  FS9's p10 on seed 1337; no sea gate moved out of its band against v62.
+- **Outside the band on the builds, and why.** S1 is 5.89 and 4.68 % (band 6.18 to 9.75):
+  the drawn world's coast is shorter than Earth's (1.24 against 1.67 km per 1,000 km² of
+  sea), and at Earth's coast density S1 would be 7.94 and 6.32 %. FS1 is 6.42 and 6.02 %
+  (band 7.48 to 11.20): the planet equals Earth's aged ocean floor (6.34 %), and Earth's
+  other 2.44 points stand on submerged continental crust and marginal seas. FS4 and FS5
+  on seed 1337 are 534 and 1,730 m against band edges of 521 and 1,708.
+- **The land is unchanged** (measured on both seeds, v62 build against v68 build): the
+  drawn land mask, its elevation, rivers and lakes are identical; only volcanic islands
+  differ, and with them their climate. A later change of the sea floor needs a new relief
+  identifier, so planet builds, regional tiles and a history are rebuilt, but the drawn
+  land, rivers and lakes come out the same.
+- **Accepted for now** (numbers in
+  [accepted for now](../strategy/accepted-for-now.md)): S1 and FS1 on both seeds, FS4 and
+  FS5 on seed 1337, and the median depth by age within 93 m of Earth's instead of 60 m in
+  the bands older than 70 Myr.
+- **Open** (in [TODO](../../TODO.md)): the arcs read as ridges and the volcanism stage's
+  volcanoes stand 100 to 150 km behind them; no volcano stands on a hotspot track; flat
+  fragment tops; on-ridge plumes as smooth swells; box-shaped back-arc basins; smooth
+  oval plateaus; cross-hatched fabric; FS1 1.3 to 1.6 points higher at 800k than at 3.2M
+  nodes (cause not determined); the step at an axial nodal deep; the look measures not read on
+  builds.
+- **Package 4 is done, and with it the port is complete:** packages 1 to 4 are in the
+  product and the builds of both seeds are scored. **The sea is closed for now** (the
+  owner's decision of 2026-12-05); work on the geography returns to the other gates when
+  the owner says so.

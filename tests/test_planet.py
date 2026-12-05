@@ -1155,8 +1155,10 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # Relief v66: continental fragments before the tracks, standing off the coast (14
 # fragments, 120 of 8,384 sea nodes lifted). Relief v67: island arcs behind the
 # ocean-ocean trenches and past the back-arc basins, under water (16 frontal and 4 remnant
-# crest nodes; 423 of 8,384 sea nodes lifted, by up to 3.7 km).
-SEA_FLOOR_SHA256 = "5fa8216758108ff8b00f010a16bd2da6f8edab295e773dfeb0985d0f383aa02e"
+# crest nodes; 423 of 8,384 sea nodes lifted, by up to 3.7 km). Relief v68: the depth for
+# age and the long wave refitted to Earth on the plate frame's ages (7,691 of 8,384 sea
+# nodes changed, 2,169 of them deeper; median 122 m, up to 888 m).
+SEA_FLOOR_SHA256 = "73f00b4f25508ce1bbf663c526a606b69a8ee608073b2933e9bd5e2f73e962e3"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1178,8 +1180,10 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # tracks, standing off the coast (one fragment placed of two, the other found no place;
 # 47 of 11,145 sea nodes lifted). Relief v67: island arcs behind the ocean-ocean trenches,
 # under water (3 frontal crest nodes, no remnant arc; 1,128 of 11,145 sea nodes lifted, by
-# up to 1.7 km).
-LANDFORM_EXAMPLE_SHA256 = "16212d11810a0ec1c88346f9bf50e587f5fc12710ce089cfc83893437aac6c1d"
+# up to 1.7 km). Relief v68: the depth for age and the long wave refitted to Earth on the
+# plate frame's ages (10,709 of 11,145 sea nodes changed, 2,949 of them deeper; median
+# 137 m, up to 876 m).
+LANDFORM_EXAMPLE_SHA256 = "c40a3647d3351b3477a705569d65a1f01e0dd2abf518a9429d611d681cd3b4c3"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:

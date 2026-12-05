@@ -202,8 +202,15 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       axis (28 active segments; the wide-shelf fade and the ball front moved which
       segments count as active, 36 before them)
       ([ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
-    - [ ] P4: the median depth 0–25 km past the shelf edge (FS4) is 523.1 m, 2 m above
-      its band (to 521.0 m) on P2's 3.2M floor; the depth gates' refit takes it up.
+    - [ ] The median depths just past the shelf edge on the relief v68 3.2M builds
+      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)): main passes FS4 and FS5 (508.5 m and 1,700 m, FS5 8.5 m inside
+      its deep edge of 1,708); seed 1337 is 13 m and 21 m too deep (534.3 m against
+      521 m, 1,730 m against 1,708 m). Before the volcanism stage the main seed's floor
+      reads 458 and 1,422 m: the builds' deeper medians come with the volcanic islands,
+      which are coast with steep flanks (inferred from the two readings; not separated by
+      island and mainland margins, not read for seed 1337). Accepted for now; reopens
+      with the islands' flanks (an apron or shelf about a volcanic island) or with the
+      active margins (the item above).
     - [ ] P3 or P4: the plate-frame relief steepens two edges beyond the step test's
       bound (614 m/km against 412, at lon −140.8°, lat −19.6°, 264 km off the coast of
       the 3.2M kept ground); without it the steepest is 387 m/km. On relief v64 the
@@ -214,6 +221,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       floor without plate-frame relief has none. A deep of that size is judged plausible
       beside Earth's nodal deeps at slow ridges, not measured
       ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). Not fixed.
+      That step is 889.3 m/km on the recombined floor of relief v68 and
+      889 m/km on the main seed's 3.2M build (at −27.8°, −6.4°, 5,690 m deep, 377 km off
+      the coast; 617 m/km on the v62 build, which did not have the nodal deep); seed
+      1337's largest step is 827 m/km
+      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
     - [ ] P3 or P4: a seamount clamped at the minimum sea depth leaves single nodes at
       20 m beside deep floor, and takes their surroundings out of the scorecard's far
       sea.
@@ -282,19 +294,35 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         shallower than 200 m is made.
       - [ ] Open: back-arc basins take their segments from a field of their own, so a
         basin and its remnant arc can stand without a trench or frontal arc, and a
-        basin reads as a rectangle by eye.
-      - [ ] Open: the arcs' smooth crests and their look with the volcanism stage's
-        islands; look at them on the first 3.2M build of the new relief (package 4).
-      - [ ] Open: the fragments' nearly flat tops and smooth outlines by eye (an
-        hourglass of two smooth ovals); look at them on the first 3.2M build of the new
-        relief (package 4).
+        basin reads as a rectangle by eye. On the relief v68 3.2M build the largest one
+        (0.85 M km²) is box-shaped with straight sides, its remnant arc runs through the
+        middle of the basin and the frontal arc beside it is two short scraps, so the
+        order arc, basin, remnant arc does not read; the basins show no clear depth
+        contrast ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
+      - [ ] Open: island arcs read as ridges, not as island chains. On the relief v68
+        3.2M build the longest arc (2,297 km) has a continuous deep trench (7,348 m) and
+        a clean line parallel to it, but only 6 nodes above sea level; the volcanism
+        stage's volcanoes (19 above sea level and 56 below in the view) form a chain
+        100 to 150 km behind it, so the two stages do not share a line (by eye).
+      - [ ] Open: the fragments' nearly flat tops and smooth outlines. On the relief v68
+        3.2M build the largest (3.77 M km², 865 km off the coast) reads as a plateau with
+        a clear scarp and a lobed outline, its top uniformly flat without banks or
+        troughs and none of it above sea level (shallowest 20 m, where a track crosses)
+        (by eye).
       - [ ] Open: a fragment can meet a margin feature at the shelf edge, since the
         stand-off is measured from land.
       - [ ] Open: an on-ridge plume's bank at the cap (about 600 by 300 km, the fabric
-        smoothed under it) looks too smooth by eye.
-      - [ ] Open: the finished look of a tectonic hotspot track with the volcanism
-        stage's volcanoes on it is not verified; look at it on the first 3.2M build of
-        the new relief (package 4).
+        smoothed under it) looks too smooth by eye. On the relief v68 3.2M build it is a
+        broad smooth swell (relief 2,740 m, track 156 km), shallowest 306 m, with no
+        island and no volcano ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
+      - [ ] Open: the volcanism stage does not know the sea floor's hotspot tracks. On
+        the relief v68 3.2M build an off-ridge track (2,472 km, 71 edifices, a head
+        plateau at its old end) reads as a chain of elongated seamounts with a
+        convincing head plateau, but no edifice stands above sea level and the
+        volcanism stage puts no volcano on the line (by eye).
+      - [ ] Open: some plateaus and banks are smooth ovals or near-perfect ellipses, and
+        in places two sets of fabric lines cross in a cross-hatch, with a wormy texture
+        at the mesh's scale ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
       - Not adopted: a rule per node for shelf seas, a flat chance of 0.5 and the shelf
         length by coast class
         ([T40, T41](docs/research/terrain-method-decisions.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).
@@ -305,23 +333,28 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         margin set per coast from the plate history), to which Earth's edge rule would
         apply; former ice as a predictor of Earth's polar shelves and its basins (no
         data on disk); Earth's crust type (CRUST1.0) in place of "no sea-floor age".
-    - [ ] P4: 800k and 3.2M builds of both seeds, the scorecard's long/short and
-      A(flow), and a refit of the depth gates (this replaces confirming v57's sea gates
-      at 3.2M). The 3.2M builds of relief v62 exist and give S1, FS1 and FS2
-      ([report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)); the rest of P4 is
-      open. The refit of the depth law on the corrected ridge frame's ages is part of it:
-      on relief v64 the far sea's median at 120 to 140 Myr is 308 m deeper than Earth's
-      (241 before) and the 10th percentile at 90 to 100 Myr is 441 m shallower (283
-      before); both are accepted for now
-      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). On relief
-      v65 the worst median miss is 195 m and the 10th percentile at 90 to 100 Myr is
-      569 m shallower
-      ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On
-      relief v66 the worst 10th-percentile miss is 1,072 m with the fragments' nodes
-      and 570 m without them
-      ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)). On
-      relief v67 it is 1,136 m
-      ([report](docs/research/2026-12-05-island-arcs-on-the-sea-floor.md)).
+    - [x] P4, relief v68: builds of both seeds at 800k and 3.2M nodes scored by the
+      scorecard, and a refit of the depth for age and of the long wave on the corrected
+      ridge frame's ages ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)). The mean signed miss of the median by age band
+      falls from +74.4 to +2.1 m and the worst misses p10 / p50 / p90 from 1,136 / 160 /
+      321 m to 947 / 93 / 377 m. On the 3.2M builds FS2 is inside its band on both seeds
+      and no sea gate left its band against v62; the drawn land, rivers and lakes are
+      identical to the v62 builds', only volcanic islands move. With it the sea-floor
+      port (ADR-0189) is complete and the sea is closed for now: S1, FS1 and seed 1337's
+      FS4 and FS5 are accepted for now
+      ([accepted for now](docs/strategy/accepted-for-now.md)), and the sea's open items
+      here can be taken up one by one when the owner says so.
+      - [ ] The median depth by age is within 93 m of Earth's in the bands older than 70
+        Myr, not the 60 m aimed at, because the provinces lift the median unevenly (the
+        law's own curve lies deeper than Earth's and the provinces bring the composed
+        median up to Earth's).
+        Accepted for now.
+      - [ ] Open: FS1 is 1.3 to 1.6 points higher at 800k than at 3.2M nodes (8.004 and
+        7.363 % against 6.423 and 6.019 %, read with the scorecard's code without its
+        spacing check); why it depends on the mesh is not determined.
+      - [ ] Open: the scorecard's long/short and A(flow) look measures are not read on a
+        build: the plate-frame prototype's script reads its own parts file and removes
+        its own depth law, so it would have to be ported.
   - Not carried from the retired generator: flat maps without a planet, look
     settings (height ceiling, roughness, coastal rise), brush strokes and single
     height points, depression and diagnostic overlays, the water-budget forecast,

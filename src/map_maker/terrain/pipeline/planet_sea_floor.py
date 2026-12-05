@@ -86,14 +86,15 @@ WALL_FULL_WEIGHT = 0.25
 # Depth for age of the plate floor (ADR-0186): RIDGE_DEPTH_M + SUBSIDENCE_M * sqrt(t)
 # up to OLD_FLOOR_FROM_MYR, then approaching OLD_FLOOR_DEPTH_M at OLD_FLOOR_RATE per
 # Myr, continuous at the join; t is the age smoothed over about 2 Myr at the crest.
-# Fitted so that the composed floor's median, spread included, follows Earth's
-# far-sea median by age (Seton et al. 2020 ages with ETOPO 2022); the curve itself
-# lies deeper than that median.
-RIDGE_DEPTH_M = 2871.0
-SUBSIDENCE_M = 310.0
-OLD_FLOOR_DEPTH_M = 5678.0
-OLD_FLOOR_RATE = 0.0286
-OLD_FLOOR_FROM_MYR = 17.6
+# Fitted so that the composed floor's far-sea median by age, spread and provinces
+# included, follows Earth's (Seton et al. 2020 ages with ETOPO 2022), on the plate
+# frame's ages of a kept 3.2M-node planet ground: within 25 m from 0 to 70 Myr, within
+# about 100 m in the older bands, where the provinces lift the median unevenly.
+RIDGE_DEPTH_M = 2765.0
+SUBSIDENCE_M = 298.0
+OLD_FLOOR_DEPTH_M = 5537.0
+OLD_FLOOR_RATE = 0.0301
+OLD_FLOOR_FROM_MYR = 19.4
 # Delta shelf radius R = DELTA_SHELF_COEFF * sqrt(Qs [m^3/yr]) in m, capped.
 DELTA_SHELF_COEFF = 15.0
 MAX_DELTA_SHELF_M = 350e3

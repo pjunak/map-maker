@@ -1,6 +1,6 @@
 # Accepted for now
 
-Updated 2026-12-04. This page records what the planet leaves as it is, for now, and
+Updated 2026-12-05. This page records what the planet leaves as it is, for now, and
 what each such item needs to be finished. It is a living page: later work adds items,
 and removes an item when it is finished or becomes a gate. Order of work is owned by
 the [living plan](README.md); what works today is in
@@ -96,32 +96,33 @@ shares are reported and not gated.
 
 | Gate | Earth | Main | 1337 | Band |
 |---|---:|---:|---:|---|
-| FS1 share at 200–3,000 m | 8.53 % | 3.34 | 3.54 | 7.48–11.20 |
-| FS2 share at 5–6 km | 26.2 % | 31.1 | 31.3 | 19.2–30.3 |
-| FS3 share at 4–5 km | 39.4 % | 41.8 | 36.9 | 34.6–45.5 |
-| FS4 median depth 0–25 km past the edge | 471 m | 638 | 599 | 343–521 |
-| FS5 median depth 25–50 km | 1,532 m | 1,857 | 1,676 | 1,067–1,708 |
-| FS6 median depth 50–75 km | 2,419 m | 2,737 | 2,531 | 1,791–2,701 |
-| FS7 median depth 100–150 km | 3,459 m | 3,498 | 3,427 | 2,787–3,838 |
-| FS8 median depth 300–500 km | 4,336 m | 4,250 | 4,417 | 3,844–4,790 |
-| FS9 p10 / p50 / p90 at 800–1,200 km | 3,354 / 4,619 / 5,494 m | 3,545 / 4,754 / 5,401 | 3,630 / 4,938 / 5,489 | all three inside |
+| S1 shelf share of the sea (0–200 m) | 7.1 % | 5.89 | 4.68 | 6.18–9.75 |
+| FS1 share at 200–3,000 m | 8.53 % | 6.42 | 6.02 | 7.48–11.20 |
+| FS2 share at 5–6 km | 26.2 % | 25.14 | 26.94 | 19.2–30.3 |
+| FS3 share at 4–5 km | 39.4 % | 42.98 | 43.49 | 34.6–45.5 |
+| FS4 median depth 0–25 km past the edge | 471 m | 508.5 | 534.3 | 343–521 |
+| FS5 median depth 25–50 km | 1,532 m | 1,700 | 1,730 | 1,067–1,708 |
+| FS6 median depth 50–75 km | 2,419 m | 2,633 | 2,649 | 1,791–2,701 |
+| FS7 median depth 100–150 km | 3,459 m | 3,463 | 3,462 | 2,787–3,838 |
+| FS8 median depth 300–500 km | 4,336 m | 4,107 | 4,222 | 3,844–4,790 |
+| FS9 p10 / p50 / p90 at 800–1,200 km | 3,354 / 4,619 / 5,494 m | 3,584 / 4,687 / 5,480 | 3,606 / 4,827 / 5,470 | all three inside |
 
-FS1 and FS2 are those of relief v62 at 3.2M
-([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md); v56: FS1 6.29 and 6.12,
-FS2 31.1 and 38.1); the other rows are v56's and were not read on v62. FS1 and FS2 fail on
-both seeds (FS2 on seed 1337 is much closer than on v56), and so, on v56, did FS4; FS5 and
-FS6 failed on the main seed. These bands were
+Every row is read on the 3.2M builds of relief v68
+([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)), the first builds since v62; the figures of the v62 builds are in
+[their report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md) and those of the v56
+builds in the sea design below. Outside the band: S1 and FS1 on both seeds, and FS4 and
+FS5 on seed 1337 (534.3 and 1,730 m, 13 and 21 m past the deep edges of their bands); every
+other sea gate passes on both seeds. Main's FS5 is inside by 8.5 m only. They are accepted
+for now: S1 in [3.6](#36-the-shelf-share-on-the-drawn-world), FS1 in
+[3.8](#38-the-far-sea-at-2003000-m), FS4 and FS5 in
+[3.9](#39-the-margins-depth-just-past-the-shelf-edge-on-seed-1337). The bands were
 proposed in the sea design and are fixed before any fitting; they are measured by
 `python -m benchmarks.planet.scorecard`
-([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)). Totals reported for reference (Earth / main /
-1337, v56): sea at 200–3,000 m 17.4 / 13.2 / 13.4 %, sea at 5–6 km 20.2 / 24.3 / 30.1 %. The
-shelf (0–200 m) passed on v56 (7.1 / 7.5 / 7.6 %; sea nodes standing above 0 m, mostly volcanic
-islands outside the drawn land, are not counted). Source:
+([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)). Totals reported
+for reference (Earth / main / 1337, relief v68): sea at 200–3,000 m 17.4 / 13.27 / 13.21 %
+(S2, band 15.41–22.61, under it), sea at 5–6 km 20.2 / 20.01 / 21.56 % (S3, band
+13.65–23.4, inside; it was outside on both v62 builds). Source of the gates:
 `artifacts/research-notes/designs-2026-11-24/seafloor/design-v3.md`.
-
-Those totals and the shelf are of builds before relief v59. With margins of Earth's length (v59) the
-shelf share fell, and on the 3.2M builds of relief v62 it is 5.89 and 4.69 % and fails its band:
-[the shelf share on the drawn world](#36-the-shelf-share-on-the-drawn-world).
 
 ### Agreement of regional maps
 
@@ -516,19 +517,32 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   at the median over 20 seeds of the draw (5.01 to 5.80), against a band of 6.18–9.75 %.
   The far sea at 200–3,000 m was 3.37 % and is 3.57 % (3.49 to 3.69) against
   7.48–11.20 %.
-- **On the builds themselves.** On the 3.2M builds of relief v62 (7.7 min, 6.75 GiB
-  each; [report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md)) the shelf share is
-  5.89 and 4.69 % on main and seed 1337 and the far sea at 200–3,000 m 3.34 and 3.54 %,
-  both below their bands (6.18–9.75 and 7.48–11.20 %); on main they nearly equal the
-  recombined figures (5.796 and 3.510 %). The v56 builds read 7.52 and 7.59 % and 6.29 and
-  6.12 %; the fall is the plate-frame floor's (v57, v59), not the draw's, since v56 carries
-  the floor from before the plate frame. The builds find 56 and 58 enclosed basins and draw
-  22 and 17, which lie 100 % under 200 m. The far sea at 5–6 km is 31.11 and 31.26 % (seed
-  1337's was 38.05 on v56). The far-sea area differs between the build and the
-  recombination (264.3 against 275.8 M km² on main) is the volcanism stage's: its 1,716
-  islands above sea level and 2,297 submerged tops shallower than 200 m, put into the
-  recombined floor, take it to the build's figure exactly
-  ([report](../research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
+- **On the builds themselves.** On the 3.2M builds of relief v68
+  ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md); 8.1 and 7.9 min, 6.74 GiB each) the shelf share is 5.89 and 4.68 % on
+  main and seed 1337, below its band (6.18–9.75 %); the v62 builds read 5.89 and 4.69 %,
+  and the v56 builds 7.52 and 7.59 %, the fall being the plate-frame floor's (v57, v59),
+  not the draw's, since v56 carries the floor from before the plate frame. The v62
+  builds found 56 and 58 enclosed basins and drew 22 and 17, which lie 100 % under 200 m.
+  On v68 the far-sea area differs between the build and the recombined floor (265.06
+  against 277.13 M km² on main) by the volcanism stage's islands and shallow tops: the
+  floors differ on 25,635 sea nodes, all the volcanism stage's (inferred from the node
+  count; explained in numbers for v62 in the
+  [ridge-born plateaus report](../research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
+  The far sea at 200–3,000 m is [3.8](#38-the-far-sea-at-2003000-m).
+- **The coast, measured** (Earth from ETOPO 2022 on its 3.6M-node mesh):
+
+  | | Earth | Main | Seed 1337 |
+  |---|---:|---:|---:|
+  | Coast, km per 1,000 km² of sea | 1.670 | 1.239 | 1.237 |
+  | Shelf, km² per km of coast | 42.4 | 47.5 | 37.9 |
+  | S1 at Earth's coast density, % | – | 7.94 | 6.32 |
+
+  Both seeds' S1 at Earth's coast density lies inside the band; Earth's own S1 at the
+  planet's coast density would be 5.25 %, under it. **The shortfall is the drawn world's
+  shorter coast, not narrower shelves:** per km of coast the main seed makes more shelf
+  than Earth. On seed 1337 the shelves are about 11 % narrower than Earth's, mostly the
+  polar ones (25.7 km² per km against Earth's 64.7)
+  ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
 - **On a map.** Gulfs, channels and enclosed seas that are 1.7–3.0 km deep where Earth's
   are shelf; few wide polar shelves.
 - **What the default reaches.** The seeded draw of enclosed basins, at Earth's
@@ -553,9 +567,10 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   0.49, and the added shelf mostly on floor deeper than 2 km today), a flat chance of 0.5,
   and a wider shelf-sea class (0.13 % of the sea, a step of 543 m/km): none adopted
   ([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)).
-- **Reopens when.** The sea-floor provinces are built, or the owner draws more polar and
-  enclosed coast. The shelf share is read on planet builds of relief v62 (above); the
-  paragraph's other figures are on the kept ground.
+- **Reopens when.** The owner draws more coast (polar and enclosed) or authors shelf seas.
+  The sea-floor provinces are built (relief v63 to v68) and leave S1 where it is. The
+  shelf share is read on planet builds of relief v68 (above); the paragraph's other
+  figures are on the kept ground.
 
 ### 3.7 Range continuity on the main seed and the height of coastal crests
 
@@ -612,6 +627,66 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
   coastal-range measure of the high-ground notes.
 - **Reopens when.** A mechanism for coastal crest height or for the crest's place exists.
   The 3.2M builds of relief v62 have read the gate (main just below its band).
+
+### 3.8 The far sea at 200–3,000 m
+
+- **What it is.** FS1, the share of the far sea (more than 200 km past the shelf edge)
+  that is 200 to 3,000 m deep: 6.42 % on main and 6.02 % on seed 1337 on the relief v68
+  3.2M builds, against a band of 7.48–11.20 % and Earth's 8.53 %.
+- **On the builds.** The build's figure is below the recombined floor's (7.120 % on
+  main, with the far sea 277.13 against 265.06 M km²) by the volcanism stage's islands
+  (their coast takes shallow floor around them out of the far sea). On the 800k builds
+  it reads 8.004 and 7.363 %, 1.3 to 1.6 points higher than at 3.2M; they are not
+  comparable with the bands, and why FS1 depends on the mesh was not determined.
+- **On a map.** Fewer shallow seas far from the coast than Earth has: the deep ocean
+  carries its banks, tracks and fragments, but little of the marginal-sea and
+  submerged-continent kind (inferred from the figures below; not looked at on a map).
+- **Why** (measured). Of Earth's 8.53 %, 2.44 points come from far sea without an
+  oceanic age (3.9 % of Earth's far sea, 62.5 % of it at 200 to 3,000 m): submerged
+  continental slivers and marginal seas. Earth's far sea that has an age gives 6.34 %. The
+  planet's floor, provinces included, gives 6.42 and 6.02 %: it carries what Earth's aged
+  ocean floor carries. At Earth's age mix the planet would give 6.64 and 6.49 %, so the
+  age mix is worth only 0.2 and 0.5 points. By band, the planet's floor at 5 to 20 Myr
+  has less at 200 to 3,000 m than Earth's (10 to 20 Myr: 3.7 and 2.2 % against Earth's
+  6.1 %), and floor older than 120 Myr is scarce on the planet. So the shortfall is
+  neither the depth law nor the age mix; it is the share Earth carries on submerged
+  continental crust and marginal seas far from the coast (inferred from the three
+  figures).
+- **Tried.** The sea floor's provinces, each recombined on the kept ground: hotspot
+  tracks (FS1 3.723 to 4.630 %), continental fragments (4.630 to 6.330 %) and island
+  arcs (6.330 to 6.963 %); then the refit of the depth for age and of the long wave
+  (6.963 to 7.120 % on the recombined floor, mostly the young floor: 0 to 10 Myr). Over 20
+  sea seeds the refit moves FS1's minimum / median / maximum from 5.99 / 6.85 / 7.45 to
+  6.50 / 7.40 / 8.03 %. No term for submerged continental crust beyond the fragments
+  was added ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
+- **Reopens when.** Shelf seas far from the coast are authored or drawn, or a province
+  for submerged continental crust beyond today's fragments is built.
+
+### 3.9 The margin's depth just past the shelf edge on seed 1337
+
+- **What it is.** FS4 and FS5, the median depths 0–25 km and 25–50 km past the shelf
+  edge, on seed 1337 of the relief v68 3.2M builds: 534.3 m against a band of 343–521 m
+  and 1,730 m against 1,067–1,708 m, so 13 and 21 m too deep. The main seed passes both
+  (508.5 and 1,700 m, FS5 8.5 m inside its deep edge).
+- **On the builds.** Seed 1337's v62 build read 536.9 and 1,788 m; the main seed's
+  1,782 m for FS5 on v62 was outside its band and is inside on v68. The 800k builds are
+  not comparable with the bands (their FS4 and FS5: 405.7 and 1,085 m on main, 427.4 and
+  1,167 m on seed 1337).
+- **On a map.** Not looked at. The figures say the floor just past the shelf edge lies a
+  little deeper than Earth's at the same distance, on seed 1337 only.
+- **Why.** Not determined for seed 1337. On the main seed the same floor before the
+  volcanism stage reads 458 and 1,422 m, well inside both bands, and the build 508.5 and
+  1,700 m: the deeper medians come with the volcanism stage, whose islands are coast with
+  steep flanks, so floor just past their shelf edge is deep (inferred from the two
+  readings; not separated by island and mainland margins). Seed 1337 has more volcanic
+  island nodes than main (1,767 against 1,472).
+- **Tried.** Nothing for these two medians. Against the v62 builds, FS5 and FS6 on main
+  and FS6 on seed 1337 came into their bands with the provinces and the refit (relief v63
+  to v68, which also changed the volcanic islands); no term was added for the margins or
+  for the islands' flanks.
+- **Reopens when.** The volcanic islands' flanks are taken up (an apron or shelf about an
+  island), or the margins (the active margins' open item in
+  [TODO](../../TODO.md)).
 
 ## 4. Blocked checks
 
@@ -1044,7 +1119,11 @@ messages and the guide when built.
     ([report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md)). With the
     island arcs of relief v67 the worst 10th-percentile miss is 1,136 m and the worst median
     miss 160 m (fragments' nodes included, as before)
-    ([report](../research/2026-12-05-island-arcs-on-the-sea-floor.md)).
+    ([report](../research/2026-12-05-island-arcs-on-the-sea-floor.md)). With the refit of
+    relief v68 the worst misses p10 / p50 / p90 are 947 / 93 / 377 m and the mean signed
+    miss of the median over the age bands is +2 m (it was +74 m); the bands older than 70
+    Myr stay up to 93 m off, not the 60 m aimed at, because the provinces lift the median
+    unevenly ([report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
   - The hotspot tracks' chain crest (1.81 km, a little under Emperor's 1.9 km) and moat
     (0.162 km, over Emperor's 0.13 km) stand a little outside Earth's single figures;
     left as they are, as Earth's figures there have no range
