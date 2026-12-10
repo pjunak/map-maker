@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [A coast step, tried on Earth — 2026-12-11](2026-12-11-coast-step-on-earth.md) measures
+  what Earth's coast holds below a drawing's precision and tries three sources for it
+  (a scout's flood, the full build's flood, generated shapes); nothing is adopted.
 - [The sea depth's refit and the builds of relief v68 — 2026-12-05](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)
   is package 4 of the sea-floor port, with a direct test of the shelf share on Earth's own
   coastline: the depth for age and the long wave refitted to Earth

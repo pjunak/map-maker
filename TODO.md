@@ -491,6 +491,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 
 ### Geographic context
 
+- [ ] **Research:** a coast step (improve the drawn coast, add islands, by a strength the
+  author sets, adopted as a new source map). On Earth a scout build gives the coastal
+  fields but no shapes, flooding the full build's relief only drowns, and noise shapes
+  are blobs; next is a source of thin, directed inlets and island chains in a few
+  districts, and a measure of Earth's coast below 12 km for the zoomed maps
+  ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
   native/high-precision export comparison when needed. Current reports highlight
   affected shapes but do not automatically zoom or diagnose every export setting.

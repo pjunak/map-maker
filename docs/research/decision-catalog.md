@@ -1591,6 +1591,13 @@ the vector was not chosen: it needs per-segment seeds, can self-intersect and do
 across windows. Coast roughness that follows coast type (rocky uplifted against sedimentary) and
 bays placed at drowned valleys are **deferred**.
 
+**2026-12-11, a coast step at planet scale (research, nothing adopted):** against its own
+coast smoothed over 25 km, Earth's coast on the 12 km mesh is 1.64 times longer, with more
+land outside the line than bays inside it, and the detail sits in a few districts. A scout
+build gives the full build's coastal fields but no shapes; flooding the full build's relief
+only drowns; noise shapes are blobs; coast type explains 8 % of where
+([report](2026-12-11-coast-step-on-earth.md)). Open: directed inlets and island chains.
+
 **Evidence / reason to revisit**
 
 [Coast detail report](2026-10-11-regional-coast-detail.md). Revisit when coast type or sea-level
