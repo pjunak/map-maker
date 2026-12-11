@@ -229,6 +229,19 @@ one independent **M5** fixture or an identified algorithm gap.
 
 **Disposition and conclusion**
 
+**2026-12-11 (grain and the plains' texture):** researched without a change
+([report](2026-12-11-eye-tells-strips-grain-and-highlands.md)). At 1,500 km the owner
+saw a repeating valley pattern on every generated quiz patch. Its measure is the grain: the direction coherence of valleys and ridges in
+200 km cells, 0.327 on Earth and 0.217–0.229 on every generated surface, on Earth's land too.
+It is not a sampling floor (isotropic fields give 0.135–0.167) nor Earth's source grid. The
+generator's valleys run down the regional slope (36.5–41.5° to it), Earth's across or
+regardless of it (49°): the missing ingredient is rock fabric, a scalar erodibility along a
+strike field, not more tilt and not anisotropic routing. No measure of evenly spaced "veins"
+passed ([register T48](terrain-method-decisions.md#t48---measures-of-the-veins-the-eye-sees-at-1500-km)).
+The plain grading, not erosion, writes the platform basins' short texture at 3.6M (texture
+length 3.01 to 2.15 mesh edges, Earth 3.34); a floor of 400 km² on the drainage area in its
+head grade gives 3.71 with flat land 27.3 % (Earth 26.0) and is the next step.
+
 **2026-11-18 (flood basalts):** flood basalts are hard rock without uplift of their own,
 stripped where ranges rise faster than 30–100 m/Myr. Raised at 150 m/Myr, provinces stood at
 medians of 1.3–2.6 km and a third of seed 1337's highest land; Earth's on shields stand
@@ -817,6 +830,33 @@ circulation/history gap on frozen world fixtures.
 ### D23 — Plate tectonics: in-house kinematic plates; GPlates, pyGPlates/GPlately, WorldEngine/platec
 
 **Disposition and conclusion**
+
+**2026-12-11 (collision highlands, relief v69):** broad high ground behind long
+convergent stretches with land on both sides is **adopted**: on the overriding plate unless
+its land is under a quarter of the other's, as wide as the collision's budget (closing rate
+times a maturity of 10–50 Myr) allows, lifted at 0.4 mm/yr towards 2 to 4.6 km; the swell
+stands on a fixed 27 % of land, so its share no longer follows the seed
+([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md),
+[ADR-0144 revision](../adr/0144-swells-and-plateaus-rise-late-shields-slowly.md#revision-2026-12-10)).
+On the drawn world at 3.2M every high-ground gate is inside its band on both seeds (v68
+failed four and five); on Earth's land at 3.6M one ground of two passes them all, the other
+stays under R2 and R9 (its one mature highland under the generator's ice, its swell lower on
+the fine mesh, little highland in its draw). **Not adopted:** the down-going plate at a half
+(median core area 3.83 against 3.33 % of land, the poorest seed unchanged, highland weight
+on the wrong plate 0.14 against 0.03) and a lift scaled by the target, not run, since height
+follows the lift rate and rich grounds already overshoot
+([register T46](terrain-method-decisions.md#t46---the-collision-highlands-side-at-one-half-and-a-lift-scaled-by-its-target)).
+**Researched without a change**
+([report](2026-12-11-eye-tells-strips-grain-and-highlands.md)): the owner told all 24
+patches of a blind quiz apart, at 4,000 km by long thin high strips (Earth 476 km per 10 M km² of land above
+1.5 km with length over width above 15, the generator 1,969 to 3,510, v69 2,000 and 2,226).
+They come from margin ranges on shield rock (30–80 %) and active belts (20–64 %), not rift
+flanks (0–7 %). Earth keeps high ground out of strips by being low (old ranges), joined to a
+broad body or short; generated strips are 70–136 km wide, the Andes 247 km. The next step is
+"height needs width": a collision budget gives a broad body or a low rough range, and margin
+ranges stand on the range rock they are built for. Strips are scored at 3.6M: a 225k ground
+reverses their order, and the forcing finds only half of them
+([register T47](terrain-method-decisions.md#t47---strips-read-on-a-225k-ground-and-the-forcing-as-a-score-for-strips)).
 
 **2026-12-04 (the coastal crest in the product):** the crest in Earth's shape on a leading
 coast, belts at one height along strike with a closing rate smoothed along the boundary, and

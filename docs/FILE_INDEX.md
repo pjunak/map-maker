@@ -1,10 +1,10 @@
 # Complete documentation file inventory
 
-Updated 2026-12-05. Scope: every version-controlled Markdown document in Map Maker.
+Updated 2026-12-11. Scope: every version-controlled Markdown document in Map Maker.
 Generated builds, caches, dependency documentation and private campaign files are
 excluded. Public JSON schemas are listed separately as supporting contracts.
 
-**457 Markdown files.**
+**468 Markdown files.**
 Each file appears once below, including this inventory. Document titles describe
 their subject; the group description identifies their role and authority.
 
@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 189 |
-| Dated research reports | 210 |
+| Architecture decision records | 191 |
+| Dated research reports | 221 |
 | Maintenance reports | 2 |
-| **Total** | **454** |
+| **Total** | **468** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (190)
+## Architecture decision records (191)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -299,13 +299,15 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0188-a-planet-build-can-start-from-a-kept-ground.md](adr/0188-a-planet-build-can-start-from-a-kept-ground.md) | ADR-0188: With `--reuse-ground` a planet build keeps its ground (the state after erosion and climate) in a private per-user cache and a later build of the same inputs, settings and pipeline code starts from it. |
 | [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread (`sphere-mesh-stream-power-v58`); continental margins by type fitted to Earth, a coastal trench, and the shallowest floor where lands' margins meet (`v59`); provinces follow. |
 | [docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md](adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md) | ADR-0190: Margin ranges stand as one crest in Earth's shape on the smoothed coast and plate belts hold one height along strike with a closing rate smoothed along the boundary; a leading margin's rock weight is the deformed band's, the other consumers keep the raw plate values (`sphere-mesh-stream-power-v61`). |
+| [docs/adr/0191-collision-highlands-rise-behind-long-collisions.md](adr/0191-collision-highlands-rise-behind-long-collisions.md) | ADR-0191: Collision highlands, broad high ground behind long convergent stretches with land on both sides, on the overriding plate, as wide as the collision's budget and lifted towards 2 to 4.6 km by uplift capped by height; the swell's land share fixed (`sphere-mesh-stream-power-v69`). |
 
-## Dated research reports (212)
+## Dated research reports (221)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-11-eye-tells-strips-grain-and-highlands.md](research/2026-12-11-eye-tells-strips-grain-and-highlands.md) | What gives the generated relief away: the owner's blind quiz, measures of thin high strips and of grain, what makes the strips, why the grain is rock fabric, the plain grading's short texture, failed vein measures and relief v69's gate. |
 | [docs/research/2026-12-11-coast-step-on-earth.md](research/2026-12-11-coast-step-on-earth.md) | A coast step, tried on Earth: the real coast against itself smoothed over 25 km, what a scout build can tell, and flooded relief against generated shapes as the source of coast detail; nothing adopted. |
 | [docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md) | The sea depth's refit and the builds of relief v68 (package 4): the depth for age and the long wave refitted to Earth (constants, what was fitted to what, the method, misses by age band, gates on the recombined floor, where FS1's change comes from, areas, steps, tests), the first planet builds since v62 for both seeds at 3.2M and 800k nodes with the scorecard's sea gates, the land unchanged, why S1 and FS1 stay under their bands, the generator on Earth's coastline (a direct test of the shelf share), the look by eye, what is accepted for now and what stays open. |
 | [docs/research/2026-12-05-island-arcs-on-the-sea-floor.md](research/2026-12-05-island-arcs-on-the-sea-floor.md) | Island arcs on the sea floor (relief v67): the rule and the trench's gate, the order after the shallow basins and before the fragments, the remnant arc's ends, the frontal arc's top and the fit of lumps and top to Earth, tests, evidence on the kept 3.2M ground over 20 seeds (gates, near-trench share, depth by age, areas, coverage, profiles against Earth, the trench axis, steps, time), the look by eye and what stays open. |

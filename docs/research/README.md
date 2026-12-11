@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [What gives the generated relief away: strips, grain and the collision highlands — 2026-12-11](2026-12-11-eye-tells-strips-grain-and-highlands.md)
+  records the owner's blind quiz (24 of 24 patches told apart: long thin high strips at
+  4,000 km, valleys without grain at 1,500 km), a measure for each tell (thin high ground
+  476 on Earth against 1,969 to 3,510 km per 10 M km²; grain 0.327 against 0.217 to 0.229),
+  what makes the strips (margin ranges and active belts, too narrow for their height), why
+  the grain is rock fabric and not tilt, the plain grading that writes the platform's short
+  texture at 3.6M, the measures that failed, and relief v69's gate
+  ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)).
 - [A coast step, tried on Earth — 2026-12-11](2026-12-11-coast-step-on-earth.md) measures
   what Earth's coast holds below a drawing's precision and tries three sources for it
   (a scout's flood, the full build's flood, generated shapes); nothing is adopted.

@@ -2,7 +2,10 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-04 through T45 a floor at the planet's course line in a tile's erosion (not
+Updated 2026-12-11 through T48 measures of the veins the eye sees (none adopted), T47
+strips read on a 225k ground or scored from the forcing (a pre-screen only) and T46 the
+collision highland's side at one half and a lift scaled by its target (not adopted);
+before that T45 a floor at the planet's course line in a tile's erosion (not
 adopted); before that T44 the leading gate bridged or smoothed further, the crest's
 volume shared by stretch length and a share of the late lift tied to the ranges (none
 adopted); before that T41 shelf seas by a rule per node, by shelf length by coast class
@@ -1421,6 +1424,80 @@ floor exposes.
 first; the entry dip is accepted for now
 ([accepted for now](../strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design),
 [report](2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief)).
+
+## T46 - The collision highland's side at one half, and a lift scaled by its target
+
+**Hypothesis.** (a) Letting the down-going plate carry a collision highland whenever the
+overriding plate's land behind the stretch is under half of the other's, not a quarter,
+gives the poorest seeds more highland. (b) A lift that grows with the highland's target
+(0.4 mm/yr × max(H, 2 km) / 2 km) lets high-target highlands reach their targets.
+
+**Control and inputs.** (a) The forcing of relief v69 alone on Earth's 225k land, 28 seeds,
+with the threshold at 0.25 (the product) and 0.5. (b) Traced 225k erosion runs of the trial
+rule on two of Earth's land grounds.
+
+**Outcome.** (a) Core area 0.59 / 3.83 / 9.28 % of land (minimum / median / maximum) at one
+half against 0.59 / 3.33 / 9.00 at a quarter; the down-going plate's share of highland weight
+rises from a median of 0.03 to 0.14, over one half on 4 seeds. (b) Not run. The traced runs
+showed that every core settles where erosion matches its lift (1.9 to 3.2 km by 10 Myr) and
+that the cap never binds on 4.6 km targets.
+
+**Diagnosed cause.** (a) The poorest seed does not change (0.59 %); half a point of median
+area is bought with highlands on the wrong plate. (b) Height is set by the lift rate, and
+grounds rich in highlands already overshoot (20261006+2 at 225k: land above 1.5 km 13.1 %
+against a band to 11.8).
+
+**Disposition.** Not adopted: the side stays at a quarter
+([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)), the scaled lift
+is held. A planet short of highlands is a draw of its plate layout (core area 0.80 to
+10.25 % of land over 28 seeds) and is left to the strips' collision budget
+([report](2026-12-11-eye-tells-strips-grain-and-highlands.md#7-how-the-highland-rule-was-found-and-why-one-ground-falls-short)).
+
+## T47 - Strips read on a 225k ground, and the forcing as a score for strips
+
+**Hypothesis.** Thin high strips (km of regions above 1.5 km with length over width above
+15, per 10 M km² of land) can be read on a 225,000-node eroded ground, or predicted from the
+forcing alone, so strip trials need no 3.6M run.
+
+**Control and inputs.** Earth and the generator on Earth's land (E1, T1 and V2S27L grounds)
+at 225k and 3.6M; a proxy height c (U/K)^p + d U_pulse fitted on one 3.6M ground and tested on
+another.
+
+**Outcome.** At 225k Earth reads 443 (476 at 3.6M) and 24 generated grounds 226 to 2,268
+(1,969 to 3,021 at 3.6M on the five that exist at both); the order of grounds reverses
+against 3.6M. The proxy (rms 310 m, r 0.79 to 0.80) finds 0.46 to 0.47 of the ground's thin
+length, precision 0.78 to 1.00, recall 0.35 to 0.50, and no rift, minor-belt or hill strip.
+
+**Diagnosed cause.** On a 48 km mesh strips two or three nodes wide merge into broader
+bodies (7.9 against 6.0 M km² above 1.5 km); the proxy misses what erosion narrows.
+
+**Disposition.** Not adopted as scores. Strip trials are scored at 3.6M; the proxy is kept
+as a seconds-long pre-screen of which belts and margins become strips
+([report](2026-12-11-eye-tells-strips-grain-and-highlands.md#6-plains-veins-and-a-screen-for-strips)).
+
+## T48 - Measures of the "veins" the eye sees at 1,500 km
+
+**Hypothesis.** The repeating pattern the owner saw on every generated 1,500 km quiz patch
+is evenly spaced, sharp valleys, measurable per 200 km cell beside the grain (direction
+coherence).
+
+**Control and inputs.** Earth and four generated surfaces (two drawn builds, two of Earth's
+land) on their own meshes; each measure
+against Earth's band (continents and twelve province boxes left out, threshold changed by a
+third) and on the twelve 1,500 km quiz patches.
+
+**Outcome.** Valley spacing 66.2 to 67.1 km against Earth's 69.2 and its variation 0.246 to
+0.251 against 0.258, inside the band. The correlation of fine relief with drainage area
+(-0.574 to -0.597 against -0.499, band -0.557 to -0.442) separates surfaces but makes 3 errors
+on the quiz, with patch p19 on Earth's side. Valley length per area (19.3 to 19.9 against
+17.3 km per 1,000 km²) splits the quiz at one smooth and fails at others. The deep fine
+valleys' share was 0 in the median cell on every surface.
+
+**Diagnosed cause.** Not found. The generated spacing is as regular as Earth's; what the
+eye reads may be the missing grain together with valleys that follow drainage more tightly.
+
+**Disposition.** No measure adopted. The grain stays the texture measure and a remade quiz
+the acceptance test by eye ([report](2026-12-11-eye-tells-strips-grain-and-highlands.md#6-plains-veins-and-a-screen-for-strips)).
 
 ## What the failures change
 

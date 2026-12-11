@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-04. This page says what works now. Order of work is owned by the
+Updated 2026-12-11. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
@@ -103,10 +103,14 @@ length on a 12 km mesh (ADR-0140). Steep channels erode as the square of slope, 
 ranges stand about as steep as Earth's and stop near the snowline (ADR-0141). Basin plains rise
 in alluvial fans below their ranges, as Earth's piedmonts do (ADR-0143). Swells rise late and
 shields slowly, so about a quarter of the land is nearly flat on 12 km cells, as on Earth
-(ADR-0144). An authored province changes the planet forcing only across its own transition
-(half inside, half outside, measured through land); land beyond it keeps the procedural
-forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v68.
+(ADR-0144); the swell stands above half its height on 27 % of every world's land, so its
+share no longer follows the seed. Collision highlands, broad high ground of 190 to 1,400 km
+behind long convergent belts on the overriding plate, rise at 0.4 mm/yr towards a target of
+2 to 4.6 km set by the collision's budget, with the flexural and platform basins and the
+plateau term giving way under them (ADR-0191). An authored province changes the planet
+forcing only across its own transition (half inside, half outside, measured through land);
+land beyond it keeps the procedural forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
+their uplift does (ADR-0185). Relief v69.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
@@ -209,8 +213,17 @@ generator's shelf share on Earth's own coastline is 7.21 % at the median of eigh
 8.32), inside Earth's band, though its shelf stands elsewhere than Earth's. The sea is closed for
 now.
 
+Relief v69 ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md),
+[report](2026-12-11-eye-tells-strips-grain-and-highlands.md)) adds the collision highlands and
+the swell's fixed land share. Highland cores cover 4.67 and 4.45 % of the drawn land at 3.2M
+(8 and 5 highlands, beds 1.9 to 3.0 km); they stand where erosion matches their lift, and
+most cores with targets above 2.9 km stand 0.9 to 1.6 km under them. Builds of both seeds at
+3.2M take 8.3 and 8.1 min and 6.8 GiB, as v68's. The sea-floor gates keep their side of their bands. A level-1 window inside a
+highland has bias -1.1 m and RMS 249 m against its parent over 1,355 m of 50 km relief (v68 at
+the same place 49 m over 288 m): the tile follows the roughness.
+
 **Owner:** [Planet guide](../world-planet.md), ADR-0085, ADR-0094, ADR-0100, ADR-0138, ADR-0140,
-ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189
+ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189, ADR-0191
 
 ### Climate (M3)
 
@@ -439,12 +452,28 @@ tracks, the fragments and the arcs) and the depth refit are in the product (ADR-
 revisions), and the sea-floor port is complete. On the v68 builds ([report](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)) S1 is 5.89 and
 4.68 %, FS1 6.42 and 6.02 % and FS2 25.14 and 26.94 %: FS2 is inside its band, S1 and FS1
 stay under theirs and are accepted for now. The sea is closed for now.
+On the relief v69 builds ([report](2026-12-11-eye-tells-strips-grain-and-highlands.md#8-relief-v69s-gate))
+every high-ground gate is inside its band on both seeds (v68 failed four and five of them):
+land above 1 km 20.33 and 17.83 % (Earth 19.9), above 1.5 km 9.31 and 9.51 % (9.48), above
+2 km 5.59 and 5.95 % (5.67), broad high ground (R9) 7.81 and 4.85 % (7.99, floor 4.81), range
+continuity at 400 km (R11) 42.6 and 43.1 (50.8, floor 42.0) and the broad high interior (M6)
+3.23 and 4.18 % (4.64). Slope p90 (R5) and rough land (R7) stand near their ceilings on seed
+1337 (0.0269 against 0.0274, 43.3 against 44.3). On Earth's own land at 3.6M one ground of
+two passes them all; the other stays under R2 and R9 (its swell stands lower on the fine mesh,
+its one mature highland lies under the generator's ice). Still open: steep ground (R6 0.0386
+and 0.0380, Earth 0.0448), rough lowland (R8 14.09 and 14.92, Earth 11.0) and the coastal belt
+(R10 17.07 and 15.37, Earth 22.0); highland cores at high latitude under the generator's own
+ice, which no gate counts; and the two tells of the owner's blind quiz, which the gates do
+not score: thin high strips (2,000 and 2,226 km per 10 M km² of land above 1.5 km with
+length over width above 15, Earth 476) and missing grain (direction coherence of valleys
+0.227 and 0.224, Earth 0.327).
 The order of work on the open gates is the plan's [missing
 mechanisms](../strategy/README.md#now-the-gates-missing-mechanisms).
 
 **Owner:** [Scorecard report](2026-11-25-planet-scorecard.md), [accepted for
 now](../strategy/accepted-for-now.md), [outside view](2026-12-03-outside-view-on-geography.md),
 [the coastal crest in the product](2026-12-04-the-coastal-crest-in-the-product.md),
+[strips, grain and the collision highlands](2026-12-11-eye-tells-strips-grain-and-highlands.md),
 [relief v62 at 3.2M nodes](2026-12-04-relief-v62-at-3.2m-nodes.md),
 [ridge-born plateaus](2026-12-04-ridge-born-plateaus.md),
 [sea-floor fabric ceiling](2026-12-03-sea-floor-fabric-ceiling.md), [sea floor in the plate
