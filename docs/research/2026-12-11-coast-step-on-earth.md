@@ -40,10 +40,18 @@ one full build, and zoomed maps that add finer detail by coast type (decision
    tenth more than double. Half of the real shore lies within 8 km of the smoothed line
    and a tenth beyond 95 km.
 
-So the step is worth building only with a shape source this experiment did not have:
-thin, long, directed inlets and island chains in a few districts, most of the coast left
-nearly alone. Where the districts are is mostly a choice (the author's, or a seeded draw
-with cold coasts favoured), not something the fields decide.
+6. **Two directed sources together come close** (second trial, below): the sea let in
+   along the full build's own rivers, and islands as a population of their own, both
+   stronger in the same districts. Coast length 1.69 times the smoothed line (Earth
+   1.64), half the shore within 8 km of it (Earth 8 km), 668 land bodies above 150 km²
+   (Earth 620), inlets long and thin.
+
+So the step needs the full build's rivers for its inlets, a separate island population,
+and strength that sits in a few districts with most of the coast left nearly alone.
+Where the districts are is mostly a choice (the author's, or a seeded draw with cold
+coasts favoured), not something the fields decide. Because the inlets need the full
+build, the order is: full build, coast step, adoption as a new source map, second full
+build. A scout can still preview the districts, the former ice and the big rivers.
 
 ## Earth's coast against itself, smoothed
 
@@ -121,13 +129,46 @@ these rows places detail where Earth has it (correlation per cell under 0.07).
 British Columbia, Chile and Aegean are thin channels and chains of islands; the flood is
 a ragged fringe and the noise is rounded bays.
 
+## Directed sources
+
+All strengths vary by district as above (× exp(1.5 D), capped at 150 km). Sources:
+
+- **River inlets.** Land on a river of the full build (drainage of 1,500 km² or more)
+  within the strength's distance of its mouth, along the river, becomes sea.
+- **Channel network.** The line moves seaward by 0.4 of the strength, then thin channels
+  along the zero lines of a noise are cut, deepest at the shore.
+- **Fingers.** The noise of the earlier trial, stretched four times across the coast.
+- **Islands.** Sea within 100 km of the line becomes land where a noise (300 to 25 km,
+  stretched twice along the coast, amplitude ∝ wavelength^0.2), raised in the districts
+  and lowered with distance from the line, passes a threshold.
+
+| Source | Ratio | Bays | Outside | Shore from line p50 / p75 / p90 | Inlet reach / width p50 / p90 | Bodies 150 / 500 / 2,000 / 10,000 | Cells p10 / p50 / p90 |
+|---|---|---|---|---|---|---|---|
+| Earth | 1.64 | 2.89 | 4.13 | 8 / 23 / 95 | 0.8 / 5.7 | 620 / 325 / 155 / 65 | 0.99 / 1.23 / 2.33 |
+| river inlets, 20 km | 1.54 | 3.05 | 0 | 8 / 30 / 66 | 3.8 / 6.9 | 63 / 57 / 55 / 49 | 1.00 / 1.19 / 2.71 |
+| channel network, 20 km | 1.58 | 1.94 | 8.08 | 8 / 23 / 44 | 0.8 / 3.0 | 223 / 96 / 60 / 51 | 1.00 / 1.19 / 2.89 |
+| fingers, 10 km | 1.79 | 5.84 | 6.83 | 15 / 36 / 82 | 0.9 / 4.0 | 317 / 210 / 124 / 55 | 1.00 / 1.31 / 3.17 |
+| islands (threshold 1.5) | 1.36 | 0 | 3.66 | 7 / 9 / 43 | | 663 / 281 / 103 / 51 | 1.00 / 1.01 / 2.02 |
+| river inlets 10 km + islands | 1.69 | 1.79 | 3.66 | 8 / 28 / 61 | 3.4 / 6.7 | 668 / 281 / 103 / 51 | 1.00 / 1.26 / 2.96 |
+
+- River inlets give Earth's bay area for Earth's length: the first source that does not
+  move too much land. Their inlets are, if anything, thinner than Earth's on this mesh
+  (one node wide), where Earth's bays include broad ones.
+- The channel network makes small islands only (60 above 2,000 km²; Earth 155) and most
+  of its outside land is the strip the moved line adds.
+- The combined row is short of Earth in large islands (103 above 2,000 km² against 155;
+  the line alone has 56) and in the far tail of the shore (p90 61 km against 95), and its
+  most intricate cells are more intricate than Earth's (p90 2.96 against 2.33).
+- None of this places detail where Earth has it; only the statistics are compared.
+
+`artifacts/research-notes/coast-step/sheet-directed-g25.png` shows the sources by region.
+
 ## What this does not settle
 
-- No source was tried that makes directed shapes: inlets along the build's own valleys
-  with land raised between them, or noise stretched along a strike. That is the next
-  trial, and it needs the full build's relief (finding 2), so a scout-only step cannot
-  give it. The cheapest honest order may then be full build, coast from its valleys,
-  adoption, second full build.
+- The figures were tuned on one seed and one smoothing, by hand, in three runs. They show
+  that the two sources can reach Earth's figures, not the values a product should use.
+- The inlets follow rivers of a relief that the adopted coast will then change; the
+  second build's rivers were not checked to drain into the inlets.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
   type is expected to matter most, were not measured: the cached Earth data ends at
   12 km. That needs a fine coastline (Natural Earth 1:10m or GSHHG).
@@ -151,4 +192,6 @@ k3_flood.py g25 NODES                # flood and measure                     1.5
 k4_predict.py g25                    # fields against Earth's intricacy      1.2 min
 k5_shapes.py g25; k5b_districts.py g25   # generated shapes                  1.7 and 0.8 min
 k6_sheet.py g25                      # the sheet                             0.4 min
+k7_directed.py g25 20261006 [islands|tuned]   # directed sources             1.3 min each
+k8_sheet.py g25                      # their sheet                           0.4 min
 ~~~

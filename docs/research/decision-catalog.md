@@ -1595,8 +1595,11 @@ bays placed at drowned valleys are **deferred**.
 coast smoothed over 25 km, Earth's coast on the 12 km mesh is 1.64 times longer, with more
 land outside the line than bays inside it, and the detail sits in a few districts. A scout
 build gives the full build's coastal fields but no shapes; flooding the full build's relief
-only drowns; noise shapes are blobs; coast type explains 8 % of where
-([report](2026-12-11-coast-step-on-earth.md)). Open: directed inlets and island chains.
+only drowns; noise shapes are blobs; coast type explains 8 % of where. The sea let in along
+the full build's rivers plus islands as a population of their own, both by district, reach
+Earth's length (1.69), island count (668 against 620) and thin inlets
+([report](2026-12-11-coast-step-on-earth.md)). Open: the values, large islands, the second
+build's rivers, and the coast below 12 km.
 
 **Evidence / reason to revisit**
 
