@@ -163,17 +163,85 @@ All strengths vary by district as above (× exp(1.5 D), capped at 150 km). Sourc
 
 `artifacts/research-notes/coast-step/sheet-directed-g25.png` shows the sources by region.
 
+## The gates of ADR-0192
+
+The step as [ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)
+words it, for a local strength s = S · g · m:
+
+- districts: the noise above plus 0.5 × (the former-ice share of the coast's 300 km cell
+  less its mean), in the exponent;
+- inlets: rivers of 1,500 km² or more, reach min(10 s × district, 150 s) km;
+- islands: threshold 1.5 + 0.5 (1 − s), reach 100 √s km;
+- existing detail: e is a cell's coast length over the length of its own 25 km line, and
+  m = clip(1 − (e − 1) / 0.6, 0, 1); g = clip((1.64 − E) / 0.6, 0, 1) with E the same
+  ratio for the world's whole coast.
+
+**Three seeds, on the 25 km line** (each seed a build of its own and its own districts):
+
+| Seed | Ratio | Bays | Outside | Shore p50 / p75 / p90 | Reach / width p50 / p90 | Bodies 150 / 500 / 2,000 / 10,000 | Cells p50 / p75 / p90 |
+|---|---|---|---|---|---|---|---|
+| Earth | 1.64 | 2.89 | 4.13 | 8 / 23 / 95 | 0.8 / 5.7 | 620 / 325 / 155 / 65 | 1.23 / 1.70 / 2.33 |
+| 20261006 | 1.66 | 1.97 | 2.94 | 8 / 26 / 58 | 3.6 / 6.6 | 574 / 246 / 81 / 49 | 1.19 / 1.89 / 2.90 |
+| 1337 | 1.62 | 1.92 | 2.64 | 8 / 25 / 56 | 3.4 / 6.4 | 574 / 231 / 79 / 48 | 1.23 / 1.87 / 2.78 |
+| 4242 | 1.62 | 1.86 | 2.78 | 8 / 27 / 61 | 3.6 / 6.7 | 585 / 244 / 88 / 50 | 1.17 / 1.83 / 2.94 |
+
+Inside the gate on every seed (ratio 1.5 to 1.8, bodies above 150 km² within a quarter of
+620, bays and outside land under 1.5 times Earth's). Rows are without the whole-coast
+factor g, which is close to 1 on the line: with it seed 20261006 gives 1.63 and 570 bodies. The
+misses of the first trial stay: 79 to 88 bodies above 2,000 km² (Earth 155), a short far
+tail and too intricate top cells.
+
+**The strength's scale** (seed 20261006; the other seeds within 0.04 of the ratio):
+
+| Strength | 0 | 0.25 | 0.5 | 0.75 | 1 |
+|---|---|---|---|---|---|
+| Ratio | 1.00 | 1.12 | 1.28 | 1.46 | 1.66 |
+| Bodies above 150 km² | 55 | 160 | 272 | 390 | 574 |
+| Mesh nodes changed | 0 | 3,023 | 5,973 | 9,264 | 13,063 |
+
+At 0 no node changes. The first island law tried (threshold 1.5 + 2.5 (1 − s), reach
+100 s km) gave 1.06, 1.16, 1.30, 1.60 and no islands below 0.5; the law above was picked
+from six for the steadiest rise. At strength 1 inlets alone give 1.35 and islands alone
+1.29.
+
+**A coast that already has detail** (strength 1, measured against the 25 km line):
+
+| Input | Before | Without the rule | Cell rule only | Cell and whole-coast rule |
+|---|---|---|---|---|
+| Earth's real coast (E 1.48, g 0.27) | 1.64 | 2.55 (+56 %) | 2.18 (+33 %) | 1.74 (+6 %) |
+| Earth smoothed over 12.5 km (E 1.15, g 0.82) | 1.19 | 1.96 | | 1.67 |
+
+The cell rule alone fails the gate (under a tenth on Earth's real coast): a quarter of
+Earth's stretches are as smooth as a drawn line, and no local measure tells a coast drawn
+smooth from one that is smooth. The whole-coast factor passes it, and brings the
+half-detailed coast to Earth's figures: ratio 1.67, bays 3.08, outside 4.36, bodies
+520 / 261 / 141 / 60. Its cost: a world with one detailed and one smooth continent gets
+less on the smooth one than it would alone.
+
+**The second build's rivers.** The land of seed 20261006 at strength 1, built again
+(8.9 minutes, 5.7 GiB), against its 1,678 inlets:
+
+| Inlets | Count | With a river of half the first build's at the head | With a river of 1,500 km² or more | Largest river in / first build's, p25 / p50 / p75 |
+|---|---|---|---|---|
+| all | 1,678 | 82 % | 79 % | 0.62 / 0.94 / 1.49 |
+| 4 nodes or more | 376 | 87 % | 87 % | 0.71 / 1.30 / 2.71 |
+
+Four inlets in five keep a river of the size that made them, and in 81 % it enters at the
+head node itself. In the rest the second build's river reaches the sea elsewhere, since
+its plates, uplift and erosion run again on the changed land.
+
+Not run: whether the second build passes the relief gates the first passed.
+
 ## What this does not settle
 
-- The figures were tuned on one seed and one smoothing, by hand, in three runs. They show
-  that the two sources can reach Earth's figures, not the values a product should use.
-- The inlets follow rivers of a relief that the adopted coast will then change; the
-  second build's rivers were not checked to drain into the inlets.
+- The values hold on three seeds of Earth's 25 km line; a drawn world was not tried.
+- The fifth of inlets without a river of their size in the second build, and the second
+  build against the relief gates.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
   type is expected to matter most, were not measured: the cached Earth data ends at
   12 km. That needs a fine coastline (Natural Earth 1:10m or GSHHG).
 - Former ice on Earth was taken from the warm month, not from ICE-6G.
-- One master seed, one smoothing (25 km) for the builds.
+- One smoothing (25 km) for the three-seed builds.
 
 ## Rerun
 
@@ -194,4 +262,9 @@ k5_shapes.py g25; k5b_districts.py g25   # generated shapes                  1.7
 k6_sheet.py g25                      # the sheet                             0.4 min
 k7_directed.py g25 20261006 [islands|tuned]   # directed sources             1.3 min each
 k8_sheet.py g25                      # their sheet                           0.4 min
+k2_scout.py g25|real|g12.5 3600000 MASTER     # builds for the gates          8-9 min, 5.7 GiB
+k9_gates.py scale MASTER [S,S]       # strengths on the 25 km line; writes step-g25-MASTER-land.npz   0.7 min, 2.8 GiB
+k9_gates.py laws MASTER              # island laws below strength 1          1 min
+k9_gates.py real [real|g12.5]        # a detailed input coast                0.8 min
+k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the second build and its rivers
 ~~~

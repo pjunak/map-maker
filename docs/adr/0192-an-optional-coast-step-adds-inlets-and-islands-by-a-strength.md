@@ -34,8 +34,7 @@ step could use. What it measured:
   intricate (median 1.6–1.7 times the line; warm 1.1–1.3), with a spread inside each
   class as wide as the difference.
 
-What is assumed, not measured: that the figures hold on other seeds and on drawn worlds,
-and that a build on the changed coast sends its rivers into the inlets.
+Not measured: the step on a drawn world, and the second build against the relief gates.
 
 ## Decision
 
@@ -51,9 +50,10 @@ and that a build on the changed coast sends its rivers into the inlets.
    finer detail.
 3. **One strength, from 0 to 1.** At 0 the output is the drawn coast. At 1 a coast drawn
    to 25 km precision gets about Earth's length and island counts (the trial's values).
-   Between them the reach of inlets and the number of islands grow with the strength.
-   The seed and the mesh stay fixed, so a higher strength extends what a lower one made
-   and does not redraw it.
+   Between them the reach of inlets and the number of islands grow with the strength,
+   and the coast's length nearly in step with it (1.12, 1.28, 1.46 and 1.66 times the
+   line at 0.25, 0.5, 0.75 and 1). The seed and the mesh stay fixed, so a higher strength
+   extends what a lower one made and does not redraw it.
 4. **Two sources, each with its own switch.**
    - *Inlets:* land on a river of the build (drainage above a threshold) within a reach
      of its mouth, measured along the river, becomes sea.
@@ -63,9 +63,11 @@ and that a build on the changed coast sends its rivers into the inlets.
    sources, so most of the coast changes little and a few districts change much. A
    switch, on by default, favours coasts with former ice in the build. The fields do not
    decide more than that; a later version may let the author paint districts.
-6. **A coast that is already detailed changes less.** Each stretch's own length against
-   its 25 km-smoothed line is taken off the strength there, so the step fills what is
-   missing and leaves drawn detail alone. The rule's form is a proposal; see the gates.
+6. **A coast that is already detailed changes less.** The strength is scaled twice: by
+   the whole coast's length against its own 25 km-smoothed line (nothing is added at
+   Earth's 1.64), and by each 300 km stretch's own. The step fills what is missing and
+   leaves drawn detail alone. The stretch's measure alone was not enough: a quarter of
+   Earth's stretches are as smooth as a drawn line.
 7. **Only features the mesh holds.** Inlets and islands are at least a node wide (12 km
    on a 3.2M-node planet). Fjords, rias, skerries and barriers below that stay with the
    zoomed maps and are not part of this decision.
@@ -78,7 +80,12 @@ and that a build on the changed coast sends its rivers into the inlets.
 
 ## Gates before this is accepted
 
-Measured with Earth's land first, then on Aethelara:
+Measured with Earth's land first, then on Aethelara. On Earth's land the first four are
+met ([report](../research/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
+three seeds give 1.62 to 1.66 times the line and 574 to 585 land bodies; the length rises
+steadily from no change at 0; Earth's real coast gains 6 %, and Earth smoothed over
+12.5 km comes to 1.67; 82 % of inlets keep a river of half the first build's size. The
+last gate and Aethelara are open.
 
 - At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
   bodies above 150 km² within a quarter of 620, bays and land outside the line each
@@ -87,8 +94,8 @@ Measured with Earth's land first, then on Aethelara:
   count rise with the strength without a fall.
 - On Earth's real coast as input, a step at strength 1 lengthens the coast by under a
   tenth (item 6 works).
-- In the second build, the share of inlets whose head receives a river of the
-  threshold's drainage. The figure to require is set from Earth's own build.
+- In the second build, four inlets in five receive a river of half the size of the
+  first build's river at their head.
 - The second build passes the gates the first passed.
 
 ## Consequences
@@ -104,6 +111,10 @@ Measured with Earth's land first, then on Aethelara:
   few (103 above 2,000 km² against Earth's 155), the far tail of the shore is short, and
   the most intricate stretches are more intricate than Earth's.
 - Detail is placed by a seeded draw, not by geography; only the statistics are Earth's.
+- A fifth of the inlets have no river of their size in the second build: they read as
+  bays, not estuaries.
+- With one detailed and one smooth continent, the smooth one gets less than it would
+  alone, because the whole coast's detail scales the strength.
 
 ## Alternatives considered
 

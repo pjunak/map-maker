@@ -543,9 +543,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   fields but no shapes, flooding the full build's relief only drowns, and noise shapes
   are blobs; the sea let in along the full build's rivers plus islands of their own, by
   district, reach Earth's figures. Proposed as an optional step with one strength
-  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), not accepted). Next: its gates (three seeds, the
-  strength's scale, a detailed coast left alone, the second build's rivers against the
-  inlets), then the build; and measure Earth's coast below 12 km for the zoomed maps
+  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), not accepted). On Earth's land its gates are met (three
+  seeds, a steady strength, Earth's real coast +6 %, 82 % of inlets with a river in the
+  second build). Next: the second build against the relief gates, the step on Aethelara,
+  then accept and build; and measure Earth's coast below 12 km for the zoomed maps
   ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
   native/high-precision export comparison when needed. Current reports highlight
