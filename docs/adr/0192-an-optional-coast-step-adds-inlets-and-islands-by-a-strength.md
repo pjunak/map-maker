@@ -34,7 +34,7 @@ step could use. What it measured:
   intricate (median 1.6–1.7 times the line; warm 1.1–1.3), with a spread inside each
   class as wide as the difference.
 
-Not measured: the step on a drawn world, and the second build against the relief gates.
+Not measured: the second build against the relief gates.
 
 ## Decision
 
@@ -74,7 +74,8 @@ Not measured: the step on a drawn world, and the second build against the relief
 8. **Preview before writing.** The step reports, and the app draws, the coast it would
    write with the length gained, the area moved each way and the islands added. It
    computes from the kept build in about a minute; no coarse build is used.
-9. **Reproducible.** The same build, strength, switches and seed give the same file. The
+9. **A build keeps its former ice,** which the step reads; today only the ground holds it.
+10. **Reproducible.** The same build, strength, switches and seed give the same file. The
    seed derives from the master seed under a stage identifier of its own
    ([seeds](../terrain-seeds.md)), and the step has its own algorithm identifier.
 
@@ -84,8 +85,11 @@ Measured with Earth's land first, then on Aethelara. On Earth's land the first f
 met ([report](../research/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
 three seeds give 1.62 to 1.66 times the line and 574 to 585 land bodies; the length rises
 steadily from no change at 0; Earth's real coast gains 6 %, and Earth smoothed over
-12.5 km comes to 1.67; 82 % of inlets keep a river of half the first build's size. The
-last gate and Aethelara are open.
+12.5 km comes to 1.67; 82 % of inlets keep a river of half the first build's size. On
+Aethelara the coast gains 20 % at strength 1 and the inlets read well, but the islands
+fill narrow gulfs and ring small islands
+([report](../research/2026-12-11-coast-step-on-earth.md#the-step-on-aethelara)): the
+island source needs both fixed before this is accepted. The last gate is open.
 
 - At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
   bodies above 150 km² within a quarter of 620, bays and land outside the line each

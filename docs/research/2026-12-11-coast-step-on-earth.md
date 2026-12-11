@@ -232,9 +232,42 @@ its plates, uplift and erosion run again on the changed land.
 
 Not run: whether the second build passes the relief gates the first passed.
 
+## The step on Aethelara
+
+2026-12-12. The same step on the drawn world's 3.2M-node build (relief v69, 12 km nodes,
+6,000 km radius), with a warm season under 8 °C standing in for former ice, which a build
+does not keep (9 % of coastal cells; on Earth's builds former ice marks 25 %).
+
+- Aethelara's coast is 1.26 times its own 25 km line (stretches at p10 / p50 / p90: 0.99 /
+  1.14 / 1.72), so the whole-coast factor is 0.63: the drawing already holds a third of
+  Earth's detail at this scale.
+
+| Strength | Coast length | Against its own 25 km line | Sea gained, km² | Land gained, km² | Bodies above 150 / 500 / 2,000 / 10,000 km² |
+|---|---|---|---|---|---|
+| as drawn | 432,900 km | 1.26 | | | 177 / 176 / 160 / 76 |
+| 0.5 | +9 % | 1.42 | 83,000 | 292,000 | 268 / 194 / 164 / 78 |
+| 1 | +20 % | 1.56 | 216,000 | 519,000 | 388 / 228 / 173 / 79 |
+
+At strength 1 the inlets alone add 9 % and the islands alone 11 %. By eye
+(`sheet-aethelara-world.png`, `sheet-aethelara.png` in the notes folder): at world scale
+the continents are unchanged; in 1,800 km windows the inlets read as estuaries and most
+of the coast is left alone. Two defects of the island source show, which Earth's smoothed
+line could not show because it has no narrow waters and no small islands:
+
+1. **Islands fill narrow waters.** In a gulf or strait under about 100 km wide both
+   shores count as near, the new land joins them, and a drawn gulf is half closed
+   (lat 42°, lon 149°; lat −45°, lon 71°).
+2. **Rings about small islands.** The island noise is laid out along the nearest shore,
+   so about a small island it runs in circles and draws an atoll-like ring (lat 36°,
+   lon 48°).
+
+Land gained is 2.4 times the sea gained, where Earth's ratio is 1.4, partly from the
+same filling.
+
 ## What this does not settle
 
-- The values hold on three seeds of Earth's 25 km line; a drawn world was not tried.
+- The values hold on three seeds of Earth's 25 km line. On the drawn world the island
+  source has two defects (above) that are not fixed.
 - The fifth of inlets without a river of their size in the second build, and the second
   build against the relief gates.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
@@ -267,4 +300,5 @@ k9_gates.py scale MASTER [S,S]       # strengths on the 25 km line; writes step-
 k9_gates.py laws MASTER              # island laws below strength 1          1 min
 k9_gates.py real [real|g12.5]        # a detailed input coast                0.8 min
 k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the second build and its rivers
+k10_aethelara.py BUILD_DIR           # the step on a drawn world's build, with sheets   0.4 min, 2.3 GiB
 ~~~
