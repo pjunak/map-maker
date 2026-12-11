@@ -264,10 +264,41 @@ line could not show because it has no narrow waters and no small islands:
 Land gained is 2.4 times the sea gained, where Earth's ratio is 1.4, partly from the
 same filling.
 
+### The island source, fixed
+
+Two changes to the islands (the inlets are as before):
+
+- **The noise is laid out in space,** not along the nearest shore, with long waves
+  weighted a little more (amplitude ∝ wavelength^0.3) to keep Earth's island count.
+- **Narrow waters are held off.** The sea's share within 50 km (Gaussian) is compared
+  with what an open straight coast gives at the same distance from the shore; eight times
+  the shortfall is added to the threshold. The middle of a 100 km strait is 0.16 short
+  and gets no islands; an open coast is not short at all.
+
+| | Before the fix | After |
+|---|---|---|
+| Earth's 25 km line, three seeds: ratio | 1.62 to 1.66 | 1.59 to 1.64 |
+| ... bodies above 150 km² (Earth 620) | 574 to 585 | 576 to 648 |
+| ... above 500 / 2,000 km² (Earth 325 / 155) | 231–246 / 79–88 | 190–211 / 67–74 |
+| ... land outside the line, km² per km (Earth 4.13) | 2.6 to 2.9 | 2.2 to 2.4 |
+| Strength 0.25 / 0.5 / 0.75 / 1 (seed 20261006) | 1.12 / 1.28 / 1.46 / 1.66 | 1.11 / 1.28 / 1.45 / 1.64 |
+| Earth's real coast at strength 1 | +6 % | +7 % |
+| Earth smoothed over 12.5 km, after the step | 1.67 | 1.68 |
+| Aethelara at strength 1: coast length | +20 % | +19 % |
+| ... land gained, km² (sea gained 216,000) | 519,000 | 351,000 |
+| ... bodies above 150 / 500 / 2,000 km² | 388 / 228 / 173 | 381 / 228 / 159 |
+
+The gates on Earth's land still pass. On Aethelara the rings are gone, new islands come as
+clusters off the open coast, and the gulfs of the first sheet are no longer among the
+most changed windows; land gained fell by a third, to 1.6 times the sea gained (Earth
+1.4). The price is fewer middle-sized islands on Earth's line (190 to 211 above 500 km²
+against Earth's 325): space-laid noise makes smaller bodies than noise stretched along
+the shore. Without the narrow-water rule the same noise gives 2.86 km² of outside land
+per km; with it 2.39.
+
 ## What this does not settle
 
-- The values hold on three seeds of Earth's 25 km line. On the drawn world the island
-  source has two defects (above) that are not fixed.
+- Islands of 500 km² and more stay short of Earth's on every seed.
 - The fifth of inlets without a river of their size in the second build, and the second
   build against the relief gates.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
