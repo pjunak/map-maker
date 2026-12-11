@@ -1639,7 +1639,8 @@ only drowns; noise shapes are blobs; coast type explains 8 % of where. The sea l
 the full build's rivers plus islands as a population of their own, both by district, reach
 Earth's length (1.69), island count (668 against 620) and thin inlets
 ([report](2026-12-11-coast-step-on-earth.md)). Open: the values, large islands, the second
-build's rivers, and the coast below 12 km.
+build's rivers, and the coast below 12 km. Proposed as an optional step with one strength,
+written as a new source map ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)); not accepted or built.
 
 **Evidence / reason to revisit**
 

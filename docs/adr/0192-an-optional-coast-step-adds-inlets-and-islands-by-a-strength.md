@@ -1,0 +1,122 @@
+# ADR-0192: An optional coast step adds inlets and islands by a strength
+
+- Status: proposed
+- Date: 2026-12-11
+- Builds on: ADR-0085 (planet relief on a sphere mesh), ADR-0090 (regional coast detail
+  below the drawing's precision) and ADR-0095 (the refined coast exported as a source
+  map). Takes up the item decision [D29](../research/decision-catalog.md) deferred: coast
+  detail by coast type and bays at drowned valleys.
+
+## Context
+
+A drawn coast is smoother than a real one. Against its own coast smoothed over 25 km,
+Earth's coast on the planet's 12 km mesh is 1.64 times longer, holds 620 land bodies
+above 150 km² where the smoothed line keeps 57, and has its detail in a few districts:
+half of the 300 km stretches gain under 23 %, a tenth more than double. The planet keeps
+the drawn coast exactly, and zoomed maps add only detail below the drawing's precision
+(ADR-0090), so nothing in the product adds inlets and islands of 12 to 150 km.
+
+A trial on Earth's own smoothed coast
+([report](../research/2026-12-11-coast-step-on-earth.md)) compared the sources such a
+step could use. What it measured:
+
+- Flooding generated relief only drowns, and needs five to eight times Earth's bay area
+  to reach Earth's coast length. Noise shapes reach the length as rounded blobs that move
+  two to three times Earth's area.
+- The sea let in along the full build's own rivers, plus islands as a population of their
+  own, both stronger in the same districts, reach Earth's figures: coast length 1.69
+  times the line, half of the shore within 8 km of it (Earth 8 km), 668 land bodies above
+  150 km², inlets long and thin.
+- A coarse build cannot stand in for the full one: it gives the coastal fields (former
+  ice 0.99 correlation per 300 km of coast) but no shapes, since inlets need rivers on
+  the full mesh.
+- Coast type explains 8 % of where Earth's coast is intricate. Cold coasts are more
+  intricate (median 1.6–1.7 times the line; warm 1.1–1.3), with a spread inside each
+  class as wide as the difference.
+
+What is assumed, not measured: that the figures hold on other seeds and on drawn worlds,
+and that a build on the changed coast sends its rivers into the inlets.
+
+## Decision
+
+1. **The step is optional and separate from the build.** `map-maker world coast BUILD
+   --output NEW.svg` (and an action in the World tab) reads a completed planet build and
+   writes a new SVG source map. Nothing runs unless the author asks; a build never
+   changes its own coast.
+2. **Adoption stays the author's**, as in ADR-0095: the authored world and the build are
+   unchanged, and the new map counts once the author imports it as a world and builds
+   again. The order is: build, coast step, import, second build. The writer, the
+   ownership of shapes by territory and the round trip are ADR-0095's; the new map
+   declares the mesh spacing as the coast detail it carries, so zoomed maps add only
+   finer detail.
+3. **One strength, from 0 to 1.** At 0 the output is the drawn coast. At 1 a coast drawn
+   to 25 km precision gets about Earth's length and island counts (the trial's values).
+   Between them the reach of inlets and the number of islands grow with the strength.
+   The seed and the mesh stay fixed, so a higher strength extends what a lower one made
+   and does not redraw it.
+4. **Two sources, each with its own switch.**
+   - *Inlets:* land on a river of the build (drainage above a threshold) within a reach
+     of its mouth, measured along the river, becomes sea.
+   - *Islands:* sea near the coast becomes land where a noise, raised in the districts
+     and lowered with distance from the coast, passes a threshold.
+5. **Strength sits in districts.** A seeded field with a lognormal spread scales both
+   sources, so most of the coast changes little and a few districts change much. A
+   switch, on by default, favours coasts with former ice in the build. The fields do not
+   decide more than that; a later version may let the author paint districts.
+6. **A coast that is already detailed changes less.** Each stretch's own length against
+   its 25 km-smoothed line is taken off the strength there, so the step fills what is
+   missing and leaves drawn detail alone. The rule's form is a proposal; see the gates.
+7. **Only features the mesh holds.** Inlets and islands are at least a node wide (12 km
+   on a 3.2M-node planet). Fjords, rias, skerries and barriers below that stay with the
+   zoomed maps and are not part of this decision.
+8. **Preview before writing.** The step reports, and the app draws, the coast it would
+   write with the length gained, the area moved each way and the islands added. It
+   computes from the kept build in about a minute; no coarse build is used.
+9. **Reproducible.** The same build, strength, switches and seed give the same file. The
+   seed derives from the master seed under a stage identifier of its own
+   ([seeds](../terrain-seeds.md)), and the step has its own algorithm identifier.
+
+## Gates before this is accepted
+
+Measured with Earth's land first, then on Aethelara:
+
+- At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
+  bodies above 150 km² within a quarter of 620, bays and land outside the line each
+  under 1.5 times Earth's (2.89 and 4.13 km² per km), on three seeds.
+- At strength 0 the output's land equals the input's on the mesh; length and island
+  count rise with the strength without a fall.
+- On Earth's real coast as input, a step at strength 1 lengthens the coast by under a
+  tenth (item 6 works).
+- In the second build, the share of inlets whose head receives a river of the
+  threshold's drainage. The figure to require is set from Earth's own build.
+- The second build passes the gates the first passed.
+
+## Consequences
+
+- A finished world costs one more planet build: about 8 minutes at 3.2M nodes, and the
+  kept ground of the first build (ADR-0188) cannot be reused, because the land changed.
+- Authored content tied to the coast (drawn ranges, lakes, wonders near the shore) may
+  fall into new sea or onto new islands. The step lists what it would drown, and the
+  import reports conflicts as it does now.
+- A world with a history is a new world after adoption; histories are built on the
+  second build.
+- Known misses of the trial carry over unless tuning removes them: large islands are too
+  few (103 above 2,000 km² against Earth's 155), the far tail of the shore is short, and
+  the most intricate stretches are more intricate than Earth's.
+- Detail is placed by a seeded draw, not by geography; only the statistics are Earth's.
+
+## Alternatives considered
+
+- **Changing the coast inside the build** (erode, change the land, erode again in one
+  run). Rejected: the build's land would no longer be the authored input, the author
+  could not see or edit the result in a drawing program, and regional levels read the
+  coast from the source map.
+- **A coarse build first, then one full build.** Rejected on measurement: a 225,000-node
+  build lengthens the coast by 1–5 % when flooded and has no rivers fine enough for
+  inlets. It could return as a preview of districts only.
+- **Flooding the build's relief, or warping the coast with noise.** Rejected on
+  measurement (see Context).
+- **Placing detail by coast type alone.** Rejected: it explains 8 % on Earth at this
+  scale; kept as a weight for former ice.
+- **Applying the strength everywhere alike.** Rejected: it spreads detail evenly where
+  Earth concentrates it.

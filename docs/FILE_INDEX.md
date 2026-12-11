@@ -16,10 +16,10 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | Active plans and indexes | 28 |
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
-| Architecture decision records | 191 |
+| Architecture decision records | 192 |
 | Dated research reports | 221 |
 | Maintenance reports | 2 |
-| **Total** | **468** |
+| **Total** | **469** |
 
 ## Project entry and guidance (5)
 
@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (191)
+## Architecture decision records (192)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -300,6 +300,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) | ADR-0189: The deep sea floor is drawn in the frame of the ridge pair that made its crust: fabric along the flow, fracture zones on small circles, axial relief by rate, plains, clustered seamounts and a long wave in place of the depth spread (`sphere-mesh-stream-power-v58`); continental margins by type fitted to Earth, a coastal trench, and the shallowest floor where lands' margins meet (`v59`); provinces follow. |
 | [docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md](adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md) | ADR-0190: Margin ranges stand as one crest in Earth's shape on the smoothed coast and plate belts hold one height along strike with a closing rate smoothed along the boundary; a leading margin's rock weight is the deformed band's, the other consumers keep the raw plate values (`sphere-mesh-stream-power-v61`). |
 | [docs/adr/0191-collision-highlands-rise-behind-long-collisions.md](adr/0191-collision-highlands-rise-behind-long-collisions.md) | ADR-0191: Collision highlands, broad high ground behind long convergent stretches with land on both sides, on the overriding plate, as wide as the collision's budget and lifted towards 2 to 4.6 km by uplift capped by height; the swell's land share fixed (`sphere-mesh-stream-power-v69`). |
+| [docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md](adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) | ADR-0192 (proposed): an optional coast step that reads a completed planet build and writes a new source map, with one strength, river inlets and an island population by district, a detailed coast left alone, and the gates before it is accepted. |
 
 ## Dated research reports (221)
 
