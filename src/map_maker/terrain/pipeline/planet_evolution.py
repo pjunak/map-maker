@@ -24,7 +24,9 @@ from map_maker.terrain.pipeline.planet_forcing import (
     GeologyRegions,
     build_forcing,
     measure_regions,
+    procedural_forcing,
 )
+from map_maker.terrain.pipeline.planet_highlands import held_lift
 from map_maker.terrain.pipeline.planet_kernels import (
     accumulate,
     bank_courses,
@@ -374,6 +376,11 @@ def evolve(
     h = np.where(water, base, np.maximum(initial, LAND_FLOOR_M))
     pulse_from = pulse_start(steps)
     pulsed = forcing.steady_uplift + forcing.pulse_uplift
+    highland = None
+    highland_lift = highland_height = np.zeros(0)
+    if forcing.highland_lift is not None and forcing.highland_height_m is not None:
+        highland_lift, highland_height = forcing.highland_lift, forcing.highland_height_m
+        highland = np.flatnonzero((highland_lift > 0) & ~water)
     glaciers = np.zeros(0) if snowline_m is None else np.ascontiguousarray(snowline_m)
     change = 0.0
     snapshot = None
@@ -384,6 +391,13 @@ def evolve(
         state = route(mesh, h, water, runoff, inflow_m2, crossed, exits)
         before = state.filled
         uplift = forcing.steady_uplift if step < pulse_from else pulsed
+        if highland is not None:
+            # Capped by the height this step starts from, which is also the height the
+            # kernel adds uplift to, so adding it there would change nothing.
+            uplift = uplift.copy()
+            uplift[highland] += held_lift(
+                highland_lift[highland], highland_height[highland], before[highland], step_yr
+            )
         h = erosion_step(
             before, state.order, state.receiver, state.distance_m * length_scale, water,
             state.area_m2,
@@ -432,6 +446,7 @@ def calibrated_relief(
     initial: F64,
     *,
     seed: int,
+    highland_seed: int,
     erodibility: float,
     steps: int,
     step_yr: float,
@@ -485,9 +500,13 @@ def calibrated_relief(
     records: list[tuple[RegionRecord, ...]] = []
     total = (rounds + 1) * steps + extra * (steps - (resume or 0))
 
+    # The procedural forcing (plates, belts, highlands) does not change between runs.
+    procedural = procedural_forcing(mesh, land, coast_m, seed, highland_seed)
+
     def forcing_now() -> Forcing:
         forcing = build_forcing(
-            mesh, land, coast_m, regions, scale, seed, erodibility, steps * step_yr
+            mesh, land, coast_m, regions, scale, seed, erodibility, steps * step_yr,
+            highland_seed=highland_seed, procedural=procedural,
         )
         if ranges is not None:
             forcing = ranges.placed.apply(forcing, land, mesh.xyz, ranges.scale)
@@ -495,6 +514,10 @@ def calibrated_relief(
             forcing = replace(
                 forcing, steady_uplift=forcing.steady_uplift * uplift_keep,
                 pulse_uplift=forcing.pulse_uplift * uplift_keep,
+                highland_lift=(
+                    None if forcing.highland_lift is None
+                    else forcing.highland_lift * uplift_keep
+                ),
             )
         return forcing
 

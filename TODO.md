@@ -64,9 +64,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     v62, [report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)): every short
     figure is closer and none is worse; seed 1337's terminal lake of 0.60 M km² at 800k is
     an open lake of 0.158 M km² at 3.2M, with an outlet to the south.
-  - [ ] Range continuity at 400 km on the main seed (41.5 against a band from 42.0 at
-    3.2M), the crest's height (2.1 to 2.4 km against Earth's 3.8 km) and the first crest's
-    place (212 to 225 km inland, drawn at 150): no mechanism, accepted for now
+  - [x] Collision highlands behind long collisions (relief v69,
+    [ADR-0191](docs/adr/0191-collision-highlands-rise-behind-long-collisions.md)): every
+    high-ground gate is inside its band on both seeds at 3.2M. Land above 1.5 km
+    5.33 → 9.31 and 4.76 → 9.51 %, above 2 km 2.56 → 5.59 and 2.42 → 5.95 %, broad high
+    interior (M6) 0.45 → 3.23 and 0.79 → 4.18 %. What it leaves worse is in
+    [accepted for now](docs/strategy/accepted-for-now.md#310-steep-slopes-and-rough-land-on-the-225k-screen)
+    (3.10 to 3.12).
+  - [ ] Range continuity at 400 km is inside its band on both seeds since relief v69
+    (42.6 and 43.1 at 3.2M; 41.5 on the main seed with v62). The crest's height (2.1 to
+    2.4 km against Earth's 3.8 km) and the first crest's place (212 to 225 km inland,
+    drawn at 150, both v62): no mechanism, accepted for now
     ([accepted for now](docs/strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
   - [ ] Late lift tied to the ranges, held: a trade at every share (30 to 100 %). A next
     version needs more late volume on the ranges without taking it from the uplands
@@ -110,6 +118,41 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Fix:** the closing rate at a plate boundary is taken across mesh edges at any
     angle, so shear leaks into it; blending over 100 km hides the noise
     ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
+  - [ ] **Research:** how far river sediment moves the sea floor. On a 12k-node build,
+    14 % more sediment (relief v69 against v68) moved 7,025 of 8,384 sea nodes by a
+    median of 412 m, at a median of 1,269 km from the coast; one river mouth less moves
+    the floor by up to 2.1 km as far as 900 km out. Earth's sediment builds shelves and
+    fans near its mouths. First check whether it holds at 200k and 3.2M and whether it
+    is a threshold or true spreading (`g2_pins.py` in
+    `artifacts/research-notes/geography-2026-12-10/`; ADR-0191, open points).
+  - [ ] **Research:** the swell loses height on the fine mesh. On Earth's land, ground
+    1337+3, the swell land's mean falls 98 m from 225k to 3.6M (173 m in Africa, 143 m
+    in South America) against 31 m on ground 20261006+1, which keeps 1337+3 under R2
+    and R9 at 3.6M
+    ([accepted for now](docs/strategy/accepted-for-now.md#312-one-fine-earth-ground-short-of-upland)). The
+    drop grows with height and distance inland, not with rain; the process is unknown,
+    and finding it needs a 3.6M run's runoff (`T5-why-1337-3.md` and `t5_swell.py` in
+    the same notes).
+  - [ ] **Fix (with the strips work):** a stretch with almost no closing gets a
+    full-weight highland: it qualifies on the belts' floored closing rate, and the
+    weight does not depend on the shortening budget, so a long, nearly strike-slip
+    boundary gets one 190 to 310 km wide with a 2 km target. A small budget should give
+    a low, rough range. First count the highlands with a budget under 400 km on the 28
+    forcing seeds and the drawn world (ADR-0191, open points; review finding 4 in
+    `G2c-review.md`).
+  - [ ] **Fix:** where two highland footprints overlap the target height jumps across
+    one edge (up to 1.3 km near a triple junction; a weight-averaged target is the
+    remedy), and `settled_forcing` leaves out the step clamp of `evolve`, so for steps
+    above 1,250 kyr the saved uplift exceeds what the surface received (pass the step
+    length through) (ADR-0191, open points).
+  - [ ] **Research:** the plain grading writes the platform basins' short texture on the
+    fine mesh. On Earth's land at 3.6M (ground 20261006+1) the platform's correlation
+    length is 3.01 edges before the grading and 2.15 after (Earth 3.34). Flooring the
+    drainage area that enters the grade at 400 km² gives 3.71 and a flat share of
+    27.3 % (Earth 26.0 %), moving graded land by 12 m on average (41 m at p95). One
+    ground only. Next: a floor of 200 to 300 km², ground 1337+3, then the river,
+    regional and drawn-lake test files, since rivers over basins will move
+    (`T4b-plains-fine.md` and `t4_plains.py` in the same notes).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
   - [ ] **Research:** in winter, Siberia gets a sixth of Earth's rain and Mongolia and
     north-east China four to six times theirs. The climate's high sits over 55–70°
@@ -394,15 +437,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     Earth's 3.6M-node mesh as the input, the result beside Earth's real figure and the
     band. Done once for the sea floor, without deltas and volcanism, by a trial script
     ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
-    Not built: a command for it in `benchmarks/planet`, and a run of the land's relief
-    (uplift and erosion) on Earth's land, which the high-ground gate needs before any
-    further change to it.
+    The land's relief (uplift and erosion) on Earth's land is run by the geography
+    track's trial scripts (relief v69, ADR-0191). Not built: a command for either in
+    `benchmarks/planet`.
   - [ ] Gates and bounds as the owner chose on 2026-11-25, recorded in
     [accepted for now](docs/strategy/accepted-for-now.md): gates are sea-floor depths,
     high ground and the agreement of regional maps; steep ground, rough lowlands, the
     coastal belt, great river basins and the rain are accepted for now within bounds.
   - [ ] Unblock two checks: record the NCEP source of the temperature check, and
-    rerun the planet's climate on Earth's relief for mountain ice (ADR-0142).
+    rerun the planet's climate on Earth's relief for mountain ice (ADR-0142). The same
+    ice hides highlands at high latitude from every gate: a core of 1.15 M km² at 65° S
+    on the drawn world (seed 20261006) is 89 % under the build's own ice, and on Earth's
+    land a mature highland of ground 1337+3 at 62.7° N is 98.8 % under it at 3.6M
+    (ADR-0191, open points).
   - [ ] After every gate passes, return to each accepted item for a solution or a
     patch (plan step 7).
   - [ ] Both seeds accepted against it, and an adoption ADR.

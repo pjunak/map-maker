@@ -20,6 +20,7 @@ from map_maker.terrain.domain.geometry import Point2D
 from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.planet import (
     PLANET_FORCING_STAGE_ID,
+    PLANET_HIGHLANDS_STAGE_ID,
     PLANET_MESH_STAGE_ID,
     PlanetSettings,
 )
@@ -42,6 +43,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     land_on_mesh,
     measure_regions,
 )
+from map_maker.terrain.pipeline.planet_highlands import HIGHLAND_LIFT
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh
 from map_maker.terrain.pipeline.planet_poles import planet_world
 from map_maker.terrain.pipeline.planet_ranges import (
@@ -229,6 +231,7 @@ def test_a_range_beside_a_plate_belt_replaces_the_belt_under_it(
     forcing = build_forcing(
         mesh, land, coast, None, np.ones(0), stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID),
         SETTINGS.erodibility, SETTINGS.duration_myr * 1e6,
+        highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
     )
     beltside = placed.ranges[2]
     # With no belt of its own, the range leaves at most CAP times the median uplift of
@@ -284,6 +287,7 @@ def test_a_range_across_a_plate_belt_stands_at_its_drawn_height(world: WorldMap)
         mesh, land, coast_distance(mesh, land), None, np.ones(0),
         stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
         SETTINGS.duration_myr * 1e6,
+        highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
     )
     applied = placed.apply(forcing, land, mesh.xyz, initial_scales(placed.lines))
     (line,), (across,) = placed.lines, placed.ranges
@@ -311,6 +315,41 @@ def test_a_range_across_a_plate_belt_stands_at_its_drawn_height(world: WorldMap)
     assert float(entry["rms_pct"]) <= 100 * RMS_TOLERANCE  # pyright: ignore[reportArgumentType]
 
 
+def test_a_drawn_range_takes_a_collision_highland_s_lift_under_it(world: WorldMap) -> None:
+    frame = world.project.frame
+    drawn = DrawnRange("range-across", "Across", _source(frame, ACROSS_BELT),
+                       (1500.0, 1500.0, 1500.0), 260.0, "none")
+    recipe = replace(blank_geology(world.project), ranges=(drawn,))
+    shown = planet_world(world, SETTINGS.seed)
+    mesh = build_mesh(COARSE.nodes, frame.radius_km * 1000,
+                      stage_seed(SETTINGS.seed, PLANET_MESH_STAGE_ID))
+    land = land_on_mesh(shown, mesh)
+    placed = place_ranges(resolve_ranges(shown, recipe, SETTINGS.seed), mesh, land)
+    forcing = build_forcing(
+        mesh, land, coast_distance(mesh, land), None, np.ones(0),
+        stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
+        SETTINGS.duration_myr * 1e6,
+        highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
+    )
+    # A highland over all land, to see where the drawn range takes it away.
+    lifted = np.where(land, HIGHLAND_LIFT, 0.0)
+    everywhere = replace(forcing, highland_lift=lifted,
+                         highland_height_m=np.where(land, 3000.0, 0.0))
+    applied = placed.apply(everywhere, land, mesh.xyz, initial_scales(placed.lines))
+    assert applied.highland_lift is not None
+    (line,), (across,) = placed.lines, placed.ranges
+    idx, d = across.nodes, across.distance_m
+    foot = max(line.foot_m, across.half_m)
+    core = land[idx] & (d < (1 - FRONT_RAGGED - FRONT_BLEND) * foot)
+    beyond = land[idx] & (d > foot)
+    assert core.any() and beyond.any()
+    assert np.all(applied.highland_lift[idx][core] == 0)
+    assert np.all(applied.highland_lift[idx][beyond] == HIGHLAND_LIFT)
+    outside = np.ones(mesh.size, dtype=bool)
+    outside[idx] = False
+    assert np.array_equal(applied.highland_lift[outside], lifted[outside])
+
+
 def test_a_river_across_a_range_cuts_a_gorge_and_both_are_reported(built: PlanetResult) -> None:
     river = _report(built, "rivers")["Crossing"]
     assert river["enforced"] is True and river["honoured"] is True
@@ -332,6 +371,7 @@ def test_uplift_beyond_the_foot_is_the_generated_uplift(
         mesh, land, coast, regions, np.ones(len(regions.intents)),
         stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
         SETTINGS.duration_myr * 1e6,
+        highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
     )
     applied = placed.apply(forcing, land, mesh.xyz, initial_scales(placed.lines))
     touched = np.zeros(mesh.size, dtype=bool)  # uplift: within the foot
@@ -359,9 +399,16 @@ def test_uplift_beyond_the_foot_is_the_generated_uplift(
         np.array([r.scale for r in built.calibration[-1]]),
         stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
         SETTINGS.duration_myr * 1e6,
+        highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
     )
     far = ~blended  # the drawn lake lies in the Spine's foot, its fade within reach
-    assert np.array_equal(built.forcing.steady_uplift[far], generated.steady_uplift[far])
+    # The build's uplift also holds the collision highlands' lift its surface received.
+    assert generated.highland_lift is not None and built.forcing.highland_lift is None
+    lifted = generated.highland_lift > 0
+    assert np.array_equal(built.forcing.steady_uplift[far & ~lifted],
+                          generated.steady_uplift[far & ~lifted])
+    extra = (built.forcing.steady_uplift - generated.steady_uplift)[far & lifted]
+    assert np.all((extra >= 0) & (extra <= generated.highland_lift[far & lifted] + 1e-12))
 
 
 def test_a_range_too_narrow_for_the_mesh_is_carried_and_reported(

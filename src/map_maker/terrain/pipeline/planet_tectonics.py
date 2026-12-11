@@ -178,7 +178,7 @@ def _boundaries(
         nodes = boundary_nodes
         low = np.minimum(plate[nodes], other[nodes])
         node_pair = low * (len(omega) + 1) + np.maximum(plate[nodes], other[nodes])
-        rate, speed = _gaussian_along(
+        rate, speed = gaussian_along(
             mesh.xyz[nodes],
             mesh.radius_m,
             (convergence_at[nodes], speed_at[nodes]),
@@ -220,7 +220,7 @@ def _boundaries(
     )
 
 
-def _gaussian_along(
+def gaussian_along(
     xyz: F64,
     radius_m: float,
     values: tuple[F64, ...],
@@ -364,7 +364,7 @@ def margin_leading(mesh: SphereMesh, land: B, coast_m: F64, plates: Tectonics) -
         agree: F64 = np.einsum("ij,ij->i", seaward[i], seaward[j])
         return (mass[i] == mass[j]) & (agree > 0)
 
-    (smooth,) = _gaussian_along(
+    (smooth,) = gaussian_along(
         mesh.xyz[coastal], mesh.radius_m, (raw,), MARGIN_LEADING_ALONG_M, joined
     )
     matched = np.empty(len(coastal))

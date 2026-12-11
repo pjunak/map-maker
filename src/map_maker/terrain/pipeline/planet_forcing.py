@@ -11,7 +11,7 @@
   later rescales its uplift towards that target.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import exp
 
 import numpy as np
@@ -27,6 +27,11 @@ from shapely.ops import unary_union
 from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import GeologyProfile, WorldGeologyRecipe
+from map_maker.terrain.pipeline.planet_highlands import (
+    HIGHLAND_LIFT,
+    collision_highlands,
+    held_lift,
+)
 from map_maker.terrain.pipeline.planet_kernels import (
     accumulate,
     graded_flood,
@@ -87,6 +92,12 @@ HILL_UPLIFT = 8e-5
 MARGIN_UPLIFT = 1e-3
 CRATON_UPLIFT = 1.1e-5
 SWELL_UPLIFT = 3.4e-5
+# The swell stands above half its height on this share of every world's land, rising
+# over SWELL_RAMP of its noise field on either side of that quantile, so the land it
+# lifts above 1 km does not follow the seed. 0.27 is the median share of eight
+# realisations of Earth's land whose heights fit Earth's (ADR-0144).
+SWELL_LAND_SHARE = 0.27
+SWELL_RAMP = 0.25
 # Swells rise mostly late, in the final PLATEAU_PULSE_FRACTION of the run, so their
 # surfaces are old and little dissected while rivers cut in from their edges: risen
 # steadily, they eroded to the same hills everywhere, and the uplands of Aethelara had
@@ -111,6 +122,9 @@ FOLD_FLOOR = 0.3  # share of an anticline's height left where it plunges out
 FOLD_GAIN = 1.49  # 1 / mean plunge envelope (measured): belts keep their uplift
 FOLD_MEAN = 0.375  # mean of a fold train across a belt, as of even cos^2 folds
 FORELAND_DEPTH_M = 1500.0
+# The foreland basin's axis and half-width across strike, in main half-widths.
+FORELAND_OFFSET = 3.2
+FORELAND_HALF = 1.6
 INTERMONTANE_DEPTH_M = 800.0
 # Between swells, old platforms sag into broad basins (Congo, Chad, Eyre, West
 # Siberia, the Great Plains): on CRUST1.0 38 % of Earth's land without its ice sheets
@@ -633,9 +647,13 @@ class ProceduralForcing:
     tectonics: Tectonics
     flood_basalt: F64  # 0..1 cover of flood-basalt plateaus (traps)
     shield_rock: F64  # texture factor (<= 1) that turns the ranges' rock to shield rock
+    highland_weight: F64  # 0..1 collision highlands (``planet_highlands``)
+    highland_height_m: F64  # their target height; 0 outside
 
 
-def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> ProceduralForcing:
+def procedural_forcing(
+    mesh: SphereMesh, land: B, coast_m: F64, seed: int, highland_seed: int
+) -> ProceduralForcing:
     """Orogens on plate boundaries and older sutures, active margins and weak cratons.
 
     Earth's continents carry structure at every scale: a few great orogens
@@ -645,6 +663,10 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
 
     Every belt follows a plate boundary, present or welded, so it runs as an
     open arc. Zero lines of noise close into rings and coil.
+
+    Behind long collision belts with land on both sides, collision highlands
+    (``planet_highlands``, seeded by ``highland_seed``) replace the plateau term and the
+    basins under them.
     """
     p = mesh.xyz
     # Great orogens rise where plates converge inside continents, with explicit
@@ -675,19 +697,26 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     older = older_belts(mesh, coast_m, seed, active_belts, unrifted)
     minor = older.minor
     belts = np.maximum(active_belts, older.old)
-    # A few great orogens carry a high plateau on their hinterland side (Tibet
-    # 1,000 km wide, Altiplano 350-400 km).
+    # Long collisions with land on both sides carry broad highlands behind the belt.
+    highlands = collision_highlands(
+        mesh, land, coast_m, plates, across, major_half,
+        (FORELAND_OFFSET + FORELAND_HALF) * major_half, highland_seed,
+    )
+    # Other great orogens carry a narrower plateau on their hinterland side
+    # (Altiplano 350-400 km); along a stretch that carries a highland it gives way.
     plateau = (
         ridge_profile(np.abs(across + 2.2 * major_half), 2.6 * major_half)
         * plates.side
         * segments
         * _smoothstep(fbm3(p, seed + 171, 3, 2.0), 0.05, 0.35)
         * _smoothstep(coast_m, 100e3, 400e3)
+        * (1 - highlands.cover)
     )
     # Broad swells and basins (dynamic topography, old uplifted shields) lift
     # whole regions by hundreds of metres over 1,000-3,000 km.
     swell_field = fbm3(p, seed + 181, 3, 2.0)
-    swell = _smoothstep(swell_field, -0.05, 0.45)
+    middle = float(np.quantile(swell_field[land], 1 - SWELL_LAND_SHARE)) if land.any() else 0.2
+    swell = _smoothstep(swell_field, middle - SWELL_RAMP, middle + SWELL_RAMP)
     fine_warp = np.stack([fbm3(p, seed + 310 + k, 3, 4.0) for k in range(3)], axis=1)
     hill_ridged = 1 - np.abs(fbm3(p + 0.05 * fine_warp, seed + 121, 3, 12.0))
     hills = _smoothstep(hill_ridged, 0.65, 0.95) * _smoothstep(
@@ -751,16 +780,22 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
     # Mountain loads flex the crust down in front of a range (foreland basins:
     # Indo-Gangetic, Po, Mesopotamia, ~200-400 km wide) and between parallel
     # ranges (intermontane basins); rivers fill them into flat alluvial plains.
-    foreland = ridge_profile(np.abs(across - 3.2 * major_half), 1.6 * major_half)
+    # A highland lifts the flexural and platform basins under it out; a foreland basin
+    # in front of the belt and rift floors stay.
+    foreland = ridge_profile(
+        np.abs(across - FORELAND_OFFSET * major_half), FORELAND_HALF * major_half
+    )
     intermontane = ridge_profile(np.abs(across + 0.85 * major_half), 0.35 * major_half)
+    lifted = 1 - highlands.weight
     basin_depth = np.maximum(
         (FORELAND_DEPTH_M * foreland + INTERMONTANE_DEPTH_M * intermontane)
         * plates.side
         * segments
         * inland_fade
         * (1 - active_belts)
+        * lifted
         + RIFT_DEPTH_M * rift_floor,
-        PLATFORM_DEPTH_M * platform,
+        PLATFORM_DEPTH_M * platform * lifted,
     )
     return ProceduralForcing(
         np.where(land, uplift, 0.0),
@@ -771,6 +806,8 @@ def procedural_forcing(mesh: SphereMesh, land: B, coast_m: F64, seed: int) -> Pr
         plates,
         traps,
         SHIELD_ERODIBILITY / ranges_rock,
+        highlands.weight,
+        highlands.height_m,
     )
 
 
@@ -865,6 +902,10 @@ class Forcing:
     flood_basalt: F64 | None = None  # 0..1 trap cover (display: dark soils, terraces)
     # Erodibility factor (<= 1) where the generated ranges give way to a drawn one.
     shield_rock: F64 | None = None
+    # Collision highlands: lift (m/yr) before the cap by height, and the target height.
+    # ``evolve`` adds ``planet_highlands.held_lift`` of them to the uplift each step.
+    highland_lift: F64 | None = None
+    highland_height_m: F64 | None = None
 
 
 def build_forcing(
@@ -876,18 +917,26 @@ def build_forcing(
     seed: int,
     base_erodibility: float,
     duration_yr: float,
+    *,
+    highland_seed: int,
+    procedural: ProceduralForcing | None = None,
 ) -> Forcing:
     """Combine procedural and authored forcing; ``scale`` multiplies each region's uplift.
 
     Each authored province's weight is 1 inside it and falls to 0 across its own
     transition, half inside and half outside, by graph distance through land from its
     edge. Where the weights sum past 1 they are normalised; the procedural forcing
-    takes what is left, so land beyond every transition keeps it exactly.
+    takes what is left, so land beyond every transition keeps it exactly. The
+    collision highlands' lift is procedural uplift: it takes the same share.
+    ``procedural``, when given, is ``procedural_forcing`` of the same mesh, land and
+    seeds, worked out once for several calls.
     """
-    procedural = procedural_forcing(mesh, land, coast_m, seed)
+    if procedural is None:
+        procedural = procedural_forcing(mesh, land, coast_m, seed, highland_seed)
     automatic = land.copy() if regions is None else land & (regions.region < 0)
     steady = np.where(land, procedural.uplift, 0.0)
     pulse = np.where(land, procedural.pulse_uplift, 0.0)
+    highland_lift = np.where(land, HIGHLAND_LIFT * procedural.highland_weight, 0.0)
     factor = np.ones(mesh.size)
     pulse_years = PLATEAU_PULSE_FRACTION * duration_yr
     src = np.repeat(np.arange(mesh.size), np.diff(mesh.ptr))
@@ -930,6 +979,7 @@ def build_forcing(
         rest = 1 - total / norm
         steady *= rest
         pulse *= rest
+        highland_lift *= rest
         factor = np.where(land, rest, 1.0)
         for nodes, weight, up, lift, erodibility in authored:
             share = weight / norm[nodes]
@@ -941,6 +991,22 @@ def build_forcing(
     return Forcing(
         steady, pulse, erodibility, automatic, basin_depth, procedural.tectonics,
         np.where(automatic, procedural.flood_basalt, 0.0), procedural.shield_rock,
+        highland_lift, procedural.highland_height_m,
+    )
+
+
+def settled_forcing(forcing: Forcing, h: F64) -> Forcing:
+    """``forcing`` with the collision highlands' lift that the surface ``h`` receives in
+    its steady uplift, for what reads uplift after the evolution (regional tiles, the
+    uplift map, the deltas' sediment)."""
+    if forcing.highland_lift is None or forcing.highland_height_m is None:
+        return forcing
+    return replace(
+        forcing,
+        steady_uplift=forcing.steady_uplift
+        + held_lift(forcing.highland_lift, forcing.highland_height_m, h),
+        highland_lift=None,
+        highland_height_m=None,
     )
 
 

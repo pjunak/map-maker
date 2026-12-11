@@ -517,7 +517,8 @@ class PlacedRanges:
         ``scales`` holds each range's uplift per stretch, as a share of BELT_UPLIFT.
         Inside the foot, uplift above CAP times the median of the land beside the range
         is replaced by the belt, the pulse is removed and the rock becomes shield rock
-        (``Forcing.shield_rock``) as far as the uplift is replaced; basins are removed
+        (``Forcing.shield_rock``) as far as the uplift is replaced, and so is a collision
+        highland's lift (``Forcing.highland_lift``); basins are removed
         over the foot and out to the replacement's edge mirrored beyond it, and blend
         back over the blend beyond that. Land beyond the foot keeps its uplift and rock
         exactly.
@@ -525,6 +526,7 @@ class PlacedRanges:
         steady = forcing.steady_uplift.copy()
         shielded = np.zeros(len(steady))
         pulse = forcing.pulse_uplift.copy()
+        lift = None if forcing.highland_lift is None else forcing.highland_lift.copy()
         basin = None if forcing.basin_depth_m is None else forcing.basin_depth_m.copy()
         for line, placed, scale in zip(self.lines, self.ranges, scales, strict=True):
             idx = placed.nodes
@@ -551,6 +553,8 @@ class PlacedRanges:
             cap = _cap(f, on, d, s, foot, line)
             steady[idx] = (1 - replaced) * f + replaced * np.minimum(f, cap) + keep_belt * belt
             pulse[idx] = (1 - replaced) * pulse[idx]
+            if lift is not None:
+                lift[idx] = (1 - replaced) * lift[idx]
             shielded[idx] = np.maximum(shielded[idx], replaced)
             if basin is not None:
                 # Basins are not uplift: removed over the whole foot, to the edge mirrored
@@ -564,7 +568,7 @@ class PlacedRanges:
             erodibility = erodibility * (1 - shielded * (1 - forcing.shield_rock))
         return replace(
             forcing, steady_uplift=np.where(land, steady, 0.0), pulse_uplift=pulse,
-            basin_depth_m=basin, erodibility=erodibility,
+            basin_depth_m=basin, erodibility=erodibility, highland_lift=lift,
         )
 
     def crests(self, h: F64, land: B, area_m2: F64, exclude: B | None) -> tuple[F64, ...]:

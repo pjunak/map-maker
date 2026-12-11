@@ -12,11 +12,12 @@ from benchmarks.planet.synthetic_world import WorldSpec, build_world
 from map_maker.terrain.adapters.planet_region import RegionWindow, WindowFlow
 from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.planet import PlanetSettings, RegionalSettings
-from map_maker.terrain.pipeline import planet_evolution, planet_forcing
+from map_maker.terrain.pipeline import planet_evolution, planet_forcing, planet_ground
 from map_maker.terrain.pipeline.planet import PlanetResult, generate_planet
 from map_maker.terrain.pipeline.planet_cover import LandCover
 from map_maker.terrain.pipeline.planet_evolution import EvolutionRun
 from map_maker.terrain.pipeline.planet_grid import GridCells
+from map_maker.terrain.pipeline.planet_highlands import CollisionHighlands
 from map_maker.terrain.pipeline.planet_metrics import non_descending_receivers
 from map_maker.terrain.pipeline.planet_patch import inverse_aeqd, regional_mesh, world_patch
 from map_maker.terrain.pipeline.planet_regional import RegionalParent, enrich, parent_channels
@@ -29,12 +30,22 @@ from map_maker.terrain.pipeline.planet_tiles import (
 )
 
 
-def _test_parent(folder: Path, *, old_belts: bool) -> PlanetResult:
+def _no_highlands(mesh: Any, *_: Any) -> CollisionHighlands:
+    zero = np.zeros(mesh.size)
+    return CollisionHighlands(zero, zero, zero)
+
+
+def _test_parent(
+    folder: Path, *, old_belts: bool, highlands: dict[str, Any] | None = None
+) -> PlanetResult:
     world = open_world(build_world(WorldSpec(seed=7, columns=512), folder, "w"))
     # The erodibility and process area the scenarios below were measured on, apart
     # from the defaults, rivers eroding in proportion to slope at the length of the
     # mesh edges they follow, shields and swells rising steadily at the rates of
-    # that parent, and (``old_belts``) its old orogens and terranes.
+    # that parent, no collision highlands (the scenarios' plains and lakes lie
+    # where they would rise) unless ``highlands`` is given to record them in (their
+    # weight, and the steady uplift before the ground's settled forcing adds their
+    # held lift), and (``old_belts``) its old orogens and terranes.
     settings = PlanetSettings(
         nodes=20_000, duration_myr=6.0, step_kyr=250.0, climate_passes=0, erodibility=5e-6,
         process_area_km2=600.0,
@@ -45,6 +56,21 @@ def _test_parent(folder: Path, *, old_belts: bool) -> PlanetResult:
         patch.setattr(planet_forcing, "CRATON_UPLIFT", 1.7e-5)
         patch.setattr(planet_forcing, "SWELL_UPLIFT", 4.3e-5)
         patch.setattr(planet_forcing, "SLOW_PULSE_SHARE", 0.0)
+        if highlands is None:
+            patch.setattr(planet_forcing, "collision_highlands", _no_highlands)
+        else:
+            real, settle = planet_forcing.collision_highlands, planet_ground.settled_forcing
+
+            def record(mesh: Any, *rest: Any) -> CollisionHighlands:
+                highlands["weight"] = (made := real(mesh, *rest)).weight
+                return made
+
+            def settled(forcing: Any, h: Any) -> Any:
+                highlands["unsettled"] = forcing.steady_uplift
+                return settle(forcing, h)
+
+            patch.setattr(planet_forcing, "collision_highlands", record)
+            patch.setattr(planet_ground, "settled_forcing", settled)
         if old_belts:
             patch.setattr(planet_forcing, "OLD_OROGEN_SHARE", 0.45)
             patch.setattr(planet_forcing, "OLD_HALF_WIDTH_M", (40e3, 100e3))
@@ -57,6 +83,14 @@ def parent(tmp_path_factory: pytest.TempPathFactory) -> PlanetResult:
     # The basin plain test needs the old belts: without them 3.3 % of its plain lies
     # more than a metre below the parent's.
     return _test_parent(tmp_path_factory.mktemp("w"), old_belts=True)
+
+
+@pytest.fixture(scope="module")
+def highland_parent(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[PlanetResult, dict[str, Any]]:
+    record: dict[str, Any] = {}
+    return _test_parent(tmp_path_factory.mktemp("w"), old_belts=False, highlands=record), record
 
 
 @pytest.fixture(scope="module")
@@ -79,10 +113,53 @@ def _grid_flow(
     return flow.receiver, flow.area_m2, flow.filled.reshape(z.shape)
 
 
+def _drains_to(receiver: np.ndarray, target: int) -> np.ndarray:
+    """Nodes whose water passes ``target`` (``receiver`` -1 at outlets)."""
+    step = np.where(receiver >= 0, receiver, np.arange(receiver.size))
+    hit = np.arange(receiver.size) == target
+    for _ in range(int(np.ceil(np.log2(receiver.size))) + 1):
+        hit = hit | hit[step]
+        step = step[step]
+    return hit
+
+
 def _land_centre(parent: PlanetResult) -> tuple[float, float]:
     deepest = int(np.argmax(np.where(parent.land, parent.coast_m, -1)))
     x, y, z = parent.mesh.xyz[deepest]
     return float(np.degrees(np.arctan2(y, x))), float(np.degrees(np.arcsin(z)))
+
+
+def test_a_tile_inside_a_collision_highland_keeps_it(
+    highland_parent: tuple[PlanetResult, dict[str, Any]],
+) -> None:
+    parent, record = highland_parent
+    weight, unsettled = record["weight"], record["unsettled"]
+    core = parent.land & (weight > 0.9)
+    assert core.sum() > 20
+    # The planet's held lift joins the steady uplift regional tiles are forced with.
+    held = parent.forcing.steady_uplift - unsettled
+    assert parent.forcing.highland_lift is None
+    assert np.all(held >= 0) and held[core].mean() > 0
+    # A level-1 tile centred in the core, as far from the coast as the core reaches.
+    node = int(np.argmax(np.where(core, parent.coast_m, -1)))
+    x, y, z = parent.mesh.xyz[node]
+    lon, lat = float(np.degrees(np.arctan2(y, x))), float(np.degrees(np.arcsin(z)))
+    region = world_patch(lon, lat, 300, 20, parent.mesh.radius_m, 1)
+    source = RegionalParent.from_result(parent)
+    inner = region.mesh.xyz[~region.boundary]
+    assert source.sample(inner, weight).mean() > 0.5
+    tile_held = source.sample(inner, source.steady_uplift) - source.sample(inner, unsettled)
+    assert tile_held.mean() > 0.5 * held[core].mean()
+    # The tile keeps the highland: its mean height agrees with the parent's as the
+    # agreement test below asks of any tile (0.7 m on 1,797 m; the core's held lift
+    # 0.38 mm a year, the tile's 0.25 over 63 % highland). Its rms against the parent
+    # (15 m) is bounded looser than the lowland test's 10 m: a highland tile has more
+    # relief to disagree on.
+    result = enrich(source, region, process_area_km2=2_000, iterations=4, seed=1)
+    last = result.history[-1]
+    assert last["mean_m"] > 1_000.0
+    assert abs(last["mean_bias_m"]) < 0.1 * last["mean_m"]
+    assert last["rms_vs_parent_m"] < 25.0
 
 
 def test_inverse_aeqd_preserves_distance_from_the_centre() -> None:
@@ -3411,9 +3488,28 @@ def test_tiles_drain_an_open_lake_by_the_planet_outlet_down_its_river(
     link /= np.linalg.norm(link, axis=1, keepdims=True)
     miss = np.min(np.linalg.norm(link - region.mesh.xyz[exits[0]], axis=1)) * mesh.radius_m
     assert miss < region.spacing_m
-    # ...with the planet's water, and its river ends where the planet's does.
-    _, _, area, _ = planet.river_links()
-    assert flow.area_m2[exits[0]] > 0.9 * area[outlet[lake_id]]
+    # ...with the planet's water it can receive, and its river ends where the planet's
+    # does. That water is the parent rivers of the outlet's catchment entering the tile
+    # and the tile's own water on ground whose planet node drains to the outlet; the
+    # catchment cut off by the tile's edge reaches no tile, so it is left out. This
+    # reference uses the regional code's own inflows, so a looser bound against the
+    # planet's whole catchment at the outlet stands beside it, independent of that code.
+    _, _, planet_area, _ = planet.river_links()
+    assert flow.area_m2[exits[0]] > 0.85 * planet_area[outlet[lake_id]]
+    from scipy.spatial import KDTree
+
+    from map_maker.terrain.pipeline.planet_regional import on_parent, parent_inflows
+
+    drains = _drains_to(planet.receiver, int(outlet[lake_id]))
+    runoff_area = planet.runoff_area_m2()
+    every = parent_inflows(planet, region)
+    entering = parent_inflows(planet, region, area_m2=np.where(drains, runoff_area, 0.0))
+    own = flow.area_m2 - every
+    has = flow.receiver >= 0
+    np.subtract.at(own, flow.receiver[has], flow.area_m2[has])
+    at, _ = on_parent(region, None, mesh.radius_m)
+    under = drains[np.asarray(KDTree(mesh.xyz).query(at)[1])] & result.land
+    assert flow.area_m2[exits[0]] > 0.9 * (entering.sum() + own[under].sum())
     node = int(exits[0])
     while not lake[node] and flow.receiver[node] >= 0:
         node = int(flow.receiver[node])

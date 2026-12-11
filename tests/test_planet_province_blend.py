@@ -13,6 +13,7 @@ from map_maker.terrain.application.world import open_world
 from map_maker.terrain.domain.landforms import LandformSettings
 from map_maker.terrain.domain.planet import (
     PLANET_FORCING_STAGE_ID,
+    PLANET_HIGHLANDS_STAGE_ID,
     PLANET_MESH_STAGE_ID,
     PlanetSettings,
 )
@@ -73,6 +74,7 @@ def test_a_province_changes_the_forcing_only_across_its_transition(
             mesh, land, coast, regions if with_province else None, np.ones(len(regions.intents)),
             stage_seed(SETTINGS.seed, PLANET_FORCING_STAGE_ID), SETTINGS.erodibility,
             SETTINGS.duration_myr * 1e6,
+            highland_seed=stage_seed(SETTINGS.seed, PLANET_HIGHLANDS_STAGE_ID),
         )
 
     authored, plain = forcing(True), forcing(False)

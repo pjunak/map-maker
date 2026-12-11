@@ -69,8 +69,11 @@ SETTINGS = PlanetSettings(nodes=20_000, duration_myr=6.0, step_kyr=250.0, climat
 # Three courses drawn on the synthetic world against its natural drainage: from far
 # inland to a coast in the direction opposite to the natural river from the source,
 # bent through a waypoint (the 2026-11-24 trials). Course 2 crosses a rising belt.
+# Course 1's source moved for relief v69, when the undrawn water from (0.3777, -43.2893)
+# came to run along the course: it is the land node nearest the old source (419 km away)
+# whose undrawn water never comes within a mesh spacing of the new line (1.7 spacings).
 COURSES = (
-    ((0.3777, -43.2893), (10.3781, -34.4431), (22.5510, -28.8426)),
+    ((-4.0078, -41.3637), (10.3781, -34.4431), (22.5510, -28.8426)),
     ((84.9055, -48.8614), (69.7000, -43.8132), (62.2611, -33.7293)),
     ((-123.3487, -3.5108), (-132.4291, 2.6701), (-137.8731, 12.2359)),
 )
@@ -215,8 +218,8 @@ def test_courses_against_the_drainage_are_followed_by_the_final_routing(
     # Without the rule the same lines are not rivers of the planet: the water from each
     # source runs another way at once and never comes back onto its course, and the
     # planet's routing follows less than half of the courses' links. Course 1's lower
-    # half is a natural river (0.47 of its links followed before relief v61, 0.53 since),
-    # so the share is taken over all three.
+    # half is a natural river (0.47 of its links followed before relief v61, 0.53 since,
+    # 0.55 from its v69 source), so the share is taken over all three.
     assert drawn.courses is not None
     receiver = plain.flow.receiver
     followed = []
@@ -313,7 +316,7 @@ def test_a_mesh_too_coarse_for_two_close_courses_skips_the_later_and_says_so(
     assert "is not enforced at this size" in str(entry["message"])
     assert entry["honoured"] is False
     assert str(entry["not_honoured_because"]).startswith(
-        f"it is not enforced at this size ({limit.reason}; it needs 31,000 nodes"
+        f"it is not enforced at this size ({limit.reason}; it needs 30,000 nodes"
     )
     assert result.metrics["non_descending_receivers"] == 0
 
@@ -345,7 +348,8 @@ def test_province_calibration_leaves_out_the_courses(world: WorldMap, tmp_path: 
     held = placed.courses.held(mesh.size)
     assert held is not None
     relief = calibrated_relief(
-        mesh, land, coast, regions, np.ones(mesh.size), seed=1, erodibility=4e-6, steps=20,
+        mesh, land, coast, regions, np.ones(mesh.size), seed=1, highland_seed=2,
+        erodibility=4e-6, steps=20,
         step_yr=2.5e5, area_exponent=0.45, process_area_m2=1e10, iterations=1, courses=held,
     )
     measured = tuple(r.measured_m for r in relief.iterations[-1])
@@ -512,6 +516,15 @@ def _held_in_tile(
     return share, non_descending_receivers(flow.filled, flow.receiver, fixed), tile
 
 
+def _crossing(result: PlanetResult, path: np.ndarray) -> int:
+    """Where course 2 crosses its belt: the first node, from the source, within 1 % of
+    the course's greatest uplift. The belt's top is two nodes wide at equal uplift
+    (0.966 mm/yr with relief v69), so the greatest alone turns on rounding; at the
+    second node the undrawn river runs along the course anyway."""
+    uplift = result.forcing.steady_uplift[path[:-1]]
+    return int(path[:-1][np.flatnonzero(uplift >= 0.99 * uplift.max())[0]])
+
+
 def test_tiles_hold_a_course_across_a_belt_at_its_head_and_on_a_plain(
     drawn: PlanetResult,
 ) -> None:
@@ -519,7 +532,7 @@ def test_tiles_hold_a_course_across_a_belt_at_its_head_and_on_a_plain(
     names = list(drawn.courses.names)
     belt = drawn.courses.paths[names.index("Course-2")]
     head = drawn.courses.paths[names.index("Course-1")]
-    crossing = int(belt[:-1][np.argmax(drawn.forcing.steady_uplift[belt[:-1]])])
+    crossing = _crossing(drawn, belt)
     parent = RegionalParent.tiles_from(drawn)
     for path, node in ((belt, crossing), (head, int(head[0])), (head, int(head[len(head) // 2]))):
         share, rising, _ = _held_in_tile(parent, drawn, path, node)
@@ -696,7 +709,8 @@ def test_a_tile_holds_a_tributary_into_its_trunk_and_a_course_through_a_lake(
     trunk = drawn.courses.paths[names.index("Course-1")]
     tributary = drawn.courses.paths[names.index("Tributary")]
     parent = RegionalParent.tiles_from(drawn)
-    # A tributary ends on its trunk's stretch, 0.5 m above the node it joins.
+    # A tributary ends on its trunk's stretch, at least the tile's course step (the
+    # planet's scaled by the spacings) above the node it joins.
     confluence = int(tributary[-1])
     share, rising, tile = _held_in_tile(parent, drawn, tributary, confluence)
     assert share >= KEPT and rising == 0
@@ -710,7 +724,7 @@ def test_a_tile_holds_a_tributary_into_its_trunk_and_a_course_through_a_lake(
     assert len(joins) == 1
     c = joins[0]
     last, exit_ = int(held.nodes[held.starts[c + 1] - 1]), int(held.exits[c])
-    assert tile.elevation_m[last] >= tile.elevation_m[exit_] + 0.5 - 1e-9
+    assert tile.elevation_m[last] >= tile.elevation_m[exit_] + held.step_m - 1e-9
     assert exit_ in _trace(tile.run.flow.receiver, int(held.nodes[held.starts[c]]))
     # A parent lake on the trunk: the course stops at it and starts again below it.
     k = len(trunk) // 2
@@ -782,7 +796,7 @@ def _window_flow(
 def test_windows_at_every_level_follow_a_course(drawn: PlanetResult, tmp_path: Path) -> None:
     assert drawn.courses is not None
     path = drawn.courses.paths[list(drawn.courses.names).index("Course-2")]
-    node = int(path[:-1][np.argmax(drawn.forcing.steady_uplift[path[:-1]])])
+    node = _crossing(drawn, path)
     centre = _lonlat(drawn.mesh.xyz[node])
     planet = RegionalParent.from_result(drawn)
     radius_m = drawn.mesh.radius_m
@@ -813,8 +827,11 @@ PLAIN_CENTRE = (69.7, -43.8132)
 # Re-pinned where held plains drain where the planet's do (ADR-0124, 2026-12-03): the
 # old digests come back without the plain's ceiling. Re-pinned for relief v61: the
 # parent changed (the centre is still lowland, 567-634 m within 160 km and no uplift).
-PLAIN_TILE = "1a2cfa61f75530e0"
-PLAIN_WINDOWS = {1: "4e692d3a31d427e6", 2: "bb58384fb5ed107f"}
+# Re-pinned for relief v69: the swell's share and a collision highland 160-600 km
+# away changed the parent (the centre is still lowland, 584-660 m within 160 km, the
+# nearest highland 360 km away).
+PLAIN_TILE = "3d3444888f14a9ca"
+PLAIN_WINDOWS = {1: "21b8f14cfab19bfd", 2: "938cbbb0196908b6"}
 
 
 def test_tiles_and_windows_without_rivers_are_unchanged(

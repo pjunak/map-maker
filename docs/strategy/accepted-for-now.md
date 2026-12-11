@@ -1,6 +1,6 @@
 # Accepted for now
 
-Updated 2026-12-05. This page records what the planet leaves as it is, for now, and
+Updated 2026-12-11. This page records what the planet leaves as it is, for now, and
 what each such item needs to be finished. It is a living page: later work adds items,
 and removes an item when it is finished or becomes a gate. Order of work is owned by
 the [living plan](README.md); what works today is in
@@ -68,22 +68,25 @@ the whole picture is in one place. Values are Earth / main / seed 1337.
 
 ### Relief
 
-| Gate | Earth | Main | 1337 | Band | Where it fails |
+| Gate | Earth | Main | 1337 | Band | Where it stands |
 |---|---:|---:|---:|---|---|
-| Median land height | 379 m | 392 | 328 | 293–438 | Planet-wide it passes. The main seed's largest landmass stands at 659 m against 212–532. |
-| Land above 1 km | 19.9 % | 17.9 | 11.5 | 15.5–22.9 | Main passes planet-wide; its landmasses were not read again (v56: 28.3 % and 6.3 % against 11.1–25.2). Seed 1337 fails planet-wide. |
-| Land above 1.5 km | 9.5 % | 5.3 | 4.8 | 6.0–12.0 | Both seeds, planet-wide, closer than before (v56: 3.7 and 4.0). |
-| Land above 2 km | 5.7 % | 2.6 | 2.4 | 2.8–7.6 | Both seeds, planet-wide, closer than before (v56: 1.5 and 2.0). |
-| Broad high ground (1–2 km high, relief within 50 km under 1 km) | 8.0 % | 9.8 | 3.4 | 4.8–9.8 | Main passes planet-wide; its largest landmass was not read again (v56: 19.3 % against up to 17.2). Seed 1337 fails planet-wide. |
-| Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 41.5 | 42.1 | 42.0–57.5 | Main just below its band, seed 1337 just in (v56: 36.4 and 38.1). |
+| Median land height | 379 m | 374 | 383 | 293–438 | Both seeds pass (v56: 392 and 328). On v56 the main seed's largest landmass stood at 659 m against 212–532. |
+| Land above 1 km | 19.9 % | 20.3 | 17.8 | 15.5–22.9 | Both seeds pass (v62: 17.9 and 11.5). The landmasses were not read again (v56: 28.3 % and 6.3 % against 11.1–25.2). |
+| Land above 1.5 km | 9.5 % | 9.3 | 9.5 | 6.0–12.0 | Both seeds pass (v62: 5.3 and 4.8). |
+| Land above 2 km | 5.7 % | 5.6 | 5.9 | 2.8–7.6 | Both seeds pass (v62: 2.6 and 2.4). |
+| Broad high ground (1–2 km high, relief within 50 km under 1 km) | 8.0 % | 7.8 | 4.8 | 4.8–9.8 | Both seeds pass, seed 1337 at its floor (4.85 against 4.81; v62: 9.8 and 3.4). Lower on main, [3.11](#311-broad-high-ground-lower-with-the-highlands). |
+| Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 42.6 | 43.1 | 42.0–57.5 | Both seeds pass (v62: 41.5 and 42.1). |
+| Broad high interior (M6: land above 1.5 km at least 75 km inside such ground) | 4.6 % | 3.2 | 4.2 | 2.2–6.2 | Both seeds pass (v68: 0.45 and 0.79). |
 
-The main seed piled its high ground on its largest landmass and left its other
-landmass low, and seed 1337 had too little high ground everywhere, on relief v56. The
-figures above are those of relief v62 at 3.2M
-([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md)), except the median land
-height and the landmass sentences, which are v56's and were not read again. What relief
-v61 and v62 leave without a mechanism is in
-[3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests).
+The figures above are those of relief v69 at 3.2M
+([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md),
+Consequences), and every high-ground gate passes on both seeds. On relief v56 the main
+seed piled its high ground on its largest landmass and left its other landmass low, and
+seed 1337 had too little high ground everywhere; the landmasses have not been read
+again. What relief v61 and v62 leave without a mechanism is in
+[3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests), what v69
+leaves worse in [3.10](#310-steep-slopes-and-rough-land-on-the-225k-screen) to
+[3.12](#312-one-fine-earth-ground-short-of-upland).
 
 ### Sea floor
 
@@ -309,7 +312,13 @@ figure. All scripts are under `artifacts/research-notes/` and are ignored by Git
   The coastal belt report (v47) gave 12 % against 22 %, and its trials 11.8–14.7 %.
   On relief v62 at 3.2M the planet-wide share is 17.1 and 16.6
   ([report](../research/2026-12-04-relief-v62-at-3.2m-nodes.md#1-the-gates-v56-against-v62));
-  the landmasses were not read again.
+  the landmasses were not read again. Relief v69 (collision highlands,
+  [ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)) leaves the
+  main seed at 17.1 and takes seed 1337 from 16.6 to 15.4 at 3.2M, outside the band
+  before and after. On Earth's land at 3.6M it falls from 17.7 to 15.7 on ground 1337+3
+  and from 17.9 to 17.4 on 20261006+1; at 225k its median is 31.3 against 31.6 over eight
+  grounds, above the band (`g2b-tables.md` and `g2c-tables.md` in
+  `artifacts/research-notes/geography-2026-12-10/`).
 - **Tried** ([coastal belt report](../research/2026-11-17-coastal-belt.md),
   [lowlands outside basins](../research/2026-11-17-lowlands-outside-basins.md),
   [coastal plains](../research/2026-11-17-coastal-plains.md)):
@@ -622,6 +631,9 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
     (162 / 188) where it is drawn at 150 and Earth's stands at 138. Seed 1337's terminal
     lake of 0.599 M km² at 800,000 nodes is an open lake of 0.158 M km² at 3.2M, with an
     outlet to the south: nothing to fix.
+  - At 3.2M on relief v69 (collision highlands): continuity at 400 km 42.6 / 43.1, inside
+    the band on both seeds. Crest height and the first crest's place were not read
+    again.
 - **Why continuity stays short.** The gate ends where the coast turns against the plate's
   motion (two thirds of the ends; 3 and 5 are plate changes), and 43 and 47 % of the gaps
   between leading runs on one coast are under 100 km against 22 % on Earth (9 gaps). By
@@ -708,6 +720,109 @@ Scripts for the whole section: `scorecard/climate_v2.py` (log `climate_v2.log`),
 - **Reopens when.** The volcanic islands' flanks are taken up (an apron or shelf about an
   island), or the margins (the active margins' open item in
   [TODO](../../TODO.md)).
+
+### 3.10 Steep slopes and rough land on the 225k screen
+
+- **What it is.** R5, the steepest tenth of slopes on all land (p90), and R7, the share
+  of land with at least 500 m of relief within 50 km, on Earth's land at 225,000 nodes:
+  the screen on which a relief change is first scored, over eight grounds (forcing and
+  highland seeds 20261006 and 1337, each plus 0 to 3). Relief v69 (collision highlands,
+  [ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)) moves both out of their bands there. Both pass on
+  the fine meshes and are gates that pass on the drawn world (section 2).
+- **Figures** (planet's own ice convention; median (min–max) [inside of 8]; bands are
+  Earth's on the same mesh):
+
+  | | Band | v69 | Without highlands (control) |
+  |---|---|---|---|
+  | R5, Earth's land 225k | 0.00708–0.0114 | 0.0117 (0.0101–0.0137) [2] | 0.00999 (0.00899–0.0109) [8] |
+  | R7, Earth's land 225k | 16.1–27.7 % | 32.5 (29.2–36.7) [0] | 28.5 (23.6–31.7) [3] |
+  | R5, Earth's land 3.6M, 20261006+1 / 1337+3 | 0.0154–0.0274 | 0.0271 / 0.0246 | 0.0211 / 0.0207 |
+  | R7, Earth's land 3.6M, 20261006+1 / 1337+3 | 25.4–44.3 % | 41.1 / 39.9 | 36.7 / 34.8 |
+  | R5, drawn world 3.2M, 20261006 / 1337 | 0.0154–0.0274 | 0.0258 / 0.0269 | 0.0214 / 0.0220 (v68) |
+  | R7, drawn world 3.2M, 20261006 / 1337 | 25.4–44.3 % | 41.6 / 43.3 | 38.1 / 38.0 (v68) |
+
+- **On a map.** The highlands are broad high ground cut by deep valleys: more land
+  stands steep and rough than before, on every mesh. Not looked at separately on the
+  225k grounds.
+- **Why.** The highlands add relief where they stand (on the fine meshes almost none of
+  a high core has relief under 1 km in 50 km windows). On the 225k mesh that takes both
+  figures past the top of Earth's band; at 3.6M and on the drawn world at 3.2M they stay
+  inside, R5 near its ceiling (0.0271 against 0.0274 on Earth's ground 20261006+1). Why
+  the coarse mesh reads higher against its band was not separated.
+- **Why accepted.** The fine mesh is the product's; 225k is a screen for choosing
+  changes, not a gate. A screen miss that the fine mesh does not repeat is recorded, not
+  fixed.
+- **Tried.** Nothing for these two figures. A lift in proportion to the highland's
+  target (the remedy for highlands that stall under their targets, ADR-0191 open points)
+  would change both and is not tried.
+- **Measured by.** In `artifacts/research-notes/geography-2026-12-10/`:
+  `g2b_earth.py batch 225000`, `batch 3600000` and `analyse` (tables in
+  `g2b-tables.md`), and `g2c_analyse.sh` on the drawn world's builds (`g2c-tables.md`);
+  the commands are in ADR-0191, "How to regather the data".
+- **Reopens when.** R5 or R7 leaves its band at 3.2M or 3.6M.
+
+### 3.11 Broad high ground lower with the highlands
+
+- **What it is.** R9, land 1 to 2 km high with relief under 1 km within 50 km. It is a
+  gate and passes on both seeds of the drawn world, but relief v69 (collision
+  highlands, [ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)) lowers it wherever it adds highlands.
+- **Figures.** Earth's land at 3.6M, ground 20261006+1: 7.95 → 6.88 % (band
+  4.81–9.83). Drawn world at 3.2M, seed 20261006: 9.79 → 7.81 %, inside. Earth's land
+  at 225k: median 8.24 under its floor of 8.34 (band 8.34–14.3), inside on 3 of 8
+  grounds against 5 of 8 without highlands (median 9.67). Seed 1337 of the drawn world
+  rises (3.40 → 4.85 %, into its band) and so does Earth's ground 1337+3 (2.53 → 4.29 %,
+  still under; [3.12](#312-one-fine-earth-ground-short-of-upland)).
+- **On a map.** Part of the land that stood as smooth upland at 1 to 2 km is inside a
+  highland's footprint, higher and cut by valleys.
+- **Why.** The highland stands on the overriding plate, which carries the smaller
+  highlands. With the down-going plate allowed as before, two 225k grounds gave R9 of
+  8.96 and 8.38 against 8.21 and 7.49 with the side rule.
+- **Why accepted.** The side rule is kept. Loosening it (the down-going plate taking the
+  highland where the overriding plate's land is under half of its own, instead of a
+  quarter) raises the median core area over 28 forcing seeds only from 3.33 to 3.83 % of
+  land, while the share of highland weight on the down-going plate rises from 0.03 to
+  0.14 (`g2c-tables.md`): the down-going plate is where the foreland basin belongs.
+  R9 stays inside its band on Earth's ground 20261006+1 and on both seeds of the drawn
+  world.
+- **Measured by.** As in [3.10](#310-steep-slopes-and-rough-land-on-the-225k-screen);
+  the side rule's screen is `g2c_screen.py` (one minute, forcing only).
+- **Reopens when.** R9 leaves its band at 3.2M or 3.6M, or the highlands' placement
+  changes (the strips work, the near-zero closing in ADR-0191's open points).
+
+### 3.12 One fine Earth ground short of upland
+
+- **What it is.** On Earth's land at 3.6M, ground 1337+3 stays under two bands with
+  relief v69 ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)): land above 1 km, R2, 14.2 % against a
+  floor of 15.5 (9.41 without highlands), and broad high ground, R9, 4.29 % against
+  4.81 (2.53). Its other high-ground gates enter their bands (land above 1.5 km 6.71,
+  above 2 km 3.92, M6 2.23 against a floor of 2.22). Ground 20261006+1 passes all of them.
+- **Why** (`T5-why-1337-3.md` in
+  `artifacts/research-notes/geography-2026-12-10/`, measured on the trial form of the
+  change).
+  - **The swell loses height on the fine mesh.** From 225k to 3.6M the swell land's mean
+    falls 98 m on 1337+3 against 31 m on 20261006+1, and its share above 1 km from 40.1
+    to 30.9 % against 47.1 to 44.9 %. 1337+3's swell lies in the interiors of Africa
+    (drop 173 m) and South America (143 m). The drop grows with height and distance
+    inland, not with rain. Against 20261006+1 the swell gives 3.22 of 1337+3's gap of
+    6.30 points in R2 and 3.05 of 3.20 in R9. Part of R9's fall is the measure (Earth's
+    own R9 falls by a factor of 0.68 between the meshes, the swell's on 1337+3 by 0.63).
+    The process is unknown.
+  - **A seed poor in highlands.** On forcing alone over 28 seeds 1337+3 has the second
+    lowest core area (1.81 % of scored land; median 3.44).
+  - **Its mature highland under its own ice.** With v69 at 3.6M it lies at 62.7° N,
+    98.8 % under the ground's own ice, which every gate leaves out. On the trial form
+    the ice-covered core lay at 66.5° N (84 % under ice); raising it to its target with
+    its ice taken off brought M6 into its band (2.27) but left R2 (13.9) and R9 (4.30)
+    under theirs, so the swell, not the ice, holds those two down.
+- **Why accepted.** One of two fine grounds, and the drawn world passes R2 and R9 on both
+  seeds (20.3 and 17.8 %, 7.81 and 4.85 %). The swell's fall is a TODO item of its own.
+- **Not tried.** Making the longest qualifying stretch always mature narrows the tail of
+  highland-poor seeds (seeds under 1 % of mature warm core from 7 of 28 to 2) on forcing
+  alone; no erosion run.
+- **Measured by.** `g2b_earth.py batch 3600000` and `analyse` (two grounds, 6.4 GiB,
+  about 18 minutes); the swell by `t5_swell.py`.
+- **Reopens when.** The swell's fall on the fine mesh is explained
+  ([TODO](../../TODO.md)), or R2 or R9 leaves its band on the drawn world at 3.2M.
 
 ## 4. Blocked checks
 
@@ -1200,6 +1315,14 @@ One line each; none has a gate, and each is picked up when it matters.
   ([TODO](../../TODO.md)), and orographic rain that overshoots round isolated high
   volcanoes. Minor-belt strength, rift sections, largest discharge, Köppen shares and
   land wetter than 5 m a year are informational in the scorecard design.
+- **Thin high ground and grain** (reported measures, not gates). The length of thin
+  regions above 1.5 km (elongation over 15) per 10 M km² of land, L2b, is 2,000 and
+  2,226 km on the drawn world at 3.2M with relief v69 (v68: 3,510 and 2,933) against
+  Earth's 476; the grain's coherence at 100 km, R4, is 0.227 and 0.224 (unchanged)
+  against Earth's 0.327. They are the owner's two tells in a blind quiz between Earth
+  and the planet, and the next two packages of the geography track (strips and grain);
+  `g2c_strips.py` and `g2c-tables.md` in `artifacts/research-notes/geography-2026-12-10/`,
+  the measures in `T2-eye-tells.md` there.
 - **Province tiles' valleys.** Overlapping province tiles draw different valleys where
   their drainage networks differ, 13–34 m RMS below the parent's scale and up to 600 m at
   a point ([report](../research/2026-11-10-tile-calibration-miss.md)). The scorecard

@@ -17,6 +17,7 @@ from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
 
 from map_maker.terrain.domain.planet import (
     PLANET_FORCING_STAGE_ID,
+    PLANET_HIGHLANDS_STAGE_ID,
     PLANET_INITIAL_STAGE_ID,
     PLANET_MESH_STAGE_ID,
     PLANET_PLAINS_STAGE_ID,
@@ -66,6 +67,7 @@ from map_maker.terrain.pipeline.planet_forcing import (
     fill_basins,
     geology_regions,
     land_on_mesh,
+    settled_forcing,
 )
 from map_maker.terrain.pipeline.planet_ice import glacial_cover
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, sample_field
@@ -112,6 +114,7 @@ GROUND_SOURCES = (
     "terrain/pipeline/planet_evolution.py",
     "terrain/pipeline/planet_forcing.py",
     "terrain/pipeline/planet_ground.py",
+    "terrain/pipeline/planet_highlands.py",
     "terrain/pipeline/planet_ice.py",
     "terrain/pipeline/planet_kernels.py",
     "terrain/pipeline/planet_koppen.py",
@@ -256,6 +259,7 @@ def generate_ground(
         for stage in (
             PLANET_MESH_STAGE_ID,
             PLANET_FORCING_STAGE_ID,
+            PLANET_HIGHLANDS_STAGE_ID,
             PLANET_INITIAL_STAGE_ID,
             PLANET_VOLCANISM_STAGE_ID,
             PLANET_PLAINS_STAGE_ID,
@@ -397,7 +401,8 @@ def generate_ground(
     ) -> CalibratedRelief:
         return calibrated_relief(
             inputs.mesh, inputs.land, inputs.coast_m, inputs.regions, inputs.initial,
-            seed=seeds[PLANET_FORCING_STAGE_ID], erodibility=settings.erodibility,
+            seed=seeds[PLANET_FORCING_STAGE_ID],
+            highland_seed=seeds[PLANET_HIGHLANDS_STAGE_ID], erodibility=settings.erodibility,
             steps=settings.steps, step_yr=settings.step_kyr * 1e3,
             area_exponent=settings.area_exponent,
             process_area_m2=settings.process_area_km2 * 1e6, iterations=iterations,
@@ -481,7 +486,7 @@ def generate_ground(
     assert result is not None
     say(GROUND_SHARE, "Filling lakes")
     evolved = result.run.elevation
-    forcing = result.forcing
+    forcing = settled_forcing(result.forcing, evolved)
     if forcing.basin_depth_m is not None:
         # Delta plains are held as sediment basins at every level, like the others.
         delta = delta_plains(mesh, water, evolved)

@@ -199,7 +199,8 @@ def test_geology_intent_is_calibrated_while_erosion_shapes_the_relief(world_path
     regions = geology_regions(world, recipe, mesh, land)
     assert np.all(regions.region[~land] == -1)
     relief = calibrated_relief(
-        mesh, land, coast, regions, np.ones(mesh.size), seed=1, erodibility=4e-6, steps=40,
+        mesh, land, coast, regions, np.ones(mesh.size), seed=1, highland_seed=2,
+        erodibility=4e-6, steps=40,
         step_yr=2.5e5, area_exponent=0.45, process_area_m2=1e10, iterations=2,
     )
     assert non_descending_receivers(relief.run.elevation, relief.run.flow.receiver, ~land) == 0
@@ -777,10 +778,10 @@ def test_swells_rise_late_but_as_far_as_a_steady_rise_and_plateaus_steadily(
     mesh = build_mesh(20_000, RADIUS, 5)
     land = mesh.xyz[:, 2] > -0.2
     coast = coast_distance(mesh, land)
-    late = pf.procedural_forcing(mesh, land, coast, 11)
+    late = pf.procedural_forcing(mesh, land, coast, 11, 12)
     share = pf.SLOW_PULSE_SHARE
     monkeypatch.setattr(pf, "SLOW_PULSE_SHARE", 0.0)
-    steady = pf.procedural_forcing(mesh, land, coast, 11)
+    steady = pf.procedural_forcing(mesh, land, coast, 11, 12)
     assert not steady.pulse_uplift.any()
     # Over a run each node rises as far as it would steadily, mostly late.
     total = late.uplift + pf.PLATEAU_PULSE_FRACTION * late.pulse_uplift
@@ -791,7 +792,7 @@ def test_swells_rise_late_but_as_far_as_a_steady_rise_and_plateaus_steadily(
     # Plateaus behind great ranges keep rising steadily: without swells nothing pulses.
     monkeypatch.setattr(pf, "SLOW_PULSE_SHARE", share)
     monkeypatch.setattr(pf, "SWELL_UPLIFT", 0.0)
-    assert not pf.procedural_forcing(mesh, land, coast, 11).pulse_uplift.any()
+    assert not pf.procedural_forcing(mesh, land, coast, 11, 12).pulse_uplift.any()
 
 
 def test_platform_basins_sag_between_swells_and_stop_at_ranges(
@@ -802,10 +803,10 @@ def test_platform_basins_sag_between_swells_and_stop_at_ranges(
     mesh = build_mesh(20_000, RADIUS, 5)
     land = mesh.xyz[:, 2] > -0.2
     coast = coast_distance(mesh, land)
-    sagged = pf.procedural_forcing(mesh, land, coast, 11)
+    sagged = pf.procedural_forcing(mesh, land, coast, 11, 12)
     depth, edge = pf.PLATFORM_DEPTH_M, pf.PLATFORM_EDGE
     monkeypatch.setattr(pf, "PLATFORM_DEPTH_M", 0.0)
-    level = pf.procedural_forcing(mesh, land, coast, 11)
+    level = pf.procedural_forcing(mesh, land, coast, 11, 12)
     platform = land & (sagged.basin_depth_m > level.basin_depth_m + 1.0)
     # Broad basins on a large share of the land, where its swell field is lowest.
     assert platform.sum() > 0.15 * land.sum()
@@ -813,7 +814,7 @@ def test_platform_basins_sag_between_swells_and_stop_at_ranges(
     assert np.all(swell_field[platform] <= np.quantile(swell_field[land], edge))
     # Hill country gives way inside them; ranges and flood basalts bound them.
     monkeypatch.setattr(pf, "HILL_UPLIFT", 0.0)
-    bare = pf.procedural_forcing(mesh, land, coast, 11)
+    bare = pf.procedural_forcing(mesh, land, coast, 11, 12)
     full = platform & (sagged.basin_depth_m == depth) & (level.basin_depth_m < 1.0)
     assert full.sum() > 0.05 * land.sum()
     np.testing.assert_allclose(sagged.uplift[full], bare.uplift[full], rtol=1e-12, atol=1e-18)
@@ -1025,7 +1026,7 @@ def test_nothing_one_sided_reaches_where_the_nearest_plate_boundary_changes(
     # Foreland and intermontane basins lie on one side of a belt and end before a seam.
     monkeypatch.setattr(pf, "PLATFORM_DEPTH_M", 0.0)
     monkeypatch.setattr(pf, "RIFT_DEPTH_M", 0.0)
-    basins = pf.procedural_forcing(mesh, land, coast, 11).basin_depth_m
+    basins = pf.procedural_forcing(mesh, land, coast, 11, 12).basin_depth_m
     assert basins.max() > 500 and not basins[seams].any()
 
 
@@ -1157,8 +1158,14 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # ocean-ocean trenches and past the back-arc basins, under water (16 frontal and 4 remnant
 # crest nodes; 423 of 8,384 sea nodes lifted, by up to 3.7 km). Relief v68: the depth for
 # age and the long wave refitted to Earth on the plate frame's ages (7,691 of 8,384 sea
-# nodes changed, 2,169 of them deeper; median 122 m, up to 888 m).
-SEA_FLOOR_SHA256 = "73f00b4f25508ce1bbf663c526a606b69a8ee608073b2933e9bd5e2f73e962e3"
+# nodes changed, 2,169 of them deeper; median 122 m, up to 888 m). Relief v69: the sea
+# code is unchanged, but collision highlands and the swell's share changed the land, so
+# rivers bring 14 % more sediment through 438 mouths, not 427 (7,025 of 8,384 sea nodes
+# changed, median 412 m, up to 4.45 km; with v68's sediment the floor is v68's). Its
+# review's fixes (the highland's side, partial targets) moved the land again: 442 mouths,
+# 1.8 % more sediment, 6,717 sea nodes changed (median 458 m, up to 4.33 km); with the
+# earlier sediment the floor is the earlier one.
+SEA_FLOOR_SHA256 = "174d7ce0fbb60e385fbbcba87758a5d0207a33e5c97c9d2a0afec068c3c1ae0d"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1182,8 +1189,9 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # under water (3 frontal crest nodes, no remnant arc; 1,128 of 11,145 sea nodes lifted, by
 # up to 1.7 km). Relief v68: the depth for age and the long wave refitted to Earth on the
 # plate frame's ages (10,709 of 11,145 sea nodes changed, 2,949 of them deeper; median
-# 137 m, up to 876 m).
-LANDFORM_EXAMPLE_SHA256 = "c40a3647d3351b3477a705569d65a1f01e0dd2abf518a9429d611d681cd3b4c3"
+# 137 m, up to 876 m). Relief v69: no collision highland and the same land; two sea
+# nodes moved by under 0.05 m.
+LANDFORM_EXAMPLE_SHA256 = "c80d9cba64a95914be43c0bbe6aa8119b4999bfbc97702b3e854d37d9a585a37"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:
@@ -1272,10 +1280,10 @@ def test_flood_basalts_are_hard_rock_stripped_from_fast_rising_ground(
     coast = coast_distance(mesh, land)
     for name in ("CRATON_UPLIFT", "SWELL_UPLIFT", "HILL_UPLIFT"):
         monkeypatch.setattr(pf, name, 0.0)
-    forcing = pf.procedural_forcing(mesh, land, coast, 11)
+    forcing = pf.procedural_forcing(mesh, land, coast, 11, 12)
     ranges = forcing.uplift
     monkeypatch.setattr(pf, "TRAP_STRIP_UPLIFT", (1.0, 2.0))
-    laid = pf.procedural_forcing(mesh, land, coast, 11).flood_basalt
+    laid = pf.procedural_forcing(mesh, land, coast, 11, 12).flood_basalt
     fast, slow = ranges >= 1e-4, ranges <= 3e-5
     assert (laid[fast] > 0.5).sum() > 5 and (laid[slow] > 0.5).sum() > 5
     # Ranges rising fast exhume the lava pile within the run; slower ground keeps it.
@@ -1286,7 +1294,7 @@ def test_flood_basalts_are_hard_rock_stripped_from_fast_rising_ground(
         return np.zeros(on.size)
 
     monkeypatch.setattr(pf, "flood_basalts", no_traps)
-    bare = pf.procedural_forcing(mesh, land, coast, 11)
+    bare = pf.procedural_forcing(mesh, land, coast, 11, 12)
     np.testing.assert_array_equal(bare.uplift, ranges)
     np.testing.assert_allclose(
         forcing.texture / bare.texture, 1 - (1 - pf.TRAP_ERODIBILITY) * forcing.flood_basalt

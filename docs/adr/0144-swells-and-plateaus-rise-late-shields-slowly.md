@@ -70,3 +70,21 @@ again; only swells rise late. On seed 1337 the highest cell stands 7,216 m and l
 and heights barely change (land above 2 km 1.4 % instead of 1.7 %). The relief algorithm
 becomes `sphere-mesh-stream-power-v42`
 ([plateaus on hard rock](../research/2026-11-15-plateaus-on-hard-rock.md)).
+
+## Revision (2026-12-10)
+
+The swell rose where its noise field passed fixed thresholds (−0.05 to 0.45), so its share
+of land followed the seed: on Earth's land, above half its height on 7 to 35 % of it by
+realisation (4 to 45 % on the drawn land), and land above 1 km followed it (r = 0.97). On eight realisations of
+Earth's own land (225k nodes) land above 1 km spread over 8.8 points and the share of
+mountain land (R9) over 7.2.
+
+The swell's thresholds now come from quantiles of its field over land, as the platform
+basins' do: it stands above half its height on `SWELL_LAND_SHARE` = 27 % of every world's
+land, rising over 0.25 of its field on either side of that quantile. Held at 21 % (the
+median over 28 forcing seeds), the spreads fell to 3.2 and 2.4 points, but the eight
+realisations lost high swell they had (their own median share is 27 %: land above 1 km
+−2.8 points, R9 −2.5, out of its band); at 27 % the spreads stay small and the medians stay
+inside Earth's bands. The relief algorithm becomes `sphere-mesh-stream-power-v69`, with
+the collision highlands of [ADR-0191](0191-collision-highlands-rise-behind-long-collisions.md)
+(evidence: `T1-provinces.md` in the geography track's notes of 2026-12-10).

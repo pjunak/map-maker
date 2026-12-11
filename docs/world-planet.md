@@ -633,8 +633,15 @@ and a finer mesh resolves more small ones. Names come later.
    hill country fills in between, at scales from about 100 km to several thousand
    kilometres.
    Ranges have Earth-like widths (great ranges 120–350 km, minor ones 40–120 km)
-   and lengths. Some great ranges carry a high plateau behind them, and broad
-   swells lift whole regions. Old shields rise and erode slowly, and swells rise
+   and lengths. Behind long collision belts with land on both sides stand broad
+   collision highlands on the overriding plate, about 190 to 1,400 km wide and cut by
+   deep valleys. Their uplift stops near a target of 2 to 4.6 km, but erosion balances it
+   first, so highlands with high targets stand about 1 to 1.5 km under them (the drawn
+   world's two largest at 2.95 and 3.02 km against 3.9 and 4.4 km); only targets near
+   2 km are reached
+   ([ADR-0191](adr/0191-collision-highlands-rise-behind-long-collisions.md)); other
+   great ranges carry a narrower plateau behind them. Broad swells lift whole regions,
+   over about a quarter of every world's land. Old shields rise and erode slowly, and swells rise
    mostly in the last fifth of the run, so their surfaces stay smooth
    and rivers cut into them from their edges: about a quarter of the land is nearly
    flat on 12 km cells, as on Earth

@@ -675,7 +675,8 @@ def test_lake_nodes_are_left_out_of_province_calibration(
     placed = place_lakes(shapes, mesh, land, world.project.frame)
     assert placed.held == (True,) and placed.uplift_keep is not None
     relief = calibrated_relief(
-        mesh, land, coast, regions, np.ones(mesh.size), seed=1, erodibility=4e-6, steps=20,
+        mesh, land, coast, regions, np.ones(mesh.size), seed=1, highland_seed=2,
+        erodibility=4e-6, steps=20,
         step_yr=2.5e5, area_exponent=0.45, process_area_m2=1e10, iterations=1,
         uplift_keep=placed.uplift_keep, unmeasured=placed.mask,
     )

@@ -184,10 +184,10 @@ def test_the_crest_leaves_the_rock_of_the_margin_it_stands_in(
     # half-widths moves the uplift, not the texture.
     land = mesh.xyz[:, 0] > 0.3
     coast = coast_distance(mesh, land)
-    before = procedural_forcing(mesh, land, coast, 11)
+    before = procedural_forcing(mesh, land, coast, 11, 12)
     monkeypatch.setattr(pf, "CREST_DISTANCE_M", (250e3, 0.0))
     monkeypatch.setattr(pf, "CREST_HALF_WIDTH_M", (40e3, 60e3))
-    after = procedural_forcing(mesh, land, coast, 11)
+    after = procedural_forcing(mesh, land, coast, 11, 12)
     moved = land & (np.abs(after.uplift - before.uplift) > 1e-2 * pf.MARGIN_UPLIFT)
     assert moved.sum() > 100
     assert np.array_equal(after.texture, before.texture)
