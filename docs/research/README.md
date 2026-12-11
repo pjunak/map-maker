@@ -19,6 +19,14 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [After relief v69: the plain-grading floor, the margins and a rock fabric — 2026-12-11](2026-12-11-plain-floor-margins-and-rock-fabric.md)
+  records the research that followed v69: a floor of 300 km² in the plain grading that
+  passes on both of Earth's land grounds (decided as relief v70, not yet made), two scoring
+  conventions for ice, a consultation on "height needs width" and its claims check, a census
+  of the remaining strips (margin crests 49 to 80 %), margin trials of which none passes on
+  both grounds, a census of candidate margins (no subduction margins in the plate model; one broad
+  cordillera by plate motion), a scalar rock fabric that fails by about tenfold, and the
+  order of the strips work.
 - [What gives the generated relief away: strips, grain and the collision highlands — 2026-12-11](2026-12-11-eye-tells-strips-grain-and-highlands.md)
   records the owner's blind quiz (24 of 24 patches told apart: long thin high strips at
   4,000 km, valleys without grain at 1,500 km), a measure for each tell (thin high ground

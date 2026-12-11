@@ -17,7 +17,7 @@ The [reading guide](README.md) is the entry point; this page is the complete lis
 | User guides and current contracts | 8 |
 | Developer and reference guides | 13 |
 | Architecture decision records | 192 |
-| Dated research reports | 221 |
+| Dated research reports | 222 |
 | Maintenance reports | 2 |
 | **Total** | **469** |
 
@@ -302,12 +302,13 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0191-collision-highlands-rise-behind-long-collisions.md](adr/0191-collision-highlands-rise-behind-long-collisions.md) | ADR-0191: Collision highlands, broad high ground behind long convergent stretches with land on both sides, on the overriding plate, as wide as the collision's budget and lifted towards 2 to 4.6 km by uplift capped by height; the swell's land share fixed (`sphere-mesh-stream-power-v69`). |
 | [docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md](adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) | ADR-0192 (proposed): an optional coast step that reads a completed planet build and writes a new source map, with one strength, river inlets and an island population by district, a detailed coast left alone, and the gates before it is accepted. |
 
-## Dated research reports (221)
+## Dated research reports (222)
 
 Primary-source reviews, experiments and implementation evidence at their recorded date/revision. A title or citation is not evidence that a tool was adopted. Current status is listed above.
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md](research/2026-12-11-plain-floor-margins-and-rock-fabric.md) | After relief v69: the plain-grading floor of 300 km² (decided as relief v70), two scoring conventions for ice, the consultation on "height needs width", the census of remaining strips, margin trials, a census of candidate margins and a broad cordillera, a scalar rock fabric that failed, and the order of the strips work. |
 | [docs/research/2026-12-11-eye-tells-strips-grain-and-highlands.md](research/2026-12-11-eye-tells-strips-grain-and-highlands.md) | What gives the generated relief away: the owner's blind quiz, measures of thin high strips and of grain, what makes the strips, why the grain is rock fabric, the plain grading's short texture, failed vein measures and relief v69's gate. |
 | [docs/research/2026-12-11-coast-step-on-earth.md](research/2026-12-11-coast-step-on-earth.md) | A coast step, tried on Earth: the real coast against itself smoothed over 25 km, what a scout build can tell, and flooded relief against generated shapes as the source of coast detail; nothing adopted. |
 | [docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md) | The sea depth's refit and the builds of relief v68 (package 4): the depth for age and the long wave refitted to Earth (constants, what was fitted to what, the method, misses by age band, gates on the recombined floor, where FS1's change comes from, areas, steps, tests), the first planet builds since v62 for both seeds at 3.2M and 800k nodes with the scorecard's sea gates, the land unchanged, why S1 and FS1 stay under their bands, the generator on Earth's coastline (a direct test of the shelf share), the look by eye, what is accepted for now and what stays open. |

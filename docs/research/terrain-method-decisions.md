@@ -2,7 +2,10 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-11 through T48 measures of the veins the eye sees (none adopted), T47
+Updated 2026-12-11 through T53 prominence strips and the refitted forcing proxy, T52 a 900k
+trial mesh, T51 margins selected by a subduction test, T50 a scalar rock fabric and T49 the
+margin crest lowered or re-rocked alone (none adopted); before that T48 measures of the veins
+the eye sees (none adopted), T47
 strips read on a 225k ground or scored from the forcing (a pre-screen only) and T46 the
 collision highland's side at one half and a lift scaled by its target (not adopted);
 before that T45 a floor at the planet's course line in a tile's erosion (not
@@ -1498,6 +1501,130 @@ eye reads may be the missing grain together with valleys that follow drainage mo
 
 **Disposition.** No measure adopted. The grain stays the texture measure and a remade quiz
 the acceptance test by eye ([report](2026-12-11-eye-tells-strips-grain-and-highlands.md#6-plains-veins-and-a-screen-for-strips)).
+
+## T49 - Lower or re-rock the margin crest alone
+
+**Hypothesis.** Margin crests make 49 to 80 % of the thin high strips left on relief v69. A
+fixed gain in place of the crest's rescaling to the old band's volume, the crest on range
+rock, or a lower crest halves the margins' strips without losing a gate.
+
+**Control and inputs.** Relief v69 on Earth's land at 3.6M, grounds 20261006+1 and 1337+3, in
+scratch copies: M1 a fixed gain of 1.0; M2a and M2b the crest also on half or full range rock;
+M3a and M3b M2b with the gain at 0.75 and 0.55. Pass rule fixed before the runs: the margins'
+thin length at 1.5 km at least halved, the thin length at 1.0 km not higher, no gate lost that
+v69 passes (planet's own ice convention).
+
+**Outcome.** Margins' thin length on 1337+3 1,725 to 1,483 (M1), 934 (M2b), 547 (M3a), 429
+(M3b); on 20261006+1 1,187 to 766 (M2b) and 70 (M3b). M3b loses no gate on 20261006+1 and loses
+R11 (39.09, floor 42.04), R3a (4.73, floor 5.95) and R3b (2.72, floor 2.83) on 1337+3. M2a was
+not run at 3.6M. Strips keep their width (28 to 58 km); the leading coast with a crest above
+1.5 km falls from 47 % to 13 and 15 % (Earth 7.5 and 12 %).
+
+**Diagnosed cause.** The margins are the generated relief's most continuous rough ground and a
+large part of its high land: on 1337+3 they score R11 at a hit share of 50.8 %, the rest at
+40.9 % against Earth's 51.0 %; land above 1.5 km falls from 6.91 to 4.94 % under M3b. Lowering
+sinks strips; it does not widen them.
+
+**Disposition.** Not adopted alone. M3b is kept as the low end of a two-class margin (a low rough
+coast range and at most one broad cordillera that pays the high land back with width), which
+needs an ADR superseding decisions 4 and 5 of
+[ADR-0190](../adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md)
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#5-margin-crests-lowered-or-re-rocked-t8)).
+
+## T50 - A scalar rock fabric for the grain and range continuity
+
+**Hypothesis.** Bands of erodibility 60 to 150 km wide along a strike field (belts, and a
+province potential elsewhere) give the valleys Earth's grain and the rough ground outside the
+margins Earth's continuity, and pay back the R11 that a lowered margin crest costs.
+
+**Control and inputs.** Relief v69 on Earth's land at 3.6M in scratch copies: F2, bands at
++/- 30 % replacing part of the isotropic lithology's variance (both grounds); F3, twice F2's
+log contrast, and F2 with the margin crest at 0.55 (ground 1337+3 only); F1, stronger bands on
+belts only, at 900k. Pass rule: R11's hit share outside the margins up 4 points and the grain up
+0.03 on both grounds, no gate lost; the pair keeps R11 at its floor.
+
+**Outcome.** F2 +0.1 and +0.1 points and +0.003 and +0.004 of grain; F3 +0.9 points and +0.017
+(0.218 to 0.236, Earth 0.327); F1 nothing. No gate lost; R6 does not rise. With the lowered crest
+the fabric pays back 0.5 of 3.9 points of R11 (39.09 to 39.59, floor 42.04). Weak lineaments
+(three times as erodible on narrow lines) were prepared and not run.
+
+**Diagnosed cause.** The relief does not take the rock's pattern: the bands' coherence is 0.746,
+the height change's 0.247, and the fabric explains 0.5 % of the 100 km relief residual's
+variance. Reading, not tested: steepest descent lays valleys down the regional slope and a
+scalar erodibility changes a channel's steepness, not its course; a quarter of the land is
+graded flat. The response grows with the square of the contrast, so a passing fabric would swamp
+the rock (inferred).
+
+**Disposition.** Not adopted. Scalar banding at these contrasts is a failed method for the grain
+and for R11. Left to try: structure in the uplift, contrasts of several times on narrow
+lineaments, and the grain measured with valleys under 50 km removed
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
+
+## T51 - Select margins by a subduction test
+
+**Hypothesis.** Requiring an oceanic convergent boundary of the land plate within 250 km
+seaward of a leading coast selects Andes-like margins, as an outside model proposed, and so
+the stretch for one broad cordillera.
+
+**Control and inputs.** The forcing of relief v69 on 28 plate draws on Earth's 225k land, two
+Earth grounds at 3.6M and both drawn seeds at 3.2M; leading stretches with and without the test.
+
+**Outcome.** With the test no ground of 32 has a run of 2,000 km (longest per ground 450 / 662 /
+1,063 km at p10 / 50 / 90); 6.6 % of leading-coast nodes pass, and the median long stretch lies
+1,502 km from such a boundary. Without it the best stretch per ground is 2,971 / 3,940 /
+5,564 km, mostly on passive coasts of Earth's land.
+
+**Diagnosed cause.** The plate model draws plates without regard to the land, and "leading"
+is the land plate's seaward motion; boundaries are unrelated to coasts by design.
+
+**Disposition.** Dropped. A cordillera is selected by motion (length times seaward rate, with a
+threshold that makes it rare). Plates that know the continents would change the tectonic model
+and wait for a consultation
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#6-where-a-broad-cordillera-could-stand-t10)).
+
+## T52 - A 900k mesh as a trial mesh for strips and gates
+
+**Hypothesis.** A ground of 900,000 nodes (about a quarter of a 3.6M run's time) reads thin high
+strips, the gates and the grain closely enough to decide trials.
+
+**Control and inputs.** Relief v69 controls on Earth's land at 900k and 3.6M, both grounds.
+Rules: thin length within 25 % and the margins' share within 10 points; hit share within 2 points
+and grain within 0.02.
+
+**Outcome.** Thin length 1,139 and 1,081 against 2,084 and 2,158 (-45 and -50 %); flat land 32.7
+against 24.3 % and slope p90 0.018 against 0.027 on 20261006+1. R11's hit share outside the
+margins agrees within 1.6 points; the grain is 0.334 and 0.343 against 0.220 and 0.218.
+
+**Diagnosed cause.** Strips two or three fine nodes wide merge on the coarser mesh; 200 km cells
+hold a quarter of the nodes, and the coherence of few samples sits higher (Earth too: 0.390
+against 0.327).
+
+**Disposition.** Not adopted as a trial mesh. Strip and gate trials decide at 3.6M (about 8
+minutes and 6 GiB a ground); 900k may screen R11's hit share only
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#5-margin-crests-lowered-or-re-rocked-t8)).
+
+## T53 - Prominence strips, and the refitted forcing proxy
+
+**Hypothesis.** (a) Ridges standing 500 m above the land smoothed over 200 to 300 km, with length
+over width above 15, catch the low "rails" the eye sees beside the thin high ground. (b) The
+forcing proxy of [T47](#t47---strips-read-on-a-225k-ground-and-the-forcing-as-a-score-for-strips),
+refitted to the areas above 1.0, 1.5 and 2.0 km and given a highland term, finds the strips of
+relief v69.
+
+**Control and inputs.** Earth, the drawn world's v68 and v69 builds and Earth's land with v69 at
+3.6M; the twelve 4,000 km quiz patches (rule: 11 split).
+
+**Outcome.** (a) Stable on Earth (1,655 / 1,720 / 1,770 at 200 / 250 / 300 km) against 3,663 to
+4,413 on v69, but 9 or 10 of 12 quiz patches split. (b) The area above 1.5 km is matched, recall
+of strips 0.15 to 0.62, precision 0.0 to 0.91 on the drawn builds.
+
+**Diagnosed cause.** (a) Not found; the thin length at 1.0 km (825 on Earth against 1,713 to
+2,571) carries the rails. (b) The proxy fixes how much ground stands high, not where erosion
+leaves it narrow.
+
+**Disposition.** Neither adopted. The strip panel is the thin length at 1.5 and at 1.0 km;
+prominence strips are reported. The proxy is no longer a pre-screen on v69
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
 
 ## What the failures change
 

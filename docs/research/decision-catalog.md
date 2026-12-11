@@ -229,6 +229,23 @@ one independent **M5** fixture or an identified algorithm gap.
 
 **Disposition and conclusion**
 
+**2026-12-11 (the plain-grading floor and a rock fabric, after relief v69):** a floor of
+**300 km²** on the drainage area in the plain grading's head grade is **decided** as relief v70
+and not yet made ([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#1-the-plain-grading-floor-t6)).
+It is the only one of seven floors that passes on both of Earth's land grounds at 3.6M: the
+platform's texture length goes from 2.21 to 3.28 and 2.14 to 3.22 mesh edges (Earth 3.34 and
+3.41), its fine share from 0.29 to 0.20 (Earth 0.19), and no gate changes side in the planet's
+own ice convention. The cause is the mesh: node areas run from about 2 to 386 km², a third of
+graded nodes drain only themselves, and their head grade followed their own cell's size. The
+quiz's 1,500 km tells lie mostly on swell and shield, not on graded plains, so the rest is
+erosion's own short texture. A **scalar rock fabric** (erodibility bands of 60 to 150 km at
++/- 30 % and at twice that log contrast) is **not adopted**: it moves the grain by +0.003 to
++0.017 (rule +0.03) and R11's hit share by +0.1 to +0.9 points (rule +4), and the relief does
+not take the bands' pattern
+([register T50](terrain-method-decisions.md#t50---a-scalar-rock-fabric-for-the-grain-and-range-continuity)).
+Left for the grain: structure in the uplift, contrasts of several times on narrow lineaments,
+and the measure with valleys under 50 km removed.
+
 **2026-12-11 (grain and the plains' texture):** researched without a change
 ([report](2026-12-11-eye-tells-strips-grain-and-highlands.md)). At 1,500 km the owner
 saw a repeating valley pattern on every generated quiz patch. Its measure is the grain: the direction coherence of valleys and ridges in
@@ -830,6 +847,35 @@ circulation/history gap on frozen world fixtures.
 ### D23 — Plate tectonics: in-house kinematic plates; GPlates, pyGPlates/GPlately, WorldEngine/platec
 
 **Disposition and conclusion**
+
+**2026-12-11 (strips, margins and a cordillera, after relief v69):** researched without a
+change ([report](2026-12-11-plain-floor-margins-and-rock-fabric.md)). Margin crests now make 49
+to 80 % of the thin high strips left on v69, collision highlands of low or mid budget 8 to 39 %.
+On Earth every region above 1.5 km and at least 1,500 km long is at least 242 km wide; v69's
+narrowest long ones are 48 to 78 km. **Not adopted:** any margin change alone
+([register T49](terrain-method-decisions.md#t49---lower-or-re-rock-the-margin-crest-alone)).
+The crest at a gain of 0.55 on range rock (M3b) removes 94 and 75 % of the margins' strips but
+loses R11, R3a and R3b on ground 1337+3, because the margins are the generated relief's most
+continuous rough ground (hit share 50.8 % against 40.9 % elsewhere, Earth 51.0 %) and much of
+its high land; lowering sinks strips, it does not widen them. A subduction test selects nothing:
+the plate model has no oceanic convergent boundary along its leading coasts
+([register T51](terrain-method-decisions.md#t51---select-margins-by-a-subduction-test)), while
+leading stretches by motion are plentiful (best per ground 2,971 / 3,940 / 5,564 km at p10 / 50 /
+90). **Decided as the next design:** a two-class margin (a low rough coast range at M3b or lower,
+and at most one broad cordillera of 250 to 450 km on the stretch with the best length times
+seaward rate, allowed to be absent; a 350 km body wholly above 1.5 km gives back 68 to 88 % of the
+high land M3b takes), then the highland-and-belt step (a ramp on the budget from about 400 km, a
+wider minimum, the belt under a small budget low and rough), then one product package with an
+ADR that supersedes decisions 4 and 5 of
+[ADR-0190](../adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md). Strips are
+scored by the thin length at 1.5 and 1.0 km at 3.6M; 900k, prominence strips and the refitted
+forcing proxy do not serve ([register T52](terrain-method-decisions.md#t52---a-900k-mesh-as-a-trial-mesh-for-strips-and-gates),
+[T53](terrain-method-decisions.md#t53---prominence-strips-and-the-refitted-forcing-proxy)).
+ADR-0191's highland with almost no closing is rare (2 of 258 stretches on 28 seeds). Earth's
+plateau interiors are gentle (32.5 % of their area under 1 km of 50 km relief, v69's mature cores
+0 to 3.1 %): a package of its own after the strips. Scored in Earth's ice convention, which
+counts land under the generator's own ice, ground 20261006+1 has slope p90 (R5) over its ceiling
+([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#2-two-scoring-conventions)).
 
 **2026-12-11 (collision highlands, relief v69):** broad high ground behind long
 convergent stretches with land on both sides is **adopted**: on the overriding plate unless

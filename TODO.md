@@ -136,23 +136,50 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Fix (with the strips work):** a stretch with almost no closing gets a
     full-weight highland: it qualifies on the belts' floored closing rate, and the
     weight does not depend on the shortening budget, so a long, nearly strike-slip
-    boundary gets one 190 to 310 km wide with a 2 km target. A small budget should give
-    a low, rough range. First count the highlands with a budget under 400 km on the 28
-    forcing seeds and the drawn world (ADR-0191, open points; review finding 4 in
-    `G2c-review.md`).
+    boundary gets one 190 to 310 km wide with a 2 km target (ADR-0191, open points;
+    review finding 4 in `G2c-review.md`). Counted: rare, 2 of 258 stretches on 28 seeds
+    qualify through the floored rate alone; low budgets are modest rates and short ages.
+    The cure is the budget ramp of the highland-and-belt step below, not the unfloored
+    rate ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
   - [ ] **Fix:** where two highland footprints overlap the target height jumps across
     one edge (up to 1.3 km near a triple junction; a weight-averaged target is the
     remedy), and `settled_forcing` leaves out the step clamp of `evolve`, so for steps
     above 1,250 kyr the saved uplift exceeds what the surface received (pass the step
     length through) (ADR-0191, open points).
-  - [ ] **Research:** the plain grading writes the platform basins' short texture on the
-    fine mesh. On Earth's land at 3.6M (ground 20261006+1) the platform's correlation
-    length is 3.01 edges before the grading and 2.15 after (Earth 3.34). Flooring the
-    drainage area that enters the grade at 400 km² gives 3.71 and a flat share of
-    27.3 % (Earth 26.0 %), moving graded land by 12 m on average (41 m at p95). One
-    ground only. Next: a floor of 200 to 300 km², ground 1337+3, then the river,
-    regional and drawn-lake test files, since rivers over basins will move
-    (`T4b-plains-fine.md` and `t4_plains.py` in the same notes).
+  - [ ] **Relief v70, decided and waiting on the owner's word:** a floor of 300 km² on
+    the drainage area in `plain_grade`'s head grade. A node draining only itself took
+    its grade from its own cell's size (about 2 to 386 km² on the fine meshes), which wrote
+    the platform basins' short texture. On both of Earth's land grounds at 3.6M it takes
+    the platform's correlation length from 2.21 to 3.28 and 2.14 to 3.22 edges (Earth
+    3.34 and 3.41) and changes no gate's side; graded land falls 8 m on average. Gate:
+    the plain's pins in `tests/test_planet.py`, the river, regional and drawn-lake test
+    files with slow tests, and both drawn builds at 3.2M (R4, R7, R10, platform texture,
+    grain) ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#1-the-plain-grading-floor-t6); `BRIEF-G4a.md` and
+    `T6-plain-grading-floor.md` in the same notes).
+  - [ ] **The thin high strips, in this order** ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)).
+    Margin crests make 49 to 80 % of what is left on v69, and no margin change passes
+    alone (lowering the crest loses R11 and high land on ground 1337+3):
+    - [ ] C5: one consultation on the margin and grain system with T8 to T10 in hand.
+    - [ ] A two-class margin, trialled at 3.6M: a low rough coast range (the crest at a
+      gain of 0.55 on range rock, or lower) and at most one broad cordillera of 250 to
+      450 km on the leading stretch with the best length times seaward rate, allowed to
+      be absent (the plate model has no subduction margins to select by).
+    - [ ] The highland-and-belt step: a ramp on the collision budget from about 400 km, a
+      wider minimum so a core above 1.5 km is at least 250 km wide, and the belt under a
+      small budget held low and rough with its rock taken from its shape.
+    - [ ] The product package with its ADR, superseding decisions 4 and 5 of ADR-0190
+      (the crest's volume held, its rock the band's). Scored by the thin length at 1.5
+      and 1.0 km at 3.6M, then the quiz remade from new builds.
+  - [ ] **Research:** the grain (direction coherence of valleys 0.22 against Earth's
+    0.33) without a scalar rock fabric, which failed by about tenfold: structure in the
+    uplift (parallel ridges and troughs), contrasts of several times on narrow
+    lineaments (prepared as `f2l` in `t9_variant.py`, not run), and the measure with
+    valleys under 50 km removed ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
+  - [ ] **Research, after the strips:** gentle interiors of highlands. Earth's
+    convergent plateaus have 32.5 % of their area under 1 km of 50 km relief, v69's
+    mature cores 0 to 3.1 %; candidates are basins inside mature cores that drain
+    inward and fill, and less incision in the core. Likely cure for R5 and R7 near
+    their ceilings ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
   - [ ] **Research:** in winter, Siberia gets a sixth of Earth's rain and Mongolia and
     north-east China four to six times theirs. The climate's high sits over 55–70°
@@ -449,7 +476,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ice hides highlands at high latitude from every gate: a core of 1.15 M km² at 65° S
     on the drawn world (seed 20261006) is 89 % under the build's own ice, and on Earth's
     land a mature highland of ground 1337+3 at 62.7° N is 98.8 % under it at 3.6M
-    (ADR-0191, open points).
+    (ADR-0191, open points). Counted in Earth's convention, the steep slopes under that
+    ice put R5 over its ceiling on ground 20261006+1 (0.0299 against 0.0274)
+    ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#2-two-scoring-conventions)).
   - [ ] After every gate passes, return to each accepted item for a solution or a
     patch (plan step 7).
   - [ ] Both seeds accepted against it, and an adoption ADR.
