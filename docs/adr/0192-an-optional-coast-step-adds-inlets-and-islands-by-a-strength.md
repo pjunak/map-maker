@@ -51,7 +51,7 @@ Not measured: the second build against the relief gates.
 3. **One strength, from 0 to 1.** At 0 the output is the drawn coast. At 1 a coast drawn
    to 25 km precision gets about Earth's length and island counts (the trial's values).
    Between them the reach of inlets and the number of islands grow with the strength,
-   and the coast's length nearly in step with it (1.11, 1.28, 1.45 and 1.64 times the
+   and the coast's length nearly in step with it (1.12, 1.27, 1.45 and 1.65 times the
    line at 0.25, 0.5, 0.75 and 1). The seed and the mesh stay fixed, so a higher strength
    extends what a lower one made and does not redraw it.
 4. **Two sources, each with its own switch.**
@@ -60,7 +60,9 @@ Not measured: the second build against the relief gates.
    - *Islands:* sea near the coast becomes land where a noise, raised in the districts
      and lowered with distance from the coast, passes a threshold. The noise is laid out
      in space, not along the shore, and the threshold rises in narrow waters, so gulfs
-     and straits stay open.
+     and straits stay open. There are two populations: small islands near the shore,
+     which may join it, and larger ones up to 300 km out, which keep 30 km of water
+     from drawn land.
 5. **Strength sits in districts.** A seeded field with a lognormal spread scales both
    sources, so most of the coast changes little and a few districts change much. A
    switch, on by default, favours coasts with former ice in the build. The fields do not
@@ -86,12 +88,12 @@ Not measured: the second build against the relief gates.
 Measured with Earth's land first, then on Aethelara. On Earth's land the first four are
 met ([report](../research/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
 the length rises steadily from no change at 0; Earth smoothed over 12.5 km comes to
-1.68; 82 % of inlets keep a river of half the first build's size. On
-Aethelara the coast gains 19 % at strength 1 and the inlets read as estuaries. A first
+1.69; 82 % of inlets keep a river of half the first build's size. On
+Aethelara the coast gains 21 % at strength 1 and the inlets read as estuaries. A first
 island source filled narrow gulfs and ringed small islands there; the one in item 4 does
 not ([report](../research/2026-12-11-coast-step-on-earth.md#the-step-on-aethelara)), and
-the figures here are with it: three seeds 1.59 to 1.64 and 576 to 648 bodies, Earth's
-real coast +7 %. The last gate is open.
+the figures here are with it: three seeds 1.58 to 1.65 and 583 to 645 bodies, of which
+129 to 148 above 2,000 km² (Earth 155), Earth's real coast +7 %. The last gate is open.
 
 - At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
   bodies above 150 km² within a quarter of 620, bays and land outside the line each
@@ -113,9 +115,9 @@ real coast +7 %. The last gate is open.
   import reports conflicts as it does now.
 - A world with a history is a new world after adoption; histories are built on the
   second build.
-- Known misses of the trial carry over unless tuning removes them: large islands are too
-  few (67 to 74 above 2,000 km² against Earth's 155), the far tail of the shore is short, and
-  the most intricate stretches are more intricate than Earth's.
+- Known misses: new islands lie nearer the coast than Earth's and the large ones are
+  rounded, the most intricate stretches are more intricate than Earth's, and a coast
+  that is half detailed gets a third more large islands than Earth has.
 - Detail is placed by a seeded draw, not by geography; only the statistics are Earth's.
 - A fifth of the inlets have no river of their size in the second build: they read as
   bays, not estuaries.

@@ -296,9 +296,60 @@ against Earth's 325): space-laid noise makes smaller bodies than noise stretched
 the shore. Without the narrow-water rule the same noise gives 2.86 km² of outside land
 per km; with it 2.39.
 
+### Larger islands
+
+Earth's islands against the 25 km line, by size, and the step's before this change
+(strength 1, seed 20261006; bodies wholly outside the line):
+
+| Size, km² | Earth: count | mean distance off the line, p25 / p50 / p75 km | Step: count | distance |
+|---|---|---|---|---|
+| 150–500 | 295 | 41 / 109 / 419 | 443 | 32 / 54 / 86 |
+| 500–2,000 | 170 | 50 / 108 / 370 | 119 | 43 / 61 / 97 |
+| 2,000–10,000 | 90 | 82 / 115 / 250 | 21 | 67 / 91 / 116 |
+
+Earth's islands of every size lie twice as far out, with three in ten beyond 300 km (the
+far ones are the volcanic and oceanic islands, which the planet makes elsewhere), and the
+step made too many small ones and a quarter of the large ones. So the islands became two
+populations:
+
+- **Near shore:** as before, with the threshold at 1.9 (was 1.5), which thins the small
+  ones.
+- **Offshore:** a noise of 300, 150 and 75 km with long waves weighted (amplitude ∝
+  wavelength^0.8), threshold 1.9, reach 300 km, the same district and narrow-water terms,
+  and 30 km of water kept from drawn land so that it makes islands, not peninsulas or
+  bridges between islands.
+
+Tried and dropped: a 600 km wave in the offshore noise (15 new bodies above 10,000 km²
+wholly outside the line where Earth has 2), and no water kept from drawn land (on
+Aethelara new land joined the islands of an archipelago).
+
+| Strength 1 | Earth | Seed 20261006 | 1337 | 4242 |
+|---|---|---|---|---|
+| Ratio | 1.64 | 1.65 | 1.61 | 1.58 |
+| Bodies above 150 km² | 620 | 645 | 644 | 583 |
+| ... 500 km² | 325 | 319 | 346 | 287 |
+| ... 2,000 km² | 155 | 145 | 148 | 129 |
+| ... 10,000 km² (the line has 49) | 65 | 67 | 57 | 57 |
+| Land outside the line, km² per km | 4.13 | 3.06 | 2.67 | 2.43 |
+| Bays, km² per km | 2.89 | 1.91 | 1.85 | 1.80 |
+| Shore from the line p50 / p75 / p90, km | 8 / 23 / 95 | 8 / 32 / 74 | 8 / 30 / 71 | 8 / 30 / 70 |
+
+By size on seed 20261006: 326 / 174 / 78 (Earth 295 / 170 / 90), at 48 / 73 / 88 km off
+the line at the median (Earth 109 / 108 / 115): still nearer than Earth's. The strength's
+scale is 1.12, 1.27, 1.45, 1.65. Earth's real coast gains 7 % and goes from 155 to 177
+bodies above 2,000 km². Earth smoothed over 12.5 km comes to 1.69 with 552 / 333 / 204 /
+70 bodies: a half-detailed coast ends with a third more large islands than Earth, since
+the 12.5 km line already holds 127 of them.
+
+On Aethelara at strength 1: coast +21 %, 442,000 km² of land gained (216,000 of sea),
+bodies above 150 / 500 / 2,000 / 10,000 km² from 177 / 176 / 160 / 76 to 444 / 323 / 209 /
+81. By eye the new large islands stand apart offshore as rounded bodies of 50 to 100 km
+and none joins drawn land.
+
 ## What this does not settle
 
-- Islands of 500 km² and more stay short of Earth's on every seed.
+- The offshore islands are rounded blobs and lie nearer the coast than Earth's.
+- On a half-detailed coast the step adds too many large islands.
 - The fifth of inlets without a river of their size in the second build, and the second
   build against the relief gates.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
@@ -332,4 +383,5 @@ k9_gates.py laws MASTER              # island laws below strength 1          1 m
 k9_gates.py real [real|g12.5]        # a detailed input coast                0.8 min
 k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the second build and its rivers
 k10_aethelara.py BUILD_DIR           # the step on a drawn world's build, with sheets   0.4 min, 2.3 GiB
+k11_earth_islands.py                 # Earth's and the step's islands by size and distance   0.6 min
 ~~~
