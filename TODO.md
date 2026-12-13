@@ -575,7 +575,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), not accepted). On Earth's land its gates are met (three
   seeds, a steady strength, Earth's real coast +6 %, 82 % of inlets with a river in the
   second build). On Aethelara the coast gains 21 % at strength 1, with gulfs kept
-  open and larger islands offshore. Next: the owner's judgement of the sheets, the second
+  open and larger islands offshore; a lower strength suits it better than smoothing the
+  drawn coast first, and the large islands already drawn are not yet counted. Next: the owner's judgement of the sheets, the second
   build against the relief gates, then accept and build; and measure Earth's coast below 12 km for the zoomed maps
   ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader

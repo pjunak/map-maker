@@ -118,6 +118,11 @@ the figures here are with it: three seeds 1.58 to 1.65 and 583 to 645 bodies, of
 - Known misses: new islands lie nearer the coast than Earth's and the large ones are
   rounded, the most intricate stretches are more intricate than Earth's, and a coast
   that is half detailed gets a third more large islands than Earth has.
+- The step does not smooth its input. On Aethelara, smoothing the drawn coast over 25 km
+  first ends at the same coast length at strength 1 but replaces drawn detail (46 of 160
+  large islands, a fifth of the coast's length) with generated detail; a lower strength
+  on the coast as drawn keeps the drawing
+  ([report](../research/2026-12-11-coast-step-on-earth.md#lower-strength-or-a-smoother-drawn-coast)).
 - Detail is placed by a seeded draw, not by geography; only the statistics are Earth's.
 - A fifth of the inlets have no river of their size in the second build: they read as
   bays, not estuaries.

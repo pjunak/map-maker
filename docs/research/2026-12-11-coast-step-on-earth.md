@@ -346,6 +346,55 @@ bodies above 150 / 500 / 2,000 / 10,000 km² from 177 / 176 / 160 / 76 to 444 / 
 81. By eye the new large islands stand apart offshore as rounded bodies of 50 to 100 km
 and none joins drawn land.
 
+### Lower strength, or a smoother drawn coast
+
+The owner found strength 1 possibly too much for Aethelara and asked whether the step
+stacks on the detail already drawn. Two ways out were run on the same world (seed
+20261006): the step at a lower strength on the coast as drawn, and the step on the drawn
+coast smoothed first (the land share averaged over 25 km or 12.5 km and cut at a half,
+bodies kept unless the smoothing removes them). Each smoothed coast went through the
+product's planet build, so its inlets follow its own rivers.
+
+| Case | Coast length / as drawn | Coast / its own 25 km line | Bodies above 150 / 500 / 2,000 / 10,000 km² |
+|---|---|---|---|
+| As drawn | 1.00 | 1.32 | 177 / 176 / 160 / 76 |
+| Drawn, strength 0.25 | 1.03 | 1.36 | 242 / 207 / 165 / 77 |
+| Drawn, strength 0.5 | 1.08 | 1.42 | 300 / 235 / 176 / 77 |
+| Drawn, strength 0.75 | 1.14 | 1.49 | 369 / 275 / 189 / 78 |
+| Drawn, strength 1 | 1.21 | 1.56 | 444 / 323 / 209 / 81 |
+| Smoothed 25 km | 0.80 | 1.13 | 136 / 132 / 114 / 64 |
+| Smoothed 25 km, strength 0.5 | 0.96 | 1.34 | 332 / 228 / 148 / 66 |
+| Smoothed 25 km, strength 1 | 1.20 | 1.62 | 573 / 361 / 202 / 74 |
+| Smoothed 12.5 km | 0.90 | 1.20 | 171 / 168 / 153 / 71 |
+| Smoothed 12.5 km, strength 0.5 | 1.03 | 1.36 | 348 / 256 / 176 / 72 |
+| Smoothed 12.5 km, strength 1 | 1.23 | 1.59 | 540 / 374 / 237 / 79 |
+
+(The second column is over the whole coast; the step's own factor counts only cells with
+100 km of line and reads 1.26 for the coast as drawn.)
+
+Deductions:
+
+- **Smoothing first does not give a better coast, it gives a different one.** At strength
+  1 the smoothed 25 km coast ends at the same length as the drawn one (1.20 against 1.21)
+  and near the same ratio. What differs is whose detail it is: smoothing removes 46 of
+  the 160 drawn islands above 2,000 km² and a fifth of the coast's length (fjords, island
+  chains, capes), and the step puts back generated detail in other places. Against the
+  drawing the smoothed result moves 3.1 million km² of land or sea, the drawn one 0.66.
+- **Lower strength keeps the drawing and scales evenly.** Each quarter of strength adds 3
+  to 6 % of coast; nothing drawn is lost at any strength (the step only adds inlets and
+  islands). Large islands rise from 160 to 165 / 176 / 189 / 209.
+- **The stacking is in the islands.** A smoother input gets more small islands (573
+  against 444 above 150 km²) because the existing-detail rule lets more through, which is
+  as intended. Large islands stack on the half-smoothed coast (237 above 2,000 km²), as on
+  Earth smoothed over 12.5 km.
+- By eye (`sheet-aethelara-compare.png`): the smoothed columns lose the drawn fjord
+  coasts and the fingers of the drawn archipelagos, and the step's replacement is more
+  uniform: clusters of small islands and short branching inlets.
+
+So for a world drawn with detail the lower strength is the better of the two, and the
+step should not smooth its input. What remains of the stacking is the count of large
+islands, which the existing-detail rule does not see: it measures coast length only.
+
 ## What this does not settle
 
 - The offshore islands are rounded blobs and lie nearer the coast than Earth's.
@@ -384,4 +433,6 @@ k9_gates.py real [real|g12.5]        # a detailed input coast                0.8
 k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the second build and its rivers
 k10_aethelara.py BUILD_DIR           # the step on a drawn world's build, with sheets   0.4 min, 2.3 GiB
 k11_earth_islands.py                 # Earth's and the step's islands by size and distance   0.6 min
+k12_smoothed.py build BUILD_DIR KM   # the planet on a drawn world's coast smoothed over KM   9 min, 5.4 GiB
+k12_smoothed.py compare BUILD_DIR    # strengths on the drawn coast against the smoothed ones, with a sheet   1 min, 2.4 GiB
 ~~~
