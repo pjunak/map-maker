@@ -48,12 +48,17 @@ Not measured: the second build against the relief gates.
    ownership of shapes by territory and the round trip are ADR-0095's; the new map
    declares the mesh spacing as the coast detail it carries, so zoomed maps add only
    finer detail.
-3. **One strength, from 0 to 1.** At 0 the output is the drawn coast. At 1 a coast drawn
-   to 25 km precision gets about Earth's length and island counts (the trial's values).
-   Between them the reach of inlets and the number of islands grow with the strength,
-   and the coast's length nearly in step with it (1.12, 1.27, 1.45 and 1.65 times the
-   line at 0.25, 0.5, 0.75 and 1). The seed and the mesh stay fixed, so a higher strength
-   extends what a lower one made and does not redraw it.
+3. **One strength, from 0 to 2; 1 is Earth-like.** At 0 the output is the drawn coast.
+   At 1 a coast drawn to 25 km precision gets about Earth's length and island counts (the
+   trial's values). Between them the reach of inlets and the number of islands grow with
+   the strength, and the coast's length nearly in step with it (1.12, 1.27, 1.45 and 1.65
+   times the line at 0.25, 0.5, 0.75 and 1). Above 1 is for worlds more broken than Earth
+   (the owner's wish, 2026-12-13): the excess over 1 is added on every coast, detailed or
+   not, inlets stop growing longer at 1.25 and widen into funnel bays, and at 2 the coast
+   is about 1.5 times as long as Earth's with three times its islands
+   ([report](../research/2026-12-11-coast-step-on-earth.md#strength-above-1)). The seed
+   and the mesh stay fixed, so a higher strength extends what a lower one made and does
+   not redraw it.
 4. **Two sources, each with its own switch.**
    - *Inlets:* land on a river of the build (drainage above a threshold) within a reach
      of its mouth, measured along the river, becomes sea.

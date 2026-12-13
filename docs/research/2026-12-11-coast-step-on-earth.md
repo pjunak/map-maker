@@ -460,6 +460,28 @@ Deductions:
   drawn in sea. Inlets above 1 need a wider mouth or a shorter reach.
 - Land share rises from 23.4 to 23.7 % at 2: islands add more than inlets take.
 
+#### Inlets above 1
+
+Two changes, both only above strength 1 (`COAST_RCAP`, `COAST_WIDE`): an inlet reaches no
+further than it would at strength 1.25, and it widens into a funnel: land within
+40 km × (S − 1) × (1 − distance along the river / reach) of the drowned river becomes
+sea, so the mouth is widest and the head a point. Tried on Aethelara at strength 2
+(`sheet-aethelara-inlets.png`): no cap and no widening (channels), cap 1.5 with 40 km,
+cap 1.25 with 40 km (kept), cap 1.25 with 70 km (bays eat the coast: land share 23.4 to
+23.1 %).
+
+| Strength | Earth's 25 km line: ratio (Earth 1.64) | ... bodies above 150 / 500 / 2,000 / 10,000 km² | ... inlet reach / width p50 / p90 | Aethelara: coast length | ... bodies | ... sea gained / land gained, km² |
+|---|---|---|---|---|---|---|
+| 1 | 1.67 | 666 / 337 / 146 / 66 | 3.6 / 6.6 | +16 % | 359 / 222 / 162 / 79 | 216,000 / 238,000 |
+| 1.5 | 2.12 | 1,259 / 620 / 269 / 77 | 1.2 / 3.0 | +49 % | 770 / 394 / 219 / 81 | 915,000 / 910,000 |
+| 2 | 2.56 | 2,027 / 1,054 / 461 / 136 | 0.5 / 1.1 | +82 % | 1,362 / 680 / 321 / 109 | 2,466,000 / 2,159,000 |
+
+At 2 the inlets are bays about as wide as long (Earth's own are 0.8 / 5.7), the land
+share stays at 23.3 % against 23.4 % drawn, and by eye the channels are gone: the
+drowned rivers read as funnel bays with short branches at the head. The widening cuts
+some headlands off as islands, which adds to the island counts. Strengths up to 1 are
+unchanged (the 1 row equals the gates').
+
 ## What this does not settle
 
 - The offshore islands are rounded blobs and lie nearer the coast than Earth's.
