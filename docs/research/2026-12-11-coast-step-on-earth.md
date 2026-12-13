@@ -392,13 +392,55 @@ Deductions:
   uniform: clusters of small islands and short branching inlets.
 
 So for a world drawn with detail the lower strength is the better of the two, and the
-step should not smooth its input. What remains of the stacking is the count of large
-islands, which the existing-detail rule does not see: it measures coast length only.
+step should not smooth its input. What remained of the stacking was the count of large
+islands, which the existing-detail rule did not see (next section).
+
+### Each source by its own measure
+
+The existing-detail rule measured coast length only, so islands already in the input
+were not counted: Aethelara has 160 bodies above 2,000 km² as drawn and the step added
+49. Now each source has its own whole-coast factor (the 300 km stretch's factor stays
+shared):
+
+- inlets: coast length against the input's own 25 km line, as before;
+- near-shore islands: the input's islands of 150 to 2,000 km² per 1,000 km of that line;
+- offshore islands: its islands of 2,000 to 50,000 km² per 1,000 km of that line.
+
+Each island factor is 1 at the density of Earth's 25 km line (0 small, 0.074 large) and 0
+at Earth's own (1.19 small, 0.32 large), linear between (`island-refs.json`, from
+`k9_gates.py refs`; `COAST_PER_SOURCE=0` restores the single factor).
+
+| Input, at strength 1 | Factors: inlets / near-shore / offshore | Before the change | Now |
+|---|---|---|---|
+| Earth's 25 km line, three seeds: ratio | 1 / 1 / 1 | 1.58 to 1.65 | 1.60 to 1.67 |
+| ... bodies above 150 km² (Earth 620) | | 583 to 645 | 608 to 670 |
+| ... above 2,000 km² (Earth 155) | | 129 to 148 | 133 to 151 |
+| Earth's real coast: length | 0.27 / 0 / 0 | +7 % | +3 % |
+| ... bodies above 150 / 500 / 2,000 / 10,000 km² | | 752 / 396 / 177 / 66 | 620 / 325 / 155 / 65 (unchanged) |
+| Earth smoothed over 12.5 km: ratio | 0.82 / 1.00 / 0.26 | 1.69 | 1.62 |
+| ... bodies (Earth 620 / 325 / 155 / 65) | | 552 / 333 / 204 / 70 | 504 / 227 / 151 / 66 |
+| Aethelara: coast length | 0.63 / 0.96 / 0 | +21 % | +16 % |
+| ... bodies (as drawn 177 / 176 / 160 / 76) | | 444 / 323 / 209 / 81 | 359 / 222 / 162 / 79 |
+| ... land gained, km² | | 442,000 | 238,000 |
+
+Deductions:
+
+- The stacking of large islands is gone on all three detailed inputs: Earth's real coast
+  gains no island, the half-smoothed Earth ends at 151 large bodies against Earth's 155
+  (was 204), and Aethelara at 162 against the 160 drawn.
+- The line's figures rise a little (the island factors are exactly 1 there, where the
+  length factor was just under it); the gates still pass on three seeds.
+- On Aethelara the near-shore islands are no longer held back by the coast's length
+  (factor 0.96 against 0.63), since the drawing has few small islands (17 against
+  Earth's 465). At strength 0.5: coast +6 %, bodies 244 / 192 / 160 / 77.
+- By eye (`sheet-aethelara.png`): the new land is small islands in clusters off the
+  smoother stretches; the offshore blobs of the last sheet are gone.
 
 ## What this does not settle
 
 - The offshore islands are rounded blobs and lie nearer the coast than Earth's.
-- On a half-detailed coast the step adds too many large islands.
+- The island classes of the existing-detail rule are whole-world counts: a world with
+  one island-rich sea and one empty sea gets the same factor in both.
 - The fifth of inlets without a river of their size in the second build, and the second
   build against the relief gates.
 - The zoomed maps (features under 12 km: fjords, rias, skerries, barriers), where coast
@@ -433,6 +475,7 @@ k9_gates.py real [real|g12.5]        # a detailed input coast                0.8
 k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the second build and its rivers
 k10_aethelara.py BUILD_DIR           # the step on a drawn world's build, with sheets   0.4 min, 2.3 GiB
 k11_earth_islands.py                 # Earth's and the step's islands by size and distance   0.6 min
+k9_gates.py refs                     # Earth's island densities for the existing-detail rule   1 min
 k12_smoothed.py build BUILD_DIR KM   # the planet on a drawn world's coast smoothed over KM   9 min, 5.4 GiB
 k12_smoothed.py compare BUILD_DIR    # strengths on the drawn coast against the smoothed ones, with a sheet   1 min, 2.4 GiB
 ~~~
