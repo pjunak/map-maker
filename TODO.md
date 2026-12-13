@@ -577,7 +577,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   second build). On Aethelara the coast gains 16 % at strength 1, with gulfs kept
   open and larger islands offshore; a lower strength suits it better than smoothing the
   drawn coast first, and islands already drawn hold back new ones of their size. The owner
-  judged Aethelara's sheet good at full strength (2026-12-13). Next: the second
+  judged Aethelara's sheet good at full strength (2026-12-13) and asked for a range up to 2
+  for fantasy worlds: the scale holds, but inlets at 2 are thin branching channels. Next: the second
   build against the relief gates, then accept and build; and measure Earth's coast below 12 km for the zoomed maps
   ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader

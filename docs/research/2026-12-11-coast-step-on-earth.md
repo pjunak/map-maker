@@ -436,6 +436,30 @@ Deductions:
 - By eye (`sheet-aethelara.png`): the new land is small islands in clusters off the
   smoother stretches; the offshore blobs of the last sheet are gone.
 
+### Strength above 1
+
+The owner asked for more than Earth's detail for fantasy worlds: 1 Earth-like, 2 the
+most. Trial law: up to 1 the strength fills what the input lacks (s = S·m, as before);
+above 1 the excess is added on every coast, detailed or not (s = m + S − 1), so Earth's
+own coast gains detail too. The inlet and island laws are unchanged and extrapolate.
+
+| Strength | Earth's 25 km line: ratio (Earth 1.64) | ... bodies above 150 / 500 / 2,000 / 10,000 km² (Earth 620 / 325 / 155 / 65) | Aethelara: coast length | ... bodies (as drawn 177 / 176 / 160 / 76) | ... land gained, km² |
+|---|---|---|---|---|---|
+| 1 | 1.67 | 666 / 337 / 146 / 66 | +16 % | 359 / 222 / 162 / 79 | 238,000 |
+| 1.25 | 1.93 | 910 / 466 / 215 / 71 | +32 % | 544 / 305 / 181 / 79 | 515,000 |
+| 1.5 | 2.21 | 1,178 / 598 / 264 / 74 | +50 % | 742 / 389 / 218 / 81 | 910,000 |
+| 2 | 2.90 | 1,821 / 955 / 414 / 112 | +93 % | 1,232 / 612 / 288 / 102 | 2,159,000 |
+
+Deductions:
+
+- The scale stays steady above 1: each quarter adds about as much as the one before,
+  and at 2 the coast is 1.8 times as intricate as Earth's with three times its islands.
+- By eye (`sheet-aethelara-above.png`): at 1.5 the result reads as an archipelago world
+  and still holds together. At 2 the islands are fine but the inlets are not: they run
+  up to 300 km inland as branching channels one or two nodes wide, the river network
+  drawn in sea. Inlets above 1 need a wider mouth or a shorter reach.
+- Land share rises from 23.4 to 23.7 % at 2: islands add more than inlets take.
+
 ## What this does not settle
 
 - The offshore islands are rounded blobs and lie nearer the coast than Earth's.
@@ -476,6 +500,7 @@ k2_scout.py step-g25-MASTER 3600000 MASTER; k9_gates.py second MASTER   # the se
 k10_aethelara.py BUILD_DIR           # the step on a drawn world's build, with sheets   0.4 min, 2.3 GiB
 k11_earth_islands.py                 # Earth's and the step's islands by size and distance   0.6 min
 k9_gates.py refs                     # Earth's island densities for the existing-detail rule   1 min
+k13_above.py BUILD_DIR               # strengths 1 to 2 on a drawn world's build, with a sheet   1 min, 2.5 GiB
 k12_smoothed.py build BUILD_DIR KM   # the planet on a drawn world's coast smoothed over KM   9 min, 5.4 GiB
 k12_smoothed.py compare BUILD_DIR    # strengths on the drawn coast against the smoothed ones, with a sheet   1 min, 2.4 GiB
 ~~~
