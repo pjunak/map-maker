@@ -98,7 +98,8 @@ island source filled narrow gulfs and ringed small islands there; the one in ite
 not ([report](../research/2026-12-11-coast-step-on-earth.md#the-step-on-aethelara)), and
 the figures here are with it and with item 6's measures: three seeds 1.60 to 1.67 and
 608 to 670 bodies, of which 133 to 151 above 2,000 km² (Earth 155), Earth's real coast
-+3 % with no island added. The last gate is open.
++3 % with no island added. The owner judged Aethelara's result good by eye at full
+strength (2026-12-13). The last gate is open.
 
 - At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
   bodies above 150 km² within a quarter of 620, bays and land outside the line each

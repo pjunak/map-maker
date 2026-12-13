@@ -576,7 +576,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   seeds, a steady strength, Earth's real coast +3 %, 82 % of inlets with a river in the
   second build). On Aethelara the coast gains 16 % at strength 1, with gulfs kept
   open and larger islands offshore; a lower strength suits it better than smoothing the
-  drawn coast first, and islands already drawn hold back new ones of their size. Next: the owner's judgement of the sheets, the second
+  drawn coast first, and islands already drawn hold back new ones of their size. The owner
+  judged Aethelara's sheet good at full strength (2026-12-13). Next: the second
   build against the relief gates, then accept and build; and measure Earth's coast below 12 km for the zoomed maps
   ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
