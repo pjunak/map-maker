@@ -420,9 +420,24 @@ def test_zoom_to_region_drills_down_in_the_map_and_reuses_cached_tiles(
         return sum(1 for width in widths if float(width) == 2)
 
     assert outlines() >= 2  # the whole globe outlines the regions
+    maps._hover_globe(window.centre)
+    assert "of centre" not in maps.inspection.get()
     maps.globe.set_projection(MapProjection("globe", *window.centre, zoom=MAX_GLOBE_ZOOM))
     settle(app, lambda: globe_current(app))
     assert outlines() == 0  # zoomed in, their maps show instead
+    # Hover reads the same pixel as the flat map, deepest drawn level first.
+    from map_maker.terrain.application.map_probes import region_readout, window_lonlat
+
+    point = window_lonlat(window, 0.52, 0.48)
+    maps._hover_globe(point)
+    assert maps.inspection.get() == "Province · " + region_readout(window, 0.52, 0.48)
+    parent = level.run.window
+    maps._hover_globe(window_lonlat(parent, 0.8, 0.5))
+    assert maps.inspection.get() == "Region · " + region_readout(parent, 0.8, 0.5)
+    # Smaller windows should distinguish neighbouring pixels even within a kilometre.
+    fine = replace(window, radius_m=8000.0)
+    assert "+50 m E" in region_readout(fine, 0.5, 0.5)
+    assert "+150 m E" in region_readout(fine, 0.51, 0.5)
     # A 3D globe of the shown map carries the regional maps drawn in it, deepest last.
     maps.write_globe(tmp_path / "regions.glb", "Planet topographic")
     wait(app)

@@ -191,6 +191,12 @@ the same scale draw the same rivers and bends.
   ([ADR-0103](adr/0103-regional-detail-on-the-globe.md)). A region drawn in
   another map adds nothing until you show this map in it. Saved globe images and
   globe models include regional maps.
+- Hover over a fully visible regional map on the globe or a polar view to inspect
+  its elevation and lake mask. The readout names the deepest map drawn there
+  for the selected theme. In the faded rim it falls back to the underlying map.
+  Where the view is too coarse for full regional detail, it uses the planet.
+  Regional maps with pixels smaller than 1 km show offsets in metres and
+  coordinates to four decimal places, both here and in the flat view.
 - Over an opened regional map the globe zooms past 16x, until the deepest map
   under the cursor shows one of its pixels per screen pixel: in a 1,000-pixel-tall
   view of a 6,000 km world, about 37x for a 150 km province and 190x for a 30 km

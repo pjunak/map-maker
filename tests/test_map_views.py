@@ -11,6 +11,7 @@ from map_maker.terrain.adapters.map_projection import (
     DrapeTextures,
     MapProjection,
     MapTexture,
+    drapes_in_full_at,
     grab,
     lonlat_screen,
     render,
@@ -22,6 +23,27 @@ from map_maker.terrain.adapters.map_projection import (
 from map_maker.terrain.adapters.map_views import PREVIEW_LAYERS, THEME_BY_ID, THEMES, theme_file
 from map_maker.terrain.pipeline.planet_patch import forward_aeqd
 from map_maker.terrain.pipeline.sphere_views import DRAPE_FADE, latitude_prefilter
+
+
+def test_readout_follows_the_opaque_disc_across_the_date_line_and_at_the_pole() -> None:
+    with Image.new("RGB", (32, 32)) as image:
+        disc = Drape(image, (179.0, 0.0), np.radians(4.0))
+        assert disc.interior_position(-179.0, 0) == pytest.approx((0.75, 0.5))
+        assert disc.interior_position(179.0, 3.9) is None  # faded edge
+        assert disc.interior_position(-1.0, 0) is None  # antipode
+        polar = Drape(image, (45.0, 90.0), np.radians(4.0))
+        assert polar.interior_position(45.0, 88.0) == pytest.approx((0.5, 0.75))
+        assert polar.interior_position(135.0, 88.0) == pytest.approx((0.75, 0.5))
+
+
+def test_readout_respects_world_pixel_size_and_globe_foreshortening() -> None:
+    size = (800, 800)
+    view = MapProjection("globe", 180.0, 0.0)
+    assert drapes_in_full_at(view, size, 900, 180.0, 0.0)
+    assert not drapes_in_full_at(view, size, 900, -100.0, 0.0)
+    assert not drapes_in_full_at(view, size, 4096, 180.0, 0.0)
+    polar = MapProjection("north-polar", 0.0, limit_deg=80.0)
+    assert drapes_in_full_at(polar, size, 4096, 0.0, 90.0)
 
 
 def _lonlat_image(columns: int = 720) -> Image.Image:

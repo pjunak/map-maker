@@ -28,6 +28,7 @@ from PIL import Image
 
 from map_maker.terrain.pipeline.sphere_views import (
     DETAIL_FULL,
+    DRAPE_FADE,
     FRAME_COLUMNS,
     fill_beyond_disc,
     globe_points,
@@ -151,6 +152,20 @@ class Drape:
         if not 0 < self.angle_rad < pi:
             raise ValueError("A drape must reach between 0 and 180° from its centre.")
 
+    def interior_position(self, lon: float, lat: float) -> Point | None:
+        """Window coordinates inside the opaque disc, using the renderer's axes."""
+        east, north, centre = _axes(*self.centre)
+        point = _unit(lon, lat)
+        x, y = float(point @ east), float(point @ north)
+        length = hypot(x, y)
+        angle = atan2(length, float(point @ centre))
+        if angle > (1 - DRAPE_FADE) * self.angle_rad:
+            return None
+        if length == 0:
+            return 0.5, 0.5
+        scale = angle / (2 * self.angle_rad * length)
+        return 0.5 + x * scale, 0.5 - y * scale
+
     def key(self) -> tuple[int, tuple[float, float], float]:
         """Identifies the drape for caching: its image object and its geometry."""
         return id(self.image), self.centre, self.angle_rad
@@ -266,6 +281,29 @@ def drapes_in_full(projection: MapProjection, size: Size, map_width: int) -> boo
         reach = 1.0 if projection.kind == "globe" else radians(projection.polar_span_deg)
         pixel = reach / view_radius(projection, size)
     return pixel <= DETAIL_FULL * 2 * pi / map_width
+
+
+def drapes_in_full_at(
+    projection: MapProjection, size: Size, map_width: int, lon: float, lat: float,
+) -> bool:
+    """Check the local pixel footprint too, since the globe foreshortens at its rim."""
+    if not drapes_in_full(projection, size, map_width):
+        return False
+    pixel = lonlat_screen(projection, size, lon, lat)
+    if pixel is None:
+        return False
+    x, y = pixel
+    # Match sample_view's larger of the two one-pixel steps, in degrees of arc.
+    limit = DETAIL_FULL * 360 / map_width
+    for dx, dy in ((1, 0), (0, 1)):
+        other = screen_lonlat(projection, size, x + dx, y + dy)
+        if other is None:
+            other = screen_lonlat(projection, size, x - dx, y - dy)
+        if other is None:
+            return False
+        if hypot(_wrap(other[0] - lon) * cos(radians(lat)), other[1] - lat) > limit:
+            return False
+    return True
 
 
 def render(

@@ -1435,6 +1435,11 @@ full ([ADR-0103](../adr/0103-regional-detail-on-the-globe.md)). Drawing regional
 demand for the globe was not chosen: it would queue slow regional rendering with the globe's
 frames.
 
+**2026-12-15:** Globe and polar inspection uses the deepest fully drawn regional
+map under the cursor. A blended colour has no single elevation. At a faded edge
+inspection falls back to the parent map, and during the fade from the planet
+it keeps the planet readout ([ADR-0103](../adr/0103-regional-detail-on-the-globe.md)).
+
 **2026-10-18:** the globe zooms past 16x only towards ground inside an opened regional map,
 until the finest one there shows a texel per screen pixel: 37.5x for a 150 km province and
 187.5x for a 30 km local window on Aethelara in a 1,000-pixel-tall view; zooming out and turning

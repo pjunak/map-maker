@@ -115,3 +115,17 @@ them.
   the window's disc where it touches the square's sides.
 - Saved globe images include the drapes, as they match the screen. Globe models
   (`.glb`, ADR-0102) and `world view` still show the world map alone.
+
+## Refinement 2026-12-15 — Inspecting regional detail
+
+Globe and polar frames retain the map width and ordered drapes used to draw
+them. The cursor samples the deepest fully visible regional window in the
+shown theme. It uses the same east and north axes as the renderer, including
+at the poles. The larger of the two screen pixel steps must span at most half
+a world texel, so zooming near the globe's limb can still give a planet
+readout. The outer fade of each disc defers to the map beneath it. Blending
+the colours of two maps does not define a new elevation.
+
+A regional readout identifies its level and uses the flat view's pixel
+centre, elevation and lake mask. Picking a new region still uses the exact
+cursor position. This change affects inspection only.

@@ -38,6 +38,7 @@ from map_maker.terrain.adapters.map_projection import (
     Drape,
     MapProjection,
     drapes_in_full,
+    drapes_in_full_at,
     view_radius,
 )
 from map_maker.terrain.adapters.map_views import (
@@ -882,8 +883,7 @@ class WorldMapView(ttk.Frame):
             ground_m = planet_m if projection.kind == "globe" else (
                 planet_m * radians(projection.polar_span_deg))
             metres_per_px = ground_m / view_radius(projection, frame.size)
-            image = canvas.image
-            detailed = image is not None and drapes_in_full(projection, frame.size, image.width)
+            detailed = drapes_in_full(projection, frame.size, frame.map_width)
             layer = self.display_layer.get()
             circles = [(*level.run.window.centre, level.run.window.radius_m / 1000, MAP_TEXT)
                        for level in self.levels
@@ -993,6 +993,24 @@ class WorldMapView(ttk.Frame):
         x0, y0, x1, y1 = scene.bounds
         return scene.frame.source_to_lonlat((x0 + u * (x1 - x0), y0 + v * (y1 - y0)))
 
+    def _regional_hover(self, lon: float, lat: float) -> str | None:
+        """Inspect the deepest map drawn at the cursor on the frame actually shown."""
+        frame = self.globe.frame
+        if frame is None or not frame.drapes or not drapes_in_full_at(
+            frame.projection, frame.size, frame.map_width, lon, lat
+        ):
+            return None
+        layer = self.display_layer.get()
+        for drape in reversed(frame.drapes):
+            position = drape.interior_position(lon, lat)
+            if position is None:
+                continue
+            for level in reversed(self.levels):
+                if self._drape_image(level, layer) is drape.image:
+                    name = REGION_LEVEL_NAMES[level.run.level - 1].title()
+                    return f"{name} · {region_readout(level.run.window, *position)}"
+        return None
+
     def _hover_globe(self, lonlat: tuple[float, float] | None) -> None:
         if self.picking.get():
             self._pick_at = lonlat
@@ -1000,7 +1018,9 @@ class WorldMapView(ttk.Frame):
         if lonlat is None or self.probe is None:
             self.inspection.set(self._hint())
             return
-        text = lonlat_text(*lonlat) + "  ·  " + self.probe.describe(*lonlat)
+        text = self._regional_hover(*lonlat)
+        if text is None:
+            text = lonlat_text(*lonlat) + "  ·  " + self.probe.describe(*lonlat)
         self.inspection.set(f"{text}\n{self._hint()}" if self.picking.get() else text)
 
     def _click_flat(self, point: tuple[float, float], event: tk.Event[tk.Misc]) -> None:

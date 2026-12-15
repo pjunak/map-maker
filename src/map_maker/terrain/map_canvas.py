@@ -388,6 +388,8 @@ class GlobeFrame:
     image: Image.Image
     projection: MapProjection
     size: tuple[int, int]
+    map_width: int
+    drapes: tuple[Drape, ...]
 
 
 SPACE_COLOUR = "#{:02x}{:02x}{:02x}".format(*SPACE)  # matches the projected views' surround
@@ -535,7 +537,7 @@ class GlobeCanvas(tk.Canvas):
                            drapes=self._drape_textures_of(drapes))
             if painter is not None:
                 drawn = painter(drawn, projection, size)
-            return GlobeFrame(drawn, projection, size)
+            return GlobeFrame(drawn, projection, size, image.width, drapes)
 
         self._worker.submit(work, self._present)
 

@@ -291,7 +291,8 @@ climate, topographic, parchment, plates, sea-floor age, basins and geology.
 (ADR-0089). The globe fills the window, turns at about 55 frames a second with the grabbed
 ground under the cursor, zooms to 16x and outlines opened and picked regions (ADR-0101); zoomed
 in, it shows the opened regional maps over the planet map, the deepest on top (ADR-0103), and
-zooms on into them until their pixels fill the screen's (ADR-0104). `map-maker world globe` and
+zooms on into them until their pixels fill the screen's (ADR-0104). The cursor reads
+the deepest fully visible regional surface on globe and polar views. `map-maker world globe` and
 the Explore step save a map as a glTF globe model (`.glb`) that other 3D tools can turn
 (ADR-0102), the app's with the opened regional maps (ADR-0111); `map-maker world spin` and the
 Explore step save the globe turning once as an animated WebP (ADR-0110). World maps draw rivers

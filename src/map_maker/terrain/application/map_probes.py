@@ -18,10 +18,10 @@ from map_maker.terrain.pipeline.planet_wonders import wonder_at
 from map_maker.terrain.pipeline.world_context import WorldContext
 
 
-def lonlat_text(longitude_deg: float, latitude_deg: float) -> str:
+def lonlat_text(longitude_deg: float, latitude_deg: float, *, decimals: int = 2) -> str:
     return (
-        f"{abs(latitude_deg):.2f}° {'N' if latitude_deg >= 0 else 'S'}  "
-        f"{abs(longitude_deg):.2f}° {'E' if longitude_deg >= 0 else 'W'}"
+        f"{abs(latitude_deg):.{decimals}f}° {'N' if latitude_deg >= 0 else 'S'}  "
+        f"{abs(longitude_deg):.{decimals}f}° {'E' if longitude_deg >= 0 else 'W'}"
     )
 
 
@@ -175,8 +175,11 @@ def region_readout(window: RegionWindow, u: float, v: float) -> str:
         return "Outside the region"
     x = (column + 0.5) * window.pixel_m - window.radius_m
     y = window.radius_m - (row + 0.5) * window.pixel_m
-    where = f"{x / 1000:+,.0f} km E · {y / 1000:+,.0f} km N of centre"
+    if window.pixel_m < 1000:
+        where = f"{x:+,.0f} m E · {y:+,.0f} m N of centre"
+    else:
+        where = f"{x / 1000:+,.0f} km E · {y / 1000:+,.0f} km N of centre"
     surface = "ground" if window.land[row, column] else "sea floor"
     lake = " · lake" if window.lakes[row, column] else ""
-    place = lonlat_text(*window_lonlat(window, u, v))
+    place = lonlat_text(*window_lonlat(window, u, v), decimals=4 if window.pixel_m < 1000 else 2)
     return f"{place}  ·  {where} · {surface} {value:,.0f} m{lake}"
