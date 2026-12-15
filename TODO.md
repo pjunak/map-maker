@@ -95,6 +95,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     sideways on low slopes, and room to subside in forelands and along passive
     margins (L2; after the gates).
   - [ ] Analytic steady-state finish or level-set parallel routing (faster fine builds).
+  - [ ] Check the [polynomial albedo smoother](docs/research/2026-12-13-flood-ice-and-moisture.md#ice-albedo)
+    on the actual inputs before lake formation and island placement. Compare both
+    ice arrays, outlets, masks and repeat hashes before changing the algorithm.
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
     ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
@@ -149,7 +152,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [x] **Relief v70.** Apply the approved 300 km² floor in the plain head grade
     ([measurements](docs/research/2026-12-15-plains.md)).
   - [x] Rebuilt both 3.6M Earth grounds and both 3.2M Aethelara planets. All
-    previously passing gates held under the planet’s ice convention.
+    previously passing gates held under the planet’s ice convention. Kept the
+    current queue and [measured outlet changes by source area](docs/research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability).
   - [ ] **The thin high strips, in this order** ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)).
     Margin crests make 49 to 80 % of what is left on v69, and no margin change passes
     alone (lowering the crest loses R11 and high land on ground 1337+3):
@@ -175,6 +179,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     inward and fill, and less incision in the core. Likely cure for R5 and R7 near
     their ceilings ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
+  - [ ] Separate advection error from wind convergence with a rotating tracer and
+    the pressure winds. Correcting diffusion alone left the largest rain misses
+    ([water ledger](docs/research/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
   - [ ] **Research:** in winter, Siberia gets a sixth of Earth's rain and Mongolia and
     north-east China four to six times theirs. The climate's high sits over 55–70°
     instead of about 48°, polar easterlies blow over Siberia, and the storm belt peaks

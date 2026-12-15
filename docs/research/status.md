@@ -233,6 +233,10 @@ ADR-0141, ADR-0144, ADR-0152, ADR-0153, ADR-0156, ADR-0186, ADR-0189, ADR-0191
 
 ### Climate (M3)
 
+The [December 13 replays](2026-12-13-flood-ice-and-moisture.md) tested faster
+ice albedo smoothing and measured atmospheric moisture drift. Both the ice
+integrator and the v14 moisture solver remain unchanged in the application.
+
 **Works now:** Two seasons with winds from land–sea pressure contrasts; rain where air rises, so
 monsoons rain where moist westerly or poleward air feeds a summer heat low and subtropical
 deserts lie under sinking air (ADR-0176); winter highs weaken storms without stopping them, so

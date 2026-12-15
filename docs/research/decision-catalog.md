@@ -229,6 +229,11 @@ one independent **M5** fixture or an identified algorithm gap.
 
 **Disposition and conclusion**
 
+**2026-12-13:** keep the planned 300 km² floor with the current flood. Settling
+graded heights on pop produces a lower individual fill. With a 225 km² floor
+it passes T6 on both grounds but changes more exact outlets. See the
+[area draining to changed mouths](2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability).
+
 **2026-12-15.** [Relief v70](2026-12-15-plains.md) applies the approved
 300 km² minimum to the slope calculation on basin plains. The flood queue and
 the calculation of contributing areas stay unchanged. Both Earth grounds
@@ -503,6 +508,11 @@ require CPU/reference controls and a dependency audit first.
 ### D19 — seasonal energy balance, moisture advection and land-water/runoff budget
 
 **Disposition and conclusion**
+
+**2026-12-13:** mixing added the equivalent of 1.22–1.34% of simulated gross rain
+to the atmospheric inventory on Earth. Both corrections closed that term but
+worsened the overall shadow and coastal scores. Test advection separately
+([moisture ledger](2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
 
 **2026-11-24:** adopted the single-pass refit of T32's control (ADR-0178, `planet-climate-v14`).
 In the subtropics air flowing poleward of its latitude's mean rises and equatorward air sinks,
@@ -1777,6 +1787,11 @@ storage) or when shores should follow sub-tile display relief.
 ### D31 — ice sheets: mass balance with shallow-ice flow; temperature class, balance-flux fixed point
 
 **Disposition and conclusion**
+
+**2026-12-13:** the half-weight albedo smoother takes most of the time in
+two 3.2M replays. A Chebyshev polynomial roughly halves total ice time.
+Verify both exported fields and downstream effects before adoption
+([ice replays](2026-12-13-flood-ice-and-moisture.md#ice-albedo)).
 
 **2026-11-18:** the same rules with summers 10 °C colder, grown on the climate's 200,000-node
 mesh, give the ice of a colder age, and only lowlands it covered are scoured into lake basins.

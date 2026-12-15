@@ -2,7 +2,8 @@
 
 The local composed generator was retired by [ADR-0179](../adr/0179-retire-the-local-composed-generator.md); its rows are kept here as a record.
 
-Updated 2026-12-11 through T53 prominence strips and the refitted forcing proxy, T52 a 900k
+Updated 2026-12-13 through T55 moisture diffusion and T54 graded flooding.
+Earlier work includes T53 prominence strips and the refitted forcing proxy, T52 a 900k
 trial mesh, T51 margins selected by a subduction test, T50 a scalar rock fabric and T49 the
 margin crest lowered or re-rocked alone (none adopted); before that T48 measures of the veins
 the eye sees (none adopted), T47
@@ -1625,6 +1626,24 @@ leaves it narrow.
 **Disposition.** Neither adopted. The strip panel is the thin length at 1.5 and at 1.0 km;
 prominence strips are reported. The proxy is no longer a pre-screen on v69
 ([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
+
+## T54 - Settle the graded flood on pop at the planned 300 km² floor
+
+**2026-12-13.** Unequal edge lengths allow a later route to offer a lower fill.
+Relaxing tentative heights fixes this in individual floods. Combined with the
+300 km² grade floor, it takes platform length to 3.655 edges on one Earth
+ground (3.344 ± 0.25) and moves a non-platform class by 0.05768 on the other
+(limit 0.05). At 225 km² both pass, but exact outlets change for more land.
+Keep the present queue for v70. See the
+[paired comparison](2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability).
+
+## T55 - Correct moisture diffusion alone to improve rain
+
+**2026-12-13.** A global correction and symmetric edge exchange both remove
+the mixing inventory drift on Earth's 225k mesh. Neither repairs the Sahara or
+Patagonia. Both worsen the mean shadow and coast errors. Keep the v14 control
+and isolate advection next. See the
+[water ledger](2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture).
 
 ## What the failures change
 

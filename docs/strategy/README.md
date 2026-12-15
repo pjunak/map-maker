@@ -128,7 +128,8 @@ report; the history of finished steps is in Git.
      ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)). The approved
      300 km² floor in [relief v70](../research/2026-12-15-plains.md) passed both
      Earth and both Aethelara checks. Next, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
-     tackle the thin high strips, which margin crests now make
+     retain the [existing flood queue](../research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability)
+     and tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a
      two-class margin (a low rough coast range and at most one broad cordillera chosen by
      plate motion), the highland-and-belt step (a ramp on the collision budget, a wider

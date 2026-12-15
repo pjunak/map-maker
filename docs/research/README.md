@@ -25,6 +25,10 @@ in the current status or a new dated report.
 - [Adopting the optional coast step — 2026-12-14](2026-12-14-coast-adoption.md)
   compares the two Earth builds and tests the named seed, SVG round trip and desktop workflow.
 
+- [Plain grading, ice smoothing and atmospheric moisture - 2026-12-13](2026-12-13-flood-ice-and-moisture.md)
+  compares two flood queues on both 3.6M Earth grounds, traces the area draining to
+  changed outlets, times polynomial smoothing in 3.2M ice replays and measures the
+  water exchanged by climate v14 on Earth. Research only.
 - [After relief v69: the plain-grading floor, the margins and a rock fabric — 2026-12-11](2026-12-11-plain-floor-margins-and-rock-fabric.md)
   records the research that followed v69: a floor of 300 km² in the plain grading that
   passes on both of Earth's land grounds (adopted in relief v70), two scoring
