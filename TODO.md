@@ -146,16 +146,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     remedy), and `settled_forcing` leaves out the step clamp of `evolve`, so for steps
     above 1,250 kyr the saved uplift exceeds what the surface received (pass the step
     length through) (ADR-0191, open points).
-  - [ ] **Relief v70, decided and waiting on the owner's word:** a floor of 300 km² on
-    the drainage area in `plain_grade`'s head grade. A node draining only itself took
-    its grade from its own cell's size (about 2 to 386 km² on the fine meshes), which wrote
-    the platform basins' short texture. On both of Earth's land grounds at 3.6M it takes
-    the platform's correlation length from 2.21 to 3.28 and 2.14 to 3.22 edges (Earth
-    3.34 and 3.41) and changes no gate's side; graded land falls 8 m on average. Gate:
-    the plain's pins in `tests/test_planet.py`, the river, regional and drawn-lake test
-    files with slow tests, and both drawn builds at 3.2M (R4, R7, R10, platform texture,
-    grain) ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#1-the-plain-grading-floor-t6); `BRIEF-G4a.md` and
-    `T6-plain-grading-floor.md` in the same notes).
+  - [x] **Relief v70.** Apply the approved 300 km² floor in the plain head grade
+    ([measurements](docs/research/2026-12-15-plains.md)).
+  - [x] Rebuilt both 3.6M Earth grounds and both 3.2M Aethelara planets. All
+    previously passing gates held under the planet’s ice convention.
   - [ ] **The thin high strips, in this order** ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)).
     Margin crests make 49 to 80 % of what is left on v69, and no margin change passes
     alone (lowering the crest loses R11 and high land on ground 1337+3):

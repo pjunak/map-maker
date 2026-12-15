@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-14. This page says what works now. Order of work is owned by the
+Updated 2026-12-15. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
@@ -112,7 +112,11 @@ behind long convergent belts on the overriding plate, rise at 0.4 mm/yr towards 
 plateau term giving way under them (ADR-0191). An authored province changes the planet
 forcing only across its own transition (half inside, half outside, measured through land);
 land beyond it keeps the procedural forcing exactly, on every mesh. Under a drawn range the generated ranges' soft rock gives way as
-their uplift does (ADR-0185). Relief v69.
+their uplift does (ADR-0185). [Relief v70](2026-12-15-plains.md) limits plain head
+slopes below 300 km² of drainage area to suppress mesh-size artifacts.
+Both Earth rebuilds met the texture tolerances. The two Aethelara builds kept
+every previous pass. Drainage changed at the terminal node for 6.9% and 7.5%
+of land, including nearby outlet shifts.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles

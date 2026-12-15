@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-14. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-15. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -123,12 +123,12 @@ report; the history of finished steps is in Git.
    From then on relief and climate versions change in announced batches, because
    the living-world track pins its reference history to one planet build.
 7. **Realism research**, one experiment at a time.
-   - First, where a gate fails or the owner's eye tells the relief from Earth's. High
-     ground passes its gates on the drawn world since relief v69
-     ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)). Next, in
-     order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
-     relief v70, a floor of 300 km² on the drainage area in the plain grading (decided,
-     waiting on the owner's word); then the thin high strips, which margin crests now make
+   - First, where a gate fails or the owner's eye tells the relief from Earth's. The global
+     high-ground measures passed on the drawn world in relief v69
+     ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)). The approved
+     300 km² floor in [relief v70](../research/2026-12-15-plains.md) passed both
+     Earth and both Aethelara checks. Next, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
+     tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a
      two-class margin (a low rough coast range and at most one broad cordillera chosen by
      plate motion), the highland-and-belt step (a ramp on the collision budget, a wider

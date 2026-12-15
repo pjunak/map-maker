@@ -229,6 +229,12 @@ one independent **M5** fixture or an identified algorithm gap.
 
 **Disposition and conclusion**
 
+**2026-12-15.** [Relief v70](2026-12-15-plains.md) applies the approved
+300 km² minimum to the slope calculation on basin plains. The flood queue and
+the calculation of contributing areas stay unchanged. Both Earth grounds
+passed the texture tests. No prior pass was lost on either Aethelara seed,
+and flat land on the main seed now passes by landmass as well.
+
 **2026-12-11 (the plain-grading floor and a rock fabric, after relief v69):** a floor of
 **300 km²** on the drainage area in the plain grading's head grade is **decided** as relief v70
 and not yet made ([report](2026-12-11-plain-floor-margins-and-rock-fabric.md#1-the-plain-grading-floor-t6)).

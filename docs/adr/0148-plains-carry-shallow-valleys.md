@@ -55,3 +55,13 @@ class).
 - 687 lakes cover 1.6 % of the land (665 and 1.7 %).
 - On the regional map of a plain, rivers gather into branching networks instead of
   running in parallel down an even ramp; the app's 200,000-node globe barely changes.
+
+## 2026-12-15. A minimum area for head grades
+
+Relief v70 uses the larger of the drainage area and 300 km² in the slope
+power law. At a head draining one node, its own area could vary by two orders
+of magnitude and the slope copied the mesh into the plain. The regional slope
+variation, lower slope limit, delta rule, drainage areas and flood order stay
+as before. The [floor trial](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md)
+selected 300 km² on both Earth grounds. See the [implementation checks](../research/2026-12-15-plains.md)
+for the scope of validation. Rebuild the planet to use the new grade.

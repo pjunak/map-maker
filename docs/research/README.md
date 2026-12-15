@@ -19,12 +19,15 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
+  records the change in relief v70 and its checks.
+
 - [Adopting the optional coast step — 2026-12-14](2026-12-14-coast-adoption.md)
   compares the two Earth builds and tests the named seed, SVG round trip and desktop workflow.
 
 - [After relief v69: the plain-grading floor, the margins and a rock fabric — 2026-12-11](2026-12-11-plain-floor-margins-and-rock-fabric.md)
   records the research that followed v69: a floor of 300 km² in the plain grading that
-  passes on both of Earth's land grounds (decided as relief v70, not yet made), two scoring
+  passes on both of Earth's land grounds (adopted in relief v70), two scoring
   conventions for ice, a consultation on "height needs width" and its claims check, a census
   of the remaining strips (margin crests 49 to 80 %), margin trials of which none passes on
   both grounds, a census of candidate margins (no subduction margins in the plate model; one broad

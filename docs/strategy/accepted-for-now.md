@@ -78,12 +78,14 @@ the whole picture is in one place. Values are Earth / main / seed 1337.
 | Range continuity (a step of 400 km along strike stays on rough ground) | 50.8 % | 42.6 | 43.1 | 42.0–57.5 | Both seeds pass (v62: 41.5 and 42.1). |
 | Broad high interior (M6: land above 1.5 km at least 75 km inside such ground) | 4.6 % | 3.2 | 4.2 | 2.2–6.2 | Both seeds pass (v68: 0.45 and 0.79). |
 
-The figures above are those of relief v69 at 3.2M
-([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md),
-Consequences), and every high-ground gate passes on both seeds. On relief v56 the main
-seed piled its high ground on its largest landmass and left its other landmass low, and
-seed 1337 had too little high ground everywhere; the landmasses have not been read
-again. What relief v61 and v62 leave without a mechanism is in
+The figures above are global results for relief v69 at 3.2M
+([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)).
+The [v70 comparison](../research/2026-12-15-plains.md#aethelara-rebuilds)
+also tested individual landmasses on both builds. R1, R2, R5 and R7 miss
+on the largest landmass of seed 20261006 in both versions. R4 passes there
+in v70. The sea-floor measures retain their previous status on both seeds.
+
+What relief v61 and v62 leave without a mechanism is in
 [3.7](#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests), what v69
 leaves worse in [3.10](#310-steep-slopes-and-rough-land-on-the-225k-screen) to
 [3.12](#312-one-fine-earth-ground-short-of-upland).

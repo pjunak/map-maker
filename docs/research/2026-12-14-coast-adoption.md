@@ -62,3 +62,28 @@ build's rivers. Check the result in a drawing editor, especially narrow passages
 and coastlines near authored features. Existing islands and the two populations
 of added islands share a world-wide detail budget, so a detailed continent can
 still reduce the additions on a smooth one.
+
+## 2026-12-15. Reimport on the v70 builds
+
+The [new 3.2 million node builds](2026-12-15-plains.md#aethelara-rebuilds)
+include the former-ice mask. At strengths 1 and 2, cutting inlets on the
+main seed left thin polygons that rounded to a line or a point in the SVG.
+Reimport rejected one shape at strength 1 and two at strength 2. Applying
+the writer's precision to the geometry after cutting and joining removes
+collapsed rings before writing. A synthetic test cuts just inside a mainland
+edge and checks that both continent owners survive reimport.
+
+Run `world coast BUILD --strength N --output NEW.svg` with the default switches.
+The CLI imported each proposal back on its original mesh before saving.
+Peak memory was 2.20 GiB per export. At strength 1 on seed 20261006, the
+desktop preview and save took 38 seconds and peaked at 2.22 GiB. The saved
+file matched the CLI export byte for byte.
+
+| Seed | Strength | Coast before and after (km) | New sea (km²) | New land (km²) | Bodies ≥150 km² |
+|---|---:|---:|---:|---:|---:|
+| 20261006 | 1 | 432,865 → 512,866 | 239,872 | 259,430 | 177 → 399 |
+| 20261006 | 2 | 432,865 → 794,918 | 2,658,738 | 2,468,792 | 177 → 1,438 |
+| 1337 | 1 | 433,458 → 523,937 | 272,854 | 532,394 | 181 → 410 |
+
+These are separate proposed drawings. The plains comparison used the original
+coast throughout. A new planet built from a proposal may reroute its rivers.

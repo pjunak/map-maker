@@ -632,6 +632,11 @@ and a finer mesh resolves more small ones. Names come later.
    ([ADR-0145](adr/0145-steep-channels-by-steepness-not-slope.md)). The coast is
    sea level.
    Depressions fill up like sediment basins, so every river reaches the sea.
+   In relief v70, basin plains use at least 300 km² of drainage area when computing
+   the local slope. That keeps differences in mesh cell size from making small
+   headwaters artificially steep. Actual drainage areas still determine river size.
+   The change can shift river courses and lake outlets when you rebuild
+   ([ADR-0148](adr/0148-plains-carry-shallow-valleys.md)).
    Below a range a basin's plain rises in alluvial fans, falling about 4 m per km
    5–10 km from the foot of its slopes and 2 m per km 20–40 km out, as Earth's
    piedmonts do; rivers cut through fans that would dam a plain's outlet

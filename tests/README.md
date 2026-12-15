@@ -18,6 +18,7 @@ tier a change needs.
 
 Current coverage includes:
 
+- plain head grades across the 300 km² floor and gentler gradients downstream,
 - coast strength, component switches, repeatability, rotated seam, ownership, authored
   conflicts, import, cancellation and build file verification (`test_coast_step.py`),
   stale previews and cancellation of pending canvas draws (`test_world_ui.py`);

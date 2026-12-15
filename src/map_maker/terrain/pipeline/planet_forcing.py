@@ -158,6 +158,9 @@ ALLUVIAL_RELIEF = 0.04
 PLAIN_SLOPE = 2.7e-4
 PLAIN_HEAD_SLOPE = 1.1e-3
 PLAIN_HEAD_AREA_M2 = 150e6
+# A headwater draining just its own cell would copy the mesh's irregular cell
+# sizes into the plain. Limit the grade there without changing the routed area.
+PLAIN_AREA_FLOOR_M2 = 300e6
 PLAIN_SLOPE_EXPONENT = 0.6
 PLAIN_SPREAD = 0.8
 PLAIN_SPREAD_FREQUENCY = 8.0
@@ -1081,7 +1084,7 @@ def plain_grade(mesh: SphereMesh, water: B, h: F64, seed: int) -> F64:
     grade = (
         PLAIN_HEAD_SLOPE
         * np.exp(PLAIN_SPREAD * spread)
-        * (area / PLAIN_HEAD_AREA_M2) ** -PLAIN_SLOPE_EXPONENT
+        * (np.maximum(area, PLAIN_AREA_FLOOR_M2) / PLAIN_HEAD_AREA_M2) ** -PLAIN_SLOPE_EXPONENT
     )
     return np.maximum(grade, PLAIN_SLOPE)
 

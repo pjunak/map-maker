@@ -707,8 +707,27 @@ def test_flexural_basins_fill_to_well_drained_plains() -> None:
     assert np.all(filled[outside] >= h[outside] - 1e-9)
 
 
+def test_plain_heads_ignore_cell_size_below_300_square_km() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import plain_grade
+
+    mesh = build_mesh(4000, 200e3, 4)
+    # Isolated land nodes drain straight to the sea. Keep the same regional
+    # variation and change only their cell areas on either side of the floor.
+    water = np.ones(mesh.size, bool)
+    water[::100] = False
+    h = np.where(water, 0.0, 50.0)
+
+    def heads(area_km2: float) -> np.ndarray:
+        sized = replace(mesh, area_m2=np.full(mesh.size, area_km2 * 1e6))
+        return plain_grade(sized, water, h, 42)[~water]
+
+    assert np.array_equal(heads(50), heads(300))
+    assert np.any(heads(600) < heads(300))
+
+
 def test_plains_fall_more_steeply_where_they_drain_less() -> None:
     from map_maker.terrain.pipeline.planet_forcing import (
+        PLAIN_AREA_FLOOR_M2,
         PLAIN_HEAD_AREA_M2,
         PLAIN_HEAD_SLOPE,
         PLAIN_SLOPE,
@@ -735,7 +754,7 @@ def test_plains_fall_more_steeply_where_they_drain_less() -> None:
     head, trunk = plain & (cells < 1.5), plain & (cells >= 30)
     assert head.sum() > 100 and trunk.sum() > 50
     cell_m2 = float(np.median(mesh.area_m2))
-    expected = PLAIN_HEAD_SLOPE * (cell_m2 / PLAIN_HEAD_AREA_M2) ** -0.6
+    expected = PLAIN_HEAD_SLOPE * (max(cell_m2, PLAIN_AREA_FLOOR_M2) / PLAIN_HEAD_AREA_M2) ** -0.6
     # Ground drained by small streams falls several times as steeply as big rivers do.
     assert np.median(fall[head]) > 0.5 * expected
     assert np.median(fall[head]) > 2.0 * np.median(fall[trunk]) >= 1.8 * PLAIN_SLOPE
