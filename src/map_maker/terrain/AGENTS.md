@@ -23,19 +23,17 @@ first: commands, checks, heavy runs and the invariants shared with history.
   `map_views.py`, projections in `map_projection.py`, theme renderers in `map_*.py`.
 - **`application/`** holds the use cases of the command line and the app: planet builds,
   regional windows, views and the editing of world inputs.
-- **`window.py`, `*_ui.py`, `ui_*.py`, `world_view.py`, `map_canvas.py`, `map_probes.py`
+- **`window.py`, `*_ui.py`, `ui_*.py`, `world_view.py`, `map_canvas.py`
   and `vertex_edit.py`** hold the Tkinter interface. It calls the application layer and
   never pipeline internals.
 - **Public schemas** under `/schemas/world/` own serialized field names.
 
-Two known exceptions wait for the plan's
-[tidy step](../../../docs/strategy/README.md#next) and are not patterns to copy: map
-probes reach below the application layer, and three renderers take `MapViewport` from
-`viewport.py`.
+Cursor queries live in `application/map_probes.py`. The app and renderers share
+the geometry in `adapters/viewport.py`.
 
 ## Identity, versions and caches
 
-- **The source fingerprint** of a build covers the four layers and `viewport.py`
+- **The source fingerprint** of a build covers the four layers
   (`TERRAIN_SOURCES` in `adapters/build_identity.py`, ADR-0187). A layer that imports a
   module from outside them fails `tests/test_build_identity.py`.
 - **Bump the identifier that owns the output you changed,** in the same commit:

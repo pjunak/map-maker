@@ -103,7 +103,7 @@ out. One guard prevents both, and every session shares it.
   finish and rejects completion when they differ, so tests fail with "changed during".
   While pytest or a build runs, also in the background, leave alone the `.py` files it
   fingerprints: the four terrain layers (`domain`, `pipeline`, `adapters`, `application`)
-  and `terrain/viewport.py` for every run, `history/` as well when history tests or
+  for every run, `history/` as well when history tests or
   builds run, and `benchmarks/` for benchmark comparisons. The rest of the desktop app
   and `cli.py` are in no fingerprint
   ([ADR-0187](docs/adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).

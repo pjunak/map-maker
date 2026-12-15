@@ -29,9 +29,8 @@ def canonical_json(value: object) -> bytes:
 
 
 # The sources that can run while a planet, a context or a regional map is made: the
-# four layers, and the viewport type that three renderers still take from the desktop
-# app. The app, the command line and the generated history are left out, so an edit
-# there changes no terrain build (ADR-0187). Folders end in a slash.
+# four terrain layers. Desktop, CLI and history edits leave the hash unchanged
+# (ADR-0187). Folders end in a slash.
 TERRAIN_SOURCES = (
     "__init__.py",
     "terrain/__init__.py",
@@ -39,7 +38,6 @@ TERRAIN_SOURCES = (
     "terrain/pipeline/",
     "terrain/adapters/",
     "terrain/application/",
-    "terrain/viewport.py",
 )
 
 

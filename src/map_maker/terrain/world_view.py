@@ -54,12 +54,21 @@ from map_maker.terrain.adapters.overlay_draw import (
     projection_frame,
     window_frame,
 )
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_context_render import (
     CONTEXT_LAYERS,
     ContextLayer,
     render_world_context,
 )
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
+from map_maker.terrain.application.map_probes import (
+    PlanetProbe,
+    context_readout,
+    lonlat_text,
+    region_readout,
+    window_lonlat,
+    window_position,
+)
 from map_maker.terrain.application.overlay_views import (
     OverlayChoice,
     OverlayOpener,
@@ -82,14 +91,6 @@ from map_maker.terrain.map_canvas import (
     Rect,
     Renderer,
 )
-from map_maker.terrain.map_probes import (
-    PlanetProbe,
-    context_readout,
-    lonlat_text,
-    region_readout,
-    window_lonlat,
-    window_position,
-)
 from map_maker.terrain.pipeline.control import CancellationToken
 from map_maker.terrain.ui_components import MapInfoStrip, SegmentedChoice
 from map_maker.terrain.ui_jobs import JobRunner, LatestWorker, Report
@@ -102,7 +103,6 @@ from map_maker.terrain.ui_style import (
     MAP_HIGHLIGHT,
     MAP_TEXT,
 )
-from map_maker.terrain.viewport import MapViewport
 
 SOURCE, CONTEXT, PLANET = "Source", "Context", "Planet"
 EXPOSURE_LAYERS = ("Water exposure", "Exposure support")

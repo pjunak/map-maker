@@ -447,8 +447,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     geometry out of `adapters/planet_natural.py`, into the pipeline.
   - [ ] One shared `smoothstep` in place of the six private copies in the planet
     modules.
-  - [ ] Map probes through the application layer; `MapViewport` out of the interface,
-    as four render adapters import it.
+  - [x] Cursor queries go through the application layer. The desktop and renderers
+    share `MapViewport` in the rendering adapters (ADR-0187).
   - [ ] Shorten status.
 - [ ] **M5 adoption:**
   - [ ] The scorecard (`python -m benchmarks.planet.scorecard`, ADR-0180) scores

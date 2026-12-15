@@ -306,7 +306,7 @@ def test_the_generate_step_reports_drawn_rivers_and_lakes_alike(app: window.AppW
 
 
 def test_planet_probe_describes_sea_land_climate_and_lakes(app: window.AppWindow) -> None:
-    from map_maker.terrain.map_probes import PlanetProbe
+    from map_maker.terrain.application.map_probes import PlanetProbe
     from map_maker.terrain.pipeline.planet_koppen import KOPPEN
 
     planet_app(app)

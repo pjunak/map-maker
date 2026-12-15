@@ -32,9 +32,9 @@ from map_maker.terrain.adapters.map_projection import (
     view_radius,
     zoomed,
 )
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.ui_jobs import LatestWorker
 from map_maker.terrain.ui_style import FONT_HERO, FONT_MAP_LABEL, MAP_TEXT, MAP_TEXT_MUTED
-from map_maker.terrain.viewport import MapViewport
 
 type Point = tuple[float, float]
 type Rect = tuple[float, float, float, float]

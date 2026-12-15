@@ -10,13 +10,13 @@ from PIL import Image, ImageChops, ImageDraw
 from shapely.geometry import Polygon
 from shapely.geometry.base import BaseGeometry
 
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_render import OCEAN
 from map_maker.terrain.domain.sea_floor import SeaSetting
 from map_maker.terrain.domain.world import WorldFrame
 from map_maker.terrain.domain.world_geology import GeologicalSetting
 from map_maker.terrain.pipeline.world import WorldMap
 from map_maker.terrain.pipeline.world_geology import OCEAN_DEFAULT_ID, GeologyCoverage, SeaRegion
-from map_maker.terrain.viewport import MapViewport
 
 SETTING_COLOURS: dict[GeologicalSetting, str] = {
     "unspecified": "#87999b",

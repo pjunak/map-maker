@@ -2,7 +2,7 @@
 
 import pytest
 
-from map_maker.terrain.viewport import MapViewport
+from map_maker.terrain.adapters.viewport import MapViewport
 
 
 def test_zoom_keeps_the_geographic_point_beneath_the_cursor() -> None:

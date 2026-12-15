@@ -92,8 +92,8 @@ report; the history of finished steps is in Git.
 2. **Tidy the planet path.** Window relief and waters move from
    `adapters/planet_region.py`, and meander geometry from
    `adapters/planet_natural.py`, into the pipeline, so the M6 fixes are tested
-   without drawing. Map probes go through the application layer and `MapViewport`
-   leaves the interface (its entry in the build fingerprint goes with it,
+   without drawing. Map probes now go through the application layer and
+   `MapViewport` lives with the rendering adapters (the build fingerprint follows both,
    [ADR-0187](../adr/0187-a-build-fingerprints-only-the-sources-that-can-run-in-it.md)).
    Lakes and ice still run inside the making of the ground; apart from it, a kept
    ground would outlive changes to them too

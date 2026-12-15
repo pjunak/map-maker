@@ -54,11 +54,11 @@ supported ([schema index](../../../schemas/README.md)).
 |---|---|
 | `domain/` | Dependency-light values and invariants: world, planet and regional settings, geology, wonders, context, seeds |
 | `pipeline/` | Deterministic stages and Numba kernels: sphere mesh, forcing, erosion, climate, ice, lakes, regional tiles, features, context |
-| `adapters/` | Files and rendering: world and planet builds, regional windows, map themes (`map_views.py`), projections (`map_projection.py`), globe models |
-| `application/` | Use cases for the CLI and the app: open a world, build a planet or region, render views, find features |
+| `adapters/` | Files and rendering: world and planet builds, regional windows, map themes (`map_views.py`), projections (`map_projection.py`), navigation (`viewport.py`), globe models |
+| `application/` | Use cases for the CLI and the app: open a world, build a planet or region, render views, find features, inspect maps (`map_probes.py`) |
 | `window.py` | The app window: the World workspace, its shortcuts and close guard |
 | `world_ui.py`, `world_view.py`, `planet_ui.py`, `world_*_ui.py` | The World workspace, its map view, steps and tool editors |
-| `map_canvas.py`, `map_probes.py`, `viewport.py` | Flat and globe map canvases, cursor readouts and navigation |
+| `map_canvas.py` | Flat and globe map canvases and input handling |
 | `vertex_edit.py`, `vertex_handles_ui.py` | Moving, adding and deleting the vertices of drawn outlines and lines: the geometry, and its handles on a flat map |
 | `ui_components.py`, `ui_jobs.py`, `ui_style.py` | Shared widgets, background jobs and styles |
 

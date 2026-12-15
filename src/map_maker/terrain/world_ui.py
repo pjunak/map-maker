@@ -27,6 +27,7 @@ from map_maker.terrain.application.build_memory import (
     planet_memory_bytes,
     require_memory,
 )
+from map_maker.terrain.application.map_probes import PlanetProbe
 from map_maker.terrain.application.overlay_views import OverlayOpener
 from map_maker.terrain.application.planet import (
     DEFAULT_RASTER_WIDTH,
@@ -74,7 +75,6 @@ from map_maker.terrain.domain.world_context import (
 from map_maker.terrain.domain.world_geology import WorldGeologyRecipe, follow_world
 from map_maker.terrain.domain.world_wonders import WorldWonders
 from map_maker.terrain.domain.world_wonders import follow_world as wonders_follow_world
-from map_maker.terrain.map_probes import PlanetProbe
 from map_maker.terrain.pipeline.control import CancellationToken
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.world import WorldMap, prepare_world_map

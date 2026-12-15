@@ -6,6 +6,7 @@ from typing import Literal
 import numpy as np
 from PIL import Image, ImageDraw
 
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_render import OCEAN
 from map_maker.terrain.domain.world_context import (
     MIXED_COAST,
@@ -14,7 +15,6 @@ from map_maker.terrain.domain.world_context import (
     SUBCELL_WATER,
 )
 from map_maker.terrain.pipeline.world_context import WorldContext
-from map_maker.terrain.viewport import MapViewport
 
 type ContextLayer = Literal[
     "Land coverage",

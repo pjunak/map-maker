@@ -4,8 +4,8 @@ from colorsys import hls_to_rgb
 
 from PIL import Image, ImageDraw
 
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.domain.world import Bounds, WorldAssignment, WorldSource
-from map_maker.terrain.viewport import MapViewport
 
 OCEAN = "#10282e"
 

@@ -19,6 +19,7 @@ from uuid import uuid4
 
 from PIL import Image
 
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_context_render import (
     CONTEXT_LAYERS,
     ContextLayer,
@@ -95,7 +96,6 @@ from map_maker.terrain.ui_components import (
 from map_maker.terrain.ui_jobs import JobRunner, Report
 from map_maker.terrain.ui_style import GAP, MAP_FRAME, MAP_HIGHLIGHT, MAP_TEXT
 from map_maker.terrain.vertex_handles_ui import EditableShape, VertexHandles
-from map_maker.terrain.viewport import MapViewport
 from map_maker.terrain.world_lake_ui import LAKES
 from map_maker.terrain.world_landform_ui import WorldLandformForm
 from map_maker.terrain.world_range_ui import RANGES

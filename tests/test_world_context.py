@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 
 from map_maker.cli import main
 from map_maker.terrain.adapters.build_identity import file_sha256
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_context import context_input_sha256, write_world_context
 from map_maker.terrain.adapters.world_context_render import CONTEXT_LAYERS, render_world_context
 from map_maker.terrain.adapters.world_svg import parse_world_svg
@@ -29,7 +30,6 @@ from map_maker.terrain.domain.world_context import (
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.world import component_area_km2, prepare_world_map
 from map_maker.terrain.pipeline.world_context import WorldContext, generate_world_context
-from map_maker.terrain.viewport import MapViewport
 
 ROOT = Path(__file__).parents[1]
 EXAMPLE = ROOT / "examples/world/four-shores.world.json"

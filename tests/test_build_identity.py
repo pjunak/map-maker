@@ -18,7 +18,8 @@ PACKAGE = Path(map_maker.__file__).parent
 def _tree(root: Path) -> Path:
     for name in (
         "__init__.py", "cli.py", "terrain/__init__.py", "terrain/window.py",
-        "terrain/viewport.py", "terrain/pipeline/planet.py", "terrain/adapters/files.py",
+        "terrain/application/map_probes.py",
+        "terrain/adapters/viewport.py", "terrain/pipeline/planet.py", "terrain/adapters/files.py",
         "terrain/pipeline/planet_ground.py", "terrain/pipeline/planet_sea_floor.py",
         "terrain/domain/planet.py", "history/pipeline/step.py",
     ):
@@ -44,7 +45,10 @@ def test_only_sources_inside_the_scope_change_the_hash(tmp_path: Path) -> None:
     assert source_sha256(package, HISTORY_SOURCES) != history
 
     history = source_sha256(package, HISTORY_SOURCES)
-    for inside in ("terrain/pipeline/planet.py", "terrain/viewport.py", "__init__.py"):
+    for inside in (
+        "terrain/pipeline/planet.py", "terrain/adapters/viewport.py",
+        "terrain/application/map_probes.py", "__init__.py",
+    ):
         before = source_sha256(package, TERRAIN_SOURCES)
         (package / inside).write_text("# edited\n", encoding="utf-8")
         assert source_sha256(package, TERRAIN_SOURCES) != before
@@ -57,7 +61,7 @@ def test_a_ground_follows_only_the_sources_that_make_it(tmp_path: Path) -> None:
     terrain = source_sha256(package, TERRAIN_SOURCES)
     for outside in (
         "terrain/pipeline/planet.py", "terrain/pipeline/planet_sea_floor.py",
-        "terrain/adapters/files.py", "terrain/viewport.py", "cli.py",
+        "terrain/adapters/files.py", "terrain/adapters/viewport.py", "cli.py",
     ):
         (package / outside).write_text("# changed", encoding="utf-8")
     assert source_sha256(package, GROUND_SOURCES) == ground

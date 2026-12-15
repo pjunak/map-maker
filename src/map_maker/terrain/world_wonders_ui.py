@@ -25,8 +25,10 @@ from uuid import uuid4
 from PIL import Image
 
 from map_maker.terrain.adapters.map_views import THEME_BY_LABEL
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_render import OCEAN, render_world_source
 from map_maker.terrain.adapters.world_wonders import WONDERS_EXTENSION, wonders_file_hash
+from map_maker.terrain.application.map_probes import PlanetProbe
 from map_maker.terrain.application.wonder_suggestions import SuggestedWonder, keep
 from map_maker.terrain.application.world_wonders import WonderFile, open_wonders, save_wonders
 from map_maker.terrain.domain.geometry import Point2D
@@ -40,7 +42,6 @@ from map_maker.terrain.domain.world_wonders import (
     follow_world,
 )
 from map_maker.terrain.map_canvas import FlatMapCanvas, MapImages, MapSource, Rect
-from map_maker.terrain.map_probes import PlanetProbe
 from map_maker.terrain.pipeline.control import CancellationToken
 from map_maker.terrain.pipeline.world import WorldMap
 from map_maker.terrain.ui_components import (
@@ -53,7 +54,6 @@ from map_maker.terrain.ui_components import (
 )
 from map_maker.terrain.ui_jobs import JobRunner, LatestWorker, Report
 from map_maker.terrain.ui_style import GAP, MAP_FRAME, MAP_HIGHLIGHT, MAP_TEXT, MAP_TEXT_MUTED
-from map_maker.terrain.viewport import MapViewport
 
 KIND_BY_LABEL: dict[str, WonderKind] = {WONDERS[kind].label: kind for kind in WONDER_KINDS}
 HINT = "Drag to pan · wheel to zoom · F fits · click a wonder's name in the list to select it"

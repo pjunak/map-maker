@@ -71,3 +71,12 @@ progress, although neither can run in a planet build.
   for the work that keeps the eroded ground between runs.
 - **Separate packages.** The same effect through packaging, at the cost of moving 220
   files; the import check above gives the boundary without the move.
+
+## Refinement 2026-12-15 — Map navigation and inspection
+
+The three world renderers and the desktop now share `adapters/viewport.py`.
+Cursor queries use `application/map_probes.py`, including the planet lookup tree
+that the history overlay reuses. The four layer directories cover both modules.
+The separate desktop viewport entry leaves the fingerprint. The source hash
+changes once with the move. Generated terrain, the ground cache inputs and the
+regional tile algorithm are unchanged.

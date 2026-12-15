@@ -14,6 +14,7 @@ from referencing import Registry, Resource
 from map_maker.cli import main
 from map_maker.terrain.adapters import world_geology as files
 from map_maker.terrain.adapters.build_identity import canonical_json
+from map_maker.terrain.adapters.viewport import MapViewport
 from map_maker.terrain.adapters.world_geology_render import render_geology
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.application.world_geology import open_geology, save_geology
@@ -27,7 +28,6 @@ from map_maker.terrain.domain.world_geology import (
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.world import WorldMap, prepare_world_map
 from map_maker.terrain.pipeline.world_geology import resolve_geology
-from map_maker.terrain.viewport import MapViewport
 
 ROOT = Path(__file__).parents[1]
 EXAMPLE = ROOT / "examples/world/four-shores.geology.json"
