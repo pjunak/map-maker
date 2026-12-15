@@ -15,7 +15,7 @@ import pytest
 from PIL import Image
 from test_globe_model import read_glb
 
-from map_maker.terrain import window, world_view
+from map_maker.terrain import window, world_ui, world_view
 from map_maker.terrain.adapters import planet_maps
 from map_maker.terrain.adapters.map_projection import MAX_GLOBE_ZOOM, PROJECTIONS, MapProjection
 from map_maker.terrain.adapters.map_views import PREVIEW_LAYERS, THEMES, MapTheme
@@ -26,18 +26,26 @@ SMALL = PlanetSettings(nodes=6_000, duration_myr=4.0, step_kyr=250.0, climate_pa
 
 
 @pytest.fixture
-def app() -> Iterator[window.AppWindow]:
+def app(monkeypatch: pytest.MonkeyPatch) -> Iterator[window.AppWindow]:
     try:
         root = tk.Tk()
     except tk.TclError as error:
         pytest.skip(f"Tk unavailable: {error}")
     root.geometry("1200x800")
     root.withdraw()
+    # A modal error on a hidden test window would block root.update() indefinitely.
+    errors: list[str] = []
+
+    def collect_error(title: str, message: str, **_options: object) -> None:
+        errors.append(f"{title} - {message}")
+
+    monkeypatch.setattr(world_ui.messagebox, "showerror", collect_error)
     application = window.AppWindow(root)
     root.update()
     yield application
     if not application._closed:
         application._close()
+    assert not errors, errors
 
 
 def wait(app: window.AppWindow, seconds: float = 120) -> None:
@@ -201,10 +209,19 @@ def test_planet_maps_follow_the_registry_in_every_projection(
         assert maps.photo is not None
     maps.set_planet(run, maps.probe)
     destination = tmp_path / "planet"
+    asked = short_of_memory(monkeypatch, [False, True])
     view.export_planet(destination)
     wait(app)
+    assert len(asked) == 1 and "planet export" in asked[0]
+    assert not destination.exists() and view.planet_run is run
+    # Exercise the real writer on a smaller raster after accepting the warning.
+    monkeypatch.setattr(world_ui, "DEFAULT_RASTER_WIDTH", 1024)
+    view.export_planet(destination)
+    wait(app)
+    assert len(asked) == 2
     manifest = json.loads((destination / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["settings"]["nodes"] == SMALL.nodes
+    assert manifest["raster"]["width"] == 1024
     # Editing the world invalidates the planet and returns the viewer to the source.
     view.values["name"].set("Edited world")
     app.root.update()
@@ -315,7 +332,6 @@ def test_planet_probe_describes_sea_land_climate_and_lakes(app: window.AppWindow
 def test_zoom_to_region_drills_down_in_the_map_and_reuses_cached_tiles(
     app: window.AppWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from map_maker.terrain import world_ui
     from map_maker.terrain.domain.planet import RegionalSettings
 
     monkeypatch.setattr(world_ui, "user_tile_cache", lambda: tmp_path / "cache")
@@ -432,7 +448,6 @@ def test_zoom_to_region_drills_down_in_the_map_and_reuses_cached_tiles(
 
 def short_of_memory(monkeypatch: pytest.MonkeyPatch, answers: list[bool]) -> list[str]:
     """The machine has 1 MiB free; the "Build anyway" dialog gives ``answers`` in turn."""
-    from map_maker.terrain import world_ui
     from map_maker.terrain.application import build_memory
 
     monkeypatch.setattr(build_memory, "available_memory_bytes", lambda: 2**20)
@@ -465,7 +480,6 @@ def test_planet_generation_asks_before_starting_without_enough_memory(
 def test_zoom_asks_before_starting_without_enough_memory(
     app: window.AppWindow, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from map_maker.terrain import world_ui
     from map_maker.terrain.pipeline.control import GenerationCancelled
 
     monkeypatch.setattr(world_ui, "user_tile_cache", lambda: tmp_path / "cache")

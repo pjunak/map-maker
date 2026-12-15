@@ -21,9 +21,15 @@ from shapely.geometry import Point, Polygon
 
 from map_maker.terrain.adapters.world_project import WORLD_EXTENSION
 from map_maker.terrain.adapters.world_svg import drawn_coast_detail_km, load_world_svg
-from map_maker.terrain.application.build_memory import NotEnoughMemory
+from map_maker.terrain.application.build_memory import (
+    MemoryNeed,
+    NotEnoughMemory,
+    planet_memory_bytes,
+    require_memory,
+)
 from map_maker.terrain.application.overlay_views import OverlayOpener
 from map_maker.terrain.application.planet import (
+    DEFAULT_RASTER_WIDTH,
     PlanetRun,
     apply_wonders,
     base_identity,
@@ -1214,15 +1220,31 @@ class WorldWorkspace(ttk.Frame):
             cancellable=False,
         )
 
-    def export_planet(self, destination: Path) -> None:
+    def export_planet(self, destination: Path, *, low_memory_ok: bool = False) -> None:
         run = self.planet_run
         if self.busy or run is None:
             return
+
+        def work(_report: Report, token: CancellationToken) -> Path:
+            # The mesh is already resident. Budget the base and raster workspace
+            # again because the export can be wider than the preview.
+            require_memory(
+                MemoryNeed(
+                    "planet export", planet_memory_bytes(0, DEFAULT_RASTER_WIDTH),
+                    "try again when more memory is available",
+                ),
+                low_memory_ok=low_memory_ok,
+            )
+            return export_planet(run, destination, width=DEFAULT_RASTER_WIDTH, cancellation=token)
+
         self._run(
             "Exporting the planet build",
-            lambda _report, token: export_planet(run, destination, cancellation=token),
+            work,
             lambda path: self.status.set(
                 f"Planet exported: {path}. Inputs and outputs are hashed."
+            ),
+            failed=lambda error: self._ask_low_memory(
+                error, lambda: self.export_planet(destination, low_memory_ok=True)
             ),
         )
 

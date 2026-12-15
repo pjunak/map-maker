@@ -394,8 +394,12 @@ and 7.9 min at 6.74 GiB for the two seeds measured
 **Memory check.** Before it starts, a planet or regional build estimates its peak memory
 and refuses when the machine has less available, saying what it needs, what is free and
 what to do. Add `--allow-low-memory` (both commands) to go ahead anyway; the app asks
-with a "Build anyway" dialog. When the available memory cannot be read, nothing is
-checked. The estimate
+with a "Build anyway" dialog. The desktop app checks free memory again before
+exporting a planet. The 4,096 px export can require more space than the preview.
+The export check budgets the base and raster workspace (about 6.6 GiB including
+the safety margin) since the mesh is already loaded. Cancelling leaves the
+destination untouched. When the available memory cannot be read, the check is
+skipped. The estimate
 ([`build_memory.py`](../src/map_maker/terrain/application/build_memory.py)) is fitted to
 the peak memory measured with the `four-shores` example and its geology (every map,
 4,096 px unless noted):
