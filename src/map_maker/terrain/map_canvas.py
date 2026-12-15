@@ -211,6 +211,7 @@ class FlatMapCanvas(tk.Canvas):
         self._on_hover = on_hover
         self._on_view_changed = on_view_changed
         self._draw_id: str | None = None
+        self.bind("<Destroy>", lambda _event: self._cancel_draw(), add="+")
         self._press: Point | None = None
         self._dragging = False
         self._grabbed: PointerGrab | None = None
@@ -238,10 +239,13 @@ class FlatMapCanvas(tk.Canvas):
         if self._draw_id is None:
             self._draw_id = self.after(REDRAW_MS, self.draw_now)
 
-    def draw_now(self) -> None:
+    def _cancel_draw(self) -> None:
         if self._draw_id is not None:
             self.after_cancel(self._draw_id)
             self._draw_id = None
+
+    def draw_now(self) -> None:
+        self._cancel_draw()
         self.delete("all")
         width, height = self.size()
         if self.renderer is None:

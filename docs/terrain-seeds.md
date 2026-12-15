@@ -29,6 +29,11 @@ Names use 1-128 ASCII characters matching
 translated display names. Record algorithm changes when renaming a stage or
 changing seed encoding; update current tests and examples together.
 
+The optional coast proposal uses `planet.coast-step` with the completed build's
+master seed. Its districts and two island populations have independent offsets.
+Strength and switches leave the draws fixed. The stage runs outside planet generation
+and its algorithm is `river-inlets-and-islands-v1`.
+
 ## Byte contract for another implementation
 
 For `named-stage-sha256@1`, concatenate:

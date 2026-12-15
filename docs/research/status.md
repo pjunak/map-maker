@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-11. This page says what works now. Order of work is owned by the
+Updated 2026-12-14. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
@@ -14,7 +14,9 @@ plausible and process-informed, not a validated physical model.
 ### World source
 
 **Works now:** Retained SVG, full-sphere frame, continent/island mapping, bounded preparation,
-World tab, portable saves, `map-maker world inspect`.
+World tab, portable saves, `map-maker world inspect`. **Improve coast** and
+`world coast` preview a completed planet's inlets and islands and can save the
+proposal as a new SVG ([checks](2026-12-14-coast-adoption.md)).
 
 **Limits:** Partial-draft saves; other projections.
 

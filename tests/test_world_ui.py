@@ -166,6 +166,30 @@ def test_world_busy_guard_and_cleanup(app: window.AppWindow) -> None:
     assert view._closed and view.pump.closed and not view.busy
 
 
+def test_closing_the_map_cancels_its_scheduled_draw(app: window.AppWindow) -> None:
+    canvas = app.world_workspace.map_view.flat
+    canvas.redraw()
+    pending = canvas._draw_id
+    assert pending is not None
+    canvas.destroy()
+    assert pending not in app.root.tk.call("after", "info")
+
+
+def test_coast_controls_invalidate_the_reviewed_map(app: window.AppWindow) -> None:
+    from map_maker.terrain.coast_ui import CoastDialog
+
+    dialog = CoastDialog(app.world_workspace, EXAMPLES)
+    assert dialog.save_button.instate(["disabled"])
+    for var in (dialog.inlets, dialog.islands, dialog.ice):
+        dialog.save_button.configure(state="normal")
+        var.set(False)
+        assert dialog.save_button.instate(["disabled"])
+    dialog.save_button.configure(state="normal")
+    dialog.strength.set(1.5)
+    assert dialog.save_button.instate(["disabled"])
+    dialog.destroy()
+
+
 def test_import_issues_are_visible_and_selected(app: window.AppWindow) -> None:
     from map_maker.terrain.adapters.world_svg import parse_world_svg
 

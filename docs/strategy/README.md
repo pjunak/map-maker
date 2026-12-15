@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-11. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-14. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -61,7 +61,9 @@ In order. Open details are in [TODO](../../TODO.md), what already works is in
 [status](../research/status.md), and each step's reasons are in its ADR and dated
 report; the history of finished steps is in Git.
 
-1. **Authored geography.** The local composed generator is gone (ADR-0179). What it
+1. **Authored geography.** The optional [coast step](../research/2026-12-14-coast-adoption.md)
+   is available from a completed planet. Finer coastal detail remains regional.
+   The local composed generator is gone (ADR-0179). What it
    let the user draw comes to the planet path, together with control of the sea
    floor, as one change of the geology recipe (version 3). It was designed and
    trialled on 2026-11-24 and 25; the ADRs and dated reports land with the packages,

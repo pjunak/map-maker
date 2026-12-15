@@ -1677,7 +1677,12 @@ the vector was not chosen: it needs per-segment seeds, can self-intersect and do
 across windows. Coast roughness that follows coast type (rocky uplifted against sedimentary) and
 bays placed at drowned valleys are **deferred**.
 
-**2026-12-11, a coast step at planet scale (research, nothing adopted):** against its own
+**2026-12-14.** [ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) is adopted as
+`river-inlets-and-islands-v1`. Explicit export and reimport keep the decision with
+the author. The [paired Earth check](2026-12-14-coast-adoption.md) found no lost
+required gate. The desktop preview and CLI measure the imported coast on the original mesh.
+
+**2026-12-11, a coast step at planet scale (initial trial):** against its own
 coast smoothed over 25 km, Earth's coast on the 12 km mesh is 1.64 times longer, with more
 land outside the line than bays inside it, and the detail sits in a few districts. A scout
 build gives the full build's coastal fields but no shapes; flooding the full build's relief
@@ -1686,7 +1691,7 @@ the full build's rivers plus islands as a population of their own, both by distr
 Earth's length (1.69), island count (668 against 620) and thin inlets
 ([report](2026-12-11-coast-step-on-earth.md)). Open: the values, large islands, the second
 build's rivers, and the coast below 12 km. Proposed as an optional step with one strength,
-written as a new source map; its gates on Earth's land are met on three seeds ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)); not accepted or built.
+written as a new source map; its gates on Earth's land are met on three seeds ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)); the decision followed on 14 December.
 
 **Evidence / reason to revisit**
 

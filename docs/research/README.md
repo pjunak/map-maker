@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Adopting the optional coast step — 2026-12-14](2026-12-14-coast-adoption.md)
+  compares the two Earth builds and tests the named seed, SVG round trip and desktop workflow.
+
 - [After relief v69: the plain-grading floor, the margins and a rock fabric — 2026-12-11](2026-12-11-plain-floor-margins-and-rock-fabric.md)
   records the research that followed v69: a floor of 300 km² in the plain grading that
   passes on both of Earth's land grounds (decided as relief v70, not yet made), two scoring
@@ -37,7 +40,8 @@ in the current status or a new dated report.
   ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)).
 - [A coast step, tried on Earth — 2026-12-11](2026-12-11-coast-step-on-earth.md) measures
   what Earth's coast holds below a drawing's precision and tries three sources for it
-  (a scout's flood, the full build's flood, generated shapes); nothing is adopted.
+  (a scout's flood, the full build's flood, generated shapes). The
+  [adoption report](2026-12-14-coast-adoption.md) follows the final trial.
 - [The sea depth's refit and the builds of relief v68 — 2026-12-05](2026-12-05-sea-depth-refit-and-relief-v68-builds.md)
   is package 4 of the sea-floor port, with a direct test of the shelf share on Earth's own
   coastline: the depth for age and the long wave refitted to Earth

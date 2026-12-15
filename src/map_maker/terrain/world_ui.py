@@ -48,6 +48,7 @@ from map_maker.terrain.application.world_context import (
     generate_context,
     open_context,
 )
+from map_maker.terrain.coast_ui import CoastDialog
 from map_maker.terrain.domain.planet import REGION_LEVEL_NAMES, PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import (
@@ -238,6 +239,7 @@ class WorldWorkspace(ttk.Frame):
             ("Save", self.save),
             ("Open world…", self.choose_world),
             ("Import SVG…", self.choose_svg),
+            ("Improve coast…", self.choose_coast),
         ):
             self._button(header, label, action).pack(side="right", padx=(GAP, 0))
 
@@ -1223,6 +1225,11 @@ class WorldWorkspace(ttk.Frame):
                 f"Planet exported: {path}. Inputs and outputs are hashed."
             ),
         )
+
+    def choose_coast(self) -> None:
+        selected = filedialog.askdirectory(parent=self, title="Choose a completed planet build")
+        if selected:
+            CoastDialog(self, Path(selected))
 
     def pick_region(self) -> None:
         """Start picking a place on the map to zoom into."""

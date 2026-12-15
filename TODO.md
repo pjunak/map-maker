@@ -567,20 +567,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 
 ### Geographic context
 
-- [ ] **Research:** a coast step (improve the drawn coast, add islands, by a strength the
-  author sets, adopted as a new source map). On Earth a scout build gives the coastal
-  fields but no shapes, flooding the full build's relief only drowns, and noise shapes
-  are blobs; the sea let in along the full build's rivers plus islands of their own, by
-  district, reach Earth's figures. Proposed as an optional step with one strength
-  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), not accepted). On Earth's land its gates are met (three
-  seeds, a steady strength, Earth's real coast +3 %, 82 % of inlets with a river in the
-  second build). On Aethelara the coast gains 16 % at strength 1, with gulfs kept
-  open and larger islands offshore; a lower strength suits it better than smoothing the
-  drawn coast first, and islands already drawn hold back new ones of their size. The owner
-  judged Aethelara's sheet good at full strength (2026-12-13) and asked for a range up to 2
-  for fantasy worlds: adopted in the proposal (above 1 inlets widen into funnel bays). Next: the second
-  build against the relief gates, then accept and build; and measure Earth's coast below 12 km for the zoomed maps
-  ([report](docs/research/2026-12-11-coast-step-on-earth.md#what-this-does-not-settle)).
+- [x] **Coast step.** Preview river inlets and islands at strengths 0 to 2 from a
+  completed build, then export a separate source map in the app or with `world coast`
+  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/2026-12-14-coast-adoption.md)).
+- [ ] Measure Earth's coast below 12 km for zoomed maps. Check whether local island
+  densities improve the balance between detailed and smooth continents on one drawing.
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
   native/high-precision export comparison when needed. Current reports highlight
   affected shapes but do not automatically zoom or diagnose every export setting.

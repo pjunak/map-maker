@@ -18,6 +18,9 @@ tier a change needs.
 
 Current coverage includes:
 
+- coast strength, component switches, repeatability, rotated seam, ownership, authored
+  conflicts, import, cancellation and build file verification (`test_coast_step.py`),
+  stale previews and cancellation of pending canvas draws (`test_world_ui.py`);
 - retained whole-world SVG identity, spherical frames/areas, seam/pole controls,
   explicit continent/island ownership, portable world schema/hash/atomic saves,
   safe export headers, Affinity metadata, SVG winding/self-crossings and exact

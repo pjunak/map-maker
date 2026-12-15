@@ -318,7 +318,7 @@ def export_planet(
     return write_planet_build(
         run.result, run.runtime, run.inputs, destination, base=run.base.planet,
         base_sha256=run.base_sha256, width=width, river_km2=river_km2, verify=verify,
-        themes=themes,
+        themes=themes, glaciated=run.base.ground.glaciated,
     )
 
 

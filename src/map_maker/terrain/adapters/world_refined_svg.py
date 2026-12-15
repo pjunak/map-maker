@@ -77,14 +77,14 @@ class RefinedCoast:
         )
 
 
-def _polygons(geometry: BaseGeometry) -> list[Polygon]:
+def polygon_parts(geometry: BaseGeometry) -> list[Polygon]:
     if geometry.is_empty:
         return []
     if isinstance(geometry, Polygon):
         return [geometry]
     if isinstance(geometry, MultiPolygon):
         return list(geometry.geoms)
-    return [p for part in getattr(geometry, "geoms", []) for p in _polygons(part)]
+    return [p for part in getattr(geometry, "geoms", []) for p in polygon_parts(part)]
 
 
 def _chaikin(ring: F64, iterations: int = 2) -> F64:
@@ -186,7 +186,7 @@ def refined_coast(
     shapes: list[RefinedShape] = []
     for key, territory in zip(keys, territories, strict=True):
         view = views[key]
-        for polygon in _polygons(rounded.intersection(territory)):
+        for polygon in polygon_parts(rounded.intersection(territory)):
             if polygon.area > (2 * step) ** 2:
                 shapes.append(RefinedShape(polygon, view.continent_id, view.role))
     drawn_km = project.coast_detail_km
@@ -234,15 +234,15 @@ def _territories(
 def _rounded(land: BaseGeometry, step: float) -> BaseGeometry:
     """Pixel steps simplified within half a cell, then rounded with Chaikin."""
     polygons: list[Polygon] = []
-    for polygon in _polygons(land):
-        for part in _polygons(polygon.simplify(step * 0.5)):
+    for polygon in polygon_parts(land):
+        for part in polygon_parts(polygon.simplify(step * 0.5)):
             holes = [
                 _chaikin(np.asarray(h.coords))
                 for h in part.interiors
                 if Polygon(h).area > (2 * step) ** 2
             ]
             smooth = shapely.make_valid(Polygon(_chaikin(np.asarray(part.exterior.coords)), holes))
-            polygons.extend(p for p in _polygons(smooth) if p.area > (2 * step) ** 2)
+            polygons.extend(p for p in polygon_parts(smooth) if p.area > (2 * step) ** 2)
     return unary_union(polygons)
 
 
@@ -256,15 +256,15 @@ def _slug(name: str, used: set[str]) -> str:
     return out
 
 
-def _path_data(polygon: Polygon) -> str:
+def _path_data(polygon: Polygon, decimals: int) -> str:
     def ring(coords: object) -> str:
         points = np.asarray(coords)[:-1]
-        return "M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in points) + "Z"
+        return "M" + " L".join(f"{x:.{decimals}f},{y:.{decimals}f}" for x, y in points) + "Z"
 
     return " ".join([ring(polygon.exterior.coords), *(ring(h.coords) for h in polygon.interiors)])
 
 
-def refined_coast_svg(coast: RefinedCoast, master_seed: int) -> str:
+def refined_coast_svg(coast: RefinedCoast, master_seed: int, *, decimals: int = 3) -> str:
     """The shapes as an SVG source map, grouped by continent like the drawing."""
     project = coast.project
     if coast.points > MAX_WORLD_POINTS:
@@ -305,7 +305,8 @@ def refined_coast_svg(coast: RefinedCoast, master_seed: int) -> str:
             for k, polygon in enumerate(polygons):
                 lines.append(
                     f'                <path id="{_slug(f"{slug} {group} {k}", used)}" '
-                    f'd="{_path_data(polygon)}" style="fill:rgb(92,122,82);fill-rule:evenodd;'
+                    f'd="{_path_data(polygon, decimals)}" '
+                    'style="fill:rgb(92,122,82);fill-rule:evenodd;'
                     f'stroke:rgb(30,20,8);stroke-width:{0.99 if group == "mainland" else 0.6}px;"/>'
                 )
             lines.append("            </g>")

@@ -1,6 +1,6 @@
 # ADR-0192: An optional coast step adds inlets and islands by a strength
 
-- Status: proposed
+- Status: accepted 2026-12-14
 - Date: 2026-12-11
 - Builds on: ADR-0085 (planet relief on a sphere mesh), ADR-0090 (regional coast detail
   below the drawing's precision) and ADR-0095 (the refined coast exported as a source
@@ -34,7 +34,8 @@ step could use. What it measured:
   intricate (median 1.6–1.7 times the line; warm 1.1–1.3), with a spread inside each
   class as wide as the difference.
 
-Not measured: the second build against the relief gates.
+[Adoption evidence](../research/2026-12-14-coast-adoption.md) includes the paired second-build
+scorecard and the production seed checks.
 
 ## Decision
 
@@ -87,12 +88,13 @@ Not measured: the second build against the relief gates.
 8. **Preview before writing.** The step reports, and the app draws, the coast it would
    write with the length gained, the area moved each way and the islands added. It
    computes from the kept build in about a minute; no coarse build is used.
-9. **A build keeps its former ice,** which the step reads; today only the ground holds it.
+9. **A build keeps its former ice,** as a hashed optional majority mask
+   in `former-ice-v1.npy`. Without it the step reports that ice weighting is off.
 10. **Reproducible.** The same build, strength, switches and seed give the same file. The
    seed derives from the master seed under a stage identifier of its own
    ([seeds](../terrain-seeds.md)), and the step has its own algorithm identifier.
 
-## Gates before this is accepted
+## Adoption gates
 
 Measured with Earth's land first, then on Aethelara. On Earth's land the first four are
 met ([report](../research/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
@@ -104,7 +106,7 @@ not ([report](../research/2026-12-11-coast-step-on-earth.md#the-step-on-aethelar
 the figures here are with it and with item 6's measures: three seeds 1.60 to 1.67 and
 608 to 670 bodies, of which 133 to 151 above 2,000 km² (Earth 155), Earth's real coast
 +3 % with no island added. The owner judged Aethelara's result good by eye at full
-strength (2026-12-13). The last gate is open.
+strength (2026-12-13). The paired scorecard retained every passing required gate.
 
 - At strength 1 on Earth's 25 km line: coast length 1.5 to 1.8 times the line, land
   bodies above 150 km² within a quarter of 620, bays and land outside the line each

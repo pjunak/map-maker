@@ -66,6 +66,17 @@ def create_parser() -> argparse.ArgumentParser:
     refine.add_argument("--detail-km", type=float, default=10.0,
                         help="Finest coast wavelength to draw (km).")
     refine.set_defaults(_handler=_run_world_refine_coast)
+    coast = world_commands.add_parser(
+        "coast", help="Preview river inlets and islands from a planet build, or save a new SVG."
+    )
+    coast.add_argument("build", type=Path, help="Completed planet directory or manifest.json.")
+    coast.add_argument("--output", type=Path, help="New SVG source map. Omit for a preview.")
+    coast.add_argument("--strength", type=float, default=1.0,
+                       help="0 keeps the drawing, 1 targets Earth, 2 adds wider funnel bays.")
+    coast.add_argument("--no-inlets", action="store_true", help="Keep river mouths unchanged.")
+    coast.add_argument("--no-islands", action="store_true", help="Add no land.")
+    coast.add_argument("--no-ice", action="store_true", help="Ignore former ice cover.")
+    coast.set_defaults(_handler=_run_world_coast)
     planet = world_commands.add_parser(
         "planet",
         help="Experimental: whole-planet relief by uplift and erosion, climate and land cover.",
@@ -710,6 +721,29 @@ def _run_world_context(arguments: argparse.Namespace) -> int:
     print(f"Geographic context complete: {path}")
     print("Geography, water connectivity, shore distance and exposure; "
           "climate and terrain follow later.")
+    return 0
+
+
+def _run_world_coast(arguments: argparse.Namespace) -> int:
+    from map_maker.terrain.application.build_memory import NotEnoughMemory
+    from map_maker.terrain.application.coast import CoastSettings, preview_coast, save_coast
+
+    def progress(fraction: float, message: str) -> None:
+        print(f"{fraction:4.0%} {message}", file=sys.stderr, flush=True)
+
+    try:
+        settings = CoastSettings(
+            arguments.strength, not arguments.no_inlets, not arguments.no_islands,
+            not arguments.no_ice,
+        )
+        preview = preview_coast(arguments.build, settings, progress)
+        print(preview.summary, flush=True)
+        if arguments.output is not None:
+            save_coast(preview, arguments.output)
+            print(f"Import {arguments.output} as a new world and build again to adopt this coast.")
+    except (OSError, ValueError, KeyError, NotEnoughMemory) as error:
+        print(f"Coast step failed: {error}", file=sys.stderr)
+        return 1
     return 0
 
 

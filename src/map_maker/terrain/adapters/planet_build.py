@@ -44,6 +44,7 @@ from map_maker.terrain.pipeline.planet_volcanism import SETTINGS as VOLCANO_SETT
 PLANET_BUILD_SCHEMA = "map-maker.planet-build"
 PREVIEW_FILES = {theme.label: theme_file(theme) for theme in THEMES}
 PLANET_BUILD_VERSION = 2
+FORMER_ICE = "former-ice-v1.npy"
 RELIEF_THEME = "relief"  # the one map image every build has
 MAX_RIVER_FEATURES = 200_000
 
@@ -229,6 +230,7 @@ def write_planet_build(
     destination: Path,
     *,
     base: PlanetResult,
+    glaciated: NDArray[np.float64] | None,
     base_sha256: str,
     width: int,
     river_km2: float,
@@ -385,6 +387,11 @@ def write_planet_build(
     with (target / "planet.npz").open("xb") as stream:
         np.savez_compressed(stream, allow_pickle=False, **arrays)
     names.append("planet.npz")
+    if glaciated is not None:
+        # A separate, hashed optional product. The coast step uses only the majority mask.
+        with (target / FORMER_ICE).open("xb") as stream:
+            np.save(stream, glaciated > 0.5, allow_pickle=False)
+        names.append(FORMER_ICE)
     verify()
     maps = PlanetMaps(result, width, river_km2)
     rasters = maps.rasters

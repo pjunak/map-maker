@@ -30,6 +30,8 @@ obsolete features are not supported.
   from import and continents through planet size, optional geology and generation
   to exploring the planet; a further tool generates geographic context
   ([world guide](docs/terrain-worlds.md)).
+  [Improve coast](docs/world-planet.md#improve-a-planets-coast) or `map-maker world coast`
+  previews inlets and islands from a completed planet and saves a separate SVG.
   `map-maker world refine-coast` exports the
   coast as zoomed maps draw it as a new SVG source map.
 - **Generated history:** `map-maker history build` and the app's history overlays.

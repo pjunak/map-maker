@@ -444,6 +444,37 @@ map-maker world region my-planet --lon 61 --lat -39.6 --radius-km 120 --level 2 
 The first deep window takes a few minutes, because it also generates the coarser
 tiles it needs. Later windows nearby reuse the cache.
 
+### Improve a planet's coast
+
+In the World tab choose **Improve coast**, select a completed planet directory,
+set the strength and choose **Preview**. Cyan marks new sea and orange marks new
+land. Changing any setting clears the preview. **Save new SVG** writes the reviewed
+map outside the build. You can also preview or save at the command line.
+
+```powershell
+map-maker world coast my-planet --strength 1
+map-maker world coast my-planet --strength 1 --output detailed.svg
+```
+
+- **0** copies the source SVG unchanged. **1** targets the detail of Earth's coast
+  at about 12 km spacing. A 3.2M-node planet resolves more river mouths than a
+  coarse build. Above 1, all districts can gain detail. River mouths widen into
+  funnel bays up to **2**.
+- `--no-inlets` skips drowning river valleys. `--no-islands` skips both island
+  populations. `--no-ice` removes the preference for formerly glaciated coasts.
+  If a build has no former ice mask, the preview reports that weighting is off.
+- Length and areas are mesh estimates after import, including polar processing.
+  The count covers connected land bodies of at least 150 km². A new island can
+  merge with an existing one. Check the named intersections with authored lake
+  outlines, river and range lines and wonder locations before adoption.
+
+Import the new SVG, suggest assignments from groups and check continent ownership.
+Use the original planet's frame edges, radius, central meridian, seed and node count
+to reproduce the preview. Save as a **new world** and generate a fresh planet.
+The SVG carries the coast detail for regional zoom. It does not carry a geology
+recipe, wonders or history. Review those separately. Rivers may change course in
+the new build. The original drawing and build stay available.
+
 ### The refined coast as a source map
 
 Zoomed maps draw your coast with more detail than you drew, and the planet
@@ -539,6 +570,7 @@ overlapping tiles agree and a local map's snowline follows its province's
 | `lakes.geojson` | Lake polygons with surface level, area and whether the lake is closed (endorheic). Outlines are the map's, refined below the mesh spacing. |
 | `volcanoes.geojson` | Volcano points with kind (stratovolcano, shield, caldera, seamount), setting (arc, hotspot, rift, intraplate), activity, age, summit height and size. |
 | `planet.npz` | The authoritative mesh: nodes, triangles, land, elevation, receivers, drainage area, forcing and climate fields, and ice thickness and mass balance. With wonders, also the surface, routing, lakes and volcanic relief of the planet without them, which regional tiles start from. |
+| `former-ice-v1.npy` | Optional Boolean mask in mesh order. True where former ice cover exceeded one half. Used by the coast step. |
 | `input.world.json`, `input.geology.json`, `input.wonders.json` | Snapshots of the inputs used. |
 | `manifest.json` | Settings, wonder settings, stage seeds, input hashes, runtime, calibration, metrics, output hashes and two identities: `build_sha256` for this planet and `base_sha256` for the planet without wonders ([schema](../schemas/world/planet-build-v2.schema.json)). |
 
