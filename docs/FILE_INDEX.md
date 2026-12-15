@@ -309,6 +309,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | File | Purpose or document title |
 |---|---|
 | [docs/research/2026-12-13-flood-ice-and-moisture.md](research/2026-12-13-flood-ice-and-moisture.md) | Paired graded flood and outlet tests, polynomial ice albedo replays, and a seasonal atmospheric moisture ledger on Earth. |
+| [docs/research/2026-12-15-map-inspection.md](research/2026-12-15-map-inspection.md) | Globe and flat-map elevation readouts at three regional levels. |
 | [docs/research/2026-12-15-plains.md](research/2026-12-15-plains.md) | Relief v70 and the 300 km² minimum in the plain slope calculation. |
 | [docs/research/2026-12-14-coast-adoption.md](research/2026-12-14-coast-adoption.md) | Coast adoption, paired Earth scorecard, production masks and SVG round trip. |
 | [docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md](research/2026-12-11-plain-floor-margins-and-rock-fabric.md) | After relief v69: the plain-grading floor of 300 km² (decided as relief v70), two scoring conventions for ice, the consultation on "height needs width", the census of remaining strips, margin trials, a census of candidate margins and a broad cordillera, a scalar rock fabric that failed, and the order of the strips work. |

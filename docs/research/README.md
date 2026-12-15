@@ -19,6 +19,8 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
+  compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
   records the change in relief v70 and its checks.
 
