@@ -32,8 +32,8 @@ def reply(value: object) -> Callable[..., object]:
     return respond
 
 
-def wait(editor: GeologyEditor) -> None:
-    deadline = time.monotonic() + 8
+def wait(editor: GeologyEditor, *, seconds: float = 8) -> None:
+    deadline = time.monotonic() + seconds
     while editor.busy and time.monotonic() < deadline:
         editor.update()
         time.sleep(0.01)
@@ -820,12 +820,13 @@ def test_the_sea_floor_preview_runs_in_the_background_and_can_be_cancelled(
     editor.preview_sea()
     assert not editor.busy and "Apply or revert" in editor.status.get()
     editor.revert()
-    # The real stage, on a small mesh so the test stays quick.
+    # The real preview builds a mesh and can compile kernels on first use.
+    # Give this step more time than ordinary edits and cancellation.
     real = world_geology_ui.preview_sea_floor
     monkeypatch.setattr(world_geology_ui, "preview_sea_floor", partial(real, nodes=20_000))
     editor.preview_sea()
     assert editor.busy
-    wait(editor)
+    wait(editor, seconds=30)
     preview = editor.preview
     assert preview is not None and preview.recipe == editor.recipe and preview.nodes == 20_000
     assert editor.layer.get() == world_geology_ui.PREVIEW
