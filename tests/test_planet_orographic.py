@@ -52,11 +52,17 @@ def test_downscaled_rain_follows_ranges_the_moisture_mesh_cannot_resolve() -> No
     band = land & (np.abs(lat - 45) < 8)
     windward = band & (x > -90e3) & (x < -20e3)
     lee = band & (x > 30e3) & (x < 100e3)
-    rain = ranged.precipitation_mm / flat.precipitation_mm
+    # Sea nodes have zero rain in both runs. Compare only the sampled land.
+    far = band & (np.abs(x) > 600e3) & (np.abs(x) < 1500e3)
+    sample = windward | lee | far
+    assert np.all(flat.precipitation_mm[sample] > 0)
+    rain = np.divide(
+        ranged.precipitation_mm, flat.precipitation_mm,
+        out=np.full(fine.size, np.nan), where=sample,
+    )
     assert rain[windward].mean() > 1.15 * rain[lee].mean()
     assert rain[lee].mean() < 0.95
     # Far from the range, and over flat land, rain is the moisture mesh's.
-    far = band & (np.abs(x) > 600e3) & (np.abs(x) < 1500e3)
     assert np.median(rain[far]) == pytest.approx(1.0, abs=0.05)
     # The land mean stays the declared target.
     weight = fine.area_m2 * land

@@ -39,17 +39,24 @@ class Recorder:
         self.results: list[object] = []
 
 
-def runner(root: tk.Tk) -> tuple[JobRunner, Recorder]:
+@pytest.fixture
+def pump(root: tk.Tk) -> Iterator[TkPump]:
+    callbacks = TkPump(root)
+    yield callbacks
+    callbacks.close()
+
+
+def runner(pump: TkPump) -> tuple[JobRunner, Recorder]:
     record = Recorder()
 
     def cancelled() -> None:
         record.cancelled += 1
 
-    return JobRunner(TkPump(root), record.states.append, record.errors.append, cancelled), record
+    return JobRunner(pump, record.states.append, record.errors.append, cancelled), record
 
 
-def test_job_reports_progress_then_delivers_on_the_tk_thread(root: tk.Tk) -> None:
-    jobs, record = runner(root)
+def test_job_reports_progress_then_delivers_on_the_tk_thread(root: tk.Tk, pump: TkPump) -> None:
+    jobs, record = runner(pump)
     threads: list[threading.Thread] = []
 
     def work(report: Report, _token: CancellationToken) -> int:
@@ -69,8 +76,8 @@ def test_job_reports_progress_then_delivers_on_the_tk_thread(root: tk.Tk) -> Non
                for s in record.states)
 
 
-def test_cancelled_and_failed_jobs_never_deliver_results(root: tk.Tk) -> None:
-    jobs, record = runner(root)
+def test_cancelled_and_failed_jobs_never_deliver_results(root: tk.Tk, pump: TkPump) -> None:
+    jobs, record = runner(pump)
     started = threading.Event()
 
     def slow(_report: Report, token: CancellationToken) -> int:
@@ -95,9 +102,11 @@ def test_cancelled_and_failed_jobs_never_deliver_results(root: tk.Tk) -> None:
     assert [str(e) for e in record.errors] == ["bad input"] and not record.results
 
 
-def test_latest_worker_skips_superseded_requests_and_never_goes_backwards(root: tk.Tk) -> None:
+def test_latest_worker_skips_superseded_requests_and_never_goes_backwards(
+    root: tk.Tk, pump: TkPump
+) -> None:
     errors: list[Exception] = []
-    worker = LatestWorker(TkPump(root), errors.append)
+    worker = LatestWorker(pump, errors.append)
     gate = threading.Event()
     shown: list[int] = []
 
