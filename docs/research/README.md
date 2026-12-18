@@ -19,6 +19,13 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Development review and proposed next steps — 2026-12-18](2026-12-18-development-review.md)
+  checks the v70 scorecard and proposes how to verify regional maps and make one
+  town playable. The proposal awaits review.
+- [Second reading of the development review — 2026-12-18](2026-12-18-development-review-second-reading.md)
+  checks that review claim by claim, tests the scorecard's band rule on Earth's own
+  continents and proposes a pinned parent, kept drainage and a table scorecard. It
+  awaits Codex's and Opus's answers.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
