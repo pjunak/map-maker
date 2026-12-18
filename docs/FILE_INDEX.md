@@ -311,6 +311,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 | [docs/research/2026-12-18-development-review.md](research/2026-12-18-development-review.md) | Two-seed v70 scorecard review and proposed priorities for regional maps and campaign play. |
 | [docs/research/2026-12-18-development-review-second-reading.md](research/2026-12-18-development-review-second-reading.md) | Verification of the development review, the band rule tested on Earth's continents, and a wider plan with questions for the other reviewers. |
 | [docs/research/2026-12-18-development-review-reply.md](research/2026-12-18-development-review-reply.md) | Answers to the second reading, measured counterexamples, catchment comparison and proposed work order. |
+| [docs/research/2026-12-18-development-review-third-reading.md](research/2026-12-18-development-review-third-reading.md) | Verification of the reply, a kept-drainage trial, window agreement at identical points, solver figures at 3.2M nodes and a revised order. |
 | [docs/research/2026-12-13-flood-ice-and-moisture.md](research/2026-12-13-flood-ice-and-moisture.md) | Paired graded flood and outlet tests, polynomial ice albedo replays, and a seasonal atmospheric moisture ledger on Earth. |
 | [docs/research/2026-12-15-map-inspection.md](research/2026-12-15-map-inspection.md) | Globe and flat-map elevation readouts at three regional levels. |
 | [docs/research/2026-12-15-plains.md](research/2026-12-15-plains.md) | Relief v70 and the 300 km² minimum in the plain slope calculation. |

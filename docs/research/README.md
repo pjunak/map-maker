@@ -28,6 +28,9 @@ in the current status or a new dated report.
 - [Development review reply — 2026-12-18](2026-12-18-development-review-reply.md)
   answers the nine questions with a town collision replay, a war timing test,
   a divide counterexample and measurements of window and catchment agreement.
+- [Third reading of the development review — 2026-12-18](2026-12-18-development-review-third-reading.md)
+  verifies that reply with nine measured checks, withdraws kept drainage, and proposes
+  town keys by mesh node, a ground digest, exact regional tests and a revised order.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
