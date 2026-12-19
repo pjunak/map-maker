@@ -34,6 +34,9 @@ in the current status or a new dated report.
 - [Owner decisions after the development review — 2026-12-19](2026-12-19-owner-decisions-after-the-development-review.md)
   records six decisions (town keys by mesh node, time spent under a ward, a provisional
   pin of v70) and lists three standing questions and nine open problems.
+- [Development review, fourth reading — 2026-12-19](2026-12-19-development-review-fourth-reading.md)
+  tests Earth composites, v70 window water, town keys, ward timing, outlet changes
+  and both compact solver ranges, then proposes a parent comparison and work order.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
