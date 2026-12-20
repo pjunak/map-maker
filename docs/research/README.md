@@ -47,6 +47,9 @@ in the current status or a new dated report.
 - [Development review, seventh reading — 2026-12-20](2026-12-20-development-review-seventh-reading.md)
   verifies the sixth reading with seven independent checks, withdraws the seal removal
   and the landmass veto, and names the two repairs to implement first.
+- [Owner decisions after the seventh reading — 2026-12-20](2026-12-20-owner-decisions-after-the-seventh-reading.md)
+  records eight decisions, the two repairs that make every synthetic history build, and
+  what the solver, reach, water and finer-step experiments measured after them.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
