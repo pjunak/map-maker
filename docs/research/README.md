@@ -57,6 +57,9 @@ in the current status or a new dated report.
   verifies the eighth reading with nine independent checks, corrects fifteen of Fable's
   own statements, shows that the exact water mechanism is unbounded and proposes
   catchment units, and reduces the replay of a campaign's century to two pins.
+- [Development review, tenth reading — 2026-12-20](2026-12-20-development-review-tenth-reading.md)
+  tests sack effects and the dates of the committed past, traces the decade losses,
+  times the v70 solver and compares exact routing with bounded catchment units.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
