@@ -53,6 +53,10 @@ in the current status or a new dated report.
 - [Development review, eighth reading — 2026-12-20](2026-12-20-development-review-eighth-reading.md)
   tests the raid and storm repairs, measures changes to the past under later wards,
   checks a second reach seed and tests exact runoff transfers between sheets.
+- [Development review, ninth reading — 2026-12-20](2026-12-20-development-review-ninth-reading.md)
+  verifies the eighth reading with nine independent checks, corrects fifteen of Fable's
+  own statements, shows that the exact water mechanism is unbounded and proposes
+  catchment units, and reduces the replay of a campaign's century to two pins.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
