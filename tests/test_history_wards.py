@@ -141,6 +141,8 @@ def test_a_warded_town_keeps_its_stronghold_and_the_raid_is_turned_back() -> Non
     assert got.held.tolist() == [False, False, True, False, False] and not got.taken.any()
     assert got.events[0].kind is EventKind.RAID_TURNED_BACK
     assert got.spared == (Turned(ids[2], "raid", got.events[0].id, kingdom(100, 5)),)
+    plain = raid().events[0]
+    assert plain.kind is EventKind.RAID and got.events[0].id == plain.id  # the same raid
     (draft,) = got.drafts
     assert draft.met is not None and draft.met.held and not draft.met.sacked
 
@@ -500,17 +502,27 @@ def test_a_build_with_a_ward_is_repeated_byte_for_byte(
     assert json.loads((ward_build[0] / "manifest.json").read_text(encoding="utf-8"))
 
 
+def raids_on(century: Any, town: Identity) -> list[Any]:
+    """The raids a sack of ``town`` in the century is laid to."""
+    rows = {e.id: e for e in century.events}
+    return [rows[c] for e in century.events
+            if e.kind is EventKind.SACK and e.who[0].id == town
+            for c in e.caused_by
+            if c in rows and rows[c].kind in (EventKind.RAID, EventKind.RAID_TURNED_BACK)]
+
+
 def test_a_ward_from_late_in_a_century_names_the_raid_it_turned_away_before_it(
         ground: Any, base: Path, warded: tuple[Identity, dict[str, Any]],
         tmp_path_factory: pytest.TempPathFactory) -> None:
-    """Harms are decided once a century: a ward from the last year of the century in which
-    a raid took the town turns that raid away, and its fate names the raid with the date it
-    began, before the ward (LW-R5)."""
+    """Harms are decided once a century: a ward from the year after a raid took the town
+    turns that raid away, and its fate names the raid with the date it began, before the
+    ward (LW-R5)."""
     town, ward = warded
     plain = read_build(base)
-    raided = next(y for y in range(FIRST_WARDED, 700, 100)
-                  if "raid" in town_harms(read_century(plain, y), town))
-    late = ward | {"start": {"year": raided - 1}}
+    raided, began = next(
+        (y, raid.start.year) for y in range(FIRST_WARDED, 700, 100)
+        for raid in raids_on(read_century(plain, y), town) if raid.start.year < y)
+    late = ward | {"start": {"year": began + 1}}
     doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": [late]}
     path = build(ground, doc, tmp_path_factory.mktemp("wards") / "late.history",
                  last=raided + 100)
@@ -527,6 +539,6 @@ def test_a_ward_from_late_in_a_century_names_the_raid_it_turned_away_before_it(
         note = next(n for n in fate.notes if n.code.value == "whole_century"
                     and n.when == turned.start)
         assert note.where == town and f"began in {turned.start.year}," in note.text
-        assert turned.start.year < raided - 1
+        assert turned.start.year < began + 1
     later = next(f for f in read_century(built, raided + 100).fates if f.entry.id == WARD)
     assert not [n for n in later.notes if n.code.value == "whole_century"]

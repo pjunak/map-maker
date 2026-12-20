@@ -289,7 +289,8 @@ class Raids:
     raid_rival: Annotated[Share, "chance a century that a rival raids"] = 1.0
     raid_host: Annotated[Amount, "people for whom a kingdom sends one raid a century; 0: a raid "
                                  "for every border"] = 3_000_000.0
-    raid_way_km: Annotated[Amount, "km between the ways of two raids over one border"] = 150.0
+    raid_way_km: Annotated[Amount, "km between the ways of two raids over one border; 0: any "
+                                   "two links"] = 150.0
     raid_most: Annotated[Count, "most raids over one border in a century"] = 12
     raid_share: Annotated[RaidShare, "a kingdom's raids are shared among its neighbours by border "
                                      "length or people"] = RaidShare.LENGTH

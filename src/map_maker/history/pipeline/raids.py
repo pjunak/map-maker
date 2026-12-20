@@ -44,7 +44,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.ids import MAX_LEVEL, Identity, cell_of, way_identity
 from map_maker.history.domain.record import Entity, Event, EventKind
 from map_maker.history.domain.settings import RaidShare, Settings
 from map_maker.history.domain.state import TOWN, Column
@@ -74,7 +74,7 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.raids"
-ALGORITHM = "raids@2"
+ALGORITHM = "raids@3"
 
 COUNT = chance.salt("history.raids.count")  # the raids over a border beyond the whole ones
 TAKES = chance.salt("history.raids.takes")  # the towns a raid takes beyond the whole ones
@@ -283,16 +283,7 @@ def raids(
     def spaced_ways(pair: int, count: int) -> list[int]:
         lo, hi = span[pair]
         cand = cross[order[lo:hi]]
-        if count <= 1:
-            return [int(cand[0])]
-        at = unit[e_src[cand]]
-        free = np.ones(len(cand), dtype=bool)
-        took: list[int] = []
-        while len(took) < count and free.any():
-            q = int(np.argmax(free))
-            took.append(int(cand[q]))
-            free &= at @ at[q] < apart
-        return took
+        return spaced(cand, unit[e_src[cand]], count, apart)
 
     jobs: list[_Job] = []
     plan = [0.0, 0, 0]
@@ -324,7 +315,8 @@ def raids(
                 x = odds * share * people[by] / cfg.raid_host
                 pair = np.array([hearts[by] * PAIR_KEY + hearts[on]], dtype=np.int64)
                 draw = float(draws.uniform(pair, year, COUNT)[0])
-                room = max(1, int(length.get((by, on), 0.0) / cfg.raid_way_km))
+                room = max(1, int(length.get((by, on), 0.0) / cfg.raid_way_km)
+                           ) if cfg.raid_way_km > 0 else cfg.raid_most
                 count = min(int(x) + (draw < x - int(x)), room, cfg.raid_most)
                 ways = spaced_ways(by * n + on, max(count, 1))
                 count = min(count, len(ways))
@@ -344,6 +336,22 @@ def raids(
     return _march(year, settings, draws, ground, realm, towns, town_ids, cap_town, worth,
                   before, own_before, lon, lat, jobs, dist, back, now_own,
                   (plan[0], int(plan[1]), int(plan[2])), spared)
+
+
+def spaced(cand: I64, at: F32, count: int, apart: float) -> list[int]:
+    """The first ``count`` of the links ``cand``, cheapest first, that lie apart: the near
+    end of each (``at``, a unit vector a link) farther from every one taken before than
+    the angle whose cosine is ``apart``. No link is taken twice."""
+    if count <= 1:
+        return [int(cand[0])]
+    free = np.ones(len(cand), dtype=bool)
+    took: list[int] = []
+    while len(took) < count and free.any():
+        q = int(np.argmax(free))
+        took.append(int(cand[q]))
+        free &= at @ at[q] < apart
+        free[q] = False  # a float32 vector's product with itself can fall short of ``apart``
+    return took
 
 
 def _foes(neighbours: Neighbours, fort_all: bool
@@ -510,8 +518,9 @@ def _march(
             end = place_at if stood else max(place_at, prize_at)
             raid = Raid(by, on, stood and prize_at < 0, path[: end + 1])
             raids.append(raid)
-            event, draft = _rows(year, realm, raid, path, i0, place, built, stood, fort, tb, pos,
-                                 chosen, towns, town_ids, land_of(on), lon, lat, used, settings)
+            event, draft = _rows(year, realm, raid, (x, y), int(path[i0]), place, built, stood,
+                                 fort, tb, pos, chosen, towns, town_ids, land_of(on), lon, lat,
+                                 used, settings)
             events.append(event)
             drafts.append(draft)
             turned += (Turned(town_ids[t], RAID, event.id, realm.ids[by]) for t in away)
@@ -559,27 +568,26 @@ def _sites(sites: dict[int, tuple[int, float, int, int, int]]) -> Sites:
 
 
 def _rows(
-    year: int, realm: Realm, raid: Raid, path: I64, i0: int, place: int, built: int,
-    stood: bool, fort: int, tb: I64, pos: I64, chosen: Sequence[int], towns: I64,
+    year: int, realm: Realm, raid: Raid, link: tuple[int, int], entry: int, place: int,
+    built: int, stood: bool, fort: int, tb: I64, pos: I64, chosen: Sequence[int], towns: I64,
     town_ids: Sequence[Identity], land: I64, lon: F64, lat: F64, used: set[Identity],
     settings: Settings,
 ) -> tuple[Event, WarDraft]:
-    """The raid's event, placed where it entered the raided kingdom's land (the next node
-    of its way when a raid of the century already has that identity; the node before the
-    land when every one has, as where two ways meet the land at one place), and its
-    draft."""
+    """The raid's event, placed at ``entry``, the node where it entered the raided
+    kingdom's land, and its draft. Its identity is that of the way it was sent
+    (``link``, the two nodes of the link it crossed between the two kingdoms), which no
+    other raid of the century goes; how the raid ended is no part of it."""
     stronghold = stronghold_identity(float(lon[place]), float(lat[place]), built)
     kind = EventKind.RAID_TURNED_BACK if raid.turned_back else EventKind.RAID
     who = [(realm.ids[raid.by], "attacker"), (realm.ids[raid.on], "defender"),
            (stronghold, "stronghold")]
-    for at in (*range(i0, len(path)), *range(i0 - 1, -1, -1)):
-        node = int(path[at])
-        event = rows.event(kind, year, rows.place_of(float(lon[node]), float(lat[node])), who)
-        if event.id not in used:
-            break
-    else:
-        raise ValueError(f"Raids of {raid.by} on {raid.on} share every place of their way.")
-    used.add(event.id)
+    near, far = (cell_of(float(lon[q]), float(lat[q]), MAX_LEVEL) for q in link)
+    identity = way_identity(EventKind.RAID.value, year, realm.ids[raid.by], near, far)
+    if identity in used:
+        raise ValueError(f"Two raids of {raid.by} on {raid.on} were sent the same way.")
+    used.add(identity)
+    event = rows.event(kind, year, rows.place_of(float(lon[entry]), float(lat[entry])), who,
+                       identity=identity)
     sacked = fort >= 0 and not stood and not settings.raids.fort_none
     prizes = tuple(
         Spot(town_ids[tb[q]], int(towns[tb[q]]))

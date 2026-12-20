@@ -26,6 +26,7 @@ MAX_LEVEL = 30
 _KEY_DOMAIN = b"map-maker.history-key@1\x00"
 _CHILD_DOMAIN = b"map-maker.history-child@1\x00"
 _EVENT_DOMAIN = b"map-maker.history-event@1\x00"
+_WAY_DOMAIN = b"map-maker.history-way@1\x00"
 EVENT_KIND = "event"  # the kind of every event's identity
 _KIND = re.compile(r"[a-z][a-z0-9_]*", re.ASCII)
 _KEY = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*", re.ASCII)
@@ -198,6 +199,15 @@ def event_identity(kind: str, year: int, cell: Cell, first: Identity) -> Identit
     check_kind(kind)
     payload = f"{kind}\x00{year}\x00{cell}\x00{first}".encode("ascii")
     return Identity(EVENT_KIND, _key(_EVENT_DOMAIN + payload))
+
+
+def way_identity(kind: str, year: int, first: Identity, start: Cell, end: Cell) -> Identity:
+    """The identity of an event that goes one way: a hash of its kind, the year of its
+    century, its first participant and the cells of the two ends of the link it goes by.
+    Nothing of how the event ended is in it, so ``kind`` is one for every outcome."""
+    check_kind(kind)
+    payload = f"{kind}\x00{year}\x00{first}\x00{start}\x00{end}".encode("ascii")
+    return Identity(EVENT_KIND, _key(_WAY_DOMAIN + payload))
 
 
 def child_key(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> str:

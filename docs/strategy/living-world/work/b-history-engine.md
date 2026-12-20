@@ -350,11 +350,14 @@ the towns stage), so no row of it is written:
 gains `stormed` (per kingdom, the town index, −1 none) and `stormed_by` (the event of
 the taking). Then `plunder.storm(Y, grown, sites.node, town_ids, shock, plundered.events,
 plundered.drafts, W.lon, W.lat) -> (events, drafts)`: for each stormed town, the
-town's `sack` row of the century (one identity per town and century) gains the taking in
-`caused_by` and, if it has none, a lasting `town_damage` with `1 − exp(−shock)`;
-without a row, a new `sack` row with that effect, caused by the taking. The sack joins
-the sacks of the taking's draft: `TARGET` when the draft's target is that town and
-`stormed`, `ON_WAY` when the town is on its way, else `OTHER`.
+town's `sack` row of the century, when it is laid to this taking or to nothing, gains
+the taking as its cause and, if it has none, a lasting `town_damage` with
+`1 − exp(−shock)`. Any other storm is a `sack` row of its own, caused by the taking
+alone, with the identity of a child of the taking in the town's cell; it has the lasting
+effect only when no `sack` of the town in the century has one, and the other army's row
+keeps its causes, effects and draft. The storm's sack joins the sacks of the taking's
+draft: `TARGET` when the draft's target is that town and `stormed`, `ON_WAY` when the
+town is on its way, else `OTHER`.
 
 ### Causes between stages
 

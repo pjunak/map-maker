@@ -35,7 +35,13 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   house and the number of the reign; a family: of the town, the people, the line and
   its number ([persons](#persons)).
 - **Events:** hash of the kind, the century (its snapshot's year), the place and the
-  first participant.
+  first participant. Two kinds differ, because one place and participant can have
+  several in a century:
+  - a **raid** is the way it was sent: hash of the century, the raider and the two
+    level-30 cells of the link it crossed between the two kingdoms. How it ended is
+    no part of it, so a raid a ward turned back keeps its identity;
+  - the **sack by a conqueror's storm** of a town another army sacked in the century is
+    a child of the taking, in the town's cell.
 - **Features:** a hash of the family, the year 0, the level-12 cell of the feature's
   anchor (its most stable point) and a counter ordered by depth in the hierarchy of
   features, then by a hash of the anchor's position. Features come from the planet

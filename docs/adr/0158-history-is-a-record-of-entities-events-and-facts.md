@@ -51,3 +51,22 @@ world", that is robust, expandable, searchable and linkable.
   written by hand unless the owner overrides it.
 - A fact's end is a later row, so earlier centuries are never rewritten.
 - The record grows with every new layer; old rows are not touched.
+
+## Refinements
+
+2026-12-20, from the
+[seventh reading of the development review](../research/2026-12-20-development-review-seventh-reading.md#41-history-failures-and-the-raid-key):
+
+- **A raid's identity is the way it was sent:** the century, the raider and the two
+  ends of the link it crossed between the two kingdoms, at cell level 30. Before, it
+  was the kind, the century, the level-12 cell of its place and the raider. The raided
+  kingdom was not in it, so raids of one kingdom on different neighbours competed for
+  places, the identity depended on the order in which the century's raids were worked
+  out, and 8 of 60 synthetic histories stopped. The outcome is no part of the identity:
+  a raid that a ward turns back is the same raid.
+- **A storm of a town another army sacked is a sack of its own,** a child of the
+  taking. Before, it joined the other army's sack, which then had two wars as causes;
+  each war could wait for the other's sack and the dates had no order (2 of 60
+  histories). A town still bears one lasting loss a century.
+- An identity is tested by perturbation: the opposite order of the work, and an
+  outcome changed by a ward, must leave it unchanged.

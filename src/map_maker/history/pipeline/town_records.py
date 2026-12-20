@@ -51,14 +51,18 @@ def event(
     *,
     caused_by: Iterable[Identity] = (),
     effects: Iterable[Effect] = (),
+    identity: Identity | None = None,
 ) -> Event:
     """An undated event of the century ending in ``century`` (data model, dates),
-    with importance 0: the knowledge tables give it at a date (LW-R2)."""
+    with importance 0: the knowledge tables give it at a date (LW-R2). Its identity is
+    that of its kind, century, place and first participant unless ``identity`` gives
+    another."""
     participants = tuple(Participant(identity, role) for identity, role in who)
     causes = tuple(caused_by)
     if where.cell is None:
         raise ValueError("An event of the towns needs a position with its cell.")
-    identity = event_identity(kind, century, where.cell, participants[0].id)
+    if identity is None:
+        identity = event_identity(kind, century, where.cell, participants[0].id)
     return Event(
         identity, kind, StandardDate(century, None, Precision.CENTURY), None, where,
         participants, causes,

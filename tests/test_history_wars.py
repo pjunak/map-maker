@@ -16,10 +16,19 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
 from map_maker.history.domain.ids import Identity, cell_of, generated
-from map_maker.history.domain.record import EntityKind, EventKind, Lever
+from map_maker.history.domain.record import Effect, EntityKind, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import Snapshot
-from map_maker.history.pipeline import courts, marches, markets, plunder, raids, strongholds, towns
+from map_maker.history.pipeline import (
+    courts,
+    marches,
+    markets,
+    plunder,
+    raids,
+    strongholds,
+    town_records,
+    towns,
+)
 from map_maker.history.pipeline.draws import HashDraws
 from map_maker.history.pipeline.lineage import Change, ChangeKind
 from map_maker.history.pipeline.potential import rule_graph
@@ -172,6 +181,39 @@ def test_a_stronghold_that_holds_turns_the_raid_back() -> None:
     (draft,) = got.drafts
     assert draft.winner is Side.DEFENDER and draft.met is not None and draft.met.held
     assert got.sites.state.tolist() == [1, 0]  # the way into the raider's land saw no raid
+
+
+def test_a_raid_has_one_identity_however_it_ends() -> None:
+    won, lost = raid().events[0], raid(draws=FixedDraws(0.1)).events[0]
+    assert won.kind is EventKind.RAID and lost.kind is EventKind.RAID_TURNED_BACK
+    assert won.id == lost.id
+    # Both are placed where the raid entered the raided land, at node 20.
+    assert won.where == lost.where
+    assert won.where.lon == pytest.approx(20 * STEP) and won.where.lat == 0.0
+
+
+def test_no_way_is_taken_twice_however_close_the_ways_lie() -> None:
+    _, _, lon, lat = row()
+    at = unit_of(lon, lat).astype(np.float32)
+    apart = float(np.cos(0.5 / R_KM))  # ways half a kilometre apart
+    # In float32 the product of node 1's vector with itself falls short of that cosine.
+    assert float(at[1] @ at[1]) < apart <= float(at[0] @ at[0])
+    links = np.arange(100, 100 + COUNT, dtype=np.int64)
+    assert raids.spaced(links[1:], at[1:], 3, apart) == [101, 102, 103]
+    assert raids.spaced(links, at, 3, apart) == [100, 101, 102]
+
+
+def test_ways_with_no_least_distance_send_as_many_raids_as_the_border_has() -> None:
+    close = replace(SETTINGS, raids=replace(SETTINGS.raids, raid_way_km=0.0, raid_host=1e5))
+    realm, neighbours = realm_now(100)
+    nodes = np.array(RAID_TOWNS, np.int64)
+    _, _, lon, lat = row()
+    got = raids.raids(
+        100, close, FixedDraws(0.9), raid_ground(), realm, neighbours, nodes,
+        town_ids(RAID_TOWNS), np.array([0, 4]), np.ones(len(nodes)),
+        strongholds.Strongholds.none(), realm.own, lon, lat,
+    )
+    assert len(got.raids) == 1  # the row has one link over the border, taken once
 
 
 def test_a_kingdom_stands_behind_a_river_and_its_town_is_the_stronghold() -> None:
@@ -425,6 +467,61 @@ def test_a_conqueror_who_moves_in_sacks_the_town_he_stormed() -> None:
     assert (draft.sacks[-1][0].id, draft.sacks[-1][1]) == (sack.id, SackKind.ON_WAY)
     _, plundered = plunder.damage(events, town.ids)
     assert plundered.tolist() == [False, True, True, True, True]
+
+
+def test_a_storm_of_a_town_another_army_sacked_is_a_sack_of_its_own() -> None:
+    got, town, realm, _ = fight((4.5e6, 3e6))
+    struck = plunder.Struck(got.chance, got.chance_by, got.sacked, got.sacked_by,
+                            np.zeros(5, bool), np.zeros(5, bool), np.zeros(5, bool), (None,) * 5)
+    _, _, lon, lat = row()
+    shock = shock_of(town.node, 200)
+    done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
+                           np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
+                           unit_of(lon, lat).astype(np.float32), R_KM, lon, lat, shock=shock)
+    first = got.events[0].id
+    # A second war of the century, by the same roads: its conqueror storms town 2, which
+    # the first war's army plundered on its way.
+    second = replace(got.events[0], id=Identity("event", "the-second-war")).id
+    (plan_first,) = done.drafts
+    plans = (plan_first, replace(plan_first, parent=second, sacks=()))
+    was = next(e for e in done.events if e.kind is EventKind.SACK and e.who[0].id == town.ids[2])
+    assert was.caused_by == (first,)
+    events, drafts = plunder.storm(200, Storms(np.array([2]), (second,)), town.node, town.ids,
+                                   shock, done.events, plans, lon, lat)
+    assert events[:len(done.events)] == done.events  # the first war's sack is as it was
+    (sack,) = events[len(done.events):]
+    assert sack.kind is EventKind.SACK and sack.caused_by == (second,) and sack.id != was.id
+    assert sack.who[0].id == town.ids[2] and sack.where == was.where
+    # The town bears one lasting loss a century, and the first war's sack has it.
+    assert [e.numbers["lasting"] for e in was.effects] == [True] and sack.effects == ()
+    for now, then in zip(plunder.damage(events, town.ids),
+                         plunder.damage(done.events, town.ids), strict=True):
+        assert now.tolist() == then.tolist()
+    assert drafts[0] == plan_first  # which keeps its sack
+    assert [(s.id, kind) for s, kind in drafts[1].sacks] == [(sack.id, SackKind.ON_WAY)]
+    # The same storm told twice is one sack.
+    twice = plunder.storm(200, Storms(np.array([2, 2]), (second, second)), town.node, town.ids,
+                          shock, done.events, plans, lon, lat)
+    assert twice[0] == events
+    assert [d.sacks for d in twice[1]] == [d.sacks for d in drafts]
+
+
+def test_a_storm_gives_the_lasting_loss_to_a_town_that_has_none() -> None:
+    got, town, _, _ = fight((4.5e6, 3e6))
+    _, _, lon, lat = row()
+    shock = shock_of(town.node, 200)
+    first = got.events[0].id
+    second = replace(got.events[0], id=Identity("event", "the-second-war")).id
+    # Town 4, the capital the first war sacked: a sack with the blow that does not last.
+    blow = Effect(Lever.TOWN_DAMAGE, town.ids[4], {"share": 0.5, "lasting": False})
+    place = town_records.place_of(float(lon[town.node[4]]), float(lat[town.node[4]]))
+    was = town_records.event(EventKind.SACK, 200, place, [(town.ids[4], "town")],
+                             caused_by=(first,), effects=(blow,))
+    events, _ = plunder.storm(200, Storms(np.array([4]), (second,)), town.node, town.ids,
+                              shock, (was,), (), lon, lat)
+    assert events[0] == was
+    (lasting,) = events[1].effects
+    assert lasting.numbers == {"share": float(1 - np.exp(-shock[4])), "lasting": True}
 
 
 def test_a_town_far_from_its_court_is_plundered_in_unrest() -> None:

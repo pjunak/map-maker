@@ -108,7 +108,9 @@ Current coverage includes:
   reaches something the party knows refused by that check
   (`test_history_player_twin.py`); the century step's order: each value written once,
   by the block its table names, and a read before the write, a second write and a
-  change of a stored array refused (`test_history_step_order.py`);
+  change of a stored array refused (`test_history_step_order.py`); a raid's identity
+  under the opposite order of the century's raids, and two seeds that once stopped
+  (`test_history_raid_identity.py`);
 - a planet's kept ground: a second run starts from it and gives the same planet, other
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);
