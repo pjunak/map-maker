@@ -60,6 +60,9 @@ in the current status or a new dated report.
 - [Development review, tenth reading — 2026-12-20](2026-12-20-development-review-tenth-reading.md)
   tests sack effects and the dates of the committed past, traces the decade losses,
   times the v70 solver and compares exact routing with bounded catchment units.
+- [Development review, eleventh reading — 2026-12-21](2026-12-21-development-review-eleventh-reading.md)
+  checks the tenth reading, settles the sack's lasting loss, the closing date and the
+  empty kingdoms, measures water dependence on v70 and specifies three batches of work.
 - [Checking elevation readouts on the globe - 2026-12-15](2026-12-15-map-inspection.md)
   compares regional, province and local lookups with flat maps on relief v70.
 - [A floor on plain head grades - 2026-12-15](2026-12-15-plains.md)
