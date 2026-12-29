@@ -178,9 +178,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [x] The same on the whole sphere, in the generator as `--relief stitched`
       ([ADR-0193](docs/adr/0193-relief-may-be-stitched-from-earths-patches.md),
       [report](docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md)): the spurs are
-      gone, and on stored heights no land gate is lost. Hollows are drained by valleys, not by erosion.
-    - [ ] Score a 3.2M-node stitched build of both seeds as built: the first one was made before
-      basins were filled ahead of stitching, and failed R4 and FS5 besides the known gates.
+      gone, and no land gate is lost on two seeds generated at 3.2M nodes. Hollows are drained by
+      valleys, not by erosion.
+    - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
+      other river mouths (v70 passes by 2 m).
+    - [ ] Seamounts that stay put when a shelf changes: the number of draws in `seamounts` follows
+      the area beyond the shelves, so one wider delta moves them all, on either relief.
     - [ ] Ordinary volcanoes on stitched relief: cones stand as round dots on plains, the
       strongest tell of the blind quiz.
     - [ ] Rifts and foreland basins on stitched relief: narrower than the 200 km the erosion

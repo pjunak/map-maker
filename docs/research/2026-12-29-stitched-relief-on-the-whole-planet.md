@@ -5,9 +5,11 @@
 1. **It works on the whole drawn planet.** Patches of Earth's land over relief v70's broad
    heights take the comb-like spurs away everywhere, keep the drawn coast, ranges and
    highlands, and take 26 seconds on 3.2M nodes after the erosion.
-2. **No land gate is lost, measured on stored heights.** On the scorecard the first seed goes from 6 failed gates to 4 and
-   the second stays at 4. What still fails failed before: the high eastern continent of the
-   first seed (R1, R2) and the sea floor (S1, FS1, FS4, FS5), which stitching does not touch.
+2. **No land gate is lost, on two seeds generated at full size.** The first seed goes from 6
+   failed gates to 5 and the second stays at 4. The high eastern continent of the first seed
+   (R1, R2) and the sea floor (S1, FS1, FS4, FS5) failed before, but for one: on the first seed
+   the depth 25 to 50 km past the shelf edge (FS5) is now 8 m over its limit, because the rivers
+   [reach the sea elsewhere](#the-full-build).
 3. **Hollows had to be drained.** Earth's land on this mesh is full of them, and as they were
    they put lakes on 6.2 % of the land. Drained by valleys, lakes cover 0.85 %, against
    0.65 % on the eroded planet.
@@ -44,34 +46,38 @@ On each world's own mesh, land without ice sheets, without volcanoes. Grain is t
 coherence of T2; hollows are what a flood from the sea fills. "Before draining" compares two
 library sizes.
 
-| | Earth | Relief v70 | 4,000 patches, before draining | 1,500 patches, before draining | Final |
+| | Earth | Relief v70 | 4,000 patches, before draining | 1,500 patches, before draining | Final, as generated |
 |---|---:|---:|---:|---:|---:|
-| Grain, all land | 0.327 | 0.242 | 0.277 | 0.285 | 0.280 |
-| Grain, land over 1,000 m | 0.361 | 0.216 | 0.309 | 0.284 | 0.291 |
-| Height spread | 841 m | 711 m | 668 m | 670 m | 660 m |
-| Edge slope p95, per mille | 25.9 | 29.6 | 20.8 | 20.5 | 21.8 |
-| Land in hollows over 5 m | 11.6 % | 0.5 % | 14.0 % | 13.2 % | 0.0 % |
+| Grain, all land | 0.327 | 0.242 | 0.277 | 0.285 | 0.285 |
+| Grain, land over 1,000 m | 0.361 | 0.216 | 0.309 | 0.284 | 0.299 |
+| Height spread | 841 m | 711 m | 668 m | 670 m | 664 m |
+| Edge slope p95, per mille | 25.9 | 29.6 | 20.8 | 20.5 | 22.8 |
+| Land in hollows over 5 m | 11.6 % | 0.5 % | 14.0 % | 13.2 % | 0.4 % |
 
 The library of 1,500 patches is as good as the larger one at 4.6 MB instead of 12.2 MB, so it
 is the one in the package. The first seed's 1,717 blocks use 649 of its patches.
 
-Scorecard of the final version beside v70, on 3.2M nodes with volcanoes. The stitched stage
-ran on the heights of the stored v70 builds:
+Scorecard of the final version beside v70, both generated at 3.2M nodes with volcanoes:
 
 | Gate | Earth | v70 | v70, seed 1337 | Stitched | Stitched, seed 1337 |
 |---|---:|---:|---:|---:|---:|
-| R1 median land height, m | 379 | 371, fails | 379 | 388, fails | 394 |
-| R2 land above 1 km, % | 19.9 | 20.3, fails | 17.8 | 20.7, fails | 17.6 |
-| R3b land above 2 km, % | 5.7 | 5.6 | 6.0 | 4.5 | 4.9 |
-| R4 flat land, % | 26.0 | 25.8 | 25.4 | 24.5 | 23.9 |
-| R5 slope p90 | 0.0224 | 0.0258, fails | 0.0269 | 0.0192 | 0.0191 |
-| R7 rough land, % | 36.9 | 41.6, fails | 43.3 | 38.1 | 37.8 |
-| R8 rough land below 500 m, % | 11.0 | 14.1 | 14.9 | 10.5 | 10.9 |
-| R9 broad high ground, % | 8.0 | 7.8 | 4.8 | 9.0 | 6.5 |
-| R10 coastal belt, % | 22.1 | 19.4 | 17.0 | 28.5 | 25.9 |
-| R11 range continuity, % | 50.8 | 42.7 | 43.2 | 43.3 | 43.8 |
+| R1 median land height, m | 379 | 371, fails | 379 | 389, fails | 396 |
+| R2 land above 1 km, % | 19.9 | 20.3, fails | 17.8 | 20.5, fails | 17.5 |
+| R3b land above 2 km, % | 5.7 | 5.6 | 6.0 | 4.6 | 5.1 |
+| R4 flat land, % | 26.0 | 25.8 | 25.4 | 23.9 | 23.9 |
+| R5 slope p90 | 0.0224 | 0.0258, fails | 0.0269 | 0.0201 | 0.0194 |
+| R7 rough land, % | 36.9 | 41.6, fails | 43.3 | 39.0 | 37.8 |
+| R8 rough land below 500 m, % | 11.0 | 14.1 | 14.9 | 10.6 | 11.1 |
+| R9 broad high ground, % | 8.0 | 7.8 | 4.8 | 8.5 | 6.1 |
+| R10 coastal belt, % | 22.1 | 19.4 | 17.0 | 27.8 | 25.7 |
+| R11 range continuity, % | 50.8 | 42.7 | 43.2 | 44.5 | 43.0 |
+| FS5 depth 25 to 50 km past the shelf edge, m | 1,532 | 1,706 | 1,724, fails | 1,716, fails | 1,735, fails |
 
-R1, R2, R5 and R7 fail on the first seed only for its largest continent. R10 is accepted for
+S1 and FS1 fail in all four columns and FS4 on seed 1337 in both, within 0.05 percentage points
+and 2 m of each other.
+
+R1, R2, R5 and R7 fail on the first seed for its largest continent; stitched, its second
+continent misses R2 too, by a hair (11.06 %, at least 11.09 %). R10 is accepted for
 now within its bound; stitching moves it from below Earth's figure to above it.
 
 Water on 400,000-node builds of the same world, from the same rain (800 mm mean):
@@ -116,12 +122,21 @@ judged again.
 minutes and 6.7 GiB. Lakes cover 0.68 % of its land (0.87 % on the v70 build) and its largest
 river carries 29,351 m3/s (21,704).
 
-It failed six gates instead of the four above: R4 flat land (21.9 %, at least 22.3 %) and FS5
-(1,718 m, at most 1,708 m) came on top. The stored heights of the trials have their sediment
-basins filled, and the stage in the build came before that filling, so it asked for rough
-patches on plains. Basins are now filled first. **A build with this change has not been scored
-at 3.2M nodes yet**; the scorecard above is the stage on stored v70 heights, whose basins are
-filled. The 400,000-node builds of the water table are from before the change too.
+That build failed six gates. Flat land (R4, 21.9 %, at least 22.3 %) had a fault behind it: the
+stage came before the filling of sediment basins, so it asked for rough patches on plains.
+Basins are now filled first, and both seeds, generated again from the drawing without their
+maps, have 23.9 %. The 400,000-node builds of the water table are from before this change.
+
+**The sea floor changes a little with the rivers.** Its depth near the coast depends on the
+relief in one place only: the sediment of big rivers widens the shelf at their mouths. On
+stitched relief the rivers reach the sea elsewhere, so 3 to 6 % of the sea floor within 100 km
+of the coast moves by more than 50 m, and FS5, which v70 passed by 2 m on the first seed, misses
+by 8 m (1,716 m, at most 1,708 m). Seed 1337 failed it on v70 too.
+
+**Seamounts are redrawn when a shelf changes.** On seed 1337 also 7.5 % of the floor more than
+400 km from the coast differs by over 50 m. The number of random draws in `seamounts`
+(`planet_sea_fabric.py`) depends on the area beyond the shelves, so one wider delta can move
+every seamount on the planet. Relief v70 has this too; it is in the [TODO](../../TODO.md).
 
 ## Limits
 
@@ -145,6 +160,8 @@ The scripts and results lie in the ignored `artifacts/research-notes/stitched-pl
 and `widen.py` (ways to drain), `water.py` (lakes and rivers of builds), `judge.py` (figures, globes,
 windows), `pseudo.py` (a surface as a build, for the scorecard), `quiz`, `quiz2`, `quiz3` (the
 sets, with their answers in `patches.csv`). Each takes one to two minutes under 3.5 GiB through
-`tools/heavy.py`; `run12.sh` makes every figure of the final version in seven. The library is made by `benchmarks/planet/relief_library.py` from Earth's
+`tools/heavy.py`; `run12.sh` makes the figures on stored heights and the water table in seven. `run15.sh`
+generates and scores both seeds at full size (31 minutes, 5.3 GiB), `run16.sh` measures their
+figures, and `seafloor.py` and `farfloor.py` compare their sea floors with v70's. The library is made by `benchmarks/planet/relief_library.py` from Earth's
 relief on a 3.6M-node mesh (ETOPO 2022, as the [hypsometry report](2026-11-12-hypsometry.md)
 describes).

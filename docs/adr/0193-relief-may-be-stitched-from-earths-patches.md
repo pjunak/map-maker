@@ -16,7 +16,7 @@ high and flat land. So the broad heights are worth keeping and the shapes within
 Relief put together from real terrain is an old method in terrain synthesis. A trial on one
 window and then on the whole drawn planet
 ([report](../research/2026-12-29-stitched-relief-on-the-whole-planet.md)) removed the spurs
-and kept or improved every land gate.
+and lost no land gate.
 
 ## Decision
 
@@ -56,4 +56,6 @@ and kept or improved every land gate.
 - Valleys are not cut by the planet's own rivers: a river follows Earth's valleys and the cuts
   between them, and its valley does not grow with its water. Shaping valleys by the rivers in
   them is the step after the zoom.
+- Rivers reach the sea in other places than on eroded relief, so their delta shelves and the
+  depths beside them differ.
 - The package grows by the size of the library.
