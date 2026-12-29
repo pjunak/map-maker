@@ -168,11 +168,18 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [ ] The product package with its ADR, superseding decisions 4 and 5 of ADR-0190
       (the crest's volume held, its rock the band's). Scored by the thin length at 1.5
       and 1.0 km at 3.6M, then the quiz remade from new builds.
-  - [ ] **Research:** the grain (direction coherence of valleys 0.22 against Earth's
-    0.33) without a scalar rock fabric, which failed by about tenfold: structure in the
-    uplift (parallel ridges and troughs), contrasts of several times on narrow
-    lineaments (prepared as `f2l` in `t9_variant.py`, not run), and the measure with
-    valleys under 50 km removed ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
+  - [ ] **Research, before more work on the strips:** relief from another source than the
+    long erosion, which erases the grain (direction coherence of valleys 0.22 against
+    Earth's 0.33) of every tested start, Earth's own relief included
+    ([report](docs/research/2026-12-29-relief-look-comes-from-the-long-erosion.md)). A rock fabric failed too
+    ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
+    - [x] A first window stitched from Earth's patches over the planet's broad heights:
+      the spurs are gone by eye and hollows are as common as on Earth.
+    - [ ] The same on the whole sphere, patches chosen by setting as well as height, with
+      at most five erosion steps to connect the rivers; then the blind quiz.
+    - [ ] The regional levels fed from the same source.
+    - [ ] Only if that fails: a learned generator on the planet's coarse height and
+      climate (Terrain Diffusion). Needs the owner's word for the download.
   - [ ] **Research, after the strips:** gentle interiors of highlands. Earth's
     convergent plateaus have 32.5 % of their area under 1 km of 50 km relief, v69's
     mature cores 0 to 3.1 %; candidates are basins inside mature cores that drain
@@ -650,6 +657,15 @@ consumer.
 - [ ] **P1 — Reflow long World source summaries in compact windows.** The separate
   nine-continent source summary below the map can still clip horizontally at
   1160 x 760; bind its wrapping width or give it a bounded scrollable region.
+- [ ] **P1 — Fewer symbols on the world map of a history.** At world scale the stars of
+  all capitals cover the settled land; show the greatest realms' first and the rest on
+  zooming in, as towns do.
+- [ ] **P1 — A map to hand out:** title, legend, scale and grid drawn into a saved image,
+  and a history's layers in `world region` and `world view`.
+- [ ] **P1 — From the map to the record:** click a town to read its page; rename it and
+  add a note without building the history again.
+- [ ] **P1 — Build a history from the app,** from the planet shown.
+- [ ] **P2 — Start without a drawing:** generated continents as a source map.
 - [ ] **P1 — Add recoverable autosave.** Keep autosave outside the authored
   project, identify recovery state clearly, and never treat recovery data as a
   completed user save.

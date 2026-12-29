@@ -127,7 +127,10 @@ report; the history of finished steps is in Git.
      high-ground measures passed on the drawn world in relief v69
      ([ADR-0191](../adr/0191-collision-highlands-rise-behind-long-collisions.md)). The approved
      300 km² floor in [relief v70](../research/2026-12-15-plains.md) passed both
-     Earth and both Aethelara checks. Next, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
+     Earth and both Aethelara checks. The grain comes first now: the
+     long erosion erases it from every tested start
+     ([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)), so the
+     next trial is relief from another source. If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
      retain the [existing flood queue](../research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability)
      and tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a

@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [The fern-like relief comes from the long erosion - 2026-12-29](2026-12-29-relief-look-comes-from-the-long-erosion.md):
+  300 steps of stream-power erosion erase the grain of any tested start, Earth's relief
+  included; five steps keep it.
 - [Development review and proposed next steps — 2026-12-18](2026-12-18-development-review.md)
   checks the v70 scorecard and proposes how to verify regional maps and make one
   town playable.

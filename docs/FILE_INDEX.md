@@ -308,6 +308,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-29-relief-look-comes-from-the-long-erosion.md](research/2026-12-29-relief-look-comes-from-the-long-erosion.md) | The long erosion history erases the grain of every tested start, Earth's relief included, and how many steps real relief survives. |
 | [docs/research/2026-12-18-development-review.md](research/2026-12-18-development-review.md) | Two-seed v70 scorecard review and proposed priorities for regional maps and campaign play. |
 | [docs/research/2026-12-18-development-review-second-reading.md](research/2026-12-18-development-review-second-reading.md) | Verification of the development review, the band rule tested on Earth's continents, and a wider plan with questions for the other reviewers. |
 | [docs/research/2026-12-18-development-review-reply.md](research/2026-12-18-development-review-reply.md) | Answers to the second reading, measured counterexamples, catchment comparison and proposed work order. |
