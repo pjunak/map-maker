@@ -134,6 +134,15 @@ def planet_need(nodes: int, map_width: int) -> MemoryNeed:
     )
 
 
+def open_need(nodes: int, map_width: int) -> MemoryNeed:
+    """Opening a stored planet and drawing maps ``map_width`` wide, 0 when the map it
+    shows is stored too. Reading 3,200,000 nodes peaked at 3.97 GiB and drawing a map of
+    them 4,096 pixels wide at 7.88 (2026-12-29), within what a build of them needs."""
+    return MemoryNeed(
+        "planet opening", planet_memory_bytes(nodes, map_width), "open a smaller planet"
+    )
+
+
 def region_need(nodes: int, tiles: int, workers: int) -> MemoryNeed:
     return MemoryNeed(
         "regional build", region_memory_bytes(nodes, tiles, workers),

@@ -644,8 +644,8 @@ def test_young_landforms_are_lifted_off_the_eroded_surface_and_saved(
         result.land, result.volcanic_m + result.wonder_m + result.crater_floor_m, 0.0
     ))
     # Tiles come from the planet without wonders (ADR-0097).
-    tiles = RegionalParent.tiles_from(run.base.planet)
-    base = run.base.planet
+    base = run.generated_base().planet
+    tiles = RegionalParent.tiles_from(base)
     assert tiles.ice is None and not np.any(tiles.young_m() - np.where(
         base.land, base.volcanic_m, 0.0
     ))

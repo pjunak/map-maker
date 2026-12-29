@@ -163,7 +163,7 @@ def test_planet_build_sizes_its_check_by_the_widest_map(
 ) -> None:
     small = PlanetSettings(nodes=50_000)
     narrow, wide = (
-        planet_memory_bytes(small.nodes, planet.app_map_width(small)),
+        planet_memory_bytes(small.nodes, planet.app_map_width(small.nodes)),
         planet_memory_bytes(small.nodes, 4096),
     )
     assert narrow < wide

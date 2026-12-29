@@ -114,8 +114,28 @@ left (Source map, Planet, Geology, Generate, Wonders, Explore; see the
 8. **Click Export planet build…** in Explore to write the same build folder as the
    command line.
 
-Editing the world (names, frame, assignments) discards the generated planet and
-returns to the Generate step, so a stale planet is never shown as current.
+Editing the world's frame or assignments discards the generated planet and returns to
+the Generate step, so a stale planet is never shown as current. The names of the world
+and its continents shape nothing: a new name keeps the planet, and an export carries the
+names of that moment. Closing the app, or opening another world, asks first when the
+generated planet is in no build yet.
+
+### Open a planet build again
+
+**Open planet…** at the top (or `map-maker terrain gui --planet FOLDER`) opens a
+completed build with its world, without generating anything: its maps in every
+projection, the readout, the zoom into regions and any history built on it. The map
+pictures in the build are shown as they are when they are at least as wide as the app
+draws them; other maps are drawn when chosen. At 3.2 million nodes opening takes about
+40 seconds and 4 GiB, and drawing a map the build does not hold another 40 seconds and
+about 8 GiB in all. Regional tiles are shared with the command line's (`FOLDER.tiles`).
+
+A build does not keep the ground that wonders are added to, so changing the wonders of an
+opened planet, asking for suggestions or exporting it again needs a new generation. A
+geology recipe and placed wonders used by the build lie in its folder as
+`input.geology.json` and `input.wonders.json`; open them in their steps first. The plates
+and the sea floor's age are worked out again from the seed, so a build of an older relief
+version offers those two maps only when it holds their pictures.
 
 ### Zoom into regional, province and local detail
 

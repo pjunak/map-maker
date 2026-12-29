@@ -46,7 +46,7 @@ def suggest(
     """The best few plausible sites for each of ``kinds`` on ``run``'s planet without wonders."""
     frame = run.result.world.project.frame
     out: list[SuggestedWonder] = []
-    for index, s in enumerate(suggest_wonders(run.base, kinds)):
+    for index, s in enumerate(suggest_wonders(run.generated_base(), kinds)):
         spec = WONDERS[s.kind]
         size = None
         if spec.size_km is not None and s.size_m is not None:

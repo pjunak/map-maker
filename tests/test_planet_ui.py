@@ -223,7 +223,7 @@ def test_planet_maps_follow_the_registry_in_every_projection(
     assert manifest["settings"]["nodes"] == SMALL.nodes
     assert manifest["raster"]["width"] == 1024
     # Editing the world invalidates the planet and returns the viewer to the source.
-    view.values["name"].set("Edited world")
+    view.values["radius"].set("5000")
     app.root.update()
     assert view.planet_run is None and maps.display_layer.get() == "Source"
     assert maps.planet_run is None and str(panel.export_button["state"]) == "disabled"
@@ -254,7 +254,7 @@ def test_planet_cancel_and_changed_inputs_never_install_results(app: window.AppW
     wait(app)
     assert view.planet_run is None and "cancelled" in view.status.get()
     view.generate_planet(SMALL)
-    view.values["name"].set("Changed while generating")
+    view.values["radius"].set("5000")
     wait(app)
     assert view.planet_run is None
     view.map_view.set_layer("Planet relief")

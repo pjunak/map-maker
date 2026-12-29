@@ -7,8 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 from numpy.typing import NDArray
-from PIL import Image
+from PIL import Image, ImageDraw
 
+from map_maker.terrain.adapters import overlay_draw
 from map_maker.terrain.adapters.map_overlays import (
     Areas,
     Labels,
@@ -373,3 +374,15 @@ def test_frames_mark_what_they_cannot_show() -> None:
                      colour=(255, 255, 255, 255), width=1.0)
     image, _ = draw_overlays(Image.new("RGB", (200, 200)), frame, [("l", lines)])
     assert not np.asarray(image).any()  # a line to the far side is not drawn across
+
+
+def test_labels_can_write_accented_names() -> None:
+    font = overlay_draw._font(24)  # pyright: ignore[reportPrivateUsage]
+
+    def drawn(letter: str) -> bytes:
+        image = Image.new("L", (48, 48))
+        ImageDraw.Draw(image).text((8, 8), letter, 255, font)
+        return image.tobytes()
+
+    unknown = drawn("\uffff")  # the box drawn for a letter the font lacks
+    assert all(drawn(letter) != unknown for letter in "čďěňřšťůžáéíóúýłøæþß")

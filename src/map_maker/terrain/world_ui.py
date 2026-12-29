@@ -36,10 +36,17 @@ from map_maker.terrain.application.planet import (
     base_identity,
     export_planet,
     generate_planet_run,
+    open_planet_run,
     planet_identity,
     user_tile_cache,
+    with_names,
 )
-from map_maker.terrain.application.planet_region import RegionRun, export_region, region_window
+from map_maker.terrain.application.planet_region import (
+    RegionRun,
+    default_cache,
+    export_region,
+    region_window,
+)
 from map_maker.terrain.application.region_views import region_themes, render_region_theme
 from map_maker.terrain.application.structure_report import structure_report
 from map_maker.terrain.application.wonder_suggestions import SuggestedWonder, suggest
@@ -78,7 +85,12 @@ from map_maker.terrain.domain.world_wonders import follow_world as wonders_follo
 from map_maker.terrain.pipeline.control import CancellationToken
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.world import WorldMap, prepare_world_map
-from map_maker.terrain.planet_ui import NODES, PlanetPanel, PlanetResultPanel
+from map_maker.terrain.planet_ui import (
+    NODES,
+    PlanetPanel,
+    PlanetResultPanel,
+    choose_planet_folder,
+)
 from map_maker.terrain.ui_components import (
     ChoiceList,
     Collapsible,
@@ -139,6 +151,8 @@ class WorldWorkspace(ttk.Frame):
         self.planet_run: PlanetRun | None = None
         self._planet_geology: WorldGeologyRecipe | None = None
         self._planet_wonders: WorldWonders | None = None  # the step's wonders, as used
+        self._planet_kept = False  # the planet is stored in a build
+        self._shown_geography: object = None  # what the planet was made from
         self.region_workers: int | None = None
         self.continents: tuple[WorldContinent, ...] = ()
         self.assignments: tuple[WorldAssignment, ...] = ()
@@ -212,6 +226,15 @@ class WorldWorkspace(ttk.Frame):
             or (self.wonders is not None and self.wonders.dirty)
         )
 
+    def _geography(self) -> object:
+        """What a planet is made from: everything but the names."""
+        return (
+            self.source.sha256 if self.source else None,
+            tuple((k, v.get()) for k, v in self.values.items() if k != "name"),
+            tuple(c.id for c in self.continents),
+            self.assignments,
+        )
+
     def _signature(self) -> object:
         return (
             self.source.sha256 if self.source else None,
@@ -243,6 +266,7 @@ class WorldWorkspace(ttk.Frame):
         for label, action in (
             ("Save As…", lambda: self.save(save_as=True)),
             ("Save", self.save),
+            ("Open planet…", self.choose_planet),
             ("Open world…", self.choose_world),
             ("Import SVG…", self.choose_svg),
             ("Improve coast…", self.choose_coast),
@@ -322,6 +346,9 @@ class WorldWorkspace(ttk.Frame):
         self._button(self.source_empty, "Import SVG map…", self.choose_svg,
                      style="Accent").pack(fill="x", pady=(2 * GAP, 0))
         self._button(self.source_empty, "Open a saved world…", self.choose_world).pack(
+            fill="x", pady=(GAP, 0)
+        )
+        self._button(self.source_empty, "Open a planet build…", self.choose_planet).pack(
             fill="x", pady=(GAP, 0)
         )
         self.source_empty.pack(fill="x", pady=(2 * GAP, 0))
@@ -622,11 +649,14 @@ class WorldWorkspace(ttk.Frame):
             + (" · not applied" if wonders_changed else ""),
             done=self.wonders is not None and not self.wonders.dirty and not wonders_changed,
         )
-        can_apply = wonders_changed and not geology_changed and not self.busy
+        opened = self.planet_run is not None and self.planet_run.base is None
+        can_apply = wonders_changed and not geology_changed and not self.busy and not opened
         self.apply_wonders_button.configure(state="normal" if can_apply else "disabled")
         self.apply_note.set(
             "Generate a planet first; it will include these wonders."
             if self.planet_run is None
+            else "This planet was opened from a build: generate it again to change its wonders."
+            if opened
             else "Generate again first: the geology has changed." if geology_changed
             else "The wonders have changed since the planet was made." if wonders_changed
             else "The planet has these wonders."
@@ -720,8 +750,11 @@ class WorldWorkspace(ttk.Frame):
         if self._loading:
             return
         self.validated = None
+        geography = self._geography()
+        if geography != self._shown_geography:  # a new name leaves the planet as it is
+            self._shown_geography = geography
+            self._clear_planet()
         self._clear_context()
-        self._clear_planet()
         self._clear_check()
         if self.source:
             remaining = len(self.source.features) - len(self.assignments)
@@ -1094,10 +1127,11 @@ class WorldWorkspace(ttk.Frame):
             messagebox.showerror("The planet needs a valid world", str(error), parent=self)
             return
         run = self.planet_run
-        if run is not None and run.base_sha256 == base_identity(project, geology, settings):
+        if (run is not None and run.base is not None and with_names(run, project).base_sha256
+                == base_identity(project, geology, settings)):
             self._add_wonders(run, wonder_settings, wonders)
             return
-        signature = self._signature()
+        geography = self._geography()
         # The steps' recipe and wonders as used, to tell when later edits make the planet old.
         used = None if self.geology is None else self.geology.recipe
         used_wonders = self._placed_now()
@@ -1112,7 +1146,7 @@ class WorldWorkspace(ttk.Frame):
             return run, PlanetProbe(run.result)
 
         def done(ready: tuple[PlanetRun, PlanetProbe]) -> None:
-            if signature != self._signature():
+            if geography != self._geography():
                 self.status.set("World inputs changed; generate the planet again.")
                 return
             self._planet_geology = used
@@ -1146,7 +1180,7 @@ class WorldWorkspace(ttk.Frame):
         self, run: PlanetRun, wonder_settings: WonderSettings, wonders: WorldWonders | None
     ) -> None:
         """Rerun only the wonder pass on ``run``'s base planet (ADR-0097)."""
-        signature = self._signature()
+        geography = self._geography()
         used_wonders = self._placed_now()
         # Applied from the Wonders step, the planet shows under the wonders; else in Explore.
         editor = self.wonders
@@ -1161,7 +1195,7 @@ class WorldWorkspace(ttk.Frame):
             return changed, PlanetProbe(changed.result)
 
         def done(ready: tuple[PlanetRun, PlanetProbe]) -> None:
-            if signature != self._signature() or run is not self.planet_run:
+            if geography != self._geography() or run is not self.planet_run:
                 self.status.set("The planet changed meanwhile; apply the wonders again.")
                 return
             self._show_planet(*ready, used_wonders)
@@ -1182,6 +1216,7 @@ class WorldWorkspace(ttk.Frame):
         self, run: PlanetRun, probe: PlanetProbe, wonders: WorldWonders | None
     ) -> None:
         self.planet_run = run
+        self._planet_kept = run.opened is not None
         self._planet_wonders = wonders
         self.result_panel.show(run)
         self.planet_panel.show_structures(structure_report(run.result.metrics))
@@ -1204,6 +1239,10 @@ class WorldWorkspace(ttk.Frame):
         run, editor = self.planet_run, self.wonders
         if self.busy or run is None or editor is None:
             return
+        if run.base is None:
+            self.status.set("Suggestions need a generated planet: this one was opened from "
+                            "a build. Generate it again first.")
+            return
 
         def done(found: tuple[SuggestedWonder, ...]) -> None:
             if run is not self.planet_run or editor is not self.wonders:
@@ -1220,9 +1259,17 @@ class WorldWorkspace(ttk.Frame):
             cancellable=False,
         )
 
-    def export_planet(self, destination: Path, *, low_memory_ok: bool = False) -> None:
+    def export_planet(
+        self, destination: Path, *, low_memory_ok: bool = False,
+        after: Callable[[], None] | None = None,
+    ) -> None:
         run = self.planet_run
         if self.busy or run is None:
+            return
+        try:
+            named = with_names(run, self.project())  # as the world is called by now
+        except ValueError as error:
+            self.status.set(str(error))
             return
 
         def work(_report: Report, token: CancellationToken) -> Path:
@@ -1235,16 +1282,25 @@ class WorldWorkspace(ttk.Frame):
                 ),
                 low_memory_ok=low_memory_ok,
             )
-            return export_planet(run, destination, width=DEFAULT_RASTER_WIDTH, cancellation=token)
+            return export_planet(
+                named, destination, width=DEFAULT_RASTER_WIDTH, cancellation=token
+            )
+
+        def done(path: Path) -> None:
+            if run is self.planet_run:
+                self._planet_kept = True
+            self.status.set(
+                f"Planet exported: {path.parent}. Open it again at any time with Open planet."
+            )
+            if after is not None:
+                after()
 
         self._run(
             "Exporting the planet build",
             work,
-            lambda path: self.status.set(
-                f"Planet exported: {path}. Inputs and outputs are hashed."
-            ),
+            done,
             failed=lambda error: self._ask_low_memory(
-                error, lambda: self.export_planet(destination, low_memory_ok=True)
+                error, lambda: self.export_planet(destination, low_memory_ok=True, after=after)
             ),
         )
 
@@ -1279,13 +1335,15 @@ class WorldWorkspace(ttk.Frame):
             return
         identity = planet_identity(run)
         workers = self.region_workers
+        # An opened build shares its tiles with the command line.
+        tiles = user_tile_cache() if run.opened is None else default_cache(run.opened.path)
 
         def work(report: Report, token: CancellationToken) -> tuple[RegionRun, Image.Image, str]:
             # Tiles come from the planet without wonders and outlast wonder edits.
             region = region_window(
-                RegionalParent.from_result(run.result), identity, user_tile_cache(),
+                RegionalParent.from_result(run.result), identity, tiles,
                 (longitude, latitude), radius_km,
-                tiles_parent=RegionalParent.tiles_from(run.base.planet),
+                tiles_parent=run.tiles_parent(),
                 tiles_sha256=run.base_sha256, level=level, pixels=REGION_PIXELS,
                 workers=workers, progress=report, cancellation=token,
                 low_memory_ok=low_memory_ok,
@@ -1542,6 +1600,57 @@ class WorldWorkspace(ttk.Frame):
             cancellable=False,
         )
 
+    def choose_planet(self) -> None:
+        def choose() -> None:
+            selected = filedialog.askdirectory(
+                parent=self, title="Open a planet build folder", mustexist=True
+            )
+            if selected:
+                self.load_planet(Path(selected))
+
+        self.guard(choose)
+
+    def load_planet(self, path: Path, *, low_memory_ok: bool = False) -> None:
+        """Open a completed planet build: its world, then the planet itself in Explore."""
+        if self.busy:
+            return
+        shown = self.map_view.shown_planet_maps()
+
+        def work(
+            report: Report, token: CancellationToken
+        ) -> tuple[WorldMap, PlanetRun, PlanetProbe]:
+            run = open_planet_run(
+                path, report, shown=shown, cancellation=token, low_memory_ok=low_memory_ok
+            )
+            report(None, "Preparing the map readout")
+            # The world as drawn; the planet's own has its polar land in true distance.
+            return prepare_world_map(run.result.world.project), run, PlanetProbe(run.result)
+
+        def done(ready: tuple[WorldMap, PlanetRun, PlanetProbe]) -> None:
+            world, run, probe = ready
+            for close in (self._close_geology, self._close_wonders):
+                close()
+            self.accept_world(world, None)
+            self.planet_panel.show_settings(run.result.settings, run.result.wonder_settings)
+            self._planet_geology = None
+            self._show_planet(run, probe, None)
+            self.show_step("explore")
+            used = [name for name, part in (
+                ("geology recipe", run.result.geology), ("wonders", run.result.placed)
+            ) if part is not None]
+            self.status.set(
+                f"Opened the planet {path.name}. "
+                + (f"Its {' and '.join(used)} are in the build folder; open them in their "
+                   "steps before generating it again." if used else "")
+            )
+
+        self._run(
+            "Opening the planet build", work, done,
+            failed=lambda error: self._ask_low_memory(
+                error, lambda: self.load_planet(path, low_memory_ok=True)
+            ),
+        )
+
     def accept_source(self, source: WorldSource) -> None:
         if self.geology is not None and self.geology.world.project.source.sha256 != source.sha256:
             self._close_geology()  # geology is drawn on one source map
@@ -1713,15 +1822,34 @@ class WorldWorkspace(ttk.Frame):
         if self.busy:
             return
         if not self.dirty:
-            action()
+            self._guard_planet(action)
             return
         answer = messagebox.askyesnocancel(
             "Save world changes?", "Save this world before continuing?", parent=self
         )
         if answer is True:
-            self.save(after_save=action)
+            self.save(after_save=lambda: self._guard_planet(action))
         elif answer is False:
+            self._guard_planet(action)
+
+    def _guard_planet(self, action: Callable[[], None]) -> None:
+        """Offer to keep a generated planet that ``action`` would drop."""
+        if self.busy:
+            return
+        if self.planet_run is None or self._planet_kept:
             action()
+            return
+        answer = messagebox.askyesnocancel(
+            "Keep this planet?",
+            "The generated planet is not exported yet. Export it before continuing? An "
+            "exported planet can be opened again without generating it.", parent=self,
+        )
+        if answer is False:
+            action()
+        elif answer is True:
+            selected = choose_planet_folder(self)
+            if selected is not None:
+                self.export_planet(selected, after=action)
 
     # Shapes and continents
 

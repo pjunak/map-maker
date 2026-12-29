@@ -2397,7 +2397,8 @@ def test_wonders_are_a_pass_on_the_base_planet(world_path: Path) -> None:
     run = generate_planet_run(
         project, None, settings, wonder_settings=WonderSettings(("crater", "chasm")),
     )
-    base, result = run.base.planet, run.result
+    planet_base = run.generated_base()
+    base, result = planet_base.planet, run.result
     # The base planet has no wonders; the planet adds them on top of it.
     assert len(base.wonders) == 0 and not np.any(base.wonder_m) and not np.any(base.crater_floor_m)
     assert len(result.wonders.craters) >= 1 and len(result.wonders.chasms) >= 1
@@ -2405,7 +2406,7 @@ def test_wonders_are_a_pass_on_the_base_planet(world_path: Path) -> None:
     assert np.array_equal(result.forcing.erodibility, base.forcing.erodibility)
     # Without wonders the pass gives the base planet back.
     kept = base.elevation_m.copy()
-    plain = finish_planet(run.base)
+    plain = finish_planet(planet_base)
     assert np.array_equal(plain.elevation_m, kept) and np.array_equal(base.elevation_m, kept)
     # The same pass again gives the same planet, as one generation would.
     again = generate_planet(
@@ -2657,7 +2658,7 @@ def test_app_maps_are_wide_enough_for_the_mesh() -> None:
     # Detailed and Fine meshes need the build width.
     for nodes, width in ((50_000, DEFAULT_PREVIEW_WIDTH), (200_000, DEFAULT_PREVIEW_WIDTH),
                          (800_000, DEFAULT_RASTER_WIDTH), (3_200_000, DEFAULT_RASTER_WIDTH)):
-        assert app_map_width(PlanetSettings(nodes=nodes)) == width
+        assert app_map_width(nodes) == width
 
 
 def test_shield_volcanoes_flatten_into_an_apron_without_a_basal_cliff(

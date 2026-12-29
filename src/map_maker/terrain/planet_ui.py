@@ -45,6 +45,15 @@ def mean_land(result: PlanetResult, values: np.ndarray[tuple[int], np.dtype[np.f
     return float((values[result.land] * weights).sum() / weights.sum())
 
 
+def choose_planet_folder(parent: tk.Misc) -> Path | None:
+    """Ask where a new planet build goes."""
+    selected = filedialog.asksaveasfilename(
+        parent=parent, title="Create a new planet build folder",
+        initialfile="planet-" + uuid4().hex[:8],
+    )
+    return Path(selected) if selected else None
+
+
 class PlanetPanel(ttk.Frame):
     """The Generate step: what kind of planet to make, then Generate."""
 
@@ -185,6 +194,25 @@ class PlanetPanel(ttk.Frame):
             AGE_PRESETS[self.wonder_age.get()],
         )
 
+    def show_settings(self, settings: PlanetSettings, wonders: WonderSettings) -> None:
+        """Choose what an opened planet was made with, and say when the choices here
+        cannot name it, so that generating again is no surprise."""
+        self.seed.set(str(settings.seed))
+        self.detail_preset.set(min(NODES, key=lambda k: abs(NODES[k] - settings.nodes)))
+        self.climate.set(settings.climate_passes > 0)
+        self.islands.set(settings.volcanic_islands)
+        for kind, chosen in self.wonders.items():
+            chosen.set(kind in wonders.random)
+        self.wonder_age.set(
+            min(AGE_PRESETS, key=lambda k: abs(AGE_PRESETS[k] - wonders.age_myr))
+        )
+        self._wonders_changed()
+        same = self.settings() == settings and self.wonder_settings() == wonders
+        self.message.set("" if same else (
+            f"The opened planet was made from the command line with {settings.nodes:,} mesh "
+            "nodes and settings this step does not have; generating here gives another planet."
+        ))
+
     def summary(self) -> str:
         """One line for the step list."""
         return f"{self.detail_preset.get()} detail"
@@ -301,18 +329,18 @@ class PlanetResultPanel(ttk.Frame):
 
     def set_busy(self, busy: bool) -> None:
         ready = self.run is not None and not busy
+        stored = self.run is not None and self.run.opened is not None
         for button in (self.export_button, self.zoom_button, self.image_button,
                        self.globe_button, self.spin_button):
             button.configure(state="normal" if ready else "disabled")
+        if stored:  # it is a build already
+            self.export_button.configure(state="disabled")
         self.change_button.configure(state="disabled" if busy else "normal")
 
     def choose_export(self) -> None:
-        selected = filedialog.asksaveasfilename(
-            parent=self, title="Create a new planet build folder",
-            initialfile="planet-" + uuid4().hex[:8],
-        )
-        if selected:
-            self._export(Path(selected))
+        selected = choose_planet_folder(self)
+        if selected is not None:
+            self._export(selected)
 
     def set_outdated(self, message: str | None) -> None:
         """Warn that an input changed after this planet was made, or clear the warning."""
@@ -339,6 +367,8 @@ class PlanetResultPanel(ttk.Frame):
             f"Land: mean height {hypsometry['mean']:,.0f} m · highest {hypsometry['max']:,.0f} m",
             f"Lakes: {len(lakes.level_m)}, of which {int(lakes.endorheic.sum())} have no outlet",
         ]
+        if run.opened is not None:
+            lines.insert(0, f"Opened from {run.opened.path.name}")
         if result.climate is not None:
             rain = mean_land(result, result.climate.precipitation_mm)
             lines.append(f"Mean rainfall on land: {rain:,.0f} mm a year (provisional climate)")

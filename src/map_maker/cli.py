@@ -31,7 +31,10 @@ def create_parser() -> argparse.ArgumentParser:
         description="Import an SVG world map or open a saved world, build its planet, explore "
                     "its maps and open history builds of it.",
     )
-    gui.add_argument("--world", type=Path, help="Open a portable .world.json world project.")
+    opened = gui.add_mutually_exclusive_group()
+    opened.add_argument("--world", type=Path, help="Open a portable .world.json world project.")
+    opened.add_argument("--planet", type=Path,
+                        help="Open a completed planet build with its world.")
     gui.set_defaults(_handler=_run_terrain_gui)
     world = commands.add_parser(
         "world", help="Build and inspect worlds: source maps, planets, regions and map views.")
@@ -794,7 +797,7 @@ def _run_terrain_gui(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.overlays import open_overlays
     from map_maker.terrain.window import run
 
-    run(world=arguments.world, overlays=open_overlays)
+    run(world=arguments.world, planet=arguments.planet, overlays=open_overlays)
     return 0
 
 

@@ -44,6 +44,7 @@ class Source:
     name = "test"
     years = (1, 300)
     layer_ids = ("kingdoms", "capitals", "names")
+    planet_sha256 = None
 
     def caption(self, year: int) -> str:
         return f"Test, year {year}."

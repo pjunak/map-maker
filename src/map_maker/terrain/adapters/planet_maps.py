@@ -11,8 +11,9 @@ first and the others when they are chosen; a build draws them all.
 from __future__ import annotations
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -104,14 +105,22 @@ class PlanetMaps:
     """The maps a planet can show at one width, each drawn once when first asked for.
 
     Thread-safe: views draw missing maps on worker threads while others read the
-    drawn ones. The shared inputs are released once every map is drawn.
+    drawn ones. The shared inputs are released once every map is drawn. ``stored``
+    names pictures of this planet at this width by label, which are read, not drawn.
     """
 
-    def __init__(self, result: PlanetResult, width: int, river_km2: float) -> None:
+    def __init__(
+        self, result: PlanetResult, width: int, river_km2: float,
+        stored: Mapping[str, Path] | None = None,
+    ) -> None:
         self.result = result
         self.width = width
         self.river_km2 = river_km2
-        self.labels = tuple(theme.label for theme in THEMES if shows(result, theme))
+        self._stored = dict(stored or {})
+        self.labels = tuple(
+            theme.label for theme in THEMES
+            if theme.label in self._stored or shows(result, theme)
+        )
         self._images: dict[str, Image.Image] = {}
         self._rasters: PlanetRasters | None = None
         self._inputs: MapInputs | None = None
@@ -143,7 +152,11 @@ class PlanetMaps:
             if image is None:
                 if label not in self.labels:
                     raise ValueError(f"This planet has no {label} map.")
-                image = _PAINTERS[THEME_BY_LABEL[label].id](self)
+                if label in self._stored:
+                    with Image.open(self._stored[label]) as picture:
+                        image = picture.convert("RGB")
+                else:
+                    image = _PAINTERS[THEME_BY_LABEL[label].id](self)
                 self._images[label] = image
                 if len(self._images) == len(self.labels):
                     self._rasters = self._inputs = None

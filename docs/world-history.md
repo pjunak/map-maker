@@ -381,11 +381,12 @@ for each answer and two minutes for an export, holding up to about 4 GB.
 
 ## See a build on the map
 
-In the desktop app (`map-maker terrain gui`), generate or show the planet the history
-was built on, choose the **Planet** maps and press **History…** to open the build's
-folder, or a player export of it. A build or export made on another planet is refused:
-its places and towns must stand on the mesh nodes of the planet shown (the same world,
-node count and seed).
+In the desktop app, open the planet build the history was built on
+(`map-maker terrain gui --planet FOLDER`, or **Open planet…**), choose the **Planet** maps
+and press **History…** to open the history's folder, or a player export of it. A history
+built on another planet build is refused. A planet generated in the app has no build to
+compare, and a player export does not name its planet; there only the mesh is checked
+(the same world, node count and seed), so relief of another version is not noticed.
 
 - **Year:** the box beside the layers sets the year shown. A year is drawn from the
   century it falls in (401 to 500 show century 500): kingdoms, empires, leagues,

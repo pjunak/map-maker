@@ -122,6 +122,10 @@ Current coverage includes:
   one file, tiles from two processes equal to one process's, and a window left to
   choose taking the tile processes that fit (`test_shared_pickle.py`,
   `test_planet_regional.py`, `test_build_memory.py`);
+- a stored planet build opened again: its fields, maps and regional parents as generated,
+  its pictures shown instead of drawn, what it refuses, new names giving the planet of the
+  renamed world, and in the app the question before a generated planet is lost and a
+  history of another build refused (`test_planet_open.py`);
 - the heavy-run guard's memory ceiling and time limit: a command that asks for more
   memory fails and is reported, one within it or without a ceiling runs, and a command
   past its minutes is ended (`test_heavy_guard.py`); and

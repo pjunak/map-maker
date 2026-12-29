@@ -500,7 +500,8 @@ map, the ocean default and sea parts edited in the Geology step with a backgroun
 preview, river courses drawn and edited there with their limits for the chosen build size and
 the build's river report in the Generate step, wonders applied without eroding again, planet
 maps drawn when first shown, and a secondary tool (geographic context); layers, hover, export,
-zoom and globe views (ADR-0096).
+zoom and globe views (ADR-0096). A completed planet build opens again with its world, maps,
+regional zoom and history, without generating it.
 
 **Limits:** No side-by-side comparison of planets yet (M4).
 

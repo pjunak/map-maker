@@ -8,21 +8,26 @@ time they are asked for (``PlanetRun.maps``).
 
 import os
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from importlib.metadata import version
 from pathlib import Path
 
 from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
-from map_maker.terrain.adapters.map_views import THEMES
+from map_maker.terrain.adapters.map_views import THEME_BY_LABEL, THEMES
 from map_maker.terrain.adapters.planet_build import write_planet_build
 from map_maker.terrain.adapters.planet_ground import GroundStore
+from map_maker.terrain.adapters.planet_load import (
+    OpenedPlanet,
+    read_planet_result,
+    stored_maps,
+)
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
 from map_maker.terrain.adapters.world_geology import geology_document, read_geology
 from map_maker.terrain.adapters.world_project import read_world_project, world_project_document
 from map_maker.terrain.adapters.world_svg import parse_world_svg
 from map_maker.terrain.adapters.world_wonders import read_wonders, wonders_sha256
-from map_maker.terrain.application.build_memory import planet_need, require_memory
+from map_maker.terrain.application.build_memory import open_need, planet_need, require_memory
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.wonders import WonderSettings
 from map_maker.terrain.domain.world import WorldProject
@@ -44,7 +49,8 @@ from map_maker.terrain.pipeline.planet import (
     has_wonders,
 )
 from map_maker.terrain.pipeline.planet_ground import GROUND_SOURCES
-from map_maker.terrain.pipeline.world import prepare_world_map
+from map_maker.terrain.pipeline.planet_regional import RegionalParent
+from map_maker.terrain.pipeline.world import prepare_world_map, world_from_land
 
 DEFAULT_RASTER_WIDTH = 4096
 DEFAULT_PREVIEW_WIDTH = 2048
@@ -56,12 +62,29 @@ DEFAULT_RIVER_KM2 = 25_000.0
 class PlanetRun:
     """A generated planet with the identities needed to publish it unchanged."""
 
-    base: PlanetBase
+    base: PlanetBase | None  # None for a planet opened from a build
     result: PlanetResult
     runtime: dict[str, object]
     inputs: dict[str, str | None]  # world, geology and wonder document hashes
     maps: PlanetMaps  # the map themes at the app's width, drawn when first asked for
     base_sha256: str  # identity of the planet without wonders; tiles are cached under it
+    opened: OpenedPlanet | None = None  # the build this planet was opened from
+
+    def generated_base(self) -> PlanetBase:
+        """The base the wonder pass starts from, which only a generated planet has."""
+        if self.base is None:
+            raise ValueError(
+                "This planet was opened from a build, which does not keep the ground that "
+                "wonders are added to. Generate the planet again to change its wonders or "
+                "export it."
+            )
+        return self.base
+
+    def tiles_parent(self) -> RegionalParent:
+        """The planet without wonders, which regional tiles are enriched from."""
+        if self.opened is not None:
+            return self.opened.tiles
+        return RegionalParent.tiles_from(self.generated_base().planet)
 
 
 def input_identity(
@@ -91,8 +114,33 @@ def base_identity(
     ).hexdigest()
 
 
+def with_names(run: PlanetRun, project: WorldProject) -> PlanetRun:
+    """A generated ``run`` under the world and continent names ``project`` has now.
+
+    Names shape nothing on a planet, so this is the planet that generating the renamed
+    world gives. ``project`` must be the run's world in everything but its names.
+    """
+    base = run.generated_base()
+    result, was = run.result, run.result.world.project
+    if project == was:
+        return run
+    if ([c.id for c in project.continents] != [c.id for c in was.continents]
+            or replace(project, name=was.name, continents=was.continents) != was):
+        raise ValueError("The world changed in more than its names; generate the planet again.")
+    world = world_from_land(project, result.world.land, result.world.adjustments)
+    return replace(
+        run,
+        base=PlanetBase(replace(base.ground, world=world), replace(base.planet, world=world)),
+        result=replace(result, world=world),
+        inputs={**run.inputs, **input_identity(project, result.geology)},
+        base_sha256=base_identity(project, result.geology, result.settings, run.runtime),
+    )
+
+
 def planet_identity(run: PlanetRun) -> str:
-    """Identity of an in-memory planet: its base and its wonders."""
+    """Identity of a planet: its build, or in memory its base and its wonders."""
+    if run.opened is not None:
+        return run.opened.build_sha256
     return sha256(
         canonical_json({
             "base": run.base_sha256,
@@ -142,7 +190,7 @@ def _check_wonders(project: WorldProject, wonders: WorldWonders | None) -> None:
         raise ValueError("The wonders belong to a different world; open their world.")
 
 
-def app_map_width(settings: PlanetSettings) -> int:
+def app_map_width(nodes: int) -> int:
     """How wide the app draws a planet's maps: wide enough to show its mesh.
 
     A map needs two or three pixels per mesh spacing to draw valleys and coasts
@@ -151,7 +199,7 @@ def app_map_width(settings: PlanetSettings) -> int:
     meshes get the build width; wider maps would cost far more memory (drawing
     4,096-pixel maps already peaks near 5 GB).
     """
-    return DEFAULT_RASTER_WIDTH if settings.nodes > FINE_MESH_NODES else DEFAULT_PREVIEW_WIDTH
+    return DEFAULT_RASTER_WIDTH if nodes > FINE_MESH_NODES else DEFAULT_PREVIEW_WIDTH
 
 
 def generate_planet_run(
@@ -185,7 +233,7 @@ def generate_planet_run(
     """
     check_cancelled(cancellation)
     require_memory(
-        planet_need(settings.nodes, preview_width or app_map_width(settings)),
+        planet_need(settings.nodes, preview_width or app_map_width(settings.nodes)),
         low_memory_ok=low_memory_ok,
     )
     runtime = runtime_identity()
@@ -221,7 +269,7 @@ def generate_planet_run(
         base, wonder_settings, wonders, progress_part(progress, share, 1.0),
         cancellation=cancellation,
     )
-    maps = PlanetMaps(result, preview_width or app_map_width(settings), river_km2)
+    maps = PlanetMaps(result, preview_width or app_map_width(settings.nodes), river_km2)
     _draw_shown(maps, shown, progress)
     if runtime_identity() != runtime:
         raise ValueError("Software changed during planet generation; generate again.")
@@ -255,7 +303,9 @@ def apply_wonders(
     if runtime_identity() != run.runtime:
         raise ValueError("Software changed since the planet was generated; generate again.")
     _check_wonders(run.result.world.project, wonders)
-    result = finish_planet(run.base, wonder_settings, wonders, progress, cancellation=cancellation)
+    result = finish_planet(
+        run.generated_base(), wonder_settings, wonders, progress, cancellation=cancellation
+    )
     maps = PlanetMaps(result, preview_width or run.maps.width, river_km2)
     _draw_shown(maps, shown, progress)
     check_cancelled(cancellation)
@@ -263,6 +313,43 @@ def apply_wonders(
         run.base, result, run.runtime,
         {**run.inputs, "wonders_sha256": None if wonders is None else wonders_sha256(wonders)},
         maps, run.base_sha256,
+    )
+
+
+def open_planet_run(
+    path: Path,
+    progress: ProgressCallback | None = None,
+    *,
+    shown: Sequence[str] = (),
+    preview_width: int | None = None,
+    river_km2: float = DEFAULT_RIVER_KM2,
+    cancellation: CancellationToken | None = None,
+    low_memory_ok: bool = False,
+) -> PlanetRun:
+    """The planet of a completed build, to look at and zoom into without generating it.
+
+    ``shown``, ``preview_width`` and ``low_memory_ok`` are as for
+    ``generate_planet_run``. The build's own map pictures are used when they are wide
+    enough. Its wonders cannot be changed (``PlanetRun.generated_base``).
+    """
+    if progress is not None:
+        progress(0.1, "Checking and reading the planet build")
+    stored = stored_maps(path)
+    width = preview_width or max(app_map_width(stored.nodes), stored.width)
+    pictures = stored.files if stored.width == width else {}
+    first = next((label for label in shown if label in THEME_BY_LABEL), None)
+    require_memory(
+        open_need(stored.nodes, 0 if first is None or first in pictures else width),
+        low_memory_ok=low_memory_ok,
+    )
+    opened = read_planet_result(path)
+    check_cancelled(cancellation)
+    result = opened.result
+    maps = PlanetMaps(result, width, river_km2, pictures)
+    _draw_shown(maps, shown, progress)
+    check_cancelled(cancellation)
+    return PlanetRun(
+        None, result, opened.runtime, opened.inputs, maps, opened.base_sha256, opened
     )
 
 
@@ -310,15 +397,17 @@ def export_planet(
     if not river_km2 > 0:
         raise ValueError("River threshold must be a positive area in km².")
 
+    base = run.generated_base()
+
     def verify() -> None:
         check_cancelled(cancellation)
         if runtime_identity() != run.runtime:
             raise ValueError("Software changed after planet generation; generate again.")
 
     return write_planet_build(
-        run.result, run.runtime, run.inputs, destination, base=run.base.planet,
+        run.result, run.runtime, run.inputs, destination, base=base.planet,
         base_sha256=run.base_sha256, width=width, river_km2=river_km2, verify=verify,
-        themes=themes, glaciated=run.base.ground.glaciated,
+        themes=themes, glaciated=base.ground.glaciated,
     )
 
 
@@ -354,7 +443,7 @@ def build_planet(
     settings = settings or PlanetSettings()
     # The build draws its maps at the preview width, then writes them at ``width``.
     require_memory(
-        planet_need(settings.nodes, max(width, app_map_width(settings))),
+        planet_need(settings.nodes, max(width, app_map_width(settings.nodes))),
         low_memory_ok=low_memory_ok,
     )
     files = {

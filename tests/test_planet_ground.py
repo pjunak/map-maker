@@ -124,7 +124,7 @@ def test_a_damaged_ground_is_reported_and_made_again(
 def test_the_store_keeps_only_the_newest_grounds(
     kept: tuple[WorldProject, Path, application.PlanetRun], tmp_path: Path
 ) -> None:
-    ground = kept[2].base.ground
+    ground = kept[2].generated_base().ground
     store = GroundStore(tmp_path / "new" / "grounds")
     assert store.load("none") is None
     for age, key in enumerate(("a", "b", "c", "d", "e")):

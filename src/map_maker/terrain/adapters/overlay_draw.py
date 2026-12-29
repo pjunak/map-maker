@@ -393,8 +393,17 @@ def _draw_points(draw: ImageDraw.ImageDraw, frame: ScreenFrame, points: Points
 # Labels
 
 
+# Map serifs with accented letters, which Pillow's own font lacks (Windows, then Linux).
+LABEL_FONTS = ("georgia.ttf", "DejaVuSerif.ttf", "LiberationSerif-Regular.ttf")
+
+
 @cache
 def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for name in LABEL_FONTS:
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
     return ImageFont.load_default(size=size)
 
 

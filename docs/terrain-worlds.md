@@ -39,7 +39,8 @@ longitude seam. Its 6,500 km sphere is a demonstration, not a default planet.
 **Save As** creates your working copy. No original SVG is needed to reopen it.
 
 `map-maker terrain gui` opens the World workspace without a world; `--world`
-opens a saved one.
+opens a saved one and `--planet` a [planet build](world-planet.md#open-a-planet-build-again)
+with its world.
 
 ## Import your own source
 

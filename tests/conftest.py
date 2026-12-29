@@ -27,6 +27,7 @@ SLOW_FILES = frozenset({
     "test_planet",
     "test_planet_drawn_lakes",
     "test_planet_ground",
+    "test_planet_open",
     "test_planet_ranges",
     "test_planet_regional",
     "test_planet_rivers",

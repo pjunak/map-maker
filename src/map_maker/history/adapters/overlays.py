@@ -214,6 +214,10 @@ class HistoryOverlays:
         return self.build.path.name
 
     @property
+    def planet_sha256(self) -> str:
+        return self.build.planet_sha256
+
+    @property
     def years(self) -> tuple[int, int]:
         first, last = self.build.centuries[0].year, self.build.centuries[-1].year
         return first - CENTURY_YEARS + 1, last
@@ -312,6 +316,7 @@ class PlayerOverlays:
 
     source = HISTORY
     layer_ids = (KINGDOMS, TOWNS, CAPITALS, NAMES, UNKNOWN)
+    planet_sha256 = None  # an export does not name its planet, which the players may not have
 
     def __init__(self, path: Path, planet: OverlayPlanet) -> None:
         self.path = path

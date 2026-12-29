@@ -457,6 +457,11 @@ class OverlaySource(Protocol):
         ...
 
     @property
+    def planet_sha256(self) -> str | None:
+        """The planet build it was made on, or None when it does not say."""
+        ...
+
+    @property
     def years(self) -> tuple[int, int]:
         """The first and last year it has."""
         ...

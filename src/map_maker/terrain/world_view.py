@@ -1092,8 +1092,14 @@ class WorldMapView(ttk.Frame):
 
     def save_image(self, destination: Path, render: Callable[[], Image.Image]) -> None:
         def work(_report: Report, _token: CancellationToken) -> Path:
-            with destination.open("wb") as stream:
-                render().save(stream, format="PNG")
+            # The old file stays until the new picture is complete.
+            image = render()
+            partial = destination.with_name(f"{destination.name}.{uuid4().hex[:8]}.part")
+            try:
+                image.save(partial, format="PNG")
+                partial.replace(destination)
+            finally:
+                partial.unlink(missing_ok=True)
             return destination
 
         self._jobs.start(
@@ -1186,8 +1192,8 @@ class WorldMapView(ttk.Frame):
 
     def choose_history(self) -> None:
         if self.planet_run is None:
-            self._status("Generate the planet first: a history shows on the planet it was "
-                         "built on.")
+            self._status("Open the planet build the history was built on first, or generate "
+                         "the same planet.")
             return
         selected = filedialog.askdirectory(
             parent=self, title="Open a history build or a player export of this planet",
@@ -1201,9 +1207,14 @@ class WorldMapView(ttk.Frame):
         opener, run, probe = self._open_overlays, self.planet_run, self.probe
         if opener is None or run is None:
             return
+        opened = run.opened
 
         def work(_report: Report, _token: CancellationToken) -> OverlayScene:
             source = opener(path, run.result)
+            built_on = source.planet_sha256
+            if opened is not None and built_on not in (None, opened.build_sha256):
+                raise ValueError(f"{path} was built on another planet build than "
+                                 f"{opened.path}. Open the planet it was built on.")
             lookup = NodeLookup(run.result.mesh.xyz, None if probe is None else probe.tree)
             scene = OverlayScene(source, run.result.land, lookup)
             scene.overlays(scene.default_choice().year)

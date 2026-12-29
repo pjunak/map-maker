@@ -18,7 +18,7 @@ _TEXT_WIDGETS = ("Entry", "TEntry", "Spinbox", "TSpinbox", "TCombobox", "Text")
 class AppWindow:
     """Map Maker's main window, which hosts the World workspace."""
 
-    def __init__(self, root: tk.Tk, *, world: Path | None = None,
+    def __init__(self, root: tk.Tk, *, world: Path | None = None, planet: Path | None = None,
                  overlays: OverlayOpener | None = None) -> None:
         self.root = root
         self._closed = False
@@ -36,6 +36,8 @@ class AppWindow:
         self._refresh_title()
         if world is not None:
             root.after_idle(partial(self.world_workspace.load_world, world))
+        elif planet is not None:
+            root.after_idle(partial(self.world_workspace.load_planet, planet))
 
     def _refresh_title(self) -> None:
         workspace = self.world_workspace
@@ -84,10 +86,12 @@ class AppWindow:
         self.root.destroy()
 
 
-def run(*, world: Path | None = None, overlays: OverlayOpener | None = None) -> None:
-    """Open the desktop app, on ``world`` when given; ``overlays`` opens a history build of
-    the planet shown (given by the command line, which knows history)."""
+def run(*, world: Path | None = None, planet: Path | None = None,
+        overlays: OverlayOpener | None = None) -> None:
+    """Open the desktop app, on ``world`` or the planet build ``planet`` when given;
+    ``overlays`` opens a history build of the planet shown (given by the command line,
+    which knows history)."""
 
     root = tk.Tk()
-    AppWindow(root, world=world, overlays=overlays)
+    AppWindow(root, world=world, planet=planet, overlays=overlays)
     root.mainloop()
