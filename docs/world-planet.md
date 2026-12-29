@@ -390,7 +390,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
 | `--volcanic-islands` | off | Let young volcanoes at sea rise as islands: hotspot chains of shield islands and island arcs behind ocean trenches. **Adds land beyond your coastline.** Also a checkbox in the Generate step. |
-| `--relief` | eroded | Where the shapes within the broad heights come from: `eroded`, the erosion itself, or `stitched`, patches of Earth's land over the same broad heights ([below](#how-it-works-briefly), ADR-0193). Stitched ranges and plains look like Earth's; regional detail does not follow them yet. |
+| `--relief` | eroded | Where the shapes within the broad heights come from: `eroded`, the erosion itself, or `stitched`, patches of Earth's land over the same broad heights ([below](#how-it-works-briefly), ADR-0193). Stitched ranges and plains look like Earth's, and regional maps read the same places on Earth finer. They need [one file of Earth's relief](#earths-relief-for-regional-maps) that Git does not carry. |
 | `--erodibility` | 2.9e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
 | `--process-km2` | 40 | Drainage area added to every node. Below a mesh cell, headwaters stand as steep as Earth's on 12 km cells; larger values make them gentler and lower the ranges. |
 | `--duration-myr` | 30 | Simulated history length. |
@@ -474,6 +474,25 @@ map-maker world region my-planet --lon 61 --lat -39.6 --radius-km 120 --level 2 
 
 The first deep window takes a few minutes, because it also generates the coarser
 tiles it needs. Later windows nearby reuse the cache.
+
+### Earth's relief for regional maps
+
+Regional and province maps of a planet built with `--relief stitched` are not eroded: they
+read the places on Earth that the planet was stitched from at 5 km and 1 km, and lay the
+planet's rivers and lakes into that ground
+([ADR-0194](adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md)). The data are
+one file of 205 MB, `src/map_maker/terrain/adapters/earth_ground.tif`, too large for Git.
+Without it these maps stop with a message; eroded planets never need it. To make it:
+
+1. Download `ETOPO_2022_v1_30s_N90W180_surface.tif` (1.5 GB, public domain) from
+   [NOAA's ETOPO 2022 page](https://www.ncei.noaa.gov/products/etopo-global-relief-model).
+2. Make the Earth mesh and run the tool as the head of
+   [`relief_library.py`](../benchmarks/planet/relief_library.py) says (1.5 minutes, 3 GiB).
+   It writes the library of patches, which must equal the packaged one, and the raster.
+3. Copy `earth_ground.tif` to the folder above. The download can go.
+
+A stitched planet built before this was possible does not know its patches: its world map
+opens, and regional maps ask you to generate the planet again.
 
 ### Improve a planet's coast
 
@@ -834,8 +853,8 @@ and a finer mesh resolves more small ones. Names come later.
 
 ## Limits
 
-- **Stitched relief.** Zooming in follows the stitched heights and rivers, but the detail it
-  adds still comes from erosion, not from Earth. Rift valleys and the basins
+- **Stitched relief.** Valleys are Earth's: they do not widen with the planet's own rivers.
+  Local maps (level 3) add their last detail by erosion. Rift valleys and the basins
   along ranges are lost, and ordinary volcanoes stand out as round cones on its plains
   ([report](research/2026-12-29-stitched-relief-on-the-whole-planet.md)).
 - **Ice.** There are no ice shelves or sea ice: sheets end at the coast. On a

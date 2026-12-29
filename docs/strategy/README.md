@@ -131,10 +131,10 @@ report; the history of finished steps is in Git.
      long erosion erases it from every tested start
      ([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)), so
      relief can now be stitched from Earth on the whole sphere
-     ([ADR-0193](../adr/0193-relief-may-be-stitched-from-earths-patches.md), opt-in). Next is
-     the zoom from a learned generator held to it
-     ([trial](../research/2026-12-29-terrain-diffusion-trial.md)), then valleys shaped by the
-     planet's own rivers. If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
+     ([ADR-0193](../adr/0193-relief-may-be-stitched-from-earths-patches.md), opt-in), and its
+     regional and province maps read the same places on Earth finer
+     ([ADR-0194](../adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md)). Next are
+     valleys shaped by the planet's own rivers, then volcanoes that fit the stitched ground. If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
      retain the [existing flood queue](../research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability)
      and tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a

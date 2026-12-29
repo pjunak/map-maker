@@ -18,3 +18,6 @@ test-results/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Earth's relief at regional spacings, 200 MB, made by benchmarks/planet/relief_library.py
+src/map_maker/terrain/adapters/earth_ground.tif

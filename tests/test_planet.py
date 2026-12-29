@@ -112,6 +112,15 @@ def test_breaching_lowers_sills_until_every_land_node_drains(mesh: SphereMesh) -
         assert np.all(breached[above] <= h[above]) and np.any(breached[above] < h[above])
         assert np.all(breached[~water] > sea)
 
+    # Ground that must keep a least height is an obstacle too: nothing cuts it lower.
+    level = np.where(water, 0.0, h)
+    banks = ~water & (rng.random(mesh.size) < 0.1)
+    least = np.where(banks, level, -np.inf)
+    breached = priority_breach(level, water, mesh.ptr, mesh.nbr, 1e-3, least)
+    receiver, _ = steepest_receivers(breached, water, mesh.ptr, mesh.nbr, mesh.length_m, unset)
+    assert np.all(receiver[~water] >= 0)
+    assert np.all(breached >= least)
+
 
 def test_planet_keeps_the_coast_and_builds_descending_unbiased_rivers(world_path: Path) -> None:
     world = open_world(world_path)
@@ -2747,6 +2756,6 @@ def test_a_stitched_planet_is_built_named_and_opened(world_path: Path, tmp_path:
         (ROOT / "schemas/world/planet-build-v2.schema.json").read_text(encoding="utf-8")
     )
     Draft202012Validator(schema).validate(manifest)
-    assert manifest["algorithms"]["patches"] == "earth-patches-v1"
+    assert manifest["algorithms"]["patches"] == "earth-patches-v2"
     assert "planet.relief-patches" in manifest["stage_seeds"]
     assert read_planet_result(tmp_path / "planet").result.settings == settings

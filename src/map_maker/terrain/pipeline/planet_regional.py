@@ -81,6 +81,7 @@ from map_maker.terrain.pipeline.planet_patch import (
     inverse_aeqd,
 )
 from map_maker.terrain.pipeline.planet_small_lakes import small_lake_density
+from map_maker.terrain.pipeline.planet_stitch import StitchRecord
 from map_maker.terrain.pipeline.planet_volcanism import Volcanoes
 from map_maker.terrain.pipeline.planet_wonders import Wonders
 from map_maker.terrain.pipeline.world import WorldMap
@@ -214,6 +215,9 @@ class RegionalParent:
     # level parent); None without any. Every level holds them where they cross its
     # tiles (``region_courses``).
     courses: Courses | None = None
+    # Stitched relief (ADR-0193): which patch of Earth lies where on the planet mesh.
+    # Regional levels read the same ground finer (``stitched_region``).
+    stitch: StitchRecord | None = None
 
     def runoff_area_m2(self) -> F64:
         """Drainage area weighted by the runoff where it fell (``runoff_weight``).
@@ -345,6 +349,7 @@ class RegionalParent:
                 else np.maximum(climate.runoff_mm, 0.0) / max(mean, 1e-9)
             ),
             courses=result.courses,
+            stitch=result.stitch,
         )
 
     @classmethod
@@ -1088,10 +1093,16 @@ class UpliftCalibration:
 
 
 @dataclass(frozen=True)
-class RegionalResult:
+class TileGround:
+    """A region's relief as tiles keep it, without young landforms."""
+
     region: Region
     land: B
     elevation_m: F64
+
+
+@dataclass(frozen=True)
+class RegionalResult(TileGround):
     run: EvolutionRun
     target_m: F64
     correction: F64

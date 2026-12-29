@@ -85,7 +85,7 @@ from map_maker.terrain.pipeline.planet_ranges import (
     resolve_ranges,
 )
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas, sea_areas, sea_regions_on_mesh
-from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary, stitch_relief
+from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary, StitchRecord, stitch_relief
 from map_maker.terrain.pipeline.planet_volcanism import (
     Volcanoes,
     place_volcanoes,
@@ -213,6 +213,7 @@ class PlanetGround:
     lakes: PlacedLakes | None = None  # the recipe's drawn lakes on the mesh (ADR-0184)
     outlets: tuple[LakeOutlet, ...] = ()  # courses the planet picked for lakes rivers end in
     ranges: RangeOutcome | None = None  # what the build did with the drawn ranges (ADR-0185)
+    stitch: StitchRecord | None = None  # which patch of Earth lies where (stitched relief)
 
 
 def generate_ground(
@@ -396,6 +397,7 @@ def generate_ground(
     calibration: tuple[tuple[RegionRecord, ...], ...] = ()
     result = None
     relief_m: F64 | None = None
+    stitch: StitchRecord | None = None
     runoff: F64 | None = None
     range_scale = initial_scales(lines)
     range_seconds = 0.0
@@ -493,6 +495,7 @@ def generate_ground(
                 lambda done, total: check_cancelled(cancellation),
             )
             relief_m = np.where(land, stitched.height_m, relief_m)
+            stitch = stitched.record
         if passes == 0:
             break
         say(start + relief_share / phases, "Simulating climate")
@@ -549,7 +552,7 @@ def generate_ground(
         climate, runoff, relief_m, evolved, volcanoes, seeds, glaciated, seas,
         drawn, fine.courses,
         tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
-        fine.lakes, outlets, ranges,
+        fine.lakes, outlets, ranges, stitch,
     )
 
 

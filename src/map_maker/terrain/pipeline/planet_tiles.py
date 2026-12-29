@@ -27,13 +27,16 @@ from map_maker.terrain.pipeline.planet_mesh import SphereMesh, fibonacci_nodes, 
 from map_maker.terrain.pipeline.planet_patch import world_patch
 from map_maker.terrain.pipeline.planet_regional import (
     RegionalParent,
-    RegionalResult,
+    TileGround,
     enrich,
 )
+from map_maker.terrain.pipeline.planet_stitch_levels import EarthRelief, stitched_region
 
 type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
+# The levels of a stitched planet read from Earth's relief; finer ones are enriched from them.
+READ_LEVELS = 2
 RELIEF_WARP_STAGE = "planet.relief-warp"
 RELIEF_WARP_TOP_SPACINGS = 2.0
 RELIEF_WARP_STEEPNESS = 0.15
@@ -132,13 +135,21 @@ def generate_tile(
     settings: RegionalSettings,
     *,
     level: int = 1,
+    earth: EarthRelief | None = None,
     cancellation: CancellationToken | None = None,
-) -> RegionalResult:
+) -> TileGround:
+    """One tile, enriched from ``parent``: the level above, or the planet at level 1.
+
+    With ``earth`` the tile is read from it instead, and ``parent`` is a stitched planet at
+    any level.
+    """
     lon, lat = grid.lonlat(tile)
     region = world_patch(
         lon, lat, (grid.support_m + grid.halo_m) / 1e3, settings.spacing_km,
         parent.mesh.radius_m, parent.settings.seed,
     )
+    if earth is not None:
+        return stitched_region(parent, region, earth)
     return enrich(
         parent, region, process_area_km2=settings.process_area_km2,
         iterations=settings.calibration_iterations, seed=level_seed(parent.settings.seed, level),
@@ -154,7 +165,7 @@ class TileSurface:
     elevation_m: F64
 
     @classmethod
-    def from_result(cls, result: RegionalResult) -> TileSurface:
+    def from_result(cls, result: TileGround) -> TileSurface:
         return cls(result.region.mesh, np.where(result.land, result.elevation_m, 0.0))
 
     def sample(self, points: F64) -> F64:
@@ -199,9 +210,16 @@ class ReliefWarp:
 
     @classmethod
     def of_level(
-        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int, finest_m: float
+        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int, finest_m: float,
+        stitched: bool,
     ) -> ReliefWarp:
-        """The warp of level ``level``'s relief, down to octaves of ``finest_m``."""
+        """The warp of level ``level``'s relief, down to octaves of ``finest_m``.
+
+        A level of a stitched planet that is read from Earth has Earth's own valleys and
+        stays in place: it has no octaves.
+        """
+        if stitched and level <= READ_LEVELS:
+            finest_m = inf
         return cls(
             RELIEF_WARP_TOP_SPACINGS * levels[0].spacing_km * 1e3,
             inf if level == 1 else level_finest_m(levels[level - 2].spacing_km * 1e3),
@@ -212,14 +230,18 @@ class ReliefWarp:
 
     @classmethod
     def for_window(
-        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int
+        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int,
+        stitched: bool = False,
     ) -> ReliefWarp:
         """A level-``level`` window's warp: down to the level's own spacing."""
-        return cls.of_level(levels, level, master_seed, levels[level - 1].spacing_km * 1e3)
+        return cls.of_level(
+            levels, level, master_seed, levels[level - 1].spacing_km * 1e3, stitched
+        )
 
     @classmethod
     def for_parent(
-        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int
+        cls, levels: Sequence[RegionalSettings], level: int, master_seed: int,
+        stitched: bool = False,
     ) -> ReliefWarp:
         """The warp of the coarser relief a level-``level`` parent samples.
 
@@ -227,10 +249,10 @@ class ReliefWarp:
         level ``level`` itself takes the finer octaves.
         """
         coarse = levels[level - 2].spacing_km * 1e3
-        own = cls.of_level(levels, level - 1, master_seed, level_finest_m(coarse))
-        return replace(
-            own, coarser=cls.for_parent(levels, level - 1, master_seed) if level > 2 else None
-        )
+        own = cls.of_level(levels, level - 1, master_seed, level_finest_m(coarse), stitched)
+        if level == 2:
+            return own
+        return replace(own, coarser=cls.for_parent(levels, level - 1, master_seed, stitched))
 
     def octaves(self) -> tuple[int, list[tuple[float, float]]]:
         """The index of this warp's first octave in the shared sequence, and its octaves."""

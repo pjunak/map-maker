@@ -114,6 +114,11 @@ Current coverage includes:
 - relief stitched from Earth's patches: the drawn sea and the broad heights kept, every
   hollow drained, another seed another planet, the library read back as written
   (`test_planet_stitch.py`), and a stitched build made, named and opened (`test_planet.py`);
+- its regional levels, on a small world stitched from an invented Earth: the same ground at
+  every spacing, the planet's heights at its nodes, rivers in their valleys, lakes left only
+  by their rivers, tiles and levels that agree (`test_planet_stitch_levels.py`), and the
+  raster of Earth's relief across tile edges, coarser spacings and the date line
+  (`test_earth_ground.py`);
 - a planet's kept ground: a second run starts from it and gives the same planet, other
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);

@@ -120,7 +120,11 @@ of land, including nearby outlet shifts.
 With `--relief stitched` a planet keeps only the broad heights of this erosion and takes its
 shapes from patches of Earth's land, joined where they differ least and drained by valleys
 (ADR-0193, [report](2026-12-29-stitched-relief-on-the-whole-planet.md)). The straight spurs are
-gone from the world map; regional levels still erode, so it is not the default yet.
+gone from the world map. Regional and province maps of such a planet read the same places on
+Earth at 5 km and 1 km, with the planet's rivers and lakes laid into that ground (ADR-0194,
+[report](2026-12-29-regional-levels-read-from-earth.md)); local maps still add their detail by
+erosion. It is not the default yet: valleys do not widen with their rivers, volcanoes stand as
+round cones, and regional maps need a data file of 205 MB that Git does not carry.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles

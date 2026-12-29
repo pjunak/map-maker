@@ -41,6 +41,7 @@ from map_maker.terrain.pipeline.planet import PlanetResult, has_wonders
 from map_maker.terrain.pipeline.planet_courses import Courses
 from map_maker.terrain.pipeline.planet_koppen import KOPPEN, koppen_group_share
 from map_maker.terrain.pipeline.planet_mesh import sample_field
+from map_maker.terrain.pipeline.planet_stitch import StitchRecord
 from map_maker.terrain.pipeline.planet_volcanism import GUYOT_DEPTH_M, SEAMOUNT
 from map_maker.terrain.pipeline.planet_volcanism import KINDS as VOLCANO_KINDS
 from map_maker.terrain.pipeline.planet_volcanism import SETTINGS as VOLCANO_SETTINGS
@@ -292,6 +293,8 @@ def write_planet_build(
         arrays["geology_region"] = result.regions.region.astype("<i4")
     if result.courses is not None:
         arrays |= course_arrays(result.courses)
+    if result.stitch is not None:
+        arrays |= stitch_arrays(result.stitch)
     if result.runoff_weight is not None:
         arrays["runoff_weight"] = result.runoff_weight.astype("<f8")
     if result.forcing.basin_depth_m is not None:
@@ -492,6 +495,18 @@ def write_planet_build(
     complete = target / "manifest.json"
     pending.replace(complete)
     return complete
+
+
+def stitch_arrays(record: StitchRecord) -> dict[str, NDArray[Any]]:
+    """Which patch of Earth lies where (ADR-0193), read back by ``stitch_from_archive``."""
+    return {
+        "stitch_centre": record.centre.astype("<f8"),
+        "stitch_patch": record.patch.astype("<i4"),
+        "stitch_position": record.position.astype("i1"),
+        "stitch_block": record.block.astype("<i2"),
+        "stitch_share": record.share.astype("<f4"),
+        "stitch_base_m": record.base_m.astype("<f4"),
+    }
 
 
 def course_arrays(courses: Courses) -> dict[str, NDArray[Any]]:

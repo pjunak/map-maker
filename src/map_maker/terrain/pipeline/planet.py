@@ -79,7 +79,7 @@ from map_maker.terrain.pipeline.planet_ranges import (
     range_report,
 )
 from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, authored_ocean_floor
-from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary
+from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary, StitchRecord
 from map_maker.terrain.pipeline.planet_volcanism import (
     TITAN,
     VOLCANO_WONDERS,
@@ -144,6 +144,7 @@ class PlanetResult:
     wonder_settings: WonderSettings  # random wonders and the default wonder age
     placed: WorldWonders | None  # the hand-placed wonders, as authored
     courses: Courses | None  # the drawn rivers on the mesh, authored (ADR-0183)
+    stitch: StitchRecord | None  # which patch of Earth lies where; None for eroded relief
 
     def mean_runoff_mm(self) -> float | None:
         """The land's mean runoff in the climate (mm/yr), None without a climate."""
@@ -569,6 +570,6 @@ def _complete(
         world, settings, ground.geology, mesh, land, coast, elevation, lakes.flow, forcing,
         ground.regions, ground.calibration, climate, runoff, lakes, volcanoes, volcanic,
         islands, wonders, wonder_m, crater_floor, ice, seeds, metrics, wonder_settings, placed,
-        courses,
+        courses, ground.stitch,
     )
 

@@ -180,6 +180,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       [report](docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md)): the spurs are
       gone, and no land gate is lost on two seeds generated at 3.2M nodes. Hollows are drained by
       valleys, not by erosion.
+    - [x] The zoom of a stitched planet: levels 1 and 2 read the same places on Earth at 5 km and
+      1 km, with the planet's rivers and lakes laid into that ground
+      ([ADR-0194](docs/adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md),
+      [report](docs/research/2026-12-29-regional-levels-read-from-earth.md)).
+    - [ ] Make `stitched` the only relief and drop the setting: waits for valleys shaped by the
+      planet's rivers, for volcanoes, and for a way to hand over the 205 MB of Earth's relief.
     - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
       other river mouths (v70 passes by 2 m).
     - [ ] Seamounts that stay put when a shelf changes: the number of draws in `seamounts` follows

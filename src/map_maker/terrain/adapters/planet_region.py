@@ -94,7 +94,7 @@ from map_maker.terrain.pipeline.planet_patch import forward_aeqd, inverse_aeqd
 from map_maker.terrain.pipeline.planet_regional import (
     LAKE_CORE_COVER,
     RegionalParent,
-    RegionalResult,
+    TileGround,
 )
 from map_maker.terrain.pipeline.planet_small_lakes import (
     SMALL_LAKE_STAGE,
@@ -279,7 +279,7 @@ class TileStore:
     def has(self, tile: int) -> bool:
         return self.path(tile).is_file()
 
-    def save(self, tile: int, result: RegionalResult) -> None:
+    def save(self, tile: int, result: TileGround) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
         pending = self.directory / f".tile-{tile:05d}-{os.getpid()}.npz"
         with pending.open("wb") as stream:

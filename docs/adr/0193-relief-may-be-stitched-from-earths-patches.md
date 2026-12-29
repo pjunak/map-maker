@@ -59,3 +59,11 @@ and lost no land gate.
 - Rivers reach the sea in other places than on eroded relief, so their delta shelves and the
   depths beside them differ.
 - The package grows by the size of the library.
+
+## Refined 2026-12-29: the levels read Earth, the setting stays
+
+[ADR-0194](0194-regional-levels-of-a-stitched-planet-read-earth-finer.md) makes regional levels
+1 and 2 read the places on Earth that the patches came from. The library now also says how each
+patch was turned and mirrored on Earth, and a build stores which patch lies where. `stitched`
+does not become the only relief yet: that waits for valleys shaped by the planet's rivers, for
+volcanoes that fit the ground, and for a way to hand over the data the regional levels read.

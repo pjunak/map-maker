@@ -2845,6 +2845,9 @@ that 300 steps of erosion make of any start, and loses no land gate on two seeds
 reviewer still recognised every planet picture, but took 7 of 12 inland pictures of Earth for
 generated ones too.
 
+**Used for the zoom (2026-12-29):** levels 1 and 2 of a stitched planet read the same places on
+Earth at their own spacing (ADR-0194) instead of eroding them. Level 3 is still enriched.
+
 **Not used for the world map:** Terrain Diffusion, a learned generator, is weak at 12 km and
 strong for the zoom to 90 m.
 
@@ -2852,8 +2855,9 @@ strong for the zoom to 90 m.
 
 [Stitched relief](2026-12-29-stitched-relief-on-the-whole-planet.md),
 [long erosion](2026-12-29-relief-look-comes-from-the-long-erosion.md),
-[Terrain Diffusion trial](2026-12-29-terrain-diffusion-trial.md). Revisit when the regional
-levels take their shapes from the stitched planet: then it becomes the only relief.
+[regional levels read from Earth](2026-12-29-regional-levels-read-from-earth.md),
+[Terrain Diffusion trial](2026-12-29-terrain-diffusion-trial.md). Revisit when valleys follow the
+planet's rivers and volcanoes fit the stitched ground: then it becomes the only relief.
 
 ## Known chronology traps
 

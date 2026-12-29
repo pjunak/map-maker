@@ -55,9 +55,10 @@ SOFTENING = 1.2  # cells over which a seam is softened
 VALLEY_STEP_M = 0.1  # least fall from node to node along a cut outlet
 VALLEY_HALF_M = 12_000.0  # distance from a cut at which the ground is lowered half as much
 VALLEY_ROUNDS = 6  # nodes a valley reaches to each side
+LAYERS = 4  # blocks remembered at a node; more than three meet almost nowhere
 
 # The packaged library this version was made with (``adapters/relief_library.py``).
-LIBRARY_SHA256 = "dbf57d79d617088ba6a89695f5a445a05ed214d50351484d28db8d37ea8eb99b"
+LIBRARY_SHA256 = "da96886762ef2ae7f3e632cba5704b9ea5747b34ea42d9e396c4f3070ed02bf2"
 
 # The bins of ``ReliefLibrary.fall`` and ``ReliefLibrary.roughness``.
 COAST_KM = np.array([0, 12, 25, 40, 60, 90, 130, 200, 400, np.inf])
@@ -75,15 +76,37 @@ class ReliefLibrary:
     base_m: F32  # (n, 8, 8) base height on the COARSE cells
     rough_m: F32  # (n,) mean spread of the detail
     place: F64  # (n, 3) unit vectors of the patches' centres on Earth
+    turn: F64  # (n,) radians a patch is turned by on Earth, after mirroring
+    mirror: F64  # (n,) -1 where a patch is mirrored east to west, else 1
     fall: F64  # mean height over broad height, by COAST_KM and HEIGHT_M
     roughness: F64  # median spread of the detail, by ROUGH_HEIGHT_M
 
 
 @dataclass(frozen=True)
+class StitchRecord:
+    """Which patch lies where: what finer levels read the same ground of Earth by."""
+
+    centre: F64  # (m, 3) unit vectors of the laid blocks' centres on the planet
+    patch: I64  # (m,) the patch each block took
+    position: I64  # (m,) and in which of its eight positions
+    block: NDArray[np.int16]  # (n, LAYERS) the blocks that make up each node's detail, -1 for none
+    share: F32  # (n, LAYERS) each one's part of it, together 1 where a block lies
+    base_m: F64  # (n,) the planet's own broad heights that the detail stands on
+
+
+@dataclass(frozen=True)
 class StitchedRelief:
     height_m: F64  # above 0 on land, 0 at sea
-    blocks: int
-    patches: int  # different patches among them
+    record: StitchRecord
+
+    @property
+    def blocks(self) -> int:
+        return len(self.record.patch)
+
+    @property
+    def patches(self) -> int:
+        """How many different patches the blocks took."""
+        return len(np.unique(self.record.patch))
 
 
 def signed_root(height_m: NDArray[np.floating]) -> NDArray[np.floating]:
@@ -163,7 +186,7 @@ def _positions(values: F32) -> F32:
     return np.stack([t.reshape(len(values), -1) for t in both], axis=1)
 
 
-def _placed(patch: F32, position: int) -> F32:
+def placed(patch: F32, position: int) -> F32:
     """One patch in one of the positions of ``_positions``."""
     turned = np.rot90(patch, position % 4)
     return turned[:, ::-1] if position > 3 else turned
@@ -221,17 +244,59 @@ def _expected_roughness(library: ReliefLibrary, broad_m: F64, rough_m: F64, land
     return rough_m * np.exp(np.interp(np.log(np.maximum(broad_m, 20)), middle[known], shift))
 
 
+def patch_relief(
+    library: ReliefLibrary, patch: int, position: int, x_m: F64, y_m: F64, spacing_m: float
+) -> F64:
+    """A patch's relief at offsets from its block's centre, for a mesh of ``spacing_m``."""
+    cells = placed(library.detail_m[patch], position)
+    if spacing_m > 1.5 * CELL_M:
+        # Cells finer than the mesh are averaged, or nodes would catch single peaks.
+        cells = gaussian_filter(cells, 0.4 * spacing_m / CELL_M)
+    return np.asarray(map_coordinates(
+        cells.astype(np.float64), [HALF - y_m / CELL_M, HALF + x_m / CELL_M],
+        order=3, mode="nearest",
+    ))
+
+
+def hollows(
+    library: ReliefLibrary, patch: int, position: int, x_m: F64, y_m: F64, base_m: F64
+) -> F64:
+    """How deep a patch's hollows stay over ``base_m``, 0 to 1.
+
+    A patch from higher ground would dig below the sea: its hollows shrink with the base.
+    """
+    under = map_coordinates(
+        placed(library.base_m[patch], position).astype(np.float64),
+        [
+            (HALF - y_m / CELL_M - COARSE.start) / COARSE.step,
+            (HALF + x_m / CELL_M - COARSE.start) / COARSE.step,
+        ],
+        order=1, mode="nearest",
+    )
+    return np.minimum(1.0, base_m / np.maximum(under, 1.0))
+
+
+def shallower(relief_m: F64, share: F64) -> F64:
+    """Relief with its hollows, not its hills, scaled by ``share``."""
+    return np.where(relief_m < 0, relief_m * share, relief_m)
+
+
 def drained(mesh: SphereMesh, land: B, height_m: F64) -> F64:
     """``height_m`` with an outlet cut from every hollow and each cut widened to a valley."""
     water = ~land
     cut = priority_breach(height_m, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
-    depth = np.where(land, height_m - cut, 0.0)
-    fade = 0.5 ** (mesh.length_m / VALLEY_HALF_M)
+    valleys = np.where(land, widened(mesh, land, height_m, cut, VALLEY_HALF_M), 0.0)
+    return priority_breach(valleys, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
+
+
+def widened(mesh: SphereMesh, land: B, height_m: F64, cut_m: F64, half_m: float) -> F64:
+    """``height_m`` lowered to ``cut_m``, and beside a cut by half as much every ``half_m``."""
+    depth = np.where(land, height_m - cut_m, 0.0)
+    fade = 0.5 ** (mesh.length_m / half_m)
     for _ in range(VALLEY_ROUNDS):
         beside = np.maximum.reduceat(depth[mesh.nbr] * fade, mesh.ptr[:-1])
         depth = np.where(land, np.maximum(depth, beside), 0.0)
-    valleys = np.where(land, np.maximum(height_m - depth, np.minimum(height_m, 1.0)), 0.0)
-    return priority_breach(valleys, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
+    return np.where(land, np.maximum(height_m - depth, np.minimum(height_m, 1.0)), height_m)
 
 
 def stitch_relief(
@@ -257,8 +322,6 @@ def stitch_relief(
     sturdy = np.sqrt(np.maximum(library.rough_m, 0.0))
     near_on_earth = KDTree(library.place).query_ball_point(library.place, 350e3 / 6371e3)
     used = np.zeros(len(sturdy), dtype=np.float32)
-    # Cells finer than the mesh are averaged, or nodes would catch single peaks.
-    blur = 0.4 * mesh.spacing_m / CELL_M if mesh.spacing_m > 1.5 * CELL_M else 0.0
 
     tree = KDTree(mesh.xyz)
     centres = spiral(
@@ -268,7 +331,9 @@ def stitch_relief(
     x_cells, y_cells = cell_offsets()
     detail = np.zeros(mesh.size)
     done = np.zeros(mesh.size, dtype=bool)
-    chosen: list[int] = []
+    laid_blocks: list[tuple[F64, int, int]] = []
+    block = np.full((mesh.size, LAYERS), -1, dtype=np.int16)
+    part = np.zeros((mesh.size, LAYERS), dtype=np.float32)
     for number, centre in enumerate(centres):
         if on_block is not None:
             on_block(number, len(centres))
@@ -299,7 +364,7 @@ def stitch_relief(
         best = np.argsort(score, axis=None, kind="stable")[:SHORTLIST]
         patches, positions = np.unravel_index(best, score.shape)
         offered = np.stack([
-            _placed(library.detail_m[p], int(k))
+            placed(library.detail_m[p], int(k))
             for p, k in zip(patches, positions, strict=True)
         ])
         total = score[patches, positions]
@@ -312,7 +377,7 @@ def stitch_relief(
         pick = int(np.argmin(total))
         patch = offered[pick]
         used[near_on_earth[int(patches[pick])]] += 1
-        chosen.append(int(patches[pick]))
+        laid_blocks.append((centre, int(patches[pick]), int(positions[pick])))
         # The sea holds no relief to part, so it goes with whichever block reaches it.
         taken = _seam(old, patch, laid) | (ground & ~laid)
         share = np.where(laid, gaussian_filter(taken.astype(np.float64), SOFTENING), 1.0)
@@ -320,22 +385,25 @@ def stitch_relief(
         weight = np.where(
             done[nodes], map_coordinates(share, [rows, columns], order=1, mode="nearest"), 1.0
         )
-        drawn = gaussian_filter(patch, blur) if blur else patch
-        laid_here = map_coordinates(
-            drawn.astype(np.float64), [rows, columns], order=3, mode="nearest"
-        )
-        # A patch from higher ground would dig below the sea: its hollows shrink with the base.
-        under = map_coordinates(
-            _placed(library.base_m[patches[pick]], int(positions[pick])).astype(np.float64),
-            [(rows - COARSE.start) / COARSE.step, (columns - COARSE.start) / COARSE.step],
-            order=1, mode="nearest",
-        )
-        laid_here = np.where(
-            laid_here < 0, laid_here * np.minimum(1.0, base[nodes] / np.maximum(under, 1.0)),
-            laid_here,
+        laid_here = shallower(
+            patch_relief(library, int(patches[pick]), int(positions[pick]), x, y, mesh.spacing_m),
+            hollows(library, int(patches[pick]), int(positions[pick]), x, y, base[nodes]),
         )
         detail[nodes] = detail[nodes] * (1 - weight) + laid_here * weight
         done[nodes] = True
+        here = part[nodes] * (1 - weight[:, None]).astype(np.float32)
+        least = np.argmin(here, axis=1)
+        row = np.arange(len(nodes))
+        here[row, least] = weight
+        numbers = block[nodes]
+        numbers[row, least] = len(laid_blocks) - 1
+        block[nodes], part[nodes] = numbers, here
     # Nodes between the corners of blocks, if any, keep the base alone.
     height = drained(mesh, land, np.where(land, np.maximum(base + detail, 1.0), 0.0))
-    return StitchedRelief(height, len(chosen), len(set(chosen)))
+    part /= np.maximum(part.sum(axis=1, keepdims=True), 1e-9)
+    block[part <= 0] = -1
+    return StitchedRelief(height, StitchRecord(
+        np.array([b[0] for b in laid_blocks]).reshape(-1, 3),
+        np.array([b[1] for b in laid_blocks], dtype=np.int64),
+        np.array([b[2] for b in laid_blocks], dtype=np.int64), block, part, base,
+    ))

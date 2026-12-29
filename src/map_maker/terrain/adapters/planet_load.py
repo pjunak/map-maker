@@ -51,6 +51,7 @@ from map_maker.terrain.pipeline.planet_poles import planet_world
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.planet_scarps import Cliffs, Tepuis
 from map_maker.terrain.pipeline.planet_small_lakes import small_lake_density
+from map_maker.terrain.pipeline.planet_stitch import StitchRecord
 from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
 from map_maker.terrain.pipeline.planet_volcanism import Volcanoes
 from map_maker.terrain.pipeline.planet_waters import Forks, Oases
@@ -125,6 +126,18 @@ def courses_from_archive(data: Mapping[str, NDArray[Any]]) -> Courses | None:
             tuple(int(v) for v in data["course_held_nodes"])
             if "course_held_nodes" in data else ()
         ),
+    )
+
+
+def stitch_from_archive(data: Mapping[str, NDArray[Any]]) -> StitchRecord | None:
+    """Which patch of Earth lies where; None for a build of eroded relief."""
+    if "stitch_centre" not in data:
+        return None
+    return StitchRecord(
+        data["stitch_centre"].astype(np.float64).reshape(-1, 3),
+        data["stitch_patch"].astype(np.int64), data["stitch_position"].astype(np.int64),
+        data["stitch_block"].astype(np.int16), data["stitch_share"].astype(np.float32),
+        data["stitch_base_m"].astype(np.float64),
     )
 
 
@@ -332,6 +345,7 @@ def read_planet_parent(path: Path) -> LoadedPlanet:
                 else np.maximum(data["runoff_mm"].astype(np.float64), 0.0) / max(mean_runoff, 1e-9)
             ),
             courses=courses_from_archive(data),
+            stitch=stitch_from_archive(data),
         )
         tiles = _without_wonders(parent, data)
     return LoadedPlanet(folder, str(claimed), parent, tiles, str(manifest["base_sha256"]))
@@ -460,7 +474,7 @@ def read_planet_result(path: Path) -> OpenedPlanet:
             WonderSettings(tuple(wonder_settings["random"]), wonder_settings["age_myr"]),
             read_wonders(folder / "input.wonders.json")[0]
             if "input.wonders.json" in optional else None,
-            courses_from_archive(data),
+            courses_from_archive(data), stitch_from_archive(data),
         )
         tiles = _without_wonders(RegionalParent.from_result(result), data)
     return OpenedPlanet(

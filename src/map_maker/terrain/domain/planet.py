@@ -15,7 +15,7 @@ PLANET_VOLCANISM_STAGE_ID = "planet.volcanism"
 PLANET_PLAINS_STAGE_ID = "planet.plains"
 PLANET_SEA_FLOOR_STAGE_ID = "planet.sea-floor"
 PLANET_STITCH_STAGE_ID = "planet.relief-patches"  # stitched relief only (ADR-0193)
-PLANET_STITCH_ALGORITHM = "earth-patches-v1"
+PLANET_STITCH_ALGORITHM = "earth-patches-v2"
 RELIEF_KINDS = ("eroded", "stitched")
 MIN_PLANET_NODES = 2_000
 MAX_PLANET_NODES = 4_000_000
@@ -127,7 +127,7 @@ class PlanetSettings:
         return max(1, round(self.duration_myr * 1e3 / self.step_kyr))
 
 
-REGIONAL_ALGORITHM = "planet-blended-tiles-v45"
+REGIONAL_ALGORITHM = "planet-blended-tiles-v46"
 TILE_STAGE_PREFIX = "planet.tile."
 
 

@@ -102,15 +102,17 @@ def graded_flood(
 
 
 @njit(cache=True)
-def priority_breach(h: F64, water: B, ptr: I64, nbr: I64, eps: float) -> F64:
+def priority_breach(
+    h: F64, water: B, ptr: I64, nbr: I64, eps: float, least: F64 | None = None
+) -> F64:
     """Lower land sills so that every land node descends to a fixed node.
 
     The dual of ``priority_flood``: flooding from fixed nodes in the same order, a
     node no higher than the node it is reached from lies in a depression, and
     instead of raising it, its flood path back over the lowest pass is lowered to
     just below it (each step down by at least ``eps``). Where that path would have
-    to cut a fixed node, the depression fills up to that node instead; elsewhere
-    the result is nowhere above ``h``.
+    to cut a fixed node, or any node below its ``least`` height, the depression fills
+    up to that node instead; elsewhere the result is nowhere above ``h``.
     """
     n = h.size
     out = h.copy()
@@ -137,6 +139,9 @@ def priority_breach(h: F64, water: B, ptr: I64, nbr: I64, eps: float) -> F64:
                 bottom = out[j]
                 node, steps = c, 1
                 while not water[node] and out[node] > bottom - steps * eps:
+                    if least is not None and least[node] > bottom - steps * eps:
+                        bottom = least[node] + steps * eps
+                        out[j] = bottom
                     node, steps = parent[node], steps + 1
                 if water[node] and out[node] > bottom - steps * eps:
                     bottom = out[node] + steps * eps

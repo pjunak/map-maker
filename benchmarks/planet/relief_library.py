@@ -2,23 +2,27 @@
 # pyright: reportUnknownVariableType=false, reportUnknownArgumentType=false
 """Make the library of Earth's relief that planets are stitched from (ADR-0193).
 
-    python tools/heavy.py -- python -m benchmarks.planet.relief_library EARTH OUTPUT
+    python tools/heavy.py -- python -m benchmarks.planet.relief_library EARTH HEIGHTS OUTPUT
 
-``EARTH`` holds Earth's land on a planet mesh (``xyz``, ``elevation_m``, ``land``,
-``coast_distance_m``, ``ice``), sampled from ETOPO 2022 as the hypsometry report describes.
-Patches lie on land free of ice sheets. Rare ground (high, or rough for its height) is drawn
-more often than its area, so that a small library still offers a choice there. Takes about
-a minute and 5 GiB.
+Writes the patches and the same ground at regional spacings (``earth_ground``) into the
+folder ``OUTPUT``. ``HEIGHTS`` is ETOPO 2022 at 30 arc seconds. ``EARTH`` holds Earth's
+land on a planet mesh (``xyz``, ``elevation_m``, ``land``, ``coast_distance_m``, ``ice``),
+sampled from ETOPO 2022 as the hypsometry report describes. Patches lie on land free of ice
+sheets. Rare ground (high, or rough for its height) is drawn more often than its area, so
+that a small library still offers a choice there. Takes 1.5 minutes and 3 GiB.
 """
 
 import argparse
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy.spatial import KDTree
 
-from map_maker.terrain.adapters.relief_library import write_relief_library
+from benchmarks.planet.earth_ground import base_grid, write_ground
+from map_maker.terrain.adapters.build_identity import file_sha256
+from map_maker.terrain.adapters.relief_library import GROUND, LIBRARY, write_relief_library
 from map_maker.terrain.pipeline.planet_mesh import (
     SphereMesh,
     build_mesh,
@@ -83,8 +87,22 @@ def chosen_centres(
     return rng.choice(nodes, count, replace=False, p=share / share.sum())
 
 
-def make_library(earth: Path, patches: int) -> ReliefLibrary:
-    with np.load(earth) as z:
+@dataclass(frozen=True)
+class Earth:
+    """Earth's land on a planet mesh, and the base its patches are measured from."""
+
+    mesh: SphereMesh
+    land: B
+    use: B  # land free of ice sheets
+    height_m: F64
+    broad_m: F64
+    rough_m: F64
+    fall: F64
+    base_m: F64
+
+
+def read_earth(path: Path) -> Earth:
+    with np.load(path) as z:
         nodes = z["xyz"].astype(np.float64)
         land = z["land"].astype(bool)
         height = np.where(land, np.maximum(z["elevation_m"].astype(np.float64), 0), 0.0)
@@ -98,8 +116,12 @@ def make_library(earth: Path, patches: int) -> ReliefLibrary:
     rough = np.sqrt(np.maximum(spread(np.where(land, height - broad, 0.0) ** 2), 0.0))
     fall = fall_table(height, broad, coast, mesh.area_m2, use)
     base = np.where(land, broad * coastal_fall(fall, broad, coast), 0.0)
-    detail = sharpened(mesh, np.where(land, height - base, 0.0))
+    return Earth(mesh, land, use, height, broad, rough, fall, base)
 
+
+def make_library(earth: Earth, patches: int) -> ReliefLibrary:
+    mesh, land, use, broad, rough = earth.mesh, earth.land, earth.use, earth.broad_m, earth.rough_m
+    detail = sharpened(mesh, np.where(land, earth.height_m - earth.base_m, 0.0))
     rng = np.random.default_rng(SEED)
     centres = chosen_centres(broad, rough, use, 3 * patches, rng)
     turns = rng.uniform(0, 2 * np.pi, len(centres))
@@ -123,9 +145,9 @@ def make_library(earth: Path, patches: int) -> ReliefLibrary:
         return sample_field(mesh, points, values).reshape(-1, BLOCK, BLOCK).astype(np.float32)
 
     return ReliefLibrary(
-        detail_m=read(detail), base_m=read(base)[:, COARSE, COARSE],
+        detail_m=read(detail), base_m=read(earth.base_m)[:, COARSE, COARSE],
         rough_m=(np.sqrt(np.maximum(read(rough), 0)).mean(axis=(1, 2)) ** 2).astype(np.float32),
-        place=mesh.xyz[centres[good]], fall=fall,
+        place=mesh.xyz[centres[good]], turn=turns[good], mirror=mirrored[good], fall=earth.fall,
         roughness=np.maximum(median_roughness(broad[use], rough[use]), 1.0),
     )
 
@@ -133,11 +155,17 @@ def make_library(earth: Path, patches: int) -> ReliefLibrary:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Make the library of Earth's relief.")
     parser.add_argument("earth", type=Path)
+    parser.add_argument("heights", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--patches", type=int, default=PATCHES)
     arguments = parser.parse_args()
-    library = make_library(arguments.earth, arguments.patches)
-    write_relief_library(arguments.output, library)
+    earth = read_earth(arguments.earth)
+    library = make_library(earth, arguments.patches)
+    write_relief_library(arguments.output / LIBRARY.name, library)
+    write_ground(
+        arguments.heights, arguments.output / GROUND.name, library,
+        base_grid(earth.mesh, earth.base_m), file_sha256(arguments.output / LIBRARY.name),
+    )
     print(f"{len(library.place):,} patches, {arguments.output.stat().st_size / 1e6:.1f} MB")
     print("fall", library.fall.round(2).tolist())
     print("roughness for", ROUGH_HEIGHT_M.tolist(), library.roughness.round(0).tolist())

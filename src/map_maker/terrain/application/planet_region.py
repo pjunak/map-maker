@@ -26,6 +26,7 @@ from map_maker.terrain.adapters.planet_region import (
     compose_window,
     write_region,
 )
+from map_maker.terrain.adapters.relief_library import earth_levels
 from map_maker.terrain.adapters.shared_pickle import read_shared, write_shared
 from map_maker.terrain.application.build_memory import (
     fitting_workers,
@@ -41,6 +42,7 @@ from map_maker.terrain.pipeline.control import CancellationToken, ProgressCallba
 from map_maker.terrain.pipeline.planet_levels import level_parent, level_parent_radius
 from map_maker.terrain.pipeline.planet_regional import RegionalParent
 from map_maker.terrain.pipeline.planet_tiles import (
+    READ_LEVELS,
     ReliefWarp,
     TileGrid,
     TileSurface,
@@ -87,6 +89,7 @@ class _LevelJob:
             tile,
             generate_tile(
                 self.tile_parent(tile), self.grid, tile, self.settings, level=self.level,
+                earth=earth_levels() if reads_earth(self.planet, self.level) else None,
                 cancellation=cancellation,
             ),
         )
@@ -112,6 +115,16 @@ class _LevelJob:
             self.planet, self.coarse_grid, coarse, centre, reach,
             self.coarse_settings.spacing_km, self.coarse_relief,
         )
+
+
+def reads_earth(planet: RegionalParent, level: int) -> bool:
+    """Whether tiles of ``level`` are read from Earth's relief instead of enriched."""
+    if planet.settings.relief == "stitched" and planet.stitch is None:
+        raise ValueError(
+            "This stitched planet does not say which patch of Earth lies where, so it has no "
+            "regional detail; generate the planet again."
+        )
+    return planet.stitch is not None and level <= READ_LEVELS
 
 
 _worker_job: _LevelJob | None = None
@@ -201,11 +214,13 @@ def ensure_level_tiles(
     store = TileStore(cache, parent_sha256, settings, level)
     missing = [tile for tile in tiles if not store.has(tile)]
     coarse_grid = coarse_settings = coarse_store = coarse_relief = None
-    if missing and level > 1:
+    if missing and level > 1 and not reads_earth(planet, level):
         coarse_settings = levels[level - 2]
         coarse_grid = TileGrid.for_planet(radius_m, coarse_settings)
         coarse_store = TileStore(cache, parent_sha256, coarse_settings, level - 1)
-        coarse_relief = ReliefWarp.for_parent(levels, level, planet.settings.seed)
+        coarse_relief = ReliefWarp.for_parent(
+            levels, level, planet.settings.seed, planet.stitch is not None
+        )
         reach = level_parent_radius(
             planet, grid.support_m + grid.halo_m, coarse_settings.spacing_km
         ) + coarse_relief.reach_m
@@ -322,7 +337,8 @@ def region_window(
     grid = TileGrid.for_planet(planet_m, levels[level - 1])
     # Windows are composed over a padded area so rivers do not depend on the window.
     reach_m = radius_km * 1e3 * ROUTE_PAD
-    relief = ReliefWarp.for_window(levels, level, tiles_parent.settings.seed)
+    stitched = tiles_parent.stitch is not None
+    relief = ReliefWarp.for_window(levels, level, tiles_parent.settings.seed, stitched)
     needed = grid.tiles_near(centre, reach_m + relief.reach_m)
     if not workers:
         most = default_workers()
@@ -346,7 +362,9 @@ def region_window(
     if level > 1:
         coarse_settings = levels[level - 2]
         coarse_grid = TileGrid.for_planet(planet_m, coarse_settings)
-        coarse_relief = ReliefWarp.for_parent(levels, level, tiles_parent.settings.seed)
+        coarse_relief = ReliefWarp.for_parent(
+            levels, level, tiles_parent.settings.seed, stitched
+        )
         coarse_needed = coarse_grid.tiles_near(
             centre,
             level_parent_radius(parent, reach_m, coarse_settings.spacing_km)

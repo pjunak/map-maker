@@ -42,7 +42,7 @@
         "climate": { "enum": ["planet-climate-v14", null] },
         "patches": {
           "description": "Only where settings.relief is stitched (ADR-0193).",
-          "const": "earth-patches-v1"
+          "const": "earth-patches-v2"
         }
       }
     },

@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Regional levels read from Earth - 2026-12-29](2026-12-29-regional-levels-read-from-earth.md):
+  the zoom of a stitched planet reads the same places on Earth finer: real ranges at 5 km and
+  1 km, rivers that keep the planet's courses, in a quarter to a half of the time.
 - [Relief stitched from Earth on the whole planet - 2026-12-29](2026-12-29-stitched-relief-on-the-whole-planet.md):
   patches of Earth's land over the planet's broad heights remove the spurs and lose no land
   gate; in the generator as `--relief stitched`.

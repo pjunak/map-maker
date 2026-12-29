@@ -117,8 +117,7 @@ def create_parser() -> argparse.ArgumentParser:
                              "mesh (only with ranges in --geology; 0 for a quick draft).")
     planet.add_argument("--relief", choices=("eroded", "stitched"), default="eroded",
                         help="Shapes within the broad heights: from the erosion, or patches of "
-                             "Earth's land stitched over them (planet only so far; regional "
-                             "detail still erodes).")
+                             "Earth's land stitched over them, on regional maps too.")
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
     planet.add_argument("--maps", default="all", metavar="THEMES",
                         help="Map images to write beside the relief: a comma-separated list "
@@ -148,7 +147,8 @@ def create_parser() -> argparse.ArgumentParser:
                         help="Level-1 node spacing.")
     region.add_argument("--level", type=int, default=1, choices=(1, 2, 3),
                         help="Detail level: 1 region (5 km), 2 province (1 km), 3 local (200 m); "
-                             "each is enriched from the level above.")
+                             "each is enriched from the level above, or read from Earth at "
+                             "levels 1 and 2 of a stitched planet.")
     region.add_argument("--output", type=Path, required=True, help="New region folder.")
     region.add_argument("--cache", type=Path, help="Tile cache (default: beside the planet).")
     region.add_argument("--pixels", type=int, default=1024)

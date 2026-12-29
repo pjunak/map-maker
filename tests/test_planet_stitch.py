@@ -103,11 +103,12 @@ def test_a_library_is_read_as_it_was_written(tmp_path: Path) -> None:
         detail_m=np.rint(rng.normal(0, 900, (3, 48, 48))).astype(np.float32),
         base_m=np.rint(rng.uniform(0, 4000, (3, 8, 8))).astype(np.float32),
         rough_m=np.array([10, 200, 700], dtype=np.float32), place=np.eye(3),
+        turn=np.array([0.5, 3, 6]), mirror=np.array([1.0, -1, 1]),
         fall=rng.random((9, 6)), roughness=rng.uniform(30, 600, 9),
     )
     write_relief_library(tmp_path / "library.npz", library)
     read = read_relief_library(tmp_path / "library.npz")
-    for name in ("detail_m", "base_m", "rough_m", "place", "fall", "roughness"):
+    for name in ("detail_m", "base_m", "rough_m", "place", "turn", "mirror", "fall", "roughness"):
         assert np.array_equal(getattr(read, name), getattr(library, name)), name
 
 
