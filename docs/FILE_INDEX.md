@@ -301,6 +301,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md](adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md) | ADR-0190: Margin ranges stand as one crest in Earth's shape on the smoothed coast and plate belts hold one height along strike with a closing rate smoothed along the boundary; a leading margin's rock weight is the deformed band's, the other consumers keep the raw plate values (`sphere-mesh-stream-power-v61`). |
 | [docs/adr/0191-collision-highlands-rise-behind-long-collisions.md](adr/0191-collision-highlands-rise-behind-long-collisions.md) | ADR-0191: Collision highlands, broad high ground behind long convergent stretches with land on both sides, on the overriding plate, as wide as the collision's budget and lifted towards 2 to 4.6 km by uplift capped by height; the swell's land share fixed (`sphere-mesh-stream-power-v69`). |
 | [docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md](adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) | ADR-0192: an optional coast step that reads a completed planet build and writes a new source map, with one strength, river inlets and an island population by district, and less change on already detailed coasts. |
+| [docs/adr/0193-relief-may-be-stitched-from-earths-patches.md](adr/0193-relief-may-be-stitched-from-earths-patches.md) | ADR-0193: with `--relief stitched` a planet keeps the erosion's broad heights and takes its shapes from patches of Earth's land in a packaged library; opt-in until the regional levels follow. |
 
 ## Dated research reports (222)
 
@@ -308,6 +309,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md](research/2026-12-29-stitched-relief-on-the-whole-planet.md) | Relief from patches of Earth's land on the whole drawn planet: how patches fit coasts and roughness, figures and scorecard beside relief v70, lakes and rivers, three blind quizzes, limits. |
 | [docs/research/2026-12-29-terrain-diffusion-trial.md](research/2026-12-29-terrain-diffusion-trial.md) | A learned generator on the drawn world and on Earth: how its coast and heights are held, its figures beside the stitched relief, cost and limits. |
 | [docs/research/2026-12-29-relief-look-comes-from-the-long-erosion.md](research/2026-12-29-relief-look-comes-from-the-long-erosion.md) | The long erosion history erases the grain of every tested start, Earth's relief included, and how many steps real relief survives. |
 | [docs/research/2026-12-18-development-review.md](research/2026-12-18-development-review.md) | Two-seed v70 scorecard review and proposed priorities for regional maps and campaign play. |

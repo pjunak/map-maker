@@ -36,7 +36,8 @@ Only the current formats are supported:
   (`planet-climate-v14`), with wonder settings and the identity of the planet
   without wonders (`base_sha256`, ADR-0097). Its settings include
   `range_calibration_runs`, the extra relief runs that calibrate drawn ranges
-  (ADR-0185). Node elevation on the sphere mesh is authoritative; world-frame
+  (ADR-0185), and may include `relief`: `stitched` where Earth's patches make the
+  shapes (`earth-patches-v1`, ADR-0193). Node elevation on the sphere mesh is authoritative; world-frame
   GeoTIFF/images are derived. Not a world parent.
 
 - [Planet region v1](world/planet-region-v1.schema.json): experimental regional detail

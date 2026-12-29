@@ -115,6 +115,10 @@ def create_parser() -> argparse.ArgumentParser:
     planet.add_argument("--range-runs", type=int, default=4,
                         help="Extra relief runs calibrating drawn ranges' crests on the final "
                              "mesh (only with ranges in --geology; 0 for a quick draft).")
+    planet.add_argument("--relief", choices=("eroded", "stitched"), default="eroded",
+                        help="Shapes within the broad heights: from the erosion, or patches of "
+                             "Earth's land stitched over them (planet only so far; regional "
+                             "detail still erodes).")
     planet.add_argument("--width", type=int, default=4096, help="Raster and preview width.")
     planet.add_argument("--maps", default="all", metavar="THEMES",
                         help="Map images to write beside the relief: a comma-separated list "
@@ -502,6 +506,7 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
             climate_passes=arguments.climate_passes,
             range_calibration_runs=arguments.range_runs,
             volcanic_islands=arguments.volcanic_islands,
+            relief=arguments.relief,
         )
         path = build_planet(
             arguments.project, arguments.output, arguments.geology, settings,

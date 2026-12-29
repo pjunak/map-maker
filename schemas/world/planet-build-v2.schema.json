@@ -39,7 +39,11 @@
       "required": ["relief", "climate"],
       "properties": {
         "relief": { "const": "sphere-mesh-stream-power-v70" },
-        "climate": { "enum": ["planet-climate-v14", null] }
+        "climate": { "enum": ["planet-climate-v14", null] },
+        "patches": {
+          "description": "Only where settings.relief is stitched (ADR-0193).",
+          "const": "earth-patches-v1"
+        }
       }
     },
     "settings": {
@@ -64,7 +68,11 @@
           "type": "integer", "minimum": 0, "maximum": 10
         },
         "climate": { "type": "object" },
-        "volcanic_islands": { "type": "boolean" }
+        "volcanic_islands": { "type": "boolean" },
+        "relief": {
+          "description": "Where the shapes within the broad heights come from (ADR-0193); eroded where a build does not say.",
+          "enum": ["eroded", "stitched"]
+        }
       }
     },
     "wonder_settings": {
@@ -102,7 +110,11 @@
         "planet.initial": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "planet.volcanism": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
         "planet.plains": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
-        "planet.sea-floor": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+        "planet.sea-floor": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "planet.relief-patches": {
+          "description": "Only where settings.relief is stitched.",
+          "type": "integer", "minimum": 0, "maximum": 4294967295
+        }
       }
     },
     "inputs": {

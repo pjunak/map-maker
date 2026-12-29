@@ -31,7 +31,11 @@ from map_maker.terrain.adapters.planet_render import FrameRaster, ice_covered, r
 from map_maker.terrain.adapters.world_geology import geology_document
 from map_maker.terrain.adapters.world_project import world_project_document
 from map_maker.terrain.adapters.world_wonders import wonders_document
-from map_maker.terrain.domain.planet import PLANET_CLIMATE_ALGORITHM, PLANET_RELIEF_ALGORITHM
+from map_maker.terrain.domain.planet import (
+    PLANET_CLIMATE_ALGORITHM,
+    PLANET_RELIEF_ALGORITHM,
+    PLANET_STITCH_ALGORITHM,
+)
 from map_maker.terrain.domain.seeds import SEED_POLICY_ID
 from map_maker.terrain.pipeline.planet import PlanetResult, has_wonders
 from map_maker.terrain.pipeline.planet_courses import Courses
@@ -429,7 +433,8 @@ def write_planet_build(
         "status": "experimental",
         "algorithms": {"relief": PLANET_RELIEF_ALGORITHM, "climate": (
             None if climate is None else PLANET_CLIMATE_ALGORITHM
-        )},
+        ), **({"patches": PLANET_STITCH_ALGORITHM}
+              if result.settings.relief == "stitched" else {})},
         "settings": asdict(result.settings),
         "wonder_settings": asdict(result.wonder_settings),
         "seed_policy": SEED_POLICY_ID,

@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-15. This page says what works now. Order of work is owned by the
+Updated 2026-12-29. This page says what works now. Order of work is owned by the
 [living plan](../strategy/README.md), method conclusions by the
 [decision catalog](decision-catalog.md), failed trials by the
 [method register](terrain-method-decisions.md), and measurements by the dated
@@ -117,6 +117,10 @@ slopes below 300 km² of drainage area to suppress mesh-size artifacts.
 Both Earth rebuilds met the texture tolerances. The two Aethelara builds kept
 every previous pass. Drainage changed at the terminal node for 6.9% and 7.5%
 of land, including nearby outlet shifts.
+With `--relief stitched` a planet keeps only the broad heights of this erosion and takes its
+shapes from patches of Earth's land, joined where they differ least and drained by valleys
+(ADR-0193, [report](2026-12-29-stitched-relief-on-the-whole-planet.md)). The straight spurs are
+gone from the world map; regional levels still erode, so it is not the default yet.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles

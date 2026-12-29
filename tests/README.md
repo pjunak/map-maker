@@ -111,6 +111,9 @@ Current coverage includes:
   change of a stored array refused (`test_history_step_order.py`); a raid's identity
   under the opposite order of the century's raids, and two seeds that once stopped
   (`test_history_raid_identity.py`);
+- relief stitched from Earth's patches: the drawn sea and the broad heights kept, every
+  hollow drained, another seed another planet, the library read back as written
+  (`test_planet_stitch.py`), and a stitched build made, named and opened (`test_planet.py`);
 - a planet's kept ground: a second run starts from it and gives the same planet, other
   inputs or settings erode again, a damaged ground is reported and remade, and the
   store keeps the newest three (`test_planet_ground.py`);

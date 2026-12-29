@@ -2835,6 +2835,26 @@ measurements](2026-11-10-regional-units-and-local-detail.md),
 the owner's decision; relief and rivers sampled as world functions before terrain-aware
 placement.
 
+### D36 — shapes of planet relief: patches of Earth over the erosion's broad heights; erosion alone, a learned generator
+
+**Disposition and conclusion**
+
+**Used, opt-in (2026-12-29):** `--relief stitched` keeps the erosion's heights spread over
+200 km and takes the rest from patches of Earth's land (ADR-0193). It removes the comb of spurs
+that 300 steps of erosion make of any start, and loses no land gate on two seeds. A blind
+reviewer still recognised every planet picture, but took 7 of 12 inland pictures of Earth for
+generated ones too.
+
+**Not used for the world map:** Terrain Diffusion, a learned generator, is weak at 12 km and
+strong for the zoom to 90 m.
+
+**Evidence / reason to revisit**
+
+[Stitched relief](2026-12-29-stitched-relief-on-the-whole-planet.md),
+[long erosion](2026-12-29-relief-look-comes-from-the-long-erosion.md),
+[Terrain Diffusion trial](2026-12-29-terrain-diffusion-trial.md). Revisit when the regional
+levels take their shapes from the stitched planet: then it becomes the only relief.
+
 ## Known chronology traps
 
 - The 2026-09-04 systems review predates SciPy and Rasterio adoption. Their current

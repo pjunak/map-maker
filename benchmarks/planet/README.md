@@ -21,6 +21,10 @@ development fixtures and measurements used to build and check it.
 # Earth DEM, from coarse mesh nodes with each interpolant and score it against the truth.
 .\.venv\Scripts\python.exe -m benchmarks.planet.interpolation planet truth-build --output interp.json --crops crops
 .\.venv\Scripts\python.exe -m benchmarks.planet.interpolation dem ETOPO_2022_v1_60s_N90W180_surface.tif --output earth.json
+
+# The library of Earth's patches that `--relief stitched` reads (ADR-0193), from Earth's
+# relief on a sphere mesh. A new library needs its hash in pipeline/planet_stitch.py.
+.\.venv\Scripts\python.exe -m benchmarks.planet.relief_library earth-3600000.npz earth_relief.npz
 ```
 
 Generated worlds and recipes are development fixtures, not authored canon. Keep

@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-15. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-29. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).
@@ -129,10 +129,12 @@ report; the history of finished steps is in Git.
      300 km² floor in [relief v70](../research/2026-12-15-plains.md) passed both
      Earth and both Aethelara checks. The grain comes first now: the
      long erosion erases it from every tested start
-     ([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)), so the
-     next step is relief stitched from Earth on the whole sphere, then the zoom from a
-     learned generator held to it
-     ([trial](../research/2026-12-29-terrain-diffusion-trial.md)). If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
+     ([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)), so
+     relief can now be stitched from Earth on the whole sphere
+     ([ADR-0193](../adr/0193-relief-may-be-stitched-from-earths-patches.md), opt-in). Next is
+     the zoom from a learned generator held to it
+     ([trial](../research/2026-12-29-terrain-diffusion-trial.md)), then valleys shaped by the
+     planet's own rivers. If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
      retain the [existing flood queue](../research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability)
      and tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a

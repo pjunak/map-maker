@@ -79,6 +79,7 @@ from map_maker.terrain.pipeline.planet_ranges import (
     range_report,
 )
 from map_maker.terrain.pipeline.planet_sea_floor import MIN_DELTA_FLUX_M3_YR, authored_ocean_floor
+from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary
 from map_maker.terrain.pipeline.planet_volcanism import (
     TITAN,
     VOLCANO_WONDERS,
@@ -190,9 +191,12 @@ def generate_base(
     progress: ProgressCallback | None = None,
     *,
     cancellation: CancellationToken | None = None,
+    library: ReliefLibrary | None = None,
 ) -> PlanetBase:
     """The planet without wonders: its ground, then ice, lakes and the sea floor."""
-    ground = generate_ground(world, settings, geology, progress, cancellation=cancellation)
+    ground = generate_ground(
+        world, settings, geology, progress, cancellation=cancellation, library=library
+    )
     report = cancellable_progress(progress, cancellation)
 
     def tail(fraction: float, message: str) -> None:

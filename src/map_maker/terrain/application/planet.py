@@ -23,6 +23,7 @@ from map_maker.terrain.adapters.planet_load import (
     stored_maps,
 )
 from map_maker.terrain.adapters.planet_maps import PlanetMaps
+from map_maker.terrain.adapters.relief_library import earth_relief
 from map_maker.terrain.adapters.world_geology import geology_document, read_geology
 from map_maker.terrain.adapters.world_project import read_world_project, world_project_document
 from map_maker.terrain.adapters.world_svg import parse_world_svg
@@ -258,6 +259,7 @@ def generate_planet_run(
         base = generate_base(
             world, settings, geology, progress_part(progress, 0.0, share),
             cancellation=cancellation,
+            library=earth_relief() if settings.relief == "stitched" else None,
         )
         if store is not None:
             store.save(key, base.ground)

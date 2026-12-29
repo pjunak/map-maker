@@ -390,6 +390,7 @@ leaves no `manifest.json`, so it never looks complete.
 | `--random-wonders` | none | Wonder kinds placed at random: a comma-separated list such as `titan,chasm`, or `all`. Placed wonders replace random ones of their kind. Also checkboxes under Wonders in the Generate step. |
 | `--wonder-age` | 0 | Erode the wonders for this many million years (0 keeps them fresh); placed wonders may set their own. See the [wonder guide](wonders.md#age). Also **Age** under Wonders in the Generate step. |
 | `--volcanic-islands` | off | Let young volcanoes at sea rise as islands: hotspot chains of shield islands and island arcs behind ocean trenches. **Adds land beyond your coastline.** Also a checkbox in the Generate step. |
+| `--relief` | eroded | Where the shapes within the broad heights come from: `eroded`, the erosion itself, or `stitched`, patches of Earth's land over the same broad heights ([below](#how-it-works-briefly), ADR-0193). Stitched ranges and plains look like Earth's; regional detail does not follow them yet. |
 | `--erodibility` | 2.9e-6 | Lower values give higher overall relief. Geology targets are re-calibrated either way. |
 | `--process-km2` | 40 | Drainage area added to every node. Below a mesh cell, headwaters stand as steep as Earth's on 12 km cells; larger values make them gentler and lower the ranges. |
 | `--duration-myr` | 30 | Simulated history length. |
@@ -671,6 +672,11 @@ and a finer mesh resolves more small ones. Names come later.
    5–10 km from the foot of its slopes and 2 m per km 20–40 km out, as Earth's
    piedmonts do; rivers cut through fans that would dam a plain's outlet
    ([ADR-0143](adr/0143-basin-plains-rise-in-fans-below-their-ranges.md)).
+   With `--relief stitched` only the broad heights of this relief are kept, spread over
+   200 km. The shapes within them come from 1,500 patches of Earth's land (ETOPO 2022),
+   chosen by height, broad shape and roughness, turned or mirrored, and joined where they
+   differ least. Hollows are drained by valleys, so rivers reach the sea
+   ([ADR-0193](adr/0193-relief-may-be-stitched-from-earths-patches.md)).
 3. **Geology.** Each region becomes an uplift rate and a rock hardness. For
    example, young belts are high and sharp, 300 Ma belts are low and smooth,
    plateaus are uplifted late, and basins are soft and low. Uplift is re-scaled
@@ -828,6 +834,10 @@ and a finer mesh resolves more small ones. Names come later.
 
 ## Limits
 
+- **Stitched relief.** Zooming in follows the stitched heights and rivers, but the detail it
+  adds still comes from erosion, not from Earth. Rift valleys and the basins
+  along ranges are lost, and ordinary volcanoes stand out as round cones on its plains
+  ([report](research/2026-12-29-stitched-relief-on-the-whole-planet.md)).
 - **Ice.** There are no ice shelves or sea ice: sheets end at the coast. On a
   broad plain a dry sheet's margin follows the regional climate and stays smooth
   at world scale. Mountain ice is drawn as snow and glaciers.

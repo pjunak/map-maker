@@ -14,6 +14,9 @@ PLANET_INITIAL_STAGE_ID = "planet.initial"
 PLANET_VOLCANISM_STAGE_ID = "planet.volcanism"
 PLANET_PLAINS_STAGE_ID = "planet.plains"
 PLANET_SEA_FLOOR_STAGE_ID = "planet.sea-floor"
+PLANET_STITCH_STAGE_ID = "planet.relief-patches"  # stitched relief only (ADR-0193)
+PLANET_STITCH_ALGORITHM = "earth-patches-v1"
+RELIEF_KINDS = ("eroded", "stitched")
 MIN_PLANET_NODES = 2_000
 MAX_PLANET_NODES = 4_000_000
 
@@ -66,6 +69,8 @@ class PlanetSettings:
     ``range_calibration_runs`` is the number of extra relief runs on the final mesh
     that calibrate drawn ranges' crests (ADR-0185), each resumed late in the history;
     a draft may set 0. A build without drawn ranges makes none.
+    ``relief`` is where the shapes within the broad heights come from: the erosion
+    itself, or patches of Earth's land stitched over them (ADR-0193).
     Wonders are not planet settings: they are added to the finished planet
     (``domain.wonders.WonderSettings``, ADR-0097).
     """
@@ -84,11 +89,14 @@ class PlanetSettings:
     # Opt-in: young volcanoes at sea may break the surface as new islands, which
     # adds land beyond the authored coastline.
     volcanic_islands: bool = False
+    relief: str = "eroded"
 
     def __post_init__(self) -> None:
         validate_master_seed(self.seed)
         if type(self.volcanic_islands) is not bool:
             raise ValueError("Volcanic islands must be true or false.")
+        if self.relief not in RELIEF_KINDS:
+            raise ValueError(f"Relief must be one of: {', '.join(RELIEF_KINDS)}.")
         if (
             type(self.nodes) is not int
             or not MIN_PLANET_NODES <= self.nodes <= MAX_PLANET_NODES

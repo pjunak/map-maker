@@ -17,7 +17,7 @@ from PIL import Image
 from benchmarks.planet.sample_geology import sample_recipe
 from benchmarks.planet.synthetic_world import WorldSpec, build_world
 from map_maker.terrain.adapters.build_identity import file_sha256
-from map_maker.terrain.adapters.planet_load import read_planet_parent
+from map_maker.terrain.adapters.planet_load import read_planet_parent, read_planet_result
 from map_maker.terrain.adapters.world_geology import read_geology, write_geology
 from map_maker.terrain.application.planet import build_planet, input_identity
 from map_maker.terrain.application.world import open_world
@@ -2736,3 +2736,17 @@ def test_closed_lakes_are_saline_water_and_playas_crusted_in_the_middle() -> Non
     assert shown[reach < 10].mean() > shown[(reach > 75) & (reach < 79)].mean() + 15
     assert shown[playa].std() > 3
     assert np.allclose(shown[reach > 85], 120.0)
+
+
+def test_a_stitched_planet_is_built_named_and_opened(world_path: Path, tmp_path: Path) -> None:
+    """Relief from Earth's patches (ADR-0193) under the same world, climate and files."""
+    settings = replace(FAST, relief="stitched")
+    path = build_planet(world_path, tmp_path / "planet", settings=settings, maps=("relief",))
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    schema = json.loads(
+        (ROOT / "schemas/world/planet-build-v2.schema.json").read_text(encoding="utf-8")
+    )
+    Draft202012Validator(schema).validate(manifest)
+    assert manifest["algorithms"]["patches"] == "earth-patches-v1"
+    assert "planet.relief-patches" in manifest["stage_seeds"]
+    assert read_planet_result(tmp_path / "planet").result.settings == settings

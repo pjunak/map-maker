@@ -22,6 +22,7 @@ from map_maker.terrain.domain.planet import (
     PLANET_MESH_STAGE_ID,
     PLANET_PLAINS_STAGE_ID,
     PLANET_SEA_FLOOR_STAGE_ID,
+    PLANET_STITCH_STAGE_ID,
     PLANET_VOLCANISM_STAGE_ID,
     PlanetSettings,
 )
@@ -84,6 +85,7 @@ from map_maker.terrain.pipeline.planet_ranges import (
     resolve_ranges,
 )
 from map_maker.terrain.pipeline.planet_sea_areas import SeaAreas, sea_areas, sea_regions_on_mesh
+from map_maker.terrain.pipeline.planet_stitch import ReliefLibrary, stitch_relief
 from map_maker.terrain.pipeline.planet_volcanism import (
     Volcanoes,
     place_volcanoes,
@@ -125,6 +127,7 @@ GROUND_SOURCES = (
     "terrain/pipeline/planet_poles.py",
     "terrain/pipeline/planet_ranges.py",
     "terrain/pipeline/planet_sea_areas.py",
+    "terrain/pipeline/planet_stitch.py",
     "terrain/pipeline/planet_tectonics.py",
     "terrain/pipeline/planet_volcanism.py",
     "terrain/pipeline/wonder_geometry.py",
@@ -198,8 +201,8 @@ class PlanetGround:
     calibration: tuple[tuple[RegionRecord, ...], ...]
     climate: Climate | None  # before volcanic islands
     runoff: F64 | None  # relative runoff that weighted erosion
-    eroded_m: F64  # relief straight from erosion
-    ground_m: F64  # relief with filled sediment basins, before volcanoes
+    eroded_m: F64  # relief the climate was made on: from erosion, or stitched over it
+    ground_m: F64  # with filled sediment basins where eroded, before volcanoes
     volcanoes: Volcanoes  # the ordinary volcanoes; wonder volcanoes join them later
     stage_seeds: dict[str, int]
     glaciated: F64 | None  # cover (0..1) of the ice sheets of a colder age; None without climate
@@ -219,11 +222,15 @@ def generate_ground(
     progress: ProgressCallback | None = None,
     *,
     cancellation: CancellationToken | None = None,
+    library: ReliefLibrary | None = None,
 ) -> PlanetGround:
     """A planet's ground: mesh, forcing, erosion, climate and the ordinary volcanoes.
 
     Progress runs from 0 to ``GROUND_SHARE``; the finishing pass takes the rest.
+    ``library`` is what stitched relief is made from; eroded relief needs none.
     """
+    if settings.relief == "stitched" and library is None:
+        raise ValueError("Stitched relief needs the library of Earth's relief.")
     report = cancellable_progress(progress, cancellation)
 
     def say(fraction: float, message: str) -> None:
@@ -264,6 +271,7 @@ def generate_ground(
             PLANET_VOLCANISM_STAGE_ID,
             PLANET_PLAINS_STAGE_ID,
             PLANET_SEA_FLOOR_STAGE_ID,
+            *((PLANET_STITCH_STAGE_ID,) if settings.relief == "stitched" else ()),
         )
     }
     radius_m = world.project.frame.radius_km * 1000
@@ -387,6 +395,7 @@ def generate_ground(
     scale: F64 | None = None
     calibration: tuple[tuple[RegionRecord, ...], ...] = ()
     result = None
+    relief_m: F64 | None = None
     runoff: F64 | None = None
     range_scale = initial_scales(lines)
     range_seconds = 0.0
@@ -470,10 +479,24 @@ def generate_ground(
         if result.ranges is not None:
             range_scale = result.ranges.scale
             range_seconds += result.ranges.seconds
+        relief_m = result.run.elevation
+        if final and settings.relief == "stitched":
+            assert library is not None
+            say(start + relief_share / phases, "Stitching Earth's relief over the broad heights")
+            basins = settled_forcing(result.forcing, relief_m).basin_depth_m
+            plains = relief_m if basins is None else fill_basins(  # asks for smooth patches
+                mesh, water, relief_m, basins, seeds[PLANET_PLAINS_STAGE_ID],
+                delta_plains(mesh, water, relief_m),
+            )
+            stitched = stitch_relief(
+                mesh, land, coast, plains, library, seeds[PLANET_STITCH_STAGE_ID],
+                lambda done, total: check_cancelled(cancellation),
+            )
+            relief_m = np.where(land, stitched.height_m, relief_m)
         if passes == 0:
             break
         say(start + relief_share / phases, "Simulating climate")
-        climate = simulate(inputs, np.where(inputs.land, result.run.elevation, 0.0))
+        climate = simulate(inputs, np.where(inputs.land, relief_m, 0.0))
         if final:
             break
         mean_runoff = land_mean(climate.runoff_mm, inputs.mesh.area_m2, inputs.land)
@@ -483,16 +506,18 @@ def generate_ground(
         runoff_field = (
             inputs.mesh, weight / land_mean(weight, inputs.mesh.area_m2, inputs.land)
         )
-    assert result is not None
+    assert result is not None and relief_m is not None
     say(GROUND_SHARE, "Filling lakes")
-    evolved = result.run.elevation
-    forcing = settled_forcing(result.forcing, evolved)
+    evolved = relief_m
+    forcing = settled_forcing(result.forcing, result.run.elevation)
     if forcing.basin_depth_m is not None:
         # Delta plains are held as sediment basins at every level, like the others.
         delta = delta_plains(mesh, water, evolved)
-        evolved = fill_basins(
-            mesh, water, evolved, forcing.basin_depth_m, seeds[PLANET_PLAINS_STAGE_ID], delta
-        )
+        if settings.relief == "eroded":  # Earth's patches bring their own plains
+            evolved = fill_basins(
+                mesh, water, evolved, forcing.basin_depth_m, seeds[PLANET_PLAINS_STAGE_ID],
+                delta,
+            )
         forcing = replace(forcing, basin_depth_m=np.maximum(forcing.basin_depth_m, delta))
     plates = result.forcing.tectonics
     # Ordinary volcanoes are young: they stand on the eroded relief. Wonder
@@ -508,7 +533,7 @@ def generate_ground(
     glaciated = (
         None if climate is None
         else _glaciated(
-            fine, climate_inputs, evolved, result.run.elevation, climate, settings, cancellation
+            fine, climate_inputs, evolved, relief_m, climate, settings, cancellation
         )
     )
     ranges = None
@@ -521,7 +546,7 @@ def generate_ground(
         )
     return PlanetGround(
         world, settings, geology, mesh, land, coast, forcing, regions, calibration,
-        climate, runoff, result.run.elevation, evolved, volcanoes, seeds, glaciated, seas,
+        climate, runoff, relief_m, evolved, volcanoes, seeds, glaciated, seas,
         drawn, fine.courses,
         tuple(m.courses for m in (coarse, coupling) if m is not None and m.courses is not None),
         fine.lakes, outlets, ranges,

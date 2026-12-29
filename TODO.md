@@ -175,8 +175,17 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
     - [x] A first window stitched from Earth's patches over the planet's broad heights:
       the spurs are gone by eye and hollows are as common as on Earth.
-    - [ ] The same on the whole sphere, patches chosen by setting as well as height, with
-      at most five erosion steps to connect the rivers; then the blind quiz.
+    - [x] The same on the whole sphere, in the generator as `--relief stitched`
+      ([ADR-0193](docs/adr/0193-relief-may-be-stitched-from-earths-patches.md),
+      [report](docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md)): the spurs are
+      gone, and on stored heights no land gate is lost. Hollows are drained by valleys, not by erosion.
+    - [ ] Score a 3.2M-node stitched build of both seeds as built: the first one was made before
+      basins were filled ahead of stitching, and failed R4 and FS5 besides the known gates.
+    - [ ] Ordinary volcanoes on stitched relief: cones stand as round dots on plains, the
+      strongest tell of the blind quiz.
+    - [ ] Rifts and foreland basins on stitched relief: narrower than the 200 km the erosion
+      keeps, so the patches overwrite them.
+    - [ ] Valleys that widen and deepen with the planet's own rivers on stitched relief.
     - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
       map, strong for the zoom to 90 m under the stitched relief
       ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).

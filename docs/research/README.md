@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Relief stitched from Earth on the whole planet - 2026-12-29](2026-12-29-stitched-relief-on-the-whole-planet.md):
+  patches of Earth's land over the planet's broad heights remove the spurs and lose no land
+  gate; in the generator as `--relief stitched`.
 - [Terrain Diffusion on the drawn world - 2026-12-29](2026-12-29-terrain-diffusion-trial.md):
   weak for the world map, strong for the zoom to 90 m under relief stitched from Earth.
 - [The fern-like relief comes from the long erosion - 2026-12-29](2026-12-29-relief-look-comes-from-the-long-erosion.md):
