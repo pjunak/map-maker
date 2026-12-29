@@ -308,6 +308,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-29-terrain-diffusion-trial.md](research/2026-12-29-terrain-diffusion-trial.md) | A learned generator on the drawn world and on Earth: how its coast and heights are held, its figures beside the stitched relief, cost and limits. |
 | [docs/research/2026-12-29-relief-look-comes-from-the-long-erosion.md](research/2026-12-29-relief-look-comes-from-the-long-erosion.md) | The long erosion history erases the grain of every tested start, Earth's relief included, and how many steps real relief survives. |
 | [docs/research/2026-12-18-development-review.md](research/2026-12-18-development-review.md) | Two-seed v70 scorecard review and proposed priorities for regional maps and campaign play. |
 | [docs/research/2026-12-18-development-review-second-reading.md](research/2026-12-18-development-review-second-reading.md) | Verification of the development review, the band rule tested on Earth's continents, and a wider plan with questions for the other reviewers. |

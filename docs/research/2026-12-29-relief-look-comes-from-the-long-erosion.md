@@ -89,7 +89,8 @@ structure through the history. It does not say which other source gives a good p
    [code](https://github.com/xandergos/terrain-diffusion); MIT) makes 90 m relief from
    23 km rasters and gives the same result for the same seed. It holds neither the drawn
    coast nor connected rivers by itself. It needs a separate Python environment and about
-   1.1 GB of weights. Not downloaded or tried yet.
+   1.1 GB of weights. Tried later the same day
+   ([report](2026-12-29-terrain-diffusion-trial.md)).
 
 Either is judged with Earth's own coarse fields as input and on the drawn world, by the
 blind quiz.

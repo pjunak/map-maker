@@ -177,9 +177,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       the spurs are gone by eye and hollows are as common as on Earth.
     - [ ] The same on the whole sphere, patches chosen by setting as well as height, with
       at most five erosion steps to connect the rivers; then the blind quiz.
-    - [ ] The regional levels fed from the same source.
-    - [ ] Only if that fails: a learned generator on the planet's coarse height and
-      climate (Terrain Diffusion). Needs the owner's word for the download.
+    - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
+      map, strong for the zoom to 90 m under the stitched relief
+      ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).
+    - [ ] The regional levels from Terrain Diffusion, held to the stitched relief, with a
+      step that connects the rivers; beside today's regional maps in one place. Optional,
+      because it needs a graphics card and an environment of its own.
   - [ ] **Research, after the strips:** gentle interiors of highlands. Earth's
     convergent plateaus have 32.5 % of their area under 1 km of 50 km relief, v69's
     mature cores 0 to 3.1 %; candidates are basins inside mature cores that drain

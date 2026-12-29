@@ -130,7 +130,9 @@ report; the history of finished steps is in Git.
      Earth and both Aethelara checks. The grain comes first now: the
      long erosion erases it from every tested start
      ([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)), so the
-     next trial is relief from another source. If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
+     next step is relief stitched from Earth on the whole sphere, then the zoom from a
+     learned generator held to it
+     ([trial](../research/2026-12-29-terrain-diffusion-trial.md)). If that fails, in order ([report](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)):
      retain the [existing flood queue](../research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability)
      and tackle the thin high strips, which margin crests now make
      for the most part: a consultation on the margin and grain system, a trial at 3.6M of a

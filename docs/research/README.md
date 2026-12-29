@@ -19,6 +19,8 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Terrain Diffusion on the drawn world - 2026-12-29](2026-12-29-terrain-diffusion-trial.md):
+  weak for the world map, strong for the zoom to 90 m under relief stitched from Earth.
 - [The fern-like relief comes from the long erosion - 2026-12-29](2026-12-29-relief-look-comes-from-the-long-erosion.md):
   300 steps of stream-power erosion erase the grain of any tested start, Earth's relief
   included; five steps keep it.
