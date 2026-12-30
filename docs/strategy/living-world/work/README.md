@@ -118,7 +118,7 @@ Statuses:
 | [LW-J11](j-world-extras.md#lw-j11-handouts) | Handouts | design first | G2 |
 | [LW-J12](j-world-extras.md#lw-j12-exports-for-play) | Exports for play | design first | G1 |
 | [LW-K1](k-shaping-tools.md#lw-k1-finder) | Finder | design first | C3 |
-| [LW-K2](k-shaping-tools.md#lw-k2-what-changed) | What changed | built; to verify | B9c |
+| [LW-K2](k-shaping-tools.md#lw-k2-what-changed) | What changed | done | B9c |
 | [LW-K3](k-shaping-tools.md#lw-k3-keep-this) | Keep this | design first | E1, K2, R5 |
 | [LW-K4](k-shaping-tools.md#lw-k4-draw-again) | Draw again | design first | F3 |
 | [LW-K5](k-shaping-tools.md#lw-k5-dooms) | Dooms | design first | E2, E3, R5, R8 |

@@ -37,9 +37,11 @@ time, place and link. The pass must settle:
 
 ## LW-K2: What changed
 
-- **Status:** built; to verify. Open: the recorded run on the reference world, whose two
-  builds have to be made again because the stored ones are of an older format. On the
-  synthetic world a ward changes 19 event rows, no entity and no fact.
+- **Status:** done. On the synthetic world a ward changes 19 event rows, on the reference
+  world, built to 1000, 14: no entity and no fact in either. LW-E2 had counted 15, because
+  a cold spell over a century's turn had two `spared` rows until LW-R8 gave it one. The
+  comparison of the two reference builds takes 19 seconds and 0.67 GiB, the writing of
+  their search indexes included.
 - **After:** LW-B9c.
 - **Read:** [data model](../data-model.md) (the record, the build on disk);
   `history/adapters/build_files.py`; the gate of [LW-E2](e-authored-history.md#lw-e2-wards).
@@ -64,7 +66,7 @@ time, place and link. The pass must settle:
   - on the synthetic world, a build with a ward against one without: the rows of
     LW-E2's test and no other, counted in the commit message;
   - on the reference world, as a recorded run: LW-E2's warded build against its base
-    gives 15 event rows, no entity and no fact; time and peak memory are in the commit
+    gives 14 event rows, no entity and no fact; time and peak memory are in the commit
     message;
   - the same command twice gives the same bytes.
 - **Leave out:** comparing pages; merging two builds; saying why a row changed.
