@@ -60,11 +60,13 @@ from map_maker.history.domain.fates import FateRow
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of
 from map_maker.history.domain.record import (
+    ENDS,
     EntityKind,
     Event,
     EventKind,
     Fact,
     Lever,
+    Predicate,
     refuse_own_importance,
 )
 from map_maker.history.domain.scenario import Scenario
@@ -535,6 +537,12 @@ def century(
         sacks = dated_rows[plunder.STAGE]
         dated_rows[plunder.STAGE] = replace(
             sacks, events=plunder.charged(sacks.events, work.by_arms))
+    if plan is not None:
+        dated_rows[authored.STAGE] = replace(dated_rows[authored.STAGE], facts=plan.facts_inside(
+            _held_before(work, world),
+            {e.id: e.born for rows in dated.rows.values() for e in rows.entities},
+            {e.who[0].id: e.start for e in events(dated.rows) if e.kind in ENDS and e.who},
+            (f for rows in dated.rows.values() for f in rows.facts)))
     work.dated, work.plans = dated_rows, dated.plans
     clock(fates.STAGE)
     _fates(work, world)
@@ -942,6 +950,21 @@ def _creeds(creed: I64 | None, faith_ids: Sequence[Identity], count: int
     return [None if c <= 0 else faith_ids[c - 1] for c in creed.tolist()]
 
 
+def _held_before(work: Work, world: World) -> dict[authored.State, Identity]:
+    """The overlord and the creed of each kingdom of the snapshot before, where it had
+    one."""
+    prev = work.previous
+    held: dict[authored.State, Identity] = {
+        (kingdom, Predicate.CREED): creed for kingdom, creed in zip(
+            prev.ids, _creeds(prev.creed, world.book.ids, prev.count), strict=True)
+        if creed is not None}
+    if prev.before is not None:
+        kingdoms, lords = prev.before.kingdoms, prev.before.lord
+        held.update({(kingdoms[x], Predicate.OVERLORD): kingdoms[int(lords[x])]
+                     for x in np.flatnonzero(lords >= 0).tolist()})
+    return held
+
+
 def _kingdom_view(work: Work, world: World) -> authored.Kingdoms:
     """The century's kingdoms as authored entries resolve them: settled and merged, with
     the plain crowns, and the capital, house and creed they had at the century's start."""
@@ -1159,8 +1182,8 @@ def _spared_rows(work: Work, world: World) -> None:
     index = {town: t for t, town in enumerate(work.town_ids)}
     for entry in plan.active:
         mine = [w for w in ward.wards if w.event == entry.event.id]
-        if not mine:
-            continue
+        if not mine or (entry.inside(work.year) and not any(w.harms for w in mine)):
+            continue  # no ward, or a band that found no size to hold
         harms = [t.harm for t in work.spared
                  if any(w.event == entry.event.id for w in ward.turned_by(t))]
         moved: list[tuple[float, float]] = []

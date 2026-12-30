@@ -104,3 +104,9 @@ overridden.
   Two entries meet when they hold a day in common.
 - A ward takes the days it holds out of a drought or cold spell, so it acts in no
   century its years do not touch, and `under_way` is gone.
+- A state that lies inside one century sets no snapshot, and `outlived` is gone. The
+  record holds it with its interval: an overlord or a creed is a fact from the entry's
+  start, and who or what held before, or an end, from the day it is over; any other
+  relation is the entry's row. A size band there finds no size to hold (`not_reached`).
+  Every effect of an event counts as a part, so a ward that held beside such a band is
+  `in_part`.

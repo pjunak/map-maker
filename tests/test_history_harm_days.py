@@ -13,9 +13,16 @@ from test_history_wars import R_KM, SETTINGS, FixedDraws, kingdom, row, shock_of
 
 from map_maker.history.application.build import check_scenario
 from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.fates import Code, Fate
 from map_maker.history.domain.ground import Ground
-from map_maker.history.domain.ids import Identity, act_identity, cell_of, generated
-from map_maker.history.domain.record import Event, EventKind, Lever
+from map_maker.history.domain.ids import (
+    Identity,
+    act_identity,
+    cell_of,
+    generated,
+    generated_of,
+)
+from map_maker.history.domain.record import Event, EventKind, Lever, Predicate
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import Century, Snapshot
 from map_maker.history.pipeline import people, plunder, step, wards
@@ -98,6 +105,158 @@ def test_a_harvest_counts_in_the_century_that_holds_its_days(
     assert last_year[0] < before and last_year[1] == pytest.approx(elsewhere)
     year_after = stepped(ground, dearth(201), plain[100].snapshot, 200)[200]
     assert in_area(ground, year_after) == (before, elsewhere)
+
+
+# -- a state inside one century ------------------------------------------------------------------
+
+
+def a_kingdom(name: str) -> Identity:
+    return Identity.parse(f"kingdom-{name}")
+
+
+def relation(target: str, start: dict[str, int], lasts: dict[str, int], kind: str,
+             other: str | None = None) -> dict[str, Any]:
+    return {"id": "event-the-short-bond", "kind": "custom", "start": start, "lasts": lasts,
+            "effects": [{"lever": "relation", "target": str(a_kingdom(target)), "relation": kind}
+                        | ({} if other is None else {"with": str(a_kingdom(other))})]}
+
+
+def told(century: Century, subject: Identity, predicate: Predicate
+         ) -> list[tuple[str, str, int, int | None, bool]]:
+    """The century's facts on a subject by date: what is set or ended, when, and whether
+    by the entry."""
+    return [(fact.op.value, str(fact.o).split("-", 1)[1], fact.at.year, fact.at.day,
+             str(fact.by) == "event-the-short-bond")
+            for fact in sorted(century.facts, key=lambda f: f.at.sort_key())
+            if fact.s == subject and fact.p is predicate]
+
+
+def same_snapshot(a: Snapshot, b: Snapshot) -> bool:
+    return a.tables.keys() == b.tables.keys() and all(
+        a.tables[t].columns.keys() == b.tables[t].columns.keys() and all(
+            np.array_equal(column, b.tables[t].columns[name])
+            for name, column in a.tables[t].columns.items()) for t in a.tables)
+
+
+# Found on the synthetic world's century of 200: the rules free the first kingdom of its
+# overlord 0j23 in 188, give the second its first overlord gc0n in 148, and leave the third
+# under bpgh. The test asserts these premises on the century without the entry.
+@pytest.mark.parametrize("event, facts, without", [
+    (relation("qcm7kvbej4tk", {"year": 120, "day": 31}, {"days": 14000}, "client",
+              "jwjv9c4vha27"),
+     [("set", "jwjv9c4vha27", 120, 31, True), ("set", "0j23vjep4634", 158, 351, True),
+      ("end", "0j23vjep4634", 188, None, False)],
+     [("end", "0j23vjep4634", 188, None, False)]),
+    (relation("a4f9cg7t35sk", {"year": 120}, {"years": 40}, "client", "3gxmk61v7a9f"),
+     [("set", "3gxmk61v7a9f", 120, None, True), ("end", "3gxmk61v7a9f", 160, None, True),
+      ("set", "gc0nj4ska8gx", 180, None, False)],
+     [("set", "gc0nj4ska8gx", 148, None, False)]),
+    # It ends in the century's last year: the rules' own overlord follows it at once.
+    (relation("a4f9cg7t35sk", {"year": 180}, {"days": 7300}, "client", "3gxmk61v7a9f"),
+     [("set", "3gxmk61v7a9f", 180, None, True), ("set", "gc0nj4ska8gx", 200, None, False)],
+     [("set", "gc0nj4ska8gx", 148, None, False)]),
+    (relation("xwfryczf52sm", {"year": 120}, {"years": 40}, "free"),
+     [("end", "bpgh1mgczkqf", 120, None, True), ("set", "bpgh1mgczkqf", 160, None, True)], []),
+    # It names the overlord it had: nothing changes hands.
+    (relation("xwfryczf52sm", {"year": 120}, {"years": 40}, "client", "bpgh1mgczkqf"), [], []),
+])
+def test_an_overlord_inside_one_century_is_told_by_its_days_and_leaves_the_snapshot(
+        ground: Ground, plain: dict[int, Century], event: dict[str, Any], facts: list[Any],
+        without: list[Any]) -> None:
+    century = stepped(ground, [event], plain[100].snapshot, 200)[200]
+    client = Identity.parse(event["effects"][0]["target"])
+    assert told(plain[200], client, Predicate.OVERLORD) == without
+    assert told(century, client, Predicate.OVERLORD) == facts
+    assert same_snapshot(century.snapshot, plain[200].snapshot)
+    [fate] = century.fates
+    assert (fate.fate, fate.notes) == (Fate.HONOURED, ())
+    row = next(e for e in century.events if str(e.id) == "event-the-short-bond")
+    assert row.start.year == event["start"]["year"] and row.lasts is not None
+    # Only the rows that change its overlord wait for the entry's end.
+    moved = {e.id for e in plain[200].events} - {e.id for e in century.events if e in
+                                                 plain[200].events}
+    assert all(e.kind in (EventKind.BECAME_CLIENT, EventKind.LEFT_OVERLORD)
+               and e.who[0].id == client for e in plain[200].events if e.id in moved)
+
+
+@pytest.mark.parametrize("kind", ["hostile", "allied", "neutral"])
+def test_another_relation_inside_one_century_is_only_its_own_row(
+        ground: Ground, plain: dict[int, Century], kind: str) -> None:
+    event = relation("qcm7kvbej4tk", {"year": 120}, {"years": 40}, kind, "jwjv9c4vha27")
+    century = stepped(ground, [event], plain[100].snapshot, 200)[200]
+    assert same_snapshot(century.snapshot, plain[200].snapshot)
+    assert century.facts == plain[200].facts
+    assert [e for e in century.events if e not in plain[200].events] == [
+        next(e for e in century.events if str(e.id) == "event-the-short-bond")]
+    assert [(f.fate, f.notes) for f in century.fates] == [(Fate.HONOURED, ())]
+
+
+def test_a_kingdom_that_begins_after_an_entry_s_years_leaves_it_nothing_to_act_on(
+        ground: Ground, plain: dict[int, Century]) -> None:
+    young = a_kingdom("srbjdh4mjy3k")
+    [born] = [e.born for e in plain[300].entities if e.id == young]
+    assert born.year == 245
+    early = relation(young.key, {"year": 220}, {"years": 20}, "client", "jw8z3n6d54mv")
+    across = relation(young.key, {"year": 240}, {"years": 10}, "client", "jw8z3n6d54mv")
+    centuries = {name: stepped(ground, [event], plain[200].snapshot, 300)[300]
+                 for name, event in (("early", early), ("across", across))}
+    rule = told(plain[300], young, Predicate.OVERLORD)
+    assert [(op, year >= 245) for op, _, year, _, _ in rule] == [("set", True)]
+    assert not any(by for *_, by in told(centuries["early"], young, Predicate.OVERLORD))
+    [fate] = centuries["early"].fates
+    assert fate.fate is Fate.NOT_REACHED
+    assert [note.code for note in fate.notes] == [Code.FOUND_NOTHING]
+    # One that reaches past its beginning holds it from then on.
+    assert told(centuries["across"], young, Predicate.OVERLORD)[:2] == [
+        ("set", "jw8z3n6d54mv", 245, None, True), ("end", "jw8z3n6d54mv", 250, None, True)]
+    assert centuries["across"].fates[0].fate is Fate.HONOURED
+
+
+def test_a_creed_inside_one_century_is_told_by_its_days_and_leaves_the_snapshot(
+        ground: Ground) -> None:
+    """Two faiths; a court of the old ways and one that holds a faith are both held to the
+    other for twenty years of the century of 300."""
+    dusk = {"id": "faith-the-dusk", "founded": 150,
+            "place": {"lon": FAMINE[0], "lat": FAMINE[1]}}
+    base = BASE | {"faiths": [*BASE["faiths"], dusk]}
+    before = stepped(ground, [], Snapshot.empty(0), 300, base)
+    kingdoms = {year: before[year].snapshot.tables["kingdom"].columns for year in (200, 300)}
+    held = {generated_of("kingdom", int(k)): int(c) for k, c in zip(
+        kingdoms[200]["identity"], kingdoms[200]["creed"], strict=True)}
+    going = {generated_of("kingdom", int(k)) for k in kingdoms[300]["identity"]}
+    old_ways = next(k for k, c in held.items() if c == 0 and k in going)
+    dawn = next(k for k, c in held.items() if c == 1 and k in going)
+    for court, was in ((old_ways, None), (dawn, "the-dawn")):
+        event = {"id": "event-the-short-bond", "kind": "court_converted",
+                 "start": {"year": 220, "day": 11}, "lasts": {"years": 20},
+                 "who": [{"role": "court", "id": str(court)},
+                         {"role": "faith", "id": "faith-the-dusk"}]}
+        century = stepped(ground, [event], before[200].snapshot, 300, base)[300]
+        rule = told(before[300], court, Predicate.CREED)
+        assert told(century, court, Predicate.CREED)[:2] == [
+            ("set", "the-dusk", 220, 11, True),
+            ("end", "the-dusk", 240, 11, True) if was is None else ("set", was, 240, 11, True)]
+        after = told(century, court, Predicate.CREED)[2:]
+        assert [(op, o) for op, o, *_ in after] == [(op, o) for op, o, *_ in rule]
+        assert all(year > 240 for _, _, year, _, _ in after)
+        assert same_snapshot(century.snapshot, before[300].snapshot)
+        assert [(f.fate, f.notes) for f in century.fates] == [(Fate.HONOURED, ())]
+
+
+def test_a_size_band_inside_one_century_finds_no_size_to_hold(
+        ground: Ground, plain: dict[int, Century]) -> None:
+    town = "town-em189w269m6n"
+    band = {"lever": "size_band", "target": town, "least": 1, "most": 2000}
+    ward = {"lever": "protect", "target": town, "harms": ["pestilence"]}
+    for effects, fate, fit in (([band], Fate.NOT_REACHED, False), ([ward, band], Fate.IN_PART,
+                                                                   True)):
+        event = {"id": "event-the-short-band", "kind": "custom", "start": {"year": 330},
+                 "lasts": {"years": 10}, "effects": effects}
+        century = stepped(ground, [event], plain[300].snapshot, 400)[400]
+        assert same_snapshot(century.snapshot, plain[400].snapshot)
+        [row] = century.fates
+        assert (row.fate, [n.code for n in row.notes]) == (fate, [Code.FOUND_NOTHING])
+        assert row.notes[0].part == len(effects) - 1 and (row.fit is not None) == fit
 
 
 # -- a ward's days in a lean spell --------------------------------------------------------------

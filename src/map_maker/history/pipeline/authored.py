@@ -36,6 +36,10 @@ places where the rules leave room, what the scenario sets:
   it starts where the scenario names the thing (``check``, ``check_areas``), else in the
   century that shows it. A rising whose outcome is drawn takes the value another entry
   sets. What each entry did is checked on the century's outcome and noted in its fate.
+- **A state inside one century** (LW-R8): the snapshot is the state of the century's last
+  day, so a relation or a court held for days that end before it sets nothing there. It is
+  written with its interval: the entry's row, and for an overlord or a creed the facts of
+  its days (``Century.facts_inside``). A size band inside one century found nothing.
 
 An entry that cannot be honoured stops the build with ``AuthoredError``, naming the entry
 and why: a kingdom that does not exist then, a selector that finds nothing, a client that
@@ -52,7 +56,13 @@ from typing import Any, ClassVar, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import StandardDate
+from map_maker.history.domain.dates import (
+    DurationUnit,
+    Precision,
+    StandardDate,
+    date_of,
+    first_day,
+)
 from map_maker.history.domain.fates import Code, FitNote, Note
 from map_maker.history.domain.ids import Identity, cell_of, generated_of, key_number
 from map_maker.history.domain.overrides import (
@@ -70,10 +80,13 @@ from map_maker.history.domain.record import (
     EntityKind,
     Event,
     EventKind,
+    Fact,
+    FactOp,
     Lever,
     Origin,
     Participant,
     Place,
+    Predicate,
     Value,
 )
 from map_maker.history.domain.scenario import (
@@ -110,7 +123,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.authored"
-ALGORITHM = "authored@6"
+ALGORITHM = "authored@7"
 
 
 # A kingdom scope found by a selector, resolved in the first century it holds: the
@@ -260,21 +273,29 @@ class Entry:
 
     def forces(self, year: int) -> bool:
         """Whether it sets the snapshot of the century ``year`` where it sets a state (a
-        relation, a court's faith for some years, a town's size band): it holds the
-        century's last day; one with a duration that holds no century's last day sets the
-        century it lies in; an instant acts in the century of its start (LW-R6)."""
-        return self.begins(year) or self.holds_last_day(year)
-
-    def outlives(self, year: int) -> bool:
-        """Whether the snapshot it sets in the century ``year`` shows it after its end: one
-        with a duration that lies inside the century."""
-        return self.lasting and self.forces(year) and not self.holds_last_day(year)
+        relation, a court's faith for some years, a town's size band): one with a duration
+        holds the century's last day; an instant acts in the century of its start
+        (LW-R6)."""
+        return self.holds_last_day(year) if self.lasting else self.begins(year)
 
     def ends_in(self, year: int) -> bool:
-        """Whether it has a duration and its years end inside the century ``year`` after
-        holding the last day of an earlier one: the century whose rows that change what it
-        held are dated after its end."""
+        """Whether it has a duration and its years end inside the century ``year``: the
+        century whose rows that change what it held are dated after its end."""
         return self.lasting and not self.forces(year) and self.active(year)
+
+    def inside(self, year: int) -> bool:
+        """Whether its duration lies inside the century ``year`` and ends before its last
+        day: it sets no snapshot, and a state it sets is written with its interval
+        (``Century.facts_inside``; LW-R8)."""
+        return self.ends_in(year) and self.begins(year)
+
+    def over(self) -> StandardDate:
+        """The date from which it no longer holds: a year where it is dated by years, else
+        a day."""
+        start, lasts = self.event.start, self.event.lasts
+        if start.day is None and lasts is not None and lasts.unit is DurationUnit.YEARS:
+            return replace(start, year=self.end // self.days)
+        return date_of(self.end, self.days)
 
     def latest(self) -> int:
         """The last year it holds a day of: the last a row it causes may start in."""
@@ -428,15 +449,19 @@ class Claims:
     Each claim is held against every other: two entries whose years meet and that set one
     thing to values that do not agree stop the build, whatever their order. A claim gives
     way to a later entry's whose years do not meet its own (one ends before the other
-    begins in the century); the claims that hold give the value the century applies."""
+    begins in the century); the claims that hold give the value the century applies.
+    ``inside`` holds the claims of entries that set no snapshot (``Entry.inside``): they
+    are held against the others and give the century no value."""
 
     known: dict[tuple[object, ...], list[tuple[object, Entry]]] = field(
         default_factory=dict[tuple[object, ...], list[tuple[object, Entry]]])
+    inside: dict[tuple[object, ...], list[tuple[object, Entry]]] = field(
+        default_factory=dict[tuple[object, ...], list[tuple[object, Entry]]])
 
     def add(self, thing: tuple[object, ...], value: object, entry: Entry, words: str,
-            when: str) -> None:
-        claims = self.known.setdefault(thing, [])
-        for was, other in claims:
+            when: str, *, inside: bool = False) -> None:
+        claims = (self.inside if inside else self.known).setdefault(thing, [])
+        for was, other in (*self.known.get(thing, ()), *self.inside.get(thing, ())):
             if _agree(was, value):
                 continue
             if other.number == entry.number:
@@ -540,7 +565,7 @@ def _document_claims(entry: Entry) -> list[tuple[tuple[object, ...], object, str
             if isinstance(partner, str):
                 other = roles.get(partner) or (Identity.parse(partner) if "-" in partner
                                                else None)
-            if relation in ("client", "free") and (relation == "free" or other is not None):
+            if relation in _OF_OVERLORD and (relation == "free" or other is not None):
                 out.append((("overlord", target), "none" if other is None else str(other),
                             f"the overlord of {target}"))
             if other is not None:
@@ -1386,7 +1411,8 @@ class Century:
             return
         for entry in self.active:
             resolved = self.resolved.get(entry.event.id)
-            if resolved is None or not entry.forces(self.year):
+            inside = entry.inside(self.year)
+            if resolved is None or not (inside or entry.forces(self.year)):
                 continue  # a relation sets the snapshot of the centuries it holds (LW-R6)
             for effect, target, other in resolved.effects:
                 if effect.lever is not Lever.RELATION or not isinstance(target, Identity):
@@ -1395,8 +1421,8 @@ class Century:
                 for thing, words in _relation_things(relation, target, other):
                     if thing[0] == "overlord":
                         self.claims.add(thing, "none" if other is None else str(other), entry,
-                                        words, self.when)
-                if relation in ("client", "free"):
+                                        words, self.when, inside=inside)
+                if relation in _OF_OVERLORD and not inside:
                     y = k.index[target]
                     self.against(self.overrides, (*_CLIENT_SETTINGS, *_ANNEX_SETTINGS),
                                  node_point(lon, lat, int(k.hearts[y])), target, k.creed[y],
@@ -1404,7 +1430,7 @@ class Century:
                 for thing, words in _relation_things(relation, target, other):
                     if thing[0] == "stance":
                         self.claims.add(thing, "one bloc" if relation == "client" else relation,
-                                        entry, words, self.when)
+                                        entry, words, self.when, inside=inside)
         self.union_clients = tuple(self.client_unions(xyz))
         for head, members, entry in self.union_clients:
             lord = k.arrays.kingdoms[head]
@@ -1624,30 +1650,26 @@ class Century:
     def creeds(self, creed: I64, share: F64, faith_ids: Sequence[Identity], turns: float
                ) -> tuple[I64, dict[int, Entry]]:
         """The creed of every court once ``court_converted`` entries forced theirs, and
-        the courts they set."""
+        the courts they set; and the fit of those that hold a court inside the century."""
         out = creed.copy()
         by: dict[int, Entry] = {}
         k = self.kingdoms
         converting = [e for e in self.of_kind(EventKind.COURT_CONVERTED)
-                      if e.forces(self.year)]  # a court sets the snapshots it holds (LW-R6)
+                      if e.forces(self.year) or e.inside(self.year)]
         for entry in converting:
             roles = self.resolved[entry.event.id].roles
             self.claims.add(("creed", roles["court"]), str(roles["faith"]), entry,
-                            f"the creed of {roles['court']}'s court", self.when)
+                            f"the creed of {roles['court']}'s court", self.when,
+                            inside=entry.inside(self.year))
         for entry in converting:
             assert k is not None
             roles = self.resolved[entry.event.id].roles
-            if self.gives_way(("creed", roles["court"]), entry, None,
-                              f"the creed of {roles['court']}'s court"):
+            inside = entry.inside(self.year)
+            if not inside and self.gives_way(("creed", roles["court"]), entry, None,
+                                             f"the creed of {roles['court']}'s court"):
                 continue
             court = k.index[roles["court"]]
             faith = faith_ids.index(roles["faith"]) + 1
-            self.applied.add((entry.event.id, None))
-            if entry.outlives(self.year):
-                self.note(entry, None, Code.OUTLIVED,
-                          f"Courts are settled once a century: its court holds the faith at "
-                          f"the end of {self.year}, though its years run only to "
-                          f"{entry.latest()}.", where=roles["court"])
             if int(creed[court]) == faith:
                 self._fit(entry, 1.0, "The court held the faith already.")
             else:
@@ -1656,6 +1678,9 @@ class Century:
                 self._fit(entry, score, f"{held:.0%} of the court's people held the faith; a "
                                         f"court takes the faith {turns:.0%} of its people "
                                         "hold. It was imposed.")
+            if inside:
+                continue  # a court sets the snapshots it holds (LW-R6)
+            self.applied.add((entry.event.id, None))
             out[court] = faith
             by[court] = entry
         return out, by
@@ -1683,11 +1708,6 @@ class Century:
                 found.append(Relation(k.index[target], -1 if other is None else k.index[other],
                                       relation))
                 self.applied.add((entry.event.id, m))
-                if entry.outlives(self.year):
-                    self.note(entry, m, Code.OUTLIVED,
-                              f"Relations are settled once a century: its relation holds at "
-                              f"the end of {self.year}, though its years run only to "
-                              f"{entry.latest()}.", where=target)
             out += levers.forced(found, rows_of.get(entry.event.id))
         return tuple(out)
 
@@ -1720,7 +1740,7 @@ class Century:
             return
         for entry in self.active:
             resolved = self.resolved.get(entry.event.id)
-            if resolved is None or not entry.forces(self.year):
+            if resolved is None or not (entry.forces(self.year) or entry.inside(self.year)):
                 continue
             for effect, target, other in resolved.effects:
                 if effect.lever is not Lever.RELATION or not isinstance(target, Identity):
@@ -1787,17 +1807,24 @@ class Century:
         """The least and most people of every town of ``town_ids`` (0 and infinity where no
         band holds) from the century's size bands: of two whose years meet the common part
         (bands that do not meet were refused), of two whose years do not meet the later;
-        None when no entry sets a band."""
+        None when no entry sets a band. A band inside the century finds no size to hold."""
         banded: dict[Identity, list[tuple[Entry, int]]] = {}
         for entry in self.active:
-            if not entry.forces(self.year):
+            inside = entry.inside(self.year)
+            if not (inside or entry.forces(self.year)):
                 continue  # a band holds the snapshots of the centuries it holds (LW-R6)
             for m, effect in enumerate(entry.event.effects):
                 if effect.lever is Lever.SIZE_BAND and isinstance(effect.target, Identity):
                     town = effect.target
-                    banded.setdefault(town, []).append((entry, m))
                     self.claims.add(("size", town), _band(effect), entry,
-                                    f"the size of {town}", self.when)
+                                    f"the size of {town}", self.when, inside=inside)
+                    if inside:
+                        self.note(entry, m, Code.FOUND_NOTHING,
+                                  f"A town's size is known at a century's end only, and its "
+                                  f"years, which run to {entry.latest()}, hold none.",
+                                  where=town)
+                        continue
+                    banded.setdefault(town, []).append((entry, m))
         if not banded:
             return None
         least = np.zeros(len(town_ids))
@@ -1805,12 +1832,7 @@ class Century:
         index = {town: t for t, town in enumerate(town_ids)}
         for town, found in banded.items():
             for entry, m in found:
-                gave = self.gives_way(("size", town), entry, m, f"the size of {town}")
-                if not gave and entry.outlives(self.year):
-                    self.note(entry, m, Code.OUTLIVED,
-                              f"Sizes are kept once a century: its band held the size of "
-                              f"{town} at the end of {self.year}, though its years run only "
-                              f"to {entry.latest()}.", where=town)
+                self.gives_way(("size", town), entry, m, f"the size of {town}")
             applied = self.claims.value(("size", town))
             if applied is not None and town in index:
                 band = cast(tuple[str, float, float], applied[0])
@@ -1919,7 +1941,9 @@ class Century:
         lies in the century; and the earliest year of a row the rules write that changes what
         a relation or a court held for some years held, in the century those years end in
         without holding its last day (the pair's ``became_client`` and ``left_overlord``,
-        the court's ``court_converted``)."""
+        the court's ``court_converted``). After years inside the century, that is the year
+        after their last, where the century has one: what held before returns first
+        (``facts_inside``)."""
         found = list(events)
         latest: dict[Identity, int] = {}
         earliest: dict[Identity, int] = {}
@@ -1935,7 +1959,8 @@ class Century:
         for entry in self.active:
             if not entry.ends_in(self.year) or k is None:
                 continue
-            ended = entry.end // entry.days
+            inside = entry.inside(self.year)
+            ended = min(entry.end // entry.days + inside, self.year)
             changes: list[tuple[frozenset[EventKind], frozenset[Identity]]] = []
             resolved = self.resolved.get(entry.event.id)
             if entry.event.kind is EventKind.COURT_CONVERTED and resolved is not None:
@@ -1944,12 +1969,15 @@ class Century:
             for effect, target, other in () if resolved is None else resolved.effects:
                 if effect.lever is Lever.RELATION and isinstance(target, Identity):
                     pair = {target} if other is None else {target, other}
+                    if inside and str(effect.numbers["relation"]) in _OF_OVERLORD:
+                        pair = {target}  # any change of its overlord, by the row's client
                     changes.append((frozenset({EventKind.BECAME_CLIENT,
                                                EventKind.LEFT_OVERLORD}), frozenset(pair)))
             for kinds, named in changes:
                 for row in found:
                     if row.kind in kinds and row.origin is Origin.GENERATED and \
-                            named <= {p.id for p in row.who}:
+                            named <= {p.id for p in row.who} and (
+                                len(named) > 1 or row.who[0].id in named):
                         earliest[row.id] = max(earliest.get(row.id, ended), ended)
         return latest, earliest
 
@@ -1973,6 +2001,104 @@ class Century:
                               "follows another cause, or the beginning of what it names, "
                               "that ends later.", where=row.id, when=row.start)
 
+    def _states(self, entry: Entry) -> list[tuple[State, fates.Part, Identity | None]]:
+        """The facts of state an entry sets this century: its court's creed and the
+        overlord of each kingdom it names, with the part of it that does."""
+        resolved = self.resolved.get(entry.event.id)
+        if resolved is None:
+            return []
+        out: list[tuple[State, fates.Part, Identity | None]] = []
+        if entry.event.kind is EventKind.COURT_CONVERTED:
+            out.append(((resolved.roles["court"], Predicate.CREED), None,
+                        resolved.roles["faith"]))
+        for m, (effect, target, other) in enumerate(resolved.effects):
+            if effect.lever is Lever.RELATION and isinstance(target, Identity) and \
+                    str(effect.numbers["relation"]) in _OF_OVERLORD:
+                out.append(((target, Predicate.OVERLORD), m, other))
+        return out
+
+    def _holds(self, born: Mapping[Identity, StandardDate]) -> dict[State, list[_Hold]]:
+        """By state, the days each entry holds it, where one holds it inside the century.
+        A kingdom that begins (``born``) after an entry's years left it nothing to act
+        on."""
+        out: dict[State, list[_Hold]] = {}
+        for entry in self.active:
+            inside = entry.inside(self.year)
+            if not (inside or entry.forces(self.year)):
+                continue
+            for state, part, value in self._states(entry):
+                first, start = entry.event.start, entry.start
+                for named in (state[0], value):
+                    birth = None if named is None else born.get(named)
+                    if birth is not None and first_day(birth, entry.days) >= start:
+                        # After the birth in the record's order: the subject's own facts
+                        # carry that date.
+                        first = (replace(birth, precision=Precision.YEAR) if birth.day is None
+                                 else date_of(first_day(birth, entry.days) + 1, entry.days))
+                        start = first_day(first, entry.days)
+                if start < entry.end:
+                    out.setdefault(state, []).append(
+                        _Hold(entry, part, value, first, start, entry.end))
+                elif inside:
+                    self.note(entry, part, Code.FOUND_NOTHING,
+                              f"What it names begins in {first.year}, after its years, which "
+                              f"run to {entry.latest()}.", where=state[0])
+        return {state: found for state, found in out.items()
+                if any(h.entry.inside(self.year) for h in found)}
+
+    def facts_inside(self, before: Mapping[State, Identity], born: Mapping[Identity, StandardDate],
+                     ended: Mapping[Identity, StandardDate], facts: Iterable[Fact]
+                     ) -> tuple[Fact, ...]:
+        """The facts of the overlords and creeds that entries hold inside the century, by
+        their own dates, once the century's rows are dated: each from its entry's start,
+        and from the day it is over who or what held before, or its end where nothing did.
+        ``before`` is what held at the century's start, ``born`` and ``ended`` when the
+        century's things began and ended, ``facts`` the century's dated facts. A change of
+        the rules' own that comes before that day stands instead."""
+        held_by_rule: dict[State, list[Fact]] = {}
+        for fact in sorted(facts, key=lambda f: f.at.sort_key()):
+            held_by_rule.setdefault((fact.s, fact.p), []).append(fact)
+        out: list[Fact] = []
+
+        def write(state: State, was: Identity | None, now: Identity | None, at: StandardDate,
+                  entry: Entry) -> None:
+            if was != now:
+                out.append(Fact(FactOp.END if now is None else FactOp.SET, state[0], state[1],
+                                was if now is None else now, None, at, entry.event.id,
+                                Origin.GENERATED, 0.0, 0.0))
+
+        for state, holds in self._holds(born).items():
+            rule = held_by_rule.get(state, [])
+            mine = [h for h in holds if h.entry.inside(self.year)]
+            changes = sorted([(h.end, 0, h.entry.number, h) for h in mine]
+                             + [(h.start, 1, h.entry.number, h) for h in mine],
+                             key=lambda c: c[:3])
+            first = changes[0][3].first
+            at_start = before.get(state)
+            for fact in rule:
+                if fact.at.sort_key() <= first.sort_key():
+                    at_start = fact.o if fact.op is FactOp.SET else None
+            now = at_start
+            for day, begins, _, hold in changes:
+                if begins:
+                    write(state, now, hold.value, hold.first, hold.entry)
+                    now = hold.value
+                    continue
+                over = hold.entry.over()
+                if any(h.holds(day) and (h in mine or h.value == now) for h in holds):
+                    continue  # another entry holds it from this day on
+                changed = [f for f in rule
+                           if first.sort_key() < f.at.sort_key() <= over.sort_key()]
+                if changed:  # by the rules, in the century's last year
+                    now = changed[-1].o if changed[-1].op is FactOp.SET else None
+                    continue
+                end = None if at_start is None else ended.get(at_start)
+                back = None if end is not None and end.sort_key() <= over.sort_key() \
+                    else at_start
+                write(state, now, back, over, hold.entry)
+                now = back
+        return tuple(out)
+
     def row(self, entry: Entry, killed: Mapping[Identity, float], lon: F64, lat: F64) -> Event:
         """The record's row of an entry: its own date and years, kept by dating; its
         participants and the targets of its effects as resolved this century."""
@@ -1994,6 +2120,29 @@ class Century:
         return event_row(entry, who, effects, place_of(entry.event.where, fallback))
 
 
+_OF_OVERLORD = ("client", "free")
+"""The relations that set a kingdom's overlord."""
+
+type State = tuple[Identity, Predicate]
+"""What a fact of state is about: its subject and predicate (a single one)."""
+
+
+@dataclass(frozen=True)
+class _Hold:
+    """A state an entry holds: by which of its effects (None: the entry), the object
+    (None: no overlord) and its days, from the subject's and the object's beginning."""
+
+    entry: Entry
+    part: fates.Part
+    value: Identity | None
+    first: StandardDate
+    start: int
+    end: int
+
+    def holds(self, day: int) -> bool:
+        return self.start <= day < self.end
+
+
 def _band(effect: AuthoredEffect) -> tuple[str, float, float]:
     """A size band as a claim: least and most people (0 and infinity where not given)."""
     least = effect.numbers.get("least")
@@ -2007,7 +2156,7 @@ def _relation_things(relation: str, target: Identity, other: Identity | None
     """What a relation effect claims, with words naming each: the target's overlord (for
     ``client`` and ``free``) and how the two stand (for every relation with another)."""
     out: list[tuple[tuple[object, ...], str]] = []
-    if relation in ("client", "free"):
+    if relation in _OF_OVERLORD:
         out.append((("overlord", target), f"the overlord of {target}"))
     if other is not None:
         a, b = sorted((target, other), key=str)

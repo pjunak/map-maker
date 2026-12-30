@@ -461,10 +461,9 @@ it. Rows are sorted by document and pointer, the file empty when no entry acts
 - `notes`: a code, the part (an effect's index, an override's setting, or null), words,
   `by` (the entry that won or decided, with its rank), `where` (an identity or a
   position) and `when`. `whole_century`, `not_held`, `missed`, `narrower_scope`,
-  `later_entry`, `against_setting`, `gave_way`, `outlived` (a state inside one century
-  shown at its end) and `caused_late` (a row it caused starts after its years) make a part
-  `in_part`; `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing`
-  makes it `not_reached`; `to_settle` is reserved for a campaign.
+  `later_entry`, `against_setting`, `gave_way` and `caused_late` (a row it caused starts
+  after its years) make a part `in_part`; `outcome_set` and `harm_without_rule` leave it
+  `honoured`; `found_nothing` makes it `not_reached`; `to_settle` is reserved for a campaign.
 - An entry's fate in a build folds its centuries: `overridden` or `not_reached` if so in
   every century, `honoured` if every century is honoured or not reached, else `in_part`;
   its fit is the mean of its centuries' fits weighted by `share`.

@@ -120,7 +120,7 @@ its fate says so ([what became of an entry](#what-became-of-an-entry)):
 |---|---|
 | `people`, `harvest`, `belief` | `people` in the decade that holds its first day, `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
 | `strength` | in every century its own `years` (else the event's) touch, by the share of the century they cover: a factor of 1.5 held for 40 years of a century counts 1.2 there |
-| `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century shows in that century's snapshot, after its end (`outlived`) |
+| `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century leaves its snapshot alone: an overlord or a creed holds from its start to its end and what held before returns (the facts say so), any other relation is only its own event, and a band finds no size to hold (`not_reached`) |
 | `union`, `client_rose`, `province_rose` | in every century its years touch; its wars and risings are dated in its years |
 | a ward against `pestilence`, `drought`, `cold_spell` | turns away a pestilence that starts on a day it holds; takes the days it holds out of a drought or cold spell, also one under way at its start |
 | a ward against `raid`, `sack`, `conquest`, `unrest`; an override | on the whole centuries its years touch (an override: whose last year lies in its years) |
@@ -155,8 +155,7 @@ say each authored event's fate under its title, and a whole pages run lists ever
 century by century, in `fates.md`.
 
 - **In part** names what did not hold: a relation the rules could not set (`not_held`),
-  a kingdom of a union's circle left outside its realm (`missed`), a state that lies
-  inside one century shown at its end, after its years (`outlived`), a row it caused that
+  a kingdom of a union's circle left outside its realm (`missed`), a row it caused that
   starts after its years because something it follows ends later (`caused_late`), and what
   an entry did outside its years because a rule decides once a century
   (`whole_century`): a raid, sack, conquest or unrest a ward turned away outside its

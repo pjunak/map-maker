@@ -16,7 +16,7 @@ from map_maker.history.application.build import check_scenario, continue_from, r
 from map_maker.history.domain.fates import Code, Fate, FateRow
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of, key_number
-from map_maker.history.domain.record import EventKind, Lever
+from map_maker.history.domain.record import EventKind, Lever, Predicate
 from map_maker.history.domain.scenario import HARMS
 from map_maker.history.pipeline import authored, levers, step, towns
 from map_maker.history.pipeline.world import World
@@ -59,16 +59,17 @@ def test_an_entry_sets_the_snapshots_of_the_last_days_it_holds() -> None:
     assert [y for y in (200, 300, 400, 500) if held.active(y)] == [300, 400]
     assert [y for y in (200, 300, 400, 500) if held.forces(y)] == [300]
     assert [y for y in (200, 300, 400, 500) if held.ends_in(y)] == [400]
-    assert not any(held.outlives(y) for y in (300, 400)) and held.latest() == 389
+    assert not any(held.inside(y) for y in (300, 400)) and held.latest() == 389
     inside = entry({"year": 420}, 40)  # from 420 until 460: no century's last day
-    assert [y for y in (400, 500, 600) if inside.forces(y)] == [500]
-    assert inside.outlives(500) and not inside.ends_in(500) and inside.latest() == 459
+    assert not any(inside.forces(y) for y in (400, 500, 600))
+    assert [y for y in (400, 500, 600) if inside.ends_in(y)] == [500]
+    assert inside.inside(500) and inside.latest() == 459
     last_day = entry({"year": 400, "day": 360}, 1)  # holds the last day of 400
-    assert last_day.forces(400) and not last_day.outlives(400)
-    assert not last_day.forces(500) and last_day.ends_in(500)
+    assert last_day.forces(400) and not last_day.inside(400)
+    assert not last_day.forces(500) and last_day.ends_in(500) and not last_day.inside(500)
     instant = entry({"year": 360})
     assert [y for y in (300, 400, 500) if instant.forces(y)] == [400]
-    assert not instant.outlives(400) and instant.latest() == 360
+    assert not instant.inside(400) and instant.latest() == 360
     assert instant.share(400) == 0.0 and inside.share(500) == 0.4
     one_day = entry({"year": 400, "day": 360})
     assert (one_day.start, one_day.end) == (400 * 360 + 359, 401 * 360)
@@ -433,26 +434,34 @@ def test_a_relation_holds_on_the_last_days_of_its_years_and_the_rules_change_it_
         assert (fate.fate, fate.notes, fate.share) == (Fate.HONOURED, (), share), year
 
 
-def test_a_relation_court_and_band_inside_one_century_show_in_its_snapshot(
-        states: tuple[Path, dict[int, Any]]) -> None:
-    from map_maker.history.pipeline import relations
-
+def test_a_relation_court_and_band_inside_one_century_leave_its_snapshot(
+        ground: Ground, tmp_path: Path, states: tuple[Path, dict[int, Any]]) -> None:
+    """The quarrel, the brief turn and the brief band of 420 to 460: the snapshot of 500 is
+    the one the scenario makes without them."""
     path, banded = states
-    a, b = Identity.parse("kingdom-kj9z8e2cjnw6"), Identity.parse("kingdom-gc0nj4ska8gx")
+    b = Identity.parse("kingdom-gc0nj4ska8gx")
+    brief = {"event-the-quarrel", "event-the-brief-turn", "event-the-brief-band"}
+    without = built(ground, STATES | {"events": [e for e in STATES["events"]
+                                                 if e["id"] not in brief]},
+                    tmp_path / "without.history", 500)
+    folder = Path("centuries") / "0500"
+    for name in ("state.npz", "roads.npz"):
+        assert (path / folder / name).read_bytes() == (without / folder / name).read_bytes(), name
     ids, columns = kingdom_table(path, 500)
-    crown_a = int(columns["crown"][ids.index(a)])
-    crown_b = int(columns["crown"][ids.index(b)])
-    assert columns["code"][crown_a, crown_b] == relations.Code.HOSTILE
-    assert int(columns["creed"][ids.index(b)]) == 1  # the dawn, the brief turn's faith
-    assert banded[500] is not None and banded[500][SMALL] == (1.0, 2000.0)
-    assert size_of(path, 500, SMALL) <= 2000.0
-    for name, what in (("event-the-quarrel", "Relations"), ("event-the-brief-turn", "Courts"),
-                       ("event-the-brief-band", "Sizes")):
+    assert int(columns["creed"][ids.index(b)]) == 0  # its court holds the old ways again
+    assert banded[500] is None and size_of(path, 500, SMALL) > 2000.0
+    creeds = [(f.op.value, str(f.o), f.at.year) for f in read_century(read_build(path), 500).facts
+              if f.s == b and f.p is Predicate.CREED]
+    assert creeds == [("set", "faith-the-dawn", 420), ("end", "faith-the-dawn", 460)]
+    for name in sorted(brief):
         fate = fates(path, 500)[name]
-        assert fate.fate is Fate.IN_PART and fate.share == 0.4, name
-        [note] = fate.notes
-        assert note.code is Code.OUTLIVED and note.text.startswith(what)
-        assert "years run only to 459" in note.text
+        assert fate.share == 0.4, name
+        if name == "event-the-brief-band":
+            [note] = fate.notes
+            assert fate.fate is Fate.NOT_REACHED and note.code is Code.FOUND_NOTHING
+            assert "run to 459" in note.text
+        else:
+            assert (fate.fate, fate.notes) == (Fate.HONOURED, ()), name
 
 
 def test_a_band_holds_the_snapshots_of_the_last_days_it_holds(

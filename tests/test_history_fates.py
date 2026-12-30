@@ -487,9 +487,9 @@ def rows_by_at(ledger: fates.Ledger) -> dict[str, FateRow]:
 def test_of_two_bands_whose_years_do_not_meet_the_later_holds_and_the_earlier_says_so() -> None:
     other = Identity.parse("town-0000000000ac")
     doc = BASE | {"events": [
-        lasting("early", 410, 10, [{"lever": "size_band", "target": str(TOWN), "least": 1000,
-                                    "most": 2000}], who={}),
-        lasting("late", 450, 50, [{"lever": "size_band", "target": str(TOWN), "least": 5000,
+        event("early", 410, [{"lever": "size_band", "target": str(TOWN), "least": 1000,
+                              "most": 2000}], who={}),
+        lasting("late", 450, 60, [{"lever": "size_band", "target": str(TOWN), "least": 5000,
                                    "most": 8000}], who={})]}
     check_scenario(scenario(doc))  # their years do not meet: no contradiction
     century, ledger = century_of(doc, 500)
@@ -507,8 +507,8 @@ def test_of_two_bands_whose_years_do_not_meet_the_later_holds_and_the_earlier_sa
 def test_the_later_court_sets_the_creed_whatever_the_order_of_the_list() -> None:
     dawn, dusk = Identity.parse("faith-the-dawn"), Identity.parse("faith-the-dusk")
     doc = BASE | {"faiths": [*BASE["faiths"], DUSK], "events": [
-        lasting("late", 450, 50, [], kind="court_converted", who={"court": A, "faith": dusk}),
-        lasting("early", 410, 10, [], kind="court_converted", who={"court": A, "faith": dawn})]}
+        lasting("late", 450, 60, [], kind="court_converted", who={"court": A, "faith": dusk}),
+        event("early", 410, [], kind="court_converted", who={"court": A, "faith": dawn})]}
     check_scenario(scenario(doc))
     century, ledger = century_of(doc, 500)
     century.kingdoms = kingdoms_of(A)
@@ -521,8 +521,8 @@ def test_the_later_court_sets_the_creed_whatever_the_order_of_the_list() -> None
 
 
 def test_only_the_relation_that_holds_is_pinned_and_the_other_says_so() -> None:
-    doc = BASE | {"events": [lasting("late", 450, 50, [relation("a", "client", "b")]),
-                             lasting("early", 410, 10, [relation("a", "client", "c")])]}
+    doc = BASE | {"events": [lasting("late", 450, 60, [relation("a", "client", "b")]),
+                             event("early", 410, [relation("a", "client", "c")])]}
     check_scenario(scenario(doc))
     century, ledger = century_of(doc, 500)
     century.kingdoms = kingdoms_of(A, B, C)
@@ -683,6 +683,12 @@ CENTURY_CONTRADICTIONS: list[tuple[str, int, list[dict[str, Any]]]] = [
         event("two", 310, [relation("a", "allied", "b")], who={}) | {"who": [
             {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}},
             {"role": "b", "select": {"holds": {"lon": WAR[0][0], "lat": WAR[0][1]}}}]}]),
+    ("the overlord of", 400, [  # the first lies inside the century (LW-R8)
+        event("one", 320, [relation("a", "client", "b")], who={}, lasts={"years": 20}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}},
+            {"role": "b", "select": {"holds": {"lon": WAR[0][0], "lat": WAR[0][1]}}}]},
+        event("two", 330, [relation("a", "free")], who={}, lasts={"years": 100}) | {"who": [
+            {"role": "a", "select": {"holds": {"lon": WAR[1][0], "lat": WAR[1][1]}}}]}]),
     ("the realm of", 300, [
         {"id": "event-one", "kind": "union", "start": {"year": 260}, "lasts": {"years": 200},
          "where": {"lon": UNION[0], "lat": UNION[1], "km": UNION[2]}},

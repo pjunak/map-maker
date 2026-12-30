@@ -45,6 +45,7 @@ from map_maker.history.domain.fates import (
 )
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.overrides import Decision, Override, ScopeKind, scope_key
+from map_maker.history.domain.record import EventKind
 from map_maker.history.domain.scenario import AuthoredEvent, Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.state import CENTURY_YEARS
@@ -55,7 +56,7 @@ type I64 = NDArray[np.int64]
 type Where = Identity | Point | None
 
 STAGE = "history.fates"
-ALGORITHM = "fates@5"
+ALGORITHM = "fates@6"
 
 SCENARIO = "scenario"
 OVERRIDE = "override"
@@ -254,7 +255,8 @@ class Ledger:
         ref = self.ref(entry)
         notes = self.notes.get(ref.at, {})
         given = self.given.get(ref.at, {})
-        parts = set(notes) | set(given)
+        whole: set[Part] = set() if entry.event.kind is EventKind.CUSTOM else {None}
+        parts = set(notes) | set(given) | whole | set(range(len(entry.event.effects)))
         fate = fold_parts(part_fate(notes.get(part, ()), given.get(part)) for part in parts)
         return FateRow(ref, Rank.SCENARIO, None, self.year, entry.share(self.year), fate,
                        self.fits.get(ref.at), _sorted(n for ns in notes.values() for n in ns))
