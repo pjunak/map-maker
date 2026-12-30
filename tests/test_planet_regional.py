@@ -2589,7 +2589,7 @@ def _lakes(
     return lake_water(
         cells, z.ravel(), land.ravel(), filled.ravel(), core.ravel(), outline.ravel(),
         np.full(z.size, level),
-    ).reshape(z.shape)
+    ).reshape(z.shape) >= 0
 
 
 def test_lake_shores_follow_the_fine_relief_not_the_parent_mesh() -> None:
@@ -2642,6 +2642,109 @@ def test_open_lake_water_stops_at_its_outlet() -> None:
     assert np.all(lakes[r < 25.0])
     assert np.all(lakes[hollow])  # low ground beside the lake fills to its level
     assert not np.any(lakes[valley & (columns > 28)])  # water does not run downstream
+
+
+@pytest.mark.parametrize("worn", [False, True])
+def test_low_ground_by_a_salt_lake_holds_no_water_of_a_higher_lake(worn: bool) -> None:
+    from map_maker.terrain.adapters.planet_region import (
+        LAKE_SHORE_M,
+        lake_brims,
+        lake_flow,
+        lake_water,
+    )
+
+    n, high, low = 120, 58.0, 1.0
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5 - n / 2
+    # An open lake at 58 m in the west, a divide at 66 m, and east of it a wide basin
+    # near sea level round a salt lake at 1 m. Its western half lies nearer to the high lake.
+    z = np.where(columns < -20, 61.0, np.where(columns < -15, 66.0, 1.0 + 0.1 * np.abs(rows)))
+    west, salt = np.hypot(rows, columns + 40) < 10, np.hypot(rows, columns - 40) < 8
+    z[west], z[salt] = high, low
+    z[(np.abs(rows) < 2) & (columns < -49)] = high - 1.0  # the open lake's way out
+    outlet = np.zeros((n, n), dtype=bool)
+    outlet[[0, -1], :] = outlet[:, [0, -1]] = True
+    z[outlet & (columns > -20)] = 70.0
+    if worn:  # a gap through the divide, below the high lake's level
+        z[(np.abs(rows) < 2) & (columns > -31) & (columns < -15)] = 50.0
+    level = np.where(columns < 0, high, low).ravel()
+    closed = (columns >= 0).ravel()
+    cells = GridCells.raster(z.shape, 500.0)
+    flow = _route(z, outlet, 500.0, np.zeros((n, n)))
+    core = (west | salt).ravel()
+    brims = lake_brims(flow, core, level)
+    source = lake_water(cells, z.ravel(), ~outlet.ravel(), brims, core, core, level)
+    lakes = source >= 0
+    assert np.all(lakes[core])
+    held = np.where(lakes, level[source], level)
+    # Taking the nearer lake's level put water 57 m deep between divide and salt lake.
+    basin = (columns > -15).ravel()
+    assert np.all(held[lakes & basin] == low)
+    assert np.all(z.ravel()[lakes] <= held[lakes] + LAKE_SHORE_M)
+    if worn:
+        return
+    routed, _ = lake_flow(flow, lakes, lakes & closed[source], held)
+    # The high lake's water leaves by its own outlet, not over the divide.
+    divide = ((columns > -20) & (columns < -15)).ravel()
+    assert np.all(routed.z[divide] >= 66.0)
+
+
+def test_a_lower_lake_leaves_a_higher_lake_its_bed() -> None:
+    from map_maker.terrain.adapters.planet_region import lake_brims, lake_water
+
+    n = 80
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5 - n / 2
+    # Two lakes at 100 and 110 m, joined by ground at 98 m; only their middles are sure.
+    east, west = np.hypot(rows, columns - 18) < 15, np.hypot(rows, columns + 18) < 15
+    z = np.where(east | west | ((np.abs(rows) < 2) & (np.abs(columns) < 6)), 98.0, 130.0)
+    outlet = np.zeros((n, n), dtype=bool)
+    outlet[[0, -1], :] = outlet[:, [0, -1]] = True
+    level = np.where(columns < 0, 100.0, 110.0).ravel()
+    core = ((np.hypot(rows, columns - 18) < 3) | (np.hypot(rows, columns + 18) < 3)).ravel()
+    flow = _route(z, outlet, 500.0, np.zeros((n, n)))
+    source = lake_water(
+        flow.cells, flow.z, ~outlet.ravel(), lake_brims(flow, core, level), core,
+        (east | west).ravel(), level,
+    )
+    assert np.all(source[(east | west).ravel()] >= 0)
+    assert np.all(level[source[east.ravel()]] == 110.0)
+    assert np.all(level[source[west.ravel()]] == 100.0)
+
+
+def test_an_open_lake_above_a_salt_lake_runs_into_it_not_over_the_rim() -> None:
+    from map_maker.terrain.adapters.planet_region import lake_brims, lake_flow, lake_water
+
+    n, high, low = 120, 58.0, 1.0
+    rows, columns = np.mgrid[0:n, 0:n] + 0.5 - n / 2
+    # A closed basin with a pass at 66 m in the east; on a shelf in it an open lake whose
+    # valley falls to a salt lake. Beyond the pass a great river runs south to the sea.
+    z = np.full((n, n), 90.0)
+    basin = (np.abs(rows) < 40) & (columns > -55) & (columns < 20)
+    z[basin] = 5.0 + 0.05 * np.abs(rows[basin])
+    z[basin & (columns < -20)] = 63.0
+    west, salt = np.hypot(rows, columns + 38) < 10, np.hypot(rows, columns) < 8
+    z[west], z[salt] = high, low
+    valley = (np.abs(rows) < 2) & (columns > -29) & (columns <= -20)
+    z[valley] = (high - 5.0 * (columns + 29))[valley]
+    rim = (np.abs(rows) < 2) & (columns >= 20) & (columns < 30)
+    z[rim] = 66.0
+    river = (columns >= 30) & (columns < 33)
+    z[river] = (65.0 - 0.03 * (rows + n / 2))[river]
+    sea = rows > n / 2 - 1
+    level = np.where(columns < -18, high, low).ravel()
+    closed, core = (columns >= -18).ravel(), (west | salt).ravel()
+    flow = _route(z, sea, 500.0, np.zeros((n, n)))
+    source = lake_water(
+        flow.cells, flow.z, ~sea.ravel(), lake_brims(flow, core, level), core, core, level
+    )
+    lakes = source >= 0
+    held = np.where(lakes, level[source], level)
+    assert np.all(held[lakes & (basin & (columns > -20)).ravel()] == low)
+    routed, _ = lake_flow(flow, lakes, lakes & closed[source], held)
+    assert np.all(routed.z[rim.ravel()] == 66.0)
+    node = int(np.flatnonzero(river.ravel())[0])
+    while routed.receiver[node] >= 0:
+        node = int(routed.receiver[node])
+    assert sea.ravel()[node]
 
 
 def test_a_parent_lake_stands_alike_in_windows_whose_reach_cuts_its_bed() -> None:

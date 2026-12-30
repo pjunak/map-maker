@@ -88,7 +88,12 @@ from map_maker.terrain.pipeline.planet_detail import eroded_fbm, graph_carve, gr
 from map_maker.terrain.pipeline.planet_evolution import COURSE_STEP_M, CoursePaths
 from map_maker.terrain.pipeline.planet_grid import GridCells, WorldGrid, cell_marks
 from map_maker.terrain.pipeline.planet_ice import equilibrium_line_c
-from map_maker.terrain.pipeline.planet_kernels import accumulate, downstream_order
+from map_maker.terrain.pipeline.planet_kernels import (
+    accumulate,
+    downstream_order,
+    priority_flood,
+    spread_lakes,
+)
 from map_maker.terrain.pipeline.planet_mesh import fibonacci_nodes, mesh_from_triangles
 from map_maker.terrain.pipeline.planet_patch import forward_aeqd, inverse_aeqd
 from map_maker.terrain.pipeline.planet_regional import (
@@ -666,7 +671,7 @@ def outlet_walls(
     water a few metres below its level 72 km from that river, and the lake ran out
     there and along its shore to the river. Every cell beside that water, off the
     courses and farther than ``reach_m`` from the stretch's first cell, stands at least
-    twice LAKE_SHORE_M above the lake's level (``level`` there) in the routed relief:
+    twice LAKE_SHORE_M above the lake's level (its cells' ``level``) in the routed relief:
     above any shore, so lake water does not stand on the wall and reach past it.
     """
     heads = courses.heads
@@ -674,7 +679,7 @@ def outlet_walls(
     leaving = leaving[core[heads[leaving]]]
     if not len(leaving) or not lakes.any():
         return z
-    labels, _ = cells.label(lakes)
+    labels, _ = cells.label(lakes, level)
     wet = np.flatnonzero(lakes)
     tree = KDTree(cells.xyz[wet])
     owner = np.repeat(np.arange(cells.size), np.diff(cells.ptr))
@@ -682,13 +687,14 @@ def outlet_walls(
     out = z.copy()
     for c in leaving.tolist():
         first = int(courses.nodes[courses.starts[c]])
-        lake = labels == labels[wet[int(tree.query(cells.xyz[first])[1])]]
+        near = int(wet[int(tree.query(cells.xyz[first])[1])])
+        lake = labels == labels[near]
         shore = np.zeros(cells.size, dtype=bool)
         shore[cells.nbr[lake[owner]]] = True
         shore &= ~lake & ~courses.on_course
         far = np.linalg.norm(cells.xyz - cells.xyz[first], axis=1) > chord
         wall = shore & far
-        top = float(level[first]) + 2 * LAKE_SHORE_M
+        top = float(level[near]) + 2 * LAKE_SHORE_M
         out[wall] = np.maximum(out[wall], top)
     return out
 
@@ -759,13 +765,15 @@ def window_waters(
     # coarse parent mesh. They reach no farther up a drawn river's valley than
     # LAKE_COURSE_SPACINGS from the parent's lake.
     up = up_courses(cells, courses, core, LAKE_COURSE_SPACINGS * spacing_m) & ~core
-    lakes = lake_water(
-        cells, flow.z, land & inside & ~up, flow.filled, core, cover > 0, level
+    source = lake_water(
+        cells, flow.z, land & inside & ~up, lake_brims(flow, core, level), core,
+        cover > 0, level,
     )
     if held is not None:
         # A lake a drawn river leaves drains into it alone.
         walled = outlet_walls(
-            cells, routed, lakes, core, held, level, LAKE_COURSE_SPACINGS * spacing_m
+            cells, routed, source >= 0, core, held, np.where(source >= 0, level[source], level),
+            LAKE_COURSE_SPACINGS * spacing_m,
         )
         if np.any(walled > routed):
             # The walls hold the water in: with them as its shore, the lake no longer
@@ -775,10 +783,13 @@ def window_waters(
             flow = window_flow(
                 parent, centre, reach_m, cells, routed, land, inside, river_km2, mouths
             )
-            lakes = lake_water(
-                cells, flow.z, land & inside & ~up, flow.filled, core, cover > 0, level
+            source = lake_water(
+                cells, flow.z, land & inside & ~up, lake_brims(flow, core, level), core,
+                cover > 0, level,
             )
-    salt = lakes & closed
+    lakes = source >= 0
+    level = np.where(lakes, level[source], level)
+    salt = lakes & closed[source]
     # Hollows of the tiles' blend are filled plains; only the relief drawn on
     # top of the tiles holds ponds (``drawn_hollows``). The tiles' relief takes
     # the carve too, so a course's carve holds no pond.
@@ -1359,29 +1370,49 @@ def entry_cells(
     return targets
 
 
+def lake_brims(flow: WindowFlow, core: B, level: F64) -> F64:
+    """How high water can stand on each cell before it runs off: ``flow.filled``, but the
+    basin of a lake (``core``) fills to that lake's ``level`` only. What a salt lake
+    gathers leaves by the air; filled to its rim, its basin would hold the water of any
+    higher lake whose way out leads into it."""
+    z = np.where(core, np.maximum(flow.z, level), flow.z)
+    return priority_flood(z, flow.outlet | core, flow.cells.ptr, flow.cells.nbr, 0.0)[0]
+
+
 def lake_water(
-    cells: GridCells, z: F64, land: B, filled: F64, core: B, outline: B, level: F64
-) -> B:
-    """Parent lakes as water standing on the regional relief at the lake level.
+    cells: GridCells, z: F64, land: B, brims: F64, core: B, outline: B, level: F64
+) -> NDArray[np.int64]:
+    """Parent lakes as water standing on the regional relief at the lake level: for each
+    cell a core cell of the lake that covers it, -1 where there is no water.
 
     Water covers ground up to ``level`` (plus LAKE_SHORE_M) that is connected to
     a lake's ``core`` (where the tiles hold the parent lake). Within the parent's
     lake ``outline`` (cover > 0) the parent's level holds the water; beyond it the
-    ground must lie in a basin that spills no lower than the level, so water does
-    not run out down the outlet valley. Inside the outline the window's routing
-    is not asked: the basin's spill there depends on how far the window routes,
+    ground must lie in a basin that spills no lower than the level (``lake_brims``),
+    so water does not run out down the outlet valley. Inside the outline the window's
+    routing is not asked: the basin's spill there depends on how far the window routes,
     and a window whose reach cuts a lake's bed below its level would drop a lake
     that another window of the same ground draws. Shores are contours of the
     fine relief, not of the parent's lake cover, which is linear, so straight,
     inside each parent triangle.
+
+    A lake spreads at its own level only. ``level`` is the nearest lake's at each cell,
+    and low ground beside a salt lake that lay nearer to a lake 55 m higher once took
+    that lake's level: the water it held there cut an outlet through the divide, and a
+    great river drained through it into the salt lake. Every lake takes its own outline
+    first; the hollows beyond go to the lower lake.
     """
-    held = outline | (filled >= level - LAKE_SHORE_M)
-    wet = land & (z <= level + LAKE_SHORE_M) & held
-    labels, count = cells.label(wet)
-    keep = np.zeros(count + 1, dtype=bool)
-    keep[labels[wet & core]] = True
-    keep[0] = False
-    return keep[labels]
+    source = np.full(cells.size, -1, dtype=np.int64)
+    wet = np.flatnonzero(core & land & (z <= level + LAKE_SHORE_M))
+    source[wet] = wet
+    for hollows in (False, True):
+        wet = wet[np.lexsort((cells.rank[wet], level[source[wet]]))]
+        spread_lakes(
+            source, wet, z, brims, land, level, outline, LAKE_SHORE_M, hollows,
+            cells.ptr, cells.nbr,
+        )
+        wet = np.flatnonzero(source >= 0)
+    return source
 
 
 def lake_flow(
@@ -1404,8 +1435,11 @@ def lake_flow(
     if not lakes.any():
         return flow, depth
     inward = WindowFlow.route(flow.cells, flow.z, sinks, np.zeros(flow.cells.size)).receiver
-    routed = lake_outflows(flow, inward, lakes & ~closed, level)
-    return flow.rerouted(routed, flow.outlet | (lakes & closed)), depth
+    ends = flow.outlet | (lakes & closed)
+    # An open lake above a closed one runs into it, not over the rim of its basin.
+    ending = flow.rerouted(flow.z, ends) if np.any(lakes & closed) else flow
+    routed = lake_outflows(ending, inward, lakes & ~closed, level)
+    return flow.rerouted(routed, ends), depth
 
 
 def drawn_hollows(cells: GridCells, z: F64, sinks: B, tiles: F64 | None) -> F64:
@@ -1444,7 +1478,7 @@ def lake_outflows(flow: WindowFlow, inward: NDArray[np.int64], lakes: B, level: 
     shore. The basin then drains into the lake and the lake out over the pour
     point. Only routing uses this relief.
     """
-    ids, count = flow.cells.label(lakes)
+    ids, count = flow.cells.label(lakes, level)
     if not count:
         return flow.z
     relief, filled, outlet = flow.z, flow.filled, flow.outlet

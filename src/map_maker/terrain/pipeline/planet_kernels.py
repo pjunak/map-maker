@@ -768,3 +768,43 @@ def bank_courses(
                 if not on_course[n] and not fixed[n] and out[n] < bank:
                     out[n] = bank
     return out
+
+
+@njit(cache=True)
+def spread_lakes(
+    source: I64,
+    seeds: I64,
+    z: F64,
+    brims: F64,
+    land: B,
+    level: F64,
+    outline: B,
+    shore: float,
+    hollows: bool,
+    ptr: I64,
+    nbr: I64,
+) -> None:
+    """Spreads each lake's water from its ``seeds``, wet cells in the order they claim ground.
+
+    ``source`` holds the core cell each cell's water comes from, -1 where dry, and is
+    filled in place. Water stands at the core's ``level`` over connected ground up to
+    ``shore`` above it, whatever lake lies nearest: inside the lake's own ``outline``
+    (cells there carry its level) and, with ``hollows``, where water can stand (``brims``)
+    at least to within ``shore`` of the level.
+    """
+    stack = np.empty(z.size, np.int64)
+    for seed in seeds:
+        c = source[seed]
+        top, size = level[c], 1
+        stack[0] = seed
+        while size:
+            size -= 1
+            i = stack[size]
+            for m in range(ptr[i], ptr[i + 1]):
+                j = nbr[m]
+                if source[j] >= 0 or not land[j] or z[j] > top + shore:
+                    continue
+                if (outline[j] and level[j] == top) or (hollows and brims[j] >= top - shore):
+                    source[j] = c
+                    stack[size] = j
+                    size += 1

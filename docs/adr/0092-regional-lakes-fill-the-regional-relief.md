@@ -123,3 +123,32 @@ memory (`Z6FIX=union` is this decision, `cover`, `rim` and `rimall` the rejected
 ones), `z6eval.py` and `z6pairs.py` compare lakes and heights between windows. The
 test `test_a_parent_lake_stands_alike_in_windows_whose_reach_cuts_its_bed` holds the
 case on a synthetic lake.
+
+## Revision 2026-12-30: a lake spreads at its own level only
+
+**The fault.** Each cell of a window took the level of the parent lake nearest to it. On the
+owner's world at level 1 (143° E, 18° N) low ground near sea level beside a salt lake at 1 m lay
+nearer to a lake at 55.7 m, so it held 55 m of water that belonged to no lake. As an open lake
+that water needed an outlet, the outlet cut the divide of 66 m, and the planet's great river
+(12,000 to 15,000 nodes of the planet's mesh) drained through it into the salt lake.
+
+**Decision.**
+
+- Water spreads from the cells that surely hold a lake (`core`) at that lake's level, and nowhere
+  at another's. The rules of this document stay: connected ground up to the level plus the shore,
+  inside the lake's own outline or in a hollow that fills to the level. Every lake takes its own
+  outline first; a hollow two lakes could fill goes to the lower one. A window cell knows the
+  core cell its water came from, and with it the lake's level and whether the lake is salt.
+- The basin of a lake fills to that lake's level, not to its rim (`lake_brims`): what a salt lake
+  gathers leaves by the air. Without this, a lake whose way out leads into a salt basin, or whose
+  divide the regional relief wears below its level, floods the whole basin.
+- An open lake above a salt lake runs into it. Its outflow was looked for without the salt lake
+  as an end, so it was cut through the rim of the closed basin instead.
+- Lakes of different levels that touch have an outlet each, also where a drawn river leaves one
+  of them (`outlet_walls`).
+
+Regional tiles become `planet-blended-tiles-v47`.
+
+**Reproduce.** `test_low_ground_by_a_salt_lake_holds_no_water_of_a_higher_lake` fails under the
+former rule. The traces and windows are described in the
+[report](../research/2026-12-29-regional-levels-read-from-earth.md#on-the-owners-world).

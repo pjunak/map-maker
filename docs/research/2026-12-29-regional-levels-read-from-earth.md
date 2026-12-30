@@ -66,3 +66,52 @@ read, 71, 720 and 1,947 m enriched. At level 2 the range's are 849, 1,516 and
 higher than the ones erosion makes in the same broad ground.
 
 Level 3 is enriched as before and as slow (82 to 85 s for ten tiles), now from Earth's ranges.
+
+## On the owner's world
+
+2026-12-30, Aethelara at 3.2M nodes, stitched with its record of patches: 9.4 minutes and
+7.0 GiB with `--maps relief`. Three places: a range (68° E, 14° N), a river plain
+(143° E, 18° N) and a coast (50° E, 30° N), each read from Earth and enriched by erosion, in
+windows of 400 km radius at level 1, 80 km at level 2 and 18 km at level 3, from an empty cache
+in one process.
+
+| | read from Earth | enriched |
+|---|---|---|
+| level 1, time for each window | 23 to 35 s | 92 to 142 s |
+| level 2 | 19 to 26 s | 89 to 149 s |
+| level 3, enriched in both | 88 to 118 s | 91 to 127 s |
+
+The largest peak of memory was 4.6 GiB. The median heights of the two kinds lie within 7 % of each
+other in every window (3,027 and 3,126 m on the range at level 1), but for the coast at level 3,
+438 m read and 548 m enriched.
+
+Share of the planet's river nodes that a river of the window follows (as above; before lakes are
+laid into the drainage):
+
+| Level, place | 8–32 read | enriched | 32–128 read | enriched | over 128 read | enriched |
+|---|---|---|---|---|---|---|
+| 1, range | 0.93 | 0.50 | 0.97 | 0.53 | 0.97 | 0.48 |
+| 1, plain | 0.89 | 0.75 | 0.94 | 0.74 | 0.97 | 0.91 |
+| 1, coast | 0.93 | 0.47 | 0.99 | 0.73 | 1.00 | 1.00 |
+| 2, range | 0.73 | 0.73 | 1.00 | 0.54 | 0.67 | 0.50 |
+| 2, plain | 0.77 | 0.65 | 0.67 | 1.00 | 0.71 | 1.00 |
+| 2, coast | 1.00 | 0.86 | 1.00 | 0.92 | 0.75 | 1.00 |
+
+Level 2 windows hold few river nodes, so their shares are rough. On the plain at level 2 the
+larger rivers do follow the planet less well than on enriched ground: 0.06 % of the land and
+0.12 % of the river nodes lie at the land's lowest height of 1 m, and there no valley leads a river.
+
+**A fault in the water, not in the relief.** On the plain the planet's great river (12,000 to
+15,500 nodes of the planet) ran over a divide into a salt lake at level 1, on both kinds of
+ground. Low ground beside the salt lake had taken the level of a higher lake that lay nearer. Now
+a lake spreads at its own level only, and a lake's basin fills to that lake's level
+([ADR-0092, revision 2026-12-30](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-30-a-lake-spreads-at-its-own-level-only)).
+The river keeps its valley through the whole window (12,109 nodes of water on the planet, 11,819
+in the window where it nears the salt lake) and a piece of lake with a straight edge is gone. The
+range's and the coast's maps did not change by a pixel, nor did any map of level 2.
+
+On enriched ground the river still reaches the salt lake, because erosion wears the low divide
+away. That ground is no longer used under a stitched planet.
+
+Scripts and pictures: `artifacts/research-notes/stitched-zoom/` (`window.py`, `follow.py`,
+`trace.py`, `water.py`, `world/`), outside Git.

@@ -262,7 +262,8 @@ the same scale draw the same rivers and bends.
   ([ADR-0092](adr/0092-regional-lakes-fill-the-regional-relief.md)). Within the
   planet's outline of a lake, water stands at its level wherever the zoomed relief
   lies below it, so every map of that ground draws the same lake, however far the map
-  routes its water; beyond the outline it stands only in a basin that holds it. The regional
+  routes its water; beyond the outline it stands only in a basin that holds it, and a
+  salt lake's basin holds water up to that lake's level only. The regional
   relief puts that pass where the planet's lake drains, usually within 4 km, and its
   river on to where the planet's goes
   ([ADR-0086](adr/0086-regional-planet-detail-from-blended-tiles.md#revision-2026-12-03-lakes-leave-by-the-planets-outlet)).

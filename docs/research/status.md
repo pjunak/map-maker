@@ -341,8 +341,9 @@ at every level, or only below the detail a refined map already carries (ADR-0090
 chasms; shields flatten into a lava apron. Flood-basalt benches stand where the flows lie flat,
 under no snow, and wander off the contours. Lakes fill the regional relief with refined outlines
 (ADR-0092); within a parent lake's outline the parent's level holds the water, so windows
-whose routing rim cuts a lake's bed draw it alike (ADR-0092 revision,
-`planet-blended-tiles-v44`); closed lakes are saline water, and playas mottled salt crust, clay and damp mud. Big
+whose routing rim cuts a lake's bed draw it alike, and a lake spreads at its own level only, so
+none stands in the basin of a lower one (ADR-0092 revisions,
+`planet-blended-tiles-v47`); closed lakes are saline water, and playas mottled salt crust, clay and damp mud. Big
 rivers fill shallow hollows on their course with sediment and run on; no water leaves a map
 where a river comes in. Hollows closed by blending tiles are plains, not lakes: only craters,
 chasms, calderas and volcanic dams hold ponds. Sediment-basin plains keep the planet's height at

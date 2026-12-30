@@ -41,7 +41,7 @@ Only the current formats are supported:
   GeoTIFF/images are derived. Not a world parent.
 
 - [Planet region v1](world/planet-region-v1.schema.json): experimental regional detail
-  window (`planet-blended-tiles-v46`) from cached tiles of a planet build; local
+  window (`planet-blended-tiles-v47`) from cached tiles of a planet build; local
   azimuthal-equidistant GeoTIFF and previews.
 
 - [Planet features v1](world/planet-features-v1.schema.json): the natural features

@@ -230,13 +230,16 @@ class GridCells:
         np.maximum.at(out, owner, values[self.nbr])
         return out
 
-    def label(self, mask: B) -> tuple[I64, int]:
-        """Connected groups of ``mask`` cells: labels 1..count, 0 elsewhere."""
+    def label(self, mask: B, alike: F64 | None = None) -> tuple[I64, int]:
+        """Connected groups of ``mask`` cells: labels 1..count, 0 elsewhere. With ``alike``,
+        only cells of one value of it join."""
         from scipy.sparse import coo_matrix
         from scipy.sparse.csgraph import connected_components
 
         owner = np.repeat(np.arange(self.size), np.diff(self.ptr))
         keep = mask[owner] & mask[self.nbr]
+        if alike is not None:
+            keep &= alike[owner] == alike[self.nbr]
         graph = coo_matrix(
             (np.ones(int(keep.sum())), (owner[keep], self.nbr[keep])),
             shape=(self.size, self.size),

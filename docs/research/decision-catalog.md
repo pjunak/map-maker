@@ -1737,6 +1737,11 @@ revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-1
 [report](2026-12-03-regional-agreement-on-steep-ground.md#4-what-depends-on-the-window)). River
 heads and the pond test still follow a window's routing reach (accepted for now).
 
+**2026-12-30:** a lake spreads at its own level only, and its basin fills to that level. Taking the
+nearest lake's level had let a great river run over a divide into a salt lake
+(`planet-blended-tiles-v47`, [ADR-0092
+revision](../adr/0092-regional-lakes-fill-the-regional-relief.md#revision-2026-12-30-a-lake-spreads-at-its-own-level-only)).
+
 **2026-11-15:** closed lakes are saline water at the area their balance gives them on every map,
 never dry salt pans; only dry closed hollows are playas, drawn as mottled crust, clay and damp
 mud ([report](2026-11-15-benches-shields-and-closed-lakes.md)).
