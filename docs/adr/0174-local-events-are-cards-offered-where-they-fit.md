@@ -83,3 +83,14 @@ while planning, not only on arrival.
   like an offer whose part finds nobody.
 - **A town that the game master saves keeps its people:** residents are worked out from the
   campaign's events, not the build's.
+
+## Refined 2026-12-30: what a campaign keeps (LW-G6, commits 5 and 6)
+
+- **What is kept holds its own words.** A pinned or played offer keeps its texts, its ends, its
+  people and its last day in `cards.jsonl`, so no later change of a card, the tool or the date
+  alters what was told at the table.
+- **One line for each card and town,** and one for the card itself, which waits for a place or is
+  dismissed from the campaign.
+- **The owner's cards are read beside the tool's.** They replace a card by its identity and
+  switch cards or subjects off.
+- **Nothing of a card reaches the players' version** until its entry of the log does (LW-G3).

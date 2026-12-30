@@ -11,6 +11,7 @@ from map_maker import __version__
 from map_maker.terrain.domain.wonders import WONDER_KINDS, wonder_kinds
 
 if TYPE_CHECKING:
+    from map_maker.history.application.campaign import Written
     from map_maker.history.application.knowledge import Exported
 
 
@@ -325,7 +326,8 @@ def create_parser() -> argparse.ArgumentParser:
                        help="How many towns this card fits, and the twenty nearest that have it "
                             "on that day, the first in full.")
     cards.add_argument("--cards", type=Path, metavar="DIR",
-                       help="Folder of .toml files of cards, in place of the tool's.")
+                       help="Folder of .toml files of your own cards, read beside the tool's "
+                            "(default: those of the campaign).")
     cards.set_defaults(_handler=_run_history_cards)
     _campaign_commands(history_commands.add_parser(
         "campaign", help="Play a campaign on a history build: its date, the party's place and "
@@ -382,6 +384,29 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
     change.add_argument("--restore", metavar="EVENT",
                         help="Put a shifted or cancelled event back where the build has it.")
     forecast.set_defaults(_handler=_run_campaign_forecast)
+    cards = commands.add_parser(
+        "cards", help="List the local events about the party and what is kept of them, or pin, "
+                      "dismiss or play one.")
+    cards.add_argument("campaign", type=Path, help="Campaign folder.")
+    keep = cards.add_mutually_exclusive_group()
+    keep.add_argument("--pin", metavar="ID",
+                      help="Keep an offer with its words and days, or offer a card that fits.")
+    keep.add_argument("--dismiss", metavar="ID", help="Leave an offer out.")
+    keep.add_argument("--played", metavar="ID",
+                      help="Keep an offer as played; the card is not offered again for ten "
+                           "years.")
+    keep.add_argument("--drop", metavar="ID", help="Forget what is kept of a card.")
+    where = cards.add_mutually_exclusive_group()
+    where.add_argument("--at", metavar="TOWN", help="The town (default: the party's).")
+    where.add_argument("--anywhere", action="store_true",
+                       help="No town: a card pinned so waits for the first town the party "
+                            "reaches that it fits, one dismissed so is offered no more.")
+    cards.add_argument("--force", action="store_true",
+                       help="Pin a card where it does not fit.")
+    cards.add_argument("--end", type=int, metavar="N",
+                       help="With --played: the number of the end that came about.")
+    cards.add_argument("--note", metavar="TEXT", help="With --played: what you want to keep.")
+    cards.set_defaults(_handler=_run_campaign_cards)
     export = commands.add_parser(
         "export", help="Write the player version at the present: what the party knows from its "
                        "homes, into a new folder.")
@@ -394,6 +419,13 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
 def _position_arguments(command: argparse.ArgumentParser) -> None:
     command.add_argument("--lon", type=float, help="A position instead of a town: longitude.")
     command.add_argument("--lat", type=float, help="A position instead of a town: latitude.")
+
+
+def _print_kept(written: Written) -> None:
+    """What a command keeps anew of local events, and where the page of the world now lies."""
+    for line in written.kept:
+        print(line)
+    print(f"The world now: {written.path}")
 
 
 def _run_campaign_new(arguments: argparse.Namespace) -> int:
@@ -426,7 +458,7 @@ def _run_campaign_place(arguments: argparse.Namespace) -> int:
         print(f"The party was not moved: {error}", file=sys.stderr)
         return 1
     print(f"{written.page.title}. {written.page.here}")
-    print(f"The world now: {written.path}")
+    _print_kept(written)
     return 0
 
 
@@ -439,7 +471,7 @@ def _run_campaign_advance(arguments: argparse.Namespace) -> int:
         print(f"The date was not moved: {error}", file=sys.stderr)
         return 1
     print("\n".join(lines))
-    print(f"The world now: {written.path}")
+    _print_kept(written)
     return 0
 
 
@@ -463,7 +495,7 @@ def _run_campaign_forecast(arguments: argparse.Namespace) -> int:
             print(f"The forecast was not changed: {error}", file=sys.stderr)
             return 1
         print("\n".join(lines))
-        print(f"The world now: {written.path}")
+        _print_kept(written)
         return 0
     try:
         lines = look_ahead(arguments.campaign, arguments.until, arguments.km)
@@ -471,6 +503,51 @@ def _run_campaign_forecast(arguments: argparse.Namespace) -> int:
         print(f"No forecast: {error}", file=sys.stderr)
         return 1
     print("\n".join(lines))
+    return 0
+
+
+def _run_campaign_cards(arguments: argparse.Namespace) -> int:
+    from map_maker.history.adapters.card_pages import event_lines, kept_line
+    from map_maker.history.application.campaign import drop_card, keep_card
+    from map_maker.history.application.cards import open_kept
+    from map_maker.history.pipeline.kept_cards import State
+
+    given = {name for name in ("pin", "dismiss", "played", "drop", "at", "anywhere", "force",
+                               "end", "note") if getattr(arguments, name) not in (None, False)}
+    takes = {"pin": {"at", "anywhere", "force"}, "dismiss": {"at", "anywhere"},
+             "played": {"at", "end", "note"}, "drop": {"at", "anywhere"}}
+    action = next(iter(given & set(takes)), None)
+    try:
+        if wrong := sorted(given - {action} - (set[str]() if action is None else takes[action])):
+            raise ValueError(f"--{wrong[0]} goes with " + " or ".join(
+                f"--{name}" for name in takes if wrong[0] in takes[name]) + " alone.")
+        if arguments.force and arguments.anywhere:
+            raise ValueError("--force pins a card in one town, --anywhere lets it wait for one "
+                             "it fits.")
+        if action is None:
+            opened = open_kept(arguments.campaign)
+            events, world = opened.events(), opened.local.world
+            print("\n".join((f"# {events.title}", "", *event_lines(events, whole=True))))
+            if opened.kept:
+                print("\n**Kept**\n")
+            for line in opened.kept:
+                print(f"- {kept_line(line, world.name, world.present)}")
+            return 0
+        card = getattr(arguments, action)
+        if action == "drop":
+            written, line = drop_card(arguments.campaign, card, town=arguments.at,
+                                      anywhere=arguments.anywhere)
+            print(f"Dropped: {line}")
+        else:
+            state = {"pin": State.PINNED, "dismiss": State.DISMISSED, "played": State.PLAYED}
+            written = keep_card(arguments.campaign, state[action], card, town=arguments.at,
+                                anywhere=arguments.anywhere, force=arguments.force,
+                                end=arguments.end, note=arguments.note)
+    except (OSError, ValueError) as error:
+        print(f"No card was kept: {error}" if action else f"No local events: {error}",
+              file=sys.stderr)
+        return 1
+    _print_kept(written)
     return 0
 
 
@@ -575,12 +652,12 @@ def _run_history_cards(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.cards import open_local
 
     try:
-        local, km = open_local(arguments.source, near=arguments.near, date=arguments.date,
-                               cards=arguments.cards, world=arguments.card is not None)
+        opened = open_local(arguments.source, near=arguments.near, date=arguments.date,
+                            cards=arguments.cards, world=arguments.card is not None)
         if arguments.card is not None:
-            lines = card_lines(local.card(arguments.card))
+            lines = card_lines(opened.local.card(arguments.card))
         else:
-            events = local.events(km, whole=True)
+            events = opened.events()
             lines = [f"# {events.title}", "", *([events.about, ""] if events.about else []),
                      *event_lines(events, whole=True)]
     except (OSError, ValueError) as error:

@@ -124,16 +124,22 @@ class Offers:
         return first + again
 
     def also(self, town: int) -> list[Offer]:
-        """The cards that fit a town and are not on offer there, the rarest first, as they
-        would be from today. Those of an event, a season or a round have their own time."""
-        row = int(np.searchsorted(self.places.on, town))
+        """The cards that fit a town and are not on offer there, the rarest first."""
         here = {offer.card.id for offer in self.all if offer.town == town}
-        day = self.places.day
-        fit = [Offer(card, town, day, day + card.lasts, self._key(town, card), 0,
-                     _of_row(self.fits[card.id].found, row))
-               for card in self.cards if card.id in self.fits and not card.season
-               and not card.stops and card.id not in here and self.fits[card.id].ok[row]]
+        fit = [offer for card in self.cards if card.id not in here
+               and (offer := self.from_today(card, town)) is not None]
         return sorted(fit, key=lambda offer: (self.share[offer.card.id], offer.card.id))
+
+    def from_today(self, card: Card, town: int, *, force: bool = False) -> Offer | None:
+        """A card as a standing town would have it from today, if it fits. One of an event, a
+        season or a round has its own time. ``force`` asks for neither, but a card of an event
+        has nothing to tell without one."""
+        row, day = int(np.searchsorted(self.places.on, town)), self.places.day
+        if card.id not in self.fits or not (force or (
+                self.fits[card.id].ok[row] and not card.season and not card.stops)):
+            return None
+        return Offer(card, town, day, day + card.lasts, self._key(town, card), 0,
+                     _of_row(self.fits[card.id].found, row))
 
     # The three ways a card comes to a town
 

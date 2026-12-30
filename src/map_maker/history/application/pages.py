@@ -151,7 +151,7 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
     fates = fates_of(build) if played is None else ()
     own_pages = folder.resolve() == own.resolve()
     now = None if played is None or not own_pages else (
-        now_page(played.reading.agenda.with_tokens()), local_events(played.reading, scenario),
+        now_page(played.reading.agenda.with_tokens()), local_events(path, played.reading, scenario),
         played.reading.world.name)
     state = build.build_sha256 if played is None else campaign_key(path)
     del centuries, opened, found, played

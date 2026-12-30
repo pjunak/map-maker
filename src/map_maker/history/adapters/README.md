@@ -22,8 +22,8 @@ landmasses of a planet build for knowledge and keeps the weights of a build in
 version of a build for an observer into a new folder (rows cut to their level, names,
 calendars, the political map and the known land, pages and an index) with its manifest
 last, after the leak check has read every file back. `card_files.py` reads the cards of local
-events, those of the tool in `cards/` or a folder's, and checks each; `card_pages.py` writes
-what they offer as Markdown. Readers verify what they load; writers never
+events, those of the tool in `cards/` and an owner's folder over them, and checks each;
+`card_pages.py` writes what they offer as Markdown. Readers verify what they load; writers never
 overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).

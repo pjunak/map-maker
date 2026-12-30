@@ -2,12 +2,27 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/cards-v1.schema.json",
   "title": "Map Maker cards v1",
-  "description": "A file of cards, the local events a game master is offered (ADR-0174, LW-G6), as TOML gives it once parsed: one table [[card]] for each. Cards are written by hand. Reading one also checks that every slot of its texts is bound, which a schema cannot say.",
+  "description": "A file of cards, the local events a game master is offered (ADR-0174, LW-G6), as TOML gives it once parsed: one table [[card]] for each, and what the file switches off. Cards are written by hand. Reading one also checks that every slot of its texts is bound, which a schema cannot say.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["card"],
-  "properties": {"card": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/card"}}},
+  "minProperties": 1,
+  "properties": {
+    "card": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/card"}},
+    "off": {
+      "description": "Cards that are not offered, by id, and subjects: every card that names one in 'about'. It holds for the cards of all files that are read together.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"anyOf": [{"$ref": "#/$defs/id"}, {"$ref": "#/$defs/subject"}]}
+    }
+  },
   "$defs": {
+    "id": {"type": "string", "pattern": "^card(-[a-z0-9]+)+$"},
+    "subject": {
+      "enum": [
+        "water", "land", "weather", "season", "trade", "law", "faith",
+        "family", "crime", "neighbours", "war", "custom", "uncanny"
+      ]
+    },
     "text": {
       "description": "Prose. A slot {name} or {name.part} is filled with what the tests found, a person or a pick; reading a card refuses a slot that nothing binds.",
       "type": "string",
@@ -169,28 +184,12 @@
       "additionalProperties": false,
       "required": ["id", "title", "about", "scene", "asks", "truth", "delay", "ends"],
       "properties": {
-        "id": {"type": "string", "pattern": "^card(-[a-z0-9]+)+$"},
+        "id": {"$ref": "#/$defs/id"},
         "title": {"$ref": "#/$defs/text"},
         "about": {
           "description": "Its subjects; the first is the main one.",
           "type": "array",
-          "items": {
-            "enum": [
-              "water",
-              "land",
-              "weather",
-              "season",
-              "trade",
-              "law",
-              "faith",
-              "family",
-              "crime",
-              "neighbours",
-              "war",
-              "custom",
-              "uncanny"
-            ]
-          },
+          "items": {"$ref": "#/$defs/subject"},
           "minItems": 1,
           "maxItems": 3,
           "uniqueItems": true

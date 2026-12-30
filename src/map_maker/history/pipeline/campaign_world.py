@@ -3,6 +3,7 @@ gives (``forecast.cut``)."""
 
 from collections.abc import Callable, Mapping, Sequence
 from copy import copy
+from dataclasses import replace
 from math import acos
 
 from map_maker.history.domain.calendars import LocalCalendar
@@ -47,6 +48,15 @@ class World:
         if isinstance(place, Identity) and place not in self._towns:
             raise self._no_town(place)
         self.here = self._towns[place] if isinstance(place, Identity) else place
+
+    def at(self, place: Identity | Point) -> World:
+        """This world as it is seen from another place."""
+        if isinstance(place, Identity) and place not in self._towns:
+            raise self._no_town(place)
+        world = copy(self)
+        world.campaign = replace(self.campaign, place=place)
+        world.here = self._towns[place] if isinstance(place, Identity) else place
+        return world
 
     def with_tokens(self) -> World:
         """This world with the token of a thing (``text.NameToken``) in place of its name, for a

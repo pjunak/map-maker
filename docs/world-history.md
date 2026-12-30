@@ -462,6 +462,7 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
   name for the commands below.
 - **`forecast --shift`, `--cancel` and `--restore`** change what is to come; see
   [below](#change-what-is-to-come).
+- **`cards`** keeps the local events you use; see [below](#keep-the-events-you-use).
 - **`history pages`, `history find` and `history know`** take the campaign's folder in place
   of the build; see [below](#look-things-up-in-a-campaign).
 - **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
@@ -536,9 +537,9 @@ it. What is felt already is told, such as the harvests of a drought. What is to 
   the same. The hashes of what it was made from stay in the campaign's folder, in
   `player-secrets/`.
 
-`campaign.json` and `forecast.jsonl` hold the campaign
-([schema](../schemas/history/campaign-v1.schema.json)).
-The first also holds the secret of the players' keys, so keep the folder to yourself.
+`campaign.json`, `forecast.jsonl` and, once you keep a local event, `cards.jsonl` hold the
+campaign ([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the
+secret of the players' keys, so keep the folder to yourself.
 
 ### Change what is to come
 
@@ -608,11 +609,54 @@ have it at the same time.
 Nothing that happens in a card changes the history yet. If the party does something that
 matters there, [shift or cancel](#change-what-is-to-come) an event of the forecast.
 
+### Keep the events you use
+
+```text
+map-maker history campaign cards saturday.campaign
+map-maker history campaign cards saturday.campaign --pin card-moved-stone
+map-maker history campaign cards saturday.campaign --pin card-late-pedlar --at town-2c9v5m1x8qpa
+map-maker history campaign cards saturday.campaign --pin card-wreck --anywhere
+map-maker history campaign cards saturday.campaign --played card-moved-stone --end 1 --note "the stone went back"
+map-maker history campaign cards saturday.campaign --dismiss card-foundling
+map-maker history campaign cards saturday.campaign --drop card-foundling
+```
+
+The first lists the events about the party as `history cards` does, with the word `card-…` that
+the others take, and then what you have kept. The others write `now.md` again. Each is about
+the town the party is in, unless `--at` names another.
+
+- **`--pin`** keeps an offer: its people, its words and its last day stay as they are, whatever
+  becomes of the card or the date. It stands first on `now.md`, with its numbered ends; one in
+  another town stands under "Pinned elsewhere". After its last day it says that it ran out and
+  that nobody acted, until you play or drop it: that is when you tell what came of it. You may
+  also pin a card of the list "Also fits here", which then stands from today for as long as
+  such an offer lasts, or, with `--force`, one that does not fit.
+- **`--pin ID --anywhere`** lets a card wait: it is pinned in the first town the party comes to
+  that it fits. Until then `now.md` tells the nearest such town.
+- **`--played`** keeps an event as played, with the number of the end that came about and a
+  note, if you like. The card is not offered again anywhere for ten years. Give it once more to
+  put the end or the note right.
+- **`--dismiss`** leaves an offer out; with `--anywhere` the card is not offered in this
+  campaign at all.
+- **`--drop`** forgets what is kept of a card in a town, or with `--anywhere` of one that waits
+  or is dismissed from the campaign.
+
+The players' version tells nothing of cards.
+
 ### Write a card
 
-Cards are [TOML](https://toml.io) files, any number of cards in each. Put yours in a folder and
-name it with `--cards DIR`, which reads that folder in place of the tool's cards. The tool's own
-are in `src/map_maker/history/cards/` and are the best examples.
+Cards are [TOML](https://toml.io) files, any number of cards in each. Put yours into a folder
+`cards` in the campaign's folder. To share them between campaigns, name another folder in each
+`campaign.json`, as a path from there: `"cards": "../my-cards"`. They are offered beside those
+that come with the tool, which are in `src/map_maker/history/cards/` and are the best examples.
+A card with the `id` of one of the tool's takes its place. With `off` at the top of a file you
+switch cards off, by their `id` or by subject:
+
+```text
+off = ["card-late-pedlar", "uncanny"]
+```
+
+`history cards` takes any folder with `--cards DIR`, to try cards before you use them.
 
 ```toml
 [[card]]
@@ -668,9 +712,9 @@ capital at either end.
 
 Reading a card checks it. A name that nothing gives, an unknown trade or test or a missing part
 is refused, with the file, the card and the reason
-([schema](../schemas/history/cards-v1.schema.json)). Then `--card ID` tells you how many towns
-it fits: a card that fits five towns of the world is hardly ever met, one that fits all of them
-is met everywhere.
+([schema](../schemas/history/cards-v1.schema.json)), and until it is put right the campaign's
+commands are refused too. Then `--card ID` tells you how many towns it fits: a card that fits
+five towns of the world is hardly ever met, one that fits all of them is met everywhere.
 
 ### The tests
 

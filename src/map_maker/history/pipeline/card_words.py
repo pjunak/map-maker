@@ -236,6 +236,8 @@ class Teller:
                 return self._of(places.houses, NONE if held == NONE else int(
                     places.house.now[held]))
             case "event" | "under":
+                if found[name] == NONE:  # in a town the card was forced upon
+                    raise NothingToName
                 return self._event(offer, self._offers.events[found[name]], part)
             case "neighbour" | "overlord" | "former" | "old_kingdom":
                 return self._of(places.kingdoms, found[name])

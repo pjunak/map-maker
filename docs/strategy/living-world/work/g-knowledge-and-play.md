@@ -1477,9 +1477,9 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G6: Local events
 
-- **Status:** ready; commits 1 to 5 below are built, next is commit 6 (`campaign cards`).
-  **After:** LW-G0, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
-  which is commit 1. Takes in hooks (LW-G4).
+- **Status:** done (2026-12-30; the gate's numbers are in the messages of its commits).
+  **After:** LW-G0, and the [module of tests](k-shaping-tools.md#lw-k1-finder), which is
+  commit 1. Takes in hooks (LW-G4).
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
   LW-G0 above. In `history/`: `application/reading.py`, `pipeline/now.py`,
   `adapters/campaign_files.py`, `domain/chance.py`, `pipeline/residents.py` and
@@ -1652,8 +1652,13 @@ Angaley, who has to sit beside the questioners, asks for nothing and leaves a do
 That is v70 at 2901, day 111, shortened. Up to four offers here in full, without their ends.
 Then one line with up to eight more cards that fit here and are not offered, the rarest first:
 the game master who wants more pins one. Then up to six offers within 30 km by their first
-sentence, no card twice, and how many more; and the next stops of a round. What is pinned
-stands first, with its ends. The names in a card's text are plain words; those of the towns in
+sentence, no card twice, and how many more; and the next stops of a round.
+
+What is pinned in the town stands first, with its ends, and counts among the four. What is pinned
+in other towns has a list of its own, "Pinned elsewhere", nearest first and however far, by its
+first sentence and its last day. A card that waits has a line under "Waiting for a place", with
+the nearest town it fits. A card with a season, an event or stops has its own time, so for it no
+town is named. The names in a card's text are plain words; those of the towns in
 the lists link to their pages like the other names of `now.md`. In the wilds, or where nobody
 lives any more, no town has anything of its own.
 
@@ -1662,15 +1667,17 @@ lives any more, no town has anything of its own.
 | `history cards SOURCE [--near TOWN,KM \| --near LON,LAT,KM] [--date YEAR/DAY]` | The offers near a place, in the page's order, with `id` and ends. `SOURCE` is a build or a campaign; a campaign gives date, place and 30 km |
 | `history cards SOURCE --card ID` | How many towns it fits, and the twenty nearest that have it now, the first in full: how one looks at a new card |
 | `campaign cards DIR` | The offers at the party's place and what `cards.jsonl` holds, with `id` |
-| `campaign cards DIR --pin ID [--at TOWN]` | Keeps an offer, its words and its days. A card that fits and is not offered can be pinned as well: it stands from today for its `lasts` days. `--force` for one that does not fit |
-| `campaign cards DIR --pin ID --anywhere` | Waits: offered in the first town the party reaches that fits, and pinned there. Until then one line on the page: "waits for a place: …, nearest 40 km west" |
+| `campaign cards DIR --pin ID [--at TOWN]` | Keeps an offer, its words and its days. A card that fits and is not offered can be pinned as well: it stands from today for its `lasts` days. `--force` for one that does not fit, or whose season or round it is not; a card of an event needs its event |
+| `campaign cards DIR --pin ID --anywhere` | Waits: pinned in the first town the party reaches where it is offered or fits, at once if it is there already. Each command that changes the campaign looks, since an event may make it fit |
 | `campaign cards DIR --dismiss ID [--at TOWN \| --anywhere]` | Not this offer; or not this card in this campaign |
-| `campaign cards DIR --played ID [--at TOWN] [--end N] [--note TEXT]` | Keeps it with its outcome. The card is not offered again in this campaign for ten years |
-| `campaign cards DIR --drop ID [--at TOWN]` | Removes the line |
+| `campaign cards DIR --played ID [--at TOWN] [--end N] [--note TEXT]` | Keeps it with its outcome: `N` is the number the page gives the end. The card is not offered again in this campaign for ten years. Given again, it puts the end or the note right; what is not given stays |
+| `campaign cards DIR --drop ID [--at TOWN \| --anywhere]` | Removes the line |
 
 `--at` is the party's place unless given. A card stands at most once in a town at a time, so
-card and town name an offer. All of them take `--cards DIR` for a folder that is not the
-campaign's.
+card and town name an offer, and there is one line for each: what was played in a town is pinned
+there again only once its line is dropped. `history cards` takes `--cards DIR`, a folder of the
+owner's cards in place of the campaign's, to try them. The campaign's own commands do not: the
+page of the world now follows from the campaign alone.
 
 A pinned offer stays after its last day, marked "ran out on day 148: nobody acted", until it
 is played or dropped: the cost of delay is something the game master then tells.
@@ -1678,12 +1685,15 @@ is played or dropped: the cost of delay is something the game master then tells.
 `cards.jsonl`, one line for each, sorted by day, card and town:
 
 ```json
-{"at": {"day": 111, "precision": "day", "year": 2901}, "card": "card-moved-stone", "end": 1, "ends": {"day": 148, "precision": "day", "year": 2901}, "note": "the stone went back", "state": "played", "town": "town-08wgtaypm33x", "who": {"old": "person-…"}, "words": {"scene": "…"}}
+{"about": ["land", "family"], "at": {"day": 111, "precision": "day", "year": 2901}, "card": "card-moved-stone", "end": 1, "ends": {"day": 148, "precision": "day", "year": 2901}, "note": "the stone went back", "state": "played", "town": "town-08wgtaypm33x", "who": {"old": "person-…"}, "words": {"scene": "…"}}
 ```
 
-`words` holds the filled text, so an edited card, a new version of the tool or a moved date
-never changes what was told. `effects` of the end that came about are read by LW-G3, which
-writes them into its log; before that nothing acts.
+`at` is the day it was pinned, dismissed or played, `ends` the offer's last day. `words` holds
+the filled text with the ends of its truth, so an edited card, a new version of the tool or a
+moved date never changes what was told. A line without `town` is of the card itself: pinned, it
+waits; dismissed, it is offered nowhere. The file is there once something is kept
+([schema](../../../../schemas/history/campaign-v1.schema.json)). An end's `effects` do nothing and
+are not kept: LW-G3, which makes them act, decides what of them a played card holds.
 
 **The players' export** reads neither cards nor `cards.jsonl`.
 
@@ -1692,9 +1702,11 @@ writes them into its log; before that nothing acts.
 - The tool's: `src/map_maker/history/cards/*.toml`. The folder is in no fingerprint, so a new
   card makes no build stale.
 - The owner's: a folder `cards/` in the campaign, or the one `campaign.json` names in `cards`
-  (relative to the campaign), so that several campaigns share one. A card with the `id` of
-  one of the tool's replaces it. `off = ["card-…"]` at the top of a file switches cards off,
-  `off = ["uncanny"]` every card that names the subject in `about`.
+  (relative to the campaign, written by hand), so that several campaigns share one. A card with
+  the `id` of one of the tool's replaces it. `off = ["card-…"]` at the top of a file switches
+  cards off, `off = ["uncanny"]` every card that names the subject in `about`, the owner's too;
+  a name that is neither is refused. A file that is wrong refuses every command that writes the
+  page.
 - The schema `schemas/history/cards-v1.schema.json` checks a parsed file.
 
 ### The first library
@@ -1765,9 +1777,9 @@ kneel. "Paid twice", on the taxes Binria took in advance, fits it as well from t
   a card" (4, 6); `schemas/README.md` (2, 6); the data model's line on `cards.jsonl` (6);
   the dated section in ADR-0174; the page of `now.md` in LW-G0 (5).
 - **Tests:** `test_history_places.py`, `test_history_cards.py` (files, check, every card of the
-  library), `test_history_offers.py`, `test_history_campaign_cards.py`, on the world of
-  `history_campaign_world.py` with a few towns more. New cases in
-  `test_history_player_twin.py`.
+  library), `test_history_offers.py`, `test_history_card_words.py` and
+  `test_history_campaign_cards.py`, which also compares the players' export, on the world of
+  `history_campaign_world.py` with many villages more (`history_cards_world.py`).
 - **Gate:**
   - each test of the table on hand-made places, true and false, and against a slow
     town-by-town answer on the small world; `any` and `not`; what each binds;

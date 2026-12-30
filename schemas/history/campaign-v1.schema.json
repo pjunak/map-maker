@@ -2,10 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/campaign-v1.schema.json",
   "title": "Map Maker campaign v1",
-  "description": "The files of a campaign folder (ADR-0173, LW-G0). A campaign is a game played on a history build, which it never changes. campaign.json is canonical JSON (sorted keys, two-space indent, final newline) and is written last: a folder without it is not a campaign. forecast.jsonl holds one line per event, sorted by identity, with sorted keys and no spaces.",
+  "description": "The files of a campaign folder (ADR-0173, LW-G0). A campaign is a game played on a history build, which it never changes. campaign.json is canonical JSON (sorted keys, two-space indent, final newline) and is written last: a folder without it is not a campaign. forecast.jsonl holds one line per event, sorted by identity, and cards.jsonl, where there is one, a line for each local event that is kept, sorted by day, card and town; both with sorted keys and no spaces.",
   "oneOf": [
     {"$ref": "#/$defs/campaign"},
-    {"$ref": "#/$defs/line"}
+    {"$ref": "#/$defs/line"},
+    {"$ref": "#/$defs/kept"}
   ],
   "$defs": {
     "campaign": {
@@ -74,6 +75,11 @@
           "description": "The secret of the opaque keys players see, in hexadecimal, the same for every export. Never handed to the players.",
           "type": "string",
           "pattern": "^([0-9A-Fa-f]{2}){16,}$"
+        },
+        "cards": {
+          "description": "The folder of the owner's cards of local events (cards-v1) as a path from the campaign's, written by hand so that several campaigns share one. Left out: the folder cards/ in the campaign, if there is one.",
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -88,6 +94,75 @@
         "cancelled": {"const": true}
       },
       "oneOf": [{"required": ["start"]}, {"required": ["cancelled"]}]
+    },
+    "kept": {
+      "description": "A line of cards.jsonl: a card of local events (ADR-0174, LW-G6) that was pinned, dismissed or played, one for each card and town. With a town it is an offer there, with its words as they were told. Without one it is the card itself: pinned, it waits for the first town the party reaches that it fits; dismissed, it is offered nowhere in the campaign.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["card", "state", "at"],
+      "properties": {
+        "card": {"type": "string", "pattern": "^card(-[a-z0-9]+)+$"},
+        "state": {"enum": ["pinned", "dismissed", "played"]},
+        "at": {
+          "description": "The campaign's day when that was done. A card is offered nowhere for ten years after it was played.",
+          "$ref": "#/$defs/date"
+        },
+        "town": {"$ref": "#/$defs/town"},
+        "ends": {
+          "description": "The day the offer runs out. One that is pinned stays on the page of the world now after it.",
+          "$ref": "#/$defs/date"
+        },
+        "about": {
+          "description": "The subjects of the card, the main one first.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string"}
+        },
+        "who": {
+          "description": "The residents who have its parts, by the names the card gives them.",
+          "type": "object",
+          "additionalProperties": {"type": "string", "pattern": "^person-"}
+        },
+        "words": {
+          "description": "Its texts with every name filled in, and the ends that belong to its truth.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "scene", "asks", "truth", "delay", "ends"],
+          "properties": {
+            "title": {"type": "string"},
+            "scene": {"type": "string"},
+            "asks": {"type": "string"},
+            "truth": {"type": "string"},
+            "delay": {"type": "string"},
+            "ends": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["when", "then"],
+                "properties": {"when": {"type": "string"}, "then": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "end": {
+          "description": "The number, from 1, of the one of words.ends that came about.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": {"description": "What the game master wrote.", "type": "string", "minLength": 1}
+      },
+      "dependentRequired": {
+        "town": ["ends", "about", "who", "words"],
+        "ends": ["town"], "about": ["town"], "who": ["town"], "words": ["town"]
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"state": {"const": "played"}}, "required": ["state"]},
+          "then": {"required": ["town"]},
+          "else": {"properties": {"end": false, "note": false}}
+        }
+      ]
     },
     "date": {
       "description": "A day in the standard calendar: a year and the day of it, from 1.",

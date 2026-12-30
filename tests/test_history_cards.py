@@ -16,7 +16,7 @@ from map_maker.history.adapters.card_files import (
     decode_cards,
     read_cards,
 )
-from map_maker.history.domain.cards import OFFICES, SUBJECTS, Reach, slots
+from map_maker.history.domain.cards import OFFICES, SUBJECTS, Card, Reach, slots
 from map_maker.history.pipeline.places import TESTS, binds, in_kingdom
 
 SCHEMAS = Path(__file__).resolve().parents[1] / "schemas" / "history"
@@ -124,7 +124,8 @@ def test_a_card_is_read_whole() -> None:
      "to a later one"),
     ('about = ["land"]', 'about = ["land"]\non = {kinds = ["conquest"], of = "town", '
                          'days = [-9, 0]}', "needs days after it"),
-    ("[[card]]", "off = 3\n[[card]]", "[[card]] and nothing else"),
+    ("[[card]]", "of = 3\n[[card]]", "'off' above them, and nothing else"),
+    ("[[card]]", "off = 3\n[[card]]", "off is a list of texts"),
     ("[[card]]", "[[card]", "not TOML"),
 ])
 def test_a_card_that_cannot_be_offered_is_refused(old: str, new: str, said: str) -> None:
@@ -140,17 +141,39 @@ def test_a_card_that_cannot_be_offered_is_refused(old: str, new: str, said: str)
 def test_the_same_id_twice_and_the_order_of_files(tmp_path: Path) -> None:
     (tmp_path / "b.toml").write_text(CARD, encoding="utf-8")
     (tmp_path / "a.toml").write_text(CARD.replace("a-stone", "b-stone"), encoding="utf-8")
-    assert [card.id for card in read_cards(tmp_path)] == ["card-a-stone", "card-b-stone"]
+    assert [card.id for card in read_cards([tmp_path])] == ["card-a-stone", "card-b-stone"]
     (tmp_path / "c.toml").write_text(CARD, encoding="utf-8")
     with pytest.raises(CardFileError, match="another card has this id"):
-        read_cards(tmp_path)
+        read_cards([tmp_path])
+
+
+def test_the_owners_cards_replace_those_of_the_tool_and_switch_them_off(tmp_path: Path) -> None:
+    tool = {card.id: card for card in read_cards()}
+
+    def read(text: str) -> dict[str, Card]:
+        (tmp_path / "mine.toml").write_text(text, encoding="utf-8")
+        assert not _faults(text)
+        return {card.id: card for card in read_cards([LIBRARY, tmp_path])}
+
+    both = read(CARD.replace("card-a-stone", "card-failing-well"))
+    assert set(both) == set(tool)
+    assert both["card-failing-well"].title == "The stone at {next}"
+    assert all(both[name] == tool[name] for name in tool if name != "card-failing-well")
+    # A subject takes with it every card that names it, the owner's too, a card itself only.
+    found = read('off = ["uncanny", "card-late-pedlar"]\n')
+    assert set(tool) - set(found) == {"card-late-pedlar", *(
+        card.id for card in tool.values() if "uncanny" in card.about)}
+    assert len(tool) - len(found) >= 10
+    assert "card-a-stone" not in read('off = ["land"]\n' + CARD)
+    with pytest.raises(CardFileError, match=r"mine\.toml: off: 'card-late-pedlars' is no card"):
+        read('off = ["card-late-pedlars"]\n')
 
 
 def test_a_trade_of_the_scenario(tmp_path: Path) -> None:
     (tmp_path / "a.toml").write_text(CARD.replace('"farmer"', '"beekeeper"'), encoding="utf-8")
-    assert read_cards(tmp_path, ["beekeeper"])[0].who["old"].trades == ("beekeeper", "any")
+    assert read_cards([tmp_path], ["beekeeper"])[0].who["old"].trades == ("beekeeper", "any")
     with pytest.raises(CardFileError, match="beekeeper"):
-        read_cards(tmp_path)
+        read_cards([tmp_path])
 
 
 def test_the_cards_that_come_with_the_tool() -> None:

@@ -2,8 +2,10 @@
 
 A file is TOML with one table ``[[card]]`` for each card: cards are prose that a person writes,
 and no tool writes them. Those that come with the tool lie beside the package, in
-``history/cards``; they are in no fingerprint, so a new card makes no build stale. Reading a
-card checks it, and a fault is refused with its file, card and reason.
+``history/cards``; they are in no fingerprint, so a new card makes no build stale. The owner's
+lie in a folder of their own, where a card with the id of one of the tool's replaces it and
+``off`` at the top of a file switches cards off. Reading a card checks it, and a fault is
+refused with its file, card and reason.
 """
 
 import tomllib
@@ -15,6 +17,7 @@ from typing import cast
 
 from map_maker.history.domain.cards import (
     OFFICES,
+    SUBJECTS,
     After,
     Card,
     End,
@@ -48,28 +51,51 @@ class CardFileError(ValueError):
     """A file that is not one of cards, or a card in it that is refused."""
 
 
-def read_cards(folder: Path = LIBRARY, trades: Collection[str] = ()) -> tuple[Card, ...]:
-    """The cards of every file in a folder, by identity. ``trades`` are those a scenario has
-    beside the tool's."""
+def read_cards(folders: Iterable[Path] = (LIBRARY,), trades: Collection[str] = ()
+               ) -> tuple[Card, ...]:
+    """The cards of every file in some folders, by identity, without those a file switches
+    off. A card of a later folder replaces the one of an earlier with its id. ``trades`` are
+    those a scenario has beside the tool's."""
     cards: dict[str, Card] = {}
-    for path in sorted(folder.glob("*.toml")):
-        for card in decode_cards(path.read_bytes(), str(path), trades):
-            if card.id in cards:
-                raise CardFileError(f"{path}: {card.id}: another card has this id.")
-            cards[card.id] = card
-    return tuple(cards[name] for name in sorted(cards))
+    off: dict[str, Path] = {}  # what is switched off, and in which file
+    for folder in folders:
+        own: dict[str, Card] = {}
+        for path in sorted(folder.glob("*.toml")):
+            found, without = _decoded(path.read_bytes(), str(path), trades)
+            for card in found:
+                if card.id in own:
+                    raise CardFileError(f"{path}: {card.id}: another card has this id.")
+                own[card.id] = card
+            off |= dict.fromkeys(without, path)
+        cards |= own
+    if unknown := sorted(set(off) - set(cards) - set(SUBJECTS)):
+        raise CardFileError(f"{off[unknown[0]]}: off: {unknown[0]!r} is no card and no subject.")
+    return tuple(cards[name] for name in sorted(cards)
+                 if name not in off and not set(cards[name].about) & set(off))
 
 
 def decode_cards(data: bytes, source: str, trades: Collection[str] = ()) -> tuple[Card, ...]:
     """The cards of a file, in its order."""
+    return _decoded(data, source, trades)[0]
+
+
+def _decoded(data: bytes, source: str, trades: Collection[str]
+             ) -> tuple[tuple[Card, ...], tuple[str, ...]]:
+    """The cards of a file and what it switches off."""
     try:
         table: dict[str, object] = tomllib.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise CardFileError(f"{source}: not TOML ({error}).") from None
-    if set(table) != {"card"} or not isinstance(table["card"], list):
-        raise CardFileError(f"{source}: a file holds tables [[card]] and nothing else.")
+    cards = table.get("card", [])
+    if not table or not set(table) <= {"card", "off"} or not isinstance(cards, list):
+        raise CardFileError(f"{source}: a file holds tables [[card]] and 'off' above them, and "
+                            "nothing else.")
+    try:
+        off = _texts(table["off"], "off") if "off" in table else ()
+    except ValueError as error:
+        raise CardFileError(f"{source}: {error}") from None
     found: list[Card] = []
-    for n, value in enumerate(cast(list[object], table["card"])):
+    for n, value in enumerate(cast(list[object], cards)):
         name = f"card {n + 1}"
         try:
             item = _table(value, "a card")
@@ -77,7 +103,7 @@ def decode_cards(data: bytes, source: str, trades: Collection[str] = ()) -> tupl
             found.append(_card(item, _TRADES | set(trades)))
         except ValueError as error:
             raise CardFileError(f"{source}: {name}: {error}") from None
-    return tuple(found)
+    return tuple(found), off
 
 
 def _table(value: object, what: str, keys: Iterable[str] | None = None,

@@ -15,7 +15,7 @@ from map_maker.cli import main
 from map_maker.history.adapters.card_files import LIBRARY, decode_cards, read_cards
 from map_maker.history.adapters.card_pages import event_lines
 from map_maker.history.application.campaign import new_campaign
-from map_maker.history.application.cards import RESIDENTS, local, open_local
+from map_maker.history.application.cards import RESIDENTS, Locals, open_local
 from map_maker.history.application.people import town_list
 from map_maker.history.application.reading import Reading, open_campaign, read
 from map_maker.history.domain.cards import Card
@@ -63,7 +63,7 @@ class Opened:
                     scenario), scenario
 
     def local(self, cards: Sequence[Card], day: int = 110) -> Local:
-        return local(*self.reading(day), cards)
+        return Locals(*self.reading(day), cards).about()
 
 
 @pytest.fixture(scope="module")
@@ -144,7 +144,7 @@ def test_a_town_saved_from_being_given_up_keeps_its_people(
     campaign, build, scenario = open_campaign(tmp_path / "game")
     campaign = replace(campaign, present=StandardDate(132, 110, Precision.DAY))
     for lines, stands in (({}, False), ({left: None}, True)):
-        found = local(read(campaign, lines, build, scenario), scenario, read_cards())
+        found = Locals(read(campaign, lines, build, scenario), scenario, read_cards()).about()
         places = found.places
         index = places.towns.index(town)
         assert (index in places.on.tolist()) == stands
@@ -196,8 +196,8 @@ def test_the_same_words_twice_and_from_files_in_another_order(
         there: Opened, tmp_path: Path) -> None:
     for n, path in enumerate(sorted(LIBRARY.glob("*.toml"), reverse=True)):
         shutil.copy(path, tmp_path / f"{n}.toml")
-    pages = [event_lines(open_local(there.folder, date="132/110", cards=folder)[0].events(
-        30, whole=True), whole=True) for folder in (None, None, tmp_path)]
+    pages = [event_lines(open_local(there.folder, date="132/110", cards=folder).events(),
+                         whole=True) for folder in (None, None, tmp_path)]
     assert pages[0] == pages[1] == pages[2] and len(pages[0]) > 20
 
 
@@ -224,7 +224,7 @@ def test_history_cards(there: Opened, capsys: pytest.CaptureFixture[str]) -> Non
             ([str(there.folder), "--card", "card-none"], "no card card-none"),
             ([str(there.folder), "--near", "5"], "town,km or lon,lat,km"),
             ([str(there.folder), "--date", "131/9"], "no earlier"),
-            ([str(there.folder), "--cards", str(there.folder)], "holds no cards"),
+            ([str(there.folder), "--cards", str(there.folder / "none")], "is no folder of cards"),
             ([str(there.folder), "--near", f"{there.world.ids['n1']},-4"], "no distance")):
         assert main(["history", "cards", *arguments]) == 1
         assert said in capsys.readouterr().err

@@ -1,5 +1,5 @@
 """Play a campaign on a history build (ADR-0173, LW-G0): begin one, move the party, move
-the present, look ahead and change what is to come.
+the present, look ahead, change what is to come and keep local events (LW-G6).
 
 A campaign lives in a folder of its own and never changes the build. Everything is
 checked and worked out before the first file is written, so a refused command leaves the
@@ -12,9 +12,15 @@ from pathlib import Path
 from secrets import token_hex
 
 from map_maker.history.adapters.build_files import read_build
-from map_maker.history.adapters.campaign_files import read_forecast, write_campaign
+from map_maker.history.adapters.campaign_files import (
+    CARDS,
+    read_forecast,
+    read_kept,
+    write_campaign,
+)
+from map_maker.history.adapters.card_pages import kept_line
 from map_maker.history.adapters.scenario_files import relative_path
-from map_maker.history.application.cards import local_events
+from map_maker.history.application.cards import Locals, cards_of, own_cards
 from map_maker.history.application.knowledge import SECRET_BYTES, parse_date
 from map_maker.history.application.reading import (
     Reading,
@@ -41,6 +47,8 @@ from map_maker.history.domain.text import counted, short_date
 from map_maker.history.pipeline.agenda import AHEAD_YEARS
 from map_maker.history.pipeline.edits import Edits
 from map_maker.history.pipeline.forecast import Lines
+from map_maker.history.pipeline.kept_cards import Kept, State, changed, find, kept_as
+from map_maker.history.pipeline.local_events import NEAR_KM
 from map_maker.history.pipeline.now import (
     NowPage,
     change_lines,
@@ -53,12 +61,13 @@ from map_maker.history.pipeline.now import (
 
 @dataclass(frozen=True)
 class Written:
-    """A campaign as a command left it: its page of the world now, where that lies, and
-    how many years the build runs on after the present."""
+    """A campaign as a command left it: its page of the world now, where that lies, how many
+    years the build runs on after the present, and a line for each card it keeps anew."""
 
     page: NowPage
     path: Path
     years_left: int
+    kept: tuple[str, ...]
 
 
 def party_place(town: str | None, lon: float | None, lat: float | None) -> Identity | Point:
@@ -136,7 +145,8 @@ def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
         lines.append(f"Now within {AHEAD_YEARS} years: {counted(len(more), 'more event')} "
                      f"(campaign forecast {folder} --until {until.year}/{until.day}).")
     lines += misfit_lines(agenda)
-    return _write(folder, kept | agenda.days_passed(since), reading, scenario), lines
+    return _write(folder, kept | agenda.days_passed(since),
+                  _locals(folder, reading, scenario)), lines
 
 
 def look_ahead(folder: Path, until: str | None = None, km: float | None = None) -> list[str]:
@@ -193,7 +203,58 @@ def _change(folder: Path, event: str, change: Callable[[Edits, Identity, int], L
                          last=reading.last), identity, reading.days_per_year)
     after = reading.with_lines(lines)
     said = [*change_lines(reading.agenda, after.agenda, identity), *misfit_lines(after.agenda)]
-    return _write(folder, lines, after, scenario), said
+    return _write(folder, lines, _locals(folder, after, scenario)), said
+
+
+def keep_card(folder: Path, state: State, card: str, *, town: str | None = None,
+              anywhere: bool = False, force: bool = False, end: int | None = None,
+              note: str | None = None) -> Written:
+    """Pin, dismiss or play a card of the campaign in ``folder`` in a town, the party's unless
+    given, or ``anywhere``: pinned it waits for a place, dismissed it is offered no more.
+    ``force`` pins one that does not fit. ``end`` is the number of the end that came about."""
+    campaign, build, scenario = open_campaign(folder)
+    lines, kept = read_forecast(folder), read_kept(folder)
+    place = _card_place(campaign, town, anywhere)
+    events = _locals(folder, read(campaign, lines, build, scenario), scenario)
+
+    def offer() -> Kept:
+        if anywhere and any(known.id == card for known in events.cards):
+            return Kept(card, state, campaign.present)
+        return events.about(place, near=0, only=card).pin(card, force=force)
+
+    old = find(kept, card, place)
+    new = kept_as(state, old, offer, campaign.present, end, note)
+    return _write(folder, lines, events, changed(kept, old, new))
+
+
+def drop_card(folder: Path, card: str, *, town: str | None = None, anywhere: bool = False
+              ) -> tuple[Written, str]:
+    """Forget what the campaign in ``folder`` keeps of a card in a town, or of the card
+    itself, and what that was."""
+    campaign, build, scenario = open_campaign(folder)
+    lines, kept = read_forecast(folder), read_kept(folder)
+    old = find(kept, card, _card_place(campaign, town, anywhere))
+    if old is None:
+        raise ValueError(f"{CARDS} has no line of {card} there; the lines name their towns "
+                         "(--at), or none (--anywhere).")
+    reading = read(campaign, lines, build, scenario)
+    written = _write(folder, lines, _locals(folder, reading, scenario), changed(kept, old, None))
+    return written, kept_line(old, reading.world.name, campaign.present)
+
+
+def _card_place(campaign: Campaign, town: str | None, anywhere: bool) -> Identity | None:
+    """The town a card is kept in; None for the card itself."""
+    if anywhere:
+        return None
+    place = campaign.place if town is None else Identity.parse(town)
+    if not isinstance(place, Identity):
+        raise ValueError("The party is in no town: name one with --at.")
+    return place
+
+
+def _locals(folder: Path, reading: Reading, scenario: Scenario) -> Locals:
+    return Locals(reading, scenario, cards_of(scenario, own_cards(
+        folder, reading.world.campaign)))
 
 
 def _day(text: str, days_per_year: int) -> StandardDate:
@@ -224,11 +285,19 @@ def _placed(folder: Path, lines: Lines, reading: Reading, scenario: Scenario) ->
     """Write a campaign whose party has been put where a town must stand."""
     if isinstance(place := reading.world.campaign.place, Identity):
         reading.world.check(place)
-    return _write(folder, lines, reading, scenario)
+    return _write(folder, lines, _locals(folder, reading, scenario))
 
 
-def _write(folder: Path, lines: Lines, reading: Reading, scenario: Scenario) -> Written:
+def _write(folder: Path, lines: Lines, events: Locals, kept: Sequence[Kept] | None = None
+           ) -> Written:
+    """Write a campaign. A card that waited for a place the party has now reached is pinned
+    there."""
+    reading, before = events.reading, read_kept(folder)
     world, agenda = reading.world, reading.agenda
-    path = write_campaign(folder, world.campaign, lines, now_page(agenda.with_tokens()),
-                          local_events(reading, scenario), world.name)
-    return Written(now_page(agenda), path, reading.last.year - world.present.year)
+    local = events.about(near=NEAR_KM)
+    kept = local.settled(before if kept is None else kept)
+    path = write_campaign(folder, world.campaign, lines, kept, now_page(agenda.with_tokens()),
+                          local.events(NEAR_KM, whole=False, kept=kept), world.name)
+    return Written(now_page(agenda), path, reading.last.year - world.present.year,
+                   tuple(kept_line(line, world.name, world.present)
+                         for line in kept if line not in before))

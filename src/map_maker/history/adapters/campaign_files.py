@@ -3,17 +3,18 @@
 ``campaign.json`` is the campaign: a folder without it is none. ``forecast.jsonl`` holds
 the dates the campaign keeps in place of the build's: a line for each event the game master
 has shifted or cancelled, and for each the present has passed to which the build gives no
-day. ``now.md`` says how the world stands for the game master, with links to the pages the
-folder holds; it is worked out from the campaign and the build and is written again whenever
-the campaign changes, after ``campaign.json``, so it never tells of a day the campaign has
-not reached. Each is replaced whole, through a pending name, and a write that fails leaves the
-folder as it was.
+day. ``cards.jsonl``, written once there is something to keep, has a line for each local event
+that was pinned, dismissed or played (``pipeline/kept_cards.py``). ``now.md`` says how the world
+stands for the game master, with links to the pages the folder holds; it is worked out from the
+campaign, the build and the cards and is written again whenever the campaign changes, after
+``campaign.json``, so it never tells of a day the campaign has not reached. Each is replaced
+whole, through a pending name, and a write that fails leaves the folder as it was.
 """
 
 import json
 import os
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from hashlib import sha256
 from pathlib import Path
 from typing import cast
@@ -25,7 +26,9 @@ from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import NameToken, parse_text
+from map_maker.history.pipeline.card_words import Words
 from map_maker.history.pipeline.forecast import Lines
+from map_maker.history.pipeline.kept_cards import Kept, State, in_order
 from map_maker.history.pipeline.local_events import LocalEvents
 from map_maker.history.pipeline.now import Item, NowPage
 from map_maker.terrain.adapters.build_identity import canonical_json
@@ -33,10 +36,12 @@ from map_maker.terrain.adapters.build_identity import canonical_json
 SCHEMA = "history-campaign-v1"
 CAMPAIGN = "campaign.json"
 FORECAST = "forecast.jsonl"
+CARDS = "cards.jsonl"
 NOW = "now.md"
 
 _KEYS = {"schema", "build", "build_sha256", "began", "present", "place", "home", "party",
          "secret"}
+_TEXTS = ("title", "scene", "asks", "truth", "delay")
 _MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
 
 
@@ -63,11 +68,14 @@ def encode_campaign(campaign: Campaign) -> bytes:
             ("people", party.people), ("faith", party.faith), ("kingdom", party.kingdom))},
             "orders": [str(order) for order in party.orders]},
         "secret": campaign.secret,
+        **({} if campaign.cards is None else {"cards": campaign.cards}),
     })
 
 
-def _object(value: object, what: str, keys: set[str]) -> dict[str, object]:
-    if not isinstance(value, dict) or set(cast(dict[str, object], value)) != keys:
+def _object(value: object, what: str, keys: set[str], maybe: Iterable[str] = ()
+            ) -> dict[str, object]:
+    """A JSON object with some keys, and no others but those it may have."""
+    if not isinstance(value, dict) or set(cast(dict[str, object], value)) - set(maybe) != keys:
         raise ValueError(f"{what} needs the keys {sorted(keys)} and no other")
     return cast(dict[str, object], value)
 
@@ -119,14 +127,15 @@ def read_campaign(folder: Path) -> Campaign:
     except OSError:
         raise CampaignFileError(f"{folder} is not a campaign: it has no {CAMPAIGN}.") from None
     try:
-        item = _object(json.loads(data.decode("utf-8")), "a campaign", _KEYS)
+        item = _object(json.loads(data.decode("utf-8")), "a campaign", _KEYS, {"cards"})
         if item["schema"] != SCHEMA:
             raise ValueError(f"its schema is {item['schema']!r}, not {SCHEMA!r}")
         return Campaign(
             _text(item["build"], "build"), _text(item["build_sha256"], "build_sha256"),
             _date(item["began"], "began"), _date(item["present"], "present"),
             _place(item["place"]), _identities(item["home"], "home"), _party(item["party"]),
-            _text(item["secret"], "secret"))
+            _text(item["secret"], "secret"),
+            _text(item["cards"], "cards") if "cards" in item else None)
     except ValueError as error:
         raise CampaignFileError(f"{path}: {str(error).removesuffix('.')}.") from None
 
@@ -170,9 +179,86 @@ def read_forecast(folder: Path) -> dict[Identity, StandardDate | None]:
     return kept
 
 
+# cards.jsonl
+
+
+def encode_kept(kept: Iterable[Kept]) -> bytes:
+    """What a campaign keeps of local events, one line for each, by day, card and town."""
+    return "".join(json.dumps(_kept_json(line), sort_keys=True, separators=(",", ":")) + "\n"
+                   for line in in_order(kept)).encode("ascii")
+
+
+def _kept_json(line: Kept) -> dict[str, object]:
+    out: dict[str, object] = {"card": line.card, "state": line.state.value,
+                              "at": _date_json(line.at)}
+    if line.town is not None:
+        assert line.ends is not None and line.words is not None  # an offer has all of it
+        words = line.words
+        out |= {"town": str(line.town), "ends": _date_json(line.ends), "about": list(line.about),
+                "who": {part: str(person) for part, person in words.who.items()},
+                "words": {**{name: getattr(words, name) for name in _TEXTS},
+                          "ends": [{"when": when, "then": then} for when, then in words.ends]}}
+    return out | {name: value for name, value in (("end", line.end), ("note", line.note))
+                  if value is not None}
+
+
+def read_kept(folder: Path) -> tuple[Kept, ...]:
+    """What the campaign in ``folder`` keeps of local events; nothing without a file."""
+    path = folder / CARDS
+    kept: list[Kept] = []
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else ()
+    for number, text in enumerate(lines, start=1):
+        try:
+            line = _kept(json.loads(text))
+            if any((line.card, line.town) == (other.card, other.town) for other in kept):
+                raise ValueError(f"{line.card} has two lines in one place")
+            kept.append(line)
+        except ValueError as error:
+            raise CampaignFileError(f"{path}:{number}: {str(error).removesuffix('.')}."
+                                    ) from None
+    return in_order(kept)
+
+
+def _kept(value: object) -> Kept:
+    given = cast(dict[str, object], value) if isinstance(value, dict) else {}
+    there = "town" in given
+    offer = {"town", "ends", "about", "who", "words"} if there else set[str]()
+    item = _object(given, "a line", {"card", "state", "at"} | offer, ("end", "note"))
+    state, end = _text(item["state"], "state"), item.get("end")
+    if state not in tuple(State):
+        raise ValueError(f"state is one of {', '.join(State)}")
+    if "end" in item and type(end) is not int:
+        raise ValueError("end is the number of an end")
+    return Kept(
+        _text(item["card"], "card"), State(state), _date(item["at"], "at"),
+        Identity.parse(_text(item["town"], "town")) if there else None,
+        _date(item["ends"], "ends") if there else None,
+        _strings(item["about"], "about") if there else (),
+        _words(item["words"], item["who"]) if there else None,
+        cast(int | None, end), _text(item["note"], "note") if "note" in item else None)
+
+
+def _strings(value: object, what: str) -> tuple[str, ...]:
+    if not isinstance(value, list):
+        raise ValueError(f"{what} is a list")
+    return tuple(_text(item, what) for item in cast(list[object], value))
+
+
+def _words(value: object, who: object) -> Words:
+    item = _object(value, "words", {*_TEXTS, "ends"})
+    if not isinstance(who, dict) or not isinstance(item["ends"], list):
+        raise ValueError("who is an object and words.ends a list")
+    ends = [_object(end, "an end", {"when", "then"}) for end in cast(list[object], item["ends"])]
+    return Words(
+        **{name: _text(item[name], f"words.{name}") for name in _TEXTS},
+        ends=tuple((_text(end["when"], "when"), _text(end["then"], "then")) for end in ends),
+        who={part: Identity.parse(_text(person, f"who.{part}"))
+             for part, person in cast(dict[str, object], who).items()})
+
+
 def campaign_state(campaign: Campaign, lines: Lines) -> str:
     """What the caches of a campaign are made from: its build, its first day, its present and
-    its forecast. Where the party is does not count."""
+    its forecast. Where the party is and what it keeps of local events do not count."""
     dates = [[date.year, date.day] for date in (campaign.began, campaign.present)]
     return sha256(canonical_json({"build_sha256": campaign.build_sha256, "dates": dates})
                   + encode_forecast(lines)).hexdigest()
@@ -259,13 +345,16 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
         raise
 
 
-def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage,
-                   events: LocalEvents, name: Callable[[Identity], str]) -> Path:
+def write_campaign(folder: Path, campaign: Campaign, lines: Lines, kept: Iterable[Kept],
+                   page: NowPage, events: LocalEvents, name: Callable[[Identity], str]) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
     tokens ``name`` gives the names of. The
     dates it keeps come first: those a step of the present adds are the ones the events have
     anyway, so a run that is ended in between leaves a campaign that can go on."""
-    _replace(folder, {FORECAST: encode_forecast(lines), CAMPAIGN: encode_campaign(campaign),
+    cards = encode_kept(kept)
+    _replace(folder, {FORECAST: encode_forecast(lines),
+                      **({CARDS: cards} if cards or (folder / CARDS).exists() else {}),
+                      CAMPAIGN: encode_campaign(campaign),
                       NOW: now_text(page, events, name, folder, campaign_state(campaign, lines)
                                     ).encode("utf-8")})
     return folder / NOW

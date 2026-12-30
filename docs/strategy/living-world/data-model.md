@@ -489,14 +489,18 @@ history, LW-B9c). A continued build copies its parent's centuries.
 ```text
 <name>.campaign/
   campaign.json     the build, the first and the present date, the homes, the party and its
-                    place, the secret of the opaque keys (LW-G0)
+                    place, the secret of the opaque keys (LW-G0), a shared folder of cards
   forecast.jsonl    the dates the campaign holds in place of the build's: events shifted or
                     cancelled, and the days of those that have passed (LW-G0)
   now.md, pages/, index.sqlite    caches of the build, the first day, the present and the
-                    forecast, for the game master, in no hash
+                    forecast, for the game master, in no hash; now.md also of the party's
+                    place, the cards and cards.jsonl
   player-secrets/   what the keys of an export stand for, and the hashes it was made from;
                     the player version names no campaign
-  cards.jsonl       local events pinned, dismissed or played (LW-G6)
+  cards/            the owner's cards of local events, written by hand (LW-G6)
+  cards.jsonl       local events pinned, dismissed or played: {card, state, at} and, of an
+                    offer in a town, {town, ends, about, who, words}, {end, note} once it
+                    was played (LW-G6)
   revealed.jsonl    {id, level, date, via} and {area, map, date}
   frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town
                     details and tellings

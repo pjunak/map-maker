@@ -88,7 +88,7 @@ Statuses:
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G0, E1; its second step D3, F3 |
 | [LW-G4](g-knowledge-and-play.md#lw-g4-hooks-and-prophecies) | Hooks and prophecies | folded into LW-G6 and LW-G7 | |
 | [LW-G5](g-knowledge-and-play.md#lw-g5-map-data-kept-with-a-campaign) | Map data kept with a campaign | ready | G3, I1 |
-| [LW-G6](g-knowledge-and-play.md#lw-g6-local-events) | Local events | ready; commits 1 to 4 of 6 built | G0 |
+| [LW-G6](g-knowledge-and-play.md#lw-g6-local-events) | Local events | done | G0 |
 | [LW-G7](g-knowledge-and-play.md#lw-g7-legends) | Legends | design first | G2 |
 | [LW-H0](h-races.md#lw-h0-several-races-in-one-history) | Several races in one history | done | |
 | [LW-H1](h-races.md#lw-h1-traits-of-one-race) | Traits of one race | ready | B9c |
@@ -137,9 +137,8 @@ rules. Nothing the owner asked for is dropped by it.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
-3. **The first slice of play:** local events (LW-K1's tests with LW-G6; put here by the
-   owner on 2026-12-30), on the campaign of LW-G0, which is done; then the first step
-   of LW-G3 (the record of what was shown), then LW-G5.
+3. **The first slice of play:** the campaign of LW-G0 and the local events of LW-G6 are
+   done; next the first step of LW-G3 (the record of what was shown), then LW-G5.
 4. **Speed,** beside step 3: LW-B12, measuring first. One century of an edit previewed
    in under a minute is what makes draw again, goals and edits in play practical.
 5. **Then,** until the rehearsal's list says otherwise:

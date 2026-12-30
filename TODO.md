@@ -609,12 +609,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     event has no line for it on its page; when one of several homes is deserted, what only it
     knew is dropped; a stronghold built since the last snapshot takes its node and kind from
     the next one.
-  - [ ] `history cards` takes 36 s for one town on the 3.2M-node build: 16 s read the
-    campaign, about 8 s the names of a people's towns and the residents.
   - [ ] Residents go by whole years (LW-D2): 19 of 981 local events name somebody whose
     death falls earlier in the same year, and a town has nobody in the year it is given up.
-  - [ ] The `history campaign` commands take about 24 s on the 3.2M-node build, most of it
-    reading the centuries before the campaign.
+  - [ ] `history cards` and every `history campaign` command that writes `now.md` take about
+    38 s and 2.2 GiB on the 3.2M-node build: 16 s read the campaign, much of the rest is the
+    names of a people's towns and the residents.
 
 ### Geographic context
 

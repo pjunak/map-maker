@@ -2,8 +2,8 @@
 
 A campaign names its build and keeps three things of its own: the present, which moves by
 days, where the party is and what its people know the world by (its homes, and its people,
-faith, kingdom and orders where they differ from the homes'). It changes nothing in the
-build. Every date of a campaign is known to the day.
+faith, kingdom and orders where they differ from the homes'). It may name a folder of cards it
+shares with others. It changes nothing in the build. Every date of a campaign is known to the day.
 """
 
 from dataclasses import dataclass
@@ -46,7 +46,8 @@ class Party:
 class Campaign:
     """A campaign's own state: the build by its path from the campaign's folder and its
     hash, the day it began, the present, the town or position the party is at, its home
-    towns, the party and the secret of the players' opaque keys, in hexadecimal."""
+    towns, the party, the secret of the players' opaque keys, in hexadecimal, and the folder of
+    the owner's cards by its path from the campaign's; None: ``cards`` in it, if there is one."""
 
     build: str
     build_sha256: str
@@ -56,6 +57,7 @@ class Campaign:
     home: tuple[Identity, ...]
     party: Party
     secret: str
+    cards: str | None = None
 
     def __post_init__(self) -> None:
         for date in (self.began, self.present):
@@ -70,3 +72,5 @@ class Campaign:
         for home in self.home:
             _of_kind("A home", home, EntityKind.TOWN)
         parse_secret(self.secret)
+        if self.cards == "":
+            raise ValueError("The folder of a campaign's cards needs a path.")
