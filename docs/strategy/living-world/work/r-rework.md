@@ -672,44 +672,296 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** design first. **After:** LW-R6. Reworks LW-B5 and LW-E2.
-- **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), its rows on `protect`
-  and "Where exactness ends"; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#entries-inside-a-century); the
-  rules of sack, plunder, raid and conquest in `history/pipeline/`.
+- **Status:** ready. **After:** LW-R6. Reworks LW-B5 and LW-E2.
+- **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
+  "Where exactness ends"; the owner's decisions of
+  [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)
+  (3) and
+  [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md)
+  (4 and 6); section 5 of the
+  [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md)
+  ("A3"). In `history/pipeline/`: `step.py` (`_middle`, `_end`, `_spared_rows`,
+  `_ward_fates`), `wards.py`, `plunder.py`, `raids.py` (`_march`, `_rows`),
+  `marches.py` (`_sacks`), `towns.py` (`grow_towns`), `courts.py` (`move_in`,
+  `court_moves`), `dating.py`, `spans.py` (`_raid`, `_time_raid`, `sack_dates`),
+  `authored.py` (`Entry`), `people.py`, `levers.py`.
 - **Why:** against raids, sacks, conquest and unrest a ward acts on whole centuries,
   and against a lean spell by the spell's start. A town protected in some years of a
-  century is then protected in all of it, or a sack is moved out of the ward's years.
-  A game master who protects a city asks for neither.
-- **Settle:**
-  - a rule proposes a sack with a stable identity and a date drawn without looking at
-    wards. On that date it reads the town, its ruler and the wards that hold, and only
-    then writes plunder and losses, or the turning away. Sacks and their plunder
-    first, then raids and conquest; whether unrest, which has no date, stays on whole
-    centuries;
-  - a ward against a drought or a cold spell acts on the days it covers: a spell under
-    way stops harming on the ward's first day and harms again after its last;
-  - `outlived` goes: a state that lies inside one century is written with its
-    interval, and the snapshot stays the century's last day;
-  - "through a day" ends before the next day begins, everywhere;
-  - whether a dated battle takes the strength in force on its day in place of the
-    century's share;
-  - a ward matches a trouble by its exact start; LW-R6 reads the year its row
-    carries;
-  - which cases stay on whole centuries, with their notes, and which `ALGORITHM`
-    constants change.
-- **Gate, at least:**
-  - a toy century of days 0 to 99 with the snapshot on day 99 and a ward of the one
-    day 99: it turns one sack away, once, also when the century is stepped again from
-    the snapshot before;
-  - a blessing of 1240 does not change the battle of 1239;
-  - a sack drawn outside a ward's years keeps its date with and without the ward, and
-    one drawn inside them is turned away, not moved: the same build without the ward
-    shows it;
-  - LW-R6's gates still hold.
-- **Leave out:** a step by years; a network of dated dependencies over the century; a
-  geometric mean of strengths.
+  century is protected in all of it, and a raid it turns away goes to another town
+  even when it came long before the ward. A game master who protects a city asks for
+  neither. Disasters (LW-E3) and dooms (LW-K5) need the same check.
+- **Found:**
+  - every ward decision is made before any row has a date: `dating.date` runs last;
+  - no war's or raid's plan reads what it did to a town, so all of them can be dated
+    before harm is dealt. A century still steps once;
+  - no draw of the rules of harm reads a ward. Only the masks after the draws do;
+  - an `unrest` does have a date: a year drawn by the hash of its row;
+  - a town has one `sack` row a century, laid to one cause. Of two raids that take
+    it the second leaves no trace, so a ward could not judge them apart;
+  - real wars end at least ten days before their century does (`ROOM_DAYS`), so the
+    toy century of the gate is a fixture made by hand;
+  - a trouble's own time runs one year behind the calendar of entries (its year Y is
+    the span from Y − 1 to Y), and `levers.py` moves a cut of people or harvest by the
+    same year: a cut late in a century's last year kills in the next century.
 
-It ends by completing this section and setting the status to `ready`.
+### The day of a harm
+
+The century is worked out in this order. Only steps 2 to 4 are new; what comes before
+the wars is as now, except the troubles.
+
+1. **As drawn.** Wars, raids, plunder and unrest run without reading a ward. Each harm
+   is written as its row, undated: a proposal.
+2. **First dating.** `dating.date` runs over the rows the century has so far: those of
+   the stages before, the founded towns, the troubles, the authored rows, the wars, the
+   raids and the proposals. It uses today's code, seeds and salts.
+3. **The judge** (`pipeline/harm.py`, new) takes the proposals by day, then identity. A
+   proposal whose day a ward of its town against its harm holds becomes a `spared` row;
+   any other stays as it is, with its date.
+4. **The loss** of each town is charged to the harms that stand, in the order of their
+   days (below).
+5. **Growth** reads the harms that stand. The conqueror's move and the storm that
+   comes with it are acts of the century's last day and are judged against the wards
+   that hold that day.
+6. Roads, unions after the century and faith in the land, as now.
+7. **Last dating.** The rows of step 2 keep their dates; the rows added since get
+   theirs. Then facts and fates, as now.
+
+A ward holds the days `first ≤ day < after`, whole day numbers. A harm known only to
+its year (unrest; a sack of a war without a march) counts on that year's first day.
+
+| Harm | Today | After |
+|---|---|---|
+| `conquest`: the sack of a capital | not dealt in the whole century (`marches._sacks`) | dealt or turned away on the day the siege of the target ends |
+| `sack`: an army on its march | the same (`plunder.plunder`) | on the day the army sacks the town: the day after it arrives, or the day its sack is drawn |
+| `raid` | the town is no prize in the whole century, its stronghold holds, and the raid takes its next prize from the start (`raids._march`) | on the day the raid reaches the town or its stronghold falls; the raid then goes on (below) |
+| `unrest` | not dealt in the whole century | by the year its row already draws |
+| `conquest`: a conqueror moves his court in and storms the town | the storm is not dealt in the whole century (`grow_towns`) | on the century's last day. He moves in either way |
+
+- **One row for each cause and town.** Every sack is keyed by its kind, its cause and
+  its town (`act_identity` in `domain/ids.py`): each raid that took the town, the army
+  whose march plundered it, the war that sacked it as a capital. A war's march, its
+  sack of the capital and its later storm of one town are one act. The judge weighs its
+  harms one by one: a ward against `conquest` alone leaves the plunder of the march.
+- **The days are spent.** A war or a raid that was turned away keeps its dates and its
+  end, the three days of a sack included (owner, 2026-12-19). In its plan the act is no
+  longer `sacked`: the target surrendered, the stronghold was taken.
+- **A ward names a town, not a stronghold.** A stronghold falls or holds as drawn, and
+  only its town is spared. The town's ruler is not read: no loss depends on it.
+- **A raid goes on to its next prize** (owner, 2026-12-19). `raids.py` hands on the
+  whole road of the raid and, after the prizes it took, the towns it would have taken
+  next, by the same scores. A raid turned away takes the first of them that it reaches
+  on that day or later, that it has not visited and whose sack ends before the latest
+  end of a war of the century (`spans.latest_end`). That visit is judged on its own day,
+  and so on; with none left it goes home. A town it has passed is not visited, since its
+  sack would come before the refusal. The visit adds a sack row, and the raid ends no
+  earlier than it. Nothing else of the century follows from a raid: the judge raises an
+  error if a dated row does.
+- **A storm** adds a sack of its own only when the same war has no act at the town yet,
+  dealt or turned away. A town founded in the century has no rows; its harm is judged
+  on the last day, with the storms.
+- **What the state at the century's end decides is dated there:** a storm that adds a
+  sack, a court that moves to a larger town or with a conqueror (both through
+  `Undated.fixed`), and a fact no event sets, such as a new high seat (the last branch
+  of `_fact_date`). Each takes the century's last year, at precision `century`, or a
+  later end of its war in that year. Today a hash places them anywhere in the century,
+  so a ward of its last years could change a row dated before it. A court that moves
+  with a new house keeps the date of the house.
+- **The `spared` row** is one per cause and town, keyed by both. It carries the date the
+  harm had, names the harms, the attacker, the cause and the wards that held that day.
+
+### Why a ward moves nothing else
+
+| Draw | Hash of | Seed and salt |
+|---|---|---|
+| an army plunders a town | town's place, century | `history.plunder`, `.draw` |
+| unrest | town's place, century | `history.plunder`, `.unrest`; its year: its row, `history.placement` |
+| a raid: how many, how many towns, goes, holds | the two courts, or the stronghold's place | `history.raids`, `.count`, `.takes`, `.goes`, `.holds` |
+| the lot of a prize | town's place, century | `history.raids`, `.prize` |
+| the days of a war or raid | the war's row and its acts | `history.wars` or `history.raids`, the `refine.*` salts |
+| the day of a sack no act places | the sack's row | the war's seed, `refine.day` |
+| how much a plunder takes | town's place, century | `history.towns-courts`, `history.towns.scar` |
+
+No key holds a ward or an outcome. A ward therefore removes a harm, adds a `spared`
+row, and changes only what follows from the town's loss: later sacks of a raid it sent
+on, the sizes at the century's end and the centuries after.
+
+### A town's loss
+
+- One severity is drawn for a town and century, as now: the share `s` of
+  `towns.scar_shock`.
+- The harms that stand are counted by day, then identity: plunder on a march, by a
+  raid, in a storm, and unrest. The sack of a capital alone does not count; it keeps
+  its own passing loss.
+- The first takes `s`, the second `s / 2`, the third `s / 4` (owner, 2026-12-20: scars
+  stack with less and less weight). Each row carries its own share.
+- Growth takes the sum of `−log1p(−share)` as the town's shock. Residents already
+  multiply the rows: two scars of 40 % keep 0.8 × 0.9 = 72 % of them.
+- Until the last commit the whole `s` goes on the earliest harm by arms and on an
+  unrest, as today's numbers have it.
+
+### Lean spells
+
+A ward against a drought or a cold spell takes the days it covers out of the spell, in
+its town's market area: in each decade of the people step the spell's cut counts by the
+share of the decade no ward covers. A spell under way stops on the ward's first day and
+bites again after its last. Wards that overlap are merged first. There is one `spared`
+row for a spell and town, on the first day covered, in the century that holds that day.
+A pestilence is turned away when its first day lies in the ward's days. The row of a
+trouble carries its day: day number `ceil(start × D) − 1 + D`, `D` the days of a year;
+how long it lasts stays in years.
+
+`Ward.lingering`, `wards.UnderWay` and the note `under_way` go.
+
+### Days everywhere
+
+An entry's start and end, a ward's and an effect's own years become whole day numbers,
+the end being the first day no longer held: "through" a day ends before the next
+begins. An instant dated to a day holds that day; dated to a year, that year. Fractions
+of a year stay only in `share` and in the decades of the people step, both worked out
+from day numbers. `levers.py` puts a cut in the decade that holds its day by the
+calendar of entries.
+
+### A state inside one century
+
+`outlived` goes, and the snapshot is always the state of the century's last day. An
+entry whose years lie inside one century sets nothing at the end of it:
+
+| Lever | What the record says |
+|---|---|
+| `relation` with an overlord; `court_converted` with `lasts` | the entry's row with its start and length, a fact (`overlord`, `creed`) from its start, and the fact of who or what held before, or its end, from the day it is over |
+| any other `relation` | the entry's row |
+| `size_band` | the entry's row; sizes exist only at the century's end, so the fate is `not_reached` (`found_nothing`) |
+
+The first two rows are `honoured`. Rules' rows that change the same relation or creed
+in that century start after the entry's end (`Entry.ends_in` covers this case too).
+
+### The strength of a day
+
+Strength decides one dated fight only: whether a client that rises breaks free. Its
+outcome is decided by the strengths in force on the first day of the year in which the
+rising is placed.
+
+- The risings rule draws that year (`placement.place`, the row's identity, the seed of
+  `history.wars`) and hands it to dating (`Undated.placed`), which draws again only
+  when something the rising follows ends later.
+- Where strengths change inside the century, `settle_clients` runs once for each
+  different set of strengths, and each rising takes its outcome from the run of its
+  year. The outcomes are then pinned as `outcome_pins` pins those set by hand, and the
+  final relations are worked out with the century's share, as now.
+- Everything else that reads strength keeps the share: the relations of the snapshot,
+  and through them who raids whom.
+
+### What stays on whole centuries
+
+| Case | Why | Fate and note |
+|---|---|---|
+| a setting of an override | rules read their settings once a century | `in_part`, `whole_century`, as now |
+| strength in the relations of the snapshot; who raids whom | relations are one state a century | none, as now |
+| kingdoms, borders and the people they are drawn from | the people step ends before the kingdoms; a ward against a trouble can still change rows of its century dated before it | none; the guide says so. Settled with continuing a build from the present |
+| a town's size, its court, its trade | they answer once, at the century's end | none |
+| a harm known only to its year | no day is drawn | none; the guide says it counts on the year's first day |
+| the strength of a rising that its kingdoms' beginnings push to a later year | the outcome is needed before the war can be planned | none |
+
+The code `whole_century` stays for overrides only. A ward is `honoured` in every
+century its years touch. `_ward_fates` and `_protect_part` go.
+
+### The toy century by hand
+
+Days 0 to 99, the snapshot on day 99, a town T with a severity of 0.4, two raids: R1
+reaches T on day 40 and R2 on day 99. The ward W of the one day 99 holds `99 ≤ day <
+100`.
+
+| | Without W | With W |
+|---|---|---|
+| proposals | R1 on 40, R2 on 99 | the same, since no draw reads W |
+| judged | both stand | 40 < 99: stands. 99: turned away |
+| rows | sack by R1 on 40, sack by R2 on 99 | sack by R1 on 40, the same row; `spared` on 99, caused by R2 and W |
+| loss | 0.4 and 0.2; residents keep 0.72, the shock is 0.734 | 0.4; residents keep 0.8, the shock is 0.511 |
+| snapshot of day 99 | both | R1 only |
+
+- **Stepped again** from the snapshot before: the draws hash the same places, century,
+  salts and seeds, W is read from the scenario, and the snapshot carries nothing about
+  a ward. So the bytes are the same, with one `spared` row.
+- **The century after** starts on day 100, which W does not hold: nothing is turned
+  away a second time.
+- **A ward of day 98,** or of days 41 to 98, changes nothing.
+- **A ward of day 40** turns R1 away. R2 keeps day 99 and is now the first harm: 0.4.
+
+### Building it
+
+- **Build,** in this order, each commit green alone. "Next" is the number after the one
+  the checkout holds then: the reviews of December planned numbers of their own.
+
+| | Commit | Next number of | Lines, tests |
+|---|---|---|---|
+| 1 | whole days for entries, wards and cuts; the day of a trouble | authored, wards, history-troubles, history-people | 120, 80 |
+| 2 | a state inside a century written with its interval; `outlived` goes | authored, fates | 110, 90 |
+| 3 | lean spells by the days a ward covers; `under_way` goes | wards, history-people, fates, step | 90, 90 |
+| 4 | a sack row for each cause and town; the loss on the earliest harm by arms, as the eleventh reading specifies | plunder | 70, 110 |
+| 5 | two datings; what the century's end decides is dated there | dating, plunder, towns-courts, step | 120, 100 |
+| 6 | the judge; masks and `_ward_fates` go; raids go on | wards, plunder, raids, wars, towns-courts, fates, step | 220, 200 |
+| 7 | the strength of a rising's year | authored, risings, dating | 80, 70 |
+| 8 | scars with less and less weight | plunder, towns-courts | 40, 50 |
+
+  About 850 lines written and 300 removed in 17 files of `history/`, and 800 of tests.
+  `spans@1` stays: it gains the days of the towns ahead of a raid, which no row shows
+  without a ward.
+- **With the code:**
+  - `causes` becomes a function that returns its rows and is called at both datings;
+    a member of the step is still written once (LW-R11), so the first result stays a
+    local value and `WRITERS` in `tests/test_history_step_order.py` follows;
+  - `_sacks_first` in `dating.py` goes if no test needs it after commit 4: a sack then
+    has one cause;
+  - the harness `benchmarks/history_reference` follows `Struck` and `Harm`.
+- **Documents,** with the commit they belong to: the guide's table of when an entry
+  acts and its part on warding a town (`docs/world-history.md`); the table in
+  `scenario.md`; the codes, `sack` and `spared` in `data-model.md`;
+  `schemas/history/fates-v1.schema.json`; a dated section in ADR-0162 and one in
+  ADR-0172.
+- **Tests:** `tests/test_history_harm_days.py`, new, holds the gate's tests. The tests
+  in `test_history_wards.py`, `test_history_inside.py`, `test_history_wars.py`,
+  `test_history_dating.py` and `test_history_pages.py` that state the behaviour of whole
+  centuries are rewritten, not kept beside the new ones.
+- **Gate:**
+  - the toy century above as a fixture (its losses from commit 8 on; before it the whole
+    0.4 on the first sack), every line of its table and of the list below
+    it;
+  - on the synthetic world, for one real sack of each kind (conquest, march, raid): a
+    ward of the one day it falls on turns it away and leaves one `spared` row with that
+    day; a ward of the day before and one of the day after leave every row byte-equal
+    but the ward's own. For an unrest the same with years;
+  - a ward of the century's last day turns away a storm, once; a ward that ends the day
+    before does not;
+  - in each of these pairs every event and fact dated before the ward's first day is
+    byte-equal, but for the length of a raid the ward sent on;
+  - a raid turned away goes on to the town its scores name next, on that day or later;
+    two refusals in a row; none ahead; a stronghold falls and its town is spared;
+  - two wars at one town and a ward on the day of one: the other's sack stands;
+  - a blessing from 1240 leaves the rising of 1239, its war and its outcome byte-equal,
+    and can turn one placed in 1240 or later;
+  - a drought under way at a ward's start bites until that day and again after the
+    ward's last, by the people of the market area; a spell and a ward over a century's
+    turn leave one `spared` row;
+  - an overlord and a creed inside one century: their facts start and end on the
+    entry's days, the snapshot shows what held before, the fate is `honoured`;
+  - a cut of people on the last day of a century kills in that century;
+  - a century with a one-day ward on a real sack, stepped alone from the snapshot
+    before: byte-identical;
+  - without wards, 60 seeds to 1500 (`run.py` and `compare.py` in
+    `artifacts/research-notes/review-eleventh-2026-12-21/a3`, up to commit 7): every
+    snapshot byte-equal to the commit before, and the rows too but for those the commit
+    names (1: the days of troubles and what follows them; 4: the sacks; 5: storms,
+    court moves and facts at the century's end; 7: risings without a march). **Stop**
+    and report if a snapshot differs;
+  - commit 8 changes histories: report for three seeds the people in towns and the
+    ten largest towns by century, before and after, and how many towns have two, three
+    and more harms a century;
+  - LW-R6's gates still hold, but for the rows of its two tables this section changes;
+  - `ruff`, `pyright`, the fast tier and the files named under Tests.
+- **Leave out:** a step by years; a network of dated dependencies over the century; a
+  geometric mean of strengths; a day for unrest; a raid's way back; the ruler of a town
+  on the day of a harm; the rules for continuing a build from the present (R1 to R7 of
+  the eleventh reading), which belong to the package that does so.
 
 ## LW-R9: The player export against a twin world
 
