@@ -81,7 +81,9 @@ class Local:
         self.teller = teller
         self._spot = unit(world.here.lon, world.here.lat)
         place = world.campaign.place
-        self._town = self.places.town_index.get(place) if isinstance(place, Identity) else None
+        self._town: int | None = None  # none in the wilds, or where nobody lives any more
+        if isinstance(place, Identity) and world.stands(place):
+            self._town = self.places.town_index.get(place)
 
     def shown(self, offer: Offer) -> Shown | None:
         """An offer as a page tells it; None when it is given up."""

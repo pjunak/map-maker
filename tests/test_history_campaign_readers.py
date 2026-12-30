@@ -306,6 +306,14 @@ def test_now_md_links_to_the_pages_there_are(built: Built, tmp_path: Path) -> No
     assert set(links.findall((folder / "now.md").read_text(encoding="utf-8"))) == {hollow}
 
 
+def test_now_md_looks_as_far_ahead_once_pages_are_written(long: Built, tmp_path: Path) -> None:
+    folder = long.begin(tmp_path / "game", "198/350")
+    first = (folder / "now.md").read_text(encoding="utf-8")
+    assert "- 201, day " in first  # what the next century brings
+    run("pages", folder, "--only", "deity")
+    assert (folder / "now.md").read_text(encoding="utf-8") == first
+
+
 def test_a_folder_never_holds_the_pages_of_two_days(built: Built, tmp_path: Path) -> None:
     folder = built.begin(tmp_path / "game", "132/100")
 

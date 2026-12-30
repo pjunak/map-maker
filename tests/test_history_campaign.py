@@ -100,7 +100,8 @@ def test_new_writes_the_folder_and_leaves_the_build(built: Built, tmp_path: Path
     here = ("Hollow is a town of about 5,500 people. It is held by Asterland, a client of "
             "Brann. House Aster rules Asterland. The faith of its court is the Old Way.")
     title = "Hollow: 132, day 81 (81 Thaw 113 AR)"  # the calendar of Asterland's crown
-    assert _now(folder).startswith(f"# {title}\n\n## Here\n\n{here}\n\n## Under way\n\n")
+    assert _now(folder).startswith(
+        f"# {title}\n\n## Here\n\n{here}\n\n## Local events (secret)\n\n")
     assert f"{title}. {here}\n" in said
     assert "runs on for 68 years, less than a century." in said
     assert f"The world now: {folder / 'now.md'}" in said

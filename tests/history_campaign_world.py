@@ -136,6 +136,15 @@ def make_campaign_world() -> World:
         year, day = 128 + number // 30, None if number % 4 else 1 + 37 * number % 360
         world.event(f"unrest{number}", EventKind.UNREST, on(year, day),
                     towns[number % len(towns)], ((towns[number % len(towns)], "town"),))
+    # What the offers of local events read beside: no town is walled, no kingdom hostile.
+    for year, snapshot in world.snapshots.items():
+        town, kingdom = snapshot.tables["town"], snapshot.tables["kingdom"]
+        world.snapshots[year] = Snapshot(year, {
+            **snapshot.tables,
+            "town": Table({**town.columns, "fort": np.zeros(town.rows, dtype=bool),
+                           "seat": np.zeros(town.rows, dtype=np.int8)}),
+            "kingdom": Table({**kingdom.columns, "code": np.zeros(
+                (kingdom.rows, kingdom.rows), dtype=np.int8)})})
     named = {world.ids[name]: shown for name, shown in NAMES.items()}
     assert world.scenario is not None
     world.scenario = replace(world.scenario, names=(
@@ -187,7 +196,8 @@ def _town(world: World, name: str, at: Sequence[float], born: StandardDate) -> N
     _fact(world, name, Predicate.BELONGS_TO, "a", born, f"fd_{name}")
     snapshot = world.snapshots[200]
     town = snapshot.tables["town"].columns
-    more = {"identity": key_number(world.ids[name]), "node": node, "size": 900.0, "kingdom": 0}
+    more = {"identity": key_number(world.ids[name]), "node": node, "size": 900.0, "kingdom": 0,
+            "fort": False, "seat": 0}
     columns = {key: np.append(values, np.asarray([more[key]], values.dtype))
                for key, values in town.items()}
     world.snapshots[200] = Snapshot(200, {**snapshot.tables, "town": Table(columns)})

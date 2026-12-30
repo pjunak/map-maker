@@ -843,6 +843,9 @@ and local date below are invented; the days are of real rows.
 ## Here
 Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its faith: …
 
+## Local events (secret)
+…
+
 ## Under way
 - Raid of Fen on Fydwa: day 7; 15,089 km.
   - secret, 1333, day 12: Raid of Fen on Fydwa turned back
@@ -862,6 +865,7 @@ Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its
 
 - **Here:** the town's size, holder, overlord, house, faith and local date. At a position:
   the nearest standing town, its distance and holder.
+- **Local events:** what goes on in the town and within 30 km ([LW-G6](#the-page-and-the-commands)).
 - **Under way:** events that span the present, nearest first, with the day they are at. The
   distance told is that of the event's own place.
 - **To come:** three spans, each nearest first, fifteen entries at most, then how many
@@ -872,10 +876,10 @@ Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its
 - **How it ends:** an event that lasts is titled without its outcome until it is over ("War
   of A on B"). The page gives its last day and the outcome in a line marked secret;
   `forecast` shows it in the column of the kind only.
-- The page is worked out from the campaign and the build alone. What the last `advance`
-  passed is printed, not written here.
+- The page is worked out from the campaign, the build and the cards of local events. What the
+  last `advance` passed is printed, not written here.
 - Left out until built, without a heading: conditions of the season (LW-I12), festivals
-  (LW-C6), cards (LW-G6), offices (LW-D3), the acts of a war (LW-F1).
+  (LW-C6), offices (LW-D3), the acts of a war (LW-F1).
 
 ### Worked by hand
 
@@ -1473,8 +1477,8 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G6: Local events
 
-- **Status:** ready; commits 1 to 4 below are built, next is commit 5 (the heading in
-  `now.md`). **After:** LW-G0, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
+- **Status:** ready; commits 1 to 5 below are built, next is commit 6 (`campaign cards`).
+  **After:** LW-G0, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
   which is commit 1. Takes in hooks (LW-G4).
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
   LW-G0 above. In `history/`: `application/reading.py`, `pipeline/now.py`,
@@ -1649,7 +1653,9 @@ That is v70 at 2901, day 111, shortened. Up to four offers here in full, without
 Then one line with up to eight more cards that fit here and are not offered, the rarest first:
 the game master who wants more pins one. Then up to six offers within 30 km by their first
 sentence, no card twice, and how many more; and the next stops of a round. What is pinned
-stands first, with its ends.
+stands first, with its ends. The names in a card's text are plain words; those of the towns in
+the lists link to their pages like the other names of `now.md`. In the wilds, or where nobody
+lives any more, no town has anything of its own.
 
 | Command | What it does |
 |---|---|

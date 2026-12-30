@@ -1,8 +1,9 @@
 """Local events as Markdown (LW-G6). The texts of a card are Markdown as its author wrote
 them, with the names of the place in them."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
+from map_maker.history.domain.ids import Identity
 from map_maker.history.pipeline.local_events import CardShown, LocalEvents, Shown
 
 
@@ -23,9 +24,15 @@ def _full(shown: Shown, *, whole: bool) -> list[str]:
     return [*lines, ""]
 
 
-def event_lines(events: LocalEvents, *, whole: bool) -> list[str]:
+def _name(_: Identity, name: str) -> str:
+    return name
+
+
+def event_lines(events: LocalEvents, *, whole: bool,
+                link: Callable[[Identity, str], str] = _name) -> list[str]:
     """The local events about a place. ``whole``: for choosing and planning, with the
-    identity of every card and the ends of those in the town."""
+    identity of every card and the ends of those in the town. ``link`` writes the name of a
+    town in a list, with a link where it has a page."""
     def mark(card: str) -> str:
         return f" `{card}`" if whole else ""
 
@@ -40,7 +47,7 @@ def event_lines(events: LocalEvents, *, whole: bool) -> list[str]:
         lines += ["**Also fits here:** " + "; ".join(
             f"{title}{mark(card)}" for title, card in events.also) + ".", ""]
     lines += [f"**Within {events.km:g} km**", ""]
-    lines += [f"- **{shown.town}**, {_away(shown)}: *{shown.words.title}.* "
+    lines += [f"- **{link(shown.town_id, shown.town)}**, {_away(shown)}: *{shown.words.title}.* "
               f"{shown.first_sentence}{mark(shown.card.id)}" for shown in events.near]
     if events.far:
         lines.append(f"- and {events.far} more")
@@ -48,8 +55,8 @@ def event_lines(events: LocalEvents, *, whole: bool) -> list[str]:
         lines.append("Nothing just now.")
     if events.coming:
         lines += ["", "**Coming**", ""]
-        lines += [f"- {shown.start}, **{shown.town}**, {_away(shown)}: *{shown.words.title}.*"
-                  f"{mark(shown.card.id)}" for shown in events.coming]
+        lines += [f"- {shown.start}, **{link(shown.town_id, shown.town)}**, {_away(shown)}: "
+                  f"*{shown.words.title}.*{mark(shown.card.id)}" for shown in events.coming]
     return lines
 
 

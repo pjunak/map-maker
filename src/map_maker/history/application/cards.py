@@ -1,7 +1,8 @@
 """The local events of a campaign, or of a build on a day (ADR-0174, LW-G6).
 
-Offers are worked out when they are asked for and nothing is written. A build is read as a
-campaign that begins on the day asked for, so both go one way.
+Offers are worked out when they are asked for, by ``history cards`` and for the page of the
+world now, and are stored nowhere. A build is read as a campaign that begins on the day asked
+for, so both go one way.
 """
 
 from collections.abc import Callable, Sequence
@@ -36,7 +37,7 @@ from map_maker.history.domain.record import EntityKind
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.pipeline.card_words import Teller
-from map_maker.history.pipeline.local_events import NEAR_KM, Local
+from map_maker.history.pipeline.local_events import NEAR_KM, Local, LocalEvents
 from map_maker.history.pipeline.names import generate
 from map_maker.history.pipeline.offers import STAGE, Offers, ahead
 from map_maker.history.pipeline.places import unit
@@ -63,6 +64,18 @@ def local(reading: Reading, scenario: Scenario, cards: Sequence[Card], near: flo
     return Local(reading.world, offers, Teller(
         offers, lambda town, year: folk().listing(town, year, RESIDENTS).persons,
         reading.world.name, names.of))
+
+
+def local_events(reading: Reading, scenario: Scenario) -> LocalEvents:
+    """What goes on about the party, as much as the page of the world now takes."""
+    return local(reading, scenario, _cards(scenario, LIBRARY), NEAR_KM).events(
+        NEAR_KM, whole=False)
+
+
+def _cards(scenario: Scenario, folder: Path) -> tuple[Card, ...]:
+    """The cards of a folder, which may name the trades of the scenario."""
+    trades = tables(scenario)[0]
+    return read_cards(folder, [trade.id for trade in (*trades.rows, *trades.common)])
 
 
 def _folk(reading: Reading, scenario: Scenario, first: int) -> Callable[[], Townsfolk]:
@@ -145,9 +158,7 @@ def open_local(source: Path, *, near: str | None = None, date: str | None = None
     reading = read(campaign, lines, build, scenario)
     if isinstance(campaign.place, Identity):
         reading.world.check(campaign.place)
-    trades = tables(scenario)[0]
-    found = read_cards(LIBRARY if cards is None else cards,
-                       [trade.id for trade in (*trades.rows, *trades.common)])
+    found = _cards(scenario, LIBRARY if cards is None else cards)
     if not found:
         raise ValueError(f"{cards} holds no cards.")
     return local(reading, scenario, found, None if world else km), km

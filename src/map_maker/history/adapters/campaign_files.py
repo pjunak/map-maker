@@ -18,6 +18,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import cast
 
+from map_maker.history.adapters.card_pages import event_lines
 from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
 from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.dates import Precision, StandardDate
@@ -25,6 +26,7 @@ from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import NameToken, parse_text
 from map_maker.history.pipeline.forecast import Lines
+from map_maker.history.pipeline.local_events import LocalEvents
 from map_maker.history.pipeline.now import Item, NowPage
 from map_maker.terrain.adapters.build_identity import canonical_json
 
@@ -179,23 +181,22 @@ def campaign_state(campaign: Campaign, lines: Lines) -> str:
 # Writing
 
 
-def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path, state: str) -> str:
-    """The page of the world now as Markdown. The things it names are tokens: ``name`` gives
-    the name of each, which links to its page where the campaign in ``folder`` has one that
-    was written for its ``state``."""
+def now_text(page: NowPage, events: LocalEvents, name: Callable[[Identity], str], folder: Path,
+             state: str) -> str:
+    """The page of the world now as Markdown, with the local events about the party. The
+    things it names are tokens: ``name`` gives the name of each, which links to its page where
+    the campaign in ``folder`` has one that was written for its ``state``. The texts of cards
+    hold names as plain words."""
     there = are_pages_of(folder / PAGES, state)
 
+    def link(identity: Identity, called: str) -> str:
+        path = f"{PAGES}/{page_path(identity)}"
+        return f"[{_plain(called)}]({path})" if there and (folder / path).is_file() \
+            else _plain(called)
+
     def linked(text: str) -> str:
-        out: list[str] = []
-        for part in parse_text(text):
-            if isinstance(part, NameToken):
-                path = f"{PAGES}/{page_path(part.id)}"
-                shown = _plain(name(part.id))
-                out.append(f"[{shown}]({path})" if there and (folder / path).is_file()
-                           else shown)
-            else:
-                out.append(_plain(str(part)))
-        return "".join(out)
+        return "".join(link(part.id, name(part.id)) if isinstance(part, NameToken)
+                       else _plain(str(part)) for part in parse_text(text))
 
     def entries(items: tuple[Item, ...]) -> str:
         if not items:
@@ -203,7 +204,9 @@ def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path, state
         return "\n".join(line for item in items for line in (
             f"- {linked(item.text)}", *(f"  - {linked(text)}" for text in item.under)))
 
-    parts = [f"# {linked(page.title)}", "## Here", linked(page.here), "## Under way",
+    parts = [f"# {linked(page.title)}", "## Here", linked(page.here),
+             "## Local events (secret)",
+             "\n".join(event_lines(events, whole=False, link=link)), "## Under way",
              entries(page.under_way), "## To come (secret)"]
     for span in page.to_come:
         parts += [f"**{span.title}**", entries(span.items)]
@@ -257,17 +260,18 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
 
 
 def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage,
-                   name: Callable[[Identity], str]) -> Path:
+                   events: LocalEvents, name: Callable[[Identity], str]) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
     tokens ``name`` gives the names of. The
     dates it keeps come first: those a step of the present adds are the ones the events have
     anyway, so a run that is ended in between leaves a campaign that can go on."""
     _replace(folder, {FORECAST: encode_forecast(lines), CAMPAIGN: encode_campaign(campaign),
-                      NOW: now_text(page, name, folder, campaign_state(campaign, lines)
+                      NOW: now_text(page, events, name, folder, campaign_state(campaign, lines)
                                     ).encode("utf-8")})
     return folder / NOW
 
 
-def write_now(folder: Path, page: NowPage, name: Callable[[Identity], str], state: str) -> None:
+def write_now(folder: Path, page: NowPage, events: LocalEvents,
+              name: Callable[[Identity], str], state: str) -> None:
     """Write ``now.md`` alone again, once the pages it links to are written."""
-    _replace(folder, {NOW: now_text(page, name, folder, state).encode("utf-8")})
+    _replace(folder, {NOW: now_text(page, events, name, folder, state).encode("utf-8")})

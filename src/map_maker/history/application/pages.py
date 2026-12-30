@@ -33,6 +33,7 @@ from pathlib import Path
 from map_maker.history.adapters.build_files import read_build, read_rows
 from map_maker.history.adapters.campaign_files import write_now
 from map_maker.history.adapters.pages import PAGES, write_pages
+from map_maker.history.application.cards import local_events
 from map_maker.history.application.fates import fates_of
 from map_maker.history.application.find import KINDS, parse_near
 from map_maker.history.application.knowledge import open_played, opened_from
@@ -150,7 +151,8 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
     fates = fates_of(build) if played is None else ()
     own_pages = folder.resolve() == own.resolve()
     now = None if played is None or not own_pages else (
-        now_page(played.reading.agenda().with_tokens()), played.reading.world.name)
+        now_page(played.reading.agenda.with_tokens()), local_events(played.reading, scenario),
+        played.reading.world.name)
     state = build.build_sha256 if played is None else campaign_key(path)
     del centuries, opened, found, played
     among: frozenset[Identity] | None = None

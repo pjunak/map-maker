@@ -467,6 +467,8 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
 - **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
   Every command that changes the campaign writes it again. It says:
   - what stands where the party is, who holds it and who rules there, on that very day;
+  - what goes on in the town and within 30 km: up to four [local events](#local-events) in
+    full, what else would fit there, and the nearest villages' troubles by a sentence;
   - what is under way, such as a war or a drought, and for how long already. A war or a
     raid is not called won or lost before it is over: when and how it ends stands under it,
     marked as secret;
@@ -595,10 +597,13 @@ any town (or `LON,LAT`) of a build on any day. You read, from the top:
 - **Coming:** the next stops of what goes from town to town, such as an inquisition.
 
 The third shows how one card fits the world: how many towns, and the twenty nearest that have it
-now. All of it is for your eyes only, and nothing is written. The same command gives the same
-text again, and an offer keeps its people and its words for as long as it stands: until its last
-day, or until its town no longer fits. A town has a card at most once in the card's `rest`, a
-year unless the card says otherwise, and the towns near it do not have it at the same time.
+now. All of it is for your eyes only, and nothing is written. A campaign's `now.md` tells the first
+in short, without what may follow, and is written again on every new day and at every new place.
+
+The same command gives the same text again, and an offer keeps its people and its words for as
+long as it stands: until its last day, or until its town no longer fits. A town has a card at most
+once in the card's `rest`, a year unless the card says otherwise, and the towns near it do not
+have it at the same time.
 
 Nothing that happens in a card changes the history yet. If the party does something that
 matters there, [shift or cancel](#change-what-is-to-come) an event of the forecast.

@@ -157,12 +157,15 @@ class Reading:
         return tuple(event for event in events.values()
                      if event.start >= since or event_end(event, days) > present)
 
-    def agenda(self, lines: Lines | None = None) -> Agenda:
-        """The campaign's events, by its own lines or by others that leave what is past as it
-        is."""
-        edited = self.edited if lines is None else self.forecast.edited(lines)
-        return Agenda(self.world, edited, self.last, days_per_year=self.days_per_year,
+    @cached_property
+    def agenda(self) -> Agenda:
+        """The campaign's events."""
+        return Agenda(self.world, self.edited, self.last, days_per_year=self.days_per_year,
                       seed=self.seed, radius_km=self.radius_km)
+
+    def with_lines(self, lines: Lines) -> Reading:
+        """This reading by other lines that leave what is past as it is."""
+        return replace(self, edited=self.forecast.edited(lines))
 
 
 def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenario,
@@ -315,12 +318,13 @@ def check_output(output: Path, own: Path | None = None) -> None:
 
 
 def play(folder: Path, day: StandardDate | None = None) -> Played:
-    """The campaign in ``folder`` for its readers: nothing in it lies ahead of its present, or
-    of an earlier ``day``."""
+    """The campaign in ``folder`` for its readers: no row it tells lies ahead of its present, or
+    of an earlier ``day``. Its reading holds the years ahead that the page of the world now
+    looks at."""
     campaign, build, scenario = open_campaign(folder)
     if day is not None:
         campaign = replace(campaign, present=day)
-    reading = read(campaign, read_forecast(folder), build, scenario, campaign.present, past=True)
+    reading = read(campaign, read_forecast(folder), build, scenario, past=True)
     rows = tell((replace(rows, events=reading.past.get(rows.year, rows.events))
                  for rows in reading.edited.rows), reading.edited.built, began=campaign.began,
                 present=campaign.present, days_per_year=reading.days_per_year)
