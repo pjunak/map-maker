@@ -80,3 +80,10 @@ a place.
   troubles in its market area. One `spared` event is written per town and cause.
 - A size band scales the town's size. A drought or cold spell bounds the rows it
   causes by its start.
+
+2026-12-30, from the build of harm checked on its day (LW-R8):
+
+- A ward turns away a pestilence that starts on a day it holds, and takes the days it
+  holds out of a drought or cold spell in its town's market area: the spell bites until
+  the ward's first day and again after its last. One `spared` event is written per spell
+  and town, on the first day held.

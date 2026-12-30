@@ -296,15 +296,6 @@ class Entry:
             self._touches(self.strength_days(e), year) for e in self.event.effects
             if e.lever is Lever.STRENGTH)
 
-    def lists(self, harm: str) -> bool:
-        """Whether a ``protect`` effect of it lists ``harm``."""
-        for effect in self.event.effects:
-            listed = effect.numbers.get("harms", ())
-            if effect.lever is Lever.PROTECT and harm in (
-                    listed if isinstance(listed, tuple) else (listed,)):
-                return True
-        return False
-
     @property
     def kingdoms(self) -> bool:
         """Whether it acts on kingdoms (else only through ``people`` and ``harvest``)."""
@@ -983,7 +974,6 @@ class Century:
     carried_scopes: Mapping[int, Identity]
     ledger: fates.Ledger | None
     reaching: tuple[Entry, ...]  # entries a strength's own years alone bring in
-    lingering: tuple[Entry, ...]  # wards a lean spell they turn away brings in
     overrides: Overrides = field(init=False)
     found_scopes: Mapping[int, Identity] = field(init=False)
     towns: Mapping[Identity, int] = field(init=False)
@@ -1014,18 +1004,16 @@ class Century:
 
     @classmethod
     def of(cls, scenario: Scenario, year: int, radius_km: float, previous: Snapshot,
-           found: Sequence[Entry], ledger: fates.Ledger | None = None,
-           lingering: Sequence[Entry] = ()) -> Century:
+           found: Sequence[Entry], ledger: fates.Ledger | None = None) -> Century:
         """The century ``year`` of the scenario's entries ``found`` (``entries``, read once
-        a century by the step): ``lingering`` are the wards whose years do not touch it,
-        brought in by a lean spell that started in them (``wards``)."""
+        a century by the step)."""
         carried = MappingProxyType(carried_scopes(previous))  # shared by the overrides
         active = tuple(e for e in found if e.active(year))
         reaching = tuple(e for e in found if e.reaches(year) and not e.active(year))
         decisions = None if ledger is None else ledger.decisions
         return cls(scenario, year, active,
                    Overrides(scenario, year, radius_km, carried, decisions), carried,
-                   ledger=ledger, reaching=reaching, lingering=tuple(lingering))
+                   ledger=ledger, reaching=reaching)
 
     @property
     def acting(self) -> tuple[Entry, ...]:
@@ -1897,10 +1885,9 @@ class Century:
     def settle(self) -> None:
         """What every century notes of its entries: a rising that found nothing to act on,
         harms a ward lists that no rule makes yet; and each entry's fit."""
-        lingering = [e for e in self.lingering if e not in self.acting]  # one a strength reaches
-        for entry in (*self.acting, *lingering):
+        for entry in self.acting:
             event = entry.event
-            if entry not in self.active:  # a strength's own years or a lean spell bring it in
+            if entry not in self.active:  # a strength's own years bring it in
                 self.fit_levers(entry)
                 fit = self.fits.get(event.id)
                 if self.ledger is not None and fit is not None:

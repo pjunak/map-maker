@@ -224,7 +224,8 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `faith_founded`, `schism`, `court_converted`, `war_of_faith` | faith | LW-B6 |
 | `union`, `union_broke`, `absorbed`, `province_rose`, `client_rose` | unions | LW-B7 |
 | `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave` | disasters | LW-B1, LW-E3 |
-| `spared`, `custom` | wards, authored | LW-E2, LW-E1 |
+| `spared` (one a century for a town and cause; one in all for a town and a lean spell, on the first day a ward held) | wards | LW-E2, LW-R8 |
+| `custom` | authored | LW-E1 |
 | `campaign`, `battle`, `siege`, `reign` | refinement | LW-F1 |
 | `died_out`, `coalition_formed`, `coalition_ended` | races | LW-H2 |
 
@@ -432,10 +433,8 @@ of every file; the parent build and the last year taken from it, for a continued
 build; the runtime. A directory without a manifest is not a build.
 
 `fates.jsonl` holds one row per entry of the scenario (event, ward, override) that acts in
-the century: whose years touch it, an event a `strength` effect's own years bring into it,
-a ward a drought or cold spell it turned away from its town brings into it after its years
-(one row where both bring it in). Rows are
-sorted by document and pointer, the file empty when no entry acts
+the century: whose years touch it, or an event a `strength` effect's own years bring into
+it. Rows are sorted by document and pointer, the file empty when no entry acts
 ([ADR-0172](../../adr/0172-entries-have-an-order-and-report-their-fate.md);
 `schemas/history/fates-v1.schema.json`):
 
@@ -461,8 +460,7 @@ sorted by document and pointer, the file empty when no entry acts
   `by` (the entry that won or decided, with its rank), `where` (an identity or a
   position) and `when`. `whole_century`, `not_held`, `missed`, `narrower_scope`,
   `later_entry`, `against_setting`, `gave_way`, `outlived` (a state inside one century
-  shown at its end), `caused_late` (a row it caused starts after its years) and
-  `under_way` (a drought or cold spell under way at a ward's start, left) make a part
+  shown at its end) and `caused_late` (a row it caused starts after its years) make a part
   `in_part`; `outcome_set` and `harm_without_rule` leave it `honoured`; `found_nothing`
   makes it `not_reached`; `to_settle` is reserved for a campaign.
 - An entry's fate in a build folds its centuries: `overridden` or `not_reached` if so in

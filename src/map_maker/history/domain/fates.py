@@ -57,13 +57,12 @@ class Code(StrEnum):
     GAVE_WAY = "gave_way"  # a later entry of the century, whose years do not meet, decided it
     OUTLIVED = "outlived"  # a state inside one century shown at its end, after its years
     CAUSED_LATE = "caused_late"  # a row it caused starts after its years: what it follows is later
-    UNDER_WAY = "under_way"  # a lean spell under way at a ward's start, not turned away
     TO_SETTLE = "to_settle"  # reserved for a campaign (ADR-0172, item 8)
 
 
 IN_PART_CODES = frozenset({
     Code.WHOLE_CENTURY, Code.NOT_HELD, Code.MISSED, Code.NARROWER_SCOPE, Code.LATER_ENTRY,
-    Code.AGAINST_SETTING, Code.GAVE_WAY, Code.OUTLIVED, Code.CAUSED_LATE, Code.UNDER_WAY,
+    Code.AGAINST_SETTING, Code.GAVE_WAY, Code.OUTLIVED, Code.CAUSED_LATE,
 })
 """Codes that make a part of an entry ``in_part``."""
 NOT_REACHED_CODES = frozenset({Code.FOUND_NOTHING})

@@ -44,11 +44,10 @@ EMPTY = "history.troubles"  # the century without kingdoms ends in this block
 WRITERS: Writers = {
     # Work(...) and the plan's ``of``
     **{f"work.{m}": (PEOPLE,) for m in (
-        "year", "settings", "previous", "people", "plan", "ward", "ledger", "under_way",
-        "spared_troubles")},
+        "year", "settings", "previous", "people", "plan", "ward", "ledger", "spared_troubles")},
     **{f"plan.{m}": ("setup",) for m in (
         "scenario", "year", "active", "overrides_before", "carried_scopes", "ledger",
-        "reaching", "lingering", "claims", "fits", "resolved", "applied", "beliefs", "acted",
+        "reaching", "claims", "fits", "resolved", "applied", "beliefs", "acted",
         "union_realms", "province_risers", "provinces", "clients", "realms_given")},
     "work.empty": (KINGDOMS,),  # where the step chooses its path
     "work.sites": (SITES,), "work.town_ids": (SITES,), "work.old": (SITES,),

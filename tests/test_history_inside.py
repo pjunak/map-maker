@@ -16,7 +16,7 @@ from map_maker.history.application.build import check_scenario, continue_from, r
 from map_maker.history.domain.fates import Code, Fate, FateRow
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of, key_number
-from map_maker.history.domain.record import EventKind
+from map_maker.history.domain.record import EventKind, Lever
 from map_maker.history.domain.scenario import HARMS
 from map_maker.history.pipeline import authored, levers, step, towns
 from map_maker.history.pipeline.world import World
@@ -251,7 +251,8 @@ def ward(name: str, town: str, start: int, years: int, harms: list[str]) -> dict
 def warded(ground: Ground, tmp_path_factory: pytest.TempPathFactory
            ) -> tuple[Path, dict[int, Any]]:
     """Wards whose years cut centuries, built to 600, with what the people step met in
-    each century: the troubles' places, those turned away and those under way."""
+    each century: the troubles as they were and as the wards left them, what was turned
+    away, and the market areas."""
     from map_maker.history.pipeline import wards
 
     met: dict[int, Any] = {}
@@ -259,8 +260,8 @@ def warded(ground: Ground, tmp_path_factory: pytest.TempPathFactory
 
     def spare(troubles: Any, found: Any, areas: Any, year: int) -> Any:
         out = real(troubles, found, areas, year)
-        met[year] = ({t.id: t for t in troubles}, {t.id: t for t in out[0]}, out[1], out[2],
-                     dict(areas))
+        met[year] = ({t.id: t for t in troubles}, out[0], out[1],
+                     {town: set(area.nodes.tolist()) for town, area in areas.items()})
         return out
 
     doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": [
@@ -279,197 +280,63 @@ def trouble_of(path: Path, year: int, kind: EventKind, start: int) -> Any:
 
 def test_a_ward_turns_away_a_pestilence_that_starts_in_its_years_and_no_earlier(
         warded: tuple[Path, dict[int, Any]]) -> None:
-    from map_maker.history.domain.record import Lever
-
     path, met = warded
     town = Identity.parse(PEST_TOWN)
     early = trouble_of(path, 300, EventKind.PESTILENCE, 217)
     late = trouble_of(path, 300, EventKind.PESTILENCE, 266)
-    given, kept, turned, _, areas = met[300]
-    area = set(areas[town].tolist())
+    given, kept, turned, areas = met[300]
+    area = areas[town]
+    left = {t.id: area & set(t.nodes.tolist()) for t in kept if not t.lean}
     for row in (early, late):  # both reach the town's market area
         assert area & set(given[row.id].nodes.tolist()), row.start
     # Before the ward's start in 240 the pestilence kills there and names the town ...
-    assert area & set(kept[early.id].nodes.tolist())
+    assert left[early.id]
     assert any(f.lever is Lever.PEOPLE and f.target == town for f in early.effects)
     # ... after it, it is turned away.
-    assert not area & set(kept[late.id].nodes.tolist())
+    assert not left[late.id]
     assert not any(f.target == town for f in late.effects)
     assert [(t.town, t.cause) for t in turned] == [(town, late.id)]
     rows = read_century(read_build(path), 300).events
     spared = [e for e in rows if e.kind is EventKind.SPARED and e.who[0].id == town]
     assert [e.caused_by for e in spared] == [(late.id, Identity.parse("event-the-late-ward"))]
-    assert spared[0].start.year >= 266
+    assert spared[0].start == late.start
     fate = fates(path, 300)["event-the-late-ward"]
     assert (fate.fate, fate.notes, fate.share) == (Fate.HONOURED, (), 0.61)
     assert fate.fit is not None and fate.fit.score == 0.5  # one harm turned away
 
 
-def test_a_ward_leaves_a_drought_under_way_and_turns_away_one_that_starts_in_its_years(
+def test_a_ward_takes_its_days_out_of_every_drought_of_its_town(
         warded: tuple[Path, dict[int, Any]]) -> None:
     path, met = warded
-    town = Identity.parse(DRY_TOWN)
+    town, the_ward = Identity.parse(DRY_TOWN), Identity.parse("event-the-dry-ward")
     under = trouble_of(path, 400, EventKind.DROUGHT, 347)  # lifts by 475: under way at 348
     inside = trouble_of(path, 500, EventKind.DROUGHT, 454)  # acts until 626, past 455
-    the_ward = Identity.parse("event-the-dry-ward")
-    for year, ids in ((400, (under.id,)), (500, (under.id, inside.id)), (600, (inside.id,))):
-        given, kept, turned, left, areas = met[year]
-        area = set(areas[town].tolist())
+    first, after = 348 * 360, 455 * 360  # the ward's days
+    started = inside.start.year * 360 + inside.start.day - 1
+    assert first < started < after
+    turned_of = {under.id: ((first, after),), inside.id: ((started, after),)}
+    for year, ids in ((400, (under.id,)), (500, (under.id, inside.id))):
+        given, kept, turned, areas = met[year]
+        assert {t.cause: (t.town, t.by, t.day) for t in turned} == {
+            cause: (town, (the_ward,), turned_of[cause][0][0]) for cause in ids}
         for cause in ids:
-            assert area & set(given[cause].nodes.tolist()), (year, cause)
-        if under.id in ids:  # the drought under way keeps its places in the market area
-            assert area & set(kept[under.id].nodes.tolist())
-            assert [(u.town, u.cause, u.ward) for u in left] == [(town, under.id, the_ward)]
-        if inside.id in ids:  # the one that started in its years loses them, also after
-            assert not area & set(kept[inside.id].nodes.tolist())
-            assert [(t.town, t.cause, t.by) for t in turned] == [(town, inside.id, (the_ward,))]
-        else:
-            assert turned == ()
-        spared = [e for e in read_century(read_build(path), year).events
-                  if e.kind is EventKind.SPARED and e.who[0].id == town]
-        assert [e.caused_by for e in spared] == ([(inside.id, the_ward)] if inside.id in ids
-                                                 else [])
+            parts = {t.turned: set(t.nodes.tolist()) for t in kept if t.id == cause}
+            reached = areas[town] & set(given[cause].nodes.tolist())
+            assert reached and parts == {turned_of[cause]: reached,
+                                         (): set(given[cause].nodes.tolist()) - reached}
         fate = fates(path, year)["event-the-dry-ward"]
-        codes = sorted(n.code.value for n in fate.notes)
-        expected = {400: ["under_way"], 500: ["under_way", "whole_century"],
-                    600: ["whole_century"]}[year]
-        assert (fate.fate, codes) == (Fate.IN_PART, expected), year
-    assert fates(path, 600)["event-the-dry-ward"].share == 0.0  # its years ended in 455
-    note = next(n for n in fates(path, 500)["event-the-dry-ward"].notes
-                if n.code is Code.WHOLE_CENTURY)
-    assert "started in 454" in note.text and "from 455 to 500" in note.text
-
-
-# The drought of 454 acts until 626: in 600 a ward whose years held its start, and only
-# such a ward, is brought in for it (lingering).
-DRY_WARD = ward("the-dry-ward", DRY_TOWN, 348, 107, ["drought"])
-STRENGTH = {"lever": "strength", "target": {"role": "a"}, "factor": 1.1, "years": 260}
-LINGERING = {
-    "none": [],
-    "dry": [DRY_WARD],
-    # Its strength holds from 348 until 608, past the ward's years.
-    "strong": [DRY_WARD | {"who": [ATTACKER], "effects": [*DRY_WARD["effects"], STRENGTH]}],
-    "instant": [{"id": "event-the-instant-ward", "kind": "custom", "start": {"year": 454},
-                 "cause": {"kind": "divine", "by": "deity-the-quiet-lady"},
-                 "effects": [{"lever": "protect", "target": DRY_TOWN, "harms": ["drought"]}]}],
-    # A ward of the same years on a town the droughts of its years never reach.
-    "far": [DRY_WARD, ward("the-far-ward", PEST_TOWN, 348, 107, ["drought"])],
-}
-
-
-@pytest.fixture(scope="module")
-def lingering(ground: Ground, tmp_path_factory: pytest.TempPathFactory
-              ) -> tuple[dict[str, Path], dict[str, dict[int, list[float]]]]:
-    """The builds of ``LINGERING`` to 600, with the factors each century's strengths were
-    given, by build and century."""
-    folder = tmp_path_factory.mktemp("lingering")
-    seen: dict[str, dict[int, list[float]]] = {}
-    real = authored.Century.strengths
-    real_levers = levers.strengths
-    paths: dict[str, Path] = {}
-    for name, events in LINGERING.items():
-        mine = seen.setdefault(name, {})
-
-        def strengths(self: authored.Century, mine: dict[int, list[float]] = mine) -> Any:
-            got: list[float] = []
-
-            def record(count: int, factors: list[tuple[int, float]]) -> Any:
-                got.extend(f for _, f in factors)
-                return real_levers(count, factors)
-
-            with pytest.MonkeyPatch.context() as inner:
-                inner.setattr(levers, "strengths", record)
-                out = real(self)
-            mine[self.year] = sorted(got)
-            return out
-
-        doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": events}
-        with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(authored.Century, "strengths", strengths)
-            paths[name] = built(ground, doc, folder / f"{name}.history", 600)
-    return paths, seen
-
-
-def spared_by(path: Path, year: int, town: str) -> list[tuple[Identity, ...]]:
-    """The causes of the ``spared`` rows of ``town`` in the century ``year``."""
-    return [e.caused_by for e in read_century(read_build(path), year).events
-            if e.kind is EventKind.SPARED and e.who[0].id == Identity.parse(town)]
-
-
-def fate_rows(path: Path, year: int, name: str) -> list[FateRow]:
-    return [f for f in read_century(read_build(path), year).fates if str(f.entry.id) == name]
-
-
-def test_a_ward_whose_strength_outlasts_it_turns_its_lean_spell_away_whole(
-        lingering: tuple[dict[str, Path], dict[str, dict[int, list[float]]]]) -> None:
-    paths, seen = lingering
-    drought = trouble_of(paths["none"], 500, EventKind.DROUGHT, 454).id
-    the_ward = Identity.parse("event-the-dry-ward")
-    assert spared_by(paths["none"], 600, DRY_TOWN) == []  # without a ward it acts there
-    assert spared_by(paths["dry"], 600, DRY_TOWN) == [(drought, the_ward)]
-    assert spared_by(paths["strong"], 600, DRY_TOWN) == [(drought, the_ward)]
-    assert seen["strong"][600] == pytest.approx([1.1])  # its strength holds all of 600
-    assert seen["dry"][600] == []
-    [control] = fate_rows(paths["dry"], 600, "event-the-dry-ward")
-    [fate] = fate_rows(paths["strong"], 600, "event-the-dry-ward")  # one row
-    assert [n.code for n in control.notes] == [Code.WHOLE_CENTURY]
-    assert (fate.fate, fate.share, fate.fit) == (control.fate, 0.0, control.fit)
-    assert [n.text for n in fate.notes] == [n.text for n in control.notes]
-
-
-def test_an_instant_ward_turns_away_whole_a_lean_spell_that_starts_in_its_year(
-        lingering: tuple[dict[str, Path], dict[str, dict[int, list[float]]]]) -> None:
-    paths, _ = lingering
-    drought = trouble_of(paths["none"], 500, EventKind.DROUGHT, 454).id
-    the_ward = Identity.parse("event-the-instant-ward")
-    for year in (500, 600):
-        assert spared_by(paths["none"], year, DRY_TOWN) == [], year
-        assert spared_by(paths["instant"], year, DRY_TOWN) == [(drought, the_ward)], year
-    [fate] = fate_rows(paths["instant"], 600, "event-the-instant-ward")
-    assert (fate.fate, fate.share) == (Fate.IN_PART, 0.0)
-    [note] = fate.notes
-    assert note.code is Code.WHOLE_CENTURY
-    assert "past the ward's year 454;" in note.text
-    assert "from 501 to 600" in note.text
-
-
-def test_a_lingering_ward_acts_only_where_it_turns_a_spell_away_from_its_town(
-        lingering: tuple[dict[str, Path], dict[str, dict[int, list[float]]]]) -> None:
-    paths, _ = lingering
-    the_ward = Identity.parse("event-the-dry-ward")
-    drought = trouble_of(paths["none"], 500, EventKind.DROUGHT, 454).id
-    # The drought of 454 started in both wards' years and acts in 600; it reaches only the
-    # dry ward's town ...
-    assert spared_by(paths["far"], 600, DRY_TOWN) == [(drought, the_ward)]
-    assert spared_by(paths["far"], 600, PEST_TOWN) == []
-    assert len(fate_rows(paths["far"], 600, "event-the-dry-ward")) == 1
-    # ... so the far ward has no fate there, and its century's rows are the dry ward's.
-    assert fate_rows(paths["far"], 600, "event-the-far-ward") == []
-    assert len(fate_rows(paths["far"], 500, "event-the-far-ward")) == 1  # its years end in 455
-    events = read_century(read_build(paths["far"]), 600).events
-    assert events == read_century(read_build(paths["dry"]), 600).events
-
-
-def test_a_century_with_a_lingering_ward_stepped_alone_is_the_builds(
-        ground: Ground,
-        lingering: tuple[dict[str, Path], dict[str, dict[int, list[float]]]],
-        tmp_path: Path) -> None:
-    """The dry ward lingers in 600: the century stepped alone from the snapshot of 500, by a
-    world that never saw the ward act, makes the same files as the build that ran through."""
-    paths, _ = lingering
-    whole = paths["dry"]
-    [fate] = fate_rows(whole, 600, "event-the-dry-ward")
-    assert [n.code for n in fate.notes] == [Code.WHOLE_CENTURY]
-    made = scenario(BASE | {"deities": [{"id": "deity-the-quiet-lady"}],
-                            "events": LINGERING["dry"]})
-    alone = continue_from(whole, 500, ground, made, step.Step(World.of(ground, made)), 600,
-                          resolved=encode_scenario(made), seed=made.seed,
-                          destination=tmp_path / "alone.history")
-    folder = Path("centuries") / "0600"
-    names = sorted(p.name for p in (whole / folder).iterdir())
-    assert names == sorted(p.name for p in (alone / folder).iterdir())
-    for name in names:
-        assert (whole / folder / name).read_bytes() == (alone / folder / name).read_bytes(), name
+        assert (fate.fate, fate.notes) == (Fate.HONOURED, ()), year
+        assert fate.fit is not None and fate.fit.score == {400: 0.5, 500: 0.3333}[year]
+    # Each has one row, on the first day the ward held; after its years the ward acts no
+    # more, and the drought of 454 is whole again.
+    dated = {400: [((under.id, the_ward), 348, 1)],
+             500: [((inside.id, the_ward), inside.start.year, inside.start.day)], 600: []}
+    for year, rows in dated.items():
+        assert [(e.caused_by, e.start.year, e.start.day)
+                for e in read_century(read_build(path), year).events
+                if e.kind is EventKind.SPARED and e.who[0].id == town] == rows, year
+    assert "event-the-dry-ward" not in fates(path, 600)
+    assert town not in met[600][3]
 
 
 # -- states held for some years: a relation, a court, a band ----------------------------------

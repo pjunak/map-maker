@@ -33,6 +33,7 @@ from test_history_wars import (
 
 from map_maker.history.adapters.build_files import read_build, read_century
 from map_maker.history.application.build import check_scenario
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity, cell_of, generated, generated_of, key_number
 from map_maker.history.domain.record import EventKind, Lever, Origin, Participant
 from map_maker.history.domain.scenario import AuthoredEffect, Where
@@ -50,7 +51,7 @@ from map_maker.history.pipeline import (
 from map_maker.history.pipeline.authored import AuthoredError
 from map_maker.history.pipeline.levers import LeverError
 from map_maker.history.pipeline.troubles import Trouble
-from map_maker.history.pipeline.wards import Turned, UnderWay, Ward, WardError, Wards
+from map_maker.history.pipeline.wards import MarketArea, Turned, Ward, WardError, Wards
 
 type F64 = NDArray[np.float64]
 
@@ -250,7 +251,7 @@ def test_a_band_holds_the_size_of_a_grown_town() -> None:
     assert got.peak[0] == got.size[0]
 
 
-def test_troubles_spare_the_market_area_of_a_warded_town_by_their_first_day() -> None:
+def test_a_ward_takes_its_days_out_of_the_troubles_of_its_town_s_market_area() -> None:
     nodes = np.arange(6, dtype=np.int64)
     cut = np.full(6, 0.3, np.float32)
 
@@ -263,38 +264,66 @@ def test_troubles_spare_the_market_area_of_a_warded_town_by_their_first_day() ->
     before = trouble("p0", EventKind.PESTILENCE, 229.0, 229.0)
     pest = trouble("p1", EventKind.PESTILENCE, 259.0, 259.0)
     after = trouble("p2", EventKind.PESTILENCE, 259.001, 259.001)
-    under = trouble("d0", EventKind.DROUGHT, 210.0, 225.0)  # lifts by 255: under way at 230
+    under = trouble("d0", EventKind.DROUGHT, 210.0, 225.0)  # lifts by the end of 255
     old = trouble("d1", EventKind.DROUGHT, 120.0, 150.0)
-    whole = trouble("d2", EventKind.DROUGHT, 250.0, 290.0)  # starts in its years, outlasts it
+    whole = trouble("d2", EventKind.DROUGHT, 250.0, 290.0)  # outlasts the ward
     cold = trouble("c1", EventKind.COLD_SPELL, 240.0, 400.0)
-    made = Wards((Ward(WARD, 230 * D, 260 * D, TOWN, frozenset({"pestilence", "drought"})),))
     assert [t.days(D)[0] for t in (before, pest, after)] == [
         230 * D - 1, 260 * D - 1, 260 * D]
-    areas = {TOWN: np.array([2, 3, 9], np.int64)}
+    assert (under.days(D)[1], whole.days(D)[0]) == (256 * D, 251 * D - 1)
+    made = Wards((Ward(WARD, 230 * D, 260 * D, TOWN, frozenset({"pestilence", "drought"})),))
+    areas = {TOWN: MarketArea(np.array([2, 3, 9], np.int64), 100)}
     found = (before, pest, after, under, old, whole, cold)
-    out, turned, left = wards.spare_troubles(found, made, areas, 300)
-    kept = [t.nodes.tolist() for t in out]
-    assert kept[1] == kept[5] == [0, 1, 4, 5] and out[1].cut.tolist() == pytest.approx([0.3] * 4)
-    # A pestilence before or after the ward's years, a drought under way at its start or
-    # ended before, and a cold spell it does not list keep their places.
-    assert [out[n] for n in (0, 2, 3, 4, 6)] == [before, after, under, old, cold]
-    assert turned == (Turned(TOWN, "pestilence", pest.id, by=(WARD,)),
-                      Turned(TOWN, "drought", whole.id, by=(WARD,)))
-    assert left == (UnderWay(TOWN, "drought", under.id, WARD),)
+    out, turned = wards.spare_troubles(found, made, areas, 300)
+    # A pestilence before or after the ward's years, a drought ended before them and a cold
+    # spell it does not list keep their places.
+    assert [t for t in out if t in found] == [before, after, old, cold]
+    parts = {name: [t for t in out if t.id == t0.id]
+             for name, t0 in (("pest", pest), ("under", under), ("whole", whole))}
+    [spared] = parts["pest"]
+    assert spared.nodes.tolist() == [0, 1, 4, 5]
+    assert spared.cut.tolist() == pytest.approx([0.3] * 4)
+    # A drought is parted: in the market area it loses the ward's days.
+    for name, away in (("under", (230 * D, 256 * D)), ("whole", (251 * D - 1, 260 * D))):
+        rest, parted = parts[name]
+        assert (rest.nodes.tolist(), rest.turned) == ([0, 1, 4, 5], ())
+        assert (parted.nodes.tolist(), parted.turned) == ([2, 3], (away,))
+    assert turned == (
+        Turned(TOWN, "pestilence", pest.id, by=(WARD,), day=260 * D - 1),
+        Turned(TOWN, "drought", under.id, by=(WARD,), day=230 * D),
+        Turned(TOWN, "drought", whole.id, by=(WARD,), day=251 * D - 1))
     assert made.towns_at("pestilence", 260 * D - 1) == {TOWN}
     assert not made.towns_at("pestilence", 260 * D)
     assert wards.unreached(((TOWN, 0.1), (OTHER, 0.2)), frozenset({TOWN})) == ((OTHER, 0.2),)
-    # In a century after the ward's years it is there for the drought it turned away whole,
-    # and turns away no other harm.
-    ward = scenario(BASE | {"events": [
-        {"id": str(WARD), "kind": "custom", "start": {"year": 230}, "lasts": {"years": 30},
-         "effects": [{"lever": "protect", "target": str(TOWN),
-                      "harms": ["pestilence", "drought", "raid"]}]}]}).events[0]
-    later = Wards.of(400, ((ward, 230 * D, 260 * D),), D)
-    assert later.wards[0].lingering and later.towns("raid") == frozenset()
-    out, turned, left = wards.spare_troubles((whole, trouble("d3", EventKind.DROUGHT, 320.0,
-                                                             330.0)), later, areas, 400)
-    assert turned == (Turned(TOWN, "drought", whole.id, by=(WARD,)),) and left == ()
+
+
+def test_wards_that_overlap_take_a_day_once_and_a_town_has_no_market_before_its_century() -> None:
+    long = Trouble(Identity.parse("event-0000000000d4"), EventKind.DROUGHT, 150.0, 450.0,
+                   (1.0, 0.0, 0.0), 500.0, 0.3, 50.0, np.arange(6, dtype=np.int64),
+                   np.full(6, 0.3, np.float32))
+    second, instant = Identity.parse("event-second"), Identity.parse("event-instant")
+    drought = frozenset({"drought"})
+    made = Wards((Ward(WARD, 230 * D, 260 * D, TOWN, drought),
+                  Ward(second, 250 * D, 320 * D, TOWN, drought),
+                  Ward(instant, 350 * D + 7, 350 * D + 8, TOWN, drought)))
+    areas = {TOWN: MarketArea(np.array([2, 3], np.int64), 200)}
+    away = ((230 * D, 320 * D), (350 * D + 7, 350 * D + 8))
+    for year, by in ((300, (second, WARD)), (400, (instant, second))):
+        out, turned = wards.spare_troubles((long,), made, areas, year)
+        assert out[1].turned == away
+        # In every century the first day turned away is the same: there the row is.
+        assert turned == (Turned(TOWN, "drought", long.id, by=by, day=230 * D),)
+    # Between two wards, and in a century that no ward touches, the spell is left alone.
+    assert wards.spare_troubles((long,), made, areas, 500) == ((long,), ())
+    # The open share of a decade: nine years and 359 days of the ten from 350 on.
+    assert out[1].left(341 * D, 351 * D, D) == pytest.approx(1 - 1 / 3600)
+    assert out[1].left(311 * D, 321 * D, D) == pytest.approx(0.1)
+    assert out[1].left(231 * D, 241 * D, D) == 0.0 and long.left(231 * D, 241 * D, D) == 1.0
+    # A town founded in the century to 300 has a market area from 301 on.
+    young = {TOWN: MarketArea(np.array([2, 3], np.int64), 300)}
+    out, turned = wards.spare_troubles((long,), made, young, 400)
+    assert out[1].turned == ((301 * D, 320 * D), away[1])
+    assert turned[0].day == 301 * D
 
 
 def test_one_spared_event_per_town_and_cause() -> None:
@@ -315,6 +344,15 @@ def test_one_spared_event_per_town_and_cause() -> None:
         assert event.who[0].id == TOWN and event.who[0].role == "target"
         assert all(f.lever is Lever.PROTECT and f.target == TOWN for f in event.effects)
     assert fixed == {by_cause[war].id: 250, by_cause[raid_id].id: 250}
+    # A trouble's row is on the first day turned away, by the wards of that day, in the
+    # century that holds it.
+    later = Identity.parse("event-the-later-ward")
+    two = Wards((*made.wards, Ward(later, 270 * D, 400 * D, TOWN, frozenset(ALL))))
+    spell = Turned(TOWN, "drought", raid_id, by=(later, WARD), day=250 * D + 9)
+    [event], fixed = wards.spared(300, [spell], two, {TOWN: 0}, lon, lat)
+    assert event.start == StandardDate(250, 10, Precision.DAY) and fixed == {}
+    assert event.caused_by == (raid_id, WARD)
+    assert wards.spared(400, [spell], two, {TOWN: 0}, lon, lat) == ((), {})
     with pytest.raises(WardError, match="by no ward"):
         wards.spared(300, [Turned(OTHER, "raid", raid_id)], made, {OTHER: 0}, lon, lat)
 

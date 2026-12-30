@@ -72,8 +72,7 @@ Points the owner sets, and disasters
     every other town's draws are unchanged;
   - one `spared` event per town and cause, with a `protect` effect per harm, caused by
     the cause and the ward and dated after the cause's end and the ward's start; a
-    lean spell that starts in the ward's years is turned away whole, also past the
-    ward's end; one under way at its start is not (LW-R6);
+    lean spell loses the days the ward holds (LW-R8);
   - a size band scales the town's size (trade, court and garrison alike) into its
     band after it grows;
   - the ward's fit: 1 / (1 + harms turned away + sizes its band moved), worked out in

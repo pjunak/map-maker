@@ -5,8 +5,8 @@ A ``Ledger`` is made for every century of a scenario with entries. The step and 
 authored entries tell it what happened to each entry (notes, a part's fate given, the
 fit of the century); the overrides tell it, through ``Decisions``, where a rule read a
 setting they set and which override gave the value there. ``rows`` gives one row per
-entry that acts in the century (whose years touch it, an event a ``strength`` effect's
-own years bring into it, a ward a lean spell it turned away brings into it; LW-R6):
+entry that acts in the century (whose years touch it, or an event a ``strength`` effect's
+own years bring into it; LW-R6):
 
 - an event's parts (its effects; ``None``, a built-in kind's outcome) are ``honoured``
   unless a note says otherwise;
@@ -55,7 +55,7 @@ type I64 = NDArray[np.int64]
 type Where = Identity | Point | None
 
 STAGE = "history.fates"
-ALGORITHM = "fates@4"
+ALGORITHM = "fates@5"
 
 SCENARIO = "scenario"
 OVERRIDE = "override"

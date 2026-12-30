@@ -84,6 +84,7 @@ class Trouble:
     reach_h: float  # pestilences: freight hours it travels
     nodes: I64
     cut: F32
+    turned: tuple[tuple[int, int], ...] = ()  # days (from, until) wards turn a lean spell away
 
     @property
     def lean(self) -> bool:
@@ -102,6 +103,14 @@ class Trouble:
         if not self.lean:
             return first, first + 1
         return first, ceil((self.end + LIFT_YEARS) * days_per_year) + days_per_year
+
+    def left(self, first: int, after: int, days_per_year: int) -> float:
+        """The share of a lean spell's days from ``first`` until ``after`` that no ward turns
+        away."""
+        begin, end = self.days(days_per_year)
+        begin, end = max(begin, first), min(end, after)
+        away = sum(max(min(b, end) - max(a, begin), 0) for a, b in self.turned)
+        return 1.0 - away / (end - begin) if away else 1.0
 
     def acts(self, begin: int, year: int) -> bool:
         """Whether the trouble may change people between the years ``begin`` and ``year``."""

@@ -275,7 +275,7 @@ its rule has dates; elsewhere it acts on the whole century and its fate says so
 | `union` | pinned in every century its years touch, merged in the century of its start, its wars dated in its years, broken at its end when `outlasts` is false |
 | `client_rose`, `province_rose` | in every century its years touch; its rows dated in its years |
 | `protect` against `pestilence` | turned away when the pestilence starts on a day the ward holds, and the town is not named as reached |
-| `protect` against `drought`, `cold_spell` | one that starts on a day the ward holds is turned away whole, also after the ward ends (`whole_century`, naming those years): there the ward acts in each century the spell reaches its town, for that alone, even where a `strength` of the event still acts; one under way at the ward's start is not turned away (`in_part`, `under_way`) |
+| `protect` against `drought`, `cold_spell` | the days the ward holds are taken out of the spell: in each decade it counts by the share of its days there that no ward holds, so one under way stops on the ward's first day and bites again after its last. One `spared` row for a spell and town, on the first day held |
 | `protect` against `raid`, `sack`, `conquest`, `unrest` | on the whole centuries its years touch (`whole_century`, naming each harm turned away from outside its years) |
 | a setting of an override | on the centuries whose last year lies in its years (`whole_century`, naming the years set outside its own and its own left unset) |
 
@@ -315,15 +315,14 @@ As built (LW-E2):
 
 - Both levers act on a town named by the identity a build gave it; a town set by hand
   waits for LW-E4. A ward acts in the centuries its years touch (against raids, sacks,
-  conquest and unrest on the whole century; troubles by their start, as the table of
+  conquest and unrest on the whole century; troubles on its days, as the table of
   [events](#events) says), and the town must stand in each.
 - Each harm is turned away where its rule falls on the town: a raid's prize or the fall of
   its stronghold (`raid`; the stronghold holds and the raid takes the next prize by its
   rule), armies on their march (`sack`), its capital's sack and a conqueror's storm when
   its kingdom falls (`conquest`; the kingdom still falls), plunder in unrest (`unrest`),
-  the troubles that start in its years in its market area at the century's start
-  (`pestilence`, `drought`, `cold_spell`; a drought or cold spell whole, also in later
-  centuries). No rule makes the other harms yet (LW-E3).
+  a pestilence that starts on a day it holds and the days it holds of a drought or cold
+  spell, in its market area at the century's start. No rule makes the other harms yet (LW-E3).
 - A size band scales the town's size into the band in the snapshot of every century
   whose last day the ward holds.
 - A `spared` event is written per town and cause (the raid, war or trouble), caused by it

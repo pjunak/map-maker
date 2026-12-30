@@ -672,7 +672,8 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** ready; commit 1 of [Building it](#building-it) is built. **After:** LW-R6. Reworks LW-B5 and LW-E2.
+- **Status:** ready; commits 1 and 3 of [Building it](#building-it) are built.
+  **After:** LW-R6. Reworks LW-B5 and LW-E2.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
   [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)
@@ -803,12 +804,14 @@ on, the sizes at the century's end and the centuries after.
 
 A ward against a drought or a cold spell takes the days it covers out of the spell, in
 its town's market area: in each decade of the people step the spell's cut counts by the
-share of the decade no ward covers. A spell under way stops on the ward's first day and
-bites again after its last. Wards that overlap are merged first. There is one `spared`
-row for a spell and town, on the first day covered, in the century that holds that day.
-A pestilence is turned away when its first day lies in the ward's days. The row of a
-trouble carries its day: day number `ceil(start × D) − 1 + D`, `D` the days of a year;
-how long it lasts stays in years.
+share of its own days in that decade that no ward covers. The share is taken of the
+spell's own days, not of the whole decade: where a spell begins or lifts inside a decade,
+a ward over all its days there leaves no bite, and a ward beside them softens nothing. A
+spell under way stops on the ward's first day and bites again after its last. Wards that
+overlap are merged first. There is one `spared` row for a spell and town, on the first
+day covered, in the century that holds that day. A pestilence is turned away when its
+first day lies in the ward's days. The row of a trouble carries its day: day number
+`ceil(start × D) − 1 + D`, `D` the days of a year; how long it lasts stays in years.
 
 `Ward.lingering`, `wards.UnderWay` and the note `under_way` go.
 

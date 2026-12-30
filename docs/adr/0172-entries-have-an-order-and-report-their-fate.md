@@ -102,3 +102,5 @@ overridden.
 - An entry holds whole days: from the day it starts until the first day it no longer
   holds. An instant holds the day it is dated to, or its year where no day is given.
   Two entries meet when they hold a day in common.
+- A ward takes the days it holds out of a drought or cold spell, so it acts in no
+  century its years do not touch, and `under_way` is gone.

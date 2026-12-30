@@ -45,7 +45,7 @@ type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
 STAGE = "history.people"
-ALGORITHM = "history-people-v3"
+ALGORITHM = "history-people-v4"
 
 STEP_YEARS = 10
 HOMELANDS = 8  # homelands of a world
@@ -197,13 +197,14 @@ def step(
     """People at the end of the century ``year``, stepped by decades from ``previous``.
 
     ``troubles`` may hold any troubles; those that act in the century are applied, lean
-    spells in the order they begin. ``levers`` are the ``people`` and ``harvest`` effects
+    spells in the order they begin, each by the share of its days in a decade that no ward
+    turns away. ``levers`` are the ``people`` and ``harvest`` effects
     of authored events (LW-E1): a harvest lowers what the land carries for the share of a
     decade it lasts, after the lean spells; a cut kills its share in the decade that holds
     its day, after the pestilences. A snapshot without people is the year 0.
 
     The decade from ``first`` to ``end`` is the calendar's years ``first + 1`` to ``end``:
-    levers are asked for it by the days of those years.
+    levers and wards are asked for it by the days of those years.
     """
     check_century(year)
     carries, arrived, rate = settlement.carries, settlement.arrived, settlement.rate
@@ -235,7 +236,7 @@ def step(
         days = (first + 1) * days_per_year, (end + 1) * days_per_year
         k = k_on.copy()
         for trouble, slots, cut in lean:
-            g = lean_now(trouble, first + STEP_YEARS / 2)
+            g = lean_now(trouble, first + STEP_YEARS / 2) * trouble.left(*days, days_per_year)
             if g > 0:
                 k[slots] *= np.clip(1 - g * cut, THIN, 1.0)
         if levers:
