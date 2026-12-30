@@ -412,6 +412,72 @@ answer takes about a second and an export of a build up to 600 about 7 seconds, 
 about 1.2 GB. A whole history of 3,000 years takes about a minute to open, half a minute
 for each answer and two minutes for an export, holding up to about 4 GB.
 
+## Play a campaign
+
+A campaign is a game you play on a history build. It has a folder of its own, which
+keeps the build it is played on, today's date in the world and where the party is. As the
+game goes on you move the date, and the campaign tells you what has happened in the
+meantime and what is about to. The build is never changed, so several campaigns can be
+played on one build.
+
+```powershell
+map-maker history campaign new my-planet.history --output saturday.campaign --date 1411/81 --place town-7k2m9qx4hd3f
+map-maker history campaign advance saturday.campaign +21
+map-maker history campaign place saturday.campaign town-2c9v5m1x8qpa
+map-maker history campaign place saturday.campaign --lon 104.9 --lat 16.2
+map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
+```
+
+- **`new`** begins a campaign. The date is a year and the day of that year, in the
+  world's standard calendar; `--place` is the town the party is in. Look towns up with
+  [`history find`](#read-a-build). A party in the wilds takes `--lon` and `--lat`
+  instead, and then needs `--home`, the town it comes from. Otherwise the town of
+  `--place` is its home too. `--home` may be repeated, and `--people`, `--faith`,
+  `--kingdom` and `--order` say what sets the party apart from its homes, as for
+  [the players' version](#give-the-players-what-they-know).
+- **`place`** says where the party is now. It decides what the page below tells you. It
+  does not change what the party knows: that comes from its homes.
+- **`advance`** moves the date forward, by days (`+21`) or to a date (`1411/102`), and
+  tells you what has passed, the nearest to the party first: what began, what ended, and
+  which towns belong to another kingdom since. One long step gives the same as several
+  short ones. Time only moves forward. After a wrong step, set `present` in
+  `campaign.json` back by hand; the next command writes the page anew.
+- **`forecast`** lists what is to come by date, a year ahead unless `--until` names
+  another day, with how far from the party each event is. `--km` keeps to what happens
+  near the party. It is for your eyes only.
+- **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
+  Every command that changes the campaign writes it again. It says:
+  - what stands where the party is, who holds it and who rules there, on that very day;
+  - what is under way, such as a war or a drought, and how far along it is. A war or a
+    raid is not called won or lost before it is over: how it ends stands under it, marked
+    as secret;
+  - what comes in the next 30 days, the next year and the next ten years, the nearest
+    first, and after that the towns and strongholds that are only built, left or settled
+    again. What belongs together stands together: a war with its sacks and with the towns
+    it takes.
+
+**Days.** The history gives most events only a year. The campaign gives each of them a day
+in that year, always the same one, so that you can say whether it has happened; the
+forecast marks such a day as `drawn`. An event never comes before what caused it. More
+than ten years ahead the forecast says "about 1430" as the build does. When the date
+passes such an event, its day is written into `forecast.jsonl` and stays.
+
+**When to begin.** Take a day in the first twenty years of a century, such as 1401 to
+1420. Some changes of the history have no date: the build knows only that they had
+happened by the end of a century. A campaign lets them all happen on the century's last
+day, so a game that begins early in a century does not meet that day for a long time.
+The build should also run on for about a century after your first day: what lies ahead
+is read from it. `new` tells you how many years are left. A campaign cannot begin in the
+first century of a build.
+
+**A build made again is another build.** A campaign keeps to the build it was begun on
+and says so when it finds another in its place; there is no way yet to take a campaign
+over.
+
+`campaign.json` and `forecast.jsonl` hold the campaign
+([schema](../schemas/history/campaign-v1.schema.json)).
+The first also holds the secret of the players' keys, so keep the folder to yourself.
+
 ## See a build on the map
 
 In the desktop app, open the planet build the history was built on

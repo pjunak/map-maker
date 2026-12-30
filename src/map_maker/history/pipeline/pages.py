@@ -39,7 +39,7 @@ people's, else none. Index pages and front matter show standard dates only.
 """
 
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from math import cos, pi, radians, sin
 from types import MappingProxyType
@@ -80,6 +80,7 @@ from map_maker.history.domain.text import (
     OBJECT_LABELS,
     PRESENT,
     PRESENT_ABOUT,
+    RUNNING_TITLES,
     STATE_WORDS,
     STRONGHOLD_GUARDS,
     SUBJECT_LABELS,
@@ -305,9 +306,9 @@ class NearTowns:
                                 _unit(entity.where)))
             self._tree = None
 
-    def near(self, place: Place, year: int, other_than: Identity | None = None
+    def near(self, place: Place, year: int, other_than: Collection[Identity] = ()
              ) -> Identity | None:
-        """The town that tells ``place`` in ``year``, other than ``other_than``."""
+        """The town that tells ``place`` in ``year``, none of ``other_than``."""
         if place.at is not None or place.lon is None or place.lat is None or not self._added:
             return None
         if self._tree is None:  # the towns in the order of year and identity
@@ -319,10 +320,10 @@ class NearTowns:
                                     dtype=np.float64).reshape(-1, 3)
             self._tree = KDTree(self._points)
         here = np.array(_unit(place))
-        skip = self._number.get(other_than) if other_than is not None else None
+        skip = {self._number.get(town) for town in other_than}
         ball = cast(list[int], self._tree.query_ball_point(  # pyright: ignore[reportUnknownMemberType]
             here, self._chord))
-        found = sorted(n for n in ball if self._years[n] <= year and n != skip)
+        found = sorted(n for n in ball if self._years[n] <= year and n not in skip)
         if not found:
             return None
         dots = self._points[found] @ here
@@ -378,10 +379,12 @@ def stronghold_guards(entity: Entity) -> str | None:
 
 
 def event_title(event: Event, values: Mapping[str, Filling], seed: int,
-                name: Callable[[Identity], str]) -> str:
+                name: Callable[[Identity], str], *, running: bool = False) -> str:
     """An event's title, as its page and the search index show it: the variant its
-    identity draws from its kind's titles, with ``name`` giving the names."""
-    text = choose(EVENT_TITLES[event.kind], values, event.id, _TITLE, seed).fill(values)
+    identity draws from its kind's titles, with ``name`` giving the names. That of an event
+    still ``running`` does not tell how it ends."""
+    titles = RUNNING_TITLES if running and event.kind in RUNNING_TITLES else EVENT_TITLES
+    text = choose(titles[event.kind], values, event.id, _TITLE, seed).fill(values)
     out: list[str] = []
     for part in parse_text(text[:1].upper() + text[1:]):
         if isinstance(part, str):
@@ -600,7 +603,7 @@ class Book:
     def _near(self, place: Place, year: int, other_than: Identity | None = None
               ) -> Identity | None:
         """The town that tells a place that names no entity (``NearTowns``)."""
-        return self._towns.near(place, year, other_than)
+        return self._towns.near(place, year, () if other_than is None else (other_than,))
 
     def position(self, identity: Identity) -> tuple[float, float] | None:
         """Where a row stands, in degrees: its own position, else that of the entity it is

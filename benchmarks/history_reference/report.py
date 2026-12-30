@@ -53,7 +53,7 @@ from benchmarks.history_reference import figures, rows
 from map_maker.history.adapters.build_files import MANIFEST, read_build, read_resolved
 from map_maker.history.adapters.scenario_files import (
     planet_path,
-    relative_planet,
+    relative_path,
     scenario_from_bytes,
 )
 from map_maker.history.application.build import HISTORY_SOURCES
@@ -207,7 +207,7 @@ def seeded(scenario: Path, seed: int, folder: Path) -> Path:
     document = cast(dict[str, Any], json.loads(raw))
     document["seed"] = seed
     planet = planet_path(scenario_from_bytes(raw, str(scenario)), scenario)
-    document["planet"] = relative_planet(planet, folder)
+    document["planet"] = relative_path(planet, folder)
     data = (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     path = folder / f"seed-{seed}.scenario.json"
     if path.exists():

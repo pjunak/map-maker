@@ -1,0 +1,230 @@
+"""The folder of a campaign (data model, campaign; ``campaign-v1.schema.json``; LW-G0).
+
+``campaign.json`` is the campaign: a folder without it is none. ``forecast.jsonl`` holds
+the dates the campaign keeps in place of the build's: a line for each event the present has
+passed to which the build gives no day. ``now.md`` says how the world stands for the game
+master; it is worked out from the campaign and the build and is written again whenever the
+campaign changes, after ``campaign.json``, so it never tells of a day the campaign has not
+reached. Each is replaced whole, through a pending name, and a write that fails leaves the
+folder as it was.
+"""
+
+import json
+import os
+import re
+from collections.abc import Mapping
+from pathlib import Path
+from typing import cast
+
+from map_maker.history.domain.campaign import Campaign, Party
+from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.selectors import Point
+from map_maker.history.pipeline.now import Item, NowPage
+from map_maker.terrain.adapters.build_identity import canonical_json
+
+SCHEMA = "history-campaign-v1"
+CAMPAIGN = "campaign.json"
+FORECAST = "forecast.jsonl"
+NOW = "now.md"
+
+_KEYS = {"schema", "build", "build_sha256", "began", "present", "place", "home", "party",
+         "secret"}
+_MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
+
+
+class CampaignFileError(ValueError):
+    """A campaign folder without its file, or a file that is not a campaign's."""
+
+
+# campaign.json
+
+
+def _date_json(date: StandardDate) -> dict[str, object]:
+    return {"year": date.year, "day": date.day, "precision": date.precision.value}
+
+
+def encode_campaign(campaign: Campaign) -> bytes:
+    place, party = campaign.place, campaign.party
+    return canonical_json({
+        "schema": SCHEMA, "build": campaign.build, "build_sha256": campaign.build_sha256,
+        "began": _date_json(campaign.began), "present": _date_json(campaign.present),
+        "place": {"town": str(place)} if isinstance(place, Identity)
+        else {"lon": place.lon, "lat": place.lat},
+        "home": [str(home) for home in campaign.home],
+        "party": {**{name: None if of is None else str(of) for name, of in (
+            ("people", party.people), ("faith", party.faith), ("kingdom", party.kingdom))},
+            "orders": [str(order) for order in party.orders]},
+        "secret": campaign.secret,
+    })
+
+
+def _object(value: object, what: str, keys: set[str]) -> dict[str, object]:
+    if not isinstance(value, dict) or set(cast(dict[str, object], value)) != keys:
+        raise ValueError(f"{what} needs the keys {sorted(keys)} and no other")
+    return cast(dict[str, object], value)
+
+
+def _text(value: object, what: str) -> str:
+    if not isinstance(value, str):
+        raise ValueError(f"{what} is a string")
+    return value
+
+
+def _identities(value: object, what: str) -> tuple[Identity, ...]:
+    if not isinstance(value, list):
+        raise ValueError(f"{what} is a list")
+    return tuple(Identity.parse(_text(item, what)) for item in cast(list[object], value))
+
+
+def _date(value: object, what: str) -> StandardDate:
+    item = _object(value, what, {"year", "day", "precision"})
+    year, day = item["year"], item["day"]
+    if type(year) is not int or type(day) is not int or item["precision"] != Precision.DAY:
+        raise ValueError(f"{what} is a date with a year, a day and the precision 'day'")
+    return StandardDate(year, day, Precision.DAY)
+
+
+def _place(value: object) -> Identity | Point:
+    item = cast(dict[str, object], value) if isinstance(value, dict) else {}
+    if set(item) == {"town"}:
+        return Identity.parse(_text(item["town"], "place.town"))
+    item = _object(item, "place", {"lon", "lat"})
+    lon, lat = item["lon"], item["lat"]
+    if type(lon) not in (int, float) or type(lat) not in (int, float):
+        raise ValueError("place.lon and place.lat are numbers")
+    return Point(cast(float, lon), cast(float, lat))
+
+
+def _party(value: object) -> Party:
+    item = _object(value, "party", {"people", "faith", "kingdom", "orders"})
+    people, faith, kingdom = (
+        None if item[key] is None else Identity.parse(_text(item[key], f"party.{key}"))
+        for key in ("people", "faith", "kingdom"))
+    return Party(people, faith, kingdom, _identities(item["orders"], "party.orders"))
+
+
+def read_campaign(folder: Path) -> Campaign:
+    """The campaign in ``folder``."""
+    path = folder / CAMPAIGN
+    try:
+        data = path.read_bytes()
+    except OSError:
+        raise CampaignFileError(f"{folder} is not a campaign: it has no {CAMPAIGN}.") from None
+    try:
+        item = _object(json.loads(data.decode("utf-8")), "a campaign", _KEYS)
+        if item["schema"] != SCHEMA:
+            raise ValueError(f"its schema is {item['schema']!r}, not {SCHEMA!r}")
+        return Campaign(
+            _text(item["build"], "build"), _text(item["build_sha256"], "build_sha256"),
+            _date(item["began"], "began"), _date(item["present"], "present"),
+            _place(item["place"]), _identities(item["home"], "home"), _party(item["party"]),
+            _text(item["secret"], "secret"))
+    except ValueError as error:
+        raise CampaignFileError(f"{path}: {str(error).removesuffix('.')}.") from None
+
+
+# forecast.jsonl
+
+
+def encode_forecast(kept: Mapping[Identity, StandardDate]) -> bytes:
+    """The dates a campaign keeps, one line per event in the order of the identities."""
+    return "".join(
+        json.dumps({"event": str(event), "start": _date_json(start)}, sort_keys=True,
+                   separators=(",", ":")) + "\n"
+        for event, start in sorted(kept.items(), key=lambda item: str(item[0]))
+    ).encode("ascii")
+
+
+def read_forecast(folder: Path) -> dict[Identity, StandardDate]:
+    """The dates the campaign in ``folder`` keeps, by event."""
+    path = folder / FORECAST
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        raise CampaignFileError(f"{folder} is not a whole campaign: it has no {FORECAST}."
+                                ) from None
+    kept: dict[Identity, StandardDate] = {}
+    for number, line in enumerate(lines, start=1):
+        try:
+            item = _object(json.loads(line), "a line", {"event", "start"})
+            event = Identity.parse(_text(item["event"], "event"))
+            if event in kept:
+                raise ValueError(f"{event} has two lines")
+            kept[event] = _date(item["start"], "start")
+        except ValueError as error:
+            raise CampaignFileError(f"{path}:{number}: {str(error).removesuffix('.')}."
+                                    ) from None
+    return kept
+
+
+# Writing
+
+
+def now_text(page: NowPage) -> str:
+    """The page of the world now as Markdown."""
+    parts = [f"# {_escape(page.title)}", "## Here", _escape(page.here), "## Under way",
+             _list(page.under_way), "## To come (secret)"]
+    for span in page.to_come:
+        parts += [f"**{span.title}**", _list(span.items)]
+        if span.more is not None:
+            parts.append(f"… and {span.more.count:,} more. To list them all, in this folder: "
+                         f"`map-maker history campaign forecast . --until {span.more.until}`")
+    if page.ends is not None:
+        parts.append(_escape(page.ends))
+    return "\n\n".join(parts) + "\n"
+
+
+def _list(items: tuple[Item, ...]) -> str:
+    if not items:
+        return "Nothing."
+    return "\n".join(line for item in items for line in (
+        f"- {_escape(item.text)}", *(f"  - {_escape(text)}" for text in item.under)))
+
+
+def _escape(text: str) -> str:
+    return _MARKDOWN.sub(r"\\\1", text)
+
+
+def _pending(path: Path) -> Path:
+    return path.with_name(path.name + ".pending")
+
+
+def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
+    """Write files into a folder, made when it is new, one after the other in their order.
+    When one cannot be written, as Windows refuses while another program holds it open, the
+    folder is left as it was."""
+    new = {folder / name: data for name, data in files.items()}
+    old = {path: path.read_bytes() if path.exists() else None for path in new}
+    made = [path for path in (folder, *folder.parents) if not path.exists()]
+    replaced: list[Path] = []
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        for path, data in new.items():
+            _pending(path).write_bytes(data)
+        for path in new:
+            os.replace(_pending(path), path)
+            replaced.append(path)
+    except OSError:
+        for path in reversed(replaced):
+            if (data := old[path]) is None:
+                path.unlink()
+            else:
+                _pending(path).write_bytes(data)
+                os.replace(_pending(path), path)
+        for path in new:
+            _pending(path).unlink(missing_ok=True)
+        for path in made:
+            if path.exists():
+                path.rmdir()
+        raise
+
+
+def write_campaign(folder: Path, campaign: Campaign, kept: Mapping[Identity, StandardDate],
+                   page: NowPage) -> Path:
+    """Write the campaign into its folder, made when it is new; the path of ``now.md``. The
+    dates it keeps come first: one of an event still ahead is the one the event has anyway,
+    so a run that is ended in between leaves a campaign that can go on."""
+    _replace(folder, {FORECAST: encode_forecast(kept), CAMPAIGN: encode_campaign(campaign),
+                      NOW: now_text(page).encode("utf-8")})
+    return folder / NOW

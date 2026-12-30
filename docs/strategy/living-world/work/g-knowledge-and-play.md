@@ -548,8 +548,8 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 
 ## LW-G0: Campaign date and forecast
 
-- **Status:** ready. **After:** LW-G1, LW-C4. LW-R8 comes first in the order of work, but
-  nothing here waits for it. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
+- **Status:** ready; commits 1 to 3 of [Building it](#building-it) are built, next is
+  commit 4 (`--shift`, `--cancel`, `--restore`). **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
   [data model](../data-model.md) (dates, campaign); decision 6 of
   [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md);
@@ -639,7 +639,7 @@ All under `map-maker history campaign`. Each command that changes the campaign w
 
 | Command | What it does and prints |
 |---|---|
-| `new BUILD --output DIR --date YEAR/DAY (--place TOWN \| --lon LON --lat LAT) [--home TOWN]… [--people --faith --kingdom --order ID] [--secret HEX]` | Makes the folder, `campaign.json` last. `--home` defaults to the town of `--place`. Prints the place, who holds it, and how many years the build runs on; under a hundred it says so |
+| `new BUILD --output DIR --date YEAR/DAY (--place TOWN \| --lon LON --lat LAT) [--home TOWN]… [--people --faith --kingdom --order ID] [--secret HEX]` | Makes the folder, outside the build. `--home` defaults to the town of `--place`. Prints the place, who holds it, and how many years the build runs on; under a hundred it says so |
 | `place DIR TOWN`, or `--lon LON --lat LAT` | Where the party is |
 | `advance DIR YEAR/DAY`, or `+DAYS` | Moves the present forward; the report is below |
 | `forecast DIR [--until YEAR/DAY] [--km KM]` | Events to come by date, a year ahead unless `--until` says otherwise: date, kind, title, distance from the party, identity; `shifted` or `drawn` beside the date |
@@ -653,14 +653,18 @@ app opens one with **History…**. `history know` takes homes, party and date fr
 campaign and refuses `--home` and `--date` beside it. `history export` refuses a campaign
 and names `campaign export`, because from LW-G3 on an export is recorded in the campaign.
 
+Files are prepared first and then replaced in the order `forecast.jsonl`, `campaign.json`,
+`now.md`. A write that fails, as when another program holds a file open, leaves the folder
+as it was.
+
 Errors, each one line and status 1, with nothing written:
 
-- the folder exists; the build's hash is not the campaign's ("begun on another build;
+- the folder exists or lies inside the build; the build's hash is not the campaign's ("begun on another build;
   begin a new campaign");
 - a date without a day ("a campaign's date has a day: 1332/81"), or a bare number
   ("write +21 for days");
 - a present in the build's first century (no snapshot lies before it) or after its last
-  year; an `advance` that goes back or past the last year (naming that year);
+  year, also when written by hand into `campaign.json`; an `advance` that goes back or past the last year (naming that year);
 - a place or home that does not stand at the present; a position without `--home`;
 - an edit of an event that is not in the build, that is at or before the present ("began
   on 1332, day 98; what has begun is no longer forecast"), or that is out because
@@ -807,8 +811,9 @@ year; `date_words` leaves "about" out for it: "in the 27th century".
 
 ### The page of the world now
 
-`now.md` names things by their names, with a link where the campaign's `pages/` holds the
-page. Names, size and local date below are invented; the days are of real rows.
+`now.md` names things by their names and gives no identity: `forecast` prints those. From
+commit 5 on a name links to its page where the campaign's `pages/` holds one. Names, size
+and local date below are invented; the days are of real rows.
 
 ```markdown
 # Ansel: 1332, day 102 (12 Haymonth 88)
@@ -821,7 +826,7 @@ Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its
 
 ## To come (secret)
 **In the next 30 days**
-- day 118 (shifted): War of Harn on Jor, until day 151; here. `event-hbkspnpd2dpe`
+- day 118 (shifted): War of Harn on Jor, until day 151; here.
   - day 132: sack of Ansel
   - day 151: Harn's court moves to Ansel
 
@@ -838,7 +843,11 @@ Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its
 - **To come:** three spans, each nearest first, fifteen entries at most, then how many
   more and the command that lists them. An event stands with what moves with it as one
   entry, whose distance is the nearest of its places: a war is decided elsewhere, but the
-  town it takes is here.
+  town it takes is here. Towns founded, abandoned or settled again come after everything
+  else: they are most of a century's events and the least to a party.
+- **How it ends:** an event that lasts is titled without its outcome until it is over ("War
+  of A on B"). The page gives the outcome as a line marked secret, on its last day;
+  `forecast` shows it in the column of the kind only.
 - The page is worked out from the campaign and the build alone. What the last `advance`
   passed is printed, not written here.
 - Left out until built, without a heading: conditions of the season (LW-I12), festivals

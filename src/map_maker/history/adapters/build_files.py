@@ -27,6 +27,7 @@ from typing import cast
 from map_maker.history.adapters.record_files import (
     encode_fates,
     encode_rows,
+    lasting_events,
     read_entities,
     read_events,
     read_facts,
@@ -476,6 +477,13 @@ def read_century_fates(build: HistoryBuild, year: int) -> tuple[FateRow, ...]:
     path = build.path / record.folder / FATES
     _verified(path, record.files[FATES])
     return read_fates(path)
+
+
+def read_lasting_events(build: HistoryBuild, year: int) -> tuple[Event, ...]:
+    """The events of century ``year`` that last years, checked against the manifest."""
+    record = build.century(year)
+    path = build.path / record.folder / EVENTS
+    return lasting_events(_verified(path, record.files[EVENTS]), str(path))
 
 
 def read_century(build: HistoryBuild, year: int) -> Century:

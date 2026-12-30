@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/campaign-v1.schema.json",
+  "title": "Map Maker campaign v1",
+  "description": "The files of a campaign folder (ADR-0173, LW-G0). A campaign is a game played on a history build, which it never changes. campaign.json is canonical JSON (sorted keys, two-space indent, final newline) and is written last: a folder without it is not a campaign. forecast.jsonl holds one line per event, sorted by identity, with sorted keys and no spaces.",
+  "oneOf": [
+    {"$ref": "#/$defs/campaign"},
+    {"$ref": "#/$defs/line"}
+  ],
+  "$defs": {
+    "campaign": {
+      "description": "campaign.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema", "build", "build_sha256", "began", "present", "place", "home", "party", "secret"
+      ],
+      "properties": {
+        "schema": {"const": "history-campaign-v1"},
+        "build": {
+          "description": "The history build the campaign is played on: its folder as a path from the campaign's, in forward slashes, or an absolute path when it lies on another drive.",
+          "type": "string",
+          "minLength": 1
+        },
+        "build_sha256": {
+          "description": "build_sha256 of that build. A campaign is refused on any other.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "began": {"description": "The first present. It never changes.", "$ref": "#/$defs/date"},
+        "present": {
+          "description": "The campaign's day, no earlier than the day it began.",
+          "$ref": "#/$defs/date"
+        },
+        "place": {
+          "description": "Where the party is: a town, or a position in degrees.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["town"],
+              "properties": {"town": {"$ref": "#/$defs/town"}}
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lon", "lat"],
+              "properties": {
+                "lon": {"type": "number", "minimum": -180, "maximum": 180},
+                "lat": {"type": "number", "minimum": -90, "maximum": 90}
+              }
+            }
+          ]
+        },
+        "home": {
+          "description": "The towns whose people's knowledge the party shares.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/town"}
+        },
+        "party": {
+          "description": "What sets the party apart from the people of its homes; null: as they are.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["people", "faith", "kingdom", "orders"],
+          "properties": {
+            "people": {"type": ["string", "null"], "pattern": "^people-"},
+            "faith": {"type": ["string", "null"], "pattern": "^faith-"},
+            "kingdom": {"type": ["string", "null"], "pattern": "^kingdom-"},
+            "orders": {"type": "array", "items": {"type": "string", "pattern": "^order-"}}
+          }
+        },
+        "secret": {
+          "description": "The secret of the opaque keys players see, in hexadecimal, the same for every export. Never handed to the players.",
+          "type": "string",
+          "pattern": "^([0-9A-Fa-f]{2}){16,}$"
+        }
+      }
+    },
+    "line": {
+      "description": "A line of forecast.jsonl: an event the present has passed, to which the build gives no day, and the date it came on. A line for an event after the present is left by a present set back by hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "start"],
+      "properties": {
+        "event": {"type": "string", "pattern": "^event-"},
+        "start": {"$ref": "#/$defs/date"}
+      }
+    },
+    "date": {
+      "description": "A day in the standard calendar: a year and the day of it, from 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year", "day", "precision"],
+      "properties": {
+        "year": {"type": "integer"},
+        "day": {"type": "integer", "minimum": 1},
+        "precision": {"const": "day"}
+      }
+    },
+    "town": {"type": "string", "pattern": "^town-"}
+  }
+}

@@ -1,0 +1,174 @@
+"""Play a campaign on a history build (ADR-0173, LW-G0): begin one, move the party, move
+the present and look ahead.
+
+A campaign lives in a folder of its own and never changes the build. Everything is
+checked and worked out before the first file is written, so a refused command leaves the
+campaign as it was. Each command that changes the campaign writes ``now.md`` again.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
+from secrets import token_hex
+
+from map_maker.history.adapters.build_files import HistoryBuild, read_build
+from map_maker.history.adapters.campaign_files import read_forecast, write_campaign
+from map_maker.history.adapters.scenario_files import relative_path
+from map_maker.history.application.knowledge import SECRET_BYTES, parse_date
+from map_maker.history.application.reading import (
+    check_day,
+    in_years,
+    last_day,
+    open_campaign,
+    read_agenda,
+    scenario_of,
+)
+from map_maker.history.domain.campaign import Campaign, Party
+from map_maker.history.domain.dates import Duration, DurationUnit, StandardDate
+from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.knowledge import date_plus
+from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.text import counted, short_date
+from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
+from map_maker.history.pipeline.now import NowPage, forecast_lines, now_page, passed_lines
+
+
+@dataclass(frozen=True)
+class Written:
+    """A campaign as a command left it: its page of the world now, where that lies, and
+    how many years the build runs on after the present."""
+
+    page: NowPage
+    path: Path
+    years_left: int
+
+
+def party_place(town: str | None, lon: float | None, lat: float | None) -> Identity | Point:
+    """Where the party is, from the words of a command: a town or a position."""
+    if (town is None) == (lon is None and lat is None) or (lon is None) != (lat is None):
+        raise ValueError("Give the party's place as a town or as --lon and --lat.")
+    if town is not None:
+        return Identity.parse(town)
+    assert lon is not None and lat is not None
+    return Point(lon, lat)
+
+
+def _identity(text: str | None) -> Identity | None:
+    return None if text is None else Identity.parse(text)
+
+
+def new_campaign(build_path: Path, folder: Path, date: str, place: Identity | Point, *,
+                 homes: Sequence[str] = (), people: str | None = None,
+                 faith: str | None = None, kingdom: str | None = None,
+                 orders: Sequence[str] = (), secret: str | None = None) -> Written:
+    """Begin a campaign on the build at ``build_path`` in the new folder ``folder`` on the
+    day ``date`` (``YEAR/DAY``). Its homes are the town of ``place`` unless given."""
+    if folder.exists():
+        raise FileExistsError(f"{folder} already exists; a campaign begins in a new folder.")
+    build = read_build(build_path)
+    if folder.resolve().is_relative_to(build.path.resolve()):
+        raise ValueError(f"{folder} lies inside the build, which is never changed; begin the "
+                         "campaign in a folder outside it.")
+    scenario = scenario_of(build)
+    home = tuple(Identity.parse(town) for town in homes)
+    if not home:
+        if not isinstance(place, Identity):
+            raise ValueError("A party that begins at a position needs a home town (--home).")
+        home = (place,)
+    party = Party(_identity(people), _identity(faith), _identity(kingdom),
+                  tuple(Identity.parse(order) for order in orders))
+    began = parse_date(date, scenario.calendar.days_per_year)
+    campaign = Campaign(
+        relative_path(build.path, folder), build.build_sha256, began, began, place, home,
+        party, token_hex(SECRET_BYTES) if secret is None else secret)
+    check_day(build, scenario, began)
+    agenda = read_agenda(campaign, {}, build, scenario)
+    for town in campaign.home:
+        agenda.world.check(town)
+    for identity in campaign.party.named:
+        if not agenda.world.known(identity):
+            raise ValueError(f"{identity} is not in the build.")
+    return _placed(folder, {}, agenda, build)
+
+
+def move_party(folder: Path, place: Identity | Point) -> Written:
+    """Put the party of the campaign in ``folder`` at a place."""
+    campaign, build, scenario = open_campaign(folder)
+    kept = read_forecast(folder)
+    agenda = read_agenda(replace(campaign, place=place), kept, build, scenario)
+    return _placed(folder, kept, agenda, build)
+
+
+def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
+    """Move the present of the campaign in ``folder`` to a day (``YEAR/DAY``) or on by days
+    (``+DAYS``), and the report of what has passed. The events passed to which the build
+    gives no day keep the day they came on."""
+    campaign, build, scenario = open_campaign(folder)
+    kept = read_forecast(folder)
+    since, present = campaign.present, _later(campaign.present, to,
+                                              scenario.calendar.days_per_year)
+    if present <= since:
+        raise ValueError(f"The present only moves forward: it is {short_date(since)}.")
+    _check_ahead(present, last_day(build, scenario))
+    agenda = read_agenda(replace(campaign, present=present), kept, build, scenario)
+    lines = passed_lines(agenda, since)
+    until = min(in_years(present, AHEAD_YEARS), agenda.last)
+    if more := agenda.to_come(in_years(since, AHEAD_YEARS), until):
+        lines.append(f"Now within {AHEAD_YEARS} years: {counted(len(more), 'more event')} "
+                     f"(campaign forecast {folder} --until {until.year}/{until.day}).")
+    return _write(folder, kept | agenda.days_passed(since), agenda, build), lines
+
+
+def look_ahead(folder: Path, until: str | None = None, km: float | None = None) -> list[str]:
+    """What is to come in the campaign in ``folder`` up to a day, a year ahead unless given,
+    within ``km`` of the party when given."""
+    campaign, build, scenario = open_campaign(folder)
+    last = last_day(build, scenario)
+    if until is None:
+        end = min(in_years(campaign.present, 1), last)
+    else:
+        end = _day(until, scenario.calendar.days_per_year)
+        if end <= campaign.present:
+            raise ValueError(f"{until} is not ahead: it is {short_date(campaign.present)}.")
+        _check_ahead(end, last)
+    agenda = read_agenda(campaign, read_forecast(folder), build, scenario, end)
+    return forecast_lines(agenda, end, km)
+
+
+def _day(text: str, days_per_year: int) -> StandardDate:
+    """A date with a day, written ``YEAR/DAY``."""
+    date = parse_date(text, days_per_year)
+    if date.day is None:
+        raise ValueError(f"A campaign's date has a day: {date.year}/81.")
+    return date
+
+
+def _later(present: StandardDate, to: str, days_per_year: int) -> StandardDate:
+    """The day a step of the present leads to."""
+    if to.startswith("+") and to[1:].isdecimal():
+        days = int(to[1:])
+        return date_plus(present, Duration(days, DurationUnit.DAYS), days_per_year) \
+            if days else present
+    if to.isdecimal():
+        raise ValueError(f"Write +{to} for days, or a date with its day, such as {to}/81.")
+    return _day(to, days_per_year)
+
+
+def _check_ahead(date: StandardDate, last: StandardDate) -> None:
+    if date > last:
+        raise ValueError(f"The build ends with the year {last.year}.")
+
+
+def _placed(folder: Path, kept: Mapping[Identity, StandardDate], agenda: Agenda,
+            build: HistoryBuild) -> Written:
+    """Write a campaign whose party has been put where a town must stand."""
+    if isinstance(place := agenda.world.campaign.place, Identity):
+        agenda.world.check(place)
+    return _write(folder, kept, agenda, build)
+
+
+def _write(folder: Path, kept: Mapping[Identity, StandardDate], agenda: Agenda,
+           build: HistoryBuild) -> Written:
+    campaign, page = agenda.world.campaign, now_page(agenda)
+    path = write_campaign(folder, campaign, kept, page)
+    return Written(page, path, build.centuries[-1].year - campaign.present.year)

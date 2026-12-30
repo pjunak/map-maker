@@ -504,6 +504,13 @@ def read_events(path: Path) -> tuple[Event, ...]:
     return _read(path, _read_event)
 
 
+def lasting_events(data: bytes, source: str) -> tuple[Event, ...]:
+    """The events that last years, such as droughts, among the bytes of an events file. Only
+    their lines are parsed: on a large build the rest takes seconds a century."""
+    lines = (line for line in data.splitlines(keepends=True) if b'"lasts":{"years":' in line)
+    return _decode(b"".join(lines), source, _read_event)
+
+
 def read_facts(path: Path) -> tuple[Fact, ...]:
     return _read(path, _read_fact)
 

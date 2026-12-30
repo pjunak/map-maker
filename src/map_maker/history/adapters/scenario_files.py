@@ -1072,17 +1072,17 @@ def planet_path(scenario: Scenario, scenario_file: Path) -> Path:
     return planet if planet.is_absolute() else scenario_file.parent / planet
 
 
-def relative_planet(planet: Path, folder: Path) -> str:
-    """``planet`` as a path from ``folder``, in forward slashes; absolute when there is no
+def relative_path(path: Path, folder: Path) -> str:
+    """``path`` as a path from ``folder``, in forward slashes; absolute when there is no
     relative path (another drive)."""
     try:
-        return Path(os.path.relpath(planet.resolve(), folder.resolve())).as_posix()
+        return Path(os.path.relpath(path.resolve(), folder.resolve())).as_posix()
     except ValueError:
-        return planet.resolve().as_posix()
+        return path.resolve().as_posix()
 
 
 def rebased(scenario: Scenario, scenario_file: Path, target: Path) -> Scenario:
     """The scenario of ``scenario_file`` with its planet named from ``target``'s folder, for
     writing it there (a build's resolved scenario)."""
-    return replace(scenario, planet=relative_planet(planet_path(scenario, scenario_file),
-                                                    target.parent))
+    return replace(scenario, planet=relative_path(planet_path(scenario, scenario_file),
+                                                  target.parent))

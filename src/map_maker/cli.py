@@ -304,7 +304,117 @@ def create_parser() -> argparse.ArgumentParser:
     know.add_argument("row", help="The row's identity, such as kingdom-2c9v5m1x8qpa.")
     _observer_arguments(know)
     know.set_defaults(_handler=_run_history_know)
+    _campaign_commands(history_commands.add_parser(
+        "campaign", help="Play a campaign on a history build: its date, the party's place and "
+                         "the page of the world now."))
     return parser
+
+
+def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
+    campaign.set_defaults(_command_parser=campaign)
+    commands = campaign.add_subparsers(dest="campaign_command", title="campaign commands")
+    new = commands.add_parser(
+        "new", help="Begin a campaign in a new folder; the build is never changed.")
+    new.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    new.add_argument("--output", type=Path, required=True,
+                     help="New campaign folder, such as saturday.campaign.")
+    new.add_argument("--date", required=True,
+                     help="The first day, YEAR/DAY in the standard calendar.")
+    new.add_argument("--place", metavar="TOWN", help="The town the party is in.")
+    _position_arguments(new)
+    new.add_argument("--home", action="append", default=[], metavar="TOWN",
+                     help="A home town of the party (default: the town of --place); repeat "
+                          "for several.")
+    new.add_argument("--people", help="The party's people, in place of each home's.")
+    new.add_argument("--faith", help="The party's faith, in place of each home's.")
+    new.add_argument("--kingdom", help="The party's kingdom, in place of each home's.")
+    new.add_argument("--order", action="append", default=[],
+                     help="An order the party belongs to; repeat for several.")
+    new.add_argument("--secret",
+                     help="The secret of the players' opaque keys, in hexadecimal (at least 32 "
+                          "digits; default: drawn at random).")
+    new.set_defaults(_handler=_run_campaign_new)
+    place = commands.add_parser("place", help="Say where the party is now.")
+    place.add_argument("campaign", type=Path, help="Campaign folder.")
+    place.add_argument("town", nargs="?", help="The town's identity.")
+    _position_arguments(place)
+    place.set_defaults(_handler=_run_campaign_place)
+    advance = commands.add_parser("advance", help="Move the date forward and list what passed.")
+    advance.add_argument("campaign", type=Path, help="Campaign folder.")
+    advance.add_argument("to", metavar="YEAR/DAY|+DAYS", help="The new date, or the days that "
+                                                               "pass, such as +21.")
+    advance.set_defaults(_handler=_run_campaign_advance)
+    forecast = commands.add_parser("forecast", help="List what is to come, by date.")
+    forecast.add_argument("campaign", type=Path, help="Campaign folder.")
+    forecast.add_argument("--until", metavar="YEAR/DAY",
+                          help="The last day listed (default: a year ahead).")
+    forecast.add_argument("--km", type=float, help="Only events within this distance of the "
+                                                   "party.")
+    forecast.set_defaults(_handler=_run_campaign_forecast)
+
+
+def _position_arguments(command: argparse.ArgumentParser) -> None:
+    command.add_argument("--lon", type=float, help="A position instead of a town: longitude.")
+    command.add_argument("--lat", type=float, help="A position instead of a town: latitude.")
+
+
+def _run_campaign_new(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.campaign import new_campaign, party_place
+
+    try:
+        written = new_campaign(
+            arguments.build, arguments.output, arguments.date,
+            party_place(arguments.place, arguments.lon, arguments.lat), homes=arguments.home,
+            people=arguments.people, faith=arguments.faith, kingdom=arguments.kingdom,
+            orders=arguments.order, secret=arguments.secret)
+    except (OSError, ValueError) as error:
+        print(f"Campaign not begun: {error}", file=sys.stderr)
+        return 1
+    print(f"Campaign begun: {arguments.output}")
+    print(f"{written.page.title}. {written.page.here}")
+    short = ", less than a century" if written.years_left < 100 else ""
+    print(f"The build runs on for {written.years_left} years{short}.")
+    print(f"The world now: {written.path}")
+    return 0
+
+
+def _run_campaign_place(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.campaign import move_party, party_place
+
+    try:
+        written = move_party(arguments.campaign,
+                             party_place(arguments.town, arguments.lon, arguments.lat))
+    except (OSError, ValueError) as error:
+        print(f"The party was not moved: {error}", file=sys.stderr)
+        return 1
+    print(f"{written.page.title}. {written.page.here}")
+    print(f"The world now: {written.path}")
+    return 0
+
+
+def _run_campaign_advance(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.campaign import advance
+
+    try:
+        written, lines = advance(arguments.campaign, arguments.to)
+    except (OSError, ValueError) as error:
+        print(f"The date was not moved: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
+    print(f"The world now: {written.path}")
+    return 0
+
+
+def _run_campaign_forecast(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.campaign import look_ahead
+
+    try:
+        lines = look_ahead(arguments.campaign, arguments.until, arguments.km)
+    except (OSError, ValueError) as error:
+        print(f"No forecast: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
+    return 0
 
 
 def _observer_arguments(command: argparse.ArgumentParser) -> None:

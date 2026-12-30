@@ -44,6 +44,7 @@ from map_maker.history.domain.text import (
     PLANNED_EVENT_KINDS,
     PRESENT,
     PRESENT_ABOUT,
+    RUNNING_TITLES,
     STATE_WORDS,
     SUBJECT_LABELS,
     Template,
@@ -1081,7 +1082,7 @@ def test_every_kind_has_templates_and_every_set_ends_in_a_tier_that_always_fits(
     assert set(ENTITY_SENTENCES) == {kind.value for kind in EntityKind} == set(KIND_PLURALS)
     for kind, tiers in EVENT_SENTENCES.items():
         assert tiers[-1] and all(t.needs == {"date:start"} for t in tiers[-1]), kind
-    for kind, tiers in EVENT_TITLES.items():
+    for kind, tiers in (*EVENT_TITLES.items(), *RUNNING_TITLES.items()):
         assert all(not t.needs for t in tiers[-1]), kind
     for kind, tiers in ENTITY_SENTENCES.items():
         assert all(t.needs <= {"self", "date:born"} for t in tiers[-1]), kind

@@ -744,6 +744,17 @@ EVENT_TITLES = _table({
                         ("A coalition ended",)),
 })
 
+_WAR = (("War of {attacker:plain} on {defender:plain}",),
+        ("War of {attacker:plain} on {target:plain}",), ("War by {attacker:plain}",), ("A war",))
+RUNNING_TITLES: Mapping[str, Tiers] = {
+    **_table({EventKind.CONQUEST: _WAR, EventKind.YIELDED: _WAR}),
+    EventKind.RAID_TURNED_BACK: EVENT_TITLES[EventKind.RAID],
+}
+"""The titles of an event that is not over yet, for the kinds whose own title tells how it
+ends. The other kinds that can last (a raid, a sack, a siege, a battle, a campaign, a war of
+faith, a rising, a reign, a disaster, a union or a conversion held for some years) have a
+title that tells no end."""
+
 
 # Entities: the opening sentence of a page. Slots: ``self``, ``date:born``,
 # ``date:ended`` (when it ended), and ``a_sub_kind`` and ``a_family`` (with an
