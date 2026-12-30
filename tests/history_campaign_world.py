@@ -2,10 +2,13 @@
 ``history_knowledge_world.py`` and, in the campaign's first year 132 of 360 days,
 
 - a war of B on A from day 98 to 104 that takes the town n2: B's men sack it on day 101,
-  and when the war ends the town passes to B and B's court moves there;
+  and when the war ends the town passes to B and B's court moves there. Mill was A's capital
+  since 120; A's court moves back to Silverford only on day 200, so for a while the record has
+  the capital of two kingdoms there;
 - the house of A falls and another follows it, neither with a day;
 - in 135 the town w1 is founded at a place no snapshot before 200 knows, and B is parted: the
-  partition names the kingdom g, which begins in 137 with its first house;
+  partition names the kingdom g, which begins in 137 with its first house. In 140 it raids
+  Hollow from day 50, and the town f3 rises on day 30 already, because of that raid;
 - n1 passes from A to B in the course of the century, and no event says why;
 - three hundred small troubles from 128 to 137, three in four without a day.
 
@@ -81,6 +84,9 @@ def make_campaign_world() -> World:
 
     world.event("dry", EventKind.DROUGHT, StandardDate(95, None, Precision.YEAR), "h", (),
                 lasts=Duration(60, DurationUnit.YEARS))
+    world.event("away", EventKind.COURT_MOVED, on(120), "n2", (("a", "kingdom"), ("n2", "to")))
+    _fact(world, "c1", Predicate.CAPITAL_OF, "a", on(120), "away", FactOp.END)
+    _fact(world, "n2", Predicate.CAPITAL_OF, "a", on(120), "away")
     world.event("war", EventKind.CONQUEST, on(132, 98), "c1",
                 (("b", "attacker"), ("a", "defender")), lasts=days(6))
     world.event("mill_sack", EventKind.SACK, on(132, 101), "n2",
@@ -92,6 +98,11 @@ def make_campaign_world() -> World:
     _fact(world, "n2", Predicate.BELONGS_TO, "b", on(132, 104), "war")
     _fact(world, "f2", Predicate.CAPITAL_OF, "b", on(132, 104), "court", FactOp.END)
     _fact(world, "n2", Predicate.CAPITAL_OF, "b", on(132, 104), "court")
+    world.event("home", EventKind.COURT_MOVED, on(132, 200), "c1", (("a", "kingdom"),
+                                                                    ("c1", "to")))
+    _caused(world, "home", "war")
+    _fact(world, "n2", Predicate.CAPITAL_OF, "a", on(132, 200), "home", FactOp.END)
+    _fact(world, "c1", Predicate.CAPITAL_OF, "a", on(132, 200), "home")
 
     world.event("fall", EventKind.HOUSE_FELL, on(132), "c1", (("ha", "house"), ("a", "kingdom")))
     _thing(world, "hc", EntityKind.HOUSE, on(132), "c1")
@@ -114,6 +125,10 @@ def make_campaign_world() -> World:
     world.event("first", EventKind.HOUSE_BEGAN, on(137), "f1", (("hg", "house"),
                                                                 ("g", "kingdom")))
     _fact(world, "g", Predicate.RULED_BY, "hg", on(137), "first")
+    world.event("gorm_raid", EventKind.RAID, on(140, 50), "h", (("h", "target"), ("g", "attacker"),
+                                                                ("a", "defender")), lasts=days(10))
+    world.event("early", EventKind.UNREST, on(140, 30), "f3", (("f3", "town"),))
+    _caused(world, "early", "gorm_raid")
     _fact(world, "n1", Predicate.BELONGS_TO, "b", on(120), None)
 
     towns = [name for name in TOWNS if name != "i1"]

@@ -72,8 +72,9 @@ Only the current formats are supported:
 - [Campaign v1](history/campaign-v1.schema.json): the files of a campaign folder
   (ADR-0173). `campaign.json`: the history build it is played on and its hash, the day it
   began, the present, where the party is, and its homes, party and secret of the players'
-  keys. `forecast.jsonl`: a line for each event the present has passed to which the build
-  gives no day, with the date it came on.
+  keys. `forecast.jsonl`: a line for each event the game master has shifted, with its new
+  date, or cancelled, and for each the present has passed to which the build gives no day,
+  with the date it came on.
 
 Register all current schemas locally by `$id` for validation; none depends on
 obsolete formats. The [world guide](../docs/terrain-worlds.md) describes the source

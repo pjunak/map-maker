@@ -1,18 +1,20 @@
 """What the game master of a campaign reads, in plain words (LW-G0): the page of the world
-now, the report of a step of the present and the list of what is to come.
+now, the report of a step of the present, the list of what is to come and what a change of it
+does.
 
 Everything is called by its name. The page gives no identity, and it is worked out from the
 campaign and the build alone, so equal campaigns have equal pages.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import inf
+from types import MappingProxyType
 
 from map_maker.history.domain.dates import Duration, DurationUnit, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import date_plus
-from map_maker.history.domain.record import Event, Predicate
+from map_maker.history.domain.record import EVENT_KIND, Event, Predicate
 from map_maker.history.domain.text import (
     coordinates,
     counted,
@@ -28,11 +30,20 @@ from map_maker.history.pipeline.agenda import (
     whole_km,
 )
 from map_maker.history.pipeline.campaign_world import World
+from map_maker.history.pipeline.forecast import Misfit, Why
 from map_maker.history.pipeline.pages import short_when
 
 LISTED = 15  # the entries of a span, the nearest
 UNDER = 5  # the lines under an entry
 _MONTH = Duration(30, DurationUnit.DAYS)
+WHY: Mapping[Why, str] = MappingProxyType({
+    Why.BEFORE_CAUSE: "it follows from {other}, which comes only on {date}",
+    Why.BEFORE_END: "it follows from {other}, which is over only on {date}",
+    Why.WITHOUT_CAUSE: "it follows from {other}, which no longer happens",
+    Why.BEFORE_THING: "it names {other}, which begins only on {date}",
+    Why.WITHOUT_THING: "it names {other}, which never begins",
+    Why.AFTER_THING: "it names {other}, which ended on {date}",
+})
 
 
 @dataclass(frozen=True)
@@ -64,13 +75,15 @@ class Span:
 @dataclass(frozen=True)
 class NowPage:
     """The page of the world now, in plain text; ``ends`` says so when the build ends
-    before what is to come does."""
+    before what is to come does, ``misfits`` what no longer fits the changes the game
+    master made."""
 
     title: str
     here: str
     under_way: tuple[Item, ...]
     to_come: tuple[Span, ...]
     ends: str | None
+    misfits: tuple[str, ...]
 
 
 # Words
@@ -189,8 +202,9 @@ def _entry(entry: Entry, now: StandardDate) -> Item:
              for date, text in under]
     if len(rest) > room:
         lines.append(f"and {len(rest) - room:,} more")
-    return Item(f"{_day(first.event.start, now)}: {_named(first, now)}; {_away(entry.km)}.",
-                tuple(lines))
+    shifted = " (shifted)" if first.shifted else ""
+    return Item(f"{_day(first.event.start, now)}{shifted}: {_named(first, now)}; "
+                f"{_away(entry.km)}.", tuple(lines))
 
 
 def now_page(agenda: Agenda) -> NowPage:
@@ -214,7 +228,19 @@ def now_page(agenda: Agenda) -> NowPage:
     return NowPage(
         f"{place_words(world)}: {short_when(now, calendar)}", here,
         tuple(_under_way(shown, now, days) for shown in agenda.under_way()), tuple(spans),
-        f"The build ends with the year {agenda.last.year}." if horizon > agenda.last else None)
+        f"The build ends with the year {agenda.last.year}." if horizon > agenda.last else None,
+        tuple(misfit_words(agenda, misfit) for misfit in agenda.misfits()))
+
+
+def misfit_words(agenda: Agenda, misfit: Misfit) -> str:
+    """An event that no longer fits, and why."""
+    now, shown = agenda.world.present, agenda.find(misfit.event)
+    assert shown is not None  # what never happens is out of the way of everything
+    other = agenda.title(misfit.other) if misfit.other.kind == EVENT_KIND \
+        else agenda.world.name(misfit.other)
+    why = WHY[misfit.why].format(
+        other=other, date="" if misfit.date is None else _day(misfit.date, now))
+    return f"{_day(shown.event.start, now)}: {shown.title}: {why}."
 
 
 # Reports
@@ -246,8 +272,9 @@ def passed_lines(agenda: Agenda, since: StandardDate) -> list[str]:
 
 def forecast_lines(agenda: Agenda, until: StandardDate, within_km: float | None) -> list[str]:
     """What is to come up to a day, by date: date, kind, title, distance and identity; the
-    kind tells how a war or a raid ends. Up to ten years ahead an event without a day in the
-    build has the day it will come on; later ones keep the date of the build."""
+    kind tells how a war or a raid ends. An event that has been moved is marked. Up to ten
+    years ahead any other without a day in the build has the day it will come on; later ones
+    keep the date of the build."""
     now = agenda.world.present
     near = replace(now, year=now.year + AHEAD_YEARS)
     rows: list[tuple[str, ...]] = []
@@ -255,13 +282,51 @@ def forecast_lines(agenda: Agenda, until: StandardDate, within_km: float | None)
         if within_km is not None and shown.km > within_km:
             continue
         date = short_date(shown.event.start)
-        if shown.built is not None:
+        if shown.shifted:
+            date = f"{date} (shifted)"
+        elif shown.built is not None:
             date = f"{date} (drawn)" if shown.event.start <= near else short_date(shown.built)
-        rows.append((date, words(shown.event.kind.value), _named(shown, now), _far(shown.km),
-                     str(shown.event.id)))
+        rows.append(_row(date, shown, now))
     where = "" if within_km is None else f" within {within_km:,g} km of the party"
     return [f"To come{where}, from {short_date(now)} to {short_date(until)}: "
             f"{counted(len(rows), 'event')}.", *_columns(rows)]
+
+
+def _row(date: str, shown: Happening, now: StandardDate) -> tuple[str, ...]:
+    """An event in a list of what is to come."""
+    return (date, words(shown.event.kind.value), _named(shown, now), _far(shown.km),
+            str(shown.event.id))
+
+
+def change_lines(before: Agenda, after: Agenda, event: Identity) -> list[str]:
+    """What a change of the forecast did: to the event it was made to, and to others."""
+    now = after.world.present
+    title = before.title(event)
+    was, stands = before.find(event), after.find(event)
+    if stands is None:
+        out = [f"{title}: left out."]
+    elif was is None:
+        out = [f"{title}: back on {short_date(stands.event.start)}."]
+    else:
+        out = [f"{title}: from {short_date(was.event.start)} to {short_date(stands.event.start)}."]
+    lists: dict[str, list[tuple[str, ...]]] = {"Moved with it:": [], "Left out with it:": [],
+                                               "Back with it:": []}
+    for old, new in before.changes(after):
+        shown = new or old
+        assert shown is not None
+        if shown.event.id != event:
+            lists["Left out with it:" if new is None else "Back with it:" if old is None
+                  else "Moved with it:"].append(_row(short_date(shown.event.start), shown, now))
+    for heading, rows in lists.items():
+        if rows:
+            out += [heading, *_columns(rows)]
+    return out
+
+
+def misfit_lines(agenda: Agenda) -> list[str]:
+    """What no longer fits, one line for each."""
+    found = [f"  {misfit_words(agenda, misfit)}" for misfit in agenda.misfits()]
+    return ["Does not fit:", *found] if found else ["Does not fit: nothing."]
 
 
 def _columns(rows: Sequence[tuple[str, ...]]) -> list[str]:

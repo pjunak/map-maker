@@ -82,7 +82,7 @@ Statuses:
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9c, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | folded into LW-G0 | |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
-| [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | ready; commits 1 to 3 of 7 built | G1, C4 |
+| [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | ready; commits 1 to 4 of 7 built | G1, C4 |
 | [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G0, E1; its second step D3, F3 |

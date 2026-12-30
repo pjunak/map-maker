@@ -3,6 +3,7 @@
 
 import json
 import os
+import random
 import re
 import shutil
 from hashlib import sha256
@@ -15,7 +16,14 @@ from history_knowledge_world import World, write_planet, write_world
 from jsonschema import Draft202012Validator
 
 from map_maker.cli import main
-from map_maker.history.adapters.build_files import read_build
+from map_maker.history.adapters.build_files import (
+    HistoryBuild,
+    read_build,
+    read_lasting_events,
+    read_rows,
+)
+from map_maker.history.application import reading
+from map_maker.history.domain.record import Entity, Event, Fact
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = json.loads((ROOT / "schemas/history/campaign-v1.schema.json").read_text(encoding="utf-8"))
@@ -219,9 +227,10 @@ def _advance(folder: Path, to: str, capsys: pytest.CaptureFixture[str]) -> list[
     return [re.sub(r"  +", "  ", line) for line in lines[:-1]]
 
 
-def _kept(folder: Path) -> dict[str, dict[str, Any]]:
+def _kept(folder: Path) -> dict[str, dict[str, Any] | None]:
+    """The day the campaign holds of each event, None for one it has cancelled."""
     lines = (folder / "forecast.jsonl").read_text(encoding="utf-8").splitlines()
-    return {line["event"]: line["start"] for line in map(json.loads, lines)}
+    return {line["event"]: line.get("start") for line in map(json.loads, lines)}
 
 
 def test_advance_crosses_new_years_and_the_turn_of_a_century(
@@ -246,8 +255,8 @@ def test_advance_crosses_new_years_and_the_turn_of_a_century(
     lines = _advance(other, "201/400", capsys)
     assert lines[0].startswith("199, day 5 to 201, day 400 (1,195 days).")
     assert sum(ids[f"unrest_{year}"] in line for line in lines for year in (200, 201)) == 2
-    kept = _kept(folder)
-    assert {kept[ids[f"unrest_{year}"]]["year"] for year in (200, 201)} == {200, 201}
+    kept = [_kept(folder)[ids[f"unrest_{year}"]] for year in (200, 201)]
+    assert [day["year"] for day in kept if day] == [200, 201]
     assert _files(folder) == _files(other)
     assert _run("advance", folder, "300/400") == 0 and _run("advance", folder, "+1") == 1
 
@@ -256,10 +265,11 @@ def test_a_lasting_event_that_ends_in_a_year_is_told_with_its_year(
         built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     folder = _begin(built, tmp_path / "c", date="154/300")
     assert _advance(folder, "155/10", capsys)[1:] == [
-        "Passed, nearest first:", f"  155  ends  Drought near Hollow  here  {built[1]['dry']}"]
+        "Passed, nearest first:", f"  155  ends  Drought near Hollow  here  {built[1]['dry']}",
+        "Does not fit: nothing."]
 
 
-def test_a_day_the_campaign_keeps_goes_before_the_one_drawn(
+def test_a_day_the_campaign_sets_goes_before_the_one_drawn(
         built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _, ids = built
     folder = _begin(built, tmp_path / "c", place="c1")
@@ -277,9 +287,9 @@ def test_a_day_the_campaign_keeps_goes_before_the_one_drawn(
     (folder / "forecast.jsonl").write_text(json.dumps(
         {"event": ids["fall"], "start": {"year": 132, "day": day, "precision": "day"}}) + "\n",
         encoding="utf-8")
-    assert ahead().startswith(f"  132, day {day} (drawn)  house fell  {title}")
+    assert ahead().startswith(f"  132, day {day} (shifted)  house fell  {title}")
     assert _run("place", folder, ids["c1"]) == 0
-    assert f"\n- day {day}: {title}; here.\n" in _now(folder)
+    assert f"\n- day {day} (shifted): {title}; here.\n" in _now(folder)
     assert not any(ids["fall"] in line for line in _advance(folder, f"132/{day - 1}", capsys))
     assert f"  day {day}  {title}  here  {ids['fall']}" in _advance(folder, "+1", capsys)
     assert title not in _now(folder)
@@ -303,7 +313,7 @@ def test_advance_tells_what_passed(built: Built, tmp_path: Path,
         f"  day 101  Sack of Mill  here  {ids['mill_sack']}"]
     kept = [json.loads(line) for line in (folder / "forecast.jsonl").read_text(
         encoding="utf-8").splitlines()]
-    assert kept == sorted(kept, key=lambda line: line["event"]) and len(kept) == len(lines) - 4
+    assert kept == sorted(kept, key=lambda line: line["event"]) and len(kept) == len(lines) - 5
     for line in kept:  # the war and its sack have days of the build
         Draft202012Validator(SCHEMA).validate(line)  # pyright: ignore[reportUnknownMemberType]
         assert line["event"] not in (ids["war"], ids["mill_sack"])
@@ -316,9 +326,9 @@ def test_advance_tells_what_passed(built: Built, tmp_path: Path,
     assert f"  day 104  Move of the court of Brann to Mill  here  {ids['court']}" in lines
     assert "held by Brann" in _now(folder)
     assert advance("+1") == ["132, day 104 to 132, day 105 (1 day). The party is at Mill.",
-                             "Nothing has passed."]
+                             "Nothing has passed.", "Does not fit: nothing."]
     # The ends of two kingdoms and of Wick, in 150, come within ten years.
-    assert advance("140/360")[-1] == ("Now within 10 years: 3 more events "
+    assert advance("140/360")[-2] == ("Now within 10 years: 3 more events "
                                       f"(campaign forecast {folder} --until 150/360).")
     assert _files(build) == before
 
@@ -396,6 +406,23 @@ def test_forecast_lists_what_is_to_come(built: Built, tmp_path: Path,
     (("forecast", "--until", "132/81"), "132/81 is not ahead: it is 132, day 81."),
     (("forecast", "--until", "140"), "A campaign's date has a day: 140/81."),
     (("forecast", "--until", "201/1"), "The build ends with the year 200."),
+    (("forecast", "--cancel", "war", "--km", "5"), "--until and --km belong to the list"),
+    (("forecast", "--shift", "war", "132/81"), "what is to come begins after 132, day 81"),
+    (("forecast", "--shift", "war", "-17"), "what is to come begins after 132, day 81"),
+    (("forecast", "--shift", "war", "201/1"), "and ends with 200, day 360."),
+    (("forecast", "--shift", "war", "200/358"), "goes with it and would begin on 201, day "),
+    (("forecast", "--shift", "war", "20"), "Write +20 or -20 for days"),
+    (("forecast", "--shift", "war", "133"), "or a date with its day, such as 133/81."),
+    (("forecast", "--shift", "war", "133/400"), "Day 400 is not a day of the year."),
+    (("forecast", "--shift", "client", "+20"),
+     "began on 110, day "),
+    (("forecast", "--cancel", "client"), "what has begun is no longer forecast."),
+    (("forecast", "--cancel", "dry"), "began on 95; what has begun is no longer forecast."),
+    (("forecast", "--cancel", "event-0000000000zz"),
+     "event-0000000000zz is no event of the build from the campaign's century on."),
+    (("forecast", "--cancel", "Mill"), "must be"),
+    (("forecast", "--restore", "war"), "has not been shifted or cancelled."),
+    (("forecast", "--restore", "event-0000000000zz"), "is no event of the build"),
 ])
 def test_a_refused_step_changes_nothing(
         built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str],
@@ -403,10 +430,222 @@ def test_a_refused_step_changes_nothing(
     folder = _begin(built, tmp_path / "c")
     files = _files(folder)
     capsys.readouterr()
-    assert _run(words[0], folder, *words[1:]) == 1
+    assert _run(words[0], folder, *(built[1].get(word, word) for word in words[1:])) == 1
     said = capsys.readouterr()
     assert message in said.err and said.err.count("\n") == 1 and not said.out
     assert _files(folder) == files
+
+
+def _forecast(folder: Path, capsys: pytest.CaptureFixture[str], *words: object) -> list[str]:
+    """What the forecast lists or a change of it says, without the path of the page."""
+    capsys.readouterr()
+    assert _run("forecast", folder, *words) == 0
+    lines = [re.sub(r"  +", "  ", line) for line in capsys.readouterr().out.splitlines()]
+    return [line for line in lines if not line.startswith("The world now: ")]
+
+
+def test_the_siege_comes_twenty_days_later(built: Built, tmp_path: Path,
+                                           capsys: pytest.CaptureFixture[str]) -> None:
+    build, ids = built
+    before = _files(build)
+    folder = _begin(built, tmp_path / "c", date="132/96", place="n2")
+    plain, files = tmp_path / "plain", _files(folder)
+    shutil.copytree(folder, plain)
+    assert _forecast(folder, capsys, "--shift", ids["war"], "+20") == [
+        "War of Brann on Asterland: from 132, day 98 to 132, day 118.",
+        "Moved with it:",
+        f"  132, day 121  sack  Sack of Mill  here  {ids['mill_sack']}",
+        f"  132, day 124  court moved  Move of the court of Brann to Mill  here  {ids['court']}",
+        "Does not fit: nothing."]
+    line, = (folder / "forecast.jsonl").read_text(encoding="utf-8").splitlines()
+    Draft202012Validator(SCHEMA).validate(json.loads(line))  # pyright: ignore[reportUnknownMemberType]
+    assert line == (f'{{"event":"{ids["war"]}",'
+                    '"start":{"day":118,"precision":"day","year":132}}')
+    assert _sections(folder)["In the next 30 days"].startswith(
+        "- day 118 (shifted): War of Brann on Asterland, until day 124; here.\n"
+        "  - day 121: Sack of Mill\n")
+    moved = _files(folder)
+    # Any command writes the same page of the same campaign, and the way back is whole.
+    assert _run("place", folder, ids["n2"]) == 0 and _files(folder) == moved
+    assert _forecast(folder, capsys, "--restore", ids["war"])[0] == (
+        "War of Brann on Asterland: from 132, day 118 to 132, day 98.")
+    assert _files(folder) == files
+    assert _forecast(folder, capsys, "--shift", ids["war"], "132/118") and _files(folder) == moved
+    # Ten days on the town has fallen in the build and not in the campaign.
+    _advance(plain, "+10", capsys)
+    _advance(folder, "+10", capsys)
+    assert "held by Brann" in _now(plain) and "held by Asterland" in _now(folder)
+    ahead = _forecast(folder, capsys)
+    assert ("  132, day 118 (shifted)  conquest  War of Brann on Asterland, until day 124  here  "
+            f"{ids['war']}") in ahead
+    assert "Under way\n\n- War" not in _now(folder)
+    passed = _advance(folder, "+12", capsys)
+    assert f"  day 118  begins, until day 124  War of Brann on Asterland  here  {ids['war']}" \
+        in passed
+    assert "- War of Brann on Asterland: day 1 of 6; here." in _sections(folder)["Under way"]
+    assert _run("forecast", folder, "--shift", ids["war"], "+20") == 1
+    assert "began on 132, day 118; what has begun is no longer forecast." in capsys.readouterr().err
+    passed = _advance(folder, "+6", capsys)
+    assert f"  day 124  ends  Conquest of Asterland by Brann  here  {ids['war']}" in passed
+    assert "held by Brann" in _now(folder)
+    assert not any(ids["war"] in line for line in _forecast(folder, capsys))
+    assert _files(build) == before
+
+
+def test_steps_add_up_after_a_change_too(built: Built, tmp_path: Path,
+                                         capsys: pytest.CaptureFixture[str]) -> None:
+    _, ids = built
+    fall = re.search(r"day (\d+) \(drawn\)", next(line for line in _forecast(
+        _begin(built, tmp_path / "look"), capsys) if ids["fall"] in line))
+    assert fall is not None
+    changes: tuple[tuple[object, ...], ...] = (
+        ("--shift", ids["war"], "132/86"), ("--shift", ids["fall"], "132/90"),
+        ("--shift", ids["mill_sack"], "+4"), ("--cancel", ids["court"]))
+    folders = [_begin(built, tmp_path / name, place="n2") for name in ("one", "three")]
+    for folder, order in zip(folders, (changes, changes[:2] + changes[:1:-1]), strict=True):
+        for change in order:
+            _forecast(folder, capsys, *change)
+    assert _files(folders[0]) == _files(folders[1])
+    _advance(folders[0], "+21", capsys)
+    for _ in range(3):
+        _advance(folders[1], "+7", capsys)
+    assert _files(folders[0]) == _files(folders[1])
+    # The house that followed the fallen one on its day still does, by a line of its own.
+    assert _kept(folders[0])[ids["heir"]] == {"year": 132, "day": 90, "precision": "day"}
+
+
+def test_a_cancelled_event_stands_nowhere(built: Built, tmp_path: Path,
+                                          capsys: pytest.CaptureFixture[str]) -> None:
+    _, ids = built
+    folder = _begin(built, tmp_path / "c", place="n2")
+    files = _files(folder)
+    said = _forecast(folder, capsys, "--cancel", ids["war"])
+    misfit = ("day 200: Move of the court of Asterland to Silverford: it follows from War of "
+              "Brann on Asterland, which no longer happens.")
+    assert said == [
+        "War of Brann on Asterland: left out.", "Left out with it:",
+        f"  132, day 101  sack  Sack of Mill  here  {ids['mill_sack']}",
+        f"  132, day 104  court moved  Move of the court of Brann to Mill  here  {ids['court']}",
+        "Does not fit:", f"  {misfit}"]
+    cancelled = _files(folder)
+    assert (folder / "forecast.jsonl").read_text(encoding="utf-8") == (
+        f'{{"cancelled":true,"event":"{ids["war"]}"}}\n')
+    assert _now(folder).endswith(f"\n\n## Does not fit\n\n- {misfit}\n")
+    assert "War" not in _now(folder).partition("## Does not fit")[0]
+    for change, what in ((("--shift", ids["mill_sack"], "+5"), f"{ids['mill_sack']} is out because "
+                          f"{ids['war']} is cancelled; restore that first."),
+                         (("--restore", ids["court"]), f"because {ids['war']} is cancelled")):
+        capsys.readouterr()
+        assert _run("forecast", folder, *change) == 1
+        error = capsys.readouterr().err
+        assert what in error and error.count("\n") == 1 and _files(folder) == cancelled
+    # What was cancelled by itself before goes with the war as well.
+    other = _begin(built, tmp_path / "both", place="n2")
+    for name in ("court", "war"):
+        _forecast(other, capsys, "--cancel", ids[name])
+    assert _files(other) == cancelled
+    # Each change and each step tells of everything that is still ahead and does not fit.
+    said = _forecast(folder, capsys, "--cancel", ids["rise"])
+    assert said[0] == "Rise of Gorm: left out." and said[-2:] == ["Does not fit:", f"  {misfit}"]
+    assert {line.split()[-1] for line in said[2:-2]} == {
+        ids[name] for name in ("first", "parted", "gorm_raid")}
+    lines = _advance(folder, "+30", capsys)
+    assert lines[-2:] == ["Does not fit:", f"  {misfit}"]
+    assert not any("War" in line or "Sack" in line for line in lines[:-2])
+    assert "held by Asterland" in _now(folder)
+    _forecast(folder, capsys, "--restore", ids["rise"])
+    assert _advance(folder, "132/200", capsys)[-1] == "Does not fit: nothing."
+    assert "Does not fit" not in _now(folder)
+    # On the way the war's day has passed: it cannot be put back there, but on a new day.
+    assert _run("forecast", folder, "--restore", ids["war"]) == 1
+    assert (f"{ids['war']} would begin on 132, day 98, which has passed; give it a new day with "
+            "--shift.\n") in capsys.readouterr().err
+    assert _forecast(folder, capsys, "--shift", ids["war"], "+200") == [
+        "War of Brann on Asterland: back on 132, day 298.", "Back with it:",
+        f"  132, day 301  sack  Sack of Mill  here  {ids['mill_sack']}",
+        f"  132, day 304  court moved  Move of the court of Brann to Mill  here  {ids['court']}",
+        "Does not fit: nothing."]
+    folder = _begin(built, tmp_path / "again", place="n2")
+    _forecast(folder, capsys, "--cancel", ids["war"])
+    assert _forecast(folder, capsys, "--restore", ids["war"])[:3] == [
+        "War of Brann on Asterland: back on 132, day 98.", "Back with it:",
+        f"  132, day 101  sack  Sack of Mill  here  {ids['mill_sack']}"]
+    assert _files(folder) == files
+
+
+def test_a_change_reaches_over_the_turn_of_a_century(
+        long: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _, ids = long
+    folder = _begin(long, tmp_path / "c", date="139/45", place="n1")
+    # Fen is founded sixty-two years later, in the next century ...
+    assert _forecast(folder, capsys, "--shift", ids["fd_fen"], "201/50")[0] == (
+        "Founding of Fen: from 139, day 50 to 201, day 50.")
+    # ... and what the next century brings comes in this one.
+    _forecast(folder, capsys, "--shift", ids["unrest_201"], "139/50")
+    assert "\n- day 50 (shifted): Unrest in Hollow; " in _now(folder)
+    assert f"  139, day 50 (shifted)  unrest  Unrest in Hollow  109 km  {ids['unrest_201']}" in \
+        _forecast(folder, capsys)
+    assert _run("forecast", folder, "--cancel", ids["unrest_200"]) == 0
+    assert any(ids["unrest_201"] in line for line in _advance(folder, "+5", capsys))
+    _advance(folder, "201/49", capsys)
+    assert _run("place", folder, ids["fen"]) == 1
+    assert "No town" in capsys.readouterr().err
+    assert ids["unrest_200"] not in "".join(_advance(folder, "+1", capsys))
+    assert _run("place", folder, ids["fen"]) == 0
+    assert "Fen is a town of about 900 people. It is held by Asterland" in _now(folder)
+
+
+def test_a_day_kept_from_a_step_taken_back_is_no_shift(
+        built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _, ids = built
+    folder = _begin(built, tmp_path / "c", place="c1")
+    before = _forecast(folder, capsys)
+    path, data = folder / "campaign.json", (folder / "campaign.json").read_bytes()
+    _advance(folder, "133/81", capsys)
+    assert {ids["fall"], ids["heir"]} <= _kept(folder).keys()
+    path.write_bytes(data)
+    assert _forecast(folder, capsys) == before and any("(drawn)" in line for line in before)
+    assert _run("forecast", folder, "--restore", ids["fall"]) == 1
+    assert "has not been shifted or cancelled." in capsys.readouterr().err
+    # What goes with an event still goes with it.
+    said = _forecast(folder, capsys, "--shift", ids["fall"], "134/10")
+    assert said[1] == "Moved with it:" and ids["heir"] in said[2] and "134, day 10" in said[2]
+    assert ids["heir"] not in _kept(folder)
+    marked = [line for line in _forecast(folder, capsys, "--until", "135/1") if "(shifted)" in line]
+    assert {line.split()[-1] for line in marked} == {ids["fall"], ids["heir"]}
+    # Also back, when the present has passed both days before it is set back.
+    _advance(folder, "134/11", capsys)
+    path.write_bytes(data)
+    _forecast(folder, capsys, "--restore", ids["fall"])
+    assert _forecast(folder, capsys) == before
+
+
+def test_the_order_of_the_rows_in_the_files_is_nothing(
+        built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    _, ids = built
+
+    def play(name: str) -> tuple[dict[str, str], list[str]]:
+        folder = _begin(built, tmp_path / name, place="n2")
+        said = [line for words in (("--shift", ids["war"], "+197"), ("--cancel", ids["rise"]))
+                for line in _forecast(folder, capsys, *words)]
+        return _files(folder), said + _advance(folder, "+250", capsys)[:-2] + [_now(folder)]
+
+    def mixed[R](rows: tuple[R, ...]) -> tuple[R, ...]:
+        return tuple(random.Random(3).sample(rows, len(rows)))
+
+    def rows(build: HistoryBuild, year: int, *, events: bool = True
+             ) -> tuple[tuple[Entity, ...], tuple[Event, ...], tuple[Fact, ...]]:
+        entities, happened, facts = read_rows(build, year, events=events)
+        return mixed(entities), mixed(happened), mixed(facts)
+
+    def lasting(build: HistoryBuild, year: int) -> tuple[Event, ...]:
+        return mixed(read_lasting_events(build, year))
+
+    plain = play("plain")
+    monkeypatch.setattr(reading, "read_rows", rows)
+    monkeypatch.setattr(reading, "read_lasting_events", lasting)
+    assert play("mixed") == plain
 
 
 def test_new_keeps_the_homes_and_the_party(built: Built, tmp_path: Path) -> None:
@@ -470,6 +709,14 @@ def test_a_campaign_is_refused_without_its_folder_or_build(
     assert not (build / "camp").exists()
     (folder / "forecast.jsonl").write_text('{"event":"event-1"}\n', encoding="utf-8")
     refused("forecast.jsonl:1: a line needs the keys", "advance", folder, "+7")
+    line = {"event": ids["war"], "start": {"year": 132, "day": 361, "precision": "day"}}
+    for wrong_line, message in (
+            (line, f"forecast.jsonl: {ids['war']} is no event of the build on a day it has."),
+            ({**line, "event": "event-0000000000zz"}, "event-0000000000zz is no event"),
+            ({"event": ids["war"], "cancelled": False}, "cancelled is true, or the line is"),
+            ({**line, "cancelled": True}, "forecast.jsonl:1: a line needs the keys")):
+        (folder / "forecast.jsonl").write_text(json.dumps(wrong_line) + "\n", encoding="utf-8")
+        refused(message, "advance", folder, "+7")
     (folder / "forecast.jsonl").unlink()
     refused("it has no forecast.jsonl", "place", folder, ids["n2"])
     (folder / "forecast.jsonl").write_bytes(b"")
@@ -512,6 +759,7 @@ def test_a_write_that_fails_leaves_the_folder_as_it_was(
 
     commands: tuple[tuple[object, ...], ...] = (
         ("advance", folder, "+30"), ("place", folder, ids["n2"]),
+        ("forecast", folder, "--shift", ids["war"], "+20"),
         ("new", build, "--output", tmp_path / "table" / "d", "--date", "132/81", "--place",
          ids["h"]))
     capsys.readouterr()

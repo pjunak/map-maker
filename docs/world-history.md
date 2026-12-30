@@ -426,6 +426,9 @@ map-maker history campaign advance saturday.campaign +21
 map-maker history campaign place saturday.campaign town-2c9v5m1x8qpa
 map-maker history campaign place saturday.campaign --lon 104.9 --lat 16.2
 map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
+map-maker history campaign forecast saturday.campaign --shift event-hbkspnpd2dpe +20
+map-maker history campaign forecast saturday.campaign --cancel event-hbkspnpd2dpe
+map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2dpe
 ```
 
 - **`new`** begins a campaign. The date is a year and the day of that year, in the
@@ -444,7 +447,10 @@ map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
   `campaign.json` back by hand; the next command writes the page anew.
 - **`forecast`** lists what is to come by date, a year ahead unless `--until` names
   another day, with how far from the party each event is. `--km` keeps to what happens
-  near the party. It is for your eyes only.
+  near the party. It is for your eyes only. The last word of a line is the event's own
+  name for the commands below.
+- **`forecast --shift`, `--cancel` and `--restore`** change what is to come; see
+  [below](#change-what-is-to-come).
 - **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
   Every command that changes the campaign writes it again. It says:
   - what stands where the party is, who holds it and who rules there, on that very day;
@@ -454,7 +460,8 @@ map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
   - what comes in the next 30 days, the next year and the next ten years, the nearest
     first, and after that the towns and strongholds that are only built, left or settled
     again. What belongs together stands together: a war with its sacks and with the towns
-    it takes.
+    it takes;
+  - what no longer fits after your changes, when there is anything.
 
 **Days.** The history gives most events only a year. The campaign gives each of them a day
 in that year, always the same one, so that you can say whether it has happened; the
@@ -477,6 +484,36 @@ over.
 `campaign.json` and `forecast.jsonl` hold the campaign
 ([schema](../schemas/history/campaign-v1.schema.json)).
 The first also holds the secret of the players' keys, so keep the folder to yourself.
+
+### Change what is to come
+
+The party burns a bridge and the war comes three weeks later; the prince lives, and it does
+not come at all. Look the event up with `forecast`, take the word at the end of its line
+that begins with `event-`, and give it to one of these:
+
+- **`forecast --shift EVENT +20`** moves the event by twenty days. `-5` brings it five days
+  forward, and `1411/118` puts it on that day. What belongs to it moves by as many days: the
+  sacks of a war, the towns that change hands at its end, the house that follows one that
+  falls. The forecast marks as `shifted` what stands on another day than in the history.
+  Something you have moved on its own stays where you put it. An event you had cancelled
+  happens again, on the day you give it; `+20` then counts from the day it would have had.
+- **`forecast --cancel EVENT`** leaves it out, with all that belongs to it. Cancel the
+  beginning of a kingdom, and that kingdom never comes, nor do the wars and raids it would
+  have taken part in, unless you have given one of them a day of its own.
+- **`forecast --restore EVENT`** takes your change back. The event is again where the history
+  has it, and what belongs to it comes along: after a cancelled war also a sack of it that
+  you had cancelled before. If the day the history gives it has passed by now, it cannot go
+  back there; give it a new day with `--shift`.
+
+Each of them tells you what moved or went with the event, and everything ahead that **does
+not fit** any more: a court that goes home before the war is over, a town that rises because
+of a raid that no longer happens. The campaign only tells you and puts nothing right: shift
+or cancel the other event too, or leave it and find a reason. `advance` and `now.md` remind
+you until its day has passed.
+
+Only what is still to come can be changed. A war under way cannot be moved or called off,
+and nothing can be moved to a day that has passed. If a part of something has happened
+already, that part stays when you change the rest.
 
 ## See a build on the map
 

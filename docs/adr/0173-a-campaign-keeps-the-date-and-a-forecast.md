@@ -71,3 +71,11 @@ event has happened.
 - **A change that names no event** holds after the last day of its century.
 - **The party's place** orders what the game master is shown. It does not change what the
   party knows.
+- **An edit is one line** of `forecast.jsonl`: a day, or cancelled. "Shifted" is not stored;
+  it means another day than the build or its draw gives. An event with a line of its own
+  neither moves nor goes with another. A line without which no event would stand elsewhere is
+  dropped, but for those of the days `advance` has passed.
+- **What has begun is never changed.** Where an edit would reach it, it gets a line that
+  keeps it as it was.
+- **A cancelled beginning** takes along the events its thing takes part in. An event that
+  only touches the thing, as a pestilence does thousands of towns, stays without it.

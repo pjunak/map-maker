@@ -548,8 +548,10 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 
 ## LW-G0: Campaign date and forecast
 
-- **Status:** ready; commits 1 to 3 of [Building it](#building-it) are built, next is
-  commit 4 (`--shift`, `--cancel`, `--restore`). **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
+- **Status:** ready; commits 1 to 4 of [Building it](#building-it) are built, next is
+  commit 5 (`pages`, `find` and `know` read a campaign). It also lists a kingdom left
+  without a capital as something that does not fit: 18 of 78 cancelled court moves of the
+  small world leave one so, because another court takes its town later. **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
   [data model](../data-model.md) (dates, campaign); decision 6 of
   [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md);
@@ -643,7 +645,7 @@ All under `map-maker history campaign`. Each command that changes the campaign w
 | `place DIR TOWN`, or `--lon LON --lat LAT` | Where the party is |
 | `advance DIR YEAR/DAY`, or `+DAYS` | Moves the present forward; the report is below |
 | `forecast DIR [--until YEAR/DAY] [--km KM]` | Events to come by date, a year ahead unless `--until` says otherwise: date, kind, title, distance from the party, identity; `shifted` or `drawn` beside the date |
-| `forecast DIR --shift EVENT YEAR/DAY`, or `+DAYS`, `-DAYS` | Moves an event from its date in the forecast. Prints old and new date, what moves with it, and the contradictions |
+| `forecast DIR --shift EVENT YEAR/DAY`, or `+DAYS`, `-DAYS` | Moves an event from its date in the forecast, or gives a cancelled one a day again, `+DAYS` counted from the day it would have. Prints old and new date, what moves with it, and the contradictions |
 | `forecast DIR --cancel EVENT` | Leaves it out. Prints what goes with it and the contradictions |
 | `forecast DIR --restore EVENT` | Removes its line |
 | `export DIR --output OUT` | The player version at the present |
@@ -669,7 +671,8 @@ Errors, each one line and status 1, with nothing written:
 - an edit of an event that is not in the build, that is at or before the present ("began
   on 1332, day 98; what has begun is no longer forecast"), or that is out because
   another is cancelled (naming that one); a shift to the present or earlier, or past the
-  last year; a restore of an event without a line.
+  last year; a restore of an event without a line, or whose own day has passed (naming
+  `--shift`).
 
 A wrong `advance` is put right by hand in `present` of `campaign.json`, until LW-G3
 freezes rows. The lines it wrote may stay: they hold the days the rule gives anyway.
@@ -736,17 +739,19 @@ pair in order:
 - an event names a cancelled event as its cause;
 - an event names a thing before it begins or after it ended.
 
-`forecast` prints those of the edit it made; `advance` prints all that are still ahead.
+Each edit and each `advance` prints all that are still ahead.
 
 ### Which of two facts holds between two changes
 
 **The change that begins later wins from its date on; the end of the other does nothing
 more.** This settles the limit of [LW-B10](b-history-engine.md#lw-b10-facts-of-state). A
 town that is the capital of one kingdom until 1396 and of another from 1390 is the
-second's from 1390; the first has no capital until its own next change. In the rows the
-campaign gives, the end of the displaced `capital_of` or `high_seat_of` moves to the
-date of the new one. It concerns 81 of 640 capitals in the small world. On one day an
-`end` comes before a `set`.
+second's from 1390; the first has no capital until its own next change. A kingdom has one
+capital too, so its new one ends the one before, also when an edit has taken out the move
+between them. A faith may have many high seats. In the rows the campaign gives, the end of
+the displaced `capital_of` or `high_seat_of` is on the date of the new one and by its
+event. It concerns 81 of 640 capitals in the small world. On one day an `end` comes before
+a `set`.
 
 ### The rows at the present
 

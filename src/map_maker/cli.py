@@ -344,12 +344,20 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
     advance.add_argument("to", metavar="YEAR/DAY|+DAYS", help="The new date, or the days that "
                                                                "pass, such as +21.")
     advance.set_defaults(_handler=_run_campaign_advance)
-    forecast = commands.add_parser("forecast", help="List what is to come, by date.")
+    forecast = commands.add_parser(
+        "forecast", help="List what is to come, by date, or change an event of it.")
     forecast.add_argument("campaign", type=Path, help="Campaign folder.")
     forecast.add_argument("--until", metavar="YEAR/DAY",
                           help="The last day listed (default: a year ahead).")
     forecast.add_argument("--km", type=float, help="Only events within this distance of the "
                                                    "party.")
+    change = forecast.add_mutually_exclusive_group()
+    change.add_argument("--shift", nargs=2, metavar=("EVENT", "YEAR/DAY|+DAYS|-DAYS"),
+                        help="Move an event to come to another day, with what belongs to it.")
+    change.add_argument("--cancel", metavar="EVENT",
+                        help="Leave an event to come out, with what goes with it.")
+    change.add_argument("--restore", metavar="EVENT",
+                        help="Put a shifted or cancelled event back where the build has it.")
     forecast.set_defaults(_handler=_run_campaign_forecast)
 
 
@@ -406,8 +414,27 @@ def _run_campaign_advance(arguments: argparse.Namespace) -> int:
 
 
 def _run_campaign_forecast(arguments: argparse.Namespace) -> int:
-    from map_maker.history.application.campaign import look_ahead
+    from map_maker.history.application.campaign import (
+        cancel_event,
+        look_ahead,
+        restore_event,
+        shift_event,
+    )
 
+    if (arguments.shift, arguments.cancel, arguments.restore) != (None, None, None):
+        try:
+            if (arguments.until, arguments.km) != (None, None):
+                raise ValueError("--until and --km belong to the list; give them without a change.")
+            written, lines = (
+                shift_event(arguments.campaign, *arguments.shift) if arguments.shift
+                else cancel_event(arguments.campaign, arguments.cancel) if arguments.cancel
+                else restore_event(arguments.campaign, arguments.restore))
+        except (OSError, ValueError) as error:
+            print(f"The forecast was not changed: {error}", file=sys.stderr)
+            return 1
+        print("\n".join(lines))
+        print(f"The world now: {written.path}")
+        return 0
     try:
         lines = look_ahead(arguments.campaign, arguments.until, arguments.km)
     except (OSError, ValueError) as error:

@@ -1,12 +1,12 @@
 """Play a campaign on a history build (ADR-0173, LW-G0): begin one, move the party, move
-the present and look ahead.
+the present, look ahead and change what is to come.
 
 A campaign lives in a folder of its own and never changes the build. Everything is
 checked and worked out before the first file is written, so a refused command leaves the
 campaign as it was. Each command that changes the campaign writes ``now.md`` again.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from secrets import token_hex
@@ -20,17 +20,32 @@ from map_maker.history.application.reading import (
     in_years,
     last_day,
     open_campaign,
-    read_agenda,
+    read,
     scenario_of,
 )
 from map_maker.history.domain.campaign import Campaign, Party
-from map_maker.history.domain.dates import Duration, DurationUnit, StandardDate
+from map_maker.history.domain.dates import (
+    Duration,
+    DurationUnit,
+    StandardDate,
+    date_of,
+    first_day,
+)
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import date_plus
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import counted, short_date
 from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
-from map_maker.history.pipeline.now import NowPage, forecast_lines, now_page, passed_lines
+from map_maker.history.pipeline.edits import Edits
+from map_maker.history.pipeline.forecast import Lines
+from map_maker.history.pipeline.now import (
+    NowPage,
+    change_lines,
+    forecast_lines,
+    misfit_lines,
+    now_page,
+    passed_lines,
+)
 
 
 @dataclass(frozen=True)
@@ -82,7 +97,7 @@ def new_campaign(build_path: Path, folder: Path, date: str, place: Identity | Po
         relative_path(build.path, folder), build.build_sha256, began, began, place, home,
         party, token_hex(SECRET_BYTES) if secret is None else secret)
     check_day(build, scenario, began)
-    agenda = read_agenda(campaign, {}, build, scenario)
+    agenda = read(campaign, {}, build, scenario).agenda()
     for town in campaign.home:
         agenda.world.check(town)
     for identity in campaign.party.named:
@@ -94,9 +109,9 @@ def new_campaign(build_path: Path, folder: Path, date: str, place: Identity | Po
 def move_party(folder: Path, place: Identity | Point) -> Written:
     """Put the party of the campaign in ``folder`` at a place."""
     campaign, build, scenario = open_campaign(folder)
-    kept = read_forecast(folder)
-    agenda = read_agenda(replace(campaign, place=place), kept, build, scenario)
-    return _placed(folder, kept, agenda, build)
+    lines = read_forecast(folder)
+    agenda = read(replace(campaign, place=place), lines, build, scenario).agenda()
+    return _placed(folder, lines, agenda, build)
 
 
 def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
@@ -110,12 +125,13 @@ def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
     if present <= since:
         raise ValueError(f"The present only moves forward: it is {short_date(since)}.")
     _check_ahead(present, last_day(build, scenario))
-    agenda = read_agenda(replace(campaign, present=present), kept, build, scenario)
+    agenda = read(replace(campaign, present=present), kept, build, scenario).agenda()
     lines = passed_lines(agenda, since)
     until = min(in_years(present, AHEAD_YEARS), agenda.last)
     if more := agenda.to_come(in_years(since, AHEAD_YEARS), until):
         lines.append(f"Now within {AHEAD_YEARS} years: {counted(len(more), 'more event')} "
                      f"(campaign forecast {folder} --until {until.year}/{until.day}).")
+    lines += misfit_lines(agenda)
     return _write(folder, kept | agenda.days_passed(since), agenda, build), lines
 
 
@@ -131,8 +147,49 @@ def look_ahead(folder: Path, until: str | None = None, km: float | None = None) 
         if end <= campaign.present:
             raise ValueError(f"{until} is not ahead: it is {short_date(campaign.present)}.")
         _check_ahead(end, last)
-    agenda = read_agenda(campaign, read_forecast(folder), build, scenario, end)
+    agenda = read(campaign, read_forecast(folder), build, scenario, end).agenda()
     return forecast_lines(agenda, end, km)
+
+
+def shift_event(folder: Path, event: str, to: str) -> tuple[Written, list[str]]:
+    """Move an event to come of the campaign in ``folder`` to a day (``YEAR/DAY``) or by days
+    from where it stands (``+DAYS``, ``-DAYS``), and what that did."""
+    def shifted(edits: Edits, identity: Identity, days_per_year: int) -> Lines:
+        start = edits.start(identity)
+        if to[:1] in ("+", "-") and to[1:].isdecimal():
+            day = date_of(first_day(start, days_per_year) + int(to), days_per_year)
+        elif to.isdecimal():
+            raise ValueError(f"Write +{to} or -{to} for days, or a date with its day, such as "
+                             f"{to}/81.")
+        else:
+            day = _day(to, days_per_year)
+        return edits.shifted(identity, day)
+
+    return _change(folder, event, shifted)
+
+
+def cancel_event(folder: Path, event: str) -> tuple[Written, list[str]]:
+    """Leave an event to come out of the campaign in ``folder``, and what that did."""
+    return _change(folder, event, lambda edits, identity, _: edits.cancelled(identity))
+
+
+def restore_event(folder: Path, event: str) -> tuple[Written, list[str]]:
+    """Put an event that was shifted or cancelled back where the build has it, and what that
+    did."""
+    return _change(folder, event, lambda edits, identity, _: edits.restored(identity))
+
+
+def _change(folder: Path, event: str, change: Callable[[Edits, Identity, int], Lines]
+            ) -> tuple[Written, list[str]]:
+    """Change an event of the campaign in ``folder``, and what that did."""
+    campaign, build, scenario = open_campaign(folder)
+    lines, identity = read_forecast(folder), Identity.parse(event)
+    reading = read(campaign, lines, build, scenario, last_day(build, scenario))
+    after = change(Edits(reading.forecast, lines, began=campaign.began, present=campaign.present,
+                         last=reading.last), identity, reading.days_per_year)
+    agenda = reading.agenda(after)
+    said = [*change_lines(reading.agenda(), agenda, identity), *misfit_lines(agenda)]
+    return _write(folder, after, agenda, build), said
 
 
 def _day(text: str, days_per_year: int) -> StandardDate:
@@ -159,16 +216,14 @@ def _check_ahead(date: StandardDate, last: StandardDate) -> None:
         raise ValueError(f"The build ends with the year {last.year}.")
 
 
-def _placed(folder: Path, kept: Mapping[Identity, StandardDate], agenda: Agenda,
-            build: HistoryBuild) -> Written:
+def _placed(folder: Path, lines: Lines, agenda: Agenda, build: HistoryBuild) -> Written:
     """Write a campaign whose party has been put where a town must stand."""
     if isinstance(place := agenda.world.campaign.place, Identity):
         agenda.world.check(place)
-    return _write(folder, kept, agenda, build)
+    return _write(folder, lines, agenda, build)
 
 
-def _write(folder: Path, kept: Mapping[Identity, StandardDate], agenda: Agenda,
-           build: HistoryBuild) -> Written:
+def _write(folder: Path, lines: Lines, agenda: Agenda, build: HistoryBuild) -> Written:
     campaign, page = agenda.world.campaign, now_page(agenda)
-    path = write_campaign(folder, campaign, kept, page)
+    path = write_campaign(folder, campaign, lines, page)
     return Written(page, path, build.centuries[-1].year - campaign.present.year)

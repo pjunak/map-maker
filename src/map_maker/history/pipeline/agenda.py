@@ -1,7 +1,7 @@
 """What a campaign's game master is shown of its events (LW-G0): what is under way, what
 is to come and what a step of the present has passed.
 
-It reads the events a campaign gives (``forecast.dated``), those ahead included, and says
+It reads the rows a campaign gives (``forecast.Edited``), those ahead included, and says
 each by its title, its days and its distance from the party: the nearest of the place it is
 told at and of the towns and strongholds whose state it changes, since a war is decided in
 one place and takes a town in another. A place with an extent counts from its edge.
@@ -13,7 +13,7 @@ How an event ends is told once it is over. Until then its title keeps that back,
 stands beside the title with the day it comes on, for the reader to mark as secret.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from math import inf
 
@@ -32,6 +32,7 @@ from map_maker.history.domain.record import (
 from map_maker.history.domain.selectors import Point
 from map_maker.history.pipeline.campaign_world import World
 from map_maker.history.pipeline.event_days import links
+from map_maker.history.pipeline.forecast import Edited, Misfit, moved_with
 from map_maker.history.pipeline.pages import (
     CenturyRows,
     NearTowns,
@@ -51,13 +52,15 @@ NAMED = 3  # as many of the places that pass to a kingdom are named, the rest ar
 @dataclass(frozen=True)
 class Happening:
     """An event as the game master is shown it: its days, with the first day after it, the
-    date the build gives it when that is no day, its title, its distance from the party in
-    km and what its end brings, in sentences without an end: how it ends, where the title
-    keeps that back, and what passes to another kingdom by it."""
+    date the build gives it when that is no day, whether it stands on another day than the
+    build or its draw gives it, its title, its distance from the party in km and what its
+    end brings, in sentences without an end: how it ends, where the title keeps that back,
+    and what passes to another kingdom by it."""
 
     event: Event
     end: StandardDate
     built: StandardDate | None
+    shifted: bool
     title: str
     km: float
     brings: tuple[str, ...]
@@ -78,19 +81,15 @@ class Entry:
 
 
 class Agenda:
-    """The events of a campaign by their days.
+    """The events of a campaign by their days: the rows it gives, uncut, as far as is asked
+    for. ``last`` is the last day of the build."""
 
-    ``rows`` are the centuries with a day for each event, uncut, as far as is asked for,
-    ``built`` the dates the build gives the events it gives no day and ``last`` the last day
-    of the build.
-    """
-
-    def __init__(self, world: World, rows: Sequence[CenturyRows],
-                 built: Mapping[Identity, StandardDate], last: StandardDate, *,
+    def __init__(self, world: World, edited: Edited, last: StandardDate, *,
                  days_per_year: int, seed: int, radius_km: float) -> None:
+        rows = edited.rows
         self.world = world
         self.last = last
-        self._built = built
+        self._edited = edited
         self.days_per_year = days_per_year
         self._seed = seed
         self._towns = NearTowns(radius_km)
@@ -111,25 +110,14 @@ class Agenda:
                 holder = fact.o if fact.p is Predicate.BELONGS_TO and fact.op is FactOp.SET \
                     else None
                 self._changes.setdefault(fact.by, []).append((fact.s, holder))
-        self._before: dict[Identity, tuple[Identity, ...]] = {}
-        self._moves: dict[Identity, list[Event]] = {}
-        for century in rows:
-            self._link(century)
+        found = links(CenturyRows(0, tuple(entity for century in rows
+                                           for entity in century.entities),
+                                  tuple(self._events.values()), ()))
+        self._before = {event: (*found.causes[event], *found.begun[event])
+                        for event in self._events}
+        self._moves = moved_with(self._events, found, days_per_year)
         self._depth: dict[Identity, int] = {}
         self._shown: dict[Identity, Happening] = {}
-
-    def _link(self, century: CenturyRows) -> None:
-        found = links(century)
-        for event in century.events:
-            causes, begun = found.causes[event.id], found.begun[event.id]
-            self._before[event.id] = (*causes, *begun)
-            with_it = {c for c in causes if self._events[c].start <= event.start
-                       <= event_end(self._events[c], self.days_per_year)}
-            with_it |= {b for b in begun if self._events[b].start == event.start}
-            if event.part_of is not None:
-                with_it.add(event.part_of)
-            for other in sorted(with_it, key=str):
-                self._moves.setdefault(other, []).append(event)
 
     def _away(self, place: Place) -> float:
         """The distance of a place from the party; infinite when it has none."""
@@ -151,13 +139,23 @@ class Agenda:
                  if self._events[b].start == event.start), default=0)
         return self._depth[event.id]
 
+    def find(self, event: Identity) -> Happening | None:
+        """An event by its identity; None for one that never happens."""
+        return self.show(self._events[event]) if event in self._events else None
+
+    def title(self, event: Identity) -> str:
+        """The title of an event of the build, also of one that never happens; that one does
+        not tell how it would have ended."""
+        return self.show(self._events.get(event) or self._edited.events[event]).title
+
     def show(self, event: Event) -> Happening:
         if event.id not in self._shown:
             start, end = event.start, event_end(event, self.days_per_year)
             later = [town.id for town in self._founded.get(start.year, ()) if town.born > start]
             near = self._towns.near(event.where, start.year, later)
             values = event_values(event, near, self._guards)
-            running = event.lasts is not None and end > self.world.present
+            running = event.lasts is not None and (
+                end > self.world.present or event.id not in self._events)
             title, whole = (event_title(event, values, self._seed, self.world.name, running=of)
                             for of in (running, False))
             changes = self._changes.get(event.id, [])
@@ -167,7 +165,9 @@ class Agenda:
                 if holder is not None:
                     holders.setdefault(holder, []).append(thing)
             self._shown[event.id] = Happening(
-                event, end, self._built.get(event.id), title, km,
+                event, end, self._edited.built.get(event.id),
+                event.start != self._edited.events[event.id].start,
+                title, km,
                 (*((whole,) if whole != title else ()),
                  *(self._passes(holders[holder], holder) for holder in sorted(holders, key=str))))
         return self._shown[event.id]
@@ -207,8 +207,8 @@ class Agenda:
     def days_passed(self, since: StandardDate) -> dict[Identity, StandardDate]:
         """The dates of the events begun after a day, up to the present, to which the build
         gives no day."""
-        return {event: start for event in self._built
-                if since < (start := self._events[event].start) <= self.world.present}
+        return {event: start for event in self._edited.built if event in self._events
+                and since < (start := self._events[event].start) <= self.world.present}
 
     def to_come(self, after: StandardDate, until: StandardDate) -> list[Happening]:
         """What begins after a day and up to another, by date."""
@@ -236,9 +236,26 @@ class Agenda:
         found: list[Event] = []
         todo = [first]
         while todo:
-            for event in self._moves.get(todo.pop().id, ()):
-                if event.id not in taken:
-                    taken.add(event.id)
-                    found.append(event)
-                    todo.append(event)
+            for other in self._moves.get(todo.pop().id, ()):
+                if other not in taken:
+                    taken.add(other)
+                    found.append(self._events[other])
+                    todo.append(self._events[other])
         return found
+
+    def misfits(self) -> list[Misfit]:
+        """What still lies ahead and no longer fits, by date."""
+        return [misfit for misfit in self._edited.misfits
+                if self._events[misfit.event].start > self.world.present]
+
+    def changes(self, other: Agenda) -> list[tuple[Happening | None, Happening | None]]:
+        """The events that stand otherwise in another agenda of the campaign, as they are here
+        and there, by date; None where one never happens."""
+        both = {**self._events, **other._events}
+        pairs = [(self.find(event), other.find(event)) for event in both
+                 if self._start(event) != other._start(event)]
+        return sorted(pairs, key=lambda pair: other._order(pair[1].event) if pair[1] else
+                      self._order(pair[0].event) if pair[0] else ())
+
+    def _start(self, event: Identity) -> StandardDate | None:
+        return self._events[event].start if event in self._events else None

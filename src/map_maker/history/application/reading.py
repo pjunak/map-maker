@@ -1,13 +1,14 @@
 """Open the build of a campaign as the campaign has it (LW-G0).
 
 The rows are read from the build's century folders, each file checked against the
-manifest, up to the century of the last day asked for. From the century the campaign began in they
-are dated by ``pipeline/forecast.py``; of the centuries before it only the events that
-last years are read, since what the others left behind stands in the facts.
+manifest, up to the century of the last day asked for, or all of them when the campaign has
+changed an event: what follows from it may stand in any. From the century the campaign began
+in they are dated by ``pipeline/forecast.py``; of the centuries before it only the events
+that last years are read, since what the others left behind stands in the facts.
 """
 
-from collections.abc import Callable, Mapping
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +22,7 @@ from map_maker.history.adapters.build_files import (
     read_rows,
     read_snapshot,
 )
-from map_maker.history.adapters.campaign_files import CAMPAIGN, read_campaign
+from map_maker.history.adapters.campaign_files import CAMPAIGN, FORECAST, read_campaign
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
 from map_maker.history.application.find import planet_radius
 from map_maker.history.domain.campaign import Campaign
@@ -34,6 +35,7 @@ from map_maker.history.domain.text import PAGES_STAGE, short_date
 from map_maker.history.pipeline import event_days, forecast, towns
 from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
 from map_maker.history.pipeline.campaign_world import World
+from map_maker.history.pipeline.forecast import Dated, Edited, Forecast, Lines
 from map_maker.history.pipeline.pages import CenturyRows, naming
 from map_maker.terrain.domain.seeds import stage_seed
 
@@ -79,41 +81,70 @@ def in_years(date: StandardDate, years: int) -> StandardDate:
     return replace(date, year=date.year + years)
 
 
-def read_agenda(campaign: Campaign, kept: Mapping[Identity, StandardDate],
-                build: HistoryBuild, scenario: Scenario,
-                until: StandardDate | None = None) -> Agenda:
+@dataclass(frozen=True, eq=False)
+class Reading:
+    """What a campaign reads of its build: the world at its present, the events of the build
+    and the rows as the campaign's lines make them."""
+
+    world: World
+    forecast: Forecast
+    edited: Edited
+    last: StandardDate
+    days_per_year: int
+    seed: int
+    radius_km: float
+
+    def agenda(self, lines: Lines | None = None) -> Agenda:
+        """The campaign's events, by its own lines or by others that leave what is past as it
+        is."""
+        edited = self.edited if lines is None else self.forecast.edited(lines)
+        return Agenda(self.world, edited, self.last, days_per_year=self.days_per_year,
+                      seed=self.seed, radius_km=self.radius_km)
+
+
+def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenario,
+         until: StandardDate | None = None) -> Reading:
     """The campaign's world at its present and its events up to a day, ten years after the
-    present unless given. ``kept`` are the dates the campaign holds. Names are told apart by
-    distance, which needs the radius of the planet build the scenario names."""
+    present unless given. ``lines`` are what the campaign holds of events. Names are told
+    apart by distance, which needs the radius of the planet build the scenario names."""
     days = scenario.calendar.days_per_year
     seed = stage_seed(build.seed, event_days.STAGE)
     until = until or in_years(campaign.present, AHEAD_YEARS)
-    rows: list[CenturyRows] = []
-    built: dict[Identity, StandardDate] = {}
+    before: list[CenturyRows] = []
+    centuries: list[Dated] = []
+    changed = dict(lines)  # the lines not known to give no more than an event's own day
     for record in build.centuries:
-        if record.year >= until.year + CENTURY_YEARS:
+        if record.year >= until.year + CENTURY_YEARS and not changed:
             break
         entities, events, facts = read_rows(build, record.year,
                                             events=record.year >= campaign.began.year)
         if record.year < campaign.began.year:
             events = read_lasting_events(build, record.year)
-            rows.append(CenturyRows(record.year, entities, events, facts))
+            before.append(CenturyRows(record.year, entities, events, facts))
         else:
-            century = forecast.dated(CenturyRows(record.year, entities, events, facts), days,
-                                     seed, kept)
-            rows.append(century.rows)
-            built |= century.built
-    now = forecast.cut(rows, campaign.present)
+            century = forecast.with_days(CenturyRows(record.year, entities, events, facts), days,
+                                         seed)
+            centuries.append(century)
+            changed = {event: start for event, start in changed.items()
+                       if event not in century.events or century.events[event].start != start}
+    ahead = Forecast(before, centuries, days)
+    for event, start in lines.items():
+        if event not in ahead.events or (start is not None and (start.day or 0) > days):
+            raise ValueError(f"{FORECAST}: {event} is no event of the build on a day it has.")
+    edited = ahead.edited(lines)
+    now = forecast.cut(edited.rows, campaign.present)
     radius_km = planet_radius(build, scenario)
-    # Every thing of these centuries is named: one that begins later takes no name from one
-    # before it. A renaming holds once it has happened.
-    names = naming(scenario, (e for c in rows for e in c.entities),
+    # Every thing of these centuries is named, by its date in the build: one that begins later
+    # takes no name from one before it, and a change of the forecast takes none from any. A
+    # renaming holds once it has happened.
+    names = naming(scenario, (e for rows in (*before, *(c.rows for c in centuries))
+                              for e in rows.entities),
                    (f for c in now for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
                    radius_km, renamed=True)
     world = World(campaign, now, names, calendars=scenario.calendar.by_user,
                   radius_km=radius_km, size=_sizes(build, campaign.began.year))
-    return Agenda(world, rows, built, last_day(build, scenario), days_per_year=days,
-                  seed=stage_seed(build.seed, PAGES_STAGE), radius_km=radius_km)
+    return Reading(world, ahead, edited, last_day(build, scenario), days,
+                   stage_seed(build.seed, PAGES_STAGE), radius_km)
 
 
 def _sizes(build: HistoryBuild, began: int) -> Callable[[Identity], float | None]:

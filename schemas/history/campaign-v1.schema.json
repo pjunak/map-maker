@@ -78,14 +78,16 @@
       }
     },
     "line": {
-      "description": "A line of forecast.jsonl: an event the present has passed, to which the build gives no day, and the date it came on. A line for an event after the present is left by a present set back by hand.",
+      "description": "A line of forecast.jsonl: what the campaign holds of an event in place of the build. Either the day it starts on, or that it is cancelled. A start after the present is one the game master has set; one at or before it has happened and is not edited: that of an event to which the build gives no day, one the game master had set, or one a later change would have moved or taken out. After a present set back by hand, a start that is the day the event has anyway is no edit.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["event", "start"],
+      "required": ["event"],
       "properties": {
         "event": {"type": "string", "pattern": "^event-"},
-        "start": {"$ref": "#/$defs/date"}
-      }
+        "start": {"$ref": "#/$defs/date"},
+        "cancelled": {"const": true}
+      },
+      "oneOf": [{"required": ["start"]}, {"required": ["cancelled"]}]
     },
     "date": {
       "description": "A day in the standard calendar: a year and the day of it, from 1.",

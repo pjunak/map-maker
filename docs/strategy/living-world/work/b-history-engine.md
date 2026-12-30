@@ -763,8 +763,11 @@ The house years in the snapshot stay those the rule drew. The plans stay in
   - wars of faith take no land and explain no change of hands; land absorbed into a
     union names the old kingdom's `kingdom_ended`;
   - two changes one century made apart can overlap in the record (a town the capital
-    of one kingdom until 396 and of another from 390): each century's end is right;
-    between the two, the change that begins later wins from its date on (LW-G0);
+    of one kingdom until 396 and of another from 390): each century's end is right.
+    The record keeps both. In the rows a campaign gives, the change that begins later
+    wins from its date on: the end of the other moves to that date, and likewise when
+    a kingdom's new capital is dated before the end of its old one (`_in_turn` in
+    `pipeline/forecast.py`, LW-G0);
   - `state-facts@4` (LW-R1): a fact of state ends with its subject or object. Before
     a century is written the build loop closes every open fact that names a thing
     an event of the century ended (`kingdom_ended`, `house_fell`, `abandoned`,

@@ -1,8 +1,9 @@
 """The folder of a campaign (data model, campaign; ``campaign-v1.schema.json``; LW-G0).
 
 ``campaign.json`` is the campaign: a folder without it is none. ``forecast.jsonl`` holds
-the dates the campaign keeps in place of the build's: a line for each event the present has
-passed to which the build gives no day. ``now.md`` says how the world stands for the game
+the dates the campaign keeps in place of the build's: a line for each event the game master
+has shifted or cancelled, and for each the present has passed to which the build gives no
+day. ``now.md`` says how the world stands for the game
 master; it is worked out from the campaign and the build and is written again whenever the
 campaign changes, after ``campaign.json``, so it never tells of a day the campaign has not
 reached. Each is replaced whole, through a pending name, and a write that fails leaves the
@@ -20,6 +21,7 @@ from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.selectors import Point
+from map_maker.history.pipeline.forecast import Lines
 from map_maker.history.pipeline.now import Item, NowPage
 from map_maker.terrain.adapters.build_identity import canonical_json
 
@@ -127,31 +129,36 @@ def read_campaign(folder: Path) -> Campaign:
 # forecast.jsonl
 
 
-def encode_forecast(kept: Mapping[Identity, StandardDate]) -> bytes:
-    """The dates a campaign keeps, one line per event in the order of the identities."""
+def encode_forecast(lines: Lines) -> bytes:
+    """What a campaign holds of events, one line per event in the order of the identities."""
     return "".join(
-        json.dumps({"event": str(event), "start": _date_json(start)}, sort_keys=True,
-                   separators=(",", ":")) + "\n"
-        for event, start in sorted(kept.items(), key=lambda item: str(item[0]))
+        json.dumps({"event": str(event), **({"cancelled": True} if start is None else
+                                            {"start": _date_json(start)})},
+                   sort_keys=True, separators=(",", ":")) + "\n"
+        for event, start in sorted(lines.items(), key=lambda item: str(item[0]))
     ).encode("ascii")
 
 
-def read_forecast(folder: Path) -> dict[Identity, StandardDate]:
-    """The dates the campaign in ``folder`` keeps, by event."""
+def read_forecast(folder: Path) -> dict[Identity, StandardDate | None]:
+    """What the campaign in ``folder`` holds of events (``forecast.Lines``)."""
     path = folder / FORECAST
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         raise CampaignFileError(f"{folder} is not a whole campaign: it has no {FORECAST}."
                                 ) from None
-    kept: dict[Identity, StandardDate] = {}
+    kept: dict[Identity, StandardDate | None] = {}
     for number, line in enumerate(lines, start=1):
         try:
-            item = _object(json.loads(line), "a line", {"event", "start"})
+            cancelled = '"cancelled"' in line
+            item = _object(json.loads(line), "a line",
+                           {"event", "cancelled" if cancelled else "start"})
             event = Identity.parse(_text(item["event"], "event"))
             if event in kept:
                 raise ValueError(f"{event} has two lines")
-            kept[event] = _date(item["start"], "start")
+            if cancelled and item["cancelled"] is not True:
+                raise ValueError("cancelled is true, or the line is left out")
+            kept[event] = None if cancelled else _date(item["start"], "start")
         except ValueError as error:
             raise CampaignFileError(f"{path}:{number}: {str(error).removesuffix('.')}."
                                     ) from None
@@ -172,6 +179,8 @@ def now_text(page: NowPage) -> str:
                          f"`map-maker history campaign forecast . --until {span.more.until}`")
     if page.ends is not None:
         parts.append(_escape(page.ends))
+    if page.misfits:
+        parts += ["## Does not fit", "\n".join(f"- {_escape(text)}" for text in page.misfits)]
     return "\n\n".join(parts) + "\n"
 
 
@@ -220,11 +229,10 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
         raise
 
 
-def write_campaign(folder: Path, campaign: Campaign, kept: Mapping[Identity, StandardDate],
-                   page: NowPage) -> Path:
+def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``. The
-    dates it keeps come first: one of an event still ahead is the one the event has anyway,
-    so a run that is ended in between leaves a campaign that can go on."""
-    _replace(folder, {FORECAST: encode_forecast(kept), CAMPAIGN: encode_campaign(campaign),
+    dates it keeps come first: those a step of the present adds are the ones the events have
+    anyway, so a run that is ended in between leaves a campaign that can go on."""
+    _replace(folder, {FORECAST: encode_forecast(lines), CAMPAIGN: encode_campaign(campaign),
                       NOW: now_text(page).encode("utf-8")})
     return folder / NOW
