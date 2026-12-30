@@ -1008,6 +1008,15 @@ inputs or a geography-changing scenario are requested.
 
 **Disposition and conclusion**
 
+**2026-12-30:** volcanoes on land have the heights of Earth's composite volcanoes (median
+1,020 m, at most 3,100 m) and rise at most five times the relief around them, on the highest
+ground within 28 km ([ADR-0196](../adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)).
+Lone round hills on gentle ground fell from 2.67 to 0.12 per million km² (Earth 0.16).
+Rejected: Earth's sizes alone (0.36); no move to high ground (166,000 km² of dammed hollows
+against 35,000). Arc volcanoes are not evenly spaced on Earth, as the volcanism report says,
+but like random points (de Bremond d'Ars et al. 1995); ours keep their even spacing, which no
+longer shows at the planet's scale.
+
 **2026-11-18:** flood basalts are hard rock without uplift of their own and are stripped from
 rising ranges, so their provinces stand as Earth's do on shields
 ([ADR-0151](../adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)).

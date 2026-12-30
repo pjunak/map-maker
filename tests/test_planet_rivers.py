@@ -829,9 +829,10 @@ PLAIN_CENTRE = (69.7, -43.8132)
 # parent changed (the centre is still lowland, 567-634 m within 160 km and no uplift).
 # Re-pinned for relief v69: the swell's share and a collision highland 160-600 km
 # away changed the parent (the centre is still lowland, 584-660 m within 160 km, the
-# nearest highland 360 km away).
-PLAIN_TILE = "3d3444888f14a9ca"
-PLAIN_WINDOWS = {1: "21b8f14cfab19bfd", 2: "938cbbb0196908b6"}
+# nearest highland 360 km away). Re-pinned for relief v71 (ADR-0196): the foot of a
+# volcano 537 km away moved one of the parent's nodes, 381 km away, by 2 mm.
+PLAIN_TILE = "ad112b8c2575dd52"
+PLAIN_WINDOWS = {1: "66e459bb352c0733", 2: "c5cf154fc6cf2f96"}
 
 
 def test_tiles_and_windows_without_rivers_are_unchanged(

@@ -239,8 +239,8 @@ the same scale draw the same rivers and bends.
   only finer detail. `map-maker world refine-coast` makes such a map: see
   [The refined coast as a source map](#the-refined-coast-as-a-source-map).
 - Volcanoes, impact craters and chasms are drawn sharply, chasm outlines down to
-  the map's own scale. Shield volcanoes flatten into an apron of lava flows
-  around their base. Flood-basalt plateaus weather into stepped benches where
+  the map's own scale. Ordinary volcanoes on land are elongated, lobed and cut by
+  valleys. Shield volcanoes flatten into an apron of lava flows around their base. Flood-basalt plateaus weather into stepped benches where
   their flows lie flat, but not where a rising belt has folded them or snow and
   glaciers bury them, and the benches wander rather than trace the contours.
   Closed hollows deeper than 10 m (crater troughs, chasm floors, calderas) fill
@@ -713,7 +713,11 @@ and a finer mesh resolves more small ones. Names come later.
    ([ADR-0190](adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md)).
    Volcanoes follow the plates: arcs inland of leading-edge coasts,
    hotspot tracks (shield volcanoes and calderas on land, seamount chains at
-   sea) and rift volcanoes. An old hotspot's first eruption leaves a flood-basalt
+   sea) and rift volcanoes. On land they have the sizes of Earth's, half of them under
+   about 1 km high, so most show only on regional maps; high ones stand in rough
+   country, small cones on plains, and each on the highest ground near its place
+   ([ADR-0196](adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)).
+   An old hotspot's first eruption leaves a flood-basalt
    plateau of hard lava at the far end of its track. On a shield it stands a few
    hundred metres high, as the Deccan does, and ranges rising through it strip it
    ([ADR-0151](adr/0151-flood-basalts-are-hard-rock-stripped-from-rising-ranges.md)). Older, lower ranges and fold belts follow the sutures of
@@ -856,7 +860,7 @@ and a finer mesh resolves more small ones. Names come later.
 
 - **Stitched relief.** Valleys are Earth's: they do not widen with the planet's own rivers.
   Local maps (level 3) add their last detail by erosion. Rift valleys and the basins
-  along ranges are lost, and ordinary volcanoes stand out as round cones on its plains
+  along ranges are lost
   ([report](research/2026-12-29-stitched-relief-on-the-whole-planet.md)).
 - **Ice.** There are no ice shelves or sea ice: sheets end at the coast. On a
   broad plain a dry sheet's margin follows the regional climate and stays smooth

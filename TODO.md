@@ -185,13 +185,14 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       ([ADR-0194](docs/adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md),
       [report](docs/research/2026-12-29-regional-levels-read-from-earth.md)).
     - [ ] Make `stitched` the only relief and drop the setting: waits for valleys shaped by the
-      planet's rivers, for volcanoes, and for a way to hand over the 205 MB of Earth's relief.
+      planet's rivers and for a way to hand over the 205 MB of Earth's relief.
     - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
       other river mouths (v70 passes by 2 m).
     - [ ] Seamounts that stay put when a shelf changes: the number of draws in `seamounts` follows
       the area beyond the shelves, so one wider delta moves them all, on either relief.
-    - [ ] Ordinary volcanoes on stitched relief: cones stand as round dots on plains, the
-      strongest tell of the blind quiz.
+    - [x] Ordinary volcanoes on stitched relief: Earth's sizes, high ones only in rough country
+      ([ADR-0196](docs/adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)).
+    - [ ] Calderas are perfect circles at 1 km.
     - [ ] Rifts and foreland basins on stitched relief: narrower than the 200 km the erosion
       keeps, so the patches overwrite them.
     - [ ] Valleys that widen and deepen with the planet's own rivers on stitched relief.

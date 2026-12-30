@@ -123,8 +123,8 @@ shapes from patches of Earth's land, joined where they differ least and drained 
 gone from the world map. Regional and province maps of such a planet read the same places on
 Earth at 5 km and 1 km, with the planet's rivers and lakes laid into that ground (ADR-0194,
 [report](2026-12-29-regional-levels-read-from-earth.md)); local maps still add their detail by
-erosion. It is not the default yet: valleys do not widen with their rivers, volcanoes stand as
-round cones, and regional maps need a data file of 205 MB that Git does not carry.
+erosion. It is not the default yet: valleys do not widen with their rivers, and regional
+maps need a data file of 205 MB that Git does not carry.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
@@ -274,7 +274,9 @@ coasts](2026-11-23-east-coasts-and-the-monsoon.md)
 
 ### Volcanoes and wonders
 
-**Works now:** Arcs, hotspots, rifts, seamounts, calderas, and opt-in volcanic islands; shields
+**Works now:** Arcs, hotspots, rifts, seamounts, calderas, and opt-in volcanic islands. On land
+they have Earth's sizes, high ones only in rough country, so most show only on regional maps
+([ADR-0196](../adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)); shields
 flatten into a lava apron 1.25 basal radii out
 ([report](2026-11-15-benches-shields-and-closed-lakes.md)). Wonders: a titan shield, a shattered
 and a giant active volcano, impact craters, a great chasm system with parallel troughs and side
@@ -287,7 +289,7 @@ pass and keeps regional tiles (ADR-0097).
 
 **Limits:** The map under placed wonders is the planet as last made. Suggestion scores are
 hypotheses and may order near-equal sites differently at another mesh resolution. The climate
-does not see them. Crater and chasm floors stay above sea level.
+does not see them. Calderas are perfect circles at 1 km. Crater and chasm floors stay above sea level.
 
 **Owner:** [Volcanism report](2026-10-08-volcanism.md)
 

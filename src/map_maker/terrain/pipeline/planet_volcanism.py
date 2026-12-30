@@ -5,17 +5,23 @@
 Volcanoes are young constructional landforms, so they are added on top of the
 eroded relief instead of being eroded from uplift:
 
-* **Arc volcanoes** (stratovolcanoes) stand in a line ~100-200 km inland of
-  coasts on a plate's leading edge, above the subducting slab, typically 50-70
-  km apart (de Bremond d'Ars et al. 1995): the Andes, the Cascades, Japan.
+* **Arc volcanoes** (stratovolcanoes) stand in a band ~100-200 km inland of
+  coasts on a plate's leading edge, above the subducting slab: the Andes, the
+  Cascades, Japan. Their spacing is as irregular as that of random points
+  (de Bremond d'Ars et al. 1995).
 * **Hotspots** are fixed mantle plumes under moving plates (Wilson 1963). The
   active volcano sits over the plume and older, extinct ones trail away in the
-  direction of plate motion, ageing and subsiding along the track: shield
-  volcanoes and calderas on land (Yellowstone, Tibesti), seamount and guyot
-  chains at sea (Hawaii-Emperor).
+  direction of plate motion, ageing along the track: on land shield volcanoes
+  and calderas of which only the young ones still stand up (Yellowstone, whose
+  older calderas lie buried in a plain; Tibesti), at sea chains of subsiding
+  seamounts and guyots (Hawaii-Emperor).
 * **Rift volcanoes** line continental rifts (Kilimanjaro, Kenya, Eifel).
 * **Seamounts** dot the ocean floor (roughly one large seamount per
   ~300,000 km^2; Wessel et al. 2010).
+
+On land they are as large as Earth's measured composite volcanoes, so most are
+too small for the planet's mesh and show on regional maps, and each stands on
+the highest ground near its place (ADR-0196).
 
 The authored coastline stays authoritative: volcanoes at sea never break the
 surface (their summits stop at GUYOT_DEPTH_M, like drowned, wave-planed guyots).
@@ -52,7 +58,8 @@ TITAN_CALDERA_DEPTH_M = 2_500.0
 TITAN_SCARP = 0.88  # share of the basal radius where the flank breaks into the cliff
 TITAN_MIN_COAST_M = 350e3
 TITAN_VALLEYS = 32  # radial valleys around the flanks
-TITAN_VALLEY_DEPTH = 0.12  # share of the summit height at mid-flank
+TITAN_VALLEY_SCALE_M = 150e3  # over which their course and depth vary
+VALLEY_DEPTH = 0.12  # share of the summit height at mid-flank
 
 # A shattered volcano: a stratovolcano that blew itself apart. Its flank slid
 # away in a giant landslide and the summit blew out (Mount St Helens 1980,
@@ -70,8 +77,25 @@ FIRE_COAST_M = 200e3
 ARC_SPACING_M = 70e3
 ARC_FRONT_M = 130e3  # typical distance of the volcanic front inland of the coast
 RIFT_SPACING_M = 120e3
+# Height of volcanoes on land above their base: median (m) and spread of its logarithm,
+# from the 759 composite volcanoes of Earth measured by Grosse et al. (2014). The highest
+# of them rises 3.1 km.
+CONE_HEIGHT = (1020.0, 0.46)
+SHIELD_HEIGHT = (810.0, 0.55)
+MAX_EDIFICE_M = 3100.0
+# A volcano moves this far at most to the highest ground, where it dams no valley: under
+# half ARC_SPACING_M, so that no two of an arc meet.
+SETTLE_M = 28e3
+# High volcanoes stand in rough country: nine of ten well-known ones on Earth rise at most
+# this many times the spread (tenth to ninetieth percentile) of the ground around them. On
+# a plain they are small cones.
+HEIGHT_PER_SPREAD = 5.0
+AROUND_M = 60e3
+PLAIN_EDIFICE_M = 150.0
 HOTSPOT_TRACK_SPACING_M = 140e3
 HOTSPOT_TRACK_MAX_MYR = 70.0
+HOTSPOT_LAND_M = 2500.0  # a fresh shield over a plume on land (Emi Koussi, 2.4 km)
+HOTSPOT_FADE_MYR = 8.0  # e-folding time of the heights along its track
 SEAMOUNT_AREA_M2 = 3e11  # ocean floor per random intraplate seamount
 MAX_SUMMIT_M = 6600.0
 MIN_EDIFICE_M = 500.0
@@ -86,7 +110,14 @@ ISLAND_SHIELD_ASPECT = 0.09
 ISLAND_ARC_ASPECT = 0.12
 ISLAND_ARC_OFFSET_M = 160e3  # arc front behind the trench, on the overriding plate
 ISLAND_ARC_SPACING_M = 90e3
-LOBE_AMPLITUDE = 0.35  # outline irregularity of shields and islands (share of radius)
+LOBE_AMPLITUDE = 0.35  # outline irregularity (share of radius)
+ISLAND_LOBE_M = 80e3  # length of the lobes of islands and titans
+# Ordinary volcanoes on land: lengths in basal radii. Earth's composite volcanoes are 1.7
+# times as long as they are wide (Grosse et al. 2014).
+LAND_ELONGATION = 0.26  # share by which the long axis exceeds the mean radius
+LAND_LOBE = 1.6
+LAND_VALLEYS = 14
+LAND_VALLEY_SCALE = 0.55
 # Shields end in a gentle apron of lava flows reaching this many basal radii. A
 # convex profile ending at the basal radius stands in a cliff around its base.
 SHIELD_APRON = 1.25
@@ -149,8 +180,9 @@ def place_volcanoes(
     )
     arc = _poisson(mesh.xyz, arc_weight, ARC_SPACING_M / radius, rng)
     if len(arc):
-        height = np.clip(rng.lognormal(np.log(2300.0), 0.35, len(arc)), 900, 4800)
+        size = rng.standard_normal(len(arc))
         kind = np.where(rng.random(len(arc)) < 0.12, CALDERA, STRATO)
+        height = _land_height(kind, size)
         parts.append(_build(mesh.xyz[arc], height, kind, ARC, rng.random(len(arc)) < 0.7, rng))
 
     # Continental rifts: volcanoes on the rift floor and shoulders.
@@ -160,8 +192,9 @@ def place_volcanoes(
         RIFT_SPACING_M / radius, rng,
     )
     if len(rift):
-        height = np.clip(rng.lognormal(np.log(2000.0), 0.45, len(rift)), 700, 5200)
+        size = rng.standard_normal(len(rift))
         kind = np.where(rng.random(len(rift)) < 0.35, SHIELD, STRATO)
+        height = _land_height(kind, size)
         parts.append(
             _build(mesh.xyz[rift], height, kind, RIFT, rng.random(len(rift)) < 0.55, rng)
         )
@@ -186,23 +219,52 @@ def place_volcanoes(
     volcanoes = join_volcanoes(parts)
     if not len(volcanoes):
         return volcanoes
+    xyz, base, spread = _sites(mesh, land, ground_m, volcanoes.xyz)
     # Earth's highest volcanoes reach ~6-7 km (Ojos del Salado 6.9 km): edifices
     # on high ground are smaller, as eruption columns and lava need a pressure head.
-    base = ground_m[np.asarray(KDTree(mesh.xyz).query(volcanoes.xyz)[1], dtype=np.int64)]
     on_land = volcanoes.kind != SEAMOUNT
     ceiling = MAX_SUMMIT_M * rng.uniform(0.8, 1.05, len(volcanoes))
     room = np.maximum(ceiling - np.maximum(base, 0.0), MIN_EDIFICE_M)
+    room = np.minimum(room, np.maximum(HEIGHT_PER_SPREAD * spread, PLAIN_EDIFICE_M))
     height = np.where(on_land, np.minimum(volcanoes.height_m, room), volcanoes.height_m)
     scale = height / volcanoes.height_m
     radius = volcanoes.radius_m * scale
-    volcanoes = Volcanoes(
-        volcanoes.xyz, height, radius, volcanoes.kind, volcanoes.setting,
+    return Volcanoes(
+        xyz, height, radius, volcanoes.kind, volcanoes.setting,
         volcanoes.active, volcanoes.age_myr,
         np.minimum(volcanoes.caldera_radius_m, CALDERA_SHARE * radius),
         volcanoes.caldera_depth_m * scale,
         volcanoes.summit_m, volcanoes.emergent,
     )
-    return volcanoes
+
+
+def _land_height(kind: I64, size: F64) -> F64:
+    """Edifice heights (m) of land volcanoes of ``kind`` for standard normal numbers ``size``."""
+    median, spread = np.where(kind[:, None] == SHIELD, SHIELD_HEIGHT, CONE_HEIGHT).T
+    return np.minimum(median * np.exp(spread * size), MAX_EDIFICE_M)
+
+
+def _sites(mesh: SphereMesh, land: B, ground_m: F64, xyz: F64) -> tuple[F64, F64, F64]:
+    """Volcano sites ``xyz``, those on land moved to the highest land within SETTLE_M; the
+    ground (m) under them; and how far the land around them spreads in height (m), without
+    limit at sea."""
+    tree = KDTree(mesh.xyz)
+    node = np.asarray(tree.query(xyz)[1], dtype=np.int64)
+    sites, spread = xyz.copy(), np.full(len(xyz), np.inf)
+
+    def land_within(reach_m: float) -> I64:
+        chord = 2 * np.sin(0.5 * reach_m / mesh.radius_m)
+        near = np.asarray(tree.query_ball_point(sites[k], chord), dtype=np.int64)
+        return near[land[near]]
+
+    for k in np.flatnonzero(land[node]):
+        near = land_within(SETTLE_M)
+        if len(near):  # none where the mesh is coarser than the reach
+            node[k] = near[np.argmax(ground_m[near])]
+            sites[k] = mesh.xyz[node[k]]
+        around = ground_m[land_within(max(AROUND_M, 4 * mesh.spacing_m))]
+        spread[k] = np.ptp(np.percentile(around, [10, 90]))
+    return sites, ground_m[node], spread
 
 
 def wonder_volcanoes(
@@ -313,7 +375,8 @@ def _wonder_volcano(
 
 
 def breach_azimuth(xyz: F64) -> F64:
-    """The direction a shattered volcano's amphitheatre opens, fixed by its position."""
+    """The direction a shattered volcano's amphitheatre opens, and the long axis of an
+    ordinary one, fixed by its position."""
     return np.pi * (1 + value_noise3(1e3 * np.atleast_2d(xyz), 9601))
 
 
@@ -404,8 +467,10 @@ def _hotspots(
         for k, point in enumerate(track):
             age = along[k] / speed / 1e6
             on_land = bool(land[int(tree.query(point)[1])])
-            fresh = np.exp(-age / (8.0 if on_land else 40.0))
-            height = (2500.0 if on_land else 4500.0) * (0.35 + 0.65 * fresh)
+            if on_land:
+                height = HOTSPOT_LAND_M * np.exp(-age / HOTSPOT_FADE_MYR)
+            else:
+                height = 4500.0 * (0.35 + 0.65 * np.exp(-age / 40.0))
             # Ocean islands build to ~4 km above sea level over the plume, then
             # subside and erode as the plate carries them away, drowning to
             # guyots within ~15-20 Myr (Hawaii to Midway and the Emperor chain).
@@ -440,10 +505,11 @@ def _hotspots(
                 summits.append(top)
     if not xyz:
         return Volcanoes.empty()
-    return _build(
+    volcanoes = _build(
         np.array(xyz), np.array(heights), np.array(kinds), HOTSPOT, np.array(actives), rng,
         age_myr=np.array(ages), summit_m=np.array(summits),
     )
+    return volcanoes.subset(volcanoes.height_m >= MIN_EDIFICE_M)  # older ones leave no hill
 
 
 def _build(
@@ -476,7 +542,7 @@ def _build(
         active.astype(bool),
         age_myr,
         np.where(caldera, rng.uniform(4e3, 15e3, n), 0.0),
-        np.where(caldera, rng.uniform(300, 800, n), 0.0),
+        np.where(caldera, rng.uniform(0.15, 0.4, n) * height, 0.0),
         np.full(n, np.nan) if summit_m is None else np.asarray(summit_m, dtype=np.float64),
         np.zeros(n, dtype=bool),
     )
@@ -622,6 +688,26 @@ def _smooth(x: F64, a: F64 | float, b: F64 | float) -> F64:
     return t * t * (3 - 2 * t)
 
 
+def _azimuth(p: F64, centre: F64) -> F64:
+    """Direction (rad, anticlockwise from east) of points ``p`` from ``centre``."""
+    east = np.cross([0.0, 0.0, 1.0], centre)
+    east /= np.maximum(np.linalg.norm(east, axis=1), 1e-12)[:, None]
+    north = np.cross(centre, east)
+    return np.arctan2(np.einsum("ij,ij->i", p, north), np.einsum("ij,ij->i", p, east))
+
+
+def _radial_valleys(p: F64, theta: F64, s: F64, count: I64, frequency: F64) -> F64:
+    """Depth (share of the summit height) of the valleys that streams and glaciers cut
+    down the flanks (Mount Kenya, Kohala), deepest at mid-flank; ``theta`` and ``s`` are
+    the direction and the distance in basal radii from the centre."""
+    # Uneven spacing, valleys that wander downslope and vary in depth.
+    q = p * frequency[:, None]
+    wander = 4.0 * fbm3(q, 9103, 3, 1.0) + (0.5 + 2.0 * s) * fbm3(q, 9104, 3, 3.0)
+    ridges = np.abs(np.sin(0.5 * count * theta + wander * count / TITAN_VALLEYS))
+    depth = 0.4 + 0.6 * np.clip(0.5 + fbm3(q, 9105, 2, 1.25), 0, 1)
+    return VALLEY_DEPTH * depth * (1 - ridges) ** 3 * 4 * s * (1 - s)
+
+
 def edifice_height(
     points: F64, planet_radius_m: float, volcanoes: Volcanoes, minimum_radius_m: float = 0.0
 ) -> F64:
@@ -635,18 +721,13 @@ def edifice_height(
         return out
     radius = np.maximum(volcanoes.radius_m, minimum_radius_m)
     height = volcanoes.height_m * (volcanoes.radius_m / radius) ** 2
-    # Shields and volcanic islands spread along rift zones and coalesce from
-    # several vents (Hawaii's Big Island is five), so their outlines are lobed.
-    irregular = volcanoes.emergent | (volcanoes.kind == SHIELD)
-    lobes = (
-        LOBE_AMPLITUDE
-        * (
-            fbm3(points, 9101, 3, planet_radius_m / 80e3)
-            + 0.5 * fbm3(points, 9102, 3, planet_radius_m / 25e3)
-        )
-        if irregular.any()
-        else np.zeros(len(points))
-    )
+    # Volcanoes spread along rift zones and coalesce from several vents (Hawaii's Big
+    # Island is five), so their outlines are lobed; streams and ice cut valleys into
+    # those on land. Seamounts, and wonders but for the titan, stay round.
+    on_land = (volcanoes.setting < TITAN) & ~volcanoes.emergent & (volcanoes.kind != SEAMOUNT)
+    irregular = volcanoes.emergent | (volcanoes.kind == SHIELD) | on_land
+    lobe_m = np.where(on_land, LAND_LOBE * volcanoes.radius_m, ISLAND_LOBE_M)
+    long_axis = breach_azimuth(volcanoes.xyz)
     # A shattered volcano's debris field runs out to 2.6 radii beyond its centre;
     # a shield's apron to SHIELD_APRON radii.
     titans = volcanoes.setting == TITAN
@@ -654,7 +735,7 @@ def edifice_height(
     spread = np.where(
         volcanoes.kind == SHATTERED,
         2.6,
-        np.where(apron, SHIELD_APRON, 1.0) * (1 + 1.5 * LOBE_AMPLITUDE),
+        np.where(apron, SHIELD_APRON, 1.0) * (1 + 1.5 * LOBE_AMPLITUDE + LAND_ELONGATION),
     )
     reach = float((radius * spread).max()) / planet_radius_m
     tree = KDTree(volcanoes.xyz)
@@ -670,7 +751,12 @@ def edifice_height(
             continue
         v = index[hit, column]
         r = 2 * np.arcsin(np.clip(distance[hit, column] / 2, 0, 1)) * planet_radius_m
-        stretch = np.where(irregular[v], 1 + lobes[hit], 1.0)
+        p = points[hit]
+        q = p * (planet_radius_m / lobe_m[v])[:, None]
+        lobes = fbm3(q, 9101, 3, 1.0) + 0.5 * fbm3(q, 9102, 3, 3.2)
+        stretch = np.where(irregular[v], 1 + LOBE_AMPLITUDE * lobes, 1.0)
+        theta = _azimuth(p, volcanoes.xyz[v])
+        stretch += np.where(on_land[v], LAND_ELONGATION * np.cos(2 * (theta - long_axis[v])), 0.0)
         reached = r / (radius[v] * stretch)
         s = np.clip(reached, 0, 1)
         kind = volcanoes.kind[v]
@@ -685,23 +771,13 @@ def edifice_height(
         profile = np.where(titan, (1 - s**2) ** 0.7, profile)
         scarp = 1 - np.clip((s - TITAN_SCARP) / (1 - TITAN_SCARP), 0, 1) ** 2
         profile = np.where(titan, profile * scarp, profile)
-        if titan.any():
-            # Glaciers and rivers cut its flanks into radial valleys and ridges
-            # (Mount Kenya, Kohala), deepest at mid-flank.
-            centre = volcanoes.xyz[v]
-            east = np.cross([0.0, 0.0, 1.0], centre)
-            east /= np.maximum(np.linalg.norm(east, axis=1), 1e-12)[:, None]
-            north = np.cross(centre, east)
-            p = points[hit]
-            theta = np.arctan2(np.einsum("ij,ij->i", p, north), np.einsum("ij,ij->i", p, east))
-            # Uneven spacing, valleys that wander downslope and vary in depth.
-            wander = 4.0 * fbm3(p, 9103, 3, planet_radius_m / 150e3) + (0.5 + 2.0 * s) * fbm3(
-                p, 9104, 3, planet_radius_m / 50e3
-            )
-            ridges = np.abs(np.sin(0.5 * TITAN_VALLEYS * theta + wander))
-            depth = 0.4 + 0.6 * np.clip(0.5 + fbm3(p, 9105, 2, planet_radius_m / 120e3), 0, 1)
-            cut = TITAN_VALLEY_DEPTH * depth * (1 - ridges) ** 3 * 4 * s * (1 - s)
-            profile = np.where(titan & (r > volcanoes.caldera_radius_m[v]), profile - cut, profile)
+        # A mesh that widens cones cannot carry the valleys of ordinary ones.
+        cut = titan | (on_land[v] & (minimum_radius_m == 0))
+        if cut.any():
+            scale = np.where(titan, TITAN_VALLEY_SCALE_M, LAND_VALLEY_SCALE * volcanoes.radius_m[v])
+            count = np.where(titan, TITAN_VALLEYS, LAND_VALLEYS)
+            valleys = _radial_valleys(p, theta, s, count, planet_radius_m / scale)
+            profile -= np.where(cut & (r > volcanoes.caldera_radius_m[v]), valleys, 0.0)
         h = height[v] * profile
         shattered = kind == SHATTERED
         if shattered.any():

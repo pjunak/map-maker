@@ -1192,8 +1192,12 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # changed, median 412 m, up to 4.45 km; with v68's sediment the floor is v68's). Its
 # review's fixes (the highland's side, partial targets) moved the land again: 442 mouths,
 # 1.8 % more sediment, 6,717 sea nodes changed (median 458 m, up to 4.33 km); with the
-# earlier sediment the floor is the earlier one.
-SEA_FLOOR_SHA256 = "174d7ce0fbb60e385fbbcba87758a5d0207a33e5c97c9d2a0afec068c3c1ae0d"
+# earlier sediment the floor is the earlier one. Relief v71 (ADR-0196): the volcanoes at
+# sea are unchanged, but those on land are smaller, so their feet reach the sea floor
+# less and rivers bring 0.1 % more sediment (227 of 8,384 sea nodes changed, median 0.2 m,
+# up to 1.26 km); without the land volcanoes and with the earlier sediment the floor is
+# the earlier one.
+SEA_FLOOR_SHA256 = "9fee4a9b51f1f4687ff18280f0d4afccf1fda4e42a9a8112ca23aac9c5a19978"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1218,8 +1222,9 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # up to 1.7 km). Relief v68: the depth for age and the long wave refitted to Earth on the
 # plate frame's ages (10,709 of 11,145 sea nodes changed, 2,949 of them deeper; median
 # 137 m, up to 876 m). Relief v69: no collision highland and the same land; two sea
-# nodes moved by under 0.05 m.
-LANDFORM_EXAMPLE_SHA256 = "c80d9cba64a95914be43c0bbe6aa8119b4999bfbc97702b3e854d37d9a585a37"
+# nodes moved by under 0.05 m. Relief v71: Earth's sizes and places for the volcanoes on
+# land (152 of 855 land nodes changed, by up to 791 m; one sea node by 1.5 m).
+LANDFORM_EXAMPLE_SHA256 = "1b36d955f3f98c5ce75db830b57fb0d09d147081a0588d38dbde27bde501b2e7"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:
@@ -1278,6 +1283,130 @@ def test_volcanoes_follow_tectonic_settings_and_stay_below_sea_level_offshore() 
     centre, rim, outside = edifice_height(points, RADIUS, one)
     assert centre < rim and outside == 0.0
     assert GUYOT_DEPTH_M < 0
+
+
+def test_land_volcanoes_have_earths_sizes_and_stand_on_high_ground() -> None:
+    from scipy.spatial import KDTree
+
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_noise import fbm3
+    from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
+    from map_maker.terrain.pipeline.planet_volcanism import (
+        HOTSPOT,
+        SETTLE_M,
+        STRATO,
+        place_volcanoes,
+    )
+
+    radius = 2.5e6  # small, so that the mesh resolves the reach of the move
+    mesh = build_mesh(250_000, radius, 9)
+    land = mesh.xyz[:, 0] > -0.3
+    coast = coast_distance(mesh, land)
+    hills = np.where(land, 1500 + 1400 * fbm3(mesh.xyz, 3, 4, radius / 60e3), -4000.0)
+    placed = [
+        place_volcanoes(
+            mesh, land, coast, plate_tectonics(mesh, land, coast, seed), seed, hills, True
+        )
+        for seed in range(12)
+    ]
+    tree = KDTree(mesh.xyz)
+    heights, ranks = [], []
+    for volcanoes in placed:
+        node = np.asarray(tree.query(volcanoes.xyz)[1])
+        ashore = land[node]
+        for k in np.flatnonzero(ashore):
+            near = np.asarray(tree.query_ball_point(volcanoes.xyz[k], SETTLE_M / radius))
+            ranks.append(float(np.mean(hills[near] <= hills[node[k]])))
+        heights.extend(volcanoes.height_m[ashore & (volcanoes.kind == STRATO)])
+        # Old ones of a plume's track leave no hill.
+        track = ashore & (volcanoes.setting == HOTSPOT)
+        assert np.all(volcanoes.age_myr[track] < 15)
+    # Earth's composite volcanoes rise 1.02 km in the median, the highest 3.1 km.
+    assert len(heights) > 100 and max(heights) <= 3100
+    assert np.median(heights) == pytest.approx(1020, rel=0.2)
+    assert np.mean(ranks) > 0.75  # half of the ground near a random place is lower
+
+
+def test_high_volcanoes_stand_in_rough_country_and_small_cones_on_plains() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_noise import fbm3
+    from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
+    from map_maker.terrain.pipeline.planet_volcanism import place_volcanoes
+
+    mesh = build_mesh(40_000, RADIUS, 9)
+    land = mesh.xyz[:, 0] > 0.2
+    coast = coast_distance(mesh, land)
+    plates = plate_tectonics(mesh, land, coast, 5)
+    rough = 300 + 400 * fbm3(mesh.xyz, 3, 3, RADIUS / 500e3)
+
+    def highest(relief: float) -> float:
+        ground = np.where(land, 1000 + relief * rough, -4000.0)
+        volcanoes = place_volcanoes(mesh, land, coast, plates, 21, ground)
+        ashore = land[np.argmax(volcanoes.xyz @ mesh.xyz.T, axis=1)]
+        return float(volcanoes.height_m[ashore].max())
+
+    assert highest(0.0) <= 150 < highest(0.2) < highest(3.0) <= 3100
+
+
+def test_the_relief_moves_no_volcano_at_sea() -> None:
+    from map_maker.terrain.pipeline.planet_forcing import coast_distance
+    from map_maker.terrain.pipeline.planet_mesh import build_mesh
+    from map_maker.terrain.pipeline.planet_tectonics import plate_tectonics
+    from map_maker.terrain.pipeline.planet_volcanism import place_volcanoes
+
+    mesh = build_mesh(40_000, RADIUS, 9)
+    land = mesh.xyz[:, 0] > 0.2
+    coast = coast_distance(mesh, land)
+    plates = plate_tectonics(mesh, land, coast, 5)
+    grounds = (np.where(land, 500.0, -4000.0), np.where(land, 3000 * mesh.xyz[:, 0], -4000.0))
+    flat, steep = (place_volcanoes(mesh, land, coast, plates, 21, g, True) for g in grounds)
+    at_sea = ~land[np.argmax(flat.xyz @ mesh.xyz.T, axis=1)]
+    assert at_sea.sum() > 50
+    for name in ("xyz", "height_m", "radius_m", "summit_m"):
+        before, after = getattr(flat, name)[at_sea], getattr(steep, name)[at_sea]
+        assert np.array_equal(before, after, equal_nan=True)
+
+
+def test_land_volcanoes_are_long_and_cut_by_valleys_but_not_on_the_mesh() -> None:
+    from map_maker.terrain.pipeline.planet_volcanism import (
+        RIFT,
+        SHIELD,
+        STRATO,
+        Volcanoes,
+        edifice_height,
+    )
+
+    def surface(kind: int, radius: float, widened: float) -> tuple[np.ndarray, np.ndarray]:
+        one = Volcanoes(
+            np.array([[1.0, 0.0, 0.0]]), np.array([2000.0]), np.array([radius]),
+            np.array([kind]), np.array([RIFT]), np.array([False]), np.array([1.0]),
+            np.array([0.0]), np.array([0.0]), np.array([np.nan]), np.array([False]),
+        )
+        axis = np.arange(-2.0, 2.0, 0.02) * max(radius, widened) / RADIUS
+        y, z = (a.ravel() for a in np.meshgrid(axis, axis))
+        points = np.stack([np.sqrt(1 - y**2 - z**2), y, z], axis=1)
+        height = edifice_height(points, RADIUS, one, widened).reshape(len(axis), len(axis))
+        return height, np.stack([y, z], axis=1)
+
+    for kind, radius in ((STRATO, 8e3), (SHIELD, 25e3)):
+        height, place = surface(kind, radius, 0.0)
+        assert height.min() == 0.0 and 1900 < height.max() <= 2000
+        # The upper part is longer than wide, as Earth's are by 1.7 on average.
+        spread = np.linalg.eigvalsh(np.cov(place[height.ravel() > 600].T))
+        assert 1.3 < np.sqrt(spread[1] / spread[0]) < 2.2
+        # Going round its flank one crosses ridges and valleys, which a mesh that widens
+        # cones does not carry.
+        theta = np.linspace(0, 2 * np.pi, 361)
+        ring = np.round(100 + 30 * np.stack([np.cos(theta), np.sin(theta)])).astype(int)
+        cut, smooth = (
+            surface(kind, radius, widened)[0][ring[0], ring[1]] for widened in (0.0, radius)
+        )
+        depth = smooth - cut
+        assert np.all(depth >= -1e-6) and depth.max() > 80
+        deep = depth > 40
+        assert 5 <= np.sum(deep[1:] & ~deep[:-1]) <= 20
 
 
 def test_flood_basalts_cover_land_at_the_old_end_of_a_hotspot_track() -> None:
@@ -2682,8 +2811,9 @@ def test_shield_volcanoes_flatten_into_an_apron_without_a_basal_cliff(
         edifice_height,
     )
 
-    # A round shield, without the lobes that vary its radius around it.
-    monkeypatch.setattr(planet_volcanism, "LOBE_AMPLITUDE", 0.0)
+    # A round shield, without the lobes, the long axis and the valleys of land volcanoes.
+    for name in ("LOBE_AMPLITUDE", "LAND_ELONGATION", "VALLEY_DEPTH"):
+        monkeypatch.setattr(planet_volcanism, name, 0.0)
     height, radius = 2000.0, 20e3
     shield = Volcanoes(
         np.array([[1.0, 0.0, 0.0]]), np.array([height]), np.array([radius]),
