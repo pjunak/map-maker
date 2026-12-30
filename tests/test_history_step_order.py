@@ -91,6 +91,7 @@ WRITERS: Writers = {
     "work.rows[history.towns-courts]": ("history.towns-courts",),
     "plan.claims[size]": ("history.towns-courts",),
     "work.plundered": ("history.plunder#2",), "work.drafts": ("history.plunder#2",),
+    "work.by_arms": ("history.plunder#2",),
     "work.rows[history.wars]": ("history.plunder#2",),
     "work.rows[history.plunder]": ("history.plunder#2",),
     "work.roads": ("history.roads",),

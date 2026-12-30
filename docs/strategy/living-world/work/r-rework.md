@@ -672,7 +672,10 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** ready; commits 1 and 3 of [Building it](#building-it) are built.
+- **Status:** ready; commits 1, 3 and 4 of [Building it](#building-it) are built. Two small
+  gaps of commit 3 stay: a drought that reaches a warded town's market area only in a later
+  century, because the area moved, is turned away without a `spared` row; and a ward's fit
+  says it "turned them away" also for a drought it only shortened.
   **After:** LW-R6. Reworks LW-B5 and LW-E2.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
@@ -913,8 +916,11 @@ reaches T on day 40 and R2 on day 99. The ward W of the one day 99 holds `99 ≤
   - `causes` becomes a function that returns its rows and is called at both datings;
     a member of the step is still written once (LW-R11), so the first result stays a
     local value and `WRITERS` in `tests/test_history_step_order.py` follows;
-  - `_sacks_first` in `dating.py` goes if no test needs it after commit 4: a sack then
-    has one cause;
+  - `_sacks_first` in `dating.py` stays after commit 4: it adds no bound and moves no wait
+    in 60 seeds, but a conqueror can storm a town founded in the century, and only it
+    keeps that founding from being dated after the storm
+    (`test_the_storm_of_a_town_founded_in_the_century_finds_it_standing`). Commit 5 dates
+    such a storm on the century's last day: decide again there;
   - the harness `benchmarks/history_reference` follows `Struck` and `Harm`.
 - **Documents,** with the commit they belong to: the guide's table of when an entry
   acts and its part on warding a town (`docs/world-history.md`); the table in

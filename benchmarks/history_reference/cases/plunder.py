@@ -38,7 +38,8 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     none: tuple[None, ...] = (None,) * count
     sacked = (wars["flags"] & towns.SACKED) > 0
     struck = plunder.Struck(
-        wars["chance"], none, sacked, none, raided["sure"], raided["fell"], raided["prize"], none,
+        wars["chance"], none, sacked, none, raided["sure"], raided["fell"], raided["prize"],
+        ((),) * count,
     )
     court = raids.court_towns(reads["house-seat"]["before_cap"].astype(np.int64), nodes)
     peace = plunder.Peace(

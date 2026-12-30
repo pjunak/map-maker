@@ -193,7 +193,7 @@ def test_armies_and_unrest_pass_a_warded_town_by() -> None:
     ids = tuple(generated("town", 100, cell_of(float(n), 0.0)) for n in nodes)
     none: tuple[None, ...] = (None,) * 3
     calm = plunder.Struck(np.zeros(3), none, np.zeros(3, bool), none, np.zeros(3, bool),
-                          np.zeros(3, bool), np.zeros(3, bool), none)
+                          np.zeros(3, bool), np.zeros(3, bool), ((),) * 3)
     peace = plunder.Peace(np.zeros(3, np.int64), np.ones(3), np.array([0]), np.array([0]),
                           np.array([0]))
     quiet = plunder.plunder(100, SETTINGS, FixedDraws(0.1), nodes, ids, np.ones(3, bool), calm,
@@ -207,7 +207,7 @@ def test_armies_and_unrest_pass_a_warded_town_by() -> None:
 def empty_raids(count: int) -> Any:
     class Calm:
         taken = fell = prize = np.zeros(count, bool)
-        by = (None,) * count
+        by: tuple[tuple[()], ...] = ((),) * count
     return Calm()
 
 
@@ -406,9 +406,9 @@ def sizes(path: Path, town: Identity) -> dict[int, float]:
 
 @pytest.fixture(scope="module")
 def warded(base: Path) -> tuple[Identity, dict[str, Any]]:
-    """The town of the base build harmed most from 300 to 600 among those standing by 200
-    that raids took, and the worked example's ward on it from 201, its band about its sizes
-    then."""
+    """The town of the base build with the most kinds of harm a century from 300 to 600 among
+    those standing by 200 that raids took, and the worked example's ward on it from 201, its
+    band about its sizes then."""
     built = read_build(base)
     harmed: Counter[Identity] = Counter()
     raided: set[Identity] = set()
@@ -421,7 +421,7 @@ def warded(base: Path) -> tuple[Identity, dict[str, Any]]:
         if year >= FIRST_WARDED:
             for town in standing:
                 found = town_harms(century, town)
-                harmed[town] += len(found)
+                harmed[town] += len(set(found))
                 if "raid" in found:
                     raided.add(town)
     town, _ = max(harmed.items(), key=lambda kv: (kv[0] in raided, kv[1], str(kv[0])))
@@ -559,13 +559,13 @@ def test_a_ward_from_late_in_a_century_names_the_raid_it_turned_away_before_it(
         tmp_path_factory: pytest.TempPathFactory) -> None:
     """Harms are decided once a century: a ward from the year after a raid took the town
     turns that raid away, and its fate names the raid with the date it began, before the
-    ward (LW-R5)."""
+    ward (LW-R5), and no raid of the ward's own years."""
     town, ward = warded
     plain = read_build(base)
-    raided, began = next(
-        (y, raid.start.year) for y in range(FIRST_WARDED, 700, 100)
+    raided, raid = next(
+        (y, raid) for y in range(FIRST_WARDED, 700, 100)
         for raid in raids_on(read_century(plain, y), town) if raid.start.year < y)
-    late = ward | {"start": {"year": began + 1}}
+    late = ward | {"start": {"year": raid.start.year + 1}}
     doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": [late]}
     path = build(ground, doc, tmp_path_factory.mktemp("wards") / "late.history",
                  last=raided + 100)
@@ -575,13 +575,15 @@ def test_a_ward_from_late_in_a_century_names_the_raid_it_turned_away_before_it(
     raids_away = [rows[e.caused_by[0]] for e in century.events
                   if e.kind is EventKind.SPARED and e.caused_by[0] in rows
                   and rows[e.caused_by[0]].kind in (EventKind.RAID, EventKind.RAID_TURNED_BACK)]
-    assert raids_away  # the raid of the plain build was turned away
+    before = {e.id: e for e in raids_away if e.start.year <= raid.start.year}
+    assert raid.id in before  # the raid of the plain build was turned away
     fate = next(f for f in century.fates if f.entry.id == WARD)
     assert fate.fate.value == "in_part"
-    for turned in raids_away:
-        note = next(n for n in fate.notes if n.code.value == "whole_century"
-                    and n.when == turned.start)
-        assert note.where == town and f"began in {turned.start.year}," in note.text
-        assert turned.start.year < began + 1
+    notes = [n for n in fate.notes if n.code.value == "whole_century"
+             and "raid turned away" in n.text]
+    assert Counter(n.when for n in notes) == Counter(e.start for e in before.values())
+    for note in notes:
+        assert note.where == town and note.when is not None
+        assert f"began in {note.when.year}," in note.text
     later = next(f for f in read_century(built, raided + 100).fates if f.entry.id == WARD)
     assert not [n for n in later.notes if n.code.value == "whole_century"]

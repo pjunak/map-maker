@@ -40,8 +40,9 @@ An identity is `kind-key`, lower case, for example `town-7k2m9qx4hd3f`.
   - a **raid** is the way it was sent: hash of the century, the raider and the two
     level-30 cells of the link it crossed between the two kingdoms. How it ended is
     no part of it, so a raid a ward turned back keeps its identity;
-  - the **sack by a conqueror's storm** of a town another army sacked in the century is
-    a child of the taking, in the town's cell.
+  - a **sack** is what its cause did to the town: hash of the kind, the war or raid and
+    the town, with no date, order or cell. Only a sack nobody is known to have done has
+    the key of the other events.
 - **Features:** a hash of the family, the year 0, the level-12 cell of the feature's
   anchor (its most stable point) and a counter ordered by depth in the hierarchy of
   features, then by a hash of the anchor's position. Features come from the planet
@@ -220,7 +221,8 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `kingdom_began`, `kingdom_ended`, `fell_into_chaos`, `partitioned` | kingdoms | LW-B2 |
 | `became_client`, `left_overlord`, `league_formed` | relations | LW-B3 |
 | `house_began`, `house_fell`, `court_moved` | houses and courts | LW-B4 |
-| `conquest`, `yielded`, `sack`, `raid`, `raid_turned_back`, `unrest` | wars | LW-B5 |
+| `conquest`, `yielded`, `raid`, `raid_turned_back`, `unrest` | wars | LW-B5 |
+| `sack` (one for each war or raid that plundered the town, took it as a prize, stormed it or sacked it as a capital; what one war does to a town is one act) | wars | LW-B5, LW-R8 |
 | `faith_founded`, `schism`, `court_converted`, `war_of_faith` | faith | LW-B6 |
 | `union`, `union_broke`, `absorbed`, `province_rose`, `client_rose` | unions | LW-B7 |
 | `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave` | disasters | LW-B1, LW-E3 |
@@ -261,7 +263,7 @@ lever's numbers.
 |---|---|---|
 | `people` | share killed or moved, to where; a pestilence names each town it reached with the share it killed there | people per place, in the decade |
 | `harvest` | factor, years | what the land can carry |
-| `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a disaster) |
+| `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a capital's sack, a disaster). Of a century's sacks by arms the earliest (by date, then identity) bears the one lasting loss, whole; a sack of the capital alone never does |
 | `site` | found, destroy, abandon | an entity's `state` |
 | `route` | closed, years | travel cost of links |
 | `rule` | land or kingdom, to whom | the kingdom of places |

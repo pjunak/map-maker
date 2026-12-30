@@ -1,6 +1,7 @@
 """One century of a history after another (LW-B9a), its rows dated (LW-B9b), on the small
 synthetic world."""
 
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -20,7 +21,16 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
-from map_maker.history.pipeline import dating, faith, people, relations, state_facts, step, towns
+from map_maker.history.pipeline import (
+    dating,
+    faith,
+    people,
+    plunder,
+    relations,
+    state_facts,
+    step,
+    towns,
+)
 from map_maker.history.pipeline.world import World, settings_at
 
 SCENARIO = Scenario("synthetic")
@@ -136,7 +146,15 @@ def test_the_causes_between_stages_name_rows_of_the_century(
     counts = Counts()
     assert violations(undated, dated, counts) == []
     assert counts.wars == len(work.plans) > 0 and counts.sacks > 0 and counts.shortened == 0
-    assert work.dated == dated.rows
+    # The rows are the dated ones, but for the towns' lasting losses: they move to the
+    # earliest sack by arms.
+    assert work.dated.keys() == dated.rows.keys()
+    assert all(rows == dated.rows[stage] for stage, rows in work.dated.items()
+               if stage != plunder.STAGE)
+    charged, was = work.dated[plunder.STAGE], dated.rows[plunder.STAGE]
+    assert (charged.entities, charged.facts) == (was.entities, was.facts)
+    assert [replace(e, effects=()) for e in charged.events] == [
+        replace(e, effects=()) for e in was.events]
     assert work.century().snapshot.tables.keys() == read_snapshot(made, 600).tables.keys()
     events = {e.id: e for e in work.events()}
     parents = {d.parent for d in work.drafts}

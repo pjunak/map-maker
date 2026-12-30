@@ -327,6 +327,7 @@ class Work:
     spared: tuple[wards.Turned, ...] = field(init=False)  # the troubles', wars', ... towns'
     plundered: plunder.Plundered = field(init=False)
     drafts: tuple[marches.WarDraft, ...] = field(init=False)
+    by_arms: frozenset[Identity] = field(init=False)  # the sacks that can bear a lasting loss
     roads: towns.Roads = field(init=False)
     after: unions.After = field(init=False)
     fixed: dict[Identity, int] = field(init=False)
@@ -529,7 +530,12 @@ def century(
         year, scenario.seed, work.linked, work.drafts, work.results, work.same_date,
         work.fixed, world.march, SpanSettings(settings, days),
         latest, earliest))
-    work.dated, work.plans = dated.rows, dated.plans
+    dated_rows = dict(dated.rows)
+    if not work.empty:
+        sacks = dated_rows[plunder.STAGE]
+        dated_rows[plunder.STAGE] = replace(
+            sacks, events=plunder.charged(sacks.events, work.by_arms))
+    work.dated, work.plans = dated_rows, dated.plans
     clock(fates.STAGE)
     _fates(work, world)
     clock.done()
@@ -858,8 +864,9 @@ def _end(
     work.rows[towns.SITES_STAGE] = Rows(sites.entities, sites.events)
     work.rows[towns.TOWNS_STAGE] = Rows(events=grown.events)
     clock(plunder.STAGE)
-    events, drafts = plunder.storm(year, grown, sites.node, town_ids, shock, plundered.events,
-                                   plundered.drafts, world.lon, world.lat)
+    events, drafts, work.by_arms = plunder.storm(
+        year, grown, sites.node, town_ids, shock, plundered.events, plundered.drafts,
+        plundered.by_arms, world.lon, world.lat)
     work.plundered = plundered  # the plunder stage's own; its rows gain the storm
     work.drafts = drafts
     work.rows[marches.STAGE] = Rows(events=wars.events)

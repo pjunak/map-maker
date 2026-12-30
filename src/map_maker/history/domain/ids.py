@@ -25,6 +25,7 @@ MAX_LEVEL = 30
 
 _KEY_DOMAIN = b"map-maker.history-key@1\x00"
 _CHILD_DOMAIN = b"map-maker.history-child@1\x00"
+_ACT_DOMAIN = b"map-maker.history-act@1\x00"
 _EVENT_DOMAIN = b"map-maker.history-event@1\x00"
 _WAY_DOMAIN = b"map-maker.history-way@1\x00"
 EVENT_KIND = "event"  # the kind of every event's identity
@@ -226,3 +227,12 @@ def child_key(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> str:
 def child(kind: str, parent: Identity, cell: Cell, counter: int = 0) -> Identity:
     """The identity of a child event (see ``child_key``); its kind is ``event``."""
     return Identity("event", child_key(kind, parent, cell, counter))
+
+
+def act_identity(kind: str, cause: Identity, subject: Identity) -> Identity:
+    """The identity of what the event ``cause`` did to ``subject``: a hash of the kind of the
+    act and the two. It holds no cell, date or order, so another cause's act, or a change
+    of the date, leaves it."""
+    check_kind(kind)
+    payload = f"{kind}\x00{cause}\x00{subject}".encode("ascii")
+    return Identity(EVENT_KIND, _key(_ACT_DOMAIN + payload))

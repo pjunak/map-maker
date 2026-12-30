@@ -178,18 +178,18 @@ class Pass:
 class Raided:
     """What the century's raids did (per town where an array is): plundered for
     certain, a stronghold of a way stands at it, it held, it fell, it was a prize, and
-    the raid that took it; the raids, their strongholds, the ways (raider, raided, the
-    stronghold's node, the nodes before and after it on the way and its own), the
-    passes, the plan (raids wanted, sent, towns they were to take), the ways counted
-    (all, across a river, a divide, a landing strong enough), the strongholds that stand
-    after the century, and the rows."""
+    the raids that took it in the order they were sent; the raids, their strongholds, the
+    ways (raider, raided, the stronghold's node, the nodes before and after it on the way
+    and its own), the passes, the plan (raids wanted, sent, towns they were to take), the
+    ways counted (all, across a river, a divide, a landing strong enough), the strongholds
+    that stand after the century, and the rows."""
 
     taken: B
     gate: B
     held: B
     fell: B
     prize: B
-    by: tuple[Blame | None, ...]
+    by: tuple[tuple[Blame, ...], ...]
     raids: tuple[Raid, ...]
     sites: Sites
     ways: I64
@@ -387,7 +387,7 @@ def _march(
     nt = len(towns)
     sure, gate, held = (np.zeros(nt, dtype=bool) for _ in range(3))
     fell, prize = np.zeros(nt, dtype=bool), np.zeros(nt, dtype=bool)
-    by_raid: list[Blame | None] = [None] * nt
+    by_raid: list[list[Blame]] = [[] for _ in range(nt)]
     standing = before.items()
     sites: dict[int, tuple[int, float, int, int, int]] = {}
     builder: dict[int, Identity] = {}
@@ -524,11 +524,10 @@ def _march(
             events.append(event)
             drafts.append(draft)
             turned += (Turned(town_ids[t], RAID, event.id, realm.ids[by]) for t in away)
-            if fort >= 0 and not stood and not cfg.fort_none and by_raid[fort] is None:
-                by_raid[fort] = Blame(event.id, realm.ids[by], SackKind.STRONGHOLD_TOWN)
+            if fort >= 0 and not stood and not cfg.fort_none:
+                by_raid[fort].append(Blame(event.id, realm.ids[by], SackKind.STRONGHOLD_TOWN))
             for q in chosen:
-                if by_raid[tb[q]] is None:
-                    by_raid[tb[q]] = Blame(event.id, realm.ids[by], SackKind.PRIZE)
+                by_raid[tb[q]].append(Blame(event.id, realm.ids[by], SackKind.PRIZE))
         was = sites.get(place)
         state = (2 if not stood else 1) if raided else 0
         if was is not None:
@@ -540,7 +539,7 @@ def _march(
         standing[place] = Standing(sites[place][0], sites[place][1], built, year)
     kept = keep(year, settings, before, standing, lon, lat, builder)
     return Raided(
-        sure, gate, held, fell, prize, tuple(by_raid), tuple(raids), _sites(sites),
+        sure, gate, held, fell, prize, tuple(map(tuple, by_raid)), tuple(raids), _sites(sites),
         np.array(ways, dtype=np.int64).reshape(-1, 6), tuple(passes), plan,
         (met[0], met[1], met[2], met[3]), kept.strongholds, kept.entities,
         tuple(events) + kept.events, tuple(drafts), tuple(turned),

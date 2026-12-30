@@ -87,3 +87,6 @@ a place.
   holds out of a drought or cold spell in its town's market area: the spell bites until
   the ward's first day and again after its last. One `spared` event is written per spell
   and town, on the first day held.
+- Every war or raid that plundered a town, took it as a prize, stormed it or sacked it as
+  a capital has a `sack` of its own there, one for all it did to the town. Arms still
+  bring a town one lasting loss a century, whole, on the earliest sack that earned it.
