@@ -78,6 +78,10 @@ Only the current formats are supported:
   keys. `forecast.jsonl`: a line for each event the game master has shifted, with its new
   date, or cancelled, and for each the present has passed to which the build gives no day,
   with the date it came on.
+- [Cards v1](history/cards-v1.schema.json): a file of cards, the local events a game
+  master is offered (ADR-0174), as its TOML is once parsed. A card has tests of a town,
+  a season or an event that brings it, its persons, and texts with slots. Those that come
+  with the tool are in `src/map_maker/history/cards/`.
 
 Register all current schemas locally by `$id` for validation; none depends on
 obsolete formats. The [world guide](../docs/terrain-worlds.md) describes the source

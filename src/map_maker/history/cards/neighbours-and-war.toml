@@ -1,0 +1,302 @@
+# Borders, crowns, and what a war leaves behind.
+
+[[card]]
+id = "card-cattle-over-the-border"
+title = "Hoofprints to the {over.way}"
+about = ["neighbours", "crime"]
+tests = {border = 35, size = [60, 5000]}
+lasts = 20
+who.owner = {as = ["farmer", "butcher"], age = [28, 75]}
+who.rider = {as = ["farmer", "labourer", "servant"], age = [17, 35], not_kin = "owner"}
+pick.count = ["Thirty head", "Every horse with four white feet", "The bull, only the bull"]
+scene = "{count} went over the border in one night, from {town} in {kingdom} towards {over} in {neighbour}, {over.km} km to the {over.way}. By an old rule a trail may be followed while it is fresh, by those who were robbed, with a dog and a lit torch, and no one may bar them. That is still talked about. It has not been tried in years."
+asks = "{owner} wants to follow the trail lawfully and needs people the other side has no name for. {rider} has eight friends and a different plan."
+truth = ["They were not stolen. {owner.first} sold them and wants to be paid twice.", "{over} lost forty the week before, and followed a trail to {town}.", "The trail turns before the border. Somebody in {kingdom} would like there to be an incident."]
+delay = "After {end} the trail is cold and {rider.first} rides. They come back with cattle, and with a man tied over a saddle."
+ends = [
+    {when = "The trail is walked by the old rule", then = "the rule holds again, for both sides"},
+    {when = "The sale comes out", then = "{owner.first} has to pay the hunters for their trouble", truth = 1},
+    {when = "Both sides lay their losses side by side", then = "somebody has robbed both, and lives between them", truth = 2},
+    {when = "{rider.first} rides", then = "two are dead, and every ford is watched for a year"},
+]
+
+[[card]]
+id = "card-night-road"
+title = "The night road"
+about = ["neighbours", "trade"]
+tests = {border = 45, size = [80, 20000], held = true, capital = false}
+who.guide = {as = ["farmer", "labourer", "merchant", "fisher"], age = [25, 60]}
+who.warden = {as = ["warden"], not_kin = "guide"}
+pick.goods = ["sacks of salt", "books", "sacks of grain", "people"]
+scene = "Everybody in {town} is a little better off than the fields explain. At night {goods} go over the border to {neighbour}, and by day nobody has slept well. {warden} has been sent to stop it, lodges with one of them, and has begun to notice."
+asks = "{guide} needs one more trip, the last, and the usual people are being watched. {warden} needs one arrest, any, before the month is out."
+truth = ["{warden.first} has known for weeks, and would like to be asked to join.", "This load is different: {guide.first} was paid ten times the price and told not to open it.", "The other side has a new captain, who shoots."]
+delay = "On {end} soldiers from {court} come without telling {warden.first}, and wait at the ford."
+ends = [
+    {when = "The load gets through", then = "the party is welcome at every table in {town}, and at a certain one in {over}"},
+    {when = "{warden.first} gets an arrest", then = "it is somebody who agreed to it, for a price"},
+    {when = "The load is opened", then = "the party knows something that both courts would pay for", truth = 2},
+    {when = "The soldiers wait at the ford", then = "five people die, and {town} loses the living it had"},
+]
+
+[[card]]
+id = "card-man-who-counts-wells"
+title = "The one who counts wells"
+about = ["neighbours", "war"]
+tests = {enemy = 60, size = [150]}
+who.host = {as = ["innkeeper", "baker", "farmer"], age = [30, 75]}
+who.captain = {as = ["captain"], not_kin = "host"}
+pick.cover = ["a painter of birds", "a buyer of old iron", "a pilgrim with very good boots"]
+scene = "A guest in {town} is {cover}, pays on time, and has now walked round {town} nine times. {host} found a paper under the mattress: wells, roads, the height of the bank by the mill, and the word {neighbour} crossed out. {kingdom} and {neighbour} are not friends."
+asks = "{host} wants to be rid of the guest before {captain} hears about it, because whoever lodged a spy is hanged beside the spy. {captain} has heard about it."
+truth = ["The guest is a spy, and is homesick, and has written home that {town} is not worth taking.", "The guest is measuring for {kingdom} itself. The court means to give {town} up.", "The guest is just that: {cover}. The list is {host.first}'s own, and very old."]
+delay = "The guest leaves on {end}, with the list or without it."
+ends = [
+    {when = "The guest is turned", then = "the guest sends home whatever the party likes", truth = 1},
+    {when = "The guest is hanged", then = "a letter comes, asking politely after {cover}"},
+    {when = "The guest gets away", then = "{neighbour} knows where the bank is low", truth = 1},
+    {when = "The court's plan comes out", then = "{town} asks who else would like to have it", truth = 2},
+]
+
+[[card]]
+id = "card-tribute-count"
+title = "Counting hearths"
+about = ["law", "neighbours"]
+tests = {client = true, size = [150]}
+stops = 8
+lasts = 12
+rest = 2
+apart = 600
+who.reeve = {as = ["reeve"]}
+who.hider = {as = ["farmer", "miller", "merchant", "shoemaker"], age = [28, 75], not_kin = "reeve"}
+pick.trick = ["put out every second fire and moved in with the neighbours", "walled up a door with a family behind it", "declared the west side a plague house"]
+scene = "{kingdom} pays tribute to {overlord}, by the hearth, and {overlord}'s counters are going round to see how many hearths there are. They were in {before}, stay in {town} until {end}, and then go to {after}. {town} has {trick}."
+asks = "{reeve} has sworn to a number and needs it to be true until the counters have gone. {hider}, who is in it deepest, asks the party to be a family of six."
+truth = ["The counters know. They are paid by the trip and would like to be offered something.", "One of them grew up in {town}, and has not said so.", "{kingdom} itself told the towns to cheat. It means to stop paying, and the count will tell {overlord}."]
+delay = "They count again on {end}, at night, without a warning. The difference is paid threefold, in children sent to serve."
+ends = [
+    {when = "The number is believed", then = "{after} would like to know how it was done"},
+    {when = "The counters are bribed", then = "they expect the same every year from now on"},
+    {when = "The order to cheat is proved", then = "{overlord} has its reason for a war, and the party has the paper", truth = 3},
+    {when = "The true number comes out", then = "{reeve.first} loses the office, and a dozen children have to go and serve"},
+]
+
+[[card]]
+id = "card-oath-day"
+title = "Oath day"
+about = ["war", "law"]
+on = {kinds = ["conquest", "yielded", "kingdom_ended", "absorbed", "kingdom_began", "province_rose", "client_rose"], of = "town", days = [2, 150]}
+tests = {size = [80]}
+apart = 15
+who.stubborn = {as = ["any"], age = [35, 85]}
+who.steward = {as = ["steward"], not_kin = "stubborn"}
+pick.refusal = ["says the old oath has not been given back", "has gone deaf, but only on that side", "sent the dog"]
+scene = "{town} belonged to {former} and now belongs to {kingdom}. On {end} every head of a household is to kneel in the square and swear to {house}. {stubborn}, {stubborn.age}, {refusal}, and by now nineteen others have found that they agree."
+asks = "{steward} has been told to begin with those who refuse, and does not want to. {steward.They} asks for a form of words that both sides can hear in their own way. {stubborn} asks whether anybody knows if {former} is coming back."
+truth = ["The old court of {former} sold them. It is in the treaty, and no one has told the town.", "{stubborn.first} has a grandchild in what is left of {former}'s army, and is afraid of swearing against a child.", "{steward.first} did not swear either, and hopes that nobody checks."]
+delay = "Those who do not kneel on {end} lose their houses to people whom {kingdom} has brought along. They are already waiting outside, with their carts."
+ends = [
+    {when = "A form of words is found", then = "six other towns use it, and somebody writes it down as law"},
+    {when = "The twenty leave together", then = "for {former}, or for the hills"},
+    {when = "The treaty is read aloud", then = "nobody in {town} waits for {former} any more", truth = 1},
+    {when = "The houses are given away", then = "nobody in {town} tells the newcomers which well is bad"},
+]
+
+[[card]]
+id = "card-two-tax-rolls"
+title = "Paid twice"
+about = ["war", "trade"]
+tests = {taken = [0, 5], size = [150], capital = false}
+who.payer = {as = ["merchant", "miller", "farmer", "shoemaker"], age = [30, 75]}
+who.collector = {as = ["warden"], not_kin = "payer"}
+pick.proof = ["half a tally stick", "a receipt with {former}'s seal", "nothing but a good memory"]
+scene = "The year before {town} fell to {kingdom}, {former} took the taxes for five years in advance and ran. {kingdom} does not recognise that. {payer} has {proof}, and a family that has paid once already. {collector} has a list."
+asks = "{payer} wants the old roll found: somebody carried it out of the hall on the last night. With the roll the whole town can go to the court at {court}; without it, one by one, they pay."
+truth = ["{collector.first} has the roll. It is worth more as a secret, to be sold to one household at a time.", "The roll shows that {payer.first} never paid and was let off, for a service on the night the gate was opened.", "The one who carried it out sits in {next} with the money as well, and is ill."]
+delay = "The list is closed on {end}. After that there is a cart at the door and the furniture is on it."
+ends = [
+    {when = "The roll is read at court", then = "{town} is let off, and {former}'s name is a curse there"},
+    {when = "The night of the gate comes out", then = "{payer.first} should leave {town} before dark", truth = 2},
+    {when = "The sick one in {next} is found", then = "there is enough money left for half of the town", truth = 3},
+    {when = "Everybody pays", then = "{kingdom} is hated here for a generation"},
+]
+
+[[card]]
+id = "card-empty-plots"
+title = "The burnt street"
+about = ["war", "family"]
+tests = {event = {kinds = ["sack"], km = 0, years = [0.4, 45]}}
+who.builder = {as = ["mason", "carpenter", "merchant", "farmer"], age = [25, 65]}
+who.back = {as = ["any"], age = [25, 80], not_kin = "builder"}
+pick.found = ["a cellar with the door nailed shut from outside", "a wall with names scratched in it, and tallies", "a cradle, quite whole"]
+scene = "{event.foe} sacked {town} in {event.year}, and one street was never rebuilt. {builder} has bought it from the town and started to clear the ground. On the second day they came on {found}, and the diggers put down their shovels."
+asks = "{back} says that the third plot is {back.their} family's and that the dead in it are too. {back.They} wants the digging stopped until they are out. {builder} has borrowed for this, and wants them out by the end of the month, decently, and by somebody who does not talk."
+truth = ["They were not killed by the enemy. The neighbours nailed the door.", "One of the names on the wall is that of somebody who is alive, and well thought of.", "Whoever hid there got out, and never came back for what was left behind the bricks."]
+delay = "On {end} {builder.first} fills it in at night and builds on it. Nobody sleeps well in the new house, and nobody says why."
+ends = [
+    {when = "The dead are carried out and named", then = "it takes a day, and the town shuts its shops for it"},
+    {when = "The nailed door is explained", then = "three old neighbours stop greeting each other", truth = 1},
+    {when = "What was hidden is found", then = "two families can prove that it is theirs", truth = 3},
+    {when = "The street is built over", then = "nobody rents the corner house for long"},
+]
+
+[[card]]
+id = "card-carts-from-the-sack"
+title = "Carts from {event.town}"
+about = ["war", "neighbours"]
+on = {kinds = ["sack"], km = [4, 90], days = [1, 150]}
+tests = {size = [80]}
+who.reeve = {as = ["reeve"]}
+who.kind = {as = ["any"], age = [20, 80], not_kin = "reeve"}
+pick.who = ["a goldsmith who says he is a baker", "a boy who has stopped speaking and will not let go of a bridle", "a captain without {event.foe}'s colours, or anyone's"]
+scene = "{event.foe} sacked {event.town}, {event.km} km from here, {event.days} days ago, and the carts have reached {town}. Sixty people are camping by the road. {reeve} has counted the grain and then counted them. Among them is {who}."
+asks = "{kind} has taken three of them in and wants others to do the same. {reeve} wants them to move on, anywhere, while it is still their own idea."
+truth = ["The enemy is looking for one of them and has already asked on the road.", "Not all of them come from {event.town}. Some were in the army that sacked it.", "They have money, hidden, and are ashamed to say so while others starve."]
+delay = "On {end} the reeve has the way in barred. Those inside stay and those outside do not, and it is by chance who is where."
+ends = [
+    {when = "They are given the empty field", then = "in ten years it is the best street in {town}"},
+    {when = "They are moved on", then = "{next} has heard, and has closed its gate"},
+    {when = "The one they are looking for is given up", then = "the party gets a purse, and nobody in the camp speaks to it again", truth = 1},
+    {when = "The soldiers among them are found", then = "the camp judges them itself, that same night", truth = 2},
+]
+
+[[card]]
+id = "card-before-the-war"
+title = "Strangers who buy oats"
+about = ["war", "trade"]
+on = {kinds = ["conquest", "raid", "client_rose", "province_rose", "war_of_faith", "raid_turned_back", "yielded"], km = [0, 250], days = [-90, 0]}
+tests = {size = [80], roads = [1]}
+apart = 60
+who.seller = {as = ["farmer", "miller", "merchant"], age = [28, 75]}
+who.smith = {as = ["blacksmith", "farmer", "carpenter"], age = [25, 70], not_kin = "seller"}
+pick.odd = ["pay in new coin and do not bargain", "ask how deep the ford is, twice", "want nine hundred horseshoe nails"]
+scene = "Quiet people are buying oats in {town} and have them carried to a barn off the road. They {odd}. {smith} has been asked to work through the night and has been paid to forget it."
+asks = "{seller} has sold them everything, and only then began to think. {seller.They} wants somebody to find out whose oats they are before a certain army thanks {seller.them} for them in public."
+truth = ["An army will pass here on {end}, and the oats are for its horses.", "The buyers work for a merchant who has heard the same rumour and means to sell to both sides.", "The oats are the other side's bait: whoever comes for them is expected."]
+delay = "On {end} the barn is empty, there are hoofprints from hedge to hedge, and {town} has no oats and knows too much."
+ends = [
+    {when = "The nearest garrison is told", then = "they do not believe it, and remember later who said it"},
+    {when = "The barn burns", then = "an army goes hungry for two days, and asks who did it", truth = 1},
+    {when = "Nothing is said", then = "{seller.first} is rich for a season, and then has to explain it"},
+]
+
+[[card]]
+id = "card-unpaid-soldiers"
+title = "Thirty with nothing to go home to"
+about = ["war", "crime"]
+tests = {event = {kinds = ["conquest", "raid", "client_rose", "province_rose", "war_of_faith", "raid_turned_back", "yielded"], km = 200, years = [0.05, 6]}, size = [80, 20000]}
+apart = 50
+who.reeve = {as = ["reeve"]}
+who.kin = {as = ["any"], age = [35, 75], not_kin = "reeve"}
+pick.skill = ["dig", "sing", "cook for three hundred", "bury people quickly"]
+scene = "Thirty soldiers from the last war have stopped at the sheepfold outside {town}. They were never paid off. They buy bread, still, and are courteous, still, and can {skill}. They have begun to mend the fold, as people do who mean to stay."
+asks = "{reeve} wants them hired, moved or married, but not here and not idle. {kin} thinks that one of them is {kin.their} dead son's friend, and wants to be brought to him."
+truth = ["They are waiting for a sergeant who has gone to ask for the money. The sergeant is not coming back.", "They deserted, and there is a price on all of them. Somebody in {town} has worked out the sum.", "They have carried something home for a dead comrade, and nobody in {town} has yet asked whose it is."]
+delay = "The bread money runs out on {end}. They are sorry about it, and they are very good at it."
+ends = [
+    {when = "They are given land", then = "{town} has a guard of thirty, and some strange songs"},
+    {when = "They are hired", then = "by the party, or by somebody it will meet later"},
+    {when = "The price on them is claimed", then = "somebody in {town} is rich, and cannot stay there", truth = 2},
+    {when = "The money runs out", then = "they take the reeve's silver, share it in thirty equal parts and go"},
+]
+
+[[card]]
+id = "card-new-house"
+title = "The new house wants its portrait"
+about = ["law", "family"]
+on = {kinds = ["house_began"], of = "kingdom", days = [5, 400]}
+tests = {size = [600], house = [0, 3]}
+apart = 40
+who.loyal = {as = ["noble", "merchant", "goldsmith", "innkeeper", "farmer"], age = [40, 85]}
+who.steward = {as = ["steward"], not_kin = "loyal"}
+pick.thing = ["the old arms over the gate", "every coin with the old head on it", "the name of the inn"]
+scene = "{old_house} is gone and {house} rules {kingdom}. Orders have come to {town}: {thing} must go by {end}. The masons are at work already. {loyal} has bought the rubble, all of it, and is storing it with care."
+asks = "{steward} wants to know what {loyal.first} needs a cellar full of broken lions for, and would rather hear it from a stranger than have to write it down."
+truth = ["There is a child of {old_house} in the house next door, and {loyal.first} is keeping the lions for later.", "Among the rubble is the stone on which {house} once swore to {old_house}, in writing.", "{loyal.first} sells them, one paw at a time, to people who miss the old days. Business is excellent."]
+delay = "On {end} the steward's men open the cellar in front of everybody."
+ends = [
+    {when = "The oath stone is shown", then = "{house} pays well for it, or sends somebody to break it", truth = 2},
+    {when = "The child is moved in time", then = "one day it will remember who did it", truth = 1},
+    {when = "The steward gets a harmless answer", then = "{loyal.first} is watched, and goes on collecting"},
+    {when = "The cellar is opened", then = "{loyal.first} is fined, and half the town goes to look"},
+]
+
+[[card]]
+id = "card-old-capital"
+title = "The palace has a leak"
+about = ["law", "uncanny"]
+tests = {old_capital = true, size = [100], held = true}
+who.keeper = {as = ["servant", "labourer", "farmer"], age = [45, 90]}
+who.buyer = {as = ["merchant", "mason", "farmer"], age = [28, 65], not_kin = "keeper"}
+pick.room = ["the throne room, which is used for drying onions", "a corridor that has one door too many", "the kitchen, where the big fire has not gone out in all this time"]
+scene = "{town} was once the capital of {old_kingdom}. The court left, and nobody told {keeper}'s family to stop looking after the palace, so they have not stopped. {keeper} shows visitors {room}. Now {buyer} has an order to take the roof lead."
+asks = "{keeper} wants to know whose order it is, because {keeper.their} family answers only to the court, and there has been no court here since it left. {keeper.They} still has the seal."
+truth = ["The order is real and somebody at the present court wants the palace gone before a certain claim is raised.", "{keeper.first} sleeps in the king's bed, has done so for years, and has begun to give small judgements that people keep to.", "Behind the door too many lies the treasury's last inventory. Not everything on it left with the court."]
+delay = "The roof comes off on {end}. After one year of rain there is nothing left to look after."
+ends = [
+    {when = "The seal is used", then = "it works once, and it alarms {court}"},
+    {when = "The inventory is followed", then = "it names a room, and what was in it", truth = 3},
+    {when = "The claim is found before the roof is gone", then = "somebody has a right to {old_kingdom}, and the party has the proof", truth = 1},
+    {when = "The roof is sold", then = "{keeper.first} goes on sweeping under the open sky"},
+]
+
+[[card]]
+id = "card-waiting-at-court"
+title = "Forty in the anteroom"
+about = ["law", "neighbours"]
+tests = {capital = true}
+rest = 0.5
+who.usher = {as = ["servant", "scribe", "noble"], age = [25, 75]}
+who.waiting = {as = ["farmer", "labourer", "merchant", "weaver"], age = [25, 80], not_kin = "usher"}
+pick.matter = ["a bridge that was paid for and never built", "a son taken for a war that is over", "a wolf, which {waiting.they} has brought along, stuffed", "a boundary stone that stands in {waiting.their} kitchen"]
+scene = "In {town} {house} hears petitions on every ninth day. {usher} decides who is ninth. {waiting} has been waiting for half a year, about {matter}, and has started to mend the anteroom chairs."
+asks = "{waiting} wants to be heard once. {usher} takes gifts, but would do it for nothing if somebody found out for {usher.them} who has been putting petitions into the stove."
+truth = ["The house burns them itself: one petition too many, and a certain promise has to be kept.", "{waiting.first} is not here about {matter} at all, and has a short knife for the ninth day.", "The petitions are not burned. A foreign envoy buys them by weight and reads every one."]
+delay = "On {end} the hearings are closed until next year, and {waiting.first} has to walk home with nothing."
+ends = [
+    {when = "The petition is heard", then = "it is granted in a minute, after half a year"},
+    {when = "The burnt petition is found", then = "the party knows a promise that {house} has broken", truth = 1},
+    {when = "The envoy is found", then = "the party knows who reads the letters of {kingdom}", truth = 3},
+    {when = "{waiting.first} uses the knife", then = "nobody is heard on a ninth day again", truth = 2},
+    {when = "{waiting.first} goes home unheard", then = "one more house in {kingdom} does not bow"},
+]
+
+[[card]]
+id = "card-last-household"
+title = "One chimney still smokes"
+about = ["land", "family"]
+on = {kinds = ["abandoned"], km = [1, 45], days = [0, 720]}
+tests = {size = [80]}
+apart = 30
+who.carter = {as = ["farmer", "labourer", "merchant"], age = [25, 65]}
+who.cousin = {as = ["any"], age = [30, 80], not_kin = "carter"}
+pick.why = ["the well went salt", "too few were left to work the land", "the last priest died and none came"]
+scene = "{event.town}, {event.km} km from {town}, was given up in {event.year}: {why}. People took their doors along. But one chimney there still smokes. {cousin} has kin there, a woman and a grown son, who will not come away and will not say why."
+asks = "{cousin} wants them out before the roof goes. {carter} will lend a cart to whoever goes, and would like to be told honestly what is still standing there."
+truth = ["The son cannot be moved and the mother will not be the one to say it.", "They were asked to wait, by somebody who promised to come back with a cure for whatever emptied the place.", "They are not alone there. Others have moved in who pay a small rent and only come out at night."]
+delay = "On {end} there is no smoke any more, and nobody in {town} goes to look."
+ends = [
+    {when = "They come away", then = "{cousin.first} has to find room for two, and one of them needs a bed by the stove"},
+    {when = "They stay, with a full store", then = "the party has a safe house that nobody knows of"},
+    {when = "The tenants are met", then = "they offer to pay the party the same small rent", truth = 3},
+    {when = "The smoke stops", then = "somebody ought to go and look, and nobody offers"},
+]
+
+[[card]]
+id = "card-first-furrows"
+title = "Who had the first plot"
+about = ["land", "law"]
+tests = {age = [2, 25], size = [40]}
+who.founder = {as = ["farmer", "labourer"], age = [30, 75]}
+who.late = {as = ["farmer", "labourer", "carpenter"], age = [20, 55], not_kin = "founder"}
+pick.found = ["pieces of a good floor, under the turnips", "a row of old graves that point the wrong way", "a boundary stone with a sign nobody knows"]
+scene = "{town} is hardly older than its oldest child. The first {founder.family} drew the plots with a stick, and drew the best ones for the first who came. The family of {late} came in the second year. {late.They} is ploughing sand, and has now turned up {found}."
+asks = "{late} wants the plots drawn again. {founder} wants to know, before the others do, whether somebody lived here before and is likely to want it back."
+truth = ["The land was granted twice. The other half of the deed is on its way with a family of nine.", "It was given up once before, for a reason that begins again every thirty years or so.", "{late.first} brought the find along from elsewhere. It is rather good."]
+delay = "On {end} {late.first} ploughs where the ground is good, and {founder.first} comes with the stick."
+ends = [
+    {when = "The plots are drawn again", then = "this time from a hat, and the party holds it"},
+    {when = "The family of nine arrives", then = "they have a mason and a midwife among them, and {town} makes room", truth = 1},
+    {when = "The reason is found", then = "{town} has some years left, and has to decide", truth = 2},
+    {when = "It comes to blows", then = "{town} has its first murder"},
+]

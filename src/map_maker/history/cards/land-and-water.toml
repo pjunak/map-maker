@@ -1,0 +1,264 @@
+# Land and water. Times are days, `rest` years, distances km.
+
+[[card]]
+id = "card-moved-stone"
+title = "The moved stone"
+about = ["land", "family"]
+tests = {size = [80, 2000], wet = [0.3]}
+lasts = 45
+who.old = {as = ["farmer"], age = [50, 90]}
+who.young = {as = ["farmer"], age = [22, 60], not_kin = "old"}
+pick.proof = ["the fresh earth where it used to stand", "a plough line that bends where it should run straight", "an old thorn tree that has always stood a pace from it"]
+scene = "A boundary stone has walked eleven paces in one night, and a strip of the best ground in {town} went with it. {old}, {old.age}, sits on the stone with a stick and lets nobody near. {young} waits at the field's edge with an ox team and three cousins."
+asks = "{old} wants somebody from outside, who is kin to neither, to look at {proof} and say aloud before both families where the stone belongs."
+truth = ["{young} moved it, on a dying aunt's word that it was moved the other way forty years ago. She was right.", "{old} moved it {old.themself} and now cannot say so: the strip is the dowry {old.they} promised twice.", "Neither moved it. Someone digs there at night for what lies under the stone."]
+delay = "On {end} the {young.family} side comes by torchlight to dig the stone up. By morning one man has a broken skull and the two families stop sharing a well."
+ends = [
+    {when = "The stone goes back", then = "the {old.family} family feeds the party for as long as it stays, and the {young.family} family will not sell it anything"},
+    {when = "The strip is split", then = "both sides grumble and keep the peace, and the reeve asks the party to settle a second quarrel"},
+    {when = "What lies under the stone is dug up", then = "nobody asks about the strip any more, and strangers begin to arrive", truth = 3},
+]
+
+[[card]]
+id = "card-failing-well"
+title = "Forty buckets a day"
+about = ["water", "law"]
+tests = {size = [80, 3000], wet = [0.05, 0.75], river = [0, 0.3], next = 15}
+who.reeve = {as = ["reeve"]}
+who.angry = {as = ["labourer", "servant"], age = [25, 60]}
+pick.sign = ["The rope comes up dry for its last two arm-lengths", "The water comes up brown and smells of iron", "The bucket now strikes stone where it used to strike water"]
+scene = "{sign}. {reeve} has put a guard on the well and gives each household two buckets. The households at the low end get theirs last, and some days get none."
+asks = "{angry} wants to know where the water goes, and wants it known before {angry.their} neighbours come with axes. {reeve} wants the same and does not want to be seen asking."
+truth = ["The {reeve.family} household has a second shaft in its cellar and waters eleven cattle from it.", "The well was cut into an older one. Its lining has slipped and the water runs off into a chamber with worked walls.", "It is only the year. There is water at the old camp two hours off, but that ground belongs to {next}."]
+delay = "On {end} the guard is beaten and the well-head broken. After that {town} carries water from {next}, {next.km} km off, and pays for it."
+ends = [
+    {when = "The hidden shaft is shown", then = "the reeve loses the office, and the party has an enemy who owns cattle", truth = 1},
+    {when = "{next} lends its water", then = "the price is forty hands at harvest, or a service from the party"},
+    {when = "The well is dug deeper", then = "whoever goes down first finds the worked wall", truth = 2},
+    {when = "The well-head is broken", then = "two families move away before the rain comes"},
+]
+
+[[card]]
+id = "card-taken-calves"
+title = "Nine calves"
+about = ["land", "uncanny"]
+season = ["late spring", "early summer", "late summer", "early autumn"]
+tests = {size = [60, 1500], relief = [120]}
+lasts = 40
+who.herder = {as = ["farmer"], age = [16, 50]}
+who.reeve = {as = ["reeve"]}
+pick.trace = ["no blood and no drag marks, only one split hoof set on a flat rock", "a wide track that goes up the scree and does not come down", "every bell cut off and hung on one branch, in order of size"]
+scene = "Nine calves are gone from the high pasture above {town}, one night after another. {herder} sleeps up there with two dogs that will no longer leave the hut. What {herder.they} found: {trace}."
+asks = "{herder} wants company for three nights. {reeve} offers a tenth of the herd's worth for an answer that can be shown on the green."
+truth = ["A lame bear, driven down by something it fears more. The rest {herder.first} arranged, so that somebody would come.", "{herder.first}'s own brother sells them over the ridge, one at a time, against a debt nobody at home knows about.", "An old agreement: one calf a year used to be left on the flat rock. Nobody has done it since the last herder died, and the count is being settled."]
+delay = "On {end} the herd is brought down from the hill for good. There is not enough to feed it below, and a third of it is slaughtered in a week."
+ends = [
+    {when = "The thief is found", then = "the village would rather it had been a beast", truth = 2},
+    {when = "The beast is killed", then = "its hide pays half the losses, and something else comes down the hill", truth = 1},
+    {when = "A calf is left on the flat rock", then = "the losses stop, and the priest wants to know whose idea it was", truth = 3},
+    {when = "The herd is brought down", then = "{town} is short of milk and meat for a year"},
+]
+
+[[card]]
+id = "card-wood-not-to-cut"
+title = "The wood nobody cuts"
+about = ["land", "custom"]
+tests = {size = [80, 4000], wet = [0.7], warm = [10]}
+lasts = 30
+who.cutter = {as = ["carpenter", "wood_seller", "farmer"], age = [25, 60]}
+who.elder = {as = ["any"], age = [62, 95]}
+pick.cause = ["the bridge must be mended before the carts come", "a new barn was promised to a new marriage", "the shrine's roof is held up by one beam and a rope"]
+scene = "{town} needs timber: {cause}. The nearest tall trees stand in a hollow that no one has cut in living memory. {cutter} has laid the first cut in the first trunk. {elder}, {elder.age}, has tied {elder.themself} to the second."
+asks = "{elder} wants the axes stopped until someone has gone into the hollow and come back. {cutter} wants {elder.them} taken down gently, and soon."
+truth = ["The hollow is a plague pit. Its roots hold down what the grandparents would not write down.", "The trees hide the marks of an older field: the {elder.family} family once took the land from people who still live nearby.", "Something does live there, and has kept the wolves off {town} in return for being left alone."]
+delay = "On {end} the hollow is cut. Within the month every household has either sickness or a story, and strangers stop buying the timber."
+ends = [
+    {when = "The hollow stays as it is", then = "the timber must come from {next}, and the carts have to wait"},
+    {when = "The hollow is cut with care", then = "what is found there has to be dealt with, and the party is asked to be present"},
+    {when = "{elder.first} is taken down by force", then = "{elder.they} never speaks to {cutter.first} again, and half the town takes {elder.their} side"},
+]
+
+[[card]]
+id = "card-closed-pass"
+title = "The slide on the road"
+about = ["land", "trade"]
+tests = {relief = [650], roads = [1]}
+lasts = 30
+who.mason = {as = ["mason", "labourer"], age = [25, 65]}
+who.trader = {as = ["merchant", "innkeeper", "farmer"], age = [25, 70]}
+pick.load = ["seed grain", "forty sheep", "a bride's household goods", "salt for the whole valley"]
+scene = "Half a hillside lies over the road out of {town}. A string of carts with {load} stands on the wrong side of it. {trader} pays diggers by the day; {mason}, who knows stone, says that the slope above has not finished moving."
+asks = "{trader} wants a guide and strong backs for the goat path round the slide, before the load is lost. {mason} wants the digging stopped until someone has climbed up and looked."
+truth = ["Somebody loosened the slope: the wedges are still in the crack. The only other road pays a toll.", "The slide opened a cave mouth, and two diggers who looked inside have not said what they saw.", "{mason.first} is right. It comes down again at the first heavy rain, on whoever is under it."]
+delay = "On {end} the slope moves again. Four diggers are under it, and the road is closed until next year."
+ends = [
+    {when = "The carts come round by the goat path", then = "{trader.first} remembers it, and so does whoever takes the toll on the other road"},
+    {when = "The slope is brought down on purpose", then = "the road is open in ten days, and {mason.first} has a name as a builder"},
+    {when = "The cave is entered", then = "the diggers want it closed again, and would pay for that", truth = 2},
+    {when = "Nobody climbs up", then = "four diggers are buried"},
+]
+
+[[card]]
+id = "card-water-held-back"
+title = "The bank at {next}"
+about = ["water", "neighbours"]
+tests = {size = [100, 5000], river = [0.5, 5], wet = [0.1, 0.8], next = 22}
+who.miller = {as = ["miller", "farmer"], age = [30, 70]}
+who.hot = {as = ["farmer", "labourer"], age = [18, 35], not_kin = "miller"}
+pick.why = ["to fill new fish ponds", "to drive a second wheel", "to water a field that was pasture last year"]
+scene = "The stream at {town} has dropped by a hand's breadth a day. The people of {next}, {next.km} km to the {next.way}, have turned it into their own ditch with a bank of stakes and clay, {why}. {hot} is counting who owns a spade and who owns a spear."
+asks = "{miller} wants someone to go to {next} and talk before {hot.first} goes there with twenty others. {miller.They} can offer the use of the wheel two days a week."
+truth = ["{next} asked first. The letter reached {town} and {miller.first} kept it to {miller.themself}.", "The bank is badly made. When it goes, it goes all at once, and {town}'s washing place is right below it.", "The people of {next} did not build it. They found it one morning and thought that {town} had."]
+delay = "On {end} the bank is broken at night by the young men of {town}. The wave takes a child at the ford, and there is no more talking that year."
+ends = [
+    {when = "The water is shared by days", then = "both places swear to it at the bank and name the party as witnesses"},
+    {when = "The bank is opened by night", then = "it is back within the week, with a guard"},
+    {when = "The builder of the bank is found", then = "{town} and {next} go there together", truth = 3},
+    {when = "It comes to a fight", then = "nobody from {town} can sell anything in {next} for years"},
+]
+
+[[card]]
+id = "card-ferry-right"
+title = "Two boats, one rope"
+about = ["water", "trade"]
+tests = {river = [120], size = [60, 20000]}
+who.ferry = {as = ["fisher", "sailor", "labourer", "farmer"], age = [40, 75]}
+who.new = {as = ["merchant", "fisher", "farmer", "labourer"], age = [20, 45], not_kin = "ferry"}
+pick.night = ["the rope was cut", "the old boat was holed and sunk at its post", "a passenger went overboard and nobody will say from which boat"]
+scene = "The {ferry.family} family has carried people over the river at {town} for as long as there has been a landing. This year {new} set a second boat beside theirs at half the price. Then, one night, {night}."
+asks = "{ferry} wants the party to sit in the reeds until dawn and see who comes. {new} wants the party to be seen crossing in {new.their} boat."
+truth = ["{ferry.first} did it. {ferry.They} would rather lose the river than share it.", "A buyer from downstream wants both of them ruined and the landing for a toll house.", "The right was only ever leased. The lease ran out nine years ago, and the only one who knows it is the reeve, who takes a share for keeping quiet."]
+delay = "On {end} both boats go out in high water to prove a point. One comes back."
+ends = [
+    {when = "Both boats may run", then = "the two families marry within the year"},
+    {when = "The one who did it is caught", then = "{ferry.first} loses the landing, and nobody is glad about it", truth = 1},
+    {when = "The buyer is caught", then = "somebody downstream remembers the party", truth = 2},
+    {when = "The lost lease is shown", then = "the landing belongs to the town, and the reeve resigns", truth = 3},
+    {when = "A boat is lost", then = "for months the way over the river is a day longer"},
+]
+
+[[card]]
+id = "card-bank-in-high-water"
+title = "The bank will not hold"
+about = ["water", "season"]
+tests = {river = [100], size = [100, 60000], rains = [1.8], relief = [0, 250]}
+season = ["rains"]
+lasts = 30
+rest = 3
+who.reeve = {as = ["reeve"]}
+who.low = {as = ["labourer", "farmer"], age = [25, 65], not_kin = "reeve"}
+pick.sign = ["Water stands in the low cellars", "Moles have come out of the bank by the dozen", "The gauge post on the landing is under"]
+scene = "{sign}. The bank above {town} will not carry the crest that is on its way. {reeve} means to cut it on the far side and drown the low fields, where nine households live, {low.first}'s among them."
+asks = "{low} asks for one day: hands to raise the bank, and someone to stand beside the cut and stop the reeve's men until the water is truly there."
+truth = ["{reeve.first} is right about the water and has not said that {reeve.their} own barns are what the cut would save.", "The bank is hollow. Someone used it for years to hide goods, and the weak place can be mended in a day by whoever admits it.", "The crest is not only water: a boom of logs from upstream has broken loose and rides on it."]
+delay = "The crest comes on {end}. If no one has chosen, the river chooses the market street."
+ends = [
+    {when = "The bank is raised in time", then = "the whole town was on it, and for a year nobody goes to law with a neighbour"},
+    {when = "The low fields are drowned", then = "nine households leave for {next} with what they can carry"},
+    {when = "The river chooses", then = "a third of the houses stand in mud", effects = [{lever = "people", share = 0.05, km = 5}]},
+]
+
+[[card]]
+id = "card-body-in-the-reeds"
+title = "A stranger in the reeds"
+about = ["water", "crime"]
+tests = {river = [30], size = [60, 8000]}
+lasts = 45
+who.finder = {as = ["child", "fisher", "laundress", "labourer"], age = [9, 60]}
+who.priest = {as = ["priest"]}
+pick.thing = ["a sealed letter in a waxed bag, addressed to a house that burned down long ago", "one good boot, with nine gold pieces under the sole", "a key as long as a hand", "a child's drawing of {town}, correct in every street"]
+scene = "The river laid a dead stranger in the reeds below {town}. {finder} found the body and, before anyone else came, found {thing}. The stranger now lies under a blank board; the thing does not. {finder.first} has told nobody but {finder.their} pillow."
+asks = "{priest} wants a name for the board. {finder}, once {finder.they} trusts somebody, wants to be rid of the thing."
+truth = ["The stranger was coming here to warn somebody in {town}. That somebody has the other half.", "The stranger was the thief, and the owner is two days behind.", "The stranger was dead before the river: the hands are tied with a knot that only people from {next} use."]
+delay = "On {end} two polite riders ask at every door, and {finder.first} is not good at lying."
+ends = [
+    {when = "The stranger gets a name", then = "a family far away is in the party's debt"},
+    {when = "The riders get what they came for", then = "they pay, and take a long look at the party's faces"},
+    {when = "The warning is delivered", then = "somebody in {town} packs that same night, and asks for company on the road", truth = 1},
+    {when = "The thing is kept", then = "the riders come back in a month with six more"},
+]
+
+[[card]]
+id = "card-wreck"
+title = "What the sea brings"
+about = ["water", "crime"]
+tests = {held = true, coast = [0, 20], size = [60, 20000]}
+lasts = 25
+who.fisher = {as = ["fisher", "sailor", "farmer", "labourer"], age = [20, 60]}
+who.warden = {as = ["warden"]}
+pick.cargo = ["bolts of dyed cloth", "casks that nobody dares to open", "forty identical chests, all empty", "caged birds, most of them alive"]
+scene = "A ship lies broken on the bar below {town}, and the beach is full of {cargo}. Everyone is busy at night and yawns by day. {warden} has come to list what belongs to the crown and finds nobody who has seen anything."
+asks = "{fisher} pulled one of the crew out alive and hides them in the net loft. {fisher.They} needs somebody who can get a stranger out of {town} before the warden searches it."
+truth = ["There was a second light on the headland that night. The {fisher.family} family lit it.", "The survivor scuttled the ship and would do it again: it was carrying people below deck.", "The cargo was cursed, paid for and meant to be lost."]
+delay = "The warden's men search every loft on {end}. They find the survivor, and then they ask whose loft it is."
+ends = [
+    {when = "The survivor gets away", then = "within the year something comes from far away, with thanks"},
+    {when = "The warden gets the list", then = "the crown is pleased, and {town} is not"},
+    {when = "The lamp is found", then = "three people of the {fisher.family} family are hanged, and the bar is properly lit from then on", truth = 1},
+    {when = "The people below deck are asked about", then = "the owner of the ship has an address, and money", truth = 2},
+]
+
+[[card]]
+id = "card-bell-under-water"
+title = "The bell under the water"
+about = ["uncanny", "water"]
+tests = {any = [{lake = true}, {river = [400]}, {coast = [0, 15]}], size = [80, 30000], held = true}
+rest = 3
+apart = 80
+who.hearer = {as = ["any"], age = [8, 90]}
+who.priest = {as = ["priest"]}
+pick.when = ["at slack water, before dawn", "whenever somebody in {town} lies dying", "on still evenings, once for each house"]
+scene = "A bell rings under the water off {town} {when}. Old people always said so, and nobody much minded. Now it answers: somebody struck the shrine's bell, and the other answered in the same number."
+asks = "{hearer}, {hearer.age}, hears words in it and wants to be taken out in a boat. {priest} wants the boat stopped, and will not say why in public."
+truth = ["There is a drowned chapel, and a diver has been living on what is in it.", "The bell is the shrine's own. The {priest.family} family sold the true one long ago and sank the proof.", "Something down there learned to count, and is curious."]
+delay = "On {end} {hearer.first} goes out alone. The boat is found, dry inside."
+ends = [
+    {when = "The bell is raised", then = "it is older than {kingdom}, and two faiths claim it"},
+    {when = "The diver is brought up", then = "{town} hears no bell again and finds that it misses it", truth = 1},
+    {when = "The bell is answered properly", then = "it stops, and the fishing is good", truth = 3},
+    {when = "The sale is made public", then = "the {priest.family} family pays for a new bell", truth = 2},
+    {when = "Nobody goes out", then = "from now on the bell rings every noon"},
+]
+
+[[card]]
+id = "card-granary-key"
+title = "Three locks on the granary"
+about = ["weather", "law"]
+tests = {under = ["drought"], size = [120, 30000]}
+lasts = 60
+who.reeve = {as = ["reeve"]}
+who.mother = {as = ["any"], age = [22, 45], woman = true, not_kin = "reeve"}
+who.keeper = {as = ["merchant", "miller", "farmer"], age = [35, 75], not_kin = "reeve"}
+pick.lost = ["one of the three says that the key fell into the well", "one of the three has died, and the family wants grain for the key", "two of the three keys turn out to be the same key"]
+scene = "The rains have been poor since {under.year}, and {town} lives from harvest to harvest. The common granary has three locks, and three people hold a key each, so that none of them can open it alone. Now {lost}."
+asks = "{mother} has seen light in the granary at night and wants somebody from outside to be there when it is opened. {reeve} wants it opened too, but not in front of everybody. {keeper}, who holds one of the keys, says that it can wait until market day."
+truth = ["Half of the grain is gone. {keeper.first} lent it out, at a good price, and it is not coming back in time.", "The grain is all there. The three agreed to say otherwise, because {next} has begun to ask.", "Something has been eating it from below, and has left the sacks standing."]
+delay = "The granary is opened on {end}, by a crowd, with an axe. What is in it is gone by the evening, and most of it did not go to the hungriest."
+ends = [
+    {when = "It is opened in front of everybody", then = "{town} counts sacks and faces, and shares out what there is"},
+    {when = "{keeper.first}'s debtors are visited", then = "half of the grain comes back, and the party has three new enemies", truth = 1},
+    {when = "{next} is told", then = "{next} gets a share, and remembers which of the two told the truth", truth = 2},
+    {when = "The crowd opens it", then = "the strong eat, and forty people leave {town} within the month", effects = [{lever = "people", share = 0.05, km = 5}]},
+]
+
+[[card]]
+id = "card-shorter-summer"
+title = "The vote on leaving"
+about = ["weather", "land"]
+tests = {under = ["cold_spell"], cold = [-60, 6], size = [60, 1500], next = 60}
+rest = 3
+lasts = 45
+who.go = {as = ["farmer", "carpenter", "blacksmith"], age = [25, 50]}
+who.stay = {as = ["any"], age = [55, 90], not_kin = "go"}
+who.priest = {as = ["priest"], not_kin = "go"}
+pick.sign = ["the barley has not ripened for three years running", "the orchard was cut down and burned for heat", "the ground at the top fields stays hard until midday"]
+scene = "It has been cold since {under.year}, and in {town} {sign}. {go} has walked towards warmer country, seen empty land and come back with a handful of it. On {end} all of {town} votes whether to go. {stay}, {stay.age}, has said that anyone who wants {stay.them} to leave may carry {stay.them}."
+asks = "{go} wants the party to say before everybody what the road there is really like. {stay} wants them to keep out of it, and asks who will look after the graves. {priest} has counted the votes beforehand, and it is a tie."
+truth = ["The land out there is not empty. {go.first} saw the smoke and has kept quiet about it.", "{stay.first} knows why the ground is so cold just here, and that it can be mended, and at what price.", "A buyer has already paid {go.first} for the fields of {town}."]
+delay = "Without another voice it stays a tie on {end}. Half of {town} leaves the same week, with most of the oxen, and the other half cannot plough."
+ends = [
+    {when = "They all stay", then = "the top fields are given up, and everybody works the lower ones together"},
+    {when = "They all go", then = "the party is asked to lead them for the first ten days"},
+    {when = "The buyer comes out", then = "{go.first} goes alone", truth = 3},
+    {when = "They split", then = "{town} is half empty", effects = [{lever = "people", share = 0.4, km = 5}]},
+]

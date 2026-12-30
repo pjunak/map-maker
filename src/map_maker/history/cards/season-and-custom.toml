@@ -1,0 +1,153 @@
+# The year and its customs.
+
+[[card]]
+id = "card-harvest-hands"
+title = "No hands for the harvest"
+about = ["season", "trade"]
+tests = {size = [150, 8000], wet = [0.45], warm = [14]}
+season = ["late summer", "early autumn"]
+lasts = 30
+who.farmer = {as = ["farmer"], age = [35, 75]}
+who.leader = {as = ["labourer"], age = [22, 60], not_kin = "farmer"}
+pick.want = ["bread at noon and pay in coin", "last year's pay, which never came", "one of the {farmer.family} barns to sleep in and no more ditches"]
+scene = "The grain round {town} is ripe and nobody is cutting it. The harvesters sit in the shade with their sickles stuck in the ground. {leader} speaks for them: {want}. The sky in the west has a colour that farmers do not like."
+asks = "{farmer} will pay the party double to break the strike or to cut. {leader} asks them to do neither, and to carry one sentence to the other farmers: that {farmer.first} has already offered the harvesters a third."
+truth = ["{farmer.first} cannot pay. The harvest was pledged months ago, and the lender's carts are on their way.", "A buyer from {next} pays {leader.first} to make it last another week.", "The harvesters are afraid of the long field and too proud to say so. Something is in the standing corn."]
+delay = "The rain comes on {end} and lies on the fields for nine days. {town} eats its seed corn before the year is out."
+ends = [
+    {when = "They cut, for coin", then = "every labourer within a day's walk hears of it and asks for the same"},
+    {when = "The strike is broken", then = "the grain is in, and one rick burns"},
+    {when = "The long field is walked", then = "the harvesters cut the rest in two days, singing", truth = 3},
+    {when = "The rain comes first", then = "bread is dear from here to {next}", effects = [{lever = "harvest", factor = 0.7, years = 1, km = 15}]},
+]
+
+[[card]]
+id = "card-snowed-in"
+title = "Nine at the table"
+about = ["season", "crime"]
+tests = {cold = [-60, -4], size = [60, 5000]}
+season = ["early winter", "late winter"]
+lasts = 30
+who.host = {as = ["innkeeper", "brewer", "farmer"], age = [30, 75]}
+who.guest = {as = ["merchant", "barber", "labourer", "servant"], age = [20, 60], not_kin = "host"}
+pick.dead = ["a wool buyer whom nobody liked", "a quiet woman who paid in old coins", "a messenger with an empty satchel"]
+scene = "Snow has shut the roads out of {town}. The house of {host} holds more travellers than beds, one stove and now one body: {dead}, found in the woodshed with the door barred on the inside."
+asks = "{host} wants it settled before the thaw, because {host.they} has to live here afterwards. {guest}, who found the body, wants to be believed."
+truth = ["The door can be barred from outside with a string. {guest.first} knows it, and is the only one who says so.", "The dead one was robbed after dying. The cold did the rest, and the thief is terrified of a murderer who does not exist.", "There were ten at the table on the first night, and nobody can describe the tenth."]
+delay = "The road opens on {end}, and everybody who could have done it leaves by it."
+ends = [
+    {when = "The guilty one is named", then = "{town} will not hang anyone before the thaw, and somebody must guard the prisoner"},
+    {when = "The wrong one is named", then = "that one walks out into the snow rather than be held"},
+    {when = "The thief confesses", then = "nobody was murdered, and nobody quite believes it", truth = 2},
+    {when = "The road opens first", then = "the house has a bad name from now on, and no guests"},
+]
+
+[[card]]
+id = "card-late-rains"
+title = "The rain that does not come"
+about = ["season", "faith"]
+tests = {rains = [3], size = [80, 8000], wet = [0.15, 1.2]}
+season = ["rains"]
+lasts = 40
+rest = 3
+who.caller = {as = ["healer", "farmer", "labourer"], age = [40, 90]}
+who.priest = {as = ["priest"]}
+pick.price = ["a white goat, a silver ring and silence", "that all fires in {town} be put out for one night", "the name of the one who offended the sky"]
+scene = "The rains are weeks late. In {town} people look up while they talk to you. {caller} says that {caller.they} can call the rain, as {caller.their} grandmother did, and has named the price: {price}."
+asks = "{priest} wants the calling stopped without a riot, because half the congregation has already paid. {caller} wants guards on the hill until it is done."
+truth = ["{caller.first} reads the clouds well. It will rain before {end} whatever anyone does, and {caller.they} means to be paid first.", "It works. It takes the rain from {next}.", "The seed in the common store is already rotten. The reeve would give a great deal for a year that can be blamed on the sky."]
+delay = "If nothing falls by {end}, {town} looks for whoever offended the sky, and strangers are the first who come to mind."
+ends = [
+    {when = "It rains", then = "whoever stood on the hill is owed for it"},
+    {when = "It rains here only", then = "{next} sends people to ask why", truth = 2},
+    {when = "The rotten seed is found", then = "the reeve asks the party what its silence would cost", truth = 3},
+    {when = "It does not rain", then = "the first families pack"},
+]
+
+[[card]]
+id = "card-grass-fire"
+title = "Smoke to windward"
+about = ["season", "land"]
+tests = {wet = [0.1, 0.65], rain = [250], size = [80, 5000], warm = [18]}
+season = ["dry"]
+lasts = 25
+rest = 3
+who.herder = {as = ["farmer"], age = [16, 60]}
+who.reeve = {as = ["reeve"], not_kin = "herder"}
+pick.edge = ["the shrine and the seed store", "the row where the oldest people live", "the only standing timber for two days around"]
+scene = "The grass has been burning for days to windward of {town}. {reeve} wants to light a counter-fire along the old ditch. It would save the town and take {edge}. The wind is expected to turn."
+asks = "{herder} has forty head and a small brother out beyond the ditch and wants an hour. {reeve} wants somebody else's hand on the torch."
+truth = ["The fire was set to clear pasture. {herder.first} did it, as people do every year, and the wind was wrong.", "The fire burns in a line, against the wind, towards one house.", "It will stop by itself at the dry river. Only someone who rides out can see that."]
+delay = "The wind turns on {end}. Whatever has not been decided by then is decided."
+ends = [
+    {when = "The old ditch holds", then = "the ground is black to the horizon, and green with the first rain"},
+    {when = "The counter-fire is lit", then = "{town} stands, without {edge}"},
+    {when = "The one it is walking towards is found", then = "it turns when that person leaves {town}", truth = 2},
+    {when = "The rider comes back in time", then = "the reeve never says how close it was"},
+]
+
+[[card]]
+id = "card-lord-of-winter"
+title = "The tenth day of the beggar king"
+about = ["custom", "law"]
+tests = {size = [120, 6000], not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+season = ["late winter"]
+lasts = 35
+rest = 4
+who.king = {as = ["labourer", "servant"], age = [16, 40]}
+who.reeve = {as = ["reeve"], not_kin = "king"}
+pick.law = ["that every debt under one silver piece is void", "that the reeve must carry water for the widows", "that no one may lock a door"]
+scene = "At midwinter {town} crowns a beggar king for nine days, and he may command anything that makes people laugh. This year they crowned {king}, and when the nine days were over {king.first} did not give back the crown. The latest command is {law}. A good many people have obeyed it."
+asks = "{reeve} wants the joke to end without blood. {king} wants witnesses: {king.they} will hand the crown back when one command, just one, is written into the custom of {town}."
+truth = ["{king.first} has found the old custom roll, and by it the nine days may be prolonged if the harvest was short.", "Somebody richer writes the commands for {king.them}, and one of tomorrow's is meant to look like an accident.", "{king.first} is dying and knows it, and has never been listened to before."]
+delay = "On {end} the reeve's men pull {king.first} off the barrel. {king.They} falls badly, and there is no midwinter king again."
+ends = [
+    {when = "The command is written down", then = "{town} has a new small law, and a song about the party"},
+    {when = "Somebody finds a better joke", then = "the crown is handed over, and the reeve pays for the beer"},
+    {when = "The one who writes the commands is found", then = "the accident happens to nobody", truth = 2},
+    {when = "{king.first} is pulled down", then = "the custom is dead, and the young people go to {next} for midwinter"},
+]
+
+[[card]]
+id = "card-walking-the-bounds"
+title = "Walking the bounds"
+about = ["custom", "neighbours"]
+tests = {size = [80, 4000], next = 18, not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+season = ["late spring"]
+lasts = 21
+rest = 3
+who.elder = {as = ["any"], age = [60, 95]}
+who.child = {as = ["child"], age = [7, 13]}
+pick.mark = ["the split oak", "the white stone", "the third ford", "the hanging rock"]
+scene = "Once a year all of {town} walks its boundary with drums, and at every mark a child is bumped against it, so that somebody will still remember it in seventy years. This year the people of {next} walk theirs on the same day, and both processions have {mark} as their next mark."
+asks = "{elder} was bumped there as a child and will swear to it. {elder.They} asks the party to walk in front, because nobody hits a guest. {child}, whose turn it is, would like not to be bumped by two villages."
+truth = ["{next} is right, and {elder.first} was bumped somewhere else. {elder.They} is beginning to notice it.", "The mark was moved within the last year, by neither side, along with four others in one straight line.", "Both are right. The two places were one until a flood, and the old name of it is on the mark, under the moss."]
+delay = "They meet on {end}. Drums first, then sticks."
+ends = [
+    {when = "The two villages walk together", then = "next year they do it again, and there is a dance"},
+    {when = "{town} keeps the mark", then = "somebody from {next} moves it at night"},
+    {when = "The line of moved marks is followed", then = "it runs to a camp of surveyors whom neither court has sent", truth = 2},
+]
+
+[[card]]
+id = "card-harvest-guest"
+title = "The harvest guest"
+about = ["custom", "uncanny"]
+tests = {size = [60, 1200], wet = [0.4], not = {roads = [4]}}
+season = ["early autumn"]
+lasts = 30
+rest = 5
+apart = 60
+who.host = {as = ["farmer"], age = [40, 80]}
+who.last = {as = ["farmer", "labourer", "servant"], age = [17, 30]}
+pick.gift = ["a straw collar", "the last loaf of the old grain", "a seat with a very high back"]
+scene = "The first stranger who comes to {town} after the last sheaf is cut is the harvest guest, and this year that is the party. There is {gift}, there is beer, and there is singing. All of them are asked to stay three nights. Nobody mentions what became of last year's guest."
+asks = "{host} wants the guest to be happy, and means it. {last}, pouring, says without moving {last.their} lips: leave on the second night."
+truth = ["Nothing happens on the third night. {last.first} wants to run away and needs a party that leaves in a hurry.", "On the third night the guest is asked to judge the year's worst quarrel, and the loser has to leave {town} for good.", "The guest is given to the field. It is done with great respect."]
+delay = "On the third night the lane is full of people with lanterns, all of them smiling, and it is no longer a good time to leave. After {end} there is no guest this year."
+ends = [
+    {when = "The guest stays and judges", then = "the word holds for a year", truth = 2},
+    {when = "{last.first} gets away with the party", then = "{host.first} sends a cousin after them, and then a second one", truth = 1},
+    {when = "The guest is saved from the field", then = "by daylight they are ordinary people who cannot look at each other", truth = 3},
+    {when = "The guest leaves early", then = "{town} fetches another one from the road"},
+]

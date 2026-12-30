@@ -1,0 +1,85 @@
+# What should not be, and may not be.
+
+[[card]]
+id = "card-lights-in-the-ruin"
+title = "Lights in {ruin}"
+about = ["uncanny", "crime"]
+tests = {ruin = 45, size = [60]}
+apart = 50
+who.priest = {as = ["priest"]}
+who.seer = {as = ["child", "farmer", "labourer"], age = [9, 70], not_kin = "priest"}
+pick.light = ["one light, going from house to house as if it were looking for somebody", "every window lit, for the space of a breath", "a row of small lights along the wall, evenly spaced, like sentries"]
+scene = "Nobody has lived in {ruin}, {ruin.km} km to the {ruin.way}, for {ruin.years} years. On the last clear night {seer} saw it from the ridge: {light}. {seer.They} has told it so often that it is getting better, but the first version has not changed."
+asks = "{priest} would pay for a drawing of what is written over the gate there. {seer} would pay nothing, but would come along."
+truth = ["A gang keeps its goods there and its lookouts are bored.", "Someone is rebuilding it, one house at a time, exactly as it was, and has got to the furniture.", "They are the people of {ruin}. They do not know."]
+delay = "On {end} there is a light on the road between {ruin} and {town}."
+ends = [
+    {when = "The store is found", then = "it has an owner, who notices", truth = 1},
+    {when = "The builder is met", then = "the first question is how people here arrange their kitchens", truth = 2},
+    {when = "The people of {ruin} are told what they are", then = "some thank the party, and some do not believe it", truth = 3},
+    {when = "Nobody goes", then = "children begin to play there, and one stays overnight"},
+]
+
+[[card]]
+id = "card-same-dream"
+title = "The dream with the door"
+about = ["uncanny", "family"]
+tests = {size = [80, 1500]}
+rest = 3
+apart = 80
+who.child = {as = ["child"], age = [5, 13]}
+who.mother = {as = ["any"], age = [24, 60], not_kin = "child"}
+pick.detail = ["behind it somebody is counting", "it stands in a field, without a house", "it is the door of the {child.family} house, but blue"]
+scene = "Every child in {town} under fourteen has had the same dream night after night: a door, and {detail}. They compare it in the morning like weather. Each night it is a little further open. {child}, {child.age}, says that it is not frightening, and that it is polite."
+asks = "{mother} wants one night in which they do not dream, and has heard that travellers know about such things. {child} wants somebody grown-up to draw the door properly, so that they can compare."
+truth = ["There is such a door, in a cellar, and it has been painted over many times.", "It is the bread. The new flour has something in it, and the grown-ups drink beer.", "They are being asked something, and one of them will soon say yes, out of good manners."]
+delay = "By their count the door is open on {end}. That morning one bed in {town} is empty and made."
+ends = [
+    {when = "The door is found and shut", then = "somebody has to stay and hold it for a while", truth = 1},
+    {when = "The flour is burned", then = "the dreams stop, and the children are a little sorry", truth = 2},
+    {when = "A grown-up answers the question", then = "it is a fair offer, and it is not a small one", truth = 3},
+    {when = "The night comes", then = "one child is gone, and the others do not dream any more"},
+]
+
+[[card]]
+id = "card-mountain-smokes"
+title = "The mountain clears its throat"
+about = ["uncanny", "land"]
+tests = {volcano = [0, 25], size = [80], held = true}
+apart = 60
+who.watcher = {as = ["farmer", "labourer", "healer"], age = [35, 90]}
+who.reeve = {as = ["reeve"], not_kin = "watcher"}
+pick.sign = ["The snakes have come down into the road", "The hot spring has gone cold", "Milk shivers in the pail and there is no wind"]
+scene = "{sign}. Above {town} the mountain has a new thread of smoke. {watcher}, whose family has always watched it, says that it will come by {end}. {reeve} says that {watcher.first}'s father named a day too."
+asks = "{watcher} wants somebody with good legs to go up with {watcher.them} and look into the old vent. {reeve} wants somebody to tell the market people that nothing is wrong."
+truth = ["{watcher.first} is right about the mountain and wrong about the day: it comes sooner.", "The smoke is a charcoal kiln, set up there by people who do not want a visit.", "It is not the mountain's fire. Something has moved in, and is making itself comfortable."]
+delay = "On {end} the ground jumps once, hard. Then there is ash on the bread, or there is only shame, and either way nobody listens to a {watcher.family} again."
+ends = [
+    {when = "{town} is led out in time", then = "it stands on a hill and watches its roofs burn", truth = 1},
+    {when = "The kiln is found", then = "it makes charcoal for more swords than {kingdom} has ordered", truth = 2},
+    {when = "The new tenant is spoken to", then = "it wants fewer goats on its slope, and more salt", truth = 3},
+    {when = "Nobody goes up", then = "the market people have heard, and stay away for a year"},
+]
+
+[[card]]
+id = "card-buried-and-back"
+title = "Back for supper"
+about = ["uncanny", "family"]
+tests = {size = [100, 10000]}
+rest = 3
+lasts = 30
+apart = 60
+who.dead = {as = ["any"], age = [25, 75]}
+who.kin = {as = ["any"], age = [18, 80], kin = "dead"}
+who.priest = {as = ["priest"], not_kin = "dead"}
+pick.habit = ["does not eat, and is ashamed of it", "knows things about people that only the dead would know", "has forgotten one person entirely"]
+scene = "They buried {dead} of {town} on a rest day. On the third evening {dead.first} came in at the back door and asked what there was for supper. {dead.They} is warm, breathes, and {habit}. The family has told nobody, and so everybody knows."
+asks = "{kin} wants to be told that it is all right. {priest} buried {dead.them} with {priest.their} own hands and wants to look into the grave, with company."
+truth = ["{dead.first} was never dead. The healer's draught was too strong, and somebody had insisted on that dose.", "The grave is not empty.", "{dead.first} has been let out to do one thing, has until {end}, and cannot remember what it was."]
+delay = "On {end} the neighbours come with a stake and a rope, and a prayer, in case it is a sin."
+ends = [
+    {when = "The errand is remembered", then = "it needs the party, and it needs doing by {end}", truth = 3},
+    {when = "The dose is traced", then = "somebody in the house wanted to be left alone", truth = 1},
+    {when = "The grave is opened", then = "there is a second {dead.first} in it, and both have to be told", truth = 2},
+    {when = "The neighbours come", then = "the {dead.family} family leaves {town} by night, all of them"},
+]

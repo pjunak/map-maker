@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/cards-v1.schema.json",
+  "title": "Map Maker cards v1",
+  "description": "A file of cards, the local events a game master is offered (ADR-0174, LW-G6), as TOML gives it once parsed: one table [[card]] for each. Cards are written by hand. Reading one also checks that every slot of its texts is bound, which a schema cannot say.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["card"],
+  "properties": {"card": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/card"}}},
+  "$defs": {
+    "text": {
+      "description": "Prose. A slot {name} or {name.part} is filled with what the tests found, a person or a pick; reading a card refuses a slot that nothing binds.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S(.*\\S)?$"
+    },
+    "texts": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "range": {
+      "description": "From a value up to another, without it, or from a value on.",
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "km": {"type": "number", "minimum": 0},
+    "days": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+    "kinds": {
+      "description": "Kinds of events, of record-v1.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "https://map-maker.local/schemas/history/record-v1.schema.json#/$defs/event_kind"}
+    },
+    "tests": {
+      "description": "What must hold of a town: all of it (LW-K1).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {"$ref": "#/$defs/range"},
+        "age": {"$ref": "#/$defs/range"},
+        "capital": {"type": "boolean"},
+        "stronghold": {"type": "boolean"},
+        "held": {"type": "boolean"},
+        "old_capital": {"const": true},
+        "roads": {"$ref": "#/$defs/range"},
+        "next": {"type": "number", "minimum": 0, "maximum": 60},
+        "ruin": {"$ref": "#/$defs/km"},
+        "taken": {"$ref": "#/$defs/range"},
+        "client": {"type": "boolean"},
+        "house": {"$ref": "#/$defs/range"},
+        "creed": {"$ref": "#/$defs/range"},
+        "border": {"type": "number", "minimum": 0, "maximum": 60},
+        "enemy": {"type": "number", "minimum": 0, "maximum": 60},
+        "faith": {"enum": ["court", "other", "old", "book"]},
+        "faith_border": {"$ref": "#/$defs/km"},
+        "faith_grows": {"$ref": "#/$defs/range"},
+        "faith_share": {"$ref": "#/$defs/range"},
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kinds", "km", "years"],
+          "properties": {
+            "kinds": {"$ref": "#/$defs/kinds"},
+            "km": {"$ref": "#/$defs/km"},
+            "years": {"$ref": "#/$defs/range"}
+          }
+        },
+        "under": {"$ref": "#/$defs/kinds"},
+        "river": {"$ref": "#/$defs/range"},
+        "coast": {"$ref": "#/$defs/range"},
+        "lake": {"const": true},
+        "relief": {"$ref": "#/$defs/range"},
+        "volcano": {"$ref": "#/$defs/range"},
+        "warm": {"$ref": "#/$defs/range"},
+        "cold": {"$ref": "#/$defs/range"},
+        "rain": {"$ref": "#/$defs/range"},
+        "wet": {"$ref": "#/$defs/range"},
+        "rains": {"$ref": "#/$defs/range"},
+        "any": {
+          "description": "One of these tables holds.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/tests", "minProperties": 1}
+        },
+        "not": {"$ref": "#/$defs/tests", "minProperties": 1}
+      }
+    },
+    "on": {
+      "description": "An event of the record that brings the card, from the first of 'days' after its first day (before it, when negative) until the second: to the towns between two distances, or to the towns that passed to another kingdom by it, or to the towns of the kingdoms it names.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kinds", "days"],
+      "properties": {
+        "kinds": {"$ref": "#/$defs/kinds"},
+        "days": {"$ref": "#/$defs/days"},
+        "km": {"type": "array", "items": {"$ref": "#/$defs/km"}, "minItems": 2, "maxItems": 2},
+        "of": {"enum": ["town", "kingdom"]}
+      },
+      "oneOf": [{"required": ["km"]}, {"required": ["of"]}]
+    },
+    "season": {
+      "description": "Neighbouring eighths of a year, of which early summer ends at midsummer, or a third of it round the middle of its wetter or its drier half.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "enum": [
+              "early summer",
+              "late summer",
+              "early autumn",
+              "late autumn",
+              "early winter",
+              "late winter",
+              "early spring",
+              "late spring"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        {"enum": [["rains"], ["dry"]]}
+      ]
+    },
+    "part": {
+      "description": "A person of the card: a resident with the first of the trades that somebody has. 'any' is every trade; reeve, priest, warden, judge, captain and steward are offices and stand alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as"],
+      "properties": {
+        "as": {"type": "array", "items": {"$ref": "#/$defs/name"}, "minItems": 1},
+        "age": {"$ref": "#/$defs/days"},
+        "woman": {"type": "boolean"},
+        "kin": {"$ref": "#/$defs/name", "description": "Of the family of this other part."},
+        "younger": {"type": "boolean", "description": "A child's age below that kin."},
+        "not_kin": {"$ref": "#/$defs/name", "description": "Of another family than this other part."}
+      }
+    },
+    "end": {
+      "description": "What the party may bring about and what follows. With 'truth' it belongs to that one of the card's truths, counted from 1.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["when", "then"],
+      "properties": {
+        "when": {"$ref": "#/$defs/text"},
+        "then": {"$ref": "#/$defs/text"},
+        "truth": {"type": "integer", "minimum": 1},
+        "effects": {"type": "array", "items": {"$ref": "#/$defs/effect"}}
+      }
+    },
+    "effect": {
+      "description": "One lever of an authored event (ADR-0162) with its numbers. It acts on the town, or on 'km' about it.",
+      "type": "object",
+      "required": ["lever"],
+      "properties": {
+        "lever": {"enum": ["belief", "harvest", "people", "relation", "strength"]},
+        "km": {"$ref": "#/$defs/km"},
+        "share": {"type": "number"},
+        "factor": {"type": "number"},
+        "years": {"type": "number"},
+        "faith": {"$ref": "#/$defs/text"},
+        "relation": {"$ref": "#/$defs/text"},
+        "with": {"$ref": "#/$defs/text"}
+      },
+      "additionalProperties": false
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "about", "scene", "asks", "truth", "delay", "ends"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^card(-[a-z0-9]+)+$"},
+        "title": {"$ref": "#/$defs/text"},
+        "about": {
+          "description": "Its subjects; the first is the main one.",
+          "type": "array",
+          "items": {
+            "enum": [
+              "water",
+              "land",
+              "weather",
+              "season",
+              "trade",
+              "law",
+              "faith",
+              "family",
+              "crime",
+              "neighbours",
+              "war",
+              "custom",
+              "uncanny"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "tests": {"$ref": "#/$defs/tests"},
+        "on": {"$ref": "#/$defs/on"},
+        "season": {"$ref": "#/$defs/season"},
+        "lasts": {
+          "description": "Days an offer stands; with 'on', the event's days count.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 90
+        },
+        "rest": {
+          "description": "Years until a town, or another within 'apart' km, may have the card again.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1
+        },
+        "apart": {"type": "number", "exclusiveMinimum": 0, "default": 20},
+        "stops": {
+          "description": "The card goes round so many towns of a kingdom, 'lasts' days in each.",
+          "type": "integer",
+          "minimum": 3
+        },
+        "who": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"$ref": "#/$defs/part"}
+        },
+        "pick": {
+          "description": "Words of which one is drawn.",
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"$ref": "#/$defs/texts"}
+        },
+        "scene": {"$ref": "#/$defs/text"},
+        "asks": {"$ref": "#/$defs/text"},
+        "truth": {"$ref": "#/$defs/texts", "description": "What may be behind it; one is drawn."},
+        "delay": {"$ref": "#/$defs/text", "description": "What happens if nobody acts, with the slot {end}."},
+        "ends": {"type": "array", "items": {"$ref": "#/$defs/end"}, "minItems": 1}
+      },
+      "allOf": [
+        {"not": {"required": ["on", "season"]}},
+        {"not": {"required": ["on", "stops"]}},
+        {"not": {"required": ["season", "stops"]}}
+      ]
+    }
+  }
+}

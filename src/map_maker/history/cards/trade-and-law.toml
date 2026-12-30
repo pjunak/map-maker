@@ -1,0 +1,222 @@
+# Trade, law and the town's own order.
+
+[[card]]
+id = "card-fair-peace"
+title = "Fair peace"
+about = ["trade", "law"]
+tests = {roads = [2], size = [400, 200000], not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+season = ["early autumn", "late autumn"]
+lasts = 21
+who.warden = {as = ["warden"]}
+who.trader = {as = ["merchant", "mercer", "weaver", "farmer"], age = [22, 65], not_kin = "warden"}
+pick.goods = ["a horse sold twice", "cloth that shrank by a third in the rain", "a cure that killed the pig", "a relic with a price tag from {next}"]
+scene = "The fair of {town} runs until {end}. While the glove hangs on its pole nobody may be seized for an old debt, and quarrels are judged on the spot by three traders and {warden}, with the dust still on everybody's boots. The case of the day is {goods}."
+asks = "{trader}, one of the three, is a judge short, since the second one is drunk. {trader.They} wants an outsider for one afternoon, preferably one who looks as if the verdict will stick."
+truth = ["The accused is honest. The complaint is meant to keep the court busy while the toll chest is emptied.", "There is a man at the fair who may not be touched until the glove comes down, and four people are waiting for that hour.", "The other judges have been paid, separately, by both sides."]
+delay = "The glove comes down at sunset on {end}, and every old debt in {town} falls due within the same minute."
+ends = [
+    {when = "The verdict is fair", then = "traders on the road greet the party by name"},
+    {when = "The toll chest is saved", then = "the party has a free pitch at this fair for life", truth = 1},
+    {when = "The four are held up for an hour", then = "a man gets away who will be useful, or dangerous", truth = 2},
+    {when = "The glove comes down", then = "one man is dead, and next year the fair is held in {next}"},
+]
+
+[[card]]
+id = "card-light-coin"
+title = "Light coin"
+about = ["trade", "crime"]
+tests = {any = [{size = [1500]}, {roads = [3], size = [200]}], held = true}
+who.changer = {as = ["goldsmith", "merchant", "innkeeper", "miller", "farmer"], age = [28, 70]}
+who.smith = {as = ["blacksmith", "cutler", "locksmith", "labourer"], age = [22, 60], not_kin = "changer"}
+pick.flaw = ["the nose on them is a little too good", "they ring flat", "they float in strong brine"]
+scene = "False coins are going round in {town}, one in every five: {flaw}. {changer} noticed a month ago, said nothing, and has been passing them on ever since. Now nobody wants to be the one who holds them on market day."
+asks = "{changer} wants the maker found quietly, and offers a tenth of the loss in good silver. The crown's law boils coiners, and those who knew."
+truth = ["{smith} makes them, well, for a widow and seven children who are not {smith.their} own.", "They come from the court itself. The mint at {court} is cheating its own people and needs somebody to hang for it.", "They are old, not false: somebody has found a very large hoard and does not know what it is."]
+delay = "By {end} nobody takes coin at all. {town} goes back to barter, and the poorest have nothing that anyone wants."
+ends = [
+    {when = "The maker is given up", then = "{smith.first} is boiled in public, and seven children need a home", truth = 1},
+    {when = "The maker is warned", then = "a very good forger owes the party a favour", truth = 1},
+    {when = "The mint is accused", then = "the court wants the party's proof, and the party", truth = 2},
+    {when = "The hoard is found", then = "everybody wants it, and {kingdom} has a law about it", truth = 3},
+    {when = "Nobody is caught", then = "the market moves to {next}"},
+]
+
+[[card]]
+id = "card-closed-guild"
+title = "The masterpiece"
+about = ["trade", "law"]
+tests = {size = [2500]}
+who.maker = {as = ["tailor", "weaver", "furrier", "shoemaker", "saddler"], age = [20, 45]}
+who.master = {as = ["merchant", "mercer", "tailor", "shoemaker", "furrier", "baker", "butcher"], age = [45, 80], not_kin = "maker"}
+pick.work = ["a cloak that turns rain", "a glove that fits every hand", "a travelling coat with a pocket that nobody can find"]
+scene = "In {town} nobody may keep a shop before the guild has passed a masterpiece. {maker} brought {work}. Twelve masters looked at it for a whole day, praised it, and refused it. {master} read out the reason: a fault in the maker's birth."
+asks = "{maker} wants the piece back. The hall has kept it, and {maker.they} has seen it in {master.first}'s window with a price on it."
+truth = ["There is no such rule in the guild's book. It was read from a blank page.", "The refusal protects {maker.them}: one of the twelve recognised the work as that of a master killed ten years ago.", "The hall is bankrupt. Nobody new may see the accounts."]
+delay = "On {end} {maker.first} breaks the hall's window, and loses a hand for it under the law of {town}."
+ends = [
+    {when = "The book is read aloud", then = "{maker.first} is a master, and has eleven enemies", truth = 1},
+    {when = "The piece is stolen back", then = "{maker.first} has to sell it in another town"},
+    {when = "The old murder is named", then = "one of the twelve is gone by morning", truth = 2},
+    {when = "The empty chest is shown", then = "forty apprentices are out of work by evening", truth = 3},
+]
+
+[[card]]
+id = "card-late-pedlar"
+title = "The pedlar is late"
+about = ["trade", "crime"]
+tests = {size = [50, 600], roads = [0, 3], next = 25}
+lasts = 30
+who.waiting = {as = ["any"], age = [18, 70]}
+who.healer = {as = ["healer", "laundress", "farmer", "servant"], age = [30, 80], not_kin = "waiting"}
+pick.need = ["salt for the slaughter", "needles, thread and the news", "the one medicine that keeps a neighbour's heart going", "letters, and one of them matters"]
+scene = "A pedlar with a blind mule comes to {town} on the same day every season and brings {need}. That day has come and gone. The road from {next} is not long: {next.km} km, and it has one bad place."
+asks = "{waiting} will pay whoever walks the road and looks. {healer} says, more quietly, that the pedlar never goes past {next} without staying a night, and that somebody ought to ask with whom."
+truth = ["The mule went blind for good and then went over the edge. The pedlar lies below with a broken leg and is still singing.", "The pedlar has married in {next} under another name. It is the third place where he has done so.", "The pack was found and shared out by people of {town}. They did not look very hard for the owner."]
+delay = "On {end} the mule walks into {town} alone, by habit, and everyone sees what is still tied to it."
+ends = [
+    {when = "The pedlar is brought in", then = "whatever the party needs comes at cost from now on", truth = 1},
+    {when = "The wives are told", then = "there is a new pedlar, and she drives a hard bargain", truth = 2},
+    {when = "The pack is found in {town}", then = "nobody here buys anything from a neighbour for a while", truth = 3},
+    {when = "The mule comes alone", then = "{healer.first} has to do without, and somebody dies who need not have"},
+]
+
+[[card]]
+id = "card-millers-thumb"
+title = "The miller's thumb"
+about = ["trade", "law"]
+tests = {size = [200, 5000], wet = [0.4]}
+who.miller = {as = ["miller", "baker", "farmer"], age = [28, 75]}
+who.poor = {as = ["labourer", "servant"], age = [25, 65], not_kin = "miller"}
+pick.trick = ["the measure has a second bottom", "the stone is dressed to throw flour behind the panel", "the scale beam is a finger longer on one side"]
+scene = "{poor} weighed the grain at home and the flour at home, and one sack in nine is missing. Now half of {town} weighs. {miller}, who grinds for everybody, stands in the door in a white apron and invites anyone to come in and look, one at a time."
+asks = "{poor} wants somebody with a steady hand to look when {miller.first} is not standing beside them. {poor.They} suspects that {trick}."
+truth = ["It is so. {miller.first} feeds two families on it whose names nobody has asked for.", "The mill is honest and the sacks are not: somebody opens them on the road at night.", "The missing part goes to the reeve, who has asked for it every month since the last flood."]
+delay = "On {end} the mill burns. There is no other one nearer than {next}, and flour costs twice as much from then on."
+ends = [
+    {when = "The trick is shown", then = "{miller.first} pays a fine, and there is a new measure with the party's mark on it", truth = 1},
+    {when = "The thief on the road is caught", then = "{miller.first} grinds for the party for nothing", truth = 2},
+    {when = "The reeve's share comes out", then = "{town} wants a new reeve, and asks the party whom it would take", truth = 3},
+    {when = "It is settled quietly", then = "the party gets free bread, and somebody has noticed"},
+    {when = "The mill burns", then = "{miller.first} leaves, and nobody says who carried the torch"},
+]
+
+[[card]]
+id = "card-circuit-judge"
+title = "The judge on the road"
+about = ["law"]
+tests = {held = true, size = [300]}
+stops = 9
+lasts = 14
+apart = 500
+who.accused = {as = ["farmer", "labourer", "servant", "shoemaker"], age = [18, 60]}
+who.accuser = {as = ["farmer", "merchant", "noble", "miller"], age = [25, 75], not_kin = "accused"}
+pick.charge = ["a stolen plough horse", "a word against {house}", "poisoning a neighbour's pond", "being in two places on one night"]
+scene = "A judge of {kingdom} is going round this country with two clerks, a cook and a hangman, and sits in {town} until {end}. Before that it was {before}; after this it is {after}. The case that people talk about is {charge}: {accuser} against {accused}."
+asks = "{accused.first}'s family has found one witness, who has gone on to {next} and will not come back for a {accused.trade}. They ask the party to bring that witness here before the judge leaves."
+truth = ["{accused.first} did it, for a reason that the court will not ask about.", "{accuser.first} needs the verdict to get hold of a piece of land.", "The judge is not a judge. The real one is in a ditch a long way back, and this one is surprisingly fair."]
+delay = "Judgement is given on {end}. The judge does not come back this way for a year, and the hangman does not wait."
+ends = [
+    {when = "The witness speaks", then = "{accused.first} goes free, and {accuser.first} does not forget it"},
+    {when = "The judge is bribed", then = "everybody in {kingdom} soon knows the price"},
+    {when = "The false judge is unmasked", then = "every verdict of this round has to be tried again", truth = 3},
+    {when = "The sentence stands", then = "what {accused.first} owned is sold within the week"},
+]
+
+[[card]]
+id = "card-sanctuary"
+title = "A hand on the altar"
+about = ["law", "faith"]
+tests = {size = [150, 100000]}
+lasts = 25
+who.fugitive = {as = ["any"], age = [16, 45]}
+who.priest = {as = ["priest"]}
+who.kin = {as = ["any"], age = [25, 65], not_kin = "fugitive"}
+pick.deed = ["killed a bailiff's man in a quarrel over a cow", "opened the grain store in a hungry week", "run from a marriage and taken the dowry back", "struck the reeve's son, who has not woken up"]
+scene = "{fugitive} has {deed} and sits in the shrine of {town} with one hand on the altar. As long as the hand is there nobody may touch {fugitive.them}. {priest} brings bread. {kin} and six others, who want {fugitive.them} hanged, sit outside on the steps and take turns."
+asks = "{priest} wants the shrine back and the custom unbroken, and will look away from a side door for one hour if someone is standing at the other end of it."
+truth = ["{fugitive.first} did not do it, and knows who did, and will not say because it is {fugitive.their} mother.", "The watchers on the steps do not want {fugitive.them} hanged. They want to know where the money is.", "The altar has been moved. By the letter of the law {fugitive.first}'s hand has never been on it."]
+delay = "Sanctuary lasts until {end}. {fugitive.first} hardly sleeps, and will let go before that."
+ends = [
+    {when = "{fugitive.first} may leave the country", then = "{fugitive.they} walks to the border barefoot and by daylight, and somebody follows"},
+    {when = "A price is agreed", then = "the whole {fugitive.family} family pays it off for ten years"},
+    {when = "The money is found", then = "the people on the steps go home, and take it with them", truth = 2},
+    {when = "The hand lets go", then = "the shrine has to be washed, and fewer people go there"},
+]
+
+[[card]]
+id = "card-lost-charter"
+title = "The oldest paper in town"
+about = ["law", "crime"]
+tests = {size = [500, 60000], age = [150], held = true}
+apart = 40
+who.reeve = {as = ["reeve"]}
+who.scribe = {as = ["scribe", "barber", "merchant", "tailor", "farmer"], age = [24, 75], not_kin = "reeve"}
+pick.right = ["to hold a market without toll", "to send no more than nine men to any war", "to hang its own thieves"]
+scene = "{town} has an old right {right}. Every new officer of {house} asks to see it in writing, and one of them is on the way. {reeve} opened the chest to make sure. There was a paper in it, with a good seal. It was about sheep."
+asks = "{reeve} needs the right paper, or one exactly like it, before the officer arrives. {scribe} could write it, and is the wrong person to know that it is needed."
+truth = ["There never was a charter. The first reeve made it up, and it has worked for {town} ever since.", "{scribe.first}'s family has had it for two generations, waiting for a year in which it would be worth something.", "It was lent to {next}, which has claimed the same right with it for thirty years."]
+delay = "The officer opens the chest on {end}. From then on {town} pays what everybody else pays, and the arrears."
+ends = [
+    {when = "The true charter comes back", then = "the {scribe.family} family is thanked, and never asked to a wedding again", truth = 2},
+    {when = "A good copy is made", then = "it passes, and somebody owns {town} from now on"},
+    {when = "{next} gives it back", then = "in return {town} says nothing about thirty years of false claims", truth = 3},
+    {when = "The officer is told the truth", then = "a right used for so long is a right, the officer says, and asks for a favour"},
+]
+
+[[card]]
+id = "card-garrison-pay"
+title = "The garrison has not been paid"
+about = ["law", "war"]
+tests = {stronghold = true, held = true, capital = false}
+who.captain = {as = ["captain"]}
+who.host = {as = ["innkeeper", "brewer", "butcher", "baker", "farmer"], age = [25, 70], not_kin = "captain"}
+pick.late = ["for two quarters", "since the last harvest", "since {house} found better things to pay for"]
+scene = "The garrison at {town} has had no pay {late}. First they sold their cloaks, then they ate on credit, and now they stand at the gate and take a coin from everybody who comes through. {captain} pretends not to see it."
+asks = "{captain} wants the pay chest found: it left {court} forty days ago. {host}, who feeds them, wants {captain.first} to know that there will be no more bread after this week."
+truth = ["The chest came. {captain.first} has it and is working up the courage to share it or to run.", "The chest never left: the court wants the garrison to mutiny, so that it can be replaced by a friend's.", "It was robbed at a ford by men who wore the garrison's own cloaks, bought from a stall."]
+delay = "On {end} they lock the gate and let {town} buy its way out."
+ends = [
+    {when = "The chest is found", then = "every guard on this gate knows the party"},
+    {when = "The town feeds the men", then = "the town has a seat at the captain's table"},
+    {when = "The court's plan comes out", then = "the garrison is loyal to {town} from now on, and not to {kingdom}", truth = 2},
+    {when = "They lock the gate", then = "{court} calls it a mutiny"},
+]
+
+[[card]]
+id = "card-false-toll"
+title = "The toll at the bridge"
+about = ["crime", "trade"]
+tests = {roads = [2], size = [100, 20000], held = true}
+who.loser = {as = ["farmer", "merchant", "shoemaker", "weaver"], age = [18, 70]}
+who.warden = {as = ["warden"], not_kin = "loser"}
+pick.badge = ["proper tabards", "a very large stamped receipt", "a small child to beat the drum"]
+scene = "Half a day out of {town}, on the road to {next}, there is a new toll. Five people take it, with {badge}, and they are polite. Nobody at the hall has heard of it. The people who paid are too ashamed to say so, all but {loser}."
+asks = "{loser} wants {loser.their} money back and does not want to be laughed at. {warden} would like to have the five alive, and to have the receipts."
+truth = ["They repair the road with half of the money. It has never been so good.", "{warden.first} sold them the right and is waiting to be asked for a share of the reward.", "They are looking for one traveller, and the toll is how they get to see every face."]
+delay = "On {end} somebody refuses to pay, and politeness ends. After that they need another road, and another trade."
+ends = [
+    {when = "They are arrested", then = "one of them can write a perfect official hand, and offers it"},
+    {when = "They are made honest", then = "{town} has a road crew", truth = 1},
+    {when = "The traveller they look for is warned", then = "the toll is gone by morning", truth = 3},
+    {when = "They are left alone", then = "in a year there is a gate, and in ten years it is law"},
+]
+
+[[card]]
+id = "card-dry-conduit"
+title = "The quarter without water"
+about = ["water", "law"]
+tests = {size = [8000]}
+lasts = 60
+who.carrier = {as = ["water_carrier", "porter", "labourer"], age = [18, 55]}
+who.rich = {as = ["merchant", "goldsmith", "noble", "mercer", "furrier"], age = [35, 75], not_kin = "carrier"}
+pick.use = ["a garden with a fountain", "a bath house with a painted ceiling", "a brewery that never closes"]
+scene = "The conduit in the dyers' quarter of {town} has run dry, and only there. The water carriers have doubled their price and are being stoned for it. Uphill, {rich} has just opened {use}."
+asks = "{carrier} knows where the lead pipe forks, and that it was opened from inside the vault. {carrier.They} wants someone to go in there with {carrier.them} who is not from the quarter and will be believed."
+truth = ["{rich.first} paid for the fork, and has a receipt from the city for it.", "The carriers' own guild stopped the pipe. Dry conduits are good for carriers.", "The vault is lived in. The people down there blocked the pipe because it was drowning them."]
+delay = "On {end} a house burns in the dyers' quarter and there is nothing to put it out with. The fire takes the street."
+ends = [
+    {when = "The fork is closed", then = "the quarter has water, and {rich.first} has a lawyer", truth = 1},
+    {when = "The guild is exposed", then = "water is free for a month, and then dearer", truth = 2},
+    {when = "The people in the vault are met", then = "they know every cellar of the city from below", truth = 3},
+    {when = "Nothing is done", then = "a fever starts in the dry quarter"},
+]

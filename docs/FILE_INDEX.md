@@ -566,7 +566,7 @@ Historical documentation, structure and performance audit evidence.
 | [docs/maintenance/2026-09-10-sanity-and-performance.md](maintenance/2026-09-10-sanity-and-performance.md) | Repository sanity and performance review - 2026-09-10 |
 | [docs/maintenance/2026-09-13-documentation-and-research-status.md](maintenance/2026-09-13-documentation-and-research-status.md) | Documentation and research-status audit - 2026-09-13 |
 
-## Supporting machine-readable contracts (11)
+## Supporting machine-readable contracts (14)
 
 These are operational specifications rather than prose documentation. They
 are included for a complete route from plans to the current usable formats.
@@ -584,6 +584,7 @@ are included for a complete route from plans to the current usable formats.
 | [schemas/history/build-v2.schema.json](../schemas/history/build-v2.schema.json) | The manifest of a history build: planet and scenario identity, seed, algorithm identifiers and file hashes per century (`fates.jsonl` among them), and the parent of a continued build. |
 | [schemas/history/fates-v1.schema.json](../schemas/history/fates-v1.schema.json) | One row of a century's `fates.jsonl`: what became of an authored entry in that century, with its fit and notes. |
 | [schemas/history/campaign-v1.schema.json](../schemas/history/campaign-v1.schema.json) | The files of a campaign folder: the build it is played on, its first day and present, the party's place, homes and secret, and the dates it keeps. |
+| [schemas/history/cards-v1.schema.json](../schemas/history/cards-v1.schema.json) | A file of cards of local events, as its TOML is once parsed. |
 | [schemas/history/player-v1.schema.json](../schemas/history/player-v1.schema.json) | The player version of a history build for one observer: its manifest, the rows of its century files cut to their level under opaque keys, its name rows and its calendars. |
 | [schemas/history/scenario-v1.schema.json](../schemas/history/scenario-v1.schema.json) | The scenario of a history build: settings, overrides, selectors, races, faiths, authored events, entities, facts, names and text, with every default. |
 

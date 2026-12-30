@@ -1,0 +1,139 @@
+# Families, love, blood and theft.
+
+[[card]]
+id = "card-feud"
+title = "The {a.family}s and the {b.family}s"
+about = ["family", "crime"]
+tests = {size = [100, 4000]}
+who.a = {as = ["farmer", "labourer", "shoemaker", "blacksmith"], age = [40, 80]}
+who.b = {as = ["farmer", "labourer", "carpenter", "miller"], age = [40, 80], not_kin = "a"}
+who.boy = {as = ["any"], age = [15, 24], kin = "b", younger = true}
+pick.root = ["a horse that died the day after it was sold", "a wedding that one side came to in mourning", "a dog, a gate and a grandfather", "who carried the lantern on the night of the flood"]
+scene = "It began with {root}, and nobody under fifty knows more than that. It has cost {town} two barns, one eye and most of its weddings. Now a {a.family} has died under a cart that a {b.family} had mended. By custom the {a.family}s are owed one life, or its price."
+asks = "{a}, {a.age}, will take the price if it is brought to the door by a {b.family} on foot, bareheaded. {b} would rather burn. {boy}, {boy.age}, on whom the debt would fall, asks the party which roads are watched."
+truth = ["The axle was sawn, by a {a.family}. The dead man was not liked at home.", "The two old ones were to marry each other once. That is what it began with.", "It was an accident, and the {b.family} who mended the cart has known since that evening what was wrong with it."]
+delay = "Custom gives them until {end}. Then {a.first}'s sons go out after dark, and after them the other side's."
+ends = [
+    {when = "The price is paid", then = "the whole town watches it being counted out, and the feud is over"},
+    {when = "{boy.first} gets away", then = "the debt falls on the next of the {b.family} family, who is eleven"},
+    {when = "The sawn axle is shown", then = "the {a.family} family has to look for its murderer at home", truth = 1},
+    {when = "Blood is taken", then = "it is quiet for a month, and then it is the other side's turn"},
+]
+
+[[card]]
+id = "card-bride-gone"
+title = "The empty wedding"
+about = ["family", "neighbours"]
+tests = {size = [80, 6000], next = 25, not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+lasts = 20
+who.gone = {as = ["any"], age = [17, 27]}
+who.parent = {as = ["any"], age = [36, 70], kin = "gone"}
+who.left = {as = ["any"], age = [18, 35], not_kin = "gone"}
+pick.sign = ["The bed has been slept in, by someone with muddy boots", "The dowry is gone and so is the small axe", "Nothing is missing but the good coat"]
+scene = "On the wedding morning in {town} the tables were laid, forty guests from {next} were in the yard, and {gone} was not there. {sign}. The guests have not gone home. They are waiting for a wedding or an apology, and eating. {left}, who was to be married, is being looked at."
+asks = "{parent} wants {gone.first} found before the guests from {next} feel insulted. {left} wants to know one thing only: went, or was taken."
+truth = ["Went, on {gone.their} own feet, and {left.first} helped. Neither of them wanted this.", "Taken, by a cousin from {next}, because the match would have closed an inheritance.", "{gone.first} went out in the night to end something else first, and it did not want to be ended."]
+delay = "The guests leave on {end}. They take the gifts and the good spoons along, and next season nobody from {next} buys in {town}."
+ends = [
+    {when = "The couple may go their own ways", then = "two families are angry, but not at each other", truth = 1},
+    {when = "{gone.first} is brought back", then = "there is a wedding, and hardly anybody talks at it"},
+    {when = "The cousin is caught", then = "the match is made after all, with a guard at the door", truth = 2},
+    {when = "The guests leave insulted", then = "{next} takes its custom elsewhere for a year"},
+]
+
+[[card]]
+id = "card-returned-heir"
+title = "Twenty years late"
+about = ["family", "law"]
+tests = {size = [100, 20000]}
+who.holder = {as = ["farmer", "miller", "innkeeper", "merchant", "noble"], age = [35, 50]}
+who.old = {as = ["any"], age = [68, 95], not_kin = "holder"}
+pick.proof = ["knows where the cat was buried", "has the scar, on the wrong knee", "sings the song that only the family sang, with one line changed"]
+scene = "The eldest child of the {holder.family} house in {town} went away at sixteen and was mourned. Now a stranger of the right age sits at the table, {proof}, and would like half of the house. {holder}, who has had all of it for twenty years, has been very hospitable so far."
+asks = "{holder} wants a question that the real one could answer and a liar could not. {old}, who nursed both children, knows such a question and will tell it to someone who does not live here."
+truth = ["It is the right one, and {holder.first} knew at first sight. {holder.They} remembers also why the other one left.", "It is a friend of the real one, who died, and who asked for it as a favour: to see whether anyone would be glad.", "It is a liar who has done this in four towns, and who, for the first time, would like to stay."]
+delay = "The town's elders decide on {end}. Whatever they say, one of the two will not be alive a week later."
+ends = [
+    {when = "The house is divided", then = "a wall goes up through the middle of the kitchen"},
+    {when = "The stranger is sent away", then = "the stranger gets money for the road, and may come back when it is spent"},
+    {when = "The stranger stays as a hired hand", then = "in a year nobody remembers why there was a quarrel"},
+    {when = "The liar is exposed", then = "three other towns would like to have a word too", truth = 3},
+]
+
+[[card]]
+id = "card-foundling"
+title = "A child on the step"
+about = ["family", "uncanny"]
+tests = {size = [80, 30000]}
+rest = 2
+who.keeper = {as = ["innkeeper", "baker", "servant", "labourer", "farmer"], age = [20, 50]}
+who.reeve = {as = ["reeve"], not_kin = "keeper"}
+pick.cloth = ["in a cloak of far better cloth than anyone here could buy", "in a sack from {next}, with a spoon", "in a flag nobody knows"]
+scene = "One morning there was a child of about a year on {keeper}'s step in {town}, {cloth}. It does not cry. Dogs lie down in front of it. {keeper.first} has named it, which was a mistake, because now it is hard to give back."
+asks = "{keeper} wants to know who comes at night and stands across the road. {reeve} wants to know who is going to pay."
+truth = ["The one across the road is the mother, who works in a house where nobody must know.", "The child is the last of a house that fell, and somebody has already been paid to finish the work.", "It is not a child, or not yet. It is being shown what people are like."]
+delay = "On {end} there is a coach at the door, with a lawful paper, and nobody in it whom the child will go to."
+ends = [
+    {when = "The mother is brought over the road", then = "{keeper.first}'s household has two more people in it", truth = 1},
+    {when = "The paper is shown to be false", then = "whoever wrote it now knows the party's names", truth = 2},
+    {when = "The child is kept", then = "the dogs of {town} guard one house every night"},
+    {when = "The coach takes the child", then = "the dogs howl until dawn, and {keeper.first} leaves {town}"},
+]
+
+[[card]]
+id = "card-barn-burner"
+title = "Every ninth night"
+about = ["crime", "family"]
+tests = {size = [120, 5000]}
+lasts = 36
+who.victim = {as = ["farmer", "miller", "innkeeper"], age = [30, 75]}
+who.suspect = {as = ["servant", "labourer", "child"], age = [13, 40], not_kin = "victim"}
+pick.mark = ["a ring of white pebbles", "a bundle of rags with a girl's name on it", "half an apple"]
+scene = "Three barns have burned in {town}, each on a ninth night, and each time {mark} was left at the well before it happened. There is another there today. {suspect} was seen near the second fire and has been locked in the smithy for {suspect.their} own good."
+asks = "{victim}, whose barn was the second, wants the fourth not to be the one with the seed corn. {suspect} says that {suspect.they} saw who it was and will say it only outside {town}."
+truth = ["{suspect.first} did none of them. {suspect.They} saw {victim.first} carrying things out of the barn the day before it burned.", "It is a list. Four households once swore together to keep silent about something.", "The marks are warnings, from somebody who has seen each fire beforehand and is as frightened as anybody."]
+delay = "{end} is a ninth night, with a wind, and the seed corn is in the fourth barn."
+ends = [
+    {when = "The one with the torch is caught", then = "the reason comes out before everybody"},
+    {when = "The four households speak first", then = "nothing burns, and a grave is opened", truth = 2},
+    {when = "The one who leaves the marks is believed", then = "{town} has a seer, and nobody is quite easy about it", truth = 3},
+    {when = "The fourth barn burns", then = "a crowd breaks into the smithy, and not to set {suspect.first} free"},
+]
+
+[[card]]
+id = "card-empty-graves"
+title = "Lighter than it should be"
+about = ["crime", "uncanny"]
+tests = {size = [600, 300000]}
+who.digger = {as = ["labourer", "carpenter", "servant"], age = [22, 70]}
+who.healer = {as = ["physician", "barber", "healer"], age = [28, 75], not_kin = "digger"}
+pick.which = ["only the drowned", "only people who died in debt", "only the left-handed, says {digger.first}, who knew them all"]
+scene = "{digger}, who digs the graves of {town}, had to move one for a new wall, and the coffin was full of sand. So {digger.they} opened a second one at night, and a ninth. It is {which}."
+asks = "{digger} wants a witness who can write, and does not want to be the one who tells the families. {healer} has heard of it already and wants very much to talk to the party first."
+truth = ["{healer.first} buys them, and has saved thirty people with what {healer.they} has learned.", "They were never dead. There is a way out of {town} for people who need to be gone, and the graveyard is the first stop.", "They got out by themselves. The sand was put in by somebody who did not want that to be known."]
+delay = "There is a burial on {end}, a much-loved one, and {digger.first} has been drinking and talking."
+ends = [
+    {when = "The healer is given up to the crowd", then = "{healer.their} house burns with everything {healer.they} had learned", truth = 1},
+    {when = "The way out is kept secret", then = "one day the party may need it", truth = 2},
+    {when = "The graves are watched", then = "on the third night one is opened from below", truth = 3},
+    {when = "The families are told", then = "every grave in {town} is opened within a week"},
+]
+
+[[card]]
+id = "card-stolen-face"
+title = "Paid with a smile"
+about = ["crime", "trade"]
+tests = {size = [1200]}
+who.victim = {as = ["innkeeper", "merchant", "goldsmith", "tailor", "baker"], age = [25, 70]}
+who.double = {as = ["any"], age = [20, 55], not_kin = "victim"}
+pick.debt = ["a dinner for thirty", "a horse, saddled", "two rings and a promise", "a month in the best room"]
+scene = "Everybody in {town} saw {double} order {debt} and leave without paying. {double.first} was at home with a fever, and eleven people saw that too. It is the third time in a month that somebody has been in two places. {victim}, who has not been paid, is out of patience."
+asks = "{victim} wants the money, from whoever it was. {double} wants it to stop before {double.they} meets {double.themself}."
+truth = ["A company of players lives in the old tannery and is rehearsing.", "{double.first} has a twin that the family gave away and never spoke of.", "It wears whoever last shook its hand, and it has shaken the party's."]
+delay = "On {end} the thing that is bought on credit is a knife, and the face is one that {town} trusts."
+ends = [
+    {when = "The players are found", then = "they pay their debts with a performance", truth = 1},
+    {when = "The twin is brought home", then = "the family has a second place at the table, and much to explain", truth = 2},
+    {when = "It leaves {town}", then = "it has a face that somebody in the party knows well", truth = 3},
+    {when = "Nobody is caught", then = "{double.first} is arrested for what the other one does next"},
+]

@@ -1,0 +1,64 @@
+# Not everything is trouble.
+
+[[card]]
+id = "card-players-on-the-road"
+title = "The company needs a king"
+about = ["custom", "law"]
+tests = {held = true, size = [250], not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+stops = 7
+lasts = 9
+apart = 350
+who.lead = {as = ["any"], age = [18, 45]}
+who.reeve = {as = ["reeve"], not_kin = "lead"}
+pick.play = ["The Fat King and the Honest Louse", "Three Widows and One Pair of Trousers", "How {house} Got Its Nose"]
+scene = "A company of players has come to {town} from {before} with two wagons, a painted sea and a goose. They play until {end} and then move on to {after}. The piece is called '{play}'. Their king ran off with the takings, and they have offered the part to everybody who can walk upright."
+asks = "The players want one of the party on the stage. {lead} has been given a part with eleven words, and would give a good deal to go along when they leave. {reeve} asks for something else: would somebody read the piece first, and count how often {house} is mentioned."
+truth = ["The piece is a message. The jokes about the nose are heard in every town by one person who knows what they mean.", "The runaway king was the only honest one. The company steals in every town, and always from the reeve.", "They are simply good, and hungry, and nothing is behind it."]
+delay = "On {end} they play without a king. It is the best evening of the year, and {lead.first} is not at home the next morning."
+ends = [
+    {when = "The party plays", then = "{after} has heard about it before the party gets there"},
+    {when = "The piece is cut", then = "the reeve is relieved, and the crowd shouts the missing jokes"},
+    {when = "The one in the audience is noticed", then = "the party knows a messenger of somebody who is against {house}", truth = 1},
+    {when = "{lead.first} goes along", then = "the party has a friend in every town on the road, and an enemy at {lead.first}'s home"},
+]
+
+[[card]]
+id = "card-race-to-next"
+title = "The barrel race"
+about = ["custom", "neighbours"]
+tests = {next = 16, size = [120, 6000], not = {event = {kinds = ["sack", "conquest"], km = 5, years = [0, 1]}}}
+season = ["late spring", "early summer", "late summer"]
+lasts = 20
+who.runner = {as = ["any"], age = [17, 35]}
+who.bookie = {as = ["innkeeper", "brewer", "butcher", "cook", "farmer"], age = [30, 75], not_kin = "runner"}
+pick.rule = ["no rule against goats", "no rule about how many hands make a team", "one rule, which nobody can read any more"]
+scene = "Every summer {town} and {next} race each other over the {next.km} km between them, rolling a full barrel. The winner drinks both. {town} has lost for six years. There is {rule}. {runner} has trained since winter and has now sprained an ankle on a chicken."
+asks = "{bookie} wants the party in the team and has, without asking, taken bets on it. {runner} wants to be carried along, on the barrel if need be."
+truth = ["The barrel from {next} is empty, and has been for six years.", "{bookie.first} has bet everything on {next}.", "Something in one of the barrels is not beer, and must reach the other village without questions."]
+delay = "The race is on {end}. Without help {town} loses for the seventh time and has to paint its hall in the colour that {next} chooses."
+ends = [
+    {when = "{town} wins", then = "nobody works for two days, and the party drinks for nothing"},
+    {when = "The empty barrel is shown", then = "all six races are run again in one afternoon", truth = 1},
+    {when = "What is in the barrel arrives", then = "somebody in {next} pays, and asks for the same again next year", truth = 3},
+    {when = "{town} loses", then = "its hall is painted pink, and the bill goes to the party"},
+]
+
+[[card]]
+id = "card-go-between"
+title = "Say it for me"
+about = ["family", "neighbours"]
+tests = {size = [80, 20000], next = 20}
+lasts = 40
+who.shy = {as = ["blacksmith", "carpenter", "farmer", "miller", "shoemaker", "labourer"], age = [22, 60]}
+who.friend = {as = ["any"], age = [20, 65], not_kin = "shy"}
+pick.gift = ["a chair, made to measure, by guess", "a cheese with a face on it", "a small bell that sounds exactly like the one on the other's gate"]
+scene = "{shy} of {town} can lift an ox and cannot speak to one certain person in {next}. For a year {shy.they} has walked there on every rest day, {next.km} km each way, and come back with nothing said. Now there is {gift}, wrapped, and {shy.they} is asking travellers which way they are going."
+asks = "{shy} wants the gift handed over, with a sentence that {shy.they} has not finished yet. {friend} takes the party aside and wants them to look closely at the other one first."
+truth = ["The other one has been waiting for the sentence for a year and has one ready too.", "The other one is married, to two people, neither of whom knows.", "The other one died half a year ago. {next} has not known how to tell {shy.them}."]
+delay = "On {end} somebody else asks first, loudly, with a horse."
+ends = [
+    {when = "The gift is delivered and the sentence said", then = "a bench is kept free for the party at the wedding", truth = 1},
+    {when = "{shy.first} hears about the two marriages", then = "{friend} is grateful, and {shy.first} is not, for a while", truth = 2},
+    {when = "{shy.first} is told of the death", then = "{shy.they} walks there once more, and the party is asked to come along", truth = 3},
+    {when = "Nobody carries it", then = "the gift stands on {shy.first}'s shelf for the next forty years"},
+]

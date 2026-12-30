@@ -1,0 +1,126 @@
+# Faiths, their courts and their frontiers.
+
+[[card]]
+id = "card-inquisition"
+title = "The inquiry comes to {town}"
+about = ["faith", "law"]
+tests = {faith = "court", faith_share = [0.85], faith_border = 150, faith_grows = [1.05], size = [150]}
+stops = 8
+lasts = 30
+rest = 3
+apart = 700
+who.accused = {as = ["weaver", "healer", "scribe", "innkeeper", "farmer"], age = [20, 70]}
+who.priest = {as = ["priest"], not_kin = "accused"}
+who.informer = {as = ["any"], age = [16, 60], not_kin = "accused"}
+pick.sign = ["a book in the wrong hand", "a lamp lit on the wrong evening", "a child who knows the wrong prayer"]
+scene = "{kingdom} knows one lawful faith, {faith}, and {other_faith} is gaining ground beyond {over_faith}, {over_faith.km} km to the {over_faith.way}. So the inquiry goes round the towns: three questioners, a notary and a cage on a cart. It came from {before}, sits in {town} until {end} and goes on to {after}. Whoever comes forward in the first ten days of its stay is forgiven. After that a name is enough."
+asks = "{accused} has been named, for {sign}. {accused.They} asks the party to take something to {after} before the cart gets there: a list of people who must not be at home. {priest}, who has to sit beside the questioners, asks for nothing and leaves a door open."
+truth = ["{informer} named {accused.first} to settle a private debt, and has been regretting it since the cage arrived.", "{accused.first} is what they say {accused.they} is, and so are eleven others, and {priest.first} is one of them.", "The questioners know that {town} is clean. They need a number by the end of the round."]
+delay = "Sentence is read on {end}. {accused.first} goes into the cage, two houses are pulled down, and everyone who was seen with {accused.them} is on the notary's next page."
+ends = [
+    {when = "The list reaches {after}", then = "thirty houses stand empty when the cart arrives, and there is a price on whoever carried it"},
+    {when = "The questioners are given a better culprit, or a flaw in their papers", then = "they leave early and write the party's names down"},
+    {when = "Sentence is read", then = "{other_faith} has its first martyr in {town}, and grows there", effects = [{lever = "belief", faith = "{other_faith}", share = 0.05, km = 30}]},
+]
+
+[[card]]
+id = "card-two-altars"
+title = "One roof, two altars"
+about = ["faith", "neighbours"]
+tests = {faith_border = 45, size = [80, 20000]}
+lasts = 60
+who.priest = {as = ["priest"]}
+who.other = {as = ["farmer", "merchant", "weaver", "labourer"], age = [25, 70], not_kin = "priest"}
+pick.spark = ["the bell was rung through the other side's silence", "somebody painted over half the wall", "a child was blessed twice, and each time under another name"]
+scene = "In {town} they share the shrine: {faith} in the morning, {other_faith} in the evening, and a broom in between. It has worked for longer than anyone can say. Then {spark}, and since that day each side leaves someone inside overnight."
+asks = "{priest} and {other}, who speaks for the evening, want the same thing, and neither may ask first: a stranger to hold the key for a month."
+truth = ["Neither side did it. A preacher from {over_faith} did, who wants a martyr, and is not particular whose.", "There is something under the floor between the altars, and the broom finds a little more of it every day.", "{priest.first} and {other.first} have been married for years, by both rites, and somebody has found out."]
+delay = "On {end} both sides hold a feast on the same evening. The roof burns, and each side builds its own."
+ends = [
+    {when = "The party keeps the key and the month passes", then = "both sides write to the party about every quarrel for years"},
+    {when = "The preacher is found", then = "the two sides send that person away together", truth = 1},
+    {when = "The floor is opened", then = "the shrine is closed until somebody has dealt with it", truth = 2},
+    {when = "The marriage is made public", then = "half the town is shocked, and the other half brings presents", truth = 3},
+    {when = "The roof burns", then = "from now on {town} has two shrines and two markets"},
+]
+
+[[card]]
+id = "card-old-ways"
+title = "The stone gets a visitor"
+about = ["faith", "custom"]
+tests = {faith = "old", size = [50, 3000], held = true}
+who.keeper = {as = ["healer", "farmer", "any"], age = [50, 95]}
+who.young = {as = ["any"], age = [16, 28], not_kin = "keeper"}
+pick.vow = ["to sleep against the stone for nine nights and take no harm", "to cure the reeve's daughter", "to make the spring run on a named day"]
+scene = "{town} keeps the old ways: a stone, a spring and {keeper}, who knows what to say to them. A preacher from far off has set up a tent beside the stone, is kind to everybody, and has made a vow: {vow}."
+asks = "{keeper} wants the preacher to fail without being hurt, because a hurt preacher brings soldiers. {young}, who carries the preacher's water, wants the vow to come true and is prepared to help it along."
+truth = ["The preacher no longer believes any of it, and would be glad to be sent home with honour.", "The stone does do something, on the ninth night, to those who sleep there.", "The court has promised the land to whichever faith holds the spring by the year's end."]
+delay = "The vow falls due on {end}. If it comes true the stone is broken up for a chapel wall; if not, somebody has to carry a body home."
+ends = [
+    {when = "The preacher leaves alive and with a story to tell", then = "the stone is left alone for some years"},
+    {when = "The vow comes true", then = "half of {town} goes over to the preacher; the other half moves the stone by night"},
+    {when = "The land grant is found", then = "the quarrel moves to the court, where it can be bought", truth = 3},
+    {when = "The preacher dies at the stone", then = "twenty soldiers come to ask how"},
+]
+
+[[card]]
+id = "card-tithe-to-the-wrong-altar"
+title = "Tithe for another god"
+about = ["faith", "law"]
+tests = {faith = "other", capital = false, size = [80]}
+who.speaker = {as = ["farmer", "merchant", "miller", "shoemaker"], age = [30, 75]}
+who.steward = {as = ["steward"], not_kin = "speaker"}
+pick.token = ["a straw doll of the collector", "an empty chest with a very polite letter", "one egg from every house, all of them hard-boiled"]
+scene = "The court of {kingdom} holds to {court_faith}. {town} holds to {faith}, and pays its tithe to the other altar all the same. This year the town gave the collector {token}. {steward}, who has to answer for the sum, has written to {court} and got a short reply."
+asks = "{speaker} wants to pay, in full, but to their own shrine, whose roof is falling in. {speaker.They} needs somebody to carry that offer to the court who will be let in at the door."
+truth = ["{steward.first} never passed on the first offer. The court would have taken it.", "The roof is an excuse: the money already goes over the border, to people who are buying spears.", "The court's own priest secretly keeps {faith}, and is the last person who would say so."]
+delay = "The collector comes back on {end} with twenty men and takes the seed grain in place of the tithe."
+ends = [
+    {when = "The offer is accepted at court", then = "the shrine gets its roof, and forty other towns want the same"},
+    {when = "The tithe is collected by force", then = "next year the soldiers have to come again"},
+    {when = "The spears are found", then = "{town} is watched, and so is whoever found them", truth = 2},
+    {when = "{town} refuses to pay anything", then = "{court} calls it a rising"},
+]
+
+[[card]]
+id = "card-sweating-image"
+title = "The image sweats"
+about = ["faith", "uncanny"]
+tests = {faith = "book", size = [150, 20000]}
+rest = 2
+apart = 50
+who.sick = {as = ["any"], age = [6, 80]}
+who.priest = {as = ["priest"], not_kin = "sick"}
+who.seller = {as = ["innkeeper", "brewer", "baker", "cook", "farmer"], age = [25, 65], not_kin = "priest"}
+pick.fluid = ["something clear that smells of roses", "salt water", "oil that burns without smoke"]
+scene = "The image in the shrine of {town} has begun to sweat {fluid}. Four hundred people are sleeping in the fields. {sick}, who had not walked for a year, walked. {seller} has sold every loaf and every cup of the stuff that could be caught."
+asks = "{priest} asks the party to stay in the shrine for one night with the doors barred, and to tell only {priest.them} what they see. {priest.They} is afraid of both answers."
+truth = ["A bladder, a reed and a warm brick. {seller.first} is very sorry, and has to go through with it now.", "It is real, and it is a warning. The last time it happened, the oldest say, a bad year began the month after.", "It is real for {sick.first} only. When {sick.they} leaves the town, it stops."]
+delay = "An examiner sent by the head of the faith arrives on {end}. If it is a trick, {town} loses its shrine. If it is not, it loses its image to a greater shrine."
+ends = [
+    {when = "The trick is stopped quietly", then = "{seller.first} has a bad week and the shrine keeps its name", truth = 1},
+    {when = "The warning is understood", then = "{town} repairs its gate a month before it is needed", truth = 2},
+    {when = "{sick.first} is told, and stays or goes", then = "the crowd follows {sick.them}, not the image", truth = 3},
+    {when = "The examiner declares it true", then = "{town} gets three inns, and then a wall"},
+    {when = "The examiner declares it false", then = "the pilgrims break {seller.first}'s windows on their way home"},
+]
+
+[[card]]
+id = "card-new-creed"
+title = "The old priest will not leave"
+about = ["faith", "law"]
+on = {kinds = ["court_converted"], of = "kingdom", days = [10, 100]}
+tests = {creed = [0, 3], faith = "other", size = [100]}
+apart = 40
+who.old = {as = ["priest"]}
+who.loyal = {as = ["any"], age = [30, 80], not_kin = "old"}
+pick.hidden = ["the silver", "the book of the dead", "the bones of the founder"]
+scene = "The court of {kingdom} has given up {old_faith}, and every shrine has been told to follow. The new priest of {town} came with a letter and a carpenter. {old}, who has buried half the town's parents, has locked {old.themself} in with {hidden}."
+asks = "{loyal} wants the old priest out alive and what is inside kept out of the new one's hands. {old} will open the door for one person, and only at night."
+truth = ["{hidden} left {town} weeks ago. {old.first} is buying time.", "{old.first} converted before the court did and cannot bring {old.themself} to say so to the people at the door.", "The new priest has the keys and has not used them. He was a pupil here."]
+delay = "On {end} the carpenter takes the door off. {old.first} is seventy steps up the bell stair by then."
+ends = [
+    {when = "{old.first} walks out unharmed", then = "the town walks behind, and the new priest holds the gate open"},
+    {when = "What was hidden is found", then = "whoever holds it can start {old_faith} again somewhere else", truth = 1},
+    {when = "The door is broken", then = "{town} obeys the new faith and keeps the old one at home"},
+]
