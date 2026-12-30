@@ -462,7 +462,9 @@ def test_a_faith_is_founded_in_its_year_and_in_a_town_that_stands() -> None:
         FAITHS: Rows((entity(lamp, EntityKind.FAITH, 2), entity(wheel, EntityKind.FAITH, 5)),
                      (lit, turned),
                      (fact(FactOp.SET, town(2), Predicate.HIGH_SEAT_OF, lamp, lit),
-                      fact(FactOp.SET, ford, Predicate.HIGH_SEAT_OF, wheel, turned))),
+                      fact(FactOp.SET, ford, Predicate.HIGH_SEAT_OF, wheel, turned),
+                      # Chosen by the towns the century came to, not on the founding.
+                      fact(FactOp.SET, town(3), Predicate.HIGH_SEAT_OF, lamp))),
     }
     u = undated(rows, fixed={lit.id: 550, turned.id: 501})
     d = dating.date(u)
@@ -476,7 +478,7 @@ def test_a_faith_is_founded_in_its_year_and_in_a_town_that_stands() -> None:
     born = {e.id: e.born for e in d.rows[FAITHS].entities}
     assert born == {lamp: events[lit.id].start, wheel: events[turned.id].start}
     assert [f.at for f in d.rows[FAITHS].facts] == [events[lit.id].start,
-                                                    events[turned.id].start]
+                                                    events[turned.id].start, century(Y)]
     assert violations(u, d) == []
 
 

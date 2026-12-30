@@ -41,7 +41,7 @@ Statuses:
 | [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | done | E1, E2, R2, R3 |
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | done | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
-| [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | ready; commits 1, 3 and 4 of 8 built | R6 |
+| [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | ready; commits 1 to 6 of 8 built | R6 |
 | [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | done | G1, R7 |
 | [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | done | B0, B9c |
 | [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | done | B9a |

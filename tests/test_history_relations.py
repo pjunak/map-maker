@@ -209,6 +209,21 @@ def test_forced_relations_hold() -> None:
     assert allied.code[0, 2] == Code.ALLIED
 
 
+def test_a_client_that_outgrew_its_overlord_changes_places_with_him() -> None:
+    """The client is of another faith and presses him hard enough to subject him (1.2
+    times his people), while he is strong enough to keep it (0.72 times its people)."""
+    world = people(10, 13, 1)
+    faiths = CourtFaith(np.array([1, 2, 2], dtype=np.int64), np.array([1.0, 2.0, 2.0]))
+    bond = np.array([-1, 0, -1], dtype=np.int64)
+    assert relate(world, chain(3), NO_LEAGUES, faith=faiths).lord.tolist() == [1, -1, 1]
+    found = relate(world, chain(3), NO_LEAGUES, faith=faiths, bond=bond)
+    assert found.lord.tolist() == [1, -1, 1]
+    # A client by hand stays one: the other of the ring goes free.
+    held = relate(world, chain(3), NO_LEAGUES, faith=faiths, bond=bond,
+                  forced=[Forced(0, 1, Forcing.CLIENT)])
+    assert held.lord.tolist() == [-1, 0, 1]
+
+
 def test_overlords_in_a_cycle_are_refused() -> None:
     with pytest.raises(ValueError, match="cycle"):
         crowns(np.array([1, 0, -1], dtype=np.int64))

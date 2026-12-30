@@ -57,7 +57,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain.dates import (
-    DurationUnit,
     Precision,
     StandardDate,
     date_of,
@@ -65,6 +64,7 @@ from map_maker.history.domain.dates import (
 )
 from map_maker.history.domain.fates import Code, FitNote, Note
 from map_maker.history.domain.ids import Identity, cell_of, generated_of, key_number
+from map_maker.history.domain.knowledge import date_plus
 from map_maker.history.domain.overrides import (
     Area,
     Circle,
@@ -291,11 +291,11 @@ class Entry:
 
     def over(self) -> StandardDate:
         """The date from which it no longer holds: a year where it is dated by years, else
-        a day."""
+        a day (``date_plus``, as every reader of its row counts); an instant's by its
+        day."""
         start, lasts = self.event.start, self.event.lasts
-        if start.day is None and lasts is not None and lasts.unit is DurationUnit.YEARS:
-            return replace(start, year=self.end // self.days)
-        return date_of(self.end, self.days)
+        return date_of(self.end, self.days) if lasts is None else date_plus(
+            start, lasts, self.days)
 
     def latest(self) -> int:
         """The last year it holds a day of: the last a row it causes may start in."""
@@ -2090,7 +2090,15 @@ class Century:
                 changed = [f for f in rule
                            if first.sort_key() < f.at.sort_key() <= over.sort_key()]
                 if changed:  # by the rules, in the century's last year
-                    now = changed[-1].o if changed[-1].op is FactOp.SET else None
+                    for fact in changed:
+                        if fact.op is FactOp.SET:
+                            now = fact.o
+                        elif fact.o == now:
+                            now = None
+                    if changed[-1].op is FactOp.END:
+                        # It ends what the rules had there, not what the entry holds.
+                        write(state, now, None, over, hold.entry)
+                        now = None
                     continue
                 end = None if at_start is None else ended.get(at_start)
                 back = None if end is not None and end.sort_key() <= over.sort_key() \

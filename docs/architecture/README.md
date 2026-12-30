@@ -92,8 +92,9 @@ manifest last.
       adapters/ground.py reads the planet's mesh, land, climate and waters
    -> pipeline/world.py makes the world once; pipeline/step.py runs one century:
       capacity, travel and people; markets and town sites; division; kingdoms;
-      relations; faith; houses; risings and unions; wars, raids and plunder; towns'
-      records; then state facts and dating (ADR-0161)
+      relations; faith; houses; risings and unions; wars, raids and plunder, dated and
+      judged against the wards of their days; towns' records; then state facts and the
+      last dating (ADR-0161)
    -> adapters/build_files.py: one folder per century of record rows
       (record_files.py, JSON Lines, ADR-0158) and snapshots; the manifest last
    -> views of the record, rebuilt at will: pages (application/pages.py), the search

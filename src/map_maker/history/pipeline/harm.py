@@ -15,9 +15,9 @@ identity. A harm on a day that a ward of its town against it holds is turned awa
   is no longer ``sacked``: the target surrendered, the stronghold was taken.
 - **A raid goes on** to the first of the towns ahead of it (``Plan.ahead``) that it reaches
   on that day or later, that stood when the century began, that it has not visited and
-  whose sack ends by the latest end of a war of the century. That visit is judged on its
-  own day. With none left it goes home. The visit adds a sack and the raid ends no earlier
-  than it; nothing else of a century follows from a raid.
+  whose sack ends by the latest end of a war of the century and before the first row that
+  follows from the raid, such as an entry it caused. That visit is judged on its own day.
+  With none left it goes home. The visit adds a sack and the raid ends no earlier than it.
 - **Storms.** A conqueror who moves his court into a town storms it on the century's last
   day (``Storms``, asked by the towns stage). Where his war has an act at the town
   already, the storm is part of it: it stands with an act that stands, and with one that
@@ -56,10 +56,6 @@ from map_maker.history.pipeline.wards import Turned, Wards
 type B = NDArray[np.bool_]
 type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
-
-
-class HarmError(ValueError):
-    """A row of the century follows from a raid a ward sent on: the build stops."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -121,6 +117,7 @@ def judge(year: int, settings: SpanSettings, dated: Dated, plundered: Plundered,
     kinds = {sack.id: kind for draft in plundered.drafts for sack, kind in draft.sacks}
     standing = {town: t for t, town in enumerate(town_ids) if old[t]}
     seen = {(act.cause, act.town) for act in plundered.acts}  # a raid visits a town once
+    follows = _followed(dated, days)
     number = count()
     queue: list[tuple[int, str, int, Act]] = []
     acts: list[Act] = []
@@ -134,7 +131,9 @@ def judge(year: int, settings: SpanSettings, dated: Dated, plundered: Plundered,
     def go_on(raid: Identity, attacker: Identity | None, day: int) -> None:
         """Propose the visit of a raid turned away on ``day`` to the next town ahead."""
         plan = plans[raid]
-        latest = latest_end(year, dated.wars[raid].depth, settings) - plan.sack_days
+        latest = min([latest_end(year, dated.wars[raid].depth, settings),
+                      *(first for first in follows.get(raid, ()) if first >= plan.end)]
+                     ) - plan.sack_days
         for town, index in plan.ahead:
             reached = plan.road[index][1]
             t = standing.get(town)
@@ -178,6 +177,18 @@ def judge(year: int, settings: SpanSettings, dated: Dated, plundered: Plundered,
                   tuple(turned), frozenset(gone))
 
 
+def _followed(dated: Dated, days: int) -> dict[Identity, list[int]]:
+    """By cause, the days its end must not pass for the rows that name it: a row's first
+    day, or the end of the year it is known by."""
+    found: dict[Identity, list[int]] = {}
+    for rows in dated.rows.values():
+        for event in rows.events:
+            for cause in event.caused_by:
+                found.setdefault(cause, []).append(
+                    first_day(event.start, days) + (days if event.start.day is None else 0))
+    return found
+
+
 def _unsacked(draft: WarDraft, row: Identity) -> WarDraft:
     """The draft without the sack ``row``."""
     return replace(draft, sacks=tuple(s for s in draft.sacks if s[0].id != row))
@@ -195,18 +206,12 @@ def _spared(plan: Plan, kind: SackKind) -> Plan:
 
 
 def _lengthened(dated: Dated, plans: Mapping[Identity, Plan]) -> dict[str, Rows]:
-    """The dated rows with the length of each raid that was sent on. Nothing but its sacks
-    may follow from such a raid, or a row would keep a date before its cause's end."""
+    """The dated rows with the length of each raid that was sent on."""
     longer = {war for war, plan in plans.items() if plan.end != dated.plans[war].end}
     if not longer:
         return dict(dated.rows)
     out: dict[str, Rows] = {}
     for stage, rows in dated.rows.items():
-        after = [e.id for e in rows.events if stage != plunder.STAGE and longer & {*e.caused_by}
-                 ] + [f.s for f in rows.facts if f.by in longer]
-        if after:
-            raise HarmError(f"{after[0]} follows from a raid that a ward sent on to another "
-                            "town, and it was dated before the raid's end.")
         out[stage] = replace(rows, events=tuple(
             replace(e, lasts=plans[e.id].span.lasts) if e.id in longer else e
             for e in rows.events))

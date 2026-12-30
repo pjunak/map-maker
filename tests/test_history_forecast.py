@@ -11,9 +11,9 @@ import pytest
 from history_campaign_world import make_campaign_world, on
 from history_knowledge_world import RADIUS_KM, World
 
-from map_maker.history.domain.dates import StandardDate
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity
-from map_maker.history.domain.knowledge import holds_at
+from map_maker.history.domain.knowledge import date_plus, event_end, holds_at
 from map_maker.history.domain.record import Event, EventKind, Fact, FactOp, Origin, Predicate
 from map_maker.history.pipeline.edits import Edits
 from map_maker.history.pipeline.forecast import Edited, Forecast, Lines, Why, cut, with_days
@@ -97,6 +97,21 @@ def test_a_fact_goes_with_its_event_or_the_beginning_it_is_dated_at(world: World
     # ... and one that names nothing holds after the century's last day.
     lost, = _facts(rows, ids["n1"], Predicate.BELONGS_TO)
     assert lost.at == on(200, D)
+
+
+def test_the_end_of_an_event_known_by_its_year_goes_with_it(world: World) -> None:
+    """The war is dated to a year and lasts six days: its end is a day of that year, and
+    goes to six days after the day the war is given."""
+    ids, year = world.ids, StandardDate(132, None, Precision.YEAR)
+    rows = _with(_century(world), ids["war"], start=year)
+    ends = date_plus(year, Duration(6, DurationUnit.DAYS), D)
+    assert ends == on(132, 7)
+    rows = replace(rows, facts=tuple(
+        replace(f, at=ends) if f.by == ids["war"] else f for f in rows.facts))
+    found = _forecast(rows).edited({}).rows[0]
+    war = _events(found)[ids["war"]]
+    assert war.start.day is not None and war.start.year == 132
+    assert _facts(found, ids["n2"], Predicate.BELONGS_TO)[0].at == event_end(war, D) > war.start
 
 
 def test_a_kept_date_stands_in_place_of_the_drawn_day(world: World) -> None:

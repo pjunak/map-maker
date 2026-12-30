@@ -672,7 +672,7 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** ready; commits 1, 3 and 4 of [Building it](#building-it) are built. Two small
+- **Status:** ready; commits 1 to 6 of [Building it](#building-it) are built. Two small
   gaps of commit 3 stay: a drought that reaches a warded town's market area only in a later
   century, because the area moved, is turned away without a `spared` row; and a ward's fit
   says it "turned them away" also for a drought it only shortened.
@@ -764,11 +764,12 @@ its year (unrest; a sack of a war without a march) counts on that year's first d
   end of a war of the century (`spans.latest_end`). That visit is judged on its own day,
   and so on; with none left it goes home. A town it has passed is not visited, since its
   sack would come before the refusal. The visit adds a sack row, and the raid ends no
-  earlier than it. Nothing else of the century follows from a raid: the judge raises an
-  error if a dated row does.
+  earlier than it. What an owner's entry says the raid caused stays after it: a town whose
+  sack would end later is not visited.
 - **A storm** adds a sack of its own only when the same war has no act at the town yet,
-  dealt or turned away. A town founded in the century has no rows; its harm is judged
-  on the last day, with the storms.
+  dealt or turned away: a war whose act a ward turned away does not storm the town later,
+  also when the ward has ended. A town founded in the century has no rows; its harm is
+  judged on the last day, with the storms.
 - **What the state at the century's end decides is dated there:** a storm that adds a
   sack, a court that moves to a larger town or with a conqueror (both through
   `Undated.fixed`), and a fact no event sets, such as a new high seat (the last branch
@@ -922,11 +923,8 @@ reaches T on day 40 and R2 on day 99. The ward W of the one day 99 holds `99 ≤
   - `causes` becomes a function that returns its rows and is called at both datings;
     a member of the step is still written once (LW-R11), so the first result stays a
     local value and `WRITERS` in `tests/test_history_step_order.py` follows;
-  - `_sacks_first` in `dating.py` stays after commit 4: it adds no bound and moves no wait
-    in 60 seeds, but a conqueror can storm a town founded in the century, and only it
-    keeps that founding from being dated after the storm
-    (`test_the_storm_of_a_town_founded_in_the_century_finds_it_standing`). Commit 5 dates
-    such a storm on the century's last day: decide again there;
+  - `_sacks_first` in `dating.py` went with commit 5: a sack in a war's draft is always at
+    a town that stood when the century began, so the war's plan alone dates it;
   - the harness `benchmarks/history_reference` follows `Struck` and `Harm`.
 - **Documents,** with the commit they belong to: the guide's table of when an entry
   acts and its part on warding a town (`docs/world-history.md`); the table in

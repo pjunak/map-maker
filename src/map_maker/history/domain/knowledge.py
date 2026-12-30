@@ -842,12 +842,11 @@ def event_end(event: Event, days_per_year: int) -> StandardDate:
 
 
 def date_plus(start: StandardDate, lasts: Duration, days_per_year: int) -> StandardDate:
-    """A date and a duration after it: the first day after an event of that length."""
+    """A date and a duration after it: the first day after an event of that length. Days
+    count from the first day of a year without one, as the days an entry holds do."""
     if lasts.unit.value == "years":
         return StandardDate(start.year + lasts.amount, start.day, start.precision)
-    if start.day is None:
-        return StandardDate(start.year + lasts.amount // days_per_year, None, start.precision)
-    total = start.day - 1 + lasts.amount
+    total = (start.day or 1) - 1 + lasts.amount
     return StandardDate(start.year + total // days_per_year, total % days_per_year + 1,
                         Precision.DAY)
 

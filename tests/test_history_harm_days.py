@@ -165,6 +165,11 @@ def same_snapshot(a: Snapshot, b: Snapshot) -> bool:
     (relation("a4f9cg7t35sk", {"year": 180}, {"days": 7300}, "client", "3gxmk61v7a9f"),
      [("set", "3gxmk61v7a9f", 180, None, True), ("set", "gc0nj4ska8gx", 200, None, False)],
      [("set", "gc0nj4ska8gx", 148, None, False)]),
+    # The rules free it of the overlord it had, in that same year: the entry's goes too.
+    (relation("qcm7kvbej4tk", {"year": 180}, {"years": 20}, "client", "jwjv9c4vha27"),
+     [("set", "jwjv9c4vha27", 180, None, True), ("end", "0j23vjep4634", 200, None, False),
+      ("end", "jwjv9c4vha27", 200, None, True)],
+     [("end", "0j23vjep4634", 188, None, False)]),
     (relation("xwfryczf52sm", {"year": 120}, {"years": 40}, "free"),
      [("end", "bpgh1mgczkqf", 120, None, True), ("set", "bpgh1mgczkqf", 160, None, True)], []),
     # It names the overlord it had: nothing changes hands.
@@ -685,14 +690,24 @@ def test_a_stronghold_falls_and_its_town_is_spared() -> None:
     assert toy.sacks(done) == {(B, RAIDS[0], 12)}  # and the raid goes on
 
 
-def test_nothing_dated_may_follow_from_a_raid_sent_on() -> None:
+@pytest.mark.parametrize("start, reached", [
+    (date_of(13, 1), set[Any]()),  # with B it would end on the 14th day of the calendar
+    (date_of(14, 1), {(B, RAIDS[0], 12)}),
+    (date_of(9, 1), {(B, RAIDS[0], 12)}),  # it came in the course of the raid
+    (date_of(400, 1), {(B, RAIDS[0], 12)}),
+])
+def test_a_raid_sent_on_ends_before_what_follows_from_it(
+        start: StandardDate, reached: set[Any]) -> None:
+    """What an owner's entry says a raid caused stays after the raid."""
     toy = Toy((A, 10, ((B, 12),)))
     raids = toy.dated.rows["history.raids"]
-    after = replace(raids.events[0], id=WARS[1], kind=EventKind.CUSTOM, caused_by=(RAIDS[0],))
+    after = replace(raids.events[0], id=WARS[1], kind=EventKind.CUSTOM, start=start,
+                    caused_by=(RAIDS[0],))
     toy.dated = replace(toy.dated, rows=toy.dated.rows | {"history.other": Rows(events=(after,))})
     assert toy.sacks(toy.judge((A, 11, 12))[0]) == {(A, RAIDS[0], 10)}
-    with pytest.raises(harms.HarmError, match="follows from a raid"):
-        toy.judge((A, 10, 11))
+    done = toy.judge((A, 10, 11))[0]
+    assert toy.sacks(done) == reached
+    assert done.dated.rows["history.other"].events == (after,)
 
 
 def judged(done: plunder.Plundered, days: dict[Identity, int], town: Identity, against: str,

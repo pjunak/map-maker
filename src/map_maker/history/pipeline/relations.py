@@ -30,7 +30,7 @@ columns (``columns``). Relations never move a border. The rule draws no chance, 
 rows are written undated: the last stage of the step dates them (data model, dates).
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from math import asin, atan2, degrees, sqrt
@@ -426,6 +426,7 @@ def relate(
             lord[x] = -1
         elif lord[y] == x:
             lord[y] = -1
+    _break_rings(lord, might, {pin.b for pin in forced if pin.what is Forcing.CLIENT})
     wars = [(pin.a, pin.b) for pin in forced if pin.what is Forcing.WAR]
     crown = _apart(lord, wars)
     free = np.ones(n, dtype=bool)  # kingdoms a forced relation has not settled
@@ -475,6 +476,25 @@ def relate(
         empire=empire, code=code, league=league, friction=friction, pair_code=pair_code,
         blocs=blocs, apart=apart,
     )
+
+
+def _break_rings(lord: I64, might: F64, held: Set[int]) -> None:
+    """Free the strongest kingdom of each ring of overlords (``lord`` is changed in place).
+    A court of another faith is subjected with fewer people than an overlord needs to keep
+    it, so a client that outgrew its overlord can press him while he keeps it: they change
+    places. A kingdom of ``held``, a client by hand, stays one."""
+    seen = np.full(len(lord), -1, dtype=np.int64)
+    for start in range(len(lord)):
+        path: list[int] = []
+        at = start
+        while at >= 0 and seen[at] < 0:
+            seen[at] = start
+            path.append(at)
+            at = int(lord[at])
+        if at >= 0 and seen[at] == start:  # the walk came back to itself
+            ring = [x for x in path[path.index(at):] if x not in held]
+            if ring:
+                lord[max(ring, key=lambda x: (might[x], -x))] = -1
 
 
 def _apart(lord: I64, wars: Sequence[tuple[int, int]]) -> I64:

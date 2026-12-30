@@ -555,7 +555,9 @@ def _fact_date(century: _Century, dates: _Dates, births: Mapping[Identity, Stand
     """A fact is set at the date of its event (a planned war's end); one without an event
     at the date of a fact of its subject and predicate that has one (the earliest), else
     the later birth of its subject and object in the century, else in the century's last
-    year: it tells the state at the century's end; and never before its subject's birth."""
+    year: it tells the state at the century's end; and never before its subject's birth.
+    A high seat is chosen by what the towns came to at the century's end, so no birth
+    dates one."""
     days = century.days
     if fact.by is not None:
         if fact.by not in century.events:
@@ -565,7 +567,7 @@ def _fact_date(century: _Century, dates: _Dates, births: Mapping[Identity, Stand
     at = alike.get((fact.s, fact.p))
     if at is None:
         born = [births[e] for e in (fact.s, fact.o) if e is not None and e in births]
-        if born:
+        if born and fact.p is not Predicate.HIGH_SEAT_OF:
             at = max(born, key=lambda d: first_day(d, days))
         else:
             at = StandardDate(century.year, None, Precision.CENTURY)

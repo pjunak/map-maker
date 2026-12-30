@@ -98,7 +98,7 @@ A standard date is a year and, where known, a day of the year
   earlier than its sack there.
 - What the state at the century's end decides takes the century's last year, or a later
   end of its war in that year: a conqueror's storm that adds a sack, a court that moves to
-  a larger town or with him. A court that moves with a new house does so in the year the
+  a larger town or with him, a high seat no founding set. A court that moves with a new house does so in the year the
   house began.
 - Years a rule draws (a house's, the founding of a planned faith) are clamped into
   their century and kept, giving way only to a later end of a cause. A new kingdom

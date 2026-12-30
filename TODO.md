@@ -599,6 +599,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Track R: rework, done before any other package.
   - What the research left open is listed as
     [known gaps](docs/strategy/living-world/rules.md#known-gaps).
+  - [ ] An entry inside one century (LW-R8) can name only kingdoms that stand at that
+    century's end: a bond of 602 to 612 with a kingdom that falls in 641 is refused.
   - [ ] The `history campaign` commands take about 24 s on the 3.2M-node build, most of it
     reading the centuries before the campaign.
 

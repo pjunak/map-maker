@@ -327,10 +327,12 @@ As built (LW-E2, LW-R8):
   ward holds and the days it holds of a drought or cold spell, in its market area at the
   century's start. No rule makes the other harms yet (LW-E3).
 - The harms of one war at one town are one act, weighed harm by harm. A storm is judged
-  with the act of its war where there is one.
+  with the act of its war where there is one: a war a ward turned away does not storm the
+  town later, and a storm by a war that harmed the town on an open day stands.
 - A raid turned away goes on to the first town, by the scores of its rule, that it has not
-  passed or visited and whose sack ends by the latest end of a war of the century; that
-  visit is judged on its own day. With none left it goes home. It keeps its days.
+  passed or visited and whose sack ends by the latest end of a war of the century and
+  before the start of an entry that names the raid as its cause; that visit is judged on
+  its own day. With none left it goes home. It keeps its days.
 - A size band scales the town's size into the band in the snapshot of every century
   whose last day the ward holds.
 - A `spared` event is written per town and cause (the raid, war or trouble), on the day the
