@@ -557,10 +557,10 @@ already, that part stays when you change the rest.
 
 In the desktop app, open the planet build the history was built on
 (`map-maker terrain gui --planet FOLDER`, or **Open planet…**), choose the **Planet** maps
-and press **History…** to open the history's folder, or a player export of it. A history
-built on another planet build is refused. A planet generated in the app has no build to
-compare, and a player export does not name its planet; there only the mesh is checked
-(the same world, node count and seed), so relief of another version is not noticed.
+and press **History…** to open the history's folder, a campaign on it or a player export.
+A history built on another planet build is refused. A planet generated in the app has no
+build to compare, and a player export does not name its planet; there only the mesh is
+checked (the same world, node count and seed), so relief of another version is not noticed.
 
 - **Year:** the box beside the layers sets the year shown. A year is drawn from the
   century it falls in (401 to 500 show century 500): kingdoms, empires, leagues,
@@ -580,6 +580,15 @@ compare, and a player export does not name its planet; there only the mesh is ch
 
 A build does not store the ways of armies and raids, so wars and raids are marked
 where they were decided. Names are the pages' names, looked up for the year.
+
+**A campaign** shows its very day, with your changes (the year box holds that one year): who
+holds the land, the towns and the strongholds, the capitals, the leagues and the clients,
+and the wars and raids of the century up to that day. When a town falls, the land about it
+passes on the same day. The build has no day for changes of land where no town or stronghold
+passes; the campaign takes the beginning or the end of a kingdom, or else the last day of the
+century. People, faiths, roads and the sizes of towns are those of the century before the
+campaign began. Relations and land disposed to division are not offered. After `advance` or
+`forecast`, open the campaign again to see the change.
 
 **A player export** shows only what it holds, at its date (the year box holds that one
 year): the kingdoms and known towns of its political map, towns by their size band, the

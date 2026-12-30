@@ -19,6 +19,11 @@ map at its date from ``present/state.npz`` (kingdoms and known towns by their si
 the capitals its facts hold at the date, and names from ``names.jsonl``, all under the
 export's opaque keys; its known land (``map/known.npz``) masks the map (ADR-0166).
 
+A campaign (``CampaignOverlays``, LW-G0) has one date, its present, and shows the state its
+facts hold on that very day (``pipeline/present.py``), with the wars and raids of the century
+up to it. The relations of the kingdoms and the land disposed to division are not drawn: no
+fact dates them.
+
 Layers register in terrain's overlay registry (``map_overlays.OVERLAYS``, source
 ``history``); terrain draws them and knows nothing of history.
 """
@@ -26,7 +31,7 @@ Layers register in terrain's overlay registry (``map_overlays.OVERLAYS``, source
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from math import ceil
@@ -55,12 +60,14 @@ from map_maker.history.adapters.player_export import (
     NAMES as PLAYER_NAMES,
 )
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
+from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import IDENTITY_LEVEL, Identity, cell_of, generated_of
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.record import Entity, EntityKind, Event, EventKind
-from map_maker.history.domain.state import CENTURY_YEARS, Century
+from map_maker.history.domain.state import CENTURY_YEARS, Century, Snapshot, Table
+from map_maker.history.domain.text import short_date
 from map_maker.history.pipeline.names import Names
-from map_maker.history.pipeline.pages import naming
+from map_maker.history.pipeline.pages import CenturyRows, naming
 from map_maker.terrain.adapters.archives import ArchiveError, decode_archive
 from map_maker.terrain.adapters.known_mask import KnownMask, decode_mask, known_level
 from map_maker.terrain.adapters.map_overlays import (
@@ -289,18 +296,43 @@ class HistoryOverlays:
         century = self.century_of(year)
         rows = self._century(century)
         names, entities = self._names_until(century)
-        state = _State(self, rows, names, entities, year)
-        layers: dict[str, Overlay] = {}
-        labels: list[Labels] = []
-        for make in (state.kingdoms, state.empires, state.leagues, state.faiths,
-                     state.divided, state.relations, state.roads, state.strongholds,
-                     state.towns, state.capitals, state.marches, state.raids):
-            name, overlay, named = make()
-            layers[name] = overlay
-            if named is not None:
-                labels.append(named)
-        layers[NAMES] = _joined(labels)
-        return OverlaySet(layers, {MARCHES: MISSING_WAYS, RAIDS: MISSING_RAIDS})
+        return _State(self, rows.snapshot.tables, rows.events, names, entities,
+                      year).drawn(self.layer_ids)
+
+
+class CampaignOverlays(HistoryOverlays):
+    """The overlays of a campaign at its present, on the planet its build was built on.
+    ``rows`` are the campaign's up to the present, as its pages tell them, and ``state``
+    gives the snapshot of that day; it is asked for once the planet is known to fit."""
+
+    layer_ids = tuple(layer for layer in LAYERS if layer not in (DIVIDED, RELATIONS))
+
+    def __init__(self, folder: Path, build: Path, planet: OverlayPlanet, *,
+                 present: StandardDate, rows: Sequence[CenturyRows], names: Names,
+                 state: Callable[[], Snapshot]) -> None:
+        super().__init__(build, planet)
+        self.folder = folder
+        self.present = present
+        self._state = _State(self, state().tables, rows[-1].events, names,
+                             {e.id: e for century in rows for e in century.entities},
+                             present.year)
+
+    @property
+    def name(self) -> str:
+        return self.folder.name
+
+    @property
+    def years(self) -> tuple[int, int]:
+        return self.present.year, self.present.year
+
+    def caption(self, year: int) -> str:
+        return (f"Campaign {self.name}, {short_date(self.present)}: who holds what on that day. "
+                "People, faiths, roads and the sizes of towns are those of the century before "
+                "the campaign began.")
+
+    def overlays(self, year: int) -> OverlaySet:
+        """Every layer at the present, whatever ``year`` is asked for."""
+        return self._state.drawn(self.layer_ids)
 
 
 def _lines(data: bytes) -> list[dict[str, Any]]:
@@ -500,15 +532,15 @@ type Made = tuple[str, Overlay, Labels | None]
 class _State:
     """One year's tables and rows, and the layers made from them."""
 
-    def __init__(self, source: HistoryOverlays, rows: Century, names: Names,
-                 entities: Mapping[Identity, Entity], year: int) -> None:
+    def __init__(self, source: HistoryOverlays, tables: Mapping[str, Table],
+                 events: Iterable[Event], names: Names, entities: Mapping[Identity, Entity],
+                 year: int) -> None:
         self.planet = source.planet
         self.scenario = source.scenario
         self.year = year
-        self.rows = rows
+        self.events = events
         self.names = names
         self.entities = entities
-        tables = rows.snapshot.tables
         self.place = tables["place"].columns
         self.kingdom = tables["kingdom"].columns
         self.tables = tables
@@ -529,6 +561,23 @@ class _State:
             self.planet.xyz, self.planet.area_m2, self.region, count)
         capital = self.kingdom["capital"].astype(np.int64)
         self.capital = np.where(capital >= 0, capital, self.kingdom["heart"].astype(np.int64))
+
+    def drawn(self, fed: Collection[str]) -> OverlaySet:
+        """The layers among ``fed`` and the labels of all of them."""
+        layers: dict[str, Overlay] = {}
+        labels: list[Labels] = []
+        for layer, make in {
+                KINGDOMS: self.kingdoms, EMPIRES: self.empires, LEAGUES: self.leagues,
+                FAITHS: self.faiths, DIVIDED: self.divided, RELATIONS: self.relations,
+                ROADS: self.roads, STRONGHOLDS: self.strongholds, TOWNS: self.towns,
+                CAPITALS: self.capitals, MARCHES: self.marches, RAIDS: self.raids}.items():
+            if layer not in fed:
+                continue
+            _, layers[layer], named = make()
+            if named is not None:
+                labels.append(named)
+        layers[NAMES] = _joined(labels)
+        return OverlaySet(layers, {MARCHES: MISSING_WAYS, RAIDS: MISSING_RAIDS})
 
     def name(self, identity: Identity) -> str:
         try:
@@ -777,7 +826,7 @@ class _State:
 
     def _events(self, layer: str, styles: Mapping[EventKind, EventStyle]) -> Made:
         chosen: list[tuple[Event, float, float]] = []
-        for event in self.rows.events:
+        for event in self.events:
             if event.kind not in styles or event.start.year > self.year:
                 continue
             where = event.where

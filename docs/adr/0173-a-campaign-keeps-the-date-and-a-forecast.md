@@ -95,3 +95,9 @@ event has happened.
 - **A kingdom whose only capital goes to another court,** though the build had moved it away
   before, is listed among what no longer fits.
 - **The weights of the knowledge formula** are the build's, also for a campaign.
+- **The state at the present** is worked out between two snapshots (`pipeline/present.py`).
+  What the facts say comes from the facts. The land, which has none, passes from one kingdom
+  to another with the first town or stronghold that does in that century, else with the
+  beginning of the new holder or the end of the old, else on the century's last day; and never
+  when that event is cancelled. The snapshots ahead are read for this alone, no row is made
+  from them.

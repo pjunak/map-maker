@@ -15,6 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
+from numpy.typing import NDArray
 
 from map_maker.history.adapters.build_files import (
     SCENARIO,
@@ -39,7 +40,7 @@ from map_maker.history.domain.ids import Identity, key_number
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.record import EntityKind, Event
 from map_maker.history.domain.scenario import Scenario
-from map_maker.history.domain.state import CENTURY_YEARS
+from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
 from map_maker.history.domain.text import PAGES_STAGE, NameToken, parse_text, short_date
 from map_maker.history.pipeline import event_days, forecast, towns
 from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
@@ -47,6 +48,7 @@ from map_maker.history.pipeline.campaign_world import World
 from map_maker.history.pipeline.forecast import Dated, Edited, Forecast, Lines
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import CenturyRows, naming
+from map_maker.history.pipeline.present import Dates, at_present
 from map_maker.history.pipeline.telling import tell, without_ends
 from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.adapters.planet_load import verified_build
@@ -232,6 +234,13 @@ class Played:
     @property
     def radius_km(self) -> float:
         return self.reading.radius_km
+
+    def state(self, xyz: NDArray[np.float64]) -> Snapshot:
+        """The snapshot at the present, on the mesh nodes ``xyz`` of the planet."""
+        dates = Dates(self.reading.forecast.edited({}).rows, self.reading.edited.rows, self.rows,
+                      self.campaign.began, self.present, self.days_per_year)
+        return at_present(dates, lambda year: read_snapshot(self.build, year),
+                          [faith.id for faith in self.scenario.faiths], xyz)
 
     def told(self) -> tuple[tuple[CenturyRows, ...], frozenset[Identity]]:
         """The rows as pages and search tell them, and the events under way."""
