@@ -90,3 +90,7 @@ a place.
 - Every war or raid that plundered a town, took it as a prize, stormed it or sacked it as
   a capital has a `sack` of its own there, one for all it did to the town. Arms still
   bring a town one lasting loss a century, whole, on the earliest sack that earned it.
+- A century dates its wars, raids and sacks before the towns grow, and the rest at its
+  end. What the state at the century's end decides (a conqueror's storm that adds a sack,
+  a court that moves to a larger town or with him, a fact no event sets) is dated in the
+  century's last year instead of anywhere in it.

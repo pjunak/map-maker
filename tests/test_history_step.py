@@ -25,7 +25,6 @@ from map_maker.history.pipeline import (
     dating,
     faith,
     people,
-    plunder,
     relations,
     state_facts,
     step,
@@ -136,28 +135,32 @@ def test_the_causes_between_stages_name_rows_of_the_century(
     seen: list[tuple[dating.Undated, dating.Dated]] = []
     date = dating.date
 
-    def spy(undated: dating.Undated) -> dating.Dated:
-        seen.append((undated, date(undated)))
+    def spy(undated: dating.Undated, first: dating.Dated | None = None) -> dating.Dated:
+        seen.append((undated, date(undated, first)))
         return seen[-1][1]
 
     monkeypatch.setattr(dating, "date", spy)
     work = step.century(previous, world, SCENARIO, 600)
-    (undated, dated), = seen
+    (early, first), (undated, dated) = seen
     counts = Counts()
-    assert violations(undated, dated, counts) == []
+    assert violations(early, first) == [] and violations(undated, dated, counts) == []
     assert counts.wars == len(work.plans) > 0 and counts.sacks > 0 and counts.shortened == 0
-    # The rows are the dated ones, but for the towns' lasting losses: they move to the
-    # earliest sack by arms.
-    assert work.dated.keys() == dated.rows.keys()
-    assert all(rows == dated.rows[stage] for stage, rows in work.dated.items()
-               if stage != plunder.STAGE)
-    charged, was = work.dated[plunder.STAGE], dated.rows[plunder.STAGE]
-    assert (charged.entities, charged.facts) == (was.entities, was.facts)
-    assert [replace(e, effects=()) for e in charged.events] == [
-        replace(e, effects=()) for e in was.events]
+    assert dict(work.dated) == dated.rows
+    # The first dating's rows keep their dates; a town's lasting loss moves to the earliest
+    # of its sacks by arms.
+    after = {e.id: e for rows in dated.rows.values() for e in rows.events}
+    was = {e.id: e for rows in first.rows.values() for e in rows.events}
+    assert {i: replace(after[i], effects=()) for i in was} == {
+        i: replace(e, effects=()) for i, e in was.items()}
+    assert {after[i].kind for i in set(after) - set(was)} <= {
+        EventKind.SACK, EventKind.COURT_MOVED, EventKind.ABSORBED, EventKind.UNION_BROKE,
+        EventKind.UNION}
+    for stage, rows in first.rows.items():
+        assert dated.rows[stage].entities == rows.entities
+        assert dated.rows[stage].facts == rows.facts
     assert work.century().snapshot.tables.keys() == read_snapshot(made, 600).tables.keys()
     events = {e.id: e for e in work.events()}
-    parents = {d.parent for d in work.drafts}
+    parents = {d.parent for d in work.plundered.drafts}
     assert work.results and work.same_date and work.fixed
     for result, wars in work.results.items():
         assert result in events and set(wars) <= set(events[result].caused_by)

@@ -3,14 +3,17 @@ and the snapshot at the century's end.
 
 ``century(previous, world, scenario, year)`` runs the stages of one century from the
 snapshot of the century before (``Previous`` reads it by name) in the order of the
-research prototype's ``run()`` and keeps every result in a ``Work``. Then it links the
-rows of one stage to the rows of another that caused them (``causes``): the results of
-the century's wars, the houses that begin and fall with their kingdoms, the kingdoms a
-union took; it records which rows share a date and which years the rules drew. It makes
-the snapshot, and writes the facts of state (who holds what) from the snapshot before and
-the snapshot after (LW-B10). The rules write their rows undated, at the century's year
-with precision ``century`` (only the schedule of troubles dates its own); the last stage,
-``dating``, dates them all in causal order and keeps the plan of each war (LW-B9b).
+research prototype's ``run()`` and keeps every result in a ``Work``. The rules write their
+rows undated, at the century's year with precision ``century`` (only the schedule of
+troubles dates its own); the ``dating`` stage dates them in causal order and keeps the
+plan of each war (LW-B9b). It runs twice (LW-R8): over the rows the century has once its
+wars, raids and plunder are drawn, so that what they did to a town has its day before the
+towns grow; and over all rows at the end, where those of the first run keep their dates.
+Before each run ``causes`` links the rows of one stage to the rows of another that caused
+them: the results of the century's wars, the houses that begin and fall with their
+kingdoms, the kingdoms a union took; it says which rows share a date and which years the
+rules drew. Before the last run come the snapshot and the facts of state (who holds what)
+from the snapshot before and the snapshot after (LW-B10).
 
 Authored entries (LW-E1, ``authored.Century``) enter where the rules leave room: the
 people and harvest levers in the people step, overrides of ``DIVISION`` after the river
@@ -122,7 +125,7 @@ type F64 = NDArray[np.float64]
 type Timings = Callable[[str, float], None]
 
 STAGE = "history.step"
-ALGORITHM = "step@3"
+ALGORITHM = "step@4"
 
 # Every stage whose rule can change a century, with its algorithm.
 ALGORITHMS: Mapping[str, str] = {
@@ -328,8 +331,7 @@ class Work:
     grown: towns.Grown = field(init=False)
     spared: tuple[wards.Turned, ...] = field(init=False)  # the troubles', wars', ... towns'
     plundered: plunder.Plundered = field(init=False)
-    drafts: tuple[marches.WarDraft, ...] = field(init=False)
-    by_arms: frozenset[Identity] = field(init=False)  # the sacks that can bear a lasting loss
+    storms: frozenset[Identity] = field(init=False)  # the sacks a conqueror's storm added
     roads: towns.Roads = field(init=False)
     after: unions.After = field(init=False)
     fixed: dict[Identity, int] = field(init=False)
@@ -502,41 +504,24 @@ def century(
 
     _kingdoms(work, world, settings, year, stage_draws, clock)
     _middle(work, world, settings, year, stage_draws, clock, with_faith)
-    _end(work, world, settings, year, stage_draws, clock, with_faith)
-    clock(troubles.STAGE)
-    schedule = world.schedule(year)
-    spared = {t.id: t for t in acting if not t.lean}  # without the places a ward spared
-    reached = {t.id: troubles.reached(spared.get(t.id, t), sites.markets.owner, work.town_ids,
-                                      world.capacity.k) for t in schedule if not t.lean}
-    if ward is not None:
-        began = {t.id: t.days(days)[0] for t in schedule}
-        reached = {t: wards.unreached(r, ward.towns_at(wards.TROUBLES[EventKind.PESTILENCE],
-                                                       began[t]))
-                   for t, r in reached.items()}
-    work.rows[troubles.STAGE] = Rows(events=troubles.events(schedule, grown_people.killed,
-                                                            reached, days))
+    harmed = _end(work, world, settings, year, stage_draws, clock, with_faith, acting)
     clock(STAGE)
     if ward is not None:
         _spared_rows(work, world)
-    if plan is not None:
-        _authored_rows(work, world)
-    causes(work, world, year)
+    links = causes(work, world, work.rows)
+    work.results, work.same_date = links.results, links.same_date
+    work.fixed.update(links.fixed)
+    work.fixed.update(_at_the_end(work, harmed))
+    work.linked = links.rows
     work.columns = _columns(work, with_faith)
     work.snapshot = Snapshot.of(year, work.columns)
     clock(state_facts.STAGE)
     work.linked[state_facts.STAGE] = Rows(facts=_state_facts(work, world, previous, year))
     _refuse_own_importance(work.linked)
     clock(dating.STAGE)
-    latest, earliest = ({}, {}) if plan is None else plan.bounds(events(work.linked))
-    dated = dating.date(dating.Undated(
-        year, scenario.seed, work.linked, work.drafts, work.results, work.same_date,
-        work.fixed, world.march, SpanSettings(settings, days),
-        latest, earliest))
+    dated = dating.date(_undated(work, world, Links(
+        work.results, work.same_date, work.fixed, work.linked)), harmed)
     dated_rows = dict(dated.rows)
-    if not work.empty:
-        sacks = dated_rows[plunder.STAGE]
-        dated_rows[plunder.STAGE] = replace(
-            sacks, events=plunder.charged(sacks.events, work.by_arms))
     if plan is not None:
         dated_rows[authored.STAGE] = replace(dated_rows[authored.STAGE], facts=plan.facts_inside(
             _held_before(work, world),
@@ -548,6 +533,16 @@ def century(
     _fates(work, world)
     clock.done()
     return work
+
+
+def _undated(work: Work, world: World, links: Links) -> dating.Undated:
+    """The century's rows as the dating stage takes them."""
+    scenario = world.scenario
+    latest, earliest = ({}, {}) if work.plan is None else work.plan.bounds(events(links.rows))
+    return dating.Undated(
+        work.year, scenario.seed, links.rows, work.plundered.drafts, links.results,
+        links.same_date, links.fixed, world.march,
+        SpanSettings(work.settings, scenario.calendar.days_per_year), latest, earliest)
 
 
 def _wards(found: Iterable[authored.Entry], days: int) -> wards.Wards:
@@ -776,10 +771,12 @@ def _house_fell(ruling: houses.Houses, ids: Sequence[Identity]) -> dict[int, Eve
 
 def _end(
     work: Work, world: World, settings: Any, year: int, stage_draws: Callable[[str], Draws],
-    clock: _Clock, with_faith: bool,
-) -> None:
-    """Wars of faith, wars, raids, plunder, towns and courts, roads, unions after the
-    century and faith in the land."""
+    clock: _Clock, with_faith: bool, acting: Sequence[troubles.Trouble],
+) -> dating.Dated:
+    """Wars of faith, wars, raids and plunder, which are dated with the rows written so
+    far (LW-R8); then towns and courts, roads, unions after the century and faith in the
+    land. Returns that first dating. ``acting`` are the troubles as the people step met
+    them."""
     prev, sites, merger, fallen, link = (work.previous, work.sites, work.merger, work.fallen,
                                          work.link)
     ids, realm, standing, seat, ruling = (work.ids, work.realm, work.clients.standing,
@@ -854,7 +851,18 @@ def _end(
         world.unit32, world.radius_km, world.lon, world.lat, shock=shock,
         spared_sack=spares(wards.SACK), spared_unrest=spares(wards.UNREST),
     )
-    sacked, robbed = plunder.damage(plundered.events, town_ids)
+    work.plundered = plundered  # the plunder stage's own; its rows gain the storm
+    work.rows[marches.STAGE] = Rows(events=wars.events)
+    work.rows[towns.SITES_STAGE] = Rows(sites.entities, sites.events)
+    clock(troubles.STAGE)
+    _trouble_rows(work, world, acting)
+    if plan is not None:
+        _authored_rows(work, world)
+    clock(dating.STAGE)
+    harmed = dating.date(_undated(work, world, causes(
+        work, world, {**work.rows, plunder.STAGE: Rows(events=plundered.events)})))
+    sacks = plunder.charged(harmed.rows[plunder.STAGE].events, plundered.by_arms)
+    sacked, robbed = plunder.damage(sacks, town_ids)
     work.harm = harm = towns.Harm(
         sacked | (wars.sacked & ~old), wars.nobody, robbed | (plundered.plundered & ~old),
         np.where(old & ~robbed, 0, plundered.why).astype(np.uint8), wars.armies, prev.own,
@@ -869,16 +877,11 @@ def _end(
     )
     work.spared = (*work.spared_troubles, *wars.spared, *raided.spared, *plundered.spared,
                    *grown.spared)
-    work.rows[towns.SITES_STAGE] = Rows(sites.entities, sites.events)
     work.rows[towns.TOWNS_STAGE] = Rows(events=grown.events)
     clock(plunder.STAGE)
-    events, drafts, work.by_arms = plunder.storm(
-        year, grown, sites.node, town_ids, shock, plundered.events, plundered.drafts,
-        plundered.by_arms, world.lon, world.lat)
-    work.plundered = plundered  # the plunder stage's own; its rows gain the storm
-    work.drafts = drafts
-    work.rows[marches.STAGE] = Rows(events=wars.events)
-    work.rows[plunder.STAGE] = Rows(events=events)
+    sacks, work.storms = plunder.storm(year, grown, sites.node, town_ids, shock, sacks,
+                                       plundered.drafts, world.lon, world.lat)
+    work.rows[plunder.STAGE] = Rows(events=sacks)
     clock(towns.ROADS_STAGE)
     work.roads = towns.roads(sites.freight, grown.orders)
     clock(unions.STAGE)
@@ -913,6 +916,22 @@ def _end(
         )
         work.rows[faiths.LAND_STAGE] = Rows(facts=faiths.land_record(
             year, world.book, work.land, sites.node, town_ids).facts)
+    return harmed
+
+
+def _trouble_rows(work: Work, world: World, acting: Sequence[troubles.Trouble]) -> None:
+    """The rows of the century's troubles, with the towns each pestilence reached."""
+    schedule, days = world.schedule(work.year), world.scenario.calendar.days_per_year
+    spared = {t.id: t for t in acting if not t.lean}  # without the places a ward spared
+    reached = {t.id: troubles.reached(spared.get(t.id, t), work.sites.markets.owner,
+                                      work.town_ids, world.capacity.k)
+               for t in schedule if not t.lean}
+    if work.ward is not None:
+        began = {t.id: t.days(days)[0] for t in schedule}
+        reached = {t: wards.unreached(r, work.ward.towns_at(
+            wards.TROUBLES[EventKind.PESTILENCE], began[t])) for t, r in reached.items()}
+    work.rows[troubles.STAGE] = Rows(events=troubles.events(schedule, work.people.killed,
+                                                            reached, days))
 
 
 def _others(work: Work, subjected: tuple[marches.Subjected, ...]) -> marches.Others:
@@ -1263,12 +1282,27 @@ def _authored_rows(work: Work, world: World) -> None:
 # -- causes between stages ------------------------------------------------------------------
 
 
-class _Edits:
-    """Causes added to rows of any stage, by event, and the results of wars."""
+@dataclass(frozen=True, eq=False)
+class Links:
+    """What binds the rows of one stage to those of another: the wars that decided each
+    result, the row whose date each row shares, the year a rule drew for a row, and the
+    rows by stage with the causes added."""
 
-    def __init__(self, work: Work) -> None:
-        self.work = work
+    results: dict[Identity, tuple[Identity, ...]]
+    same_date: dict[Identity, Identity]
+    fixed: dict[Identity, int]
+    rows: dict[str, Rows]
+
+
+class _Edits:
+    """The links of a century's rows as they are found: causes added to rows of any stage,
+    by event, the results of wars, the rows of one date and the years the rules drew."""
+
+    def __init__(self) -> None:
         self.causes: dict[Identity, list[Identity]] = {}
+        self.results: dict[Identity, tuple[Identity, ...]] = {}
+        self.same_date: dict[Identity, Identity] = {}
+        self.fixed: dict[Identity, int] = {}
 
     def cause(self, event: Identity, *causes: Identity) -> None:
         mine = self.causes.setdefault(event, [])
@@ -1276,18 +1310,19 @@ class _Edits:
 
     def result(self, event: Identity, war: Identity) -> None:
         self.cause(event, war)
-        wars = self.work.results.get(event, ())
+        wars = self.results.get(event, ())
         if war not in wars:
-            self.work.results[event] = (*wars, war)
+            self.results[event] = (*wars, war)
 
-    def apply(self) -> dict[str, Rows]:
-        """The century's rows by stage with the causes added."""
-        return {stage: replace(rows, events=tuple(
-            replace(e, caused_by=(*e.caused_by, *(c for c in self.causes[e.id]
-                                                  if c not in e.caused_by)))
-            if e.id in self.causes else e
-            for e in rows.events
-        )) for stage, rows in self.work.rows.items()}
+    def links(self, written: Mapping[str, Rows]) -> Links:
+        """The links, with the causes added to the rows ``written`` by stage."""
+        return Links(self.results, self.same_date, self.fixed, {
+            stage: replace(rows, events=tuple(
+                replace(e, caused_by=(*e.caused_by, *(c for c in self.causes[e.id]
+                                                      if c not in e.caused_by)))
+                if e.id in self.causes else e
+                for e in rows.events
+            )) for stage, rows in written.items()})
 
 
 class _Index:
@@ -1310,14 +1345,12 @@ class _Index:
         return self.by_role.get((kind, who, role))
 
 
-def causes(work: Work, world: World, year: int) -> None:
-    """Link the rows of one stage to those of another that caused them, and record the
-    results of wars, the rows that share a date and the years the rules drew: writes
-    ``results``, ``same_date`` and ``linked`` (the rows with their causes), and adds the
-    years the rules drew to ``fixed``."""
-    work.results, work.same_date = {}, {}
-    edits = _Edits(work)
-    index = _Index(events(work.rows))
+def causes(work: Work, world: World, written: Mapping[str, Rows]) -> Links:
+    """The rows ``written`` so far by stage, those of one stage linked to those of another
+    that caused them; the results of wars, the rows that share a date and the years the
+    rules drew. Both datings of a century ask for them."""
+    edits = _Edits()
+    index = _Index(events(written))
     prev, ids = work.previous, work.ids
     ended = {x: index.first(EventKind.KINGDOM_ENDED, identity)
              for x, identity in enumerate(prev.ids)}
@@ -1350,11 +1383,6 @@ def causes(work: Work, world: World, year: int) -> None:
         for row in rows:
             if row is not None:
                 edits.result(row.id, war)
-    wars = {army.cause for army in work.wars.armies if army.cause is not None}
-    for moved in work.grown.events:
-        for cause in moved.caused_by:
-            if cause in wars:
-                work.results[moved.id] = (*work.results.get(moved.id, ()), cause)
     for province in work.others.provinces:
         if not province.won:
             continue
@@ -1363,20 +1391,32 @@ def causes(work: Work, world: World, year: int) -> None:
             began = index.first(EventKind.KINGDOM_BEGAN, ids[rising.kingdom])
             if began is not None:
                 edits.result(began.id, province.cause)
-    _houses(work, edits, index, ended, year)
+    _houses(work, edits, index, ended)
     _unions(work, world, edits, ended)
-    _faiths(work, world, year)
+    _faiths(work, world, edits)
     for event, by in work.authored_causes.items():
         edits.cause(event, *by)
-    work.linked = edits.apply()
+    return edits.links(written)
+
+
+def _at_the_end(work: Work, harmed: dating.Dated) -> dict[Identity, int]:
+    """The years of the rows that the state at the century's end decides (LW-R8): its last
+    year for a storm that added a sack and for a court that moved to a larger town or with
+    a conqueror, unless its war ends later in it. A court that moves with a new house does
+    so in the year the house began (``harmed``: the first dating)."""
+    began = {e.id: e.start.year for e in harmed.rows[houses.STAGE].events}
+    years = dict.fromkeys(work.storms, work.year)
+    for moved in work.grown.events:
+        years[moved.id] = next((began[c] for c in moved.caused_by if c in began), work.year)
+    return years
 
 
 def _clamp(year: int, drawn: int) -> int:
     return min(max(drawn, year - CENTURY_YEARS + 1), year)
 
 
-def _houses(work: Work, edits: _Edits, events: _Index, ended: Mapping[int, Event | None],
-            year: int) -> None:
+def _houses(work: Work, edits: _Edits, events: _Index, ended: Mapping[int, Event | None]
+            ) -> None:
     """A house falls no earlier than it began; one that ends with its kingdom falls on
     the kingdom's end; a new kingdom and its first house begin together."""
     ruling, ids = work.ruling, work.ids
@@ -1396,19 +1436,19 @@ def _houses(work: Work, edits: _Edits, events: _Index, ended: Mapping[int, Event
             if x is not None and x in by_kingdom_ended and kingdom not in index:
                 end = by_kingdom_ended[x]
                 edits.cause(event.id, end.id)
-                work.same_date[event.id] = end.id
+                edits.same_date[event.id] = end.id
         elif event.kind is EventKind.HOUSE_BEGAN and not event.caused_by:
             y = index.get(kingdom) if kingdom is not None else None
             if y is not None and work.link.pred[y] < 0:
                 first_house[y] = event
     for event_id, drawn in ruling.years.items():
-        work.fixed[event_id] = _clamp(year, drawn)
+        edits.fixed[event_id] = _clamp(work.year, drawn)
     for y, house in first_house.items():
         kingdom_began = events.first(EventKind.KINGDOM_BEGAN, ids[y])
         if kingdom_began is None:
             continue
-        work.same_date[house.id] = kingdom_began.id
-        work.fixed[kingdom_began.id] = work.fixed.pop(house.id)
+        edits.same_date[house.id] = kingdom_began.id
+        edits.fixed[kingdom_began.id] = edits.fixed.pop(house.id)
 
 
 def _unions(work: Work, world: World, edits: _Edits, ended: Mapping[int, Event | None]
@@ -1430,7 +1470,7 @@ def _unions(work: Work, world: World, edits: _Edits, ended: Mapping[int, Event |
                                                      int(prev.hearts[x]), world.unit32))
 
 
-def _faiths(work: Work, world: World, year: int) -> None:
+def _faiths(work: Work, world: World, edits: _Edits) -> None:
     """A faith is founded in the year the scenario gives it."""
     rows = work.rows.get(faiths.COURT_STAGE)
     if rows is None:
@@ -1439,7 +1479,7 @@ def _faiths(work: Work, world: World, year: int) -> None:
     for event in rows.events:
         if event.kind in (EventKind.FAITH_FOUNDED, EventKind.SCHISM):
             k = number[event.who[0].id]
-            work.fixed[event.id] = _clamp(year, int(world.book.founded[k]))
+            edits.fixed[event.id] = _clamp(work.year, int(world.book.founded[k]))
 
 
 # -- facts of state ---------------------------------------------------------------------------

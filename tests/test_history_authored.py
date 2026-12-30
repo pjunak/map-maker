@@ -117,8 +117,8 @@ def build(ground: Ground, doc: dict[str, Any], destination: Path, last: int = 60
     check_scenario(made)
     date = dating.date
 
-    def check(undated: dating.Undated) -> dating.Dated:
-        dated = date(undated)
+    def check(undated: dating.Undated, first: dating.Dated | None = None) -> dating.Dated:
+        dated = date(undated, first)
         if checked is not None:
             checked.extend(f"{undated.year}: {v}" for v in violations(undated, dated))
         return dated

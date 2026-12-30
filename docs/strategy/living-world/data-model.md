@@ -76,10 +76,12 @@ A standard date is a year and, where known, a day of the year
 - `year` counts from the start of the history; `day` runs from 1 to `days_per_year`.
 - `precision` is `century`, `decade`, `year` or `day`.
 - A rule writes its rows undated: an event names its century (the snapshot's year)
-  and its causes. The last stage of a step dates the century's rows in causal order
+  and its causes. A step dates the century's rows in causal order
   and copies the dates to the facts the events set and to the `born` of the entities
-  they begin. Events of a schedule (troubles, disasters) and authored events with a
-  date are dated when written.
+  they begin: once when the wars and raids are drawn, so that each harm to a town has its
+  day, and once at the end, where the rows of the first dating keep their dates. Events
+  of a schedule (troubles, disasters) and authored events with a date are dated when
+  written.
 - An event of the century step has precision `century`. Its year is still a single
   year: drawn inside the hundred years up to its snapshot's year by a hash of the
   event's identity, and no earlier than the years in which its causes end. The
@@ -92,6 +94,10 @@ A standard date is a year and, where known, a day of the year
   war's plan (LW-F0), at precision `day`: the war starts when its first campaign sets
   out, no earlier than the end of its causes, and ends with its last act inside its
   century; its results are dated at its end, its sacks at their acts.
+- What the state at the century's end decides takes the century's last year, or a later
+  end of its war in that year: a conqueror's storm that adds a sack, a court that moves to
+  a larger town or with him. A court that moves with a new house does so in the year the
+  house began.
 - Years a rule draws (a house's, the founding of a planned faith) are clamped into
   their century and kept, giving way only to a later end of a cause. A new kingdom
   and its first house begin on one date.
@@ -101,8 +107,8 @@ A standard date is a year and, where known, a day of the year
   and a fact is never earlier than its object's beginning when the object began in
   the century.
 - A fact without an event takes the date of a fact of the same subject and predicate
-  that has one (the earliest), else the later birth of its subject or object in the century, else a
-  placement keyed by its subject; it is never earlier than its subject's birth.
+  that has one (the earliest), else the later birth of its subject or object in the century, else
+  the century's last year; it is never earlier than its subject's birth.
 - An authored event keeps its date and duration and acts from its start: the rows it
   causes are dated no earlier than its start, also when its years run past them.
 - An event ends at its start plus `lasts`; the end is the first day after it.

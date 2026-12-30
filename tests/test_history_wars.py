@@ -453,21 +453,19 @@ def test_a_conqueror_who_moves_in_sacks_the_town_he_stormed() -> None:
     taking = got.events[0].id
     # The capital he stormed already has its sack: nothing changes.
     same = plunder.storm(200, Storms(np.array([4]), (taking,)), town.node, town.ids, shock,
-                         done.events, done.drafts, done.by_arms, lon, lat)
-    assert same == (done.events, done.drafts, done.by_arms)
+                         done.events, done.drafts, lon, lat)
+    assert same == (done.events, frozenset())
     # A town of his own way that nobody plundered gets a sack caused by the taking.
-    events, drafts, by_arms = plunder.storm(
+    events, added = plunder.storm(
         200, Storms(np.array([1]), (taking,)), town.node, town.ids, shock, done.events,
-        done.drafts, done.by_arms, lon, lat)
+        done.drafts, lon, lat)
     (sack,) = events[len(done.events):]
     assert sack.kind is EventKind.SACK and sack.caused_by == (taking,)
     assert sack.id == act_identity("sack", taking, town.ids[1])
-    assert by_arms == done.by_arms | {sack.id}
+    assert added == {sack.id}
     assert sack.who[0].id == town.ids[1] and sack.who[1].role == "attacker"
     (lasting,) = sack.effects
     assert lasting.numbers == {"share": float(1 - np.exp(-shock[1])), "lasting": True}
-    (draft,) = drafts
-    assert (draft.sacks[-1][0].id, draft.sacks[-1][1]) == (sack.id, SackKind.ON_WAY)
     _, plundered = plunder.damage(events, town.ids)
     assert plundered.tolist() == [False, True, True, True, True]
 
@@ -486,28 +484,25 @@ def test_a_storm_of_a_town_another_army_sacked_is_a_sack_of_its_own() -> None:
     # the first war's army plundered on its way.
     second = replace(got.events[0], id=Identity("event", "the-second-war")).id
     (plan_first,) = done.drafts
-    plans = (plan_first, replace(plan_first, parent=second, sacks=()))
+    plans = (plan_first, replace(plan_first, parent=second, attacker=town.ids[0], sacks=()))
     was = next(e for e in done.events if e.kind is EventKind.SACK and e.who[0].id == town.ids[2])
     assert was.caused_by == (first,)
-    events, drafts, _ = plunder.storm(200, Storms(np.array([2]), (second,)), town.node,
-                                      town.ids, shock, done.events, plans, done.by_arms,
-                                      lon, lat)
+    events, added = plunder.storm(200, Storms(np.array([2]), (second,)), town.node,
+                                  town.ids, shock, done.events, plans, lon, lat)
     assert events[:len(done.events)] == done.events  # the first war's sack is as it was
     (sack,) = events[len(done.events):]
     assert sack.kind is EventKind.SACK and sack.caused_by == (second,) and sack.id != was.id
-    assert sack.who[0].id == town.ids[2] and sack.where == was.where
+    assert added == {sack.id} and sack.where == was.where
+    assert [who.id for who in sack.who] == [town.ids[2], town.ids[0]]  # by its own attacker
     # The town bears one lasting loss a century, and the first war's sack has it.
     assert [e.numbers["lasting"] for e in was.effects] == [True] and sack.effects == ()
     for now, then in zip(plunder.damage(events, town.ids),
                          plunder.damage(done.events, town.ids), strict=True):
         assert now.tolist() == then.tolist()
-    assert drafts[0] == plan_first  # which keeps its sack
-    assert [(s.id, kind) for s, kind in drafts[1].sacks] == [(sack.id, SackKind.ON_WAY)]
     # The same storm told twice is one sack.
     twice = plunder.storm(200, Storms(np.array([2, 2]), (second, second)), town.node, town.ids,
-                          shock, done.events, plans, done.by_arms, lon, lat)
-    assert twice[0] == events
-    assert [d.sacks for d in twice[1]] == [d.sacks for d in drafts]
+                          shock, done.events, plans, lon, lat)
+    assert twice == (events, added)
 
 
 def test_a_storm_brings_the_lasting_loss_to_a_town_that_has_none() -> None:
@@ -522,16 +517,16 @@ def test_a_storm_brings_the_lasting_loss_to_a_town_that_has_none() -> None:
     was = town_records.event(EventKind.SACK, 200, place, [(town.ids[4], "town")],
                              caused_by=(first,), effects=(blow,),
                              identity=act_identity("sack", first, town.ids[4]))
-    events, _, by_arms = plunder.storm(200, Storms(np.array([4]), (second,)), town.node,
-                                       town.ids, shock, (was,), (), frozenset(), lon, lat)
+    events, added = plunder.storm(200, Storms(np.array([4]), (second,)), town.node,
+                                  town.ids, shock, (was,), (), lon, lat)
     assert events[0] == was
     (lasting,) = events[1].effects
     assert lasting.numbers == {"share": float(1 - np.exp(-shock[4])), "lasting": True}
-    assert by_arms == {events[1].id}
-    # Stormed by the war that sacked it: one act, by arms from then on.
-    (sack,), _, by_arms = plunder.storm(200, Storms(np.array([4]), (first,)), town.node,
-                                        town.ids, shock, (was,), (), frozenset(), lon, lat)
-    assert sack == replace(was, effects=(blow, lasting)) and by_arms == {was.id}
+    assert added == {events[1].id}
+    # Stormed by the war that sacked it: one act.
+    (sack,), added = plunder.storm(200, Storms(np.array([4]), (first,)), town.node, town.ids,
+                                   shock, (was,), (), lon, lat)
+    assert sack == replace(was, effects=(blow, lasting)) and not added
 
 
 def test_a_town_far_from_its_court_is_plundered_in_unrest() -> None:

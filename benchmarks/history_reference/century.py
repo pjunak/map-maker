@@ -415,7 +415,7 @@ def compare_century(history: Path, year: int, *, draws: str = "prototype",
         return report
     report.notes.append(
         f"{len(work.ids)} kingdoms, {len(work.town_ids)} towns, {len(work.events())} events, "
-        f"{len(work.drafts)} drafts of wars, {len(work.results)} results of wars")
+        f"{len(work.plundered.drafts)} drafts of wars, {len(work.results)} results of wars")
     if potentials == "product":
         assert work.potentials is not None and work.fallen is not None
         for name, mine, dumped in (("k.u_p", work.potentials.near, theirs.near),

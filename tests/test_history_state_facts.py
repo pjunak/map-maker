@@ -561,8 +561,8 @@ def built(ground: Ground, tmp_path_factory: pytest.TempPathFactory) -> Built:
     found: list[str] = []
     date = dating.date
 
-    def checked(undated: dating.Undated) -> dating.Dated:
-        dated = date(undated)
+    def checked(undated: dating.Undated, first: dating.Dated | None = None) -> dating.Dated:
+        dated = date(undated, first)
         found.extend(f"{undated.year}: {v}" for v in violations(undated, dated))
         return dated
 
