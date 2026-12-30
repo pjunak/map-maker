@@ -12,8 +12,8 @@ makes a culture is a people of [track H](h-races.md) with its names, its calenda
 
 ## LW-K1: Finder
 
-- **Status:** step 1, the module of tests on a town, is ready and is commit 1 of
-  [LW-G6](g-knowledge-and-play.md#lw-g6-local-events). The rest is design first. **After:**
+- **Status:** step 1, the module of tests on a town, is built (commit 1 of
+  [LW-G6](g-knowledge-and-play.md#lw-g6-local-events)). The rest is design first. **After:**
   LW-C3; step 1 only LW-G0.
 - **Read:** [data model, search](../data-model.md#search) and [levers](../data-model.md#levers);
   LW-C3; [scenario, selectors](../scenario.md#selectors); `application/reading.py`,
@@ -40,7 +40,7 @@ middling town and much closer in crowded land.
 | Test | Argument | Holds where | Binds |
 |---|---|---|---|
 | **The town** | | | |
-| `size` | people | its people by the snapshot before the campaign began, as on `now.md` | |
+| `size` | people | its people by the snapshot before the campaign began, as on `now.md`; a town founded since as [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) has it on the map: by the first snapshot up to the present, else as great as the middle one | |
 | `age` | years | since it was founded | |
 | `capital`, `stronghold`, `held` | true or false | it is a capital; fortified; in a kingdom | |
 | `old_capital` | true | it was one and is no longer | `old_kingdom` |

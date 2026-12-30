@@ -11,6 +11,7 @@ that last years are read, since what the others left behind stands in the facts.
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -37,7 +38,7 @@ from map_maker.history.adapters.scenario_files import planet_path, scenario_from
 from map_maker.history.domain.campaign import Campaign
 from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, key_number
-from map_maker.history.domain.knowledge import century_of
+from map_maker.history.domain.knowledge import century_of, event_end
 from map_maker.history.domain.names import NAMES_STAGE, NameRow
 from map_maker.history.domain.record import ENDS, Entity, EntityKind, Event
 from map_maker.history.domain.scenario import Scenario
@@ -127,9 +128,34 @@ class Reading:
     days_per_year: int
     seed: int
     radius_km: float
+    build: HistoryBuild
+    rows: tuple[CenturyRows, ...]  # up to the present
     names: Names
     named: tuple[Entity, ...]
     past: Mapping[int, tuple[Event, ...]]
+
+    @cached_property
+    def recent(self) -> tuple[Event, ...]:
+        """The events of the hundred years before the present, and older ones that still go
+        on. Those of the century before the campaign began in, of which ``read`` takes only
+        the lasting ones, are read here and have the days a campaign begun in it would give
+        them."""
+        campaign, days = self.world.campaign, self.days_per_year
+        present = campaign.present
+        events = {event.id: event for rows in self.rows for event in rows.events}
+        for record in self.build.centuries:
+            if record.year < campaign.began.year <= record.year + CENTURY_YEARS:
+                before = forecast.with_days(
+                    CenturyRows(record.year, *read_rows(self.build, record.year)), days,
+                    stage_seed(self.build.seed, event_days.STAGE))
+                old = CenturyRows(record.year, (), tuple(before.events.values()), ())
+                named = forecast.cut((old,
+                                      *(replace(rows, facts=()) for rows in self.edited.rows
+                                        if rows.year >= present.year)), present)
+                events |= {event.id: event for event in named[0].events}
+        since = in_years(present, -CENTURY_YEARS)
+        return tuple(event for event in events.values()
+                     if event.start >= since or event_end(event, days) > present)
 
     def agenda(self, lines: Lines | None = None) -> Agenda:
         """The campaign's events, by its own lines or by others that leave what is past as it
@@ -187,7 +213,8 @@ def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenar
     world = World(campaign, now, names, calendars=scenario.calendar.by_user,
                   radius_km=radius_km, size=_sizes(build, campaign))
     return Reading(world, ahead, edited, last_day(build, scenario), days,
-                   stage_seed(build.seed, PAGES_STAGE), radius_km, names, named, every)
+                   stage_seed(build.seed, PAGES_STAGE), radius_km, build, now, names, named,
+                   every)
 
 
 def _sizes(build: HistoryBuild, campaign: Campaign) -> Callable[[Identity], float | None]:

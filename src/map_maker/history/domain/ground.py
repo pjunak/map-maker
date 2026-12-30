@@ -152,3 +152,34 @@ class Ground:
     @property
     def size(self) -> int:
         return self.mesh.size
+
+
+@dataclass(frozen=True, eq=False)
+class Land:
+    """The land at some places, a value for each: the river there, the distance to the sea,
+    a lake beside it, the height between the lowest and the highest cell about it, the
+    distance to an active volcano (inf: there is none), the warmest and the coldest season,
+    the rain of a year and of its warm and its cold half, and rain over what could
+    evaporate."""
+
+    river_m3_s: F64
+    coast_km: F64
+    lake: B
+    relief_m: F64
+    volcano_km: F64
+    warm_c: F64
+    cold_c: F64
+    rain_mm: F64
+    rain_warm_mm: F64
+    rain_cold_mm: F64
+    wet: F64
+
+    @property
+    def wetter_half(self) -> F64:
+        """The rain of the wetter half of the year over that of the drier."""
+        low, high = np.sort([self.rain_warm_mm, self.rain_cold_mm], axis=0)
+        return high / np.maximum(low, 1.0)
+
+    @property
+    def rains_in_summer(self) -> B:
+        return self.rain_warm_mm >= self.rain_cold_mm

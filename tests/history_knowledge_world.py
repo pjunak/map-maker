@@ -272,12 +272,24 @@ def make_world() -> World:
 
 
 def write_planet(world: World, folder: Path) -> str:
-    """The world's nodes and land as a planet build in the new folder ``folder``, as
-    knowledge reads it; its build hash."""
+    """The world's nodes and land as a planet build in the new folder ``folder``, with the
+    fields a reader asks of the land at a town; its build hash."""
     folder.mkdir()
+    x, y, z = world.planet.xyz.T
+    fields = {
+        "elevation_m": 400 + 300 * np.sin(40 * x), "coast_distance_m": 3e6 * (z + 0.2),
+        "discharge_m3_s": 10 ** (1 + 2 * np.sin(35 * y)), "warm_season_c": 30 - 20 * z,
+        "cold_season_c": 15 - 40 * z, "precipitation_mm": 700 + 400 * np.sin(30 * x),
+        "precipitation_warm_half_mm": 500 + 300 * np.sin(30 * x),
+        "precipitation_cold_half_mm": 200 + 100 * np.sin(30 * x),
+        "potential_evapotranspiration_mm": 1000 - 300 * z}
     with (folder / "planet.npz").open("xb") as stream:
         np.savez_compressed(stream, allow_pickle=False, xyz=world.planet.xyz.astype("<f8"),
-                            triangles=world.triangles.astype("<i4"), land=world.planet.land)
+                            triangles=world.triangles.astype("<i4"), land=world.planet.land,
+                            lake=np.where(np.sin(90 * y) > 0.9, 1, -1).astype("<i4"),
+                            volcano_xyz=world.planet.xyz[[world.nodes["n1"], world.nodes["f3"]]],
+                            volcano_active=np.array([True, False]),
+                            **{name: field.astype("<f4") for name, field in fields.items()})
     manifest: dict[str, object] = {
         "schema": PLANET_BUILD_SCHEMA, "version": PLANET_BUILD_VERSION,
         "world_frame": {"radius_km": RADIUS_KM},
