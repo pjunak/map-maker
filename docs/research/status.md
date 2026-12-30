@@ -326,10 +326,15 @@ twist were measured not to bring it closer to real ground (T22).
 overlays and a political theme in the app. 3,000 years of the reference world in 27 minutes at
 5.6 GB, every century held against the research prototype, repeated and continued to the same
 files, its figures within three errors of three reference histories; its pages in eight minutes.
-Events set by hand and towns warded against listed harms; a player version with a leak check.
+Events set by hand and towns warded against listed harms, each harm judged on its own day; a
+player version with a leak check. A campaign (`history campaign`) keeps the day of play and a
+forecast the game master can shift or cancel; its pages, search, map and player version stop at
+that day. 66 local events (`history cards`, `campaign cards`) are offered to the towns they fit,
+told with the residents of the town.
 
-**Limits:** An ended kingdom keeps its clients and faith in the record; this and the other debts
-are [track R](../strategy/living-world/work/r-rework.md).
+**Limits:** Nothing the party does changes the world yet, and what was shown is not frozen.
+Villages, holders of offices and sites are not built. Open points are in
+[TODO](../../TODO.md), the packages on the [board](../strategy/living-world/work/README.md#board).
 
 **Owner:** [History guide](../world-history.md), [report](2026-11-20-the-whole-history.md)
 

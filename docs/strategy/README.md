@@ -1,6 +1,6 @@
 # Ordered terrain implementation plan
 
-Updated 2026-12-29. **Active milestone: M6, nested deterministic regional and local
+Updated 2026-12-30. **Active milestone: M6, nested deterministic regional and local
 maps.** Map views run alongside it. The plan is world-first: one whole-planet
 relief, made by uplift and erosion on a sphere mesh, feeds climate, map views and
 regional zoom ([decision D00a](../research/decision-catalog.md)).

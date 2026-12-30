@@ -6,13 +6,14 @@ tier a change needs.
 
 ## Tiers
 
-- **Fast tier:** `python -m pytest -m "not slow"`, about 3 minutes. It leaves out the
-  files that each take over 15 s (`SLOW_FILES` in `conftest.py`): the planet,
-  regional and drawn-structure builds, the context loader, the residents of a history
-  and five desktop-app files. Those hold about three quarters of the suite's time.
+- **Fast tier:** `python -m pytest -m "not slow"`, about 5 minutes. It leaves out the
+  files that each take over 15 s (`SLOW_FILES` in `conftest.py`): the planet, sea-floor,
+  regional and drawn-structure builds, the context loader, a history's campaigns,
+  residents, player twins and figures, and six desktop-app files. Those hold almost nine
+  tenths of the suite's time.
 - **One area:** `python -m pytest -k NAME` with `planet`, `regional`, `history`,
   `world` or `ui`; add `-m "not slow"` or `-m slow` to narrow it.
-- **Full suite:** `python -m pytest`, about 13 minutes.
+- **Full suite:** `python -m pytest`, about 41 minutes; the guard needs `--timeout 75`.
 - **Keeping the list:** `python -m pytest --durations=0` prints each test's time. Add a
   file when it passes 15 s; take it off when it no longer does.
 
@@ -100,7 +101,11 @@ Current coverage includes:
   the date line, polar orientation, fading edges and globe foreshortening
   (`test_map_views.py`, `test_planet_ui.py`);
 - the generated history: identities and rows, scenario, every rule group, dating,
-  pages, search, knowledge and the player export; the figures, their report and the
+  pages, search, knowledge and the player export; a campaign, whose pages, search, map and
+  player version agree and tell nothing after its present (`test_history_campaign*.py`);
+  the tests of a town against a slow answer, the cards of local events, their turns and
+  words (`test_history_places.py`, `test_history_card*.py`, `test_history_offers.py`);
+  the figures, their report and the
   measures of sacks and dated rows on hand-made histories
   (`test_history*.py`); the player export against twin worlds, two builds that differ
   only in what the party does not get and give the same export bytes, one pair for each

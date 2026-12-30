@@ -580,8 +580,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   and natural features exist (LW-I1, LW-I2, LW-I6). A whole history of 3,000 years
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
   by hand (LW-E1), a town can be warded (LW-E2) and players get a filtered export
-  (LW-G1). Next: the last rework packages of track R, a rehearsal at the table and a
-  first slice of play; persons, disasters and the shaping tools follow in the board's
+  (LW-G1); a campaign keeps the day of play and a forecast (LW-G0) and offers local
+  events (LW-G6). Next: the last commit of LW-R8, a rehearsal at the table and the
+  record of what was shown (LW-G3); persons, disasters and the shaping tools follow in
+  the board's
   [order of work](docs/strategy/living-world/work/README.md#order-of-work). Packages
   and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):

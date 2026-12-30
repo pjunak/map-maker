@@ -23,11 +23,11 @@ stands for `.venv/Scripts/python.exe` and `map-maker` for `.venv/Scripts/map-mak
 ~~~text
 python -m ruff check .
 python -m pyright
-python tools/heavy.py -- python -m pytest -m "not slow"   # fast tier, about 3 minutes
+python tools/heavy.py -- python -m pytest -m "not slow"   # fast tier, about 5 minutes
 python tools/heavy.py -- python -m pytest tests/test_NAME.py
 python tools/heavy.py -- python -m pytest -k regional     # one area by file name:
                                                           # planet, regional, history, world, ui
-python tools/heavy.py -- python -m pytest                 # full suite, about 28 minutes
+python tools/heavy.py --timeout 75 -- python -m pytest    # full suite, about 41 minutes
 
 # Builds and the app go through the guard as well (see Heavy runs):
 map-maker terrain gui                                     # desktop app

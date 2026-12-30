@@ -2,10 +2,11 @@
 
 In progress: a history of 3,000 years is built with `map-maker history build` in half
 an hour, read as pages, searched and seen on the map; events can be set by hand, a
-town can be warded and players get a filtered export. Next are the last packages of
-[track R](work/r-rework.md), a rehearsal at the table on the build that exists and a
-first slice of play (the campaign's date with the present of one place, the record of
-what was shown). Persons, disasters and the shaping tools follow in the board's
+town can be warded and players get a filtered export. A campaign keeps the day of play
+with a forecast, and local events are offered about the party. Next are the last commit of
+[LW-R8](work/r-rework.md#lw-r8-harm-checked-on-its-day), a rehearsal at the table on the
+build that exists and the record of what was shown (LW-G3). Persons, disasters and the
+shaping tools follow in the board's
 [order of work](work/README.md#order-of-work), set after an
 [outside view](../../research/2026-12-03-outside-view-on-the-living-world.md) of the
 plan. The [history guide](../../world-history.md) says how to use what exists.
