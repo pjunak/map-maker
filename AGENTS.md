@@ -27,7 +27,7 @@ python tools/heavy.py -- python -m pytest -m "not slow"   # fast tier, about 3 m
 python tools/heavy.py -- python -m pytest tests/test_NAME.py
 python tools/heavy.py -- python -m pytest -k regional     # one area by file name:
                                                           # planet, regional, history, world, ui
-python tools/heavy.py -- python -m pytest                 # full suite, about 13 minutes
+python tools/heavy.py -- python -m pytest                 # full suite, about 28 minutes
 
 # Builds and the app go through the guard as well (see Heavy runs):
 map-maker terrain gui                                     # desktop app
