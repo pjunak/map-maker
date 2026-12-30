@@ -328,7 +328,10 @@ def compare_stages(report: Report, work: step.Work, reads: Mapping[str, Boundary
            raids_case.arrays(raided, work.cap_town, work.worth, sure))
     old = work.old
     _held(report, "plunder (lever)", lambda: plunder_case.check_lever(
-        plundered, work.town_ids, old, wars.sacked))
+        plundered, plunder.charged(work.judged.dated.rows[plunder.STAGE].events,
+                                   work.judged.acts, work.town_ids, work.shock,
+                                   work.settings.wars.sack),
+        work.town_ids, old, wars.sacked))
     _owned(report, "plunder", reads["plunder"], plunder_case.arrays(plundered))
     harm = work.harm
     for name, mine, theirs in (("sacked", harm.sacked, wars.sacked),

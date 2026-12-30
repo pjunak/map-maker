@@ -3,37 +3,34 @@
 years of an authored event.
 
 A ward is an authored event with the ``protect`` lever (a list of harms) or the
-``size_band`` lever (``least`` and ``most`` people) on a town named by its identity. The
-rules that harm a town ask which towns a ward spares, leave those alone and say what they
-turned away (``Turned``):
+``size_band`` lever (``least`` and ``most`` people) on a town named by its identity. It
+turns a harm away that falls on a day it holds (LW-R8):
 
-- ``raid`` (raids): the town is never a raid's prize and its stronghold holds; the raid
-  takes another prize by its own rule.
-- ``sack`` (plunder): armies on their march or in land that changed hands pass it by.
-- ``conquest`` (wars, towns): its capital is not sacked when its kingdom is taken,
-  partitioned, subjected or falls into chaos, and a conqueror who moves his court in moves
-  in without storming it.
-- ``unrest`` (plunder): it is not plundered in unrest.
+- ``raid``: a raid takes the town or the town of the stronghold it broke; it goes on to the
+  next town ahead of it.
+- ``sack``: an army plunders the town on its march or in land that changed hands.
+- ``conquest``: the town is sacked as a capital when its kingdom is taken, partitioned,
+  subjected or falls into chaos; or a conqueror who moves his court in storms it, on the
+  century's last day (he moves in all the same).
+- ``unrest``: the town is plundered in unrest.
 - ``pestilence``, ``drought``, ``cold_spell`` (people): its market area at the century's
   start loses no people to them; a pestilence does not name the town as reached.
 - ``flood``, ``eruption``, ``earthquake``, ``sea_wave``: no rule makes them yet (LW-E3).
 
-These rules decide once a century, so a ward against raids, sacks, conquest or unrest acts
-in every century its years touch, on the whole century. Troubles have dates: a ward turns
-away a pestilence that starts on a day it holds (``levers.event_days``). A lean spell
-loses the days wards hold (LW-R8): one under way stops on a ward's first day and bites
-again after its last (``Trouble.turned``).
+No rule that draws a harm reads a ward. The first four are judged once the century's wars
+and raids have their days (``harm.py``). A pestilence is turned away when it starts on a
+day the ward holds; a lean spell loses the days wards hold: one under way stops on a
+ward's first day and bites again after its last (``Trouble.turned``).
 
 A ``size_band`` scales the town's size into its band once it has grown (towns): the band
 the century's snapshot holds (``authored.Century.bands``).
 
 Every harm turned away is a ``spared`` event: one per town and cause (the war, raid or
-trouble that would have harmed it; unrest and a fall into chaos without an event have
-none), naming the town as its target and the attacker, caused by that cause and by the
-wards that turned it away, with one ``protect`` effect per harm. The dating stage dates it
-no earlier than the end of its cause and the start of its wards. A trouble's is dated on
-the first day a ward turned it away, in the century that holds that day: a lean spell has
-one for a town, however many wards and centuries it meets.
+trouble that would have harmed it; unrest has none), naming the town as its target and the
+attacker, caused by that cause and by the wards that held its day, with one ``protect``
+effect per harm. It has the date the harm had; a storm's takes the century's last year. A
+trouble's is dated on the first day a ward turned it away, in the century that holds that
+day: a lean spell has one for a town, however many wards and centuries it meets.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -42,7 +39,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import Precision, StandardDate, date_of
+from map_maker.history.domain.dates import Precision, StandardDate, date_of, first_day
 from map_maker.history.domain.ids import Identity, event_identity, key_number
 from map_maker.history.domain.record import (
     Effect,
@@ -64,7 +61,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.wards"
-ALGORITHM = "wards@6"
+ALGORITHM = "wards@7"
 
 
 RAID, SACK, CONQUEST, UNREST = "raid", "sack", "conquest", "unrest"
@@ -81,18 +78,18 @@ class WardError(ValueError):
 
 @dataclass(frozen=True)
 class Turned:
-    """A harm a ward turned away from a town: the town, the harm, the event that would
-    have caused it (None for unrest), the kingdom that brought it, if any, and the wards
-    that turned it away in the century (empty: all its wards of the town against the
-    harm). ``day`` is the first day a ward turned a trouble away, which for a lean spell
-    may lie in an earlier century."""
+    """A harm wards turned away from a town: the town, the harm, the event that would have
+    caused it (None for unrest), the kingdom that brought it, if any, and the wards that
+    turned it away in the century. ``at`` is the date the harm had, for a trouble the first
+    day a ward turned it away, which for a lean spell may lie in an earlier century; None
+    for one of the century's last day (a storm)."""
 
     town: Identity
     harm: str
     cause: Identity | None
-    attacker: Identity | None = None
-    by: tuple[Identity, ...] = ()
-    day: int | None = None
+    attacker: Identity | None
+    by: tuple[Identity, ...]
+    at: StandardDate | None
 
 
 @dataclass(frozen=True)
@@ -145,39 +142,19 @@ class Wards:
     def __bool__(self) -> bool:
         return bool(self.wards)
 
-    def towns(self, harm: str) -> frozenset[Identity]:
-        """The towns a ward of the century spares ``harm`` on the whole century (raids,
-        sacks, conquest and unrest)."""
-        return frozenset(w.town for w in self.wards if harm in w.harms)
-
     def towns_at(self, harm: str, day: int) -> frozenset[Identity]:
         """The towns a ward spares a trouble of ``harm`` that starts on ``day``."""
         return frozenset(w.town for w in self.wards if harm in w.harms and w.holds(day))
 
-    def spares(self, harm: str, town_ids: Sequence[Identity]) -> B | None:
-        """Per town of ``town_ids``, whether a ward spares it ``harm``; None when no ward
-        of the century does."""
-        towns = self.towns(harm)
-        if not towns:
-            return None
-        return np.array([t in towns for t in town_ids], dtype=bool)
+    def holding(self, town: Identity, harm: str, day: int) -> tuple[Identity, ...]:
+        """The wards that turn ``harm`` away from ``town`` on ``day``."""
+        return tuple(sorted({w.event for w in self.wards if w.town == town
+                             and harm in w.harms and w.holds(day)}, key=str))
 
     @property
     def troubles(self) -> frozenset[str]:
         """The harms of troubles the century's wards turn away."""
         return frozenset(h for w in self.wards for h in w.harms if h in TROUBLES.values())
-
-    def by(self, town: Identity, harm: str) -> list[Ward]:
-        """The wards of the century that turn ``harm`` away from ``town`` on the whole
-        century."""
-        return [w for w in self.wards if w.town == town and harm in w.harms]
-
-    def turned_by(self, turned: Turned) -> list[Ward]:
-        """The wards that turned ``turned`` away."""
-        if not turned.by:
-            return self.by(turned.town, turned.harm)
-        return [w for w in self.wards if w.event in turned.by and w.town == turned.town
-                and turned.harm in w.harms]
 
 
 # -- sizes ----------------------------------------------------------------------------------------
@@ -275,8 +252,8 @@ def spare_troubles(troubles: Sequence[Trouble], wards: Wards,
             if not (now and inside.any()):
                 continue
             away = _merged((max(w.begin, since), min(w.end, end)) for w in mine)
-            turned.append(Turned(town, harm, trouble.id, by=tuple(sorted(now, key=str)),
-                                 day=away[0][0]))
+            turned.append(Turned(town, harm, trouble.id, None, tuple(sorted(now, key=str)),
+                                 date_of(away[0][0], days)))
             keep &= ~inside
             if trouble.lean:
                 parted.append(replace(trouble, nodes=trouble.nodes[inside],
@@ -297,30 +274,26 @@ def unreached(reached: Sequence[tuple[Identity, float]], spared: frozenset[Ident
 # -- rows -----------------------------------------------------------------------------------------
 
 
-def _clamp(year: int, drawn: int) -> int:
-    return min(max(drawn, year - CENTURY_YEARS + 1), year)
-
-
 def spared(year: int, turned: Iterable[Turned], wards: Wards, nodes: Mapping[Identity, int],
-           lon: F64, lat: F64) -> tuple[tuple[Event, ...], dict[Identity, int]]:
-    """The ``spared`` events of the century ending in ``year``, one per town and cause,
-    and the year each that has a cause and no day takes at the earliest (the start of its
-    wards, held in the century). A lean spell first turned away in an earlier century has
-    its row there. ``nodes`` holds the node of every town of the century."""
-    first = (year - CENTURY_YEARS + 1) * wards.days
+           lon: F64, lat: F64) -> tuple[tuple[Event, ...], tuple[Event, ...]]:
+    """The ``spared`` events of the century ending in ``year``, one per town and cause:
+    those at the date the harm had, and, undated, those of its last day. A lean spell first
+    turned away in an earlier century has its row there. ``nodes`` holds the node of every
+    town of the century."""
+    first, after = (year - CENTURY_YEARS + 1) * wards.days, (year + 1) * wards.days
     groups: dict[tuple[Identity, Identity | None], list[Turned]] = {}
     for t in turned:
         groups.setdefault((t.town, t.cause), []).append(t)
-    events: list[Event] = []
-    fixed: dict[Identity, int] = {}
+    dated: list[Event] = []
+    late: list[Event] = []
     for (town, cause), found in sorted(groups.items(), key=lambda g: (str(g[0][0]),
                                                                        str(g[0][1]))):
-        day = found[0].day  # a trouble is one harm to a town
-        if day is not None and day < first:
+        at = found[0].at  # what one cause does to a town is one act
+        day = after - 1 if at is None else first_day(at, wards.days)
+        if day < first:
             continue
         harms = sorted({t.harm for t in found}, key=HARMS.index)
-        by = sorted({w.event: w.begin for t in found for w in wards.turned_by(t)
-                     if day is None or w.holds(day)}.items(), key=lambda pair: str(pair[0]))
+        by = sorted({ward for t in found for ward in wards.holding(town, t.harm, day)}, key=str)
         if not by:
             raise WardError(f"{town} was spared {harms} by no ward.")
         node = nodes[town]
@@ -331,13 +304,10 @@ def spared(year: int, turned: Iterable[Turned], wards: Wards, nodes: Mapping[Ide
                *(Participant(a, "attacker") for a in attackers if a.kind == EntityKind.KINGDOM))
         identity = event_identity(EventKind.SPARED, year, where.cell,
                                   town if cause is None else cause)
-        causes = (*(() if cause is None else (cause,)), *(event for event, _ in by))
+        causes = (*(() if cause is None else (cause,)), *by)
         effects = tuple(Effect(Lever.PROTECT, town, {"harms": harm}) for harm in harms)
-        events.append(Event(
+        (late if at is None else dated).append(Event(
             identity, EventKind.SPARED,
-            StandardDate(year, None, Precision.CENTURY) if day is None
-            else date_of(day, wards.days),
+            StandardDate(year, None, Precision.CENTURY) if at is None else at,
             None, where, who, causes, None, effects, Origin.GENERATED, 0.0, 0.0))
-        if cause is not None and day is None:
-            fixed[identity] = _clamp(year, max(begin for _, begin in by) // wards.days)
-    return tuple(events), fixed
+    return tuple(dated), tuple(late)

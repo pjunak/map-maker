@@ -16,7 +16,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
 from map_maker.history.domain.ids import Identity, act_identity, cell_of, generated
-from map_maker.history.domain.record import Effect, EntityKind, EventKind, Lever
+from map_maker.history.domain.record import Effect, EntityKind, Event, EventKind, Lever
 from map_maker.history.domain.settings import Settings
 from map_maker.history.domain.state import Snapshot
 from map_maker.history.pipeline import (
@@ -167,6 +167,8 @@ def test_a_raid_follows_a_way_and_takes_one_prize() -> None:
     assert draft.march is March.RAID and draft.winner is Side.ATTACKER
     assert draft.met is not None and draft.met.sacked and not draft.met.held
     assert [p.node for p in draft.prizes] == [27]
+    # The capital is the next prize by the same scores, further along the whole road.
+    assert [p.node for p in draft.ahead] == [34] and draft.road == (*range(5, 35),)
     assert [[blame.kind for blame in by] for by in got.by] == [
         [], [], [SackKind.STRONGHOLD_TOWN], [SackKind.PRIZE], []]
 
@@ -180,6 +182,7 @@ def test_a_stronghold_that_holds_turns_the_raid_back() -> None:
     assert got.events[0].kind is EventKind.RAID_TURNED_BACK
     (draft,) = got.drafts
     assert draft.winner is Side.DEFENDER and draft.met is not None and draft.met.held
+    assert draft.ahead == ()  # a stronghold that holds has no prize behind it
     assert got.sites.state.tolist() == [1, 0]  # the way into the raider's land saw no raid
 
 
@@ -399,6 +402,12 @@ def shock_of(nodes: NDArray[np.int64], year: int) -> NDArray[np.float64]:
     return towns.scar_shock(SETTINGS, FixedDraws(0.5), nodes, year)
 
 
+def charged(done: plunder.Plundered, ids: tuple[Identity, ...], shock: NDArray[np.float64]
+            ) -> tuple[Event, ...]:
+    """The rows of a plunder with what each does to its town, all of them on one date."""
+    return plunder.charged(done.events, done.acts, ids, shock, SETTINGS.wars.sack)
+
+
 def peace_of(got: marches.Wars, capital: int) -> plunder.Peace:
     return plunder.Peace(got.now_own, got.grow, np.array([0]), np.array([capital]),
                          np.array([capital]))
@@ -412,22 +421,25 @@ def test_plunder_goes_through_the_town_damage_lever() -> None:
     unit = unit_of(lon, lat).astype(np.float32)
     done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
                            np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
-                           unit, R_KM, lon, lat, shock=shock_of(town.node, 200))
+                           unit, R_KM, lon, lat)
     # Towns 2 to 4 lie on the march (chance 1); the capital at 0 sits.
     assert done.plundered.tolist() == [False, False, True, True, True]
     assert done.why.tolist() == [0, 0, 1, 1, 1]
-    sacks = [e for e in done.events if e.kind is EventKind.SACK]
+    assert not any(e.effects for e in done.events)  # proposals, until they are judged
+    sacks = charged(done, town.ids, shock_of(town.node, 200))
+    assert all(e.kind is EventKind.SACK for e in sacks)
     assert len(sacks) == 3 and all(e.caused_by == (got.events[0].id,) for e in sacks)
     capital = next(e for e in sacks if e.who[0].id == town.ids[4])
     lasting = [eff.numbers["lasting"] for eff in capital.effects]
     assert lasting == [False, True]  # the sack's blow and the plunder's lasting loss
-    sacked, plundered = plunder.damage(done.events, town.ids)
+    sacked, plundered, why = plunder.felt(sacks, done.acts, town.ids)
     assert sacked.tolist() == got.sacked.tolist()
-    assert plundered.tolist() == done.plundered.tolist()
-    # A ward turns the capital's harm away: the town is spared.
-    warded = [e for e in done.events if e is not capital]
-    sacked, plundered = plunder.damage(warded, town.ids)
+    assert (plundered.tolist(), why.tolist()) == (done.plundered.tolist(), done.why.tolist())
+    # Without the capital's row and act, as once a ward turned them away, the town is spared.
+    sacked, plundered, why = plunder.felt(
+        [e for e in sacks if e is not capital], [a for a in done.acts if a.town != 4], town.ids)
     assert not sacked.any() and plundered.tolist() == [False, False, True, True, False]
+    assert why.tolist() == [0, 0, 1, 1, 0]
     (draft,) = done.drafts
     kinds = {sack.town.node: kind for sack, kind in draft.sacks}
     assert kinds == {23: SackKind.ON_WAY, 27: SackKind.ON_WAY, 34: SackKind.TARGET}
@@ -449,17 +461,18 @@ def test_a_conqueror_who_moves_in_sacks_the_town_he_stormed() -> None:
     shock = shock_of(town.node, 200)
     done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
                            np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
-                           unit_of(lon, lat).astype(np.float32), R_KM, lon, lat, shock=shock)
+                           unit_of(lon, lat).astype(np.float32), R_KM, lon, lat)
+    harms = charged(done, town.ids, shock)
     taking = got.events[0].id
     # The capital he stormed already has its sack: nothing changes.
     same = plunder.storm(200, Storms(np.array([4]), (taking,)), town.node, town.ids, shock,
-                         done.events, done.drafts, lon, lat)
-    assert same == (done.events, frozenset())
+                         harms, done.drafts, lon, lat)
+    assert same == (harms, frozenset())
     # A town of his own way that nobody plundered gets a sack caused by the taking.
     events, added = plunder.storm(
-        200, Storms(np.array([1]), (taking,)), town.node, town.ids, shock, done.events,
+        200, Storms(np.array([1]), (taking,)), town.node, town.ids, shock, harms,
         done.drafts, lon, lat)
-    (sack,) = events[len(done.events):]
+    (sack,) = events[len(harms):]
     assert sack.kind is EventKind.SACK and sack.caused_by == (taking,)
     assert sack.id == act_identity("sack", taking, town.ids[1])
     assert added == {sack.id}
@@ -478,30 +491,31 @@ def test_a_storm_of_a_town_another_army_sacked_is_a_sack_of_its_own() -> None:
     shock = shock_of(town.node, 200)
     done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
                            np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
-                           unit_of(lon, lat).astype(np.float32), R_KM, lon, lat, shock=shock)
+                           unit_of(lon, lat).astype(np.float32), R_KM, lon, lat)
+    harms = charged(done, town.ids, shock)
     first = got.events[0].id
     # A second war of the century, by the same roads: its conqueror storms town 2, which
     # the first war's army plundered on its way.
     second = replace(got.events[0], id=Identity("event", "the-second-war")).id
     (plan_first,) = done.drafts
     plans = (plan_first, replace(plan_first, parent=second, attacker=town.ids[0], sacks=()))
-    was = next(e for e in done.events if e.kind is EventKind.SACK and e.who[0].id == town.ids[2])
+    was = next(e for e in harms if e.kind is EventKind.SACK and e.who[0].id == town.ids[2])
     assert was.caused_by == (first,)
     events, added = plunder.storm(200, Storms(np.array([2]), (second,)), town.node,
-                                  town.ids, shock, done.events, plans, lon, lat)
-    assert events[:len(done.events)] == done.events  # the first war's sack is as it was
-    (sack,) = events[len(done.events):]
+                                  town.ids, shock, harms, plans, lon, lat)
+    assert events[:len(harms)] == harms  # the first war's sack is as it was
+    (sack,) = events[len(harms):]
     assert sack.kind is EventKind.SACK and sack.caused_by == (second,) and sack.id != was.id
     assert added == {sack.id} and sack.where == was.where
     assert [who.id for who in sack.who] == [town.ids[2], town.ids[0]]  # by its own attacker
     # The town bears one lasting loss a century, and the first war's sack has it.
     assert [e.numbers["lasting"] for e in was.effects] == [True] and sack.effects == ()
     for now, then in zip(plunder.damage(events, town.ids),
-                         plunder.damage(done.events, town.ids), strict=True):
+                         plunder.damage(harms, town.ids), strict=True):
         assert now.tolist() == then.tolist()
     # The same storm told twice is one sack.
     twice = plunder.storm(200, Storms(np.array([2, 2]), (second, second)), town.node, town.ids,
-                          shock, done.events, plans, lon, lat)
+                          shock, harms, plans, lon, lat)
     assert twice == (events, added)
 
 
@@ -541,11 +555,10 @@ def test_a_town_far_from_its_court_is_plundered_in_unrest() -> None:
     unit = unit_of(lon, lat).astype(np.float32)
     # 314 km from the court is within its peace; 733 km lies beyond UNREST_KM's 600.
     done = plunder.plunder(100, SETTINGS, FixedDraws(0.1), nodes, ids, np.ones(3, bool),
-                           struck, peace, (kingdom(100, 0),), (), unit, R_KM, lon, lat,
-                           shock=shock_of(nodes, 100))
+                           struck, peace, (kingdom(100, 0),), (), unit, R_KM, lon, lat)
     assert done.plundered.tolist() == [False, False, True]
     assert done.why.tolist() == [0, 0, plunder.IN_UNREST]
-    (event,) = done.events
+    (event,) = charged(done, ids, shock_of(nodes, 100))
     assert event.kind is EventKind.UNREST and event.effects[0].numbers["lasting"] is True
 
 
@@ -567,7 +580,7 @@ def test_drafts_are_planned_once_their_causes_are_dated() -> None:
                             np.zeros(5, bool), np.zeros(5, bool), np.zeros(5, bool), ((),) * 5)
     done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
                            np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
-                           unit, R_KM, lon, lat, shock=shock_of(town.node, 200))
+                           unit, R_KM, lon, lat)
     terms = SpanSettings(SETTINGS, 360)
     ground = march_ground()
     (draft,) = done.drafts
@@ -603,9 +616,10 @@ def run_all(seed: int) -> str:
     struck = plunder.Struck.of(got, replace(raided, by=(None,) * 5))
     done = plunder.plunder(200, SETTINGS, draws, town.node, town.ids, np.ones(5, bool), struck,
                            peace_of(got, 0), realm.ids, got.drafts + raided.drafts, unit, R_KM,
-                           lon, lat, shock=towns.scar_shock(SETTINGS, draws, town.node, 200))
+                           lon, lat)
     return digest(got.sacked, got.chance, got.events, raided.taken, raided.held, raided.events,
-                  raided.strongholds.node, done.plundered, done.why, done.events,
+                  raided.strongholds.node, done.plundered, done.why, done.events, done.acts,
+                  charged(done, town.ids, towns.scar_shock(SETTINGS, draws, town.node, 200)),
                   [d.sacks for d in done.drafts])
 
 

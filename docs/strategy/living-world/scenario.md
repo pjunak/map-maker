@@ -264,7 +264,7 @@ When an entry acts (as built, LW-R6 and LW-R8). An entry holds the days `first â
 after`, whole day numbers: one with `lasts` from the day it starts, an instant its day, or
 its whole year where no day is given; an effect's own `years` make whole days from the
 entry's first. A century's snapshot is the state on its last day. An entry is exact where
-its rule has dates; elsewhere it acts on the whole century and its fate says so
+its rule has dates; a setting of an override acts on whole centuries, and its fate says so
 (`whole_century`):
 
 | Lever or kind | From its start to its end |
@@ -276,12 +276,12 @@ its rule has dates; elsewhere it acts on the whole century and its fate says so
 | `client_rose`, `province_rose` | in every century its years touch; its rows dated in its years |
 | `protect` against `pestilence` | turned away when the pestilence starts on a day the ward holds, and the town is not named as reached |
 | `protect` against `drought`, `cold_spell` | the days the ward holds are taken out of the spell: in each decade it counts by the share of its days there that no ward holds, so one under way stops on the ward's first day and bites again after its last. One `spared` row for a spell and town, on the first day held |
-| `protect` against `raid`, `sack`, `conquest`, `unrest` | on the whole centuries its years touch (`whole_century`, naming each harm turned away from outside its years) |
+| `protect` against `raid`, `sack`, `conquest`, `unrest` | the harm is turned away when its day is one the ward holds: the day a raid reaches the town or takes its stronghold, the day an army plunders it, the day the siege of the target ends, the century's last day for a conqueror's storm, and the first day of its year for a harm known only to its year (unrest, a sack of a war without a march) |
 | a setting of an override | on the centuries whose last year lies in its years (`whole_century`, naming the years set outside its own and its own left unset) |
 
-A ward against raids, sacks, conquest or unrest and an override are exact when they start
-in a century's first year and last whole centuries. Every century is stepped alone from
-the snapshot before it, so a continued build makes the same files.
+An override is exact when it starts in a century's first year and lasts whole centuries.
+Every century is stepped alone from the snapshot before it, so a continued build makes the
+same files.
 
 An event of a built-in kind runs that rule with its participants and outcome forced.
 These kinds are built:
@@ -311,22 +311,30 @@ listed: `raid`, `sack`, `conquest`, `unrest`, `pestilence`, `drought`, `cold_spe
 `flood`, `eruption`, `earthquake`, `sea_wave`. A `size_band` keeps the town in a
 range. Each harm turned away writes a `spared` event.
 
-As built (LW-E2):
+As built (LW-E2, LW-R8):
 
 - Both levers act on a town named by the identity a build gave it; a town set by hand
-  waits for LW-E4. A ward acts in the centuries its years touch (against raids, sacks,
-  conquest and unrest on the whole century; troubles on its days, as the table of
-  [events](#events) says), and the town must stand in each.
-- Each harm is turned away where its rule falls on the town: a raid's prize or the fall of
-  its stronghold (`raid`; the stronghold holds and the raid takes the next prize by its
-  rule), armies on their march (`sack`), its capital's sack and a conqueror's storm when
-  its kingdom falls (`conquest`; the kingdom still falls), plunder in unrest (`unrest`),
-  a pestilence that starts on a day it holds and the days it holds of a drought or cold
-  spell, in its market area at the century's start. No rule makes the other harms yet (LW-E3).
+  waits for LW-E4. A ward acts on the days it holds, as the table of [events](#events)
+  says, and the town must stand in every century its years touch.
+- The rules draw the century's wars, raids and unrest without reading a ward, and the
+  first dating gives each harm its day; then the judge (`pipeline/harm.py`) holds each, in
+  the order of their days, against the wards of its day. Nothing dated before a ward's
+  first day changes but the length of a raid it sent on.
+- What is turned away: a raid's prize or the town of the stronghold it took (`raid`; the
+  stronghold falls), the plunder of an army on its march (`sack`), a capital's sack and a
+  conqueror's storm when its kingdom falls (`conquest`; the kingdom still falls and the
+  court still moves), plunder in unrest (`unrest`), a pestilence that starts on a day the
+  ward holds and the days it holds of a drought or cold spell, in its market area at the
+  century's start. No rule makes the other harms yet (LW-E3).
+- The harms of one war at one town are one act, weighed harm by harm. A storm is judged
+  with the act of its war where there is one.
+- A raid turned away goes on to the first town, by the scores of its rule, that it has not
+  passed or visited and whose sack ends by the latest end of a war of the century; that
+  visit is judged on its own day. With none left it goes home. It keeps its days.
 - A size band scales the town's size into the band in the snapshot of every century
   whose last day the ward holds.
-- A `spared` event is written per town and cause (the raid, war or trouble), caused by it
-  and by the ward, with a `protect` effect for each harm.
+- A `spared` event is written per town and cause (the raid, war or trouble), on the day the
+  harm had, caused by it and by the wards of that day, with a `protect` effect for each harm.
 
 ## Disasters
 

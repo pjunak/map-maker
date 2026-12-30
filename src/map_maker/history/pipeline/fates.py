@@ -56,7 +56,7 @@ type I64 = NDArray[np.int64]
 type Where = Identity | Point | None
 
 STAGE = "history.fates"
-ALGORITHM = "fates@6"
+ALGORITHM = "fates@7"
 
 SCENARIO = "scenario"
 OVERRIDE = "override"

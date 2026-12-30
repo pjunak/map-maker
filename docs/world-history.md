@@ -113,8 +113,8 @@ of what they name) ends later. What became of it, with its fit, is its fate.
 A century is stepped once and ends in a snapshot, the state on its last day. An entry
 holds whole days: an event with `lasts` from the day it starts (day 1 of its year where
 no day is given), an instant the one day it is dated to, or its whole year where no day is
-given. It is exact where its rule has dates; elsewhere it acts on the whole century and
-its fate says so ([what became of an entry](#what-became-of-an-entry)):
+given. It is exact where its rule has dates; an override's settings act on whole centuries,
+and its fate says so ([what became of an entry](#what-became-of-an-entry)):
 
 | Lever or kind | From its start to its end |
 |---|---|
@@ -123,11 +123,11 @@ its fate says so ([what became of an entry](#what-became-of-an-entry)):
 | `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century leaves its snapshot alone: an overlord or a creed holds from its start to its end and what held before returns (the facts say so), any other relation is only its own event, and a band finds no size to hold (`not_reached`) |
 | `union`, `client_rose`, `province_rose` | in every century its years touch; its wars and risings are dated in its years |
 | a ward against `pestilence`, `drought`, `cold_spell` | turns away a pestilence that starts on a day it holds; takes the days it holds out of a drought or cold spell, also one under way at its start |
-| a ward against `raid`, `sack`, `conquest`, `unrest`; an override | on the whole centuries its years touch (an override: whose last year lies in its years) |
+| a ward against `raid`, `sack`, `conquest`, `unrest` | turns away the harms that fall on a day it holds ([ward a town](#ward-a-town)) |
+| an override | on the whole centuries whose last year lies in its years |
 
-So start a ward against raids, sacks, conquest or unrest, and an override, in the first
-year of a century and let it last whole centuries to have exactly its years; everything
-else may start and end on any day.
+So start an override in the first year of a century and let it last whole centuries to have
+exactly its years; everything else may start and end on any day.
 
 ### What became of an entry
 
@@ -142,7 +142,7 @@ every century the event acts in. The build prints a summary, for example:
 ```text
 Fates of 4 entries over 5 centuries (fates.jsonl in each century):
   honoured 2, in part 1, overridden 0, not reached 1; outside the built years 0
-  in part      /events/0 event-the-long-war: honoured in 1 of 3 centuries; 1500: ... (whole_century) (+1 more)
+  in part      /events/0 event-the-long-war: honoured in 1 of 3 centuries; 1500: ... (not_held) (+1 more)
   not reached  /overrides/1: honoured in 0 of 5 centuries; 1500: No place or kingdom of its scope read ... (found_nothing)
 ```
 
@@ -156,10 +156,9 @@ century by century, in `fates.md`.
 
 - **In part** names what did not hold: a relation the rules could not set (`not_held`),
   a kingdom of a union's circle left outside its realm (`missed`), a row it caused that
-  starts after its years because something it follows ends later (`caused_late`), and what
-  an entry did outside its years because a rule decides once a century
-  (`whole_century`): a raid, sack, conquest or unrest a ward turned away outside its
-  years, an override's setting for the whole century its years cut.
+  starts after its years because something it follows ends later (`caused_late`), and an
+  override's setting for the whole century its years cut, since the rules read their
+  settings once a century (`whole_century`).
 - **Overrides** keep their order: where both hold, the narrower scope wins, then the
   later entry. An override told that another won there notes it (`narrower_scope`,
   `later_entry`); one that won nowhere it was read is `overridden`; one whose scope no
@@ -195,10 +194,10 @@ first build gave it (shown on its page); a town set by hand waits for LW-E4:
 
 | Harm | The town is spared |
 |---|---|
-| `raid` | being a raid's prize, and the fall of its stronghold: the stronghold holds, and the raid takes the next prize by its own rule or turns back |
-| `sack` | armies plundering it on their march or in land that changed hands |
-| `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, and the storm of a conqueror who moves his court in (he moves in all the same); the kingdom still falls |
-| `unrest` | plunder in unrest |
+| `raid` | on the day a raid reaches it as its prize or takes its stronghold: the stronghold falls, the town is left alone and the raid goes on to the next prize ahead of it, or home |
+| `sack` | on the day an army plunders it on its march or in land that changed hands |
+| `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, on the day its siege ends (it surrenders); and, on the last day of a century, the storm of a conqueror who moves his court in (he moves in all the same). The kingdom still falls |
+| `unrest` | plunder in unrest, in a year whose first day the ward holds |
 | `pestilence`, `drought`, `cold_spell` | the deaths of a pestilence that starts on a day the ward holds, and the dearth of a drought or cold spell on the days it holds, in its market area: the places whose nearest town on foot it was at the century's start |
 | `flood`, `eruption`, `earthquake`, `sea_wave` | nothing yet: no rule makes them (LW-E3) |
 
@@ -208,21 +207,32 @@ lies inside one century: that century's). Its own calamity (a fire, a small rive
 flood) is no listed harm, and nothing keeps its market from failing: a warded town that
 is not there in a century of the ward (not founded yet, or deserted) stops the build.
 
-Against raids, sacks, conquest and unrest a ward acts in whole centuries, in every
-century its years touch, so start it in the first year of a century: a ward from 800
-spares the town those harms from 701, and its fate names each it turned away outside its
-years, with the date its cause began. Troubles have dates: a ward from 800 leaves a
-pestilence of 750 and turns away one of 820. A drought bites until the ward's first day
-and again after its last, by the share of its days in each decade that no ward holds.
-Each harm it turns away is an event of kind `spared`: one per town and cause (the raid,
-war or trouble that would have harmed it), caused by that and by the ward, with a
-`protect` effect for each harm, dated no earlier than its cause and the ward's start; a
-trouble's is dated on the first day a ward turned it away. A drought or cold spell has
-one for a town, in the century that holds that day, however many wards and centuries it
+A ward acts on its own days, whichever century they lie in: one from day 118 of 1411
+leaves a sack of day 117 and turns away one of day 118. A harm known only to its year
+(unrest, a sack of a war without a march) counts on that year's first day. The history
+first draws the wars, raids and unrest as if there were no ward, and dates them; then each
+harm is held against the wards of its day. So what stands before the ward's first day is
+the same as without it. A war or raid that was turned away keeps its days, and a raid that
+went on ends no earlier than its new sack: on a later day of the same raid, at a town it
+had not passed yet, which a ward of that day can turn away as well. What one war does to
+one town is one act (its plunder, its sack of the capital, its storm at the end of the
+century): a ward against `conquest` alone leaves the plunder, and a storm belongs to an act
+that already stands or was turned away.
+
+A pestilence has one day, its start. A drought bites until the ward's first day and again
+after its last, by the share of its days in each decade that no ward holds. A town's
+people and trade answer once, at the century's end, for all the harms that stand; and as
+people are counted before the kingdoms of their century, a ward against a pestilence,
+drought or cold spell can change borders dated before it in that century.
+
+Each harm turned away is an event of kind `spared`, on the day of the harm: one per town
+and cause (the raid, war or trouble that would have harmed it), caused by that and by the
+wards that held that day, with a `protect` effect for each harm. A drought or cold spell
+has one for a town, on the first day a ward held, however many wards and centuries it
 meets. The ward's fit, in every century, says how many harms it turned away and, where
 its band set the century's snapshot, what the band did.
 Everything else in the history changes only as it follows from the town being spared: a
-raider's other prize, the people its market area kept.
+raider's other prize, the town's own size, the people its market area kept.
 
 ## Read a build
 

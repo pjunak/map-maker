@@ -84,7 +84,7 @@
       "required": ["code", "part", "text", "by", "where", "when"],
       "properties": {
         "code": {
-          "description": "whole_century, not_held, missed, narrower_scope, later_entry, against_setting, gave_way (a later entry of the century, whose years do not meet its own, decided the thing) and caused_late (a row it caused starts after its years: something it follows ends later) make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. to_settle is reserved for a campaign.",
+          "description": "whole_century (an override's setting), not_held, missed, narrower_scope, later_entry, against_setting, gave_way (a later entry of the century, whose years do not meet its own, decided the thing) and caused_late (a row it caused starts after its years: something it follows ends later) make the part in_part; outcome_set and harm_without_rule leave it honoured; found_nothing makes it not_reached. to_settle is reserved for a campaign.",
           "enum": [
             "whole_century", "not_held", "missed", "narrower_scope", "later_entry",
             "against_setting", "gave_way", "outcome_set", "harm_without_rule", "found_nothing",

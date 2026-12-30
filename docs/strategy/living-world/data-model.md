@@ -93,7 +93,9 @@ A standard date is a year and, where known, a day of the year
 - A war (an event whose rule sends an army) and the rows it decides are dated by the
   war's plan (LW-F0), at precision `day`: the war starts when its first campaign sets
   out, no earlier than the end of its causes, and ends with its last act inside its
-  century; its results are dated at its end, its sacks at their acts.
+  century; its results are dated at its end, its sacks at their acts. A harm a ward
+  turned away (`spared`) has the date it had; a raid sent on to another town ends no
+  earlier than its sack there.
 - What the state at the century's end decides takes the century's last year, or a later
   end of its war in that year: a conqueror's storm that adds a sack, a court that moves to
   a larger town or with him. A court that moves with a new house does so in the year the
@@ -232,7 +234,7 @@ sub-kind is the entity's attribute `sub_kind`, a string.
 | `faith_founded`, `schism`, `court_converted`, `war_of_faith` | faith | LW-B6 |
 | `union`, `union_broke`, `absorbed`, `province_rose`, `client_rose` | unions | LW-B7 |
 | `pestilence`, `drought`, `cold_spell`, `flood`, `eruption`, `earthquake`, `sea_wave` | disasters | LW-B1, LW-E3 |
-| `spared` (one a century for a town and cause; one in all for a town and a lean spell, on the first day a ward held) | wards | LW-E2, LW-R8 |
+| `spared` (one a century for a town and cause, on the date of the harm turned away; one in all for a town and a lean spell, on the first day a ward held) | wards | LW-E2, LW-R8 |
 | `custom` | authored | LW-E1 |
 | `campaign`, `battle`, `siege`, `reign` | refinement | LW-F1 |
 | `died_out`, `coalition_formed`, `coalition_ended` | races | LW-H2 |
@@ -447,11 +449,11 @@ it. Rows are sorted by document and pointer, the file empty when no entry acts
 `schemas/history/fates-v1.schema.json`):
 
 ```json
-{"entry": {"in": "scenario", "at": "/events/3", "id": "event-the-quiet-ward", "kind": "custom"},
+{"entry": {"in": "scenario", "at": "/events/3", "id": "event-the-long-war", "kind": "custom"},
  "rank": "scenario", "from": null, "century": 900, "share": 0.51,
  "fate": "in_part", "fit": {"score": 0.5, "text": "..."},
- "notes": [{"code": "whole_century", "part": 0, "text": "...", "by": null,
-            "where": "town-g104rprpjz48", "when": {"year": 812, "day": 120, "precision": "day"}}]}
+ "notes": [{"code": "caused_late", "part": null, "text": "...", "by": null,
+            "where": "event-g104rprpjz48", "when": {"year": 862, "day": 120, "precision": "day"}}]}
 ```
 
 - `entry`: the document (`scenario`, the build's resolved scenario; later `campaign`), a
@@ -466,7 +468,7 @@ it. Rows are sorted by document and pointer, the file empty when no entry acts
   an override).
 - `notes`: a code, the part (an effect's index, an override's setting, or null), words,
   `by` (the entry that won or decided, with its rank), `where` (an identity or a
-  position) and `when`. `whole_century`, `not_held`, `missed`, `narrower_scope`,
+  position) and `when`. `whole_century` (overrides only), `not_held`, `missed`, `narrower_scope`,
   `later_entry`, `against_setting`, `gave_way` and `caused_late` (a row it caused starts
   after its years) make a part `in_part`; `outcome_set` and `harm_without_rule` leave it
   `honoured`; `found_nothing` makes it `not_reached`; `to_settle` is reserved for a campaign.

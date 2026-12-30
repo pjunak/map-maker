@@ -110,3 +110,6 @@ overridden.
   relation is the entry's row. A size band there finds no size to hold (`not_reached`).
   Every effect of an event counts as a part, so a ward that held beside such a band is
   `in_part`.
+- A ward turns away raids, sacks, conquest and unrest on the days it holds, so it is
+  `honoured` in every century its years touch. `whole_century` is left to overrides: the
+  rules read their settings once a century.

@@ -72,7 +72,7 @@ type F64 = NDArray[np.float64]
 SITES_STAGE = "history.town-sites"
 SITES_ALGORITHM = "town-sites@2"
 TOWNS_STAGE = "history.towns-courts"
-TOWNS_ALGORITHM = "towns-courts@4"
+TOWNS_ALGORITHM = "towns-courts@5"
 ROADS_STAGE = "history.roads"
 ROADS_ALGORITHM = "roads@1"
 ORDERS = 3  # orders above the market town: 2, 3 and 4
@@ -400,7 +400,8 @@ class Grown:
     stormed_by: tuple[Identity | None, ...]  # per kingdom: the event of that taking
     identity: NDArray[np.uint64]  # per town: the key number of its identity
     events: tuple[Event, ...]
-    spared: tuple[wards.Turned, ...] = ()  # storms a ward turned away
+    turned: tuple[tuple[int, Identity | None, Identity], ...] = ()  # storms a ward turned
+    # away: the town, the event of the taking and the conqueror
     unbanded: F64 | None = None  # per town: its size before a ward's band held it
 
     def columns(self, sites: Sites) -> dict[Column[Any], NDArray[Any]]:
@@ -440,11 +441,13 @@ def scar_shock(settings: Settings, draws: Draws, towns: I64, year: int) -> F64:
 def grow_towns(
     year: int, settings: Settings, draws: Draws, ground: TradeGround, sites: Sites,
     before: TownTable | None, realm: courts.Realm, blocs: courts.Blocs, plan: CourtPlan,
-    harm: Harm, spared: B | None = None, band: tuple[F64, F64] | None = None,
+    harm: Harm, stands: Callable[[int, Identity | None], bool] | None = None,
+    band: tuple[F64, F64] | None = None,
 ) -> Grown:
-    """The towns and courts of the century ending in ``year``; ``spared`` holds the
-    towns a ward spares conquest, ``band`` the least and most people a ward holds each
-    town to (LW-E2)."""
+    """The towns and courts of the century ending in ``year``. ``stands`` says whether the
+    storm of a town by the event of its taking stands against the wards of the century's
+    last day (LW-R8), ``band`` the least and most people a ward holds each town to
+    (LW-E2)."""
     towns_cfg, wars_cfg = settings.towns, settings.wars
     towns = sites.node
     count = len(towns)
@@ -516,16 +519,15 @@ def grow_towns(
         plan.capitals_before,
     )
     capital = moved.capital
-    turned: list[wards.Turned] = []
-    if spared is not None and (spared[moved.stormed[moved.stormed >= 0]]).any():
-        ids = town_ids(ground, towns, sites.founded)
-        held_off = moved.stormed.copy()
+    turned: list[tuple[int, Identity | None, Identity]] = []
+    if stands is not None:
+        storms = moved.stormed.copy()
         for y in np.flatnonzero(moved.stormed >= 0).tolist():
             t = int(moved.stormed[y])
-            if spared[t]:
-                turned.append(wards.Turned(ids[t], wards.CONQUEST, moved.cause[y], realm.ids[y]))
-                held_off[y] = -1  # he moves in without storming it
-        moved = replace(moved, stormed=held_off)
+            if not stands(t, moved.cause[y]):
+                turned.append((t, moved.cause[y], realm.ids[y]))
+                storms[y] = -1  # he moves in without storming it
+        moved = replace(moved, stormed=storms)
     stormed = moved.stormed[moved.stormed >= 0]
     plundered[stormed] = True
     why[stormed] |= 8

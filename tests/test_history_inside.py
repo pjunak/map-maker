@@ -13,6 +13,7 @@ from test_history_authored import BASE, WAR, scenario
 from map_maker.history.adapters.build_files import read_build, read_century
 from map_maker.history.adapters.scenario_files import encode_scenario
 from map_maker.history.application.build import check_scenario, continue_from, run
+from map_maker.history.domain.dates import date_of
 from map_maker.history.domain.fates import Code, Fate, FateRow
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, generated_of, key_number
@@ -318,8 +319,8 @@ def test_a_ward_takes_its_days_out_of_every_drought_of_its_town(
     turned_of = {under.id: ((first, after),), inside.id: ((started, after),)}
     for year, ids in ((400, (under.id,)), (500, (under.id, inside.id))):
         given, kept, turned, areas = met[year]
-        assert {t.cause: (t.town, t.by, t.day) for t in turned} == {
-            cause: (town, (the_ward,), turned_of[cause][0][0]) for cause in ids}
+        assert {t.cause: (t.town, t.by, t.at) for t in turned} == {
+            cause: (town, (the_ward,), date_of(turned_of[cause][0][0], 360)) for cause in ids}
         for cause in ids:
             parts = {t.turned: set(t.nodes.tolist()) for t in kept if t.id == cause}
             reached = areas[town] & set(given[cause].nodes.tolist())

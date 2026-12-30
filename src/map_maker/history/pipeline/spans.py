@@ -225,7 +225,9 @@ class War:
     the latest end of its causes (in a build continued with a campaign, also the day
     after the present) and ``depth`` the number of the century's wars in its chain of
     causes. ``way`` holds the nodes of a march's towns from the attacker's capital to
-    the target, or a raid's mesh path. ``land`` holds the defender's nodes and
+    the target, or a raid's mesh path; ``road`` holds the whole road the raid was sent on,
+    which that path begins, and ``ahead`` the towns it would take next (LW-R8).
+    ``land`` holds the defender's nodes and
     ``strongholds`` those standing in the snapshot before the century. In a build
     continued with a campaign, ``present`` is the present's day number and ``kept`` the
     acts the campaign already holds. ``setting_out`` is the last day the first campaign
@@ -249,6 +251,8 @@ class War:
     stormed: bool = False
     met: Met | None = None
     prizes: tuple[Spot, ...] = ()
+    road: tuple[int, ...] = ()
+    ahead: tuple[Spot, ...] = ()
     authored: Authored | None = None
     present: int | None = None
     kept: frozenset[Identity] = frozenset()
@@ -283,9 +287,11 @@ class War:
         else:
             if self.target is None or self.target.node != way[-1]:
                 raise ValueError(f"War {self.parent} needs a target where its way ends.")
-            if self.met is not None or self.prizes:
+            if self.met is not None or self.prizes or self.road or self.ahead:
                 raise ValueError(f"War {self.parent} is a march: only raids meet strongholds "
                                  "and take prizes.")
+        if self.road and self.road[:len(way)] != way:
+            raise ValueError(f"Raid {self.parent} leaves the road it was sent on.")
 
 
 @dataclass(frozen=True, eq=False)
@@ -407,6 +413,8 @@ class Plan:
     """A war's plan: its span, acts and campaigns, the mesh way it marched with the day
     it first reached each node, and a raid's prizes with the day each was reached.
 
+    ``road`` is the whole road of a raid with the day it would reach each node, and
+    ``ahead`` the towns it would take next with their positions on it (``sent_on``).
     ``shortened`` names the last step of shortening the war needed; ``authored`` what
     became of an authored act it was given.
     """
@@ -424,6 +432,8 @@ class Plan:
     prizes: tuple[tuple[Identity, int], ...]
     shortened: Shortening
     authored: Fit | None
+    road: tuple[tuple[int, int], ...] = ()
+    ahead: tuple[tuple[Identity, int], ...] = ()
 
     @property
     def span(self) -> Span:
@@ -435,6 +445,20 @@ class Plan:
             if at == node and day is not None:
                 return day
         return None
+
+    def sent_on(self, town: Identity) -> Plan:
+        """The plan of a raid that went on to ``town``, one of those ``ahead``, and took it
+        as a prize: its way and its end reach at least there."""
+        index = dict(self.ahead)[town]
+        day = self.road[index][1]
+        size = max(index + 1, len(self.way))
+        arrivals = (*self.arrivals, *(None,) * (size - len(self.arrivals)))
+        return replace(
+            self, end=max(self.end, day + self.sack_days),
+            way=tuple(node for node, _ in self.road[:size]),
+            arrivals=tuple(self.road[i][1] if i <= index else at
+                           for i, at in enumerate(arrivals)),
+            prizes=(*self.prizes, (town, day)))
 
 
 @dataclass(frozen=True)
@@ -801,14 +825,16 @@ def _decide(drafts: Sequence[_Draft], war: War, settings: SpanSettings,
 
 
 def _raid(war: War, way: Sequence[int], ground: MarchGround
-          ) -> tuple[list[_Draft], list[tuple[int, Spot]]]:
-    """A raid's siege at the stronghold it met and its prizes, each at its nearest node of
-    the way. A raid held at its stronghold took its prizes before it: the raid rule
-    measures them along the way from where the raid entered the land, so a prize whose
-    nearest node lies past the siege's is taken at the siege's node."""
+          ) -> tuple[list[_Draft], list[tuple[int, Spot]], list[tuple[Identity, int]]]:
+    """A raid's siege at the stronghold it met, its prizes, each at its nearest node of
+    the way, and the towns ahead of it, each at its nearest node of the road. A raid held
+    at its stronghold took its prizes before it: the raid rule measures them along the way
+    from where the raid entered the land, so a prize whose nearest node lies past the
+    siege's is taken at the siege's node."""
     nodes = np.asarray(way, dtype=np.int64)
+    road = np.asarray(war.road or way, dtype=np.int64)
 
-    def nearest(spot: Spot) -> int:
+    def nearest(spot: Spot, nodes: I64 = nodes) -> int:
         return int(np.argmin(_km_to(ground, nodes, ground.xyz[spot.node])))
 
     acts: list[_Draft] = []
@@ -822,7 +848,8 @@ def _raid(war: War, way: Sequence[int], ground: MarchGround
     last = acts[0].index if war.met is not None and war.met.held else len(way) - 1
     prizes = sorted(((min(nearest(prize), last), prize) for prize in war.prizes),
                     key=lambda item: item[0])
-    return acts, prizes
+    last = last if war.met is not None and war.met.held else len(road) - 1
+    return acts, prizes, [(town.id, min(nearest(town, road), last)) for town in war.ahead]
 
 
 # Time
@@ -846,6 +873,7 @@ class _Timed:
     campaigns: tuple[Campaign, ...]
     arrivals: tuple[int | None, ...]
     prizes: tuple[tuple[Identity, int], ...]
+    road: tuple[tuple[int, int], ...] = ()
 
 
 def _act_days(draft: _Draft, identity: Identity, war: War, settings: SpanSettings, seed: int,
@@ -1005,7 +1033,8 @@ def _time_raid(war: War, way: Sequence[int], drafts: Sequence[_Draft],
                prizes: Sequence[tuple[int, Spot]], steps: Sequence[float], start: int,
                settings: SpanSettings, seed: int, pace: _Pace) -> _Timed:
     """A raid marches without seasons; it sacks its prizes on arrival without stopping and
-    ends with its siege or its last sack, or the day after it reaches the defender's land."""
+    ends with its siege or its last sack, or the day after it reaches the defender's land.
+    ``steps`` are those of its whole road."""
     sack_days = settings.refine.sack_days
     cum = [0.0, *accumulate(0.0 if pace.quick else step for step in steps)]
     ids = _identities(drafts, war.parent)
@@ -1039,7 +1068,8 @@ def _time_raid(war: War, way: Sequence[int], drafts: Sequence[_Draft],
         reached = int(inside[0]) if len(inside) else len(way) - 1
         ends.append(arrive(reached) + 1)
     arrivals = tuple(arrive(i) if i <= reached else None for i in range(len(way)))
-    return _Timed(start, max(ends), tuple(acts), (), arrivals, tuple(taken))
+    return _Timed(start, max(ends), tuple(acts), (), arrivals, tuple(taken),
+                  tuple((node, arrive(i)) for i, node in enumerate(war.road)))
 
 
 # Shortening
@@ -1107,10 +1137,11 @@ def plan(war: War, ground: MarchGround, settings: SpanSettings, seed: int) -> Pl
     target = war.target.node if war.target is not None else way[-1]
     seasons = Seasons.of(bool(ground.xyz[target][2] >= 0), settings.refine,
                          settings.days_per_year)
-    steps = _step_days(ground, way, settings.refine)
+    steps = _step_days(ground, war.road or way, settings.refine)
     prizes: list[tuple[int, Spot]] = []
+    ahead: list[tuple[Identity, int]] = []
     if war.march is March.RAID:
-        drafts, prizes = _raid(war, way, ground)
+        drafts, prizes, ahead = _raid(war, way, ground)
         generated = drafts
     else:
         generated = _candidates(war, way, ground, settings, seed)
@@ -1128,14 +1159,14 @@ def plan(war: War, ground: MarchGround, settings: SpanSettings, seed: int) -> Pl
         raise SpanError(f"War {war.parent} cannot end by {date_of(latest, settings.days_per_year)}"
                         f", the latest end of a war of the century of {war.year} at depth "
                         f"{war.depth}.")
-    return _plan_of(war, way, result, how, settings, fit)
+    return replace(_plan_of(war, way, result, how, settings, fit), ahead=tuple(ahead))
 
 
 def _plan_of(war: War, way: tuple[int, ...], result: _Timed, how: Shortening,
              settings: SpanSettings, fit: Fit | None) -> Plan:
     return Plan(war.parent, war.year, settings.days_per_year, settings.refine.sack_days,
                 result.start, result.end, result.acts, result.campaigns, way, result.arrivals,
-                result.prizes, how, fit)
+                result.prizes, how, fit, result.road)
 
 
 def _hold(war: War, way: Sequence[int], generated: Sequence[_Draft], ground: MarchGround,

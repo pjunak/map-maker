@@ -6,11 +6,12 @@ fell and the prizes, and each kingdom's court town (``raids``); the court each k
 brings (``house-seat``), the crowns (``relations``) and the unit vectors (``start``).
 The wars that caused each harm are the dump's, so the rows name no cause here.
 
-The rows are held against the arrays: every town of last century that the stage
-plundered has a lasting ``town_damage``, every sacked capital a blow, and nothing else.
+The rows are held against the arrays once ``charged`` gave them their effects: every town
+of last century that the stage plundered has a lasting ``town_damage``, every sacked
+capital a blow, and nothing else.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import numpy as np
@@ -20,6 +21,7 @@ from benchmarks.history_reference.cases import towns_common as common
 from benchmarks.history_reference.cases import wars_common as wc
 from benchmarks.history_reference.dumps import Boundary
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.record import Event
 from map_maker.history.pipeline import plunder, raids, towns
 
 OWNS = frozenset({"chance", "sure", "plundered", "why"})
@@ -52,17 +54,18 @@ def run(reads: Mapping[str, Boundary], settings: Mapping[str, str], year: int
     got = plunder.plunder(
         year, rules, wc.Draws(), nodes, ids, old, struck, peace, realm.ids, (),
         start["ground.unit"], float(start["ground.radius_km"]), lon, lat,
-        shock=towns.scar_shock(rules, wc.Draws(), nodes, year),
     )
-    check_lever(got, ids, old, sacked)
+    shock = towns.scar_shock(rules, wc.Draws(), nodes, year)
+    check_lever(got, plunder.charged(got.events, got.acts, ids, shock, rules.wars.sack), ids,
+                old, sacked)
     return arrays(got)
 
 
-def check_lever(got: plunder.Plundered, ids: tuple[Identity, ...], old: NDArray[np.bool_],
-                sacked: NDArray[np.bool_]) -> None:
-    """Every town of last century that the stage plundered has a lasting ``town_damage``,
-    every sacked capital a blow, and nothing else."""
-    hurt, robbed = plunder.damage(got.events, ids)
+def check_lever(got: plunder.Plundered, charged: Iterable[Event], ids: tuple[Identity, ...],
+                old: NDArray[np.bool_], sacked: NDArray[np.bool_]) -> None:
+    """In the rows as ``charged``, every town of last century that the stage plundered has a
+    lasting ``town_damage``, every sacked capital a blow, and nothing else."""
+    hurt, robbed = plunder.damage(charged, ids)
     wc.same_list(np.flatnonzero(robbed).tolist(), np.flatnonzero(got.plundered & old).tolist(),
                  "Towns plundered through the lever")
     wc.same_list(np.flatnonzero(hurt).tolist(), np.flatnonzero(sacked & old).tolist(),

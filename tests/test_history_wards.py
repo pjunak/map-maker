@@ -14,37 +14,19 @@ from test_history_authored import BASE, build, scenario
 from test_history_towns import FixedDraws as TownDraws
 from test_history_towns import line, people_at, two_kingdoms
 from test_history_wars import (
-    R_KM,
-    RAID_TOWNS,
     SETTINGS,
-    FixedDraws,
-    fight,
-    kingdom,
-    peace_of,
-    raid,
-    raid_ground,
-    realm_now,
-    row,
-    shock_of,
-    town_ids,
-    unit_of,
-    war_world,
 )
 
 from map_maker.history.adapters.build_files import read_build, read_century
 from map_maker.history.application.build import check_scenario
-from map_maker.history.domain.dates import Precision, StandardDate
-from map_maker.history.domain.ids import Identity, cell_of, generated, generated_of, key_number
+from map_maker.history.domain.dates import Precision, StandardDate, date_of
+from map_maker.history.domain.ids import Identity, generated_of, key_number
 from map_maker.history.domain.record import EventKind, Lever, Origin, Participant
 from map_maker.history.domain.scenario import AuthoredEffect, Where
 from map_maker.history.domain.selectors import Point, Role
 from map_maker.history.pipeline import (
     courts,
     levers,
-    marches,
-    plunder,
-    raids,
-    strongholds,
     towns,
     wards,
 )
@@ -60,6 +42,10 @@ OTHER = Identity.parse("town-0000000000ac")
 WARD = Identity.parse("event-the-quiet-ward")
 D = 360  # days of a standard year
 ALL = ("raid", "sack", "conquest", "unrest", "pestilence", "drought", "cold_spell", "flood")
+
+
+def day(number: int) -> StandardDate:
+    return date_of(number, D)
 
 
 # -- the levers --------------------------------------------------------------------------------
@@ -91,9 +77,11 @@ def test_bands_meet_and_bands_that_do_not_are_refused_with_the_scenario() -> Non
     made = Wards((Ward(WARD, 800 * D, 1000 * D, TOWN, least=8000.0, most=20000.0),
                   Ward(WARD, 900 * D, 1000 * D, TOWN, least=10000.0),
                   Ward(WARD, 900 * D, 1000 * D, OTHER, frozenset({"raid"}))))
-    spares = made.spares("raid", (TOWN, OTHER))  # the bands are the claims' (LW-R5)
-    assert spares is not None and spares.tolist() == [False, True]
-    assert made.spares("sack", (TOWN, OTHER)) is None
+    assert made.holding(OTHER, "raid", 900 * D) == (WARD,)
+    assert not made.holding(TOWN, "raid", 900 * D)  # the bands are the claims' (LW-R5)
+    assert not made.holding(OTHER, "sack", 900 * D)
+    assert not made.holding(OTHER, "raid", 900 * D - 1)
+    assert not made.holding(OTHER, "raid", 1000 * D)
     doc = BASE | {"events": [
         {"id": "event-a", "kind": "custom", "start": {"year": 300}, "lasts": {"years": 10},
          "effects": [{"lever": "size_band", "target": str(TOWN), "least": 9000, "most": 9500}]},
@@ -118,99 +106,6 @@ def test_a_band_scales_trade_court_and_garrison_alike() -> None:
 # -- each rule -------------------------------------------------------------------------------------
 
 
-def test_a_raid_turned_away_from_its_prize_takes_the_next() -> None:
-    ids = town_ids(RAID_TOWNS)
-    plain = raid()
-    assert plain.prize.tolist() == [False, False, False, True, False]  # 27, behind 23
-    spared = np.array([False, False, False, True, False])
-    got = raids_with(spared)
-    # The capital at 34, the next prize by the rule's score, is taken instead.
-    assert got.prize.tolist() == [False, False, False, False, True]
-    assert not got.taken[3]
-    (one,) = got.raids
-    assert one.path.tolist() == [*plain.raids[0].path.tolist(), 28, 29, 30, 31, 32, 33, 34]
-    assert got.spared == (Turned(ids[3], "raid", got.events[0].id, kingdom(100, 5)),)
-    assert got.events[0].id == plain.events[0].id  # the same raid
-    # Draws of everything else stay: its stronghold fell all the same.
-    assert got.fell.tolist() == plain.fell.tolist() and got.held.tolist() == plain.held.tolist()
-
-
-def test_a_warded_town_keeps_its_stronghold_and_the_raid_is_turned_back() -> None:
-    ids = town_ids(RAID_TOWNS)
-    got = raids_with(np.array([False, False, True, False, False]))
-    (one,) = got.raids
-    assert one.turned_back and one.path.tolist()[-1] == 23
-    assert got.held.tolist() == [False, False, True, False, False] and not got.taken.any()
-    assert got.events[0].kind is EventKind.RAID_TURNED_BACK
-    assert got.spared == (Turned(ids[2], "raid", got.events[0].id, kingdom(100, 5)),)
-    plain = raid().events[0]
-    assert plain.kind is EventKind.RAID and got.events[0].id == plain.id  # the same raid
-    (draft,) = got.drafts
-    assert draft.met is not None and draft.met.held and not draft.met.sacked
-
-
-def raids_with(spared: NDArray[np.bool_]) -> raids.Raided:
-    realm, neighbours = realm_now(100)
-    _, _, lon, lat = row()
-    nodes = np.array(RAID_TOWNS, np.int64)
-    return raids.raids(100, SETTINGS, FixedDraws(0.9), raid_ground(), realm, neighbours, nodes,
-                       town_ids(RAID_TOWNS), np.array([0, 4]), np.ones(len(nodes)),
-                       strongholds.Strongholds.none(), realm.own, lon, lat, spared=spared)
-
-
-def test_a_conquest_leaves_a_warded_capital_unsacked() -> None:
-    plain, _, _, _ = fight((4.5e6, 3e6))
-    _, _, lon, lat = row()
-    realm, before, town, changes = war_world((4.5e6, 3e6))
-    got = marches.wars(200, SETTINGS, FixedDraws(), realm, before, changes, town,
-                       np.ones(len(lon), bool), marches.Others(), (), lon, lat,
-                       spared=np.array([False, False, False, False, True]))
-    assert plain.sacked[4] and not got.sacked.any()
-    (conquest,) = got.events
-    assert got.spared == (Turned(town.ids[4], "conquest", conquest.id, realm.ids_before[0]),)
-    (draft,) = got.drafts
-    assert not draft.stormed  # the march goes on, and its towns are plundered as before
-    assert got.chance.tolist() == plain.chance.tolist()
-
-
-def test_armies_and_unrest_pass_a_warded_town_by() -> None:
-    got, town, realm, _ = fight((4.5e6, 3e6))
-    struck = plunder.Struck.of(got, empty_raids(len(town.node)))
-    _, _, lon, lat = row()
-    unit = unit_of(lon, lat).astype(np.float32)
-    spared = np.array([False, False, True, False, False])
-    done = plunder.plunder(200, SETTINGS, FixedDraws(0.5), town.node, town.ids,
-                           np.ones(5, bool), struck, peace_of(got, 0), realm.ids, got.drafts,
-                           unit, R_KM, lon, lat, shock=shock_of(town.node, 200),
-                           spared_sack=spared)
-    assert done.plundered.tolist() == [False, False, False, True, True]
-    assert all(e.who[0].id != town.ids[2] for e in done.events)
-    (war,) = got.events
-    assert done.spared == (Turned(town.ids[2], "sack", war.id, realm.ids_before[0]),)
-    # Unrest: the far town is warded and nothing else changes.
-    _, _, lon, lat = row(10, 1.0)
-    nodes = np.array([0, 3, 7], np.int64)
-    ids = tuple(generated("town", 100, cell_of(float(n), 0.0)) for n in nodes)
-    none: tuple[None, ...] = (None,) * 3
-    calm = plunder.Struck(np.zeros(3), none, np.zeros(3, bool), none, np.zeros(3, bool),
-                          np.zeros(3, bool), np.zeros(3, bool), ((),) * 3)
-    peace = plunder.Peace(np.zeros(3, np.int64), np.ones(3), np.array([0]), np.array([0]),
-                          np.array([0]))
-    quiet = plunder.plunder(100, SETTINGS, FixedDraws(0.1), nodes, ids, np.ones(3, bool), calm,
-                            peace, (kingdom(100, 0),), (), unit_of(lon, lat).astype(np.float32),
-                            R_KM, lon, lat, shock=shock_of(nodes, 100),
-                            spared_unrest=np.array([False, False, True]))
-    assert not quiet.plundered.any() and not quiet.events
-    assert quiet.spared == (Turned(ids[2], "unrest", None),)
-
-
-def empty_raids(count: int) -> Any:
-    class Calm:
-        taken = fell = prize = np.zeros(count, bool)
-        by: tuple[tuple[()], ...] = ((),) * count
-    return Calm()
-
-
 def test_a_conqueror_moves_into_a_warded_town_without_storming_it(
         monkeypatch: pytest.MonkeyPatch) -> None:
     ground = line()
@@ -227,15 +122,17 @@ def test_a_conqueror_moves_into_a_warded_town_without_storming_it(
     monkeypatch.setattr(courts, "move_in", storm)
     plain = towns.grow_towns(100, SETTINGS, TownDraws(), ground, before=None, **world)
     assert plain.plundered[t] and plain.stormed.tolist() == [t, -1]
-    spared = np.zeros(len(sites.node), bool)
-    spared[t] = True
-    got = towns.grow_towns(100, SETTINGS, TownDraws(), ground, before=None, spared=spared,
+    asked: list[tuple[int, Identity | None]] = []
+
+    def stands(town: int, cause: Identity | None) -> bool:
+        asked.append((town, cause))
+        return False
+
+    got = towns.grow_towns(100, SETTINGS, TownDraws(), ground, before=None, stands=stands,
                            **world)
     assert not got.plundered.any() and got.stormed.tolist() == [-1, -1]
     assert got.capital.tolist() == plain.capital.tolist()  # he moves in all the same
-    conqueror: Identity = world["realm"].ids[0]
-    town: Identity = towns.town_ids(ground, sites.node, sites.founded)[t]
-    assert got.spared == (Turned(town, "conquest", taking, conqueror),)
+    assert asked == [(t, taking)] and got.turned == ((t, taking, world["realm"].ids[0]),)
 
 
 def test_a_band_holds_the_size_of_a_grown_town() -> None:
@@ -289,9 +186,9 @@ def test_a_ward_takes_its_days_out_of_the_troubles_of_its_town_s_market_area() -
         assert (rest.nodes.tolist(), rest.turned) == ([0, 1, 4, 5], ())
         assert (parted.nodes.tolist(), parted.turned) == ([2, 3], (away,))
     assert turned == (
-        Turned(TOWN, "pestilence", pest.id, by=(WARD,), day=260 * D - 1),
-        Turned(TOWN, "drought", under.id, by=(WARD,), day=230 * D),
-        Turned(TOWN, "drought", whole.id, by=(WARD,), day=251 * D - 1))
+        Turned(TOWN, "pestilence", pest.id, None, (WARD,), day(260 * D - 1)),
+        Turned(TOWN, "drought", under.id, None, (WARD,), day(230 * D)),
+        Turned(TOWN, "drought", whole.id, None, (WARD,), day(251 * D - 1)))
     assert made.towns_at("pestilence", 260 * D - 1) == {TOWN}
     assert not made.towns_at("pestilence", 260 * D)
     assert wards.unreached(((TOWN, 0.1), (OTHER, 0.2)), frozenset({TOWN})) == ((OTHER, 0.2),)
@@ -312,7 +209,7 @@ def test_wards_that_overlap_take_a_day_once_and_a_town_has_no_market_before_its_
         out, turned = wards.spare_troubles((long,), made, areas, year)
         assert out[1].turned == away
         # In every century the first day turned away is the same: there the row is.
-        assert turned == (Turned(TOWN, "drought", long.id, by=by, day=230 * D),)
+        assert turned == (Turned(TOWN, "drought", long.id, None, by, day(230 * D)),)
     # Between two wards, and in a century that no ward touches, the spell is left alone.
     assert wards.spare_troubles((long,), made, areas, 500) == ((long,), ())
     # The open share of a decade: nine years and 359 days of the ten from 350 on.
@@ -323,38 +220,47 @@ def test_wards_that_overlap_take_a_day_once_and_a_town_has_no_market_before_its_
     young = {TOWN: MarketArea(np.array([2, 3], np.int64), 300)}
     out, turned = wards.spare_troubles((long,), made, young, 400)
     assert out[1].turned == ((301 * D, 320 * D), away[1])
-    assert turned[0].day == 301 * D
+    assert turned[0].at == day(301 * D)
 
 
 def test_one_spared_event_per_town_and_cause() -> None:
     raid_id, war = Identity.parse("event-00000000000r"), Identity.parse("event-00000000000w")
     attacker = Identity.parse("kingdom-0000000000ab")
-    made = Wards((Ward(WARD, 250 * D, 400 * D, TOWN, frozenset(ALL)),))
-    turned = [Turned(TOWN, "sack", war, attacker), Turned(TOWN, "conquest", war, attacker),
-              Turned(TOWN, "raid", raid_id, attacker), Turned(TOWN, "unrest", None)]
+    later = Identity.parse("event-the-later-ward")
+    made = Wards((Ward(WARD, 250 * D, 400 * D, TOWN, frozenset(ALL)),
+                  Ward(later, 270 * D, 400 * D, TOWN, frozenset(ALL))))
+    siege, unrest = day(260 * D + 7), StandardDate(280, None, Precision.CENTURY)
+    turned = [Turned(TOWN, "sack", war, attacker, (WARD,), siege),
+              Turned(TOWN, "conquest", war, attacker, (WARD,), siege),
+              Turned(TOWN, "raid", raid_id, attacker, (WARD, later), day(275 * D)),
+              Turned(TOWN, "unrest", None, None, (WARD, later), unrest)]
     lon, lat = np.array([10.0]), np.array([5.0])
-    events, fixed = wards.spared(300, turned, made, {TOWN: 0}, lon, lat)
-    assert len(events) == 3 and len({e.id for e in events}) == 3
-    by_cause = {e.caused_by[0] if len(e.caused_by) > 1 else None: e for e in events}
-    assert [f.numbers["harms"] for f in by_cause[war].effects] == ["sack", "conquest"]
-    assert by_cause[war].caused_by == (war, WARD)
-    assert by_cause[None].caused_by == (WARD,)
+    events, late = wards.spared(300, turned, made, {TOWN: 0}, lon, lat)
+    assert late == () and len({e.id for e in events}) == 3
+    # Each on the date of its harm, by the wards that held that day.
+    assert {(e.caused_by, e.start, tuple(str(f.numbers["harms"]) for f in e.effects))
+            for e in events} == {
+        ((war, WARD), siege, ("sack", "conquest")),
+        ((raid_id, later, WARD), day(275 * D), ("raid",)), ((later, WARD), unrest, ("unrest",))}
     for event in events:
         assert event.kind is EventKind.SPARED and event.origin is Origin.GENERATED
         assert event.who[0].id == TOWN and event.who[0].role == "target"
         assert all(f.lever is Lever.PROTECT and f.target == TOWN for f in event.effects)
-    assert fixed == {by_cause[war].id: 250, by_cause[raid_id].id: 250}
+    # A storm of the last day is undated yet.
+    storm = Turned(TOWN, "conquest", war, attacker, (WARD, later), None)
+    dated, (event,) = wards.spared(300, [storm], made, {TOWN: 0}, lon, lat)
+    assert dated == () and event.start == StandardDate(300, None, Precision.CENTURY)
+    assert event.caused_by == (war, later, WARD)
     # A trouble's row is on the first day turned away, by the wards of that day, in the
     # century that holds it.
-    later = Identity.parse("event-the-later-ward")
-    two = Wards((*made.wards, Ward(later, 270 * D, 400 * D, TOWN, frozenset(ALL))))
-    spell = Turned(TOWN, "drought", raid_id, by=(later, WARD), day=250 * D + 9)
-    [event], fixed = wards.spared(300, [spell], two, {TOWN: 0}, lon, lat)
-    assert event.start == StandardDate(250, 10, Precision.DAY) and fixed == {}
+    spell = Turned(TOWN, "drought", raid_id, None, (later, WARD), day(250 * D + 9))
+    (event,), _ = wards.spared(300, [spell], made, {TOWN: 0}, lon, lat)
+    assert event.start == StandardDate(250, 10, Precision.DAY)
     assert event.caused_by == (raid_id, WARD)
-    assert wards.spared(400, [spell], two, {TOWN: 0}, lon, lat) == ((), {})
+    assert wards.spared(400, [spell], made, {TOWN: 0}, lon, lat) == ((), ())
     with pytest.raises(WardError, match="by no ward"):
-        wards.spared(300, [Turned(OTHER, "raid", raid_id)], made, {OTHER: 0}, lon, lat)
+        wards.spared(300, [Turned(OTHER, "raid", raid_id, None, (), None)], made, {OTHER: 0},
+                     lon, lat)
 
 
 # -- the worked example on the synthetic world -----------------------------------------------------
@@ -554,36 +460,31 @@ def raids_on(century: Any, town: Identity) -> list[Any]:
             if c in rows and rows[c].kind in (EventKind.RAID, EventKind.RAID_TURNED_BACK)]
 
 
-def test_a_ward_from_late_in_a_century_names_the_raid_it_turned_away_before_it(
+def test_a_ward_from_late_in_a_century_leaves_the_raid_before_it(
         ground: Any, base: Path, warded: tuple[Identity, dict[str, Any]],
         tmp_path_factory: pytest.TempPathFactory) -> None:
-    """Harms are decided once a century: a ward from the year after a raid took the town
-    turns that raid away, and its fate names the raid with the date it began, before the
-    ward (LW-R5), and no raid of the ward's own years."""
+    """A ward from the year after a raid took the town leaves that raid standing, and its
+    fate is honoured in the century it cuts: every harm on its days was turned away (LW-R8)."""
     town, ward = warded
     plain = read_build(base)
     raided, raid = next(
         (y, raid) for y in range(FIRST_WARDED, 700, 100)
-        for raid in raids_on(read_century(plain, y), town) if raid.start.year < y)
-    late = ward | {"start": {"year": raid.start.year + 1}}
+        for raid in raids_on(read_century(plain, y), town) if raid.start.year < y - 1)
+    late = ward | {"start": {"year": raid.start.year + 2}}
     doc = BASE | {"deities": [{"id": "deity-the-quiet-lady"}], "events": [late]}
     path = build(ground, doc, tmp_path_factory.mktemp("wards") / "late.history",
                  last=raided + 100)
     built = read_build(path)
-    century = read_century(built, raided)
-    rows = {e.id: e for e in century.events}
-    raids_away = [rows[e.caused_by[0]] for e in century.events
-                  if e.kind is EventKind.SPARED and e.caused_by[0] in rows
-                  and rows[e.caused_by[0]].kind in (EventKind.RAID, EventKind.RAID_TURNED_BACK)]
-    before = {e.id: e for e in raids_away if e.start.year <= raid.start.year}
-    assert raid.id in before  # the raid of the plain build was turned away
-    fate = next(f for f in century.fates if f.entry.id == WARD)
-    assert fate.fate.value == "in_part"
-    notes = [n for n in fate.notes if n.code.value == "whole_century"
-             and "raid turned away" in n.text]
-    assert Counter(n.when for n in notes) == Counter(e.start for e in before.values())
-    for note in notes:
-        assert note.where == town and note.when is not None
-        assert f"began in {note.when.year}," in note.text
-    later = next(f for f in read_century(built, raided + 100).fates if f.entry.id == WARD)
-    assert not [n for n in later.notes if n.code.value == "whole_century"]
+    century, was = read_century(built, raided), read_century(plain, raided)
+    assert raid.id in {r.id for r in raids_on(century, town)}
+
+    def early(events: Any) -> list[Any]:
+        return [e for e in events if e.start.year <= raid.start.year]
+
+    assert early(century.events) == early(was.events)
+    spared = [e for e in century.events if e.kind is EventKind.SPARED]
+    assert all(e.start.year >= raid.start.year + 2 for e in spared)
+    for year in (raided, raided + 100):
+        fate = next(f for f in read_century(built, year).fates if f.entry.id == WARD)
+        assert fate.fate.value == "honoured"
+        assert [note.code.value for note in fate.notes] == ["harm_without_rule"]  # the flood

@@ -45,7 +45,7 @@ class Fate(StrEnum):
 class Code(StrEnum):
     """Why a fate is what it is."""
 
-    WHOLE_CENTURY = "whole_century"  # a rule that decides once a century acted on all of it
+    WHOLE_CENTURY = "whole_century"  # an override's setting held for all of the century
     NOT_HELD = "not_held"  # what it set does not stand at the century's end
     MISSED = "missed"  # a kingdom of a union's circle left out
     NARROWER_SCOPE = "narrower_scope"  # an override of a narrower scope won where both hold

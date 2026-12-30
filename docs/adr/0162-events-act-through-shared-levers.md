@@ -94,3 +94,12 @@ a place.
   end. What the state at the century's end decides (a conqueror's storm that adds a sack,
   a court that moves to a larger town or with him, a fact no event sets) is dated in the
   century's last year instead of anywhere in it.
+- A ward holds days against raids, sacks, conquest and unrest as well. The rules of wars,
+  raids and plunder draw without reading a ward; the judge (`pipeline/harm.py`) then takes
+  the dated harms in the order of their days and turns away each on a day a ward of its
+  town holds. So a ward moves nothing dated before its first day. The alternative, asking
+  the ward inside each rule, needs the date of a harm before its war is written.
+- A raid turned away keeps its days and goes on to the next prize its scores name among
+  the towns it has not passed. A stronghold falls whether or not its town is warded.
+- What one war does to one town is one act, and a storm is judged with it. One `spared`
+  event is written per town and cause, on the day the harm had.

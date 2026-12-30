@@ -86,7 +86,7 @@ WRITERS: Writers = {
     "work.cap_town": ("history.raids",), "work.worth": ("history.raids",),
     "work.raided": ("history.raids",), "work.rows[history.raids]": ("history.raids",),
     "work.shock": ("history.plunder",), "work.plundered": ("history.plunder",),
-    "work.harm": ("history.dating",),  # what the first dating dated
+    "work.judged": ("history.wards",), "work.harm": ("history.wards",),
     "work.grown": ("history.towns-courts",), "work.spared": ("history.towns-courts",),
     "work.rows[history.town-sites]": ("history.plunder",),
     "work.rows[history.towns-courts]": ("history.towns-courts",),

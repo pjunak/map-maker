@@ -109,6 +109,11 @@ def violations(undated: Undated, dated: Dated, counts: Counts | None = None) -> 
         for cause in event.caused_by:
             if cause not in events or own_war.get(event.id) == cause:
                 continue  # a sack lies inside its war (below)
+            if event.kind is EventKind.SPARED and cause in drafts and event.start.day:
+                plan = dated.plans[cause]  # a harm turned away inside its war, as a sack is
+                if not plan.start <= day_of(event.start, days) < plan.end:
+                    found.append(f"{event.id} at {event.start} outside its war {cause}")
+                continue
             if not not_before(event.start, end_of(events[cause], days), days):
                 found.append(f"{event.kind} {event.id} at {event.start} starts before "
                              f"{events[cause].kind} {cause} ends")
