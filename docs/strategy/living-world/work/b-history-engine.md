@@ -764,7 +764,7 @@ The house years in the snapshot stay those the rule drew. The plans stay in
     union names the old kingdom's `kingdom_ended`;
   - two changes one century made apart can overlap in the record (a town the capital
     of one kingdom until 396 and of another from 390): each century's end is right;
-    which of the two a campaign reads between them is settled with LW-G0;
+    between the two, the change that begins later wins from its date on (LW-G0);
   - `state-facts@4` (LW-R1): a fact of state ends with its subject or object. Before
     a century is written the build loop closes every open fact that names a thing
     an event of the century ended (`kingdom_ended`, `house_fell`, `abandoned`,

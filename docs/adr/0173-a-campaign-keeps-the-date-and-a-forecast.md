@@ -57,3 +57,17 @@ event has happened.
   over the build.
 - Refines ADR-0160 and ADR-0167; decision 7 replaces the daily weather once planned
   with the moons (LW-J10).
+
+## Refined 2026-12-30: when it was designed (LW-G0)
+
+- **Decision 4.** The day is a function of the build alone, so it is the same whenever it
+  is asked for. It shows when the event comes within ten years. It is written into the
+  campaign when the present passes it, not ten years ahead: a year of the large world has
+  about 175 such events, and their lines would bury the game master's own.
+- **Decision 4.** Rows the record dates in one year as cause and effect, or as a thing and
+  its first acts, share a day.
+- **Decision 5.** What the present passes keeps its date in `forecast.jsonl`. The rows
+  themselves are stored only when a build is taken up in place of another (LW-G3).
+- **A change that names no event** holds after the last day of its century.
+- **The party's place** orders what the game master is shown. It does not change what the
+  party knows.

@@ -106,7 +106,8 @@ A standard date is a year and, where known, a day of the year
 - No generated row is dated again once the step has dated it. Refinement (LW-F1) adds
   child events inside a war's span.
 - A campaign's forecast may give an event after its present a day or another date;
-  the build is unchanged (ADR-0173).
+  the build is unchanged (ADR-0173). A fact that names no event and no birth holds, in a
+  campaign, after the last day of its century.
 - A duration is `{"years": 3}` or `{"days": 12}`; an instant event has none.
 - Local calendars are worked out from the standard date for display only and are
   never written into a row.
@@ -474,9 +475,11 @@ history, LW-B9c). A continued build copies its parent's centuries.
 
 ```text
 <name>.campaign/
-  campaign.json     the builds played on, the present, the homes, the party and its
-                    place, the calendar shown at the table, the secret of the opaque keys
-  forecast.jsonl    events after the present shifted, given a day or cancelled (LW-G0)
+  campaign.json     the build, the first and the present date, the homes, the party and its
+                    place, the secret of the opaque keys (LW-G0)
+  forecast.jsonl    the dates the campaign holds in place of the build's: events shifted or
+                    cancelled, and the days of those that have passed (LW-G0)
+  now.md, pages/, index.sqlite, player-secrets/    caches for the game master, in no hash
   cards.jsonl       local events pinned, dismissed or played (LW-G6)
   revealed.jsonl    {id, level, date, via} and {area, map, date}
   frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town

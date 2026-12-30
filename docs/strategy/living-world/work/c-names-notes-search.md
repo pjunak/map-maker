@@ -157,5 +157,5 @@ town founded on its land and reaches 2 MB.
     many a town keeps by its size, when one fades, and its name;
   - where they show: the note of a settlement, with its smaller local festivals; the
     page of a faith and a kingdom; the campaign's page of the world now
-    (LW-F2), and the player export at the level of the event behind them.
+    (LW-G0's `now.md`), and the player export at the level of the event behind them.
 - **Leave out:** moons (LW-J10).

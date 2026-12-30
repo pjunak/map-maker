@@ -469,27 +469,11 @@ changes a date.
 
 ## LW-F2: The present
 
-- **Status:** folded into [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast):
-  what this section asks is settled in that package's design pass and built with
-  it. Nothing is built from here.
-- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
-  [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast).
-- **Settle:** the page "the world now" that `campaign now DIR` writes for the game
-  master, and what each part reads:
-  - here: the party's place, who holds it, its faith, the conditions of the place
-    for the season (LW-I12) and the festivals of the next thirty days (LW-C6);
-  - under way: the events that span the present, nearest first, with how far along
-    they are (a war by its acts once LW-F1 is built);
-  - the state of every kingdom, town and office at the present, as pages;
-  - the forecast (ADR-0173), nearest in time and place first, marked as secret to
-    players, with the cards offered at the party's place (LW-G6);
-  - the player export's political map at the present: today it is that of the last
-    snapshot before it;
-  - which parts are left out while their package is not built.
-- **Gate of the build:** an event that spans the present is listed as under way; a
-  shifted event is listed at its new date and a cancelled one not at all; nothing after
-  the present appears in the player export.
-- **Leave out:** new events invented for the present (cards are LW-G6, hooks LW-G4).
+- **Status:** folded into [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast),
+  whose `now.md` is the page of the world now: what is here, what is under way and what is
+  to come. Nothing is built from here.
+- LW-F1 with `--campaign DIR` takes an event at its date in the campaign; the child rows it
+  writes are the event's parts, so they move with it.
 
 ## LW-F3: Continue from a century
 

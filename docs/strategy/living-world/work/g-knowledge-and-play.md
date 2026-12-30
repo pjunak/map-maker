@@ -548,68 +548,457 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 
 ## LW-G0: Campaign date and forecast
 
-- **Direction:** takes in the present ([LW-F2](f-time.md#lw-f2-the-present)): the
-  date, the forecast and one local page that leads with the party's place. Built
-  thin. Its gate holds the siege test: move a siege by 20 days, advance 10 days and
-  ask who holds the town; the forecast, the town's page and the game master's map
-  agree. Also: 21 days in one jump equal three jumps of seven
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
-- **Status:** design first. **After:** LW-G1, LW-C4.
-- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
-  [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md);
-  [LW-G3](#lw-g3-campaign-reveal-and-freeze) below, which owns the rest of the folder;
-  [data model](../data-model.md) (dates, campaign).
+- **Status:** ready. **After:** LW-G1, LW-C4. LW-R8 comes first in the order of work, but
+  nothing here waits for it. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
+- **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
+  [data model](../data-model.md) (dates, campaign); decision 6 of
+  [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md);
+  "C2" in section 6 of the
+  [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md).
+  In `history/`: `domain/knowledge.py` (`after`, `holds_at`, `event_end`, `shown_date`),
+  `pipeline/dating.py` (`BEGINS`, `names`), `pipeline/pages.py` (`CenturyRows`, `Book`),
+  `application/pages.py`, `find.py`, `knowledge.py` and `overlays.py`,
+  `adapters/overlays.py`, `pipeline/player.py` (`player_map`).
+- **Why:** the date tracker of a game. The present moves by days, weeks or months,
+  rarely by years; what is to come can be shifted; the party has a place. It needs no
+  reveal, freeze or log.
+- **Found,** on two stored builds (a world of 3,000 nodes to 1500; the last century of
+  the rehearsal build, 3.2 million nodes):
+  - most events have no day: 6,946 of 12,670 and 17,489 of 18,197. A tracker of days
+    has to give one to nearly everything;
+  - the maps contradict the record inside a century. For a town at a random date the
+    game master's map, which draws the century's end, names another holder than the
+    facts for 9 to 14 of 100 towns, and the player's map, which draws the snapshot
+    before, for 7 to 9. The two disagree with each other as well;
+  - every fact is dated at its event's start, at its event's end, at the birth of its
+    subject or object, or names no event;
+  - all towns that pass between the same two kingdoms in a century pass by one event on
+    one date, or by none: no exception in 60 pairs of one century of the small world or
+    in 479 of the large;
+  - no campaign, battle or siege is a row yet (LW-F1). A town falls at the end of its
+    war, so the tests move a war.
 
-The date tracker of a game: the present moves by days, weeks or months, rarely by
-years; what is to come can be shifted; the party has a place. It is the first part of a
-campaign and needs no reveal, freeze or log. The pass must settle:
+### One rule for every reader
 
-- the first files of the folder: `campaign.json` as in LW-G3 with the party's place
-  (a town or a position), and `forecast.jsonl`, a line per edit: an event shifted or
-  given its day, or cancelled;
-- the commands:
-  - `campaign new`, without the reveals LW-G3 adds;
-  - `campaign advance DIR DATE`, or by a number of days;
-  - `campaign place DIR TOWN`, or a position: where the party is;
-  - `campaign forecast DIR`, to list the events to come and to shift, cancel and
-    restore one; an event at or before the present is refused;
-- what `advance` reports: the events the span passed, nearest to the party first; the
-  days it drew for events that came within ten years; and the contradictions it only
-  lists (ADR-0172): an event shifted before the end of a cause or after the start of
-  a row it causes, and rows that name a cancelled event as a cause;
-- how a day is drawn for an event without one (ADR-0173, decision 4), as one function
-  that the festivals of LW-C6 also use, so a festival falls on the day the forecast
-  gave;
-- what shifts with an event: its parts, the facts it sets, the entities it begins; and
-  whether a war shifts by whole years with its parts, results and sacks, because its
-  acts are timed by season (LW-F0);
-- which of two facts a campaign reads when its present lies between two changes that
-  one century made apart (a limit of LW-B10);
-- how pages, `find --at`, `know` and `export` read a campaign: the forecast's dates
-  over the build's, cancelled events left out, nothing after the present for players;
-- whether the party's place changes what the party knows (LW-G1 reads its homes), or
-  only what the game master is shown;
-- that a campaign plays on a build that runs about a century past its present, and
-  that `advance` refuses to pass the build's last year;
-- what waits for [LW-F2](f-time.md#lw-f2-the-present): the page of the world now.
+**A campaign gives rows, and every reader takes those rows.** The build's rows get the
+forecast's dates, lose what is cancelled and are cut at the present. Pages, search,
+knowledge, export and maps read the result with the code they have. No reader looks at
+an edit, so no two can differ. The order of the rows in the files must not matter.
 
-The pass ends by bringing LW-G3 in step: the folder and `campaign.json`; the
-campaign's hash with the forecast in it; what `advance` stores of an event it passed;
-the imposed rows of a continued build as the forecast has them; and the edits whose
-event a continued build no longer has, which `check` lists.
+What is ahead shows in two places only: `campaign forecast` and the page `now.md`.
+
+### The folder
+
+```text
+<name>.campaign/
+  campaign.json     the build, the present, the party
+  forecast.jsonl    the dates the campaign holds in place of the build's
+  now.md            the world now, for the game master
+  pages/            caches, written when asked for; in no hash
+  index.sqlite
+  player-secrets/
+```
+
+`campaign.json`:
+
+```json
+{"schema": "history-campaign-v1",
+ "build": "../vale.history", "build_sha256": "e1dbd39bcbcc…",
+ "began": {"year": 1332, "day": 81, "precision": "day"},
+ "present": {"year": 1332, "day": 102, "precision": "day"},
+ "place": {"town": "town-qtm3216bh0g9"},
+ "home": ["town-qtm3216bh0g9"],
+ "party": {"people": null, "faith": null, "kingdom": null, "orders": []},
+ "secret": "64 hexadecimal digits"}
+```
+
+- `build` is relative to the folder. `build_sha256` is `HistoryBuild.build_sha256`, not
+  the hash of the manifest file.
+- `began` is the first present and never changes. `place` is a town or
+  `{"lon": 104.9, "lat": 16.2}`. `home` and `party` are what `history export` takes
+  today. `secret` keeps the players' opaque keys the same in every export.
+
+`forecast.jsonl`, one line per event, sorted by identity, keys sorted:
+
+```json
+{"cancelled": true, "event": "event-5apsrx8yfkps"}
+{"event": "event-hbkspnpd2dpe", "start": {"day": 118, "precision": "day", "year": 1332}}
+```
+
+- A `start` after the present is the game master's shift. A `start` at or before the
+  present has happened and cannot be edited. The file needs no other mark.
+- `advance` writes a line for each event it passes to which the build gives no day, with
+  the date the forecast had. What has happened thus keeps its day when the rule below
+  changes.
+- The same edits and the same present give the same bytes, whatever the steps.
+
+### Commands
+
+All under `map-maker history campaign`. Each command that changes the campaign writes
+`now.md` again and prints its path.
+
+| Command | What it does and prints |
+|---|---|
+| `new BUILD --output DIR --date YEAR/DAY (--place TOWN \| --lon LON --lat LAT) [--home TOWN]… [--people --faith --kingdom --order ID] [--secret HEX]` | Makes the folder, `campaign.json` last. `--home` defaults to the town of `--place`. Prints the place, who holds it, and how many years the build runs on; under a hundred it says so |
+| `place DIR TOWN`, or `--lon LON --lat LAT` | Where the party is |
+| `advance DIR YEAR/DAY`, or `+DAYS` | Moves the present forward; the report is below |
+| `forecast DIR [--until YEAR/DAY] [--km KM]` | Events to come by date, a year ahead unless `--until` says otherwise: date, kind, title, distance from the party, identity; `shifted` or `drawn` beside the date |
+| `forecast DIR --shift EVENT YEAR/DAY`, or `+DAYS`, `-DAYS` | Moves an event from its date in the forecast. Prints old and new date, what moves with it, and the contradictions |
+| `forecast DIR --cancel EVENT` | Leaves it out. Prints what goes with it and the contradictions |
+| `forecast DIR --restore EVENT` | Removes its line |
+| `export DIR --output OUT` | The player version at the present |
+
+`history pages`, `find` and `know` take a campaign folder where they take a build. The
+app opens one with **History…**. `history know` takes homes, party and date from the
+campaign and refuses `--home` and `--date` beside it. `history export` refuses a campaign
+and names `campaign export`, because from LW-G3 on an export is recorded in the campaign.
+
+Errors, each one line and status 1, with nothing written:
+
+- the folder exists; the build's hash is not the campaign's ("begun on another build;
+  begin a new campaign");
+- a date without a day ("a campaign's date has a day: 1332/81"), or a bare number
+  ("write +21 for days");
+- a present in the build's first century (no snapshot lies before it) or after its last
+  year; an `advance` that goes back or past the last year (naming that year);
+- a place or home that does not stand at the present; a position without `--home`;
+- an edit of an event that is not in the build, that is at or before the present ("began
+  on 1332, day 98; what has begun is no longer forecast"), or that is out because
+  another is cancelled (naming that one); a shift to the present or earlier, or past the
+  last year; a restore of an event without a line.
+
+A wrong `advance` is put right by hand in `present` of `campaign.json`, until LW-G3
+freezes rows. The lines it wrote may stay: they hold the days the rule gives anyway.
+
+### The day of an event without one
+
+`event_days(rows, days_per_year, seed) -> Mapping[Identity, int]` in
+`pipeline/event_days.py` takes one century's rows and gives a day to every event the
+build gives none. It reads the build only: never the present, an edit or the clock. So
+the day is the same whenever it is asked for, an edit never moves the day of another
+event, and one long jump equals several short ones. LW-C6 calls it with the rows of any
+century, so a festival falls on the day the campaign has.
+
+In causal order, then by identity, for an event E of year Y:
+
+1. **What belongs together stays together.** If in year Y a cause of E ends (a drought or
+   cold spell counts from its start), or a thing E names as a participant begins, E takes
+   the latest of those days. A house that falls and its successor, a kingdom and its
+   first house, share a day, as the record gives them one date.
+2. **Else a draw:** `1 + floor(u × last)`, with `u = uniform(E, Y, DAY, seed)`,
+   `DAY = salt("history.event-days.day")` and the stage seed of `history.event-days`.
+   `last` is the earliest day in Y of a dated event that E causes or that names a thing
+   E begins, also through other events without a day; else the last day of the year.
+   Where a dated event and rule 1 ask for different days, rule 1 wins.
+
+One century is enough, because a war ends in its century. The prototype gives 17,489
+days in 0.1 seconds. The only new inversions, 3 and 4, are risings that name the kingdom
+they begin: rule 1 therefore leaves out a thing whose beginning follows from E.
+
+**A fact** goes with its event: at its end where the build dates it at the end, else at
+its start. A fact without an event goes with the birth it is dated at. Any other names
+no cause and holds **after the last day of its century**, as the owner decided for the
+closing state. An entity is born with the event that begins it.
+
+**What is shown.** An event reads with its day from the day the campaign began to ten
+years after the present. Outside that it keeps the build's words ("about 1290").
+
+### What moves with an event
+
+A shift by *n* days moves by *n*:
+
+- its parts (`part_of`), whatever their date;
+- the events it causes that lie from its start to its end, both included: sacks at their
+  acts, and what is dated at its end;
+- the events of the same day that name a thing it begins (a new kingdom's first house);
+- the same for each of these, and the facts and births of all of them.
+
+An event with a line of its own keeps that date. What the build dates later stays, and
+is listed if it no longer fits.
+
+**A war shifts by days like anything else,** not by whole years. The siege test needs 20
+days, and a war fought out of season is the game master's choice.
+
+**Cancelled** are the event and what would have moved with it, with their facts and the
+things they begin; and, wherever it stands, every event and fact that names a thing that
+now never begins. In the large build's last century that is 1 event for most, 6 for half
+the beginnings of kingdoms, and 48 at most. A line at or before the present is never
+taken out.
+
+**Contradictions** are listed, never settled (ADR-0172), and only where the build had the
+pair in order:
+
+- an event starts before the end of one of its causes;
+- an event names a cancelled event as its cause;
+- an event names a thing before it begins or after it ended.
+
+`forecast` prints those of the edit it made; `advance` prints all that are still ahead.
+
+### Which of two facts holds between two changes
+
+**The change that begins later wins from its date on; the end of the other does nothing
+more.** This settles the limit of [LW-B10](b-history-engine.md#lw-b10-facts-of-state). A
+town that is the capital of one kingdom until 1396 and of another from 1390 is the
+second's from 1390; the first has no capital until its own next change. In the rows the
+campaign gives, the end of the displaced `capital_of` or `high_seat_of` moves to the
+date of the new one. It concerns 81 of 640 capitals in the small world. On one day an
+`end` comes before a `set`.
+
+### The rows at the present
+
+`pipeline/forecast.py` applies the edits first, then cuts:
+
+- rows dated after the present go; the rest are grouped by the century of their date in
+  the campaign;
+- a participant, target or cause that has not begun or is cancelled is taken out of the
+  row that names it. The build has such rows: a partition names a kingdom that begins
+  years later (26 in the large build's last century), and `Book` refuses a name it does
+  not hold.
+
+`pipeline/present.py` gives a `Snapshot` at the present for the maps, in the tables they
+read:
+
+- **Base:** the snapshot before `began`. A century's snapshot holds after its last day.
+- **Land.** A node whose holder differs between two snapshots changes once in that
+  century, on the first of these that exists:
+  1. the date on which a town or stronghold passed between the same two holders;
+  2. the beginning of the new holder, if it began in that century;
+  3. the end of the old holder, if it ended in it;
+  4. the century's last day.
+
+  With that event cancelled the change never comes. A node holds what the last of its
+  passed changes gave it. The node of a standing town or stronghold takes the holder its
+  facts give. Without this last line the map would differ from the facts for under 1 % of
+  towns, nearly all of them founded in the century on land that was nobody's.
+- **Kingdoms:** the base's rows, so their indexes stay, and those begun since, from the
+  first snapshot that holds them. `capital`, `lord`, `league`, `creed` and `house` come
+  from the facts that hold; `crown` follows `lord` to its head; `league` lists the
+  leagues with members.
+- **Towns:** those that stand, with the size of the base, or for a new town of the first
+  snapshot that holds it.
+- **Everything else** (faiths of the land, roads, strongholds' kinds) is the base's.
+
+This reads two snapshots to draw a map. It writes no row from them, so the rule that
+rows are never read off maps holds.
+
+### How each reader takes a campaign
+
+`application/reading.py` opens a build or a campaign as one `Reading`: the build, the
+scenario, the centuries' rows, the folder for `pages/` and `index.sqlite`, the last year,
+and a key for caches.
+
+| Reader | With a campaign |
+|---|---|
+| `history pages` | into the campaign's `pages/`; names and importance at the present. Nothing ahead, also for the game master, so a page can be read out |
+| `history find` | the campaign's own `index.sqlite`, written when its key changed: the hash of the build's hash, `began`, `present` and `forecast.jsonl`. So moving the party costs nothing |
+| `find --at YEAR` | the facts that held at any time in the year up to the present, each with its days; a later year is refused |
+| `history know` | homes, party and date from the campaign |
+| `campaign export` | the same; the political map is the present's, so towns founded since the snapshot are on it. The manifest gets no hash of the campaign, which would change with an edit the players must not notice: `campaign_sha256` goes from `player-v1`. The hashes go to `player-secrets/`, in the campaign |
+| the app | `CampaignOverlays`, a `HistoryOverlays` whose century is the present's: the year box holds that one year, the caption the day. Relations and divided land are judgements of a century's end and are not offered |
+
+**The party's place changes only what the game master is shown:** the order by distance
+and `now.md`. What the party knows comes from its homes (LW-G1). What it learns on the
+way comes from tellings and reveals (LW-G2, LW-G3).
+
+**The shown century (C2)** is mended here, because the player export at the present needs
+it. `shown_date` files a rumour of 2612 under 2600, which the words read as the 26th
+century. It gives 2601 instead, the century's first year; `date_allowed` takes that
+year; `date_words` leaves "about" out for it: "in the 27th century".
+
+### The page of the world now
+
+`now.md` names things by their names, with a link where the campaign's `pages/` holds the
+page. Names, size and local date below are invented; the days are of real rows.
+
+```markdown
+# Ansel: 1332, day 102 (12 Haymonth 88)
+
+## Here
+Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its faith: …
+
+## Under way
+- Raid of Fen on Fydwa: day 7 of 47; 15,089 km.
+
+## To come (secret)
+**In the next 30 days**
+- day 118 (shifted): War of Harn on Jor, until day 151; here. `event-hbkspnpd2dpe`
+  - day 132: sack of Ansel
+  - day 151: Harn's court moves to Ansel
+
+**In the next year** …
+**In the next ten years** …
+
+## Does not fit
+…
+```
+
+- **Here:** the town's size, holder, overlord, house, faith and local date. At a position:
+  the nearest standing town, its distance and holder.
+- **Under way:** events that span the present, nearest first, with the day they are at.
+- **To come:** three spans, each nearest first, fifteen entries at most, then how many
+  more and the command that lists them. An event stands with what moves with it as one
+  entry, whose distance is the nearest of its places: a war is decided elsewhere, but the
+  town it takes is here.
+- The page is worked out from the campaign and the build alone. What the last `advance`
+  passed is printed, not written here.
+- Left out until built, without a heading: conditions of the season (LW-I12), festivals
+  (LW-C6), cards (LW-G6), offices (LW-D3), the acts of a war (LW-F1).
+
+### Worked by hand
+
+On real rows of the small world (`s9without.history`, 360 days a year). The war
+`event-hbkspnpd2dpe` of kingdom `handj…` on `jw8z…` lasts from 1332/98 to 1332/131. It
+causes the sack of `town-qtm3216bh0g9` on day 112 and a move of the attacker's court there
+on day 131. Four facts change on day 131: the town and a stronghold pass, and the capital
+ends in one town and is set in the other. The party is in the town.
+
+**21 days in one jump and in three,** from 1332/81, without an edit:
+
+| Jump | Passes |
+|---|---|
+| `+7`, to day 88 | 82 court moved (drawn), 784 km; 84 court moved (drawn), 1,294 km |
+| `+7`, to day 95 | nothing |
+| `+7`, to day 102 | 96 raid begins, until 143; 98 the war begins, here; 100 a house falls (drawn) and its successor begins (rule 1), 3,737 km |
+| `+21`, to day 102 | the same six |
+
+Both ways `forecast.jsonl` ends with the same four lines, those of the drawn days, and
+`campaign.json` with the same present: equal bytes.
+
+**The war moved by 20 days,** at 1332/81: `forecast DIR --shift event-hbkspnpd2dpe +20`.
+It runs from 118 to 151, the sack is on 132, the court and the four facts on 151. No
+contradiction.
+
+| Present | The build | The campaign | Holder: build, campaign |
+|---|---|---|---|
+| day 102 | war under way, day 5 | war in 16 days | `jw8z…`, `jw8z…` |
+| day 130 | under way | under way, day 13 | `jw8z…`, `jw8z…` |
+| day 131 | over | under way | `handj…`, `jw8z…` |
+| day 150 | over | under way | `handj…`, `jw8z…` |
+| day 151 | over | over | `handj…`, `handj…` |
+
+Cancelled instead, the town is still with `jw8z…` at the century's end.
+
+What `advance +21` prints, without the edit (names and the last count invented):
+
+```text
+1332, day 81 to 1332, day 102 (21 days). The party is at Ansel.
+Passed, nearest first:
+  day 98   begins, until day 131   War of Harn on Jor         here       event-hbkspnpd2dpe
+  day 82                           Jor's court moves          784 km     event-cccj3a597844
+  …
+Now within ten years: 5 more events (campaign forecast DIR --until 1342/102).
+Does not fit: nothing.
+```
+
+An event is listed when it begins or ends in the span, and an ending says what it
+changed. On one day a cause comes before what it causes.
+
+### Building it
+
+- **Build,** in this order, each commit green alone. From commit 3 on it serves at the
+  table, and the package can pause after any.
+
+| | Commit | Lines, tests |
+|---|---|---|
+| 1 | `pipeline/event_days.py`, `event-days@1` | 110, 130 |
+| 2 | the folder, `new` and `place`; `now.md` with "Here": `domain/campaign.py`, `adapters/campaign_files.py`, `application/reading.py` and `campaign.py`, `pipeline/forecast.py` (dates and the cut), `pipeline/now.py`, `schemas/history/campaign-v1.schema.json` | 520, 220 |
+| 3 | `advance`, the list of `forecast`, the rest of `now.md` | 230, 150 |
+| 4 | `--shift`, `--cancel`, `--restore`; contradictions | 200, 200 |
+| 5 | `pages`, `find` and `know` read a campaign | 140, 120 |
+| 6 | `pipeline/present.py` and the app's map | 260, 180 |
+| 7 | `campaign export`; the shown century, with the next `history-knowledge` number | 120, 130 |
+
+  About 1,600 lines and 1,100 of tests. No row of a build changes.
+- **Documents,** with their commits: `docs/world-history.md`, a part "Play a campaign", and
+  its lines on the export's political map (7); `schemas/README.md` (2, 7); the data
+  model's campaign section (2); the limit in LW-B10 (4); a dated section in ADR-0173 with
+  three refinements: a day is fixed by the build and is written down when it passes, not
+  ten years ahead; a change that names no event holds after its century's last day; the
+  party's place does not change what it knows.
+- **Tests:** `tests/history_campaign_world.py`, a fixture on top of
+  `history_knowledge_world.py`: a war of six days that takes a town of A for B with a sack
+  and a court's move, a house that falls and its successor without days, a kingdom with
+  its first house, a change without an event, a town founded inside the century, a
+  capital in two kingdoms at once, a partition that names a later kingdom.
+  `test_history_event_days.py`, `test_history_campaign.py` (files, commands, errors),
+  `test_history_forecast.py` (edits, cut, contradictions),
+  `test_history_campaign_readers.py` (pages, search, knowledge, map, export). New cases in
+  `test_history_player_twin.py`.
+- **Gate:**
+  - **the siege test:** with the war two days ahead, `--shift +20` and `advance +10`: in
+    the build the town has fallen, in the campaign it has not. `forecast` says the war
+    begins in 12 days; the town's page, the map at its node and `find --at` name the old
+    holder. 18 days later the page and the map name the new one, `find --at` both with
+    their days, and `forecast` no longer lists the war;
+  - **21 days:** `+21` and three times `+7` give equal bytes of `campaign.json`,
+    `forecast.jsonl`, `now.md` and `pages/`, with and without the edit;
+  - **one state:** at 200 random dates, without edits, with one war shifted and with one
+    cancelled, page, map and player export name the same holder of every town both may
+    know; the same with the rows of every file shuffled;
+  - days: rules 1 and 2 on hand-made rows; no event before the end of a cause or the
+    beginning of a thing it names where the build had them in order; the same rows give
+    the same days twice;
+  - an event that spans the present is under way; a shifted one stands at its new date
+    and a cancelled one nowhere; `--restore` gives back the bytes from before the edit;
+  - a shift later than an effect, a cancelled cause and a kingdom begun after its raid
+    are each listed once; a pair the build had out of order is not;
+  - a cancelled kingdom takes the rows that name it, and pages, index and export are
+    written without error;
+  - a change without an event is unseen on the last day but one of its century and seen
+    on its last;
+  - a shift across a century's turn: page and map agree before, between and after;
+  - **the players notice nothing ahead:** a campaign with an event of the future shifted
+    exports the same bytes as one without; after the present passes the earlier of the
+    two dates, the first difference is that event;
+  - a rumour of 2612 exported to an observer of 2650 reads "in the 27th century"; an
+    event of 2699 is absent;
+  - every error above; the build's files have the same hashes after every command;
+  - on the rehearsal build, under the guard: seconds and memory of `new`, `advance +21`,
+    `pages --near`, `find` and opening the map, in the commit messages. `advance` over 30
+    seconds or 3 GB is reported before going on;
+  - commit 6: the app's map of a campaign before and after the town falls, looked at;
+  - `ruff`, `pyright`, the fast tier and the files named under Tests.
+- **Left to LW-G3:** reveals, freezing, the log, what an export gave, `use`, `check`,
+  the hash of the campaign, and continuing a build. The last waits for rules R1 to R7 of
+  the eleventh reading: until then a campaign plays on the build it began with.
+- **Left to LW-F2:** nothing. Its section stays folded into this one.
+- **Leave out,** on purpose: a command for `now.md` (every change writes it); moving the
+  end or the outcome of an event under way; an undo of `advance`; days in `find --at`;
+  the calendar of the table as a setting (`now.md` shows that of the place); a mark for
+  the party on the map; editing in the app; a check of the season of a shifted war;
+  repairs of what no longer fits.
+
+### For the owner
+
+The section assumes the recommendation of each.
+
+1. **A war already under way** cannot be moved or called off: the package refuses what
+   has begun. *Recommended:* so for the trial. If the first session asks for "the siege
+   holds ten days longer", an `ends` beside `start` in the line is the next small change.
+2. **The game master's pages stop at the present** too; the future stands in `forecast`
+   and `now.md` only. *Recommended,* so a page can be read out without care.
+3. **Where a campaign begins in its century.** On a century's last day every change that
+   names no event comes at once: about 6,900 in the large build's last. *Recommended:* begin in
+   the first twenty years of a century, so play does not cross that day and about eighty
+   years of forecast lie ahead.
+4. **The first campaign is a trial** on the rehearsal build and is thrown away.
+   *Recommended,* because a rebuilt world cannot take a campaign over before LW-G3's
+   second step.
 
 ## LW-G3: Campaign, reveal and freeze
 
-- **Status:** design first: a pass that splits the text below in two steps.
-- **Direction:** first the record of what was shown, whose unit is the account
-  received (its exact wording, its speaker, the campaign date), after LW-G0, LW-G1,
-  LW-G2 and LW-E1. Then, with LW-F3 and once offices exist (LW-D3), what a rebuild
-  of a world in play is held to; whether that is a check against the record with
-  waivers [awaits the owner](../README.md#what-is-not-decided)
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version)).
-- **After:** LW-G0, LW-G1, LW-G2, LW-D3, LW-E1, LW-F3. LW-G0 makes the folder with
-  `campaign.json` and `forecast.jsonl` and the commands `new`, `advance`, `place` and
-  `forecast`, and its pass brings the text below in step with them.
+- **Status:** design first: a pass that writes out the first step from the text below.
+- **Two steps:**
+  1. **The record of what was shown,** after LW-G0 and LW-E1: `reveal`, `freeze`,
+     `campaign export` recording what it gave, `log`, `check` against the campaign's own
+     build. Its unit is the account received: its exact wording, its speaker, the
+     campaign date. Tellings join it once LW-G2 is built; it does not wait for them.
+  2. **A rebuild of a world in play,** after LW-F3, LW-D3 and the rules R1 to R7 of the
+     [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md):
+     `use`, imposed rows, `continue --campaign`. Whether it is a check against the record
+     with waivers [awaits the owner](../README.md#what-is-not-decided). Until then no
+     build is continued from a campaign's present.
+- **After:** LW-G0, LW-E1; step 2 also LW-F3, LW-D3.
 - **Read:** [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md),
   [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md);
   [data model](../data-model.md) (dates, campaign, persons, names); the sections of
@@ -618,6 +1007,119 @@ event a continued build no longer has, which `check` lists.
 The principle: **nothing dated at or before the present changes.** What was shown is
 stored; what the party did is logged; a continued build imposes both and adds rows only
 after the present.
+
+### What LW-G0 changes here
+
+The text below was written before LW-G0 was designed. Where they differ LW-G0 holds, and the
+pass works these points in.
+
+**The campaign folder.** LW-G0 owns `campaign.json`, `forecast.jsonl`, `now.md` and the
+caches. The listing becomes:
+
+```text
+<name>.campaign/
+  campaign.json     LW-G0
+  forecast.jsonl    LW-G0: the dates the campaign holds in place of the build's
+  now.md, pages/, index.sqlite, player-secrets/    LW-G0; in no hash
+  revealed.jsonl
+  frozen.jsonl
+  log.jsonl
+  tiles/            map data of revealed areas (LW-G5)
+```
+
+The JSON example goes; in its place:
+
+```markdown
+`campaign.json` is LW-G0's. Step 2 adds `builds`, written by the first `use`: every
+earlier build with its hash and the present when it was left. `began` stays the first
+present. A `calendar` for the table is added when the owner asks for one.
+```
+
+**The campaign's hash** becomes:
+
+```markdown
+- **The campaign's hash** is the SHA-256 of the hashes of `campaign.json`,
+  `forecast.jsonl`, `revealed.jsonl`, `frozen.jsonl` and `log.jsonl`, in that order; a
+  file that is not there counts as an empty one. It is written into a continued build
+  and into the campaign's `player-secrets/`, never into a player export: it would change
+  with an edit of the future, which players must not notice.
+```
+
+**Commands:**
+
+- the line of `new` goes (LW-G0: `--date`, not `--present`; `--place`). Step 1 adds to it
+  that `new` reveals the homes' region;
+- the line of `advance` goes (LW-G0). Step 1 adds to its report the rows that entered the
+  party's common knowledge, and to its writing the line below;
+- `campaign export` exists; step 1 adds that what it gave is recorded;
+- "`--date` defaults to the present" stays; a date after the present is refused.
+
+**What `advance` stores of an event it passed:**
+
+```markdown
+- LW-G0 writes a line in `forecast.jsonl` for a passed event that the build gave no day.
+  Step 1 freezes nothing more by itself: with the build pinned by its hash, build,
+  `began` and `forecast.jsonl` give every passed row again. Step 2 stores, before `use`,
+  every event dated from `began` to the present as the campaign has it (its date there,
+  its participants begun by then), with its facts and the things it begins. A cancelled
+  event is not stored, and its identity goes on the list of rows the new build must not
+  hold.
+```
+
+**Stored wins,** a sentence before rule 1:
+
+```markdown
+The order is: a stored row, then the forecast's date, then the scenario, then the build.
+A stored row carries the date it had in the forecast when it was stored. All of it is
+applied where LW-G0 applies the forecast (`pipeline/forecast.py`), so readers see one set
+of rows.
+```
+
+**Imposed rows** (step 2), the first sentence becomes:
+
+```markdown
+- **Imposed rows:** every row dated after S and at or before P **as the campaign has it**:
+  with the forecast's date, without the cancelled, and with the names of things not yet
+  begun taken out; the campaign's stored rows dated there; and the log's events.
+```
+
+and a rule 5 is added to what this asks of the step:
+
+```markdown
+5. An edit of the forecast after P is not imposed. The step does not read it; it is
+   applied to the new build's rows again if the event is still there.
+```
+
+A cancelled event at or before P must not come back: a row the step generates with its
+identity is dropped, as rule 2 drops a second copy.
+
+**`check`** lists also:
+
+```markdown
+- the lines of `forecast.jsonl` whose event the build no longer has. They stay in the
+  file and do nothing; `forecast --restore` removes one;
+- the contradictions of the forecast (LW-G0).
+```
+
+**Build:** `history/domain/campaign.py`, `history/adapters/campaign_files.py`,
+`history/application/campaign.py` and `schemas/history/campaign-v1.schema.json` exist and
+are extended. Stored wins go into `pipeline/forecast.py`, not into each reader.
+
+**Gate,** added:
+
+```markdown
+  - step 1: an event passed by `advance`, shown and frozen reads the same after a change
+    of `event-days`;
+  - step 2: a build continued from a campaign with one event shifted and passed and one
+    cancelled holds the first at its new date and not the second; an edit of an event the
+    new build lacks is listed by `check` and harms no reader.
+```
+
+The gate line "the campaign's file hashes are unchanged by … `history export` …" says
+`pages`, `find` and `know` instead: `history export` refuses a campaign.
+
+**Leave out,** added: a session log of moved dates; the edits are the state, not a
+history of themselves.
 
 ### The campaign folder
 
