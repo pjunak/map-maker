@@ -5,8 +5,9 @@ What was over before the campaign began reads with the date the build gives it (
 1290"), not with the day drawn for it. An event keeps that day where the build's date would
 put its changes in another order among those of the same thing in its year.
 
-``without_ends`` takes from the rows what they tell of the time ahead: how an event that is
-still under way ends and how long it and what it does will last.
+A row of an event is written once it is over, so it tells its end. ``so_far`` gives it as it
+can be told on a day before that: this is the one place that says what an event under way keeps
+back, for the pages, the search, the map, what the party knows and the player version.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -16,12 +17,14 @@ from map_maker.history.domain.dates import Duration, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import (
     LENGTH_NUMBERS,
+    after,
     century_of,
     date_plus,
     event_end,
 )
 from map_maker.history.domain.record import AGAIN, ENDS, Effect, Event, Fact
-from map_maker.history.domain.text import OUTCOMES
+from map_maker.history.domain.text import OUTCOME_ROLES, OUTCOMES
+from map_maker.history.pipeline.dating import acts_from_start
 from map_maker.history.pipeline.event_days import beginnings
 from map_maker.history.pipeline.forecast import cut
 from map_maker.history.pipeline.pages import CenturyRows
@@ -86,25 +89,40 @@ def _as_built(rows: CenturyRows, built: Mapping[Identity, StandardDate], began: 
               for fact, event in zip(rows.facts, causes, strict=True)))
 
 
+def under_way(event: Event, date: StandardDate, days_per_year: int) -> bool:
+    """Whether an event that has begun by a date is not over at it."""
+    return after(event_end(event, days_per_year), date)
+
+
+def so_far(event: Event, date: StandardDate, days_per_year: int) -> Event:
+    """An event that has begun by a date as it can be told at it.
+
+    One that is under way keeps back how long it lasts, a kind that tells how it ends
+    (``OUTCOMES``), who comes into it by its end alone (``OUTCOME_ROLES``) and what it did: the
+    effects of a war, a rising or a sack are its result. Those of an event that acts from its
+    start (``dating.acts_from_start``: a drought, what the owner has set) are felt already. A
+    length counted from the start, as of a bad harvest, is told once it is over."""
+    running = under_way(event, date, days_per_year)
+
+    def shown(effect: Effect) -> Effect:
+        past = {name: value for name, value in effect.numbers.items() if not (
+            name in LENGTH_NUMBERS and type(value) is int and value >= 1 and after(date_plus(
+                event.start, Duration(value, LENGTH_NUMBERS[name]), days_per_year), date))}
+        return effect if len(past) == len(effect.numbers) else replace(effect, numbers=past)
+
+    effects = () if running and not acts_from_start(event) else tuple(map(shown, event.effects))
+    if not running:
+        return event if effects == event.effects else replace(event, effects=effects)
+    return replace(event, kind=OUTCOMES.get(event.kind, event.kind), lasts=None, effects=effects,
+                   who=tuple(p for p in event.who if p.role != OUTCOME_ROLES.get(event.kind)))
+
+
 def without_ends(centuries: Sequence[CenturyRows], present: StandardDate, days_per_year: int
                  ) -> tuple[tuple[CenturyRows, ...], frozenset[Identity]]:
-    """The rows without what they tell of the time after the present, and the events that
+    """The rows up to the present with each event as far as it has come, and the events that
     are under way then."""
     running = frozenset(event.id for rows in centuries for event in rows.events
-                        if event_end(event, days_per_year) > present)
-
-    def shown(effect: Effect, event: Event) -> Effect:
-        past = [name for name, value in effect.numbers.items()
-                if name in LENGTH_NUMBERS and type(value) is int and value >= 1 and date_plus(
-                    event.start, Duration(value, LENGTH_NUMBERS[name]), days_per_year) > present]
-        return effect if not past else replace(effect, numbers={
-            name: value for name, value in effect.numbers.items() if name not in past})
-
-    def told(event: Event) -> Event:
-        effects = tuple(shown(effect, event) for effect in event.effects)
-        if event.id in running:
-            return replace(event, kind=OUTCOMES.get(event.kind, event.kind), lasts=None,
-                           effects=effects)
-        return event if effects == event.effects else replace(event, effects=effects)
-
-    return tuple(replace(rows, events=tuple(map(told, rows.events))) for rows in centuries), running
+                        if under_way(event, present, days_per_year))
+    return tuple(replace(rows, events=tuple(
+        so_far(event, present, days_per_year) for event in rows.events)) for rows in centuries
+        ), running

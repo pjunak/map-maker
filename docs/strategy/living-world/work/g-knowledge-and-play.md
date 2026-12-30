@@ -548,10 +548,8 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
 
 ## LW-G0: Campaign date and forecast
 
-- **Status:** ready; commits 1 to 4 of [Building it](#building-it) are built, next is
-  commit 5 (`pages`, `find` and `know` read a campaign). It also lists a kingdom left
-  without a capital as something that does not fit: 18 of 78 cancelled court moves of the
-  small world leave one so, because another court takes its town later. **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
+- **Status:** done (2026-12-30; the gate's numbers are in the messages of its commits).
+  **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
   [data model](../data-model.md) (dates, campaign); decision 6 of
   [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md);
@@ -768,27 +766,42 @@ a `set`.
 read:
 
 - **Base:** the snapshot before `began`. A century's snapshot holds after its last day.
-- **Land.** A node whose holder differs between two snapshots changes once in that
-  century, on the first of these that exists:
-  1. the date on which a town or stronghold passed between the same two holders;
-  2. the beginning of the new holder, if it began in that century;
-  3. the end of the old holder, if it ended in it;
-  4. the century's last day.
-
-  With that event cancelled the change never comes. A node holds what the last of its
-  passed changes gave it. The node of a standing town or stronghold takes the holder its
-  facts give. Without this last line the map would differ from the facts for under 1 % of
-  towns, nearly all of them founded in the century on land that was nobody's.
+- **Land.** In the land each kingdom held by the base, a node goes with the nearest town or
+  stronghold that stands there now: when the town passes, so does the land about it, on that
+  day. Land without any stays with its kingdom while that holds a town. The node of a
+  standing town or stronghold takes the holder its facts give. The borders of the next
+  snapshot are not looked at: they would show the wars still to come, on the players' map
+  too. So the map of a century's last day is near the build's of that year, not equal to it.
 - **Kingdoms:** the base's rows, so their indexes stay, and those begun since, from the
-  first snapshot that holds them. `capital`, `lord`, `league`, `creed` and `house` come
+  first snapshot up to the present that holds them. `capital`, `lord`, `league`, `creed` and `house` come
   from the facts that hold; `crown` follows `lord` to its head; `league` lists the
   leagues with members.
 - **Towns:** those that stand, with the size of the base, or for a new town of the first
-  snapshot that holds it.
+  snapshot up to the present that holds it.
+- **What no snapshot up to the present holds** is as great as the middle one of the base: the
+  size and level of a town, the power of a kingdom. What it grows to by the century's end is
+  ahead, and would show in the order of a list and in what the players know.
 - **Everything else** (faiths of the land, roads, strongholds' kinds) is the base's.
 
-This reads two snapshots to draw a map. It writes no row from them, so the rule that
-rows are never read off maps holds.
+It writes no row from a snapshot, so the rule that rows are never read off maps holds.
+
+### What an event under way tells
+
+An event's row is written once it is over. `so_far` in `pipeline/telling.py` gives it as it
+can be told before that, and every reader takes it from there: pages, search, map, what the
+party knows and the player version, `history export` of a build included.
+
+- **Told:** its kind while it goes on (`OUTCOMES`: a war that is yielded is a conquest until
+  then), place, start, causes, and who takes part from its start.
+- **Kept back:** its length; its effects, which are its result: whom a war of faith makes a
+  client, the end of a bond after a rising, the harm of a sack; and a participant whom only the
+  end brings into it (`OUTCOME_ROLES`: the kingdom a province's rising ends in).
+- **Told from the start:** the effects of what acts from its start (`acts_from_start`: a
+  drought, a cold spell, what the owner has set), without a length that is not over.
+
+What comes at the end as rows of its own, such as the towns that pass, is dated there and is
+cut with the rest. The importance of an event under way is worked out from the row as it is
+told, by its first participant.
 
 ### How each reader takes a campaign
 
@@ -798,12 +811,15 @@ and a key for caches.
 
 | Reader | With a campaign |
 |---|---|
-| `history pages` | into the campaign's `pages/`; names and importance at the present. Nothing ahead, also for the game master, so a page can be read out |
-| `history find` | the campaign's own `index.sqlite`, written when its key changed: the hash of the build's hash, `began`, `present` and `forecast.jsonl`. So moving the party costs nothing |
+| `history pages` | into the campaign's `pages/`; names and importance at the present. Nothing ahead, also for the game master, so a page can be read out. Each page names its day. `.history-pages` keeps the key the pages were written for: a run for a part under another key removes the old ones first |
+| `history find` | the campaign's own `index.sqlite`, written when its key changed: the hash of the build's hash, `began`, `present` and `forecast.jsonl`. So moving the party costs nothing. It holds the owner's names that are given by the present |
 | `find --at YEAR` | the facts that held at any time in the year up to the present, each with its days; a later year is refused |
-| `history know` | homes, party and date from the campaign |
+| `history know` | homes, party and date from the campaign. The weights are the build's up to the snapshot before `began`, and at the present those of the state above. Homes that nobody lives in do not count; with no other, the present is the last day before the last was left, and the answer says so |
 | `campaign export` | the same; the political map is the present's, so towns founded since the snapshot are on it. The manifest gets no hash of the campaign, which would change with an edit the players must not notice: `campaign_sha256` goes from `player-v1`. The hashes go to `player-secrets/`, in the campaign |
 | the app | `CampaignOverlays`, a `HistoryOverlays` whose century is the present's: the year box holds that one year, the caption the day. Relations and divided land are judgements of a century's end and are not offered |
+
+Pages and exports are refused inside a build or a campaign, but for the `pages/` of the one
+they are of.
 
 **The party's place changes only what the game master is shown:** the order by distance
 and `now.md`. What the party knows comes from its homes (LW-G1). What it learns on the
@@ -817,7 +833,8 @@ year; `date_words` leaves "about" out for it: "in the 27th century".
 ### The page of the world now
 
 `now.md` names things by their names and gives no identity: `forecast` prints those. From
-commit 5 on a name links to its page where the campaign's `pages/` holds one. Names, size
+commit 5 on a name links to its page where the campaign's `pages/` holds one written for its
+key. Names, size
 and local date below are invented; the days are of real rows.
 
 ```markdown
@@ -827,7 +844,8 @@ and local date below are invented; the days are of real rows.
 Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its faith: …
 
 ## Under way
-- Raid of Fen on Fydwa: day 7 of 47; 15,089 km.
+- Raid of Fen on Fydwa: day 7; 15,089 km.
+  - secret, 1333, day 12: Raid of Fen on Fydwa turned back
 
 ## To come (secret)
 **In the next 30 days**
@@ -838,20 +856,21 @@ Ansel, a town of about 4,100, held by the kingdom of Jor. Its house: Verran. Its
 **In the next year** …
 **In the next ten years** …
 
-## Does not fit
+## Does not fit (secret)
 …
 ```
 
 - **Here:** the town's size, holder, overlord, house, faith and local date. At a position:
   the nearest standing town, its distance and holder.
-- **Under way:** events that span the present, nearest first, with the day they are at.
+- **Under way:** events that span the present, nearest first, with the day they are at. The
+  distance told is that of the event's own place.
 - **To come:** three spans, each nearest first, fifteen entries at most, then how many
   more and the command that lists them. An event stands with what moves with it as one
   entry, whose distance is the nearest of its places: a war is decided elsewhere, but the
   town it takes is here. Towns founded, abandoned or settled again come after everything
   else: they are most of a century's events and the least to a party.
 - **How it ends:** an event that lasts is titled without its outcome until it is over ("War
-  of A on B"). The page gives the outcome as a line marked secret, on its last day;
+  of A on B"). The page gives its last day and the outcome in a line marked secret;
   `forecast` shows it in the column of the kind only.
 - The page is worked out from the campaign and the build alone. What the last `advance`
   passed is printed, not written here.

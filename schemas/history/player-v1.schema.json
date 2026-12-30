@@ -80,7 +80,7 @@
           "const": "history-player-v1"
         },
         "algorithm": {
-          "const": "history-knowledge-v5"
+          "const": "history-knowledge-v6"
         },
         "observer": {
           "type": "object",
@@ -708,7 +708,7 @@
             },
             "under_way": {
               "const": true,
-              "description": "Still under way at the date: its end is not shown."
+              "description": "Still under way at the date: neither its end nor what that brings is shown."
             },
             "caused_by": {
               "type": "array",

@@ -83,9 +83,11 @@ event has happened.
 ## Refined 2026-12-30: how the readers take a campaign (LW-G0)
 
 - **Pages, search and knowledge** read the campaign's rows up to the present; none of them
-  looks at an edit. What a row would tell of the time ahead is taken out of it: the length
-  and the outcome of an event still under way, and how long an effect goes on after the
-  present. The knowledge formula reads the whole row, since it shows none of it.
+  looks at an edit. What a row would tell of the time ahead is taken out of it in one place
+  (`so_far` in `pipeline/telling.py`): of an event still under way its length, its outcome,
+  what its end brings and who comes into it by that, and how long an effect goes on after the
+  present. The knowledge formula reads the rows as they are told, because a level and the
+  order of a list show what it was worked out from (`history-knowledge-v6`).
 - **What was over before the campaign began** reads with the build's date. It keeps the day
   drawn for it only where the build's date would put the changes of one thing in another
   order: what holds is decided by the days alone.
@@ -94,13 +96,17 @@ event has happened.
 - **The fates** of the scenario's entries are not on a campaign's pages.
 - **A kingdom whose only capital goes to another court,** though the build had moved it away
   before, is listed among what no longer fits.
-- **The weights of the knowledge formula** are the build's, also for a campaign.
-- **The state at the present** is worked out between two snapshots (`pipeline/present.py`).
-  What the facts say comes from the facts. The land, which has none, passes from one kingdom
-  to another with the first town or stronghold that does in that century, else with the
-  beginning of the new holder or the end of the old, else on the century's last day; and never
-  when that event is cancelled. The snapshots ahead are read for this alone, no row is made
-  from them.
+- **The weights of the knowledge formula** are the build's up to the snapshot before the
+  campaign began, and at the present those of its own state. What has begun since and is in no
+  snapshot yet counts as a middling one of its kind.
+- **The pages of a campaign** are of one day: each names it, and a run for a part on another
+  day removes the others.
+- **A home that nobody lives in** learns nothing new. A party without another home knows the
+  world as it stood before the last one was left.
+- **The state at the present** is worked out from the snapshot before the campaign began
+  (`pipeline/present.py`). What the facts say comes from the facts. The land, which has none,
+  goes with the nearest town or stronghold of the kingdom that held it, when that passes. The
+  snapshot ahead is not asked for it: its borders would tell of wars still to come.
 - **The player version** of a campaign is made at its present, for its homes and party and
   under its secret. It does not say from which campaign: a hash would change with an edit of
   what is ahead, so `campaign_sha256` is gone from `player-v1`, and the hashes lie in the

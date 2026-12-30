@@ -246,13 +246,14 @@ map-maker history find my-planet.history silver --kind town --near 61,27,300
 - **`pages`** writes a wiki of the history for the game master: linked Markdown pages
   under `pages/` in the build, or in the folder `--output` names: a new or empty one,
   or one an earlier pages run wrote (it holds the file `.history-pages`); a folder of
-  other files is refused, so pages never touch your own notes. A run writes again
+  other files is refused, so pages never touch your own notes, and so is one inside a
+  build or a campaign. A run writes again
   only the pages whose text changed and removes the pages of rows no longer in the
   build; `index.md` comes last, so pages without it are unfinished. `--only` (a kind,
   `event` for every event, or a row's identity; repeat it for more) and `--near
   LON,LAT,KM` or `--near ID,KM` (around a row's place) write a part without the
   indexes; with both, the rows of `--only` near the place. A page reads the same in a
-  part as in a whole run. `--least-importance` leaves events less important than this
+  part as in a whole run, but links only to the pages there are. `--least-importance` leaves events less important than this
   (0 to 1) out of the timelines. An authored event's page says its fate, and
   `fates.md` lists the fate of every entry of the scenario.
 - **`people`** lists the residents of a town in a year, with their families and
@@ -454,7 +455,7 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
   tells you what has passed, the nearest to the party first: what began, what ended, and
   which towns belong to another kingdom since. One long step gives the same as several
   short ones. Time only moves forward. After a wrong step, set `present` in
-  `campaign.json` back by hand; the next command writes the page anew.
+  `campaign.json` back by hand and run `history pages`, which writes the page below anew too.
 - **`forecast`** lists what is to come by date, a year ahead unless `--until` names
   another day, with how far from the party each event is. `--km` keeps to what happens
   near the party. It is for your eyes only. The last word of a line is the event's own
@@ -466,9 +467,9 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
 - **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
   Every command that changes the campaign writes it again. It says:
   - what stands where the party is, who holds it and who rules there, on that very day;
-  - what is under way, such as a war or a drought, and how far along it is. A war or a
-    raid is not called won or lost before it is over: how it ends stands under it, marked
-    as secret;
+  - what is under way, such as a war or a drought, and for how long already. A war or a
+    raid is not called won or lost before it is over: when and how it ends stands under it,
+    marked as secret;
   - what comes in the next 30 days, the next year and the next ten years, the nearest
     first, and after that the towns and strongholds that are only built, left or settled
     again. What belongs together stands together: a war with its sacks and with the towns
@@ -503,21 +504,30 @@ map-maker history know saturday.campaign kingdom-2c9v5m1x8qpa
 ```
 
 Pages, search and knowledge show the world as it is on the campaign's day, with your
-changes. **Nothing ahead is in them,** so you can read a page out at the table: a town that is
-founded next year has no page, and a war under way does not say how it ends (every such war
-is filed under conquests, whoever will win it). What is to come stands in `forecast` and
-`now.md` alone.
+changes. **Nothing ahead is in them,** so you can read a page out at the table. A town that is
+founded next year has no page. What is under way does not say how long it will last, how it
+ends or what it brings: every war is filed under conquests, whoever will win it, a war of
+faith does not say who bows to whom, and a rising does not name the kingdom that may come of
+it. What is felt already is told, such as the harvests of a drought. What is to come stands in
+`forecast` and `now.md` alone.
 
-- **`pages`** writes into `pages/` in the campaign's folder. Write them again when the date has
-  moved. The names in `now.md` then link to them. What was over before the campaign began
-  keeps the date of the build ("about 1290"). The list of the fates of your scenario's
-  entries is not among them, and your own text of a thing waits until everything it names
-  has begun.
+- **`pages`** writes into `pages/` in the campaign's folder, and each page says the day it
+  tells. Write them again when the date has moved: until then the names in `now.md` do not
+  link to them. With `--only` or `--near` a run on a new day, or after a change of what is to
+  come, removes all pages of the day before and writes those you asked for; what has no page
+  is named without a link. What was over before the campaign began keeps the date of the build
+  ("about 1290"). The list of the fates of your scenario's entries is not among them. Your own
+  text of a thing waits until everything it names has begun and an end it tells has come, and
+  a name you gave from a later year on is not found before that year.
 - **`find`** keeps an index in the campaign's folder and writes it again when the date or the
   forecast has changed. `--at` lists what held at any time in a year up to today, each with
   its days: a town taken this spring stands there with both its lords.
 - **`know`** takes the homes, the party and the date from the campaign, so give it neither
-  `--home` nor `--date`. Where the party is now does not change what it knows.
+  `--home` nor `--date`. Where the party is now does not change what it knows. Nothing new
+  reaches a home that nobody lives in any more. When the party has no other, `know` and the
+  export below tell the world as it stood on the last day before the last home was left, and
+  say so; name another town as `home` in `campaign.json` to go on. Of several homes, those
+  that stand count.
 - **`map-maker history campaign export saturday.campaign --output party.player`** writes what
   the party knows on the campaign's day as a player version, always under the same keys. It
   shows nothing you have changed ahead: with an event of next month put off, the files are
@@ -590,10 +600,11 @@ where they were decided. Names are the pages' names, looked up for the year.
 **A campaign** shows its very day, with your changes (the year box holds that one year): who
 holds the land, the towns and the strongholds, the capitals, the leagues and the clients,
 and the wars and raids of the century up to that day. When a town falls, the land about it
-passes on the same day. The build has no day for changes of land where no town or stronghold
-passes; the campaign takes the beginning or the end of a kingdom, or else the last day of the
-century. People, faiths, roads and the sizes of towns are those of the century before the
-campaign began. Relations and land disposed to division are not offered. After `advance` or
+passes on the same day: that which lies nearer to it than to any other town or stronghold on
+the kingdom's land. The borders of the build's next century are not shown before their time, so
+those a campaign reaches differ a little from them. People, faiths, roads and the sizes of
+towns are those of the century before the campaign began; a town founded since is drawn as one
+of the middling size. Relations and land disposed to division are not offered. After `advance` or
 `forecast`, open the campaign again to see the change.
 
 **A player export** shows only what it holds, at its date (the year box holds that one

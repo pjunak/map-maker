@@ -15,13 +15,14 @@ it.
 Each authored event's page says its fate, and ``fates.md`` lists the fate of every entry
 of the scenario (LW-R5).
 
-Pages go to ``pages/`` in the build, or to another folder that is new, empty or one of
-pages; nothing else in the build changes but that cache. A part is the pages of some
-kinds or rows (``only``), narrowed to the rows near a place (``near``); each page reads
-as it does in a whole run.
+Pages go to ``pages/`` in the build, or to a folder outside any build and campaign that is
+new, empty or one of pages; nothing else in the build changes but that cache. A part is the
+pages of some kinds or rows (``only``), narrowed to the rows near a place (``near``); each
+page reads as it does in a whole run, with links to the pages there are.
 
-The pages of a campaign go to ``pages/`` in its folder and stop at its present: what is
-ahead, how an event under way ends and the fates of the scenario's entries are not in them.
+The pages of a campaign go to ``pages/`` in its folder and stop at its present, which each
+names: what is ahead, how an event under way ends and the fates of the scenario's entries are
+not in them. A part of them written on another day or for another forecast replaces them all.
 ``now.md``, whose names link to the pages there are, is then written again.
 """
 
@@ -35,7 +36,13 @@ from map_maker.history.adapters.pages import PAGES, write_pages
 from map_maker.history.application.fates import fates_of
 from map_maker.history.application.find import KINDS, parse_near
 from map_maker.history.application.knowledge import open_played, opened_from
-from map_maker.history.application.reading import is_campaign, play, scenario_of
+from map_maker.history.application.reading import (
+    campaign_key,
+    check_output,
+    is_campaign,
+    play,
+    scenario_of,
+)
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE
@@ -107,11 +114,8 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
     played = play(path) if is_campaign(path) else None
     build = read_build(path) if played is None else played.build
     own = (build.path if played is None else path) / PAGES
-    if output is not None and output.resolve() == own.parent.resolve():
-        what = "build" if played is None else "campaign"
-        raise ValueError(f"{output} is the {what} itself; pages go to its pages/ folder or to "
-                         "a folder of their own.")
     folder = own if output is None else output
+    check_output(folder, own)
     scenario = scenario_of(build)
     centuries = [CenturyRows(record.year, *read_rows(build, record.year))
                  for record in build.centuries] if played is None else played.rows
@@ -132,10 +136,11 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
                    (f for c in centuries for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
                    radius_km, renamed=True) if played is None else played.names
     texts = {row.id: row.text for row in scenario.text} if played is None else played.texts
+    named = scenario.names if played is None else played.name_rows
     running: frozenset[Identity] = frozenset()
     if played is not None:
         centuries, running = played.told()
-    book = Book(centuries, names, named=(row.id for row in scenario.names),
+    book = Book(centuries, names, named=(row.id for row in named),
                 texts=texts,
                 seed=stage_seed(build.seed, PAGES_STAGE),
                 days_per_year=scenario.calendar.days_per_year, radius_km=radius_km,
@@ -146,6 +151,7 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
     own_pages = folder.resolve() == own.resolve()
     now = None if played is None or not own_pages else (
         now_page(played.reading.agenda().with_tokens()), played.reading.world.name)
+    state = build.build_sha256 if played is None else campaign_key(path)
     del centuries, opened, found, played
     among: frozenset[Identity] | None = None
     if only:
@@ -154,8 +160,8 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
         around = _near(book, near)
         among = around if among is None else among & around
     written = write_pages(folder, book, among, owned=own_pages,
-                          progress=progress, fates=fates)
+                          progress=progress, fates=fates, date=date, state=state)
     if now is not None:
-        write_now(path, *now)
+        write_now(path, *now, state)
     return Written(folder, written.written, written.unchanged, written.removed,
                    book.unused_texts)

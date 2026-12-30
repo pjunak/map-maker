@@ -53,8 +53,9 @@ NAMED = 3  # as many of the places that pass to a kingdom are named, the rest ar
 class Happening:
     """An event as the game master is shown it: its days, with the first day after it, the
     date the build gives it when that is no day, whether it stands on another day than the
-    build or its draw gives it, its title, its distance from the party in km and what its
-    end brings, in sentences without an end: how it ends, where the title keeps that back,
+    build or its draw gives it, its title, its distance from the party in km (``place_km``
+    that of the place it is told at alone, which tells nothing of its end) and what its end
+    brings, in sentences without an end: how it ends, where the title keeps that back,
     and what passes to another kingdom by it."""
 
     event: Event
@@ -63,6 +64,7 @@ class Happening:
     shifted: bool
     title: str
     km: float
+    place_km: float
     brings: tuple[str, ...]
 
 
@@ -161,7 +163,8 @@ class Agenda:
             title, whole = (event_title(event, values, self._seed, self.world.name, running=of)
                             for of in (running, False))
             changes = self._changes.get(event.id, [])
-            km = min((self._away(event.where), *(self._km[thing] for thing, _ in changes)))
+            place_km = self._away(event.where)
+            km = min((place_km, *(self._km[thing] for thing, _ in changes)))
             holders: dict[Identity, list[Identity]] = {}
             for thing, holder in changes:
                 if holder is not None:
@@ -169,7 +172,7 @@ class Agenda:
             self._shown[event.id] = Happening(
                 event, end, self._edited.built.get(event.id),
                 event.start != self._edited.events[event.id].start,
-                title, km,
+                title, km, place_km,
                 (*((whole,) if whole != title else ()),
                  *(self._passes(holders[holder], holder) for holder in sorted(holders, key=str))))
         return self._shown[event.id]

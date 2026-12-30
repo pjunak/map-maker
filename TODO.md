@@ -603,6 +603,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     century's end: a bond of 602 to 612 with a kingdom that falls in 641 is refused.
   - [ ] About one client in seventy that breaks free gets no enmity with its old crown,
     against `REVOLT_FOE`: an enmity made for another rising frees it (22 of 1,606).
+  - [ ] A move of a court that the game master cancels leaves the old capital with a kingdom
+    that ends later; the specification of LW-G0 does not cover it.
+  - [ ] Small gaps of a campaign's present (LW-G0): a town whose holder changes without an
+    event has no line for it on its page; when one of several homes is deserted, what only it
+    knew is dropped; a stronghold built since the last snapshot takes its node and kind from
+    the next one.
   - [ ] The `history campaign` commands take about 24 s on the 3.2M-node build, most of it
     reading the centuries before the campaign.
 

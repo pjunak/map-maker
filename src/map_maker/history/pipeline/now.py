@@ -171,6 +171,8 @@ def _here(world: World) -> tuple[str, Identity | None]:
 
 
 def _under_way(shown: Happening, now: StandardDate, days_per_year: int) -> Item:
+    """An event under way: how long it has gone on, and marked as secret when and how it
+    ends."""
     event, lasts = shown.event, shown.event.lasts
     assert lasts is not None  # an instant is never under way
     years = now.year - event.start.year
@@ -179,9 +181,9 @@ def _under_way(shown: Happening, now: StandardDate, days_per_year: int) -> Item:
     else:
         at = years * days_per_year + (now.day or 0) - (event.start.day or 0)
     unit = lasts.unit.value.removesuffix("s")
-    gone = f"{unit} {at + 1:,} of {lasts.amount:,}" if _goes_on(event) else "today"
-    return Item(f"{shown.title}: {gone}; {_away(shown.km)}.",
-                tuple(f"secret, {_day(shown.end, now)}: {text}" for text in shown.brings))
+    return Item(f"{shown.title}: {unit} {at + 1:,}; {_away(shown.place_km)}.",
+                tuple(f"secret, {_day(shown.end, now)}: {text}"
+                      for text in shown.brings or ("it is over",)))
 
 
 def _away(km: float) -> str:

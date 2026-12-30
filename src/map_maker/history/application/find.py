@@ -87,7 +87,7 @@ def _campaign_index(folder: Path) -> tuple[Path, bool]:
     told, running = played.told()
     return write_rows_index(
         folder, ((c.year, c.entities, c.events, c.facts) for c in told), played.names,
-        name_rows=played.scenario.names, texts=played.texts, days_per_year=played.days_per_year,
+        name_rows=played.name_rows, texts=played.texts, days_per_year=played.days_per_year,
         year=played.present.year, seed=played.pages_seed, radius_km=played.radius_km,
         meta={"build_sha256": key}, where=str(folder), running=running), True
 

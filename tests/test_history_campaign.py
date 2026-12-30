@@ -115,9 +115,9 @@ def test_what_holds_follows_the_day(built: Built, tmp_path: Path) -> None:
     # The war that takes the town is over on day 104.
     assert "held by Asterland" in held["132/103"] and "held by Brann" in held["132/104"]
     assert "Its" not in held["132/104"]  # nothing is made up for a kingdom without a house
-    # A town founded since the last snapshot has the size of the first that holds it.
+    # How large a town founded since the last snapshot is by the end of the century is ahead.
     wick = _now(_begin(built, tmp_path / "wick", date="136/1", place="w1"))
-    assert "Wick is a town of about 900 people." in wick
+    assert "Wick is a town. It is held by Asterland" in wick
 
 
 def test_the_party_moves_to_a_town_or_a_position(built: Built, tmp_path: Path,
@@ -151,7 +151,8 @@ def test_the_page_says_what_is_under_way_and_what_is_to_come(built: Built, tmp_p
     folder = _begin(built, tmp_path / "c", place="n2")
     page = _sections(folder)
     # A drought of the century before is still felt, and is told where it is.
-    assert page["Under way"] == "- Drought near Hollow: year 38 of 60; 192 km away."
+    assert page["Under way"] == ("- Drought near Hollow: year 38; 192 km away.\n"
+                                 "  - secret, 155: it is over")
     # A war stands with what moves with it, where the town is that it takes.
     assert page["In the next 30 days"].startswith(
         "- day 98: War of Brann on Asterland, until day 104; here.\n"
@@ -168,10 +169,11 @@ def test_the_page_says_what_is_under_way_and_what_is_to_come(built: Built, tmp_p
     assert more is not None and int(more[1]) > 0
     assert _run("advance", folder, "+18") == 0
     page = _sections(folder)
-    assert page["Under way"] == ("- War of Brann on Asterland: day 2 of 6; here.\n"
+    assert page["Under way"] == ("- War of Brann on Asterland: day 2; 222 km away.\n"
                                  "  - secret, day 104: Conquest of Asterland by Brann\n"
                                  "  - secret, day 104: Mill belongs to Brann\n"
-                                 "- Drought near Hollow: year 38 of 60; 192 km away.")
+                                 "- Drought near Hollow: year 38; 192 km away.\n"
+                                 "  - secret, 155: it is over")
     assert "- day 101: Sack of Mill; here.\n" in page["In the next 30 days"]
     assert not re.search(r"[a-z]+-[0-9a-z]{12}", _now(folder))  # names, no identities
 
@@ -204,14 +206,14 @@ def test_an_event_does_not_tell_its_end_before_it_is_over(
     begun, = passed("139/105", "bent")
     assert "day 100  begins, until day 110  War of Brann on Asterland  " in begun
     page = _sections(folder)["Under way"]
-    assert "War of Brann on Asterland: day 6 of 10; " in page
+    assert "War of Brann on Asterland: day 6; " in page
     assert "\n  - secret, day 110: Yielding of Asterland to Brann\n" in page
     over, = passed("139/110", "bent")
     assert "day 110  ends  Yielding of Asterland to Brann  " in over
     # A raid of one day is not told turned back on its day, but on the next.
     today, = passed("139/200", "brief")
     assert "  day 200  Raid on Hollow  " in today
-    assert re.search(r"- Raid on Hollow: today; [\d,]+ km away\.\n"
+    assert re.search(r"- Raid on Hollow: day 1; [\d,]+ km away\.\n"
                      r"  - secret, day 201: Raid on Hollow turned back$",
                      _sections(folder)["Under way"])
     over, = passed("+1", "brief")
@@ -241,7 +243,7 @@ def test_advance_crosses_new_years_and_the_turn_of_a_century(
     assert _advance(folder, "+25", capsys)[0] == (
         "198, day 380 to 199, day 5 (25 days). The party is at Nettle.")
     raid = _sections(folder)["Under way"]
-    assert "Raid on Hollow: day 16 of 20; " in raid
+    assert "Raid on Hollow: day 16; " in raid
     assert "  - secret, day 10: Raid on Hollow turned back" in raid
     other = tmp_path / "other"
     shutil.copytree(folder, other)
@@ -482,7 +484,7 @@ def test_the_siege_comes_twenty_days_later(built: Built, tmp_path: Path,
     passed = _advance(folder, "+12", capsys)
     assert f"  day 118  begins, until day 124  War of Brann on Asterland  here  {ids['war']}" \
         in passed
-    assert "- War of Brann on Asterland: day 1 of 6; here." in _sections(folder)["Under way"]
+    assert "- War of Brann on Asterland: day 1; 222 km away.\n" in _sections(folder)["Under way"]
     assert _run("forecast", folder, "--shift", ids["war"], "+20") == 1
     assert "began on 132, day 118; what has begun is no longer forecast." in capsys.readouterr().err
     passed = _advance(folder, "+6", capsys)
@@ -530,7 +532,7 @@ def test_a_cancelled_event_stands_nowhere(built: Built, tmp_path: Path,
     cancelled = _files(folder)
     assert (folder / "forecast.jsonl").read_text(encoding="utf-8") == (
         f'{{"cancelled":true,"event":"{ids["war"]}"}}\n')
-    assert _now(folder).endswith(f"\n\n## Does not fit\n\n- {misfit}\n")
+    assert _now(folder).endswith(f"\n\n## Does not fit (secret)\n\n- {misfit}\n")
     assert "War" not in _now(folder).partition("## Does not fit")[0]
     for change, what in ((("--shift", ids["mill_sack"], "+5"), f"{ids['mill_sack']} is out because "
                           f"{ids['war']} is cancelled; restore that first."),

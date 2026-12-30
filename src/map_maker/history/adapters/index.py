@@ -85,7 +85,7 @@ from map_maker.terrain.domain.seeds import stage_seed
 
 INDEX = "index.sqlite"
 PENDING = "index.sqlite.pending"
-INDEX_VERSION = 4  # raise whenever the tables or what goes into them change
+INDEX_VERSION = 5  # raise whenever the tables or what goes into them change
 BATCH = 10_000  # rows inserted at once
 
 _ENTITY_KINDS = frozenset(kind.value for kind in EntityKind)

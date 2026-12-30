@@ -14,10 +14,11 @@ import json
 import os
 import re
 from collections.abc import Callable, Mapping
+from hashlib import sha256
 from pathlib import Path
 from typing import cast
 
-from map_maker.history.adapters.pages import PAGES, page_path
+from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
 from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
@@ -167,19 +168,31 @@ def read_forecast(folder: Path) -> dict[Identity, StandardDate | None]:
     return kept
 
 
+def campaign_state(campaign: Campaign, lines: Lines) -> str:
+    """What the caches of a campaign are made from: its build, its first day, its present and
+    its forecast. Where the party is does not count."""
+    dates = [[date.year, date.day] for date in (campaign.began, campaign.present)]
+    return sha256(canonical_json({"build_sha256": campaign.build_sha256, "dates": dates})
+                  + encode_forecast(lines)).hexdigest()
+
+
 # Writing
 
 
-def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path) -> str:
+def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path, state: str) -> str:
     """The page of the world now as Markdown. The things it names are tokens: ``name`` gives
-    the name of each, which links to its page where the campaign in ``folder`` has one."""
+    the name of each, which links to its page where the campaign in ``folder`` has one that
+    was written for its ``state``."""
+    there = are_pages_of(folder / PAGES, state)
+
     def linked(text: str) -> str:
         out: list[str] = []
         for part in parse_text(text):
             if isinstance(part, NameToken):
                 path = f"{PAGES}/{page_path(part.id)}"
                 shown = _plain(name(part.id))
-                out.append(f"[{shown}]({path})" if (folder / path).is_file() else shown)
+                out.append(f"[{shown}]({path})" if there and (folder / path).is_file()
+                           else shown)
             else:
                 out.append(_plain(str(part)))
         return "".join(out)
@@ -200,7 +213,8 @@ def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path) -> st
     if page.ends is not None:
         parts.append(linked(page.ends))
     if page.misfits:
-        parts += ["## Does not fit", "\n".join(f"- {linked(text)}" for text in page.misfits)]
+        parts += ["## Does not fit (secret)",
+                  "\n".join(f"- {linked(text)}" for text in page.misfits)]
     return "\n\n".join(parts) + "\n"
 
 
@@ -249,10 +263,11 @@ def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage
     dates it keeps come first: those a step of the present adds are the ones the events have
     anyway, so a run that is ended in between leaves a campaign that can go on."""
     _replace(folder, {FORECAST: encode_forecast(lines), CAMPAIGN: encode_campaign(campaign),
-                      NOW: now_text(page, name, folder).encode("utf-8")})
+                      NOW: now_text(page, name, folder, campaign_state(campaign, lines)
+                                    ).encode("utf-8")})
     return folder / NOW
 
 
-def write_now(folder: Path, page: NowPage, name: Callable[[Identity], str]) -> None:
+def write_now(folder: Path, page: NowPage, name: Callable[[Identity], str], state: str) -> None:
     """Write ``now.md`` alone again, once the pages it links to are written."""
-    _replace(folder, {NOW: now_text(page, name, folder).encode("utf-8")})
+    _replace(folder, {NOW: now_text(page, name, folder, state).encode("utf-8")})

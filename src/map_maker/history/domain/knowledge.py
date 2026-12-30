@@ -23,7 +23,7 @@ of the true identity under a secret, so no key tells a row's year or place.
 
 import hmac
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum
 from hashlib import sha256
@@ -59,12 +59,11 @@ from map_maker.history.domain.record import (
     Predicate,
     Value,
 )
-from map_maker.history.domain.text import OUTCOMES
 
 type F64 = NDArray[np.float64]
 type Json = object
 
-ALGORITHM = "history-knowledge-v5"
+ALGORITHM = "history-knowledge-v6"
 COMMON = "common"  # the one source of LW-G1; LW-G2 adds the others
 RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this level, about 37 km
 DECADE_YEARS = 10
@@ -627,8 +626,8 @@ class CutContext:
     one not exported), the position of an entity, the observer's year and the owner's
     text shown to players by row, tokens already resolved; whether a row's place must be
     shown as a rumour's coarse cell (it is not a place players know, see
-    ``pipeline/player.py``), whether an event ends after the date, and
-    whether a length from a start reaches past the date."""
+    ``pipeline/player.py``) and the events under way at the date. Events come to the cut as
+    they are told then (``pipeline/telling.py``)."""
 
     exported: Callable[[Identity], Identity | None]
     position: Callable[[Identity], tuple[float, float] | None]
@@ -636,9 +635,7 @@ class CutContext:
     texts: Mapping[Identity, str] = field(default_factory=lambda: _frozen({}))
     importance: Callable[[Identity], float] = field(default=lambda _: 0.0)
     coarse: Callable[[Identity, Place], bool] = field(default=lambda _row, _place: False)
-    ends_after: Callable[[Event], bool] = field(default=lambda _: False)
-    lasts_past: Callable[[StandardDate, Duration], bool] = field(
-        default=lambda _start, _length: False)
+    running: Collection[Identity] = frozenset()
 
 
 def _date_json(date: StandardDate) -> dict[str, object]:
@@ -729,12 +726,12 @@ def cut_scenario_row(identity: Identity, shown: Level, context: CutContext) -> d
 
 LENGTH_NUMBERS: Mapping[str, DurationUnit] = _frozen({
     "years": DurationUnit.YEARS, "days": DurationUnit.DAYS})
-"""An effect's numbers that are lengths from the event's start: shown only when they end
+"""An effect's numbers that are lengths from the event's start: told only when they end
 by the date, so an effect tells no more of the future than its event does."""
 
 
-def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identity,
-                 start: StandardDate) -> dict[str, object]:
+def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identity
+                 ) -> dict[str, object]:
     value: dict[str, object] = {"lever": effect.lever.value}
     if isinstance(effect.target, Identity):
         target = context.exported(effect.target)
@@ -746,10 +743,6 @@ def _effect_json(effect: Effect, shown: Level, context: CutContext, row: Identit
             value["target"] = place
     if shown is Level.DETAILED:
         for name, number in effect.numbers.items():
-            unit = LENGTH_NUMBERS.get(name)
-            if unit is not None and isinstance(number, int) and not isinstance(number, bool) \
-                    and number >= 1 and context.lasts_past(start, Duration(number, unit)):
-                continue  # a length past the date is the future
             found = _number_json(number, context)
             if found is not None:
                 value[name] = found
@@ -761,15 +754,13 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
     important exported participant; known names every participant, a role without an
     identity for one not exported, and its levers with exported targets; detailed adds
     its length (or that it is still under way at the date), causes, the event it
-    refines and its effects in full. The kind of one under way does not tell how it ends."""
+    refines and its effects in full."""
     if shown is Level.UNKNOWN:
         raise ValueError(f"{event.id} is unknown and is not cut.")
     me = context.exported(event.id)
     if me is None:
         raise ValueError(f"{event.id} is not exported.")
-    running = context.ends_after(event)
-    kind = OUTCOMES.get(event.kind, event.kind) if running else event.kind
-    value: dict[str, object] = {"id": str(me), "kind": kind.value, "level": shown.word,
+    value: dict[str, object] = {"id": str(me), "kind": event.kind.value, "level": shown.word,
                                 "start": _date_json(shown_date(event.start, shown,
                                                                context.observer_year))}
     where = _place_json(event.where, shown, context, event.id)
@@ -787,12 +778,12 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
                        else {"id": str(found), "role": participant.role})
     value["who"] = who
     if shown >= Level.KNOWN:
-        value["effects"] = [_effect_json(effect, shown, context, event.id, event.start)
+        value["effects"] = [_effect_json(effect, shown, context, event.id)
                             for effect in event.effects]
         if event.id in context.texts:
             value["text"] = context.texts[event.id]
     if shown is Level.DETAILED:
-        if running:  # its end is not shown
+        if event.id in context.running:
             value["under_way"] = True
         elif event.lasts is not None:
             value["lasts"] = {event.lasts.unit.value: event.lasts.amount}

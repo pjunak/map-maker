@@ -4,13 +4,15 @@
 import json
 import random
 import re
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from random import Random
 
 import numpy as np
 import pytest
-from history_campaign_world import make_campaign_world, make_long_world
+from history_campaign_world import days as lasting
+from history_campaign_world import make_campaign_world, make_long_world, on
 from history_knowledge_world import TOWNS, World, write_planet, write_world
 from numpy.typing import NDArray
 
@@ -25,7 +27,9 @@ from map_maker.history.application import reading
 from map_maker.history.application.knowledge import export_campaign, open_played, party_of
 from map_maker.history.application.pages import write_build_pages
 from map_maker.history.application.reading import play
-from map_maker.history.domain.record import Entity, Event, Fact
+from map_maker.history.domain.ids import key_number
+from map_maker.history.domain.names import NameRow
+from map_maker.history.domain.record import Effect, Entity, Event, EventKind, Fact, Lever
 from map_maker.history.domain.state import Snapshot, Table
 from map_maker.history.pipeline.player import player_map, select
 from map_maker.terrain.adapters.map_overlays import Areas, Points
@@ -73,8 +77,8 @@ def _files(folder: Path) -> dict[str, str]:
 
 def _holder(page: str) -> str | None:
     """The kingdom a town's page says it belongs to."""
-    row = re.search(r"^\| Belongs to \| \[([^\]]+)\]", page, re.MULTILINE)
-    return row and row[1]
+    row = re.search(r"^\| Belongs to \| \[?([^\](|]+)", page, re.MULTILINE)
+    return row and row[1].strip()
 
 
 def _found(capsys: pytest.CaptureFixture[str], *words: object) -> list[list[str]]:
@@ -174,6 +178,19 @@ def test_how_a_war_ends_shows_once_it_is_over(long: Built, tmp_path: Path) -> No
     assert kinds == ["conquest", "yielded"]
 
 
+def test_a_name_given_later_is_not_found(tmp_path: Path, capsys: pytest.CaptureFixture[str]
+                                        ) -> None:
+    world = make_campaign_world()
+    assert world.scenario is not None
+    world.scenario = replace(world.scenario, names=(
+        *world.scenario.names, NameRow(world.ids["h"], "Doomhollow", start=140)))
+    late = Built(world, tmp_path)
+    folder = late.begin(tmp_path / "game", "132/100")
+    assert _found(capsys, folder, "Hollow") and not _found(capsys, folder, "Doomhollow")
+    run("campaign", "advance", folder, "140/1")
+    assert _found(capsys, folder, "Doomhollow")
+
+
 def test_a_cancelled_kingdom_is_nowhere(built: Built, tmp_path: Path,
                                         capsys: pytest.CaptureFixture[str]) -> None:
     folder = built.begin(tmp_path / "game", "132/100")
@@ -242,6 +259,9 @@ def test_know_takes_the_homes_and_the_date_of_the_campaign(
         run("know", folder, built.ids["c1"], *more, fails=True)
         assert "has its own homes and date" in capsys.readouterr().err
     run("know", folder, built.ids["g"], fails=True)  # it has not begun
+    capsys.readouterr()
+    run("know", folder / "campaign.json", built.ids["c1"], fails=True)
+    assert "give its folder" in capsys.readouterr().err
     run("know", built.path, built.ids["c1"], fails=True)
     run("pages", folder)
     run("find", folder, "Mill")
@@ -273,10 +293,64 @@ def test_now_md_links_to_the_pages_there_are(built: Built, tmp_path: Path) -> No
     run("pages", folder)
     page = (folder / "now.md").read_text(encoding="utf-8")
     found = links.findall(page)
-    assert ("Hollow", f"pages/town/{built.ids['h'].split('-', 1)[1]}.md") in found
-    assert all((folder / path).is_file() for _, path in found)
+    hollow = ("Hollow", f"pages/town/{built.ids['h'].split('-', 1)[1]}.md")
+    assert hollow in found and len(set(found)) > 3
+    for name, path in found:
+        assert f"\n# {name}\n" in (folder / path).read_text(encoding="utf-8")
     assert links.sub(r"\1", page) == first
     assert "it names Gorm, which begins only on" in page  # and has no page yet
+    # The pages of another day are not the campaign's any more.
+    run("campaign", "advance", folder, "+1")
+    assert links.findall((folder / "now.md").read_text(encoding="utf-8")) == []
+    run("pages", folder, "--only", built.ids["h"])
+    assert set(links.findall((folder / "now.md").read_text(encoding="utf-8"))) == {hollow}
+
+
+def test_a_folder_never_holds_the_pages_of_two_days(built: Built, tmp_path: Path) -> None:
+    folder = built.begin(tmp_path / "game", "132/100")
+
+    def pages() -> dict[Path, str]:
+        return {path: path.read_text(encoding="utf-8")
+                for path in (folder / "pages").rglob("*.md")}
+
+    run("pages", folder)
+    whole = pages()
+    assert all("as it stands on day 100 of 132" in text for text in whole.values())
+    run("pages", folder, "--only", "town")
+    assert pages() == whole  # the same day: the others stay, and what links to them
+    run("campaign", "advance", folder, "+10")
+    run("pages", folder, "--only", built.ids["h"], "--only", built.ids["n2"])
+    part = pages()
+    assert {path.stem for path in part} == {built.ids[name].split("-", 1)[1]
+                                            for name in ("h", "n2")}
+    assert all("as it stands on day 110 of 132" in text for text in part.values())
+    run("pages", folder, "--only", "kingdom")  # the same day: links to the two towns
+    for path, text in (more := pages()).items():
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            assert (path.parent / target).is_file(), (path, target)
+    assert more.items() >= part.items() and f"../town/{built.ids['n2'].split('-', 1)[1]}.md" in \
+        built.page(folder, "b")
+
+
+def test_nothing_is_written_into_a_build_or_a_campaign(
+        built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = built.begin(tmp_path / "game", "132/100")
+    other = built.begin(tmp_path / "other", "132/100")
+    run("pages", other, "--only", "town")
+    before = _files(built.path), _files(folder), _files(other)
+    planet = built.world.planet
+    for inside, whose in ((built.path / "pages", "build"), (other / "pages", "campaign"),
+                          (folder / "party.player", "campaign"), (other, "campaign")):
+        with pytest.raises(ValueError, match=f"belongs to the {whose}"):
+            write_build_pages(folder, planet=planet, output=inside)
+        with pytest.raises(ValueError, match=f"belongs to the {whose}"):
+            export_campaign(folder, inside, planet=planet)
+    capsys.readouterr()
+    run("campaign", "export", folder, "--output", folder, fails=True)
+    assert "may be deleted" not in capsys.readouterr().err
+    assert (_files(built.path), _files(folder), _files(other)) == before
+    assert write_build_pages(folder, planet=planet, output=tmp_path / "aside",
+                             only=["town"]).files > 3
 
 
 # The map
@@ -351,22 +425,28 @@ def test_the_map_shows_the_day_the_town_falls(mapped: Built, tmp_path: Path) -> 
         seen.append((_on_map(source, world.nodes["n2"]), areas.region.copy(),
                      "Mill" in towns.names))
     assert [name for name, _, _ in seen] == ["Asterland", "Brann"]
-    # The land about it passes with it, that about Nettle with the century.
+    # The land about it passes with it, that about Nettle with Nettle.
     changed = np.flatnonzero(seen[0][1] != seen[1][1])
-    end = world.snapshots[200].table("place")["kingdom"]
-    assert len(changed) > 1 and (end[changed] == 1).all()
+    assert len(changed) > 1 and set(changed) == _about(mapped, "n2")
     assert _on_map(_map(mapped, folder), world.nodes["n1"]) == "Asterland"
-    run("campaign", "advance", folder, "200/360")
-    assert np.array_equal(_regions(mapped, folder), end)
 
 
 def _regions(built: Built, folder: Path) -> NDArray[np.int64]:
     return play(folder).state(built.world.planet.xyz).table("place")["kingdom"].astype(np.int64)
 
 
-def test_land_passes_with_its_event_or_never(mapped: Built, tmp_path: Path) -> None:
-    """With the war cancelled no land passes from A to B but Nettle's, whose town goes over
-    without an event at the end of the century: the first town that passes gives the day."""
+def _about(built: Built, town: str) -> set[int]:
+    """The nodes of the first snapshot's land of A that lie nearest to a town of its towns."""
+    world = built.world
+    land = world.snapshots[100].table("place")["kingdom"]
+    seats = {name: node for name, node in world.nodes.items() if name in TOWNS and land[node] == 0}
+    near = np.argmax(world.planet.xyz @ world.planet.xyz[list(seats.values())].T, axis=1)
+    return set(np.flatnonzero((land == 0) & (near == list(seats).index(town))).tolist())
+
+
+def test_land_passes_with_its_town_or_never(mapped: Built, tmp_path: Path) -> None:
+    """With the war cancelled no land passes from A to B but that about Nettle, which goes over
+    without an event on the last day of the century."""
     folder, world = mapped.begin(tmp_path / "game", "132/96"), mapped.world
     first = _regions(mapped, folder)
     run("campaign", "forecast", folder, "--cancel", mapped.ids["war"])
@@ -376,7 +456,7 @@ def test_land_passes_with_its_event_or_never(mapped: Built, tmp_path: Path) -> N
     assert held[world.nodes["n2"]] == first[world.nodes["n2"]] == 0
     run("campaign", "advance", folder, "200/360")
     last = _regions(mapped, folder)
-    assert np.flatnonzero(last != held).tolist() == [world.nodes["n1"]]
+    assert set(np.flatnonzero(last != held).tolist()) == _about(mapped, "n1")
 
 
 def test_a_town_founded_since_is_on_the_map(mapped: Built, tmp_path: Path) -> None:
@@ -404,7 +484,7 @@ def test_page_and_map_agree_over_the_turn_of_a_century(tmp_path: Path) -> None:
         areas = source.overlays(0).layers["kingdoms"]
         assert isinstance(areas, Areas)
         around = (areas.region == 1) & (before == 0)  # A's land that is B's now
-        around[built.world.nodes["n1"]] = False  # Nettle passes on the century's last day
+        around[list(_about(built, "n1"))] = False  # Nettle passes on the century's last day
         seen.append((_holder(built.page(folder, "n2")), _on_map(source, node),
                      int(around.sum())))
     assert [page for page, _, _ in seen] == ["Asterland"] * 3 + ["Brann"] * 2
@@ -533,6 +613,100 @@ def test_a_running_war_and_a_cancelled_kingdom_in_the_player_version(
     text = "".join(path.read_text(encoding="utf-8")
                    for path in (tmp_path / "b.player").rglob("*.md"))
     assert "Conquest of" in text and "Gorm" not in text
+
+
+def _troubled(ends: bool) -> World:
+    """The world with a war of faith, a client's rising and a province's, each of 40 days, and
+    what the end of each brings, or the world in which none ends so. The town founded in 135
+    has grown to a city by the end of the century in the one and not in the other."""
+    world = make_campaign_world()
+    ids = world.ids
+
+    def relation(what: str) -> tuple[Effect, ...]:
+        return (Effect(Lever.RELATION, ids["a"], {"relation": what, "with": str(ids["b"])}),
+                ) if ends else ()
+
+    world.event("holy", EventKind.WAR_OF_FAITH, on(141, 100), "c1",
+                (("b", "attacker"), ("a", "defender")), effects=relation("client"),
+                lasts=lasting(40))
+    world.event("client_up", EventKind.CLIENT_ROSE, on(141, 100), "c1",
+                (("a", "client"), ("b", "overlord")), effects=relation("hostile"),
+                lasts=lasting(40))
+    world.event("up", EventKind.PROVINCE_ROSE, on(141, 100), "n1",
+                (("n1", "province"), ("a", "crown"), *((("b", "kingdom"),) if ends else ())),
+                effects=relation("hostile"), lasts=lasting(40))
+    town = world.snapshots[200].tables["town"].columns
+    size = town["size"].copy()
+    size[town["identity"] == key_number(ids["w1"])] = 90_000.0 if ends else 90.0
+    world.snapshots[200] = Snapshot(200, {**world.snapshots[200].tables,
+                                          "town": Table({**town, "size": size})})
+    return _mapped(world)
+
+
+def test_no_reader_tells_how_what_is_under_way_ends(
+        tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Two histories that differ in how three events end say the same while they are under
+    way, and not once they are over."""
+    said: list[list[object]] = []
+    for ends in (True, False):
+        (tmp_path / str(ends)).mkdir()
+        its = Built(_troubled(ends), tmp_path / str(ends))
+        folder = its.begin(tmp_path / str(ends) / "game", "141/90")
+        for day in (101, 139, 150):
+            run("campaign", "advance", folder, f"141/{day}")
+            write_build_pages(folder, planet=its.world.planet)
+            export_campaign(folder, tmp_path / str(ends) / f"{day}.player",
+                            planet=its.world.planet)
+            texts = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
+                     for path in (folder / "pages").rglob("*.md")}
+            capsys.readouterr()
+            for name in ("holy", "client_up", "up", "w1", "b"):
+                run("know", folder, its.ids[name])
+            found = [_found(capsys, folder, "--linked", its.ids["b"], "--at", 141),
+                     *(_found(capsys, folder, word) for word in ("faith", "rising", "Brann"))]
+            page = (folder / "now.md").read_text(encoding="utf-8").partition("## To come")[0]
+            aloud = [line for line in page.splitlines() if "secret, " not in line]
+            said.append([texts, found, _files(tmp_path / str(ends) / f"{day}.player"), aloud])
+            if day == 101:
+                for name in ("holy", "client_up", "up"):
+                    told = its.page(folder, name)
+                    assert "still under way" in told and "## Effects" not in told
+                assert "Brann" not in its.page(folder, "up")
+    first, second = said[:3], said[3:]
+    assert first[0] == second[0]
+    assert first[1] == second[1]
+    assert first[2][0] != second[2][0] and first[2][1] != second[2][1] \
+        and first[2][2] != second[2][2]
+
+
+def test_a_home_nobody_lives_in_knows_what_it_knew(
+        mapped: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Wick is left in 150: from then on nothing new reaches the party."""
+    folder, planet = mapped.begin(tmp_path / "game", "140/1", place="w1"), mapped.world.planet
+    run("campaign", "advance", folder, "160/1")
+    found = export_campaign(folder, tmp_path / "late.player", planet=planet)
+    assert found.note is not None and "Nobody has lived in Wick" in found.note
+    last = re.search(r"ends on 150, day (\d+)\.", found.note)
+    assert last is not None
+    capsys.readouterr()
+    run("know", folder, mapped.ids["h"])
+    late = capsys.readouterr().out.splitlines()
+    assert "Nobody has lived in Wick" in late[0]
+    run("know", folder, mapped.ids["left"], fails=True)
+    assert "Nobody has lived in Wick" in capsys.readouterr().err
+    then = mapped.begin(tmp_path / "then", "140/1", place="w1")
+    run("campaign", "advance", then, f"150/{last[1]}")
+    assert export_campaign(then, tmp_path / "then.player", planet=planet).note is None
+    assert _files(tmp_path / "late.player") == _files(tmp_path / "then.player")
+    capsys.readouterr()
+    run("know", then, mapped.ids["h"])
+    assert capsys.readouterr().out.splitlines() == late[1:]
+    # Of two homes the one that stands goes on.
+    two = mapped.begin(tmp_path / "two", "140/1", "--home", mapped.ids["w1"], "--home",
+                       mapped.ids["h"])
+    run("campaign", "advance", two, "160/1")
+    run("know", two, mapped.ids["left"])
+    assert "Nobody" not in capsys.readouterr().out
 
 
 def test_the_export_takes_the_party_of_the_campaign(

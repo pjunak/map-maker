@@ -693,6 +693,11 @@ OUTCOMES: Mapping[EventKind, EventKind] = MappingProxyType({
     EventKind.YIELDED: EventKind.CONQUEST, EventKind.RAID_TURNED_BACK: EventKind.RAID})
 """Kinds that tell how an event ended, with the kind it has while it goes on."""
 
+OUTCOME_ROLES: Mapping[EventKind, str] = MappingProxyType({EventKind.PROVINCE_ROSE: "kingdom"})
+"""The role of a participant whom only the end of an event brings into it: the kingdom a
+province broke away as, or went to, is named by a rising that succeeds. The facts do not tell
+it from the others: who wins a war gains by its end too, and was in it from the start."""
+
 EVENT_TITLES = _table({
     EventKind.FOUNDED: (("Building of {stronghold:plain} by {kingdom:plain}",),
                         ("Building of {stronghold:plain}",), ("Founding of {town:plain}",),

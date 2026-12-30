@@ -486,16 +486,19 @@ def _export(output: Path, make: Callable[[Path], Exported]) -> int:
     """Write a player export and say what it holds."""
     from map_maker.history.adapters.player_export import MANIFEST
 
+    there = output.exists()  # a folder this run did not make is not its to talk of
     try:
         found = make(output)
     except (OSError, ValueError) as error:
         print(f"Player export failed: {error}", file=sys.stderr)
-        if output.is_dir() and not (output / MANIFEST).exists():
+        if not there and output.is_dir() and not (output / MANIFEST).exists():
             print(f"{output} has no manifest, so it is not a player export and may be deleted.",
                   file=sys.stderr)
         return 1
     print(f"Player export complete: {found.folder} ({found.rows:,} rows, {found.facts:,} facts, "
           f"{found.pages:,} pages); the leak check passed.")
+    if found.note is not None:
+        print(found.note)
     if found.secret_file is not None and found.secret_reused:
         print(f"Its keys are those of the earlier export of this name: the secret kept in "
               f"{found.secret_file}.")
@@ -515,6 +518,8 @@ def _run_history_know(arguments: argparse.Namespace) -> int:
         message = error.args[0] if isinstance(error, KeyError) and error.args else error
         print(f"Knowledge not worked out: {message}", file=sys.stderr)
         return 1
+    if found.note is not None:
+        print(found.note)
     print(f"{found.id}: {found.level.word} (score {found.score:.2f})")
     count = "at its greatest" if found.greatest else "as it is now"
     print(f"  importance {found.importance:.3f}, {count}")

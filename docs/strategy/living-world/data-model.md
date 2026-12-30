@@ -342,9 +342,10 @@ Names are looked up, never stored in text
   (`_kind/<kind>.md`), per kind of event (`_event/<kind>.md`) and per century
   (`_century/<year>.md`), and `index.md`. A link is a relative path to another page.
   Pages are derived and written in place, a file only when its text changed;
-  `--only` and `--near` write a part, each page as in a whole run. A folder of pages
-  is known by its file `.history-pages`: a run into any other folder that holds files
-  is refused.
+  `--only` and `--near` write a part, each page as in a whole run but with links only to
+  the pages there are. A folder of pages is known by its file `.history-pages`: a run into
+  any other folder that holds files is refused. The file names the build the pages are of,
+  or the state of a campaign; a part of another state removes the pages there first.
 - Lists on a page are bounded (LW-C5): a row of a box names the 20 greatest things, a
   timeline the 50 most important events, an event's page 50 effects, and whatever is
   cut is on a list page under `_list/`. The cut goes by the importance of the
@@ -491,7 +492,10 @@ history, LW-B9c). A continued build copies its parent's centuries.
                     place, the secret of the opaque keys (LW-G0)
   forecast.jsonl    the dates the campaign holds in place of the build's: events shifted or
                     cancelled, and the days of those that have passed (LW-G0)
-  now.md, pages/, index.sqlite, player-secrets/    caches for the game master, in no hash
+  now.md, pages/, index.sqlite    caches of the build, the first day, the present and the
+                    forecast, for the game master, in no hash
+  player-secrets/   what the keys of an export stand for, and the hashes it was made from;
+                    the player version names no campaign
   cards.jsonl       local events pinned, dismissed or played (LW-G6)
   revealed.jsonl    {id, level, date, via} and {area, map, date}
   frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town
@@ -511,7 +515,7 @@ player pages. Its identities are opaque keys; it holds no snapshots.
 century at a time, and the resolved scenario. It is a cache: the manifest does not name it;
 its `meta` table records the build's hash, the planet's radius and the year of its names,
 and `map-maker history find` writes it again when it is missing or was made from another
-build.
+build. A campaign folder has an index of its own, up to the campaign's present.
 
 | Table | Columns |
 |---|---|

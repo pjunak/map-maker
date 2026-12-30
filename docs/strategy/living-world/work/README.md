@@ -82,7 +82,7 @@ Statuses:
 | [LW-F1](f-time.md#lw-f1-refinement) | Refinement | ready | F0, B9c, D1, E1 |
 | [LW-F2](f-time.md#lw-f2-the-present) | The present | folded into LW-G0 | |
 | [LW-F3](f-time.md#lw-f3-continue-from-a-century) | Continue from a century | ready | B9c |
-| [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | ready; commits 1 to 4 of 7 built | G1, C4 |
+| [LW-G0](g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast) | Campaign date and forecast | done | G1, C4 |
 | [LW-G1](g-knowledge-and-play.md#lw-g1-knowledge-and-the-player-export) | Knowledge and the player export | done | B9c, C2, C3, C4, I3 |
 | [LW-G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) | Rumours and sources | ready | G1 |
 | [LW-G3](g-knowledge-and-play.md#lw-g3-campaign-reveal-and-freeze) | Campaign, reveal and freeze | design first | G0, E1; its second step D3, F3 |
@@ -137,8 +137,8 @@ rules. Nothing the owner asked for is dropped by it.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
-3. **The first slice of play:** LW-G0 with the present of one place, then local events
-   (LW-K1's tests with LW-G6; put here by the owner on 2026-12-30), then the first step
+3. **The first slice of play:** local events (LW-K1's tests with LW-G6; put here by the
+   owner on 2026-12-30), on the campaign of LW-G0, which is done; then the first step
    of LW-G3 (the record of what was shown), then LW-G5.
 4. **Speed,** beside step 3: LW-B12, measuring first. One century of an edit previewed
    in under a minute is what makes draw again, goals and edits in play practical.

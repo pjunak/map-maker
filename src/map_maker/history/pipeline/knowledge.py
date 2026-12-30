@@ -28,7 +28,7 @@ cache. Nothing is stored in the build.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from math import isfinite
 from types import MappingProxyType
 from typing import Any
@@ -84,6 +84,7 @@ from map_maker.history.domain.record import (
 from map_maker.history.domain.scenario import CauseKind, Scenario
 from map_maker.history.domain.state import Snapshot
 from map_maker.history.pipeline.graphs import least_cost
+from map_maker.history.pipeline.telling import so_far, under_way
 
 type B = NDArray[np.bool_]
 type F64 = NDArray[np.float64]
@@ -430,6 +431,24 @@ def make_weights(record: Record, scenario: Scenario, snapshots: Callable[[int], 
                    tuple(row_kingdom), row_creed, row_weight, row_node)
 
 
+def weights_at(weights: Weights, state: Snapshot, began: int, present: int, scenario: Scenario
+               ) -> Weights:
+    """The weights a campaign reads: those of the snapshots before the year it ``began`` in, and
+    in the year of its present those of its own state. What a thing weighs in a later snapshot
+    of the build is ahead of the campaign, or was changed by it."""
+    old = [y for y, year in enumerate(weights.years) if year < began]
+    now = _Snap(state).weights(scenario)
+    ids = (*weights.ids, *sorted(now.keys() - weights.index.keys(), key=str))
+    weight = np.full((len(ids), len(old) + 1), np.nan)
+    clients = np.zeros(weight.shape, dtype=bool)
+    weight[:len(weights.ids), :-1] = weights.weight[:, old]
+    clients[:len(weights.ids), :-1] = weights.clients[:, old]
+    for n, identity in enumerate(ids):
+        weight[n, -1], clients[n, -1] = now.get(identity, (np.nan, False))
+    return replace(weights, years=(*(weights.years[y] for y in old), present), ids=ids,
+                   weight=weight, clients=clients)
+
+
 # The observer
 
 
@@ -598,13 +617,16 @@ class Assessment:
     Rows are entities (of the record and the scenario's peoples, races and deities),
     then events, then facts, in ``rows``; per row its level, its best score and, for the
     home and the count that gave it, its terms. ``forced`` marks the common knowledge of
-    a home (its town, its facts, its kingdom, house and capital)."""
+    a home (its town, its facts, its kingdom, house and capital). ``told`` are the events as
+    they are told at the date and ``running`` those under way then."""
 
     observer: Observer
     homes: tuple[Home, ...]
     snapshot: int
     entity_ids: tuple[Identity, ...]
     event_ids: tuple[Identity, ...]
+    told: Mapping[Identity, Event]
+    running: frozenset[Identity]
     facts: tuple[Fact, ...]
     level: I8
     score: F64
@@ -744,21 +766,32 @@ class Knowledge:
             *(deity.id for deity in scenario.deities),
         )
 
+    def events(self, date: StandardDate) -> list[Event]:
+        """The events that have begun by a date, as they are told at it."""
+        return [so_far(event, date, self.days) for event in self.record.events.values()
+                if not after(event.start, date)]
+
     # Values per entity
 
     def _weight(self, identity: Identity, year: int) -> tuple[float, bool] | None:
         n = self.weights.index.get(identity)
         if n is None:
             return None
-        y = self.weights.years.index(year)
+        y = self.weights.years.index(snapshot_year(year, self.weights.years))
         value = self.weights.weight[n, y]
         return None if np.isnan(value) else (float(value), bool(self.weights.clients[n, y]))
+
+    def _touched(self, event: Event) -> float:
+        """W of an event by its first participant with a weight, as ``_event_weight`` finds it
+        for an event without effects."""
+        found = (self._weight(p.id, event.start.year) for p in event.who)
+        return next((weight[0] for weight in found if weight is not None), 0.0)
 
     def _importance_of_weight(self, identity: Identity, value: tuple[float, bool]) -> float:
         bonus = CLIENTS_BONUS if identity.kind == EntityKind.KINGDOM and value[1] else 0.0
         return clamp_share(people_importance(value[0]) + bonus)
 
-    def counts(self, identity: Identity, date: StandardDate, snapshot: int
+    def counts(self, identity: Identity, date: StandardDate
                ) -> tuple[tuple[float, int] | None, tuple[float, int] | None]:
         """An entity's importance as it is now (with the year it is read from) and at its
         greatest up to the date (with that snapshot's year); None without a weight."""
@@ -771,11 +804,12 @@ class Knowledge:
         if not present:
             return None, None
         upto = [y for y in present if years[y] <= date.year]
+        snapshot = snapshot_year(date.year, years)
         ended = _ended(self._ends.get(identity), date)
         if ended is not None:  # its weight at its end
             before = [y for y in present if years[y] <= ended.year]
             now_y = before[-1] if before else present[0]
-        elif snapshot in years and years.index(snapshot) in present:
+        elif years.index(snapshot) in present:
             now_y = years.index(snapshot)
         else:  # not in the snapshot of the date: the last before it, else its first
             now_y = upto[-1] if upto else present[0]
@@ -815,7 +849,7 @@ class Knowledge:
             if fixed is not None:
                 now = fixed
             elif identity.kind in WEIGHTED_KINDS:
-                current, greatest = self.counts(identity, date, year)
+                current, greatest = self.counts(identity, date)
                 now = 0.0 if current is None else current[0]
                 if greatest is not None:
                     best = greatest[0]
@@ -825,7 +859,7 @@ class Knowledge:
                 now = STRONGHOLD_ALONE if town is None else people_importance(town)
             else:
                 at = None if entity is None else entity.where.at
-                found = None if at is None else self._weight(at, year)
+                found = None if at is None else self._weight(at, date.year)
                 now = 0.0 if found is None else people_importance(found[0])
             now = settled(written, now, origin)
             if best is not None:
@@ -853,7 +887,7 @@ class Knowledge:
                 best_of[identity] = best
                 age_best[identity] = age_of_best
 
-        events = [e for e in self.record.events.values() if not after(e.start, date)]
+        events = self.events(date)
         event_index = {e.id: k for k, e in enumerate(events)}
         event_importance: dict[Identity, float] = {}
 
@@ -863,6 +897,8 @@ class Knowledge:
             rule, change = event_rule(event.kind, s)
             row = self.weights.row_index.get(event.id)
             w = 0.0 if row is None else float(self.weights.row_weight[row])
+            if not event.effects and under_way(self.record.events[event.id], date, self.days):
+                w = self._touched(event)  # its row's may be that of what its end brings
             w = 0.0 if np.isnan(w) else w
             if rule == BEGINS_ENDS and event.who:
                 first = event.who[0].id
@@ -930,7 +966,9 @@ class Knowledge:
 
         entities = [e for e in self.record.entities.values() if not after(e.born, date)]
         scenario_ids = list(self.scenario_rows)
-        events = [e for e in self.record.events.values() if not after(e.start, date)]
+        events = self.events(date)
+        running = frozenset(e.id for e in events
+                            if under_way(self.record.events[e.id], date, self.days))
         facts = [f for f in self.record.facts if not after(f.at, date)]
         entity_ids = tuple([e.id for e in entities] + scenario_ids)
         n_ent = len(entity_ids)
@@ -1050,8 +1088,8 @@ class Knowledge:
         for k, event in enumerate(events):
             r = n_ent + k
             importance_now[r] = values.event[event.id]
-            end = event_end(event, self.days)
-            age_now[r] = 0.0 if after(end, date) else years_between(end, date, self.days)
+            age_now[r] = 0.0 if event.id in running else years_between(
+                event_end(event, self.days), date, self.days)
             value = settled(event.secrecy, event_secrecy(event.kind,
                                                          event.id in self.secret_events, s),
                             event.origin)
@@ -1202,6 +1240,7 @@ class Knowledge:
 
         return Assessment(
             observer=observer, homes=homes, snapshot=year, entity_ids=entity_ids,
+            told=MappingProxyType({e.id: e for e in events}), running=running,
             event_ids=tuple(e.id for e in events), facts=tuple(facts),
             level=np.concatenate((best_level, fact_level)).astype(np.int8),
             score=np.concatenate((best_score, fact_score)),

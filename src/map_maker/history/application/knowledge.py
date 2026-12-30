@@ -29,6 +29,7 @@ from map_maker.history.adapters.build_files import (
     read_rows,
     read_snapshot,
 )
+from map_maker.history.adapters.campaign_files import CAMPAIGN
 from map_maker.history.adapters.index import write_rows_index
 from map_maker.history.adapters.knowledge_files import read_cache, read_planet, write_cache
 from map_maker.history.adapters.pages import PAGES as PAGE_FOLDER
@@ -52,17 +53,16 @@ from map_maker.history.adapters.scenario_files import planet_path, scenario_from
 from map_maker.history.application.reading import (
     Played,
     campaign_key,
+    check_output,
     is_campaign,
     play,
 )
 from map_maker.history.domain.calendars import LocalCalendar
-from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.dates import Precision, StandardDate, date_of, first_day
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
-    after,
-    event_end,
     knowledge_settings,
     opaque,
     parse_secret,
@@ -71,7 +71,7 @@ from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.record import AGAIN, ENDS, Entity, Event, Fact, Predicate
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import Snapshot
-from map_maker.history.domain.text import PAGES_STAGE, parse_text
+from map_maker.history.domain.text import PAGES_STAGE, parse_text, short_date
 from map_maker.history.pipeline.knowledge import (
     Assessment,
     Knowledge,
@@ -80,6 +80,7 @@ from map_maker.history.pipeline.knowledge import (
     Record,
     make_weights,
     snapshot_year,
+    weights_at,
 )
 from map_maker.history.pipeline.names import Names, renamings
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
@@ -166,8 +167,8 @@ def opened_from(build: HistoryBuild, scenario: Scenario,
                                           Sequence[Fact]]], *,
                 planet: KnowledgePlanet | None = None, played: Played | None = None) -> Opened:
     """A build opened for knowledge from its rows, read already by century (see
-    ``open_knowledge``), or the campaign ``played`` on it from its own. The weights are the
-    build's either way; the state at a campaign's present is its own."""
+    ``open_knowledge``), or the campaign ``played`` on it from its own: at its present it has
+    its own state, and weights from that."""
     settings = knowledge_settings(scenario.knowledge)
     record = Record.of(centuries)
     if planet is None:
@@ -184,18 +185,20 @@ def opened_from(build: HistoryBuild, scenario: Scenario,
         weights = make_weights(record if played is None else _record(build), scenario,
                                snapshots, planet)
         write_cache(build, weights)
-    read = snapshots if played is None else _states(played, record, planet, snapshots)
+    read: Callable[[int], Snapshot] = snapshots
+    if played is not None:
+        now, state = snapshot_year(played.present.year, record.centuries), played.state(planet.xyz)
+        weights = weights_at(weights, state, played.campaign.began.year, played.present.year,
+                             scenario)
+
+        def of_campaign(year: int) -> Snapshot:
+            return state if year == now else snapshots(year)
+
+        read = of_campaign
     knowledge = Knowledge(record, scenario, weights, read, planet, settings)
     return Opened(build, scenario, settings, record, planet, knowledge, read,
                   tuple(record.entities.values()) if played is None else played.reading.named,
                   written)
-
-
-def _states(played: Played, record: Record, planet: KnowledgePlanet,
-            snapshots: Callable[[int], Snapshot]) -> Callable[[int], Snapshot]:
-    """The snapshots of a build with the campaign's own state as the one its present reads."""
-    now, state = snapshot_year(played.present.year, record.centuries), played.state(planet.xyz)
-    return lambda year: state if year == now else snapshots(year)
 
 
 def observer_of(opened: Opened, homes: list[str], date: str, *, people: str | None = None,
@@ -215,11 +218,46 @@ def observer_of(opened: Opened, homes: list[str], date: str, *, people: str | No
 
 
 def party_of(played: Played) -> Observer:
-    """The party of a campaign as an observer: what it knows comes from its homes, never
-    from where it is."""
-    party = played.campaign.party
-    return Observer(played.campaign.home, played.present, party.people, party.faith,
-                    party.kingdom, party.orders)
+    """The party of a campaign as an observer: what it knows comes from its homes that
+    stand, never from where it is."""
+    party, left = played.campaign.party, _left(played)
+    return Observer(tuple(home for home in played.campaign.home if home not in left),
+                    played.present, party.people, party.faith, party.kingdom, party.orders)
+
+
+def _left(played: Played) -> dict[Identity, StandardDate]:
+    """The homes of a campaign that nobody lives in at its present, with the day each was
+    left on."""
+    left: dict[Identity, StandardDate] = {}
+    for event in sorted((e for rows in played.rows for e in rows.events if e.kind in ENDINGS
+                         and e.who and e.who[0].id in played.campaign.home),
+                        key=lambda e: e.start.sort_key()):
+        if event.kind in ENDS:
+            left[event.who[0].id] = event.start
+        else:
+            left.pop(event.who[0].id, None)
+    return left
+
+
+def _open_party(folder: Path, planet: KnowledgePlanet | None
+                ) -> tuple[Played, Opened, Observer, str | None]:
+    """The campaign in ``folder`` opened for what its party knows, and a word on homes that
+    are left. Nothing new reaches a home nobody lives in: when all are left, the party knows
+    the world as it stood on the last day one of them was not."""
+    played, note = play(folder), None
+    left = _left(played)
+    if left and not set(played.campaign.home) - left.keys():
+        home = max(left, key=lambda town: left[town].sort_key())
+        days = played.days_per_year
+        day = date_of(first_day(left[home], days) - 1, days)
+        name = played.names.lookup(home, None, played.present.year)
+        note = (f"Nobody has lived in {name} ({home}) since {short_date(left[home])}, so what "
+                f"the party knows ends on {short_date(day)}. To go on, name another town as "
+                f"\"home\" in {folder / CAMPAIGN}.")
+        if day < played.campaign.began:
+            raise ValueError(note)
+        played = play(folder, day)
+    return played, open_played(played, planet=planet), party_of(played), note
 
 
 @dataclass(frozen=True)
@@ -239,6 +277,7 @@ class Known:
     cap: Level
     forced: bool
     home: Identity | None
+    note: str | None = None
 
 
 def known_row(assessment: Assessment, identity: Identity) -> Known:
@@ -256,20 +295,23 @@ def known_row(assessment: Assessment, identity: Identity) -> Known:
 def know(path: Path, homes: Sequence[str], date: str | None, row: str, *,
          planet: KnowledgePlanet | None = None) -> Known:
     """The level of one row of the build at ``path`` for the people of ``homes`` at
-    ``date``, with each term of its score. A campaign has its own homes, party and date."""
+    ``date``, with each term of its score. A campaign has its own homes, party and date;
+    ``note`` says when it has no home left."""
     if is_campaign(path):
         if homes or date is not None:
             raise ValueError("A campaign has its own homes and date; leave --home and --date "
                              "out.")
-        played = play(path)
-        opened = open_played(played, planet=planet)
-        observer = party_of(played)
+        _, opened, observer, note = _open_party(path, planet)
     else:
         if not homes or date is None:
             raise ValueError("Say whose knowledge it is: --home and --date.")
         opened = open_knowledge(path, planet=planet)
-        observer = observer_of(opened, list(homes), date)
-    return known_row(opened.knowledge.assess(observer), Identity.parse(row))
+        observer, note = observer_of(opened, list(homes), date), None
+    try:
+        return replace(known_row(opened.knowledge.assess(observer), Identity.parse(row)),
+                       note=note)
+    except KeyError as error:
+        raise ValueError(" ".join(filter(None, (error.args[0], note)))) from None
 
 
 # The player export
@@ -280,8 +322,8 @@ class Exported:
     """A player export: its folder, how many rows, facts and names it holds, how many
     files it has and how many of them are pages, what its leak check looked for, the file
     in the build that keeps the secret of its keys when none was given, with whether that
-    secret was drawn before for an export of the same name, and the file in the build that
-    keeps the hashes of the export's inputs."""
+    secret was drawn before for an export of the same name, the file in the build that
+    keeps the hashes of the export's inputs, and a word on a campaign without a home left."""
 
     folder: Path
     rows: int
@@ -293,6 +335,7 @@ class Exported:
     secret_file: Path | None = None
     secret_reused: bool = False
     inputs_file: Path | None = None
+    note: str | None = None
 
 
 def _scenario_identities(scenario: Scenario) -> list[Identity]:
@@ -483,6 +526,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     if is_campaign(path):
         raise ValueError(f"{path} is a campaign, which has its own homes and date: use "
                          "map-maker history campaign export.")
+    check_output(output)
     opened = open_knowledge(path, planet=planet)
     observer = observer_of(opened, homes, date, people=people, faith=faith, kingdom=kingdom,
                            orders=orders)
@@ -509,15 +553,15 @@ def export_campaign(folder: Path, output: Path, *, planet: KnowledgePlanet | Non
     folder ``output``, for its homes and party and under its secret. The hashes of what it was
     made from go to ``player-secrets/`` in the campaign: in the export they would tell the
     players that something ahead of them has been changed."""
-    played = play(folder)
-    opened = open_played(played, planet=planet)
-    found = _export(opened, party_of(played), output, parse_secret(played.campaign.secret))
+    check_output(output)
+    played, opened, observer, note = _open_party(folder, planet)
+    found = _export(opened, observer, output, parse_secret(played.campaign.secret))
     kept = folder / SECRETS
     kept.mkdir(exist_ok=True)
     inputs_file = kept / (output.name + INPUTS_SUFFIX)
     inputs_file.write_bytes(canonical_json(
         {**_inputs(opened), "campaign_sha256": campaign_key(folder)}))
-    return replace(found, inputs_file=inputs_file)
+    return replace(found, inputs_file=inputs_file, note=note)
 
 
 def _inputs(opened: Opened) -> dict[str, object]:
@@ -572,8 +616,7 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
     seed = stage_seed(build.seed, PAGES_STAGE)
     days = scenario.calendar.days_per_year
     pages = 0
-    running = [selection.opaque[i] for i in selection.levels if (event := record.events.get(i))
-               is not None and after(event_end(event, days), observer.date)]
+    running = [selection.opaque[i] for i in selection.levels if i in assessment.running]
     if centuries:
         # The pages cut their lists by what the export itself holds, never by the record:
         # a row's level, and a town's size band on the export's map below it.
@@ -584,7 +627,7 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                     lookup, named=(row.id for row in name_rows), texts=texts, seed=seed,
                     days_per_year=days, radius_km=radius, importance=held,
                     calendars=calendars_of, year=year, running=running)
-        pages = write_pages(output / PAGE_FOLDER, book).written
+        pages = write_pages(output / PAGE_FOLDER, book, date=observer.date).written
     write_rows_index(output, centuries, lookup, name_rows=name_rows, texts=texts,
                      days_per_year=days, year=year, seed=seed, radius_km=radius,
                      meta={"export": PLAYER_SCHEMA}, where=str(output), running=running)

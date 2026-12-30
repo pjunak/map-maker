@@ -741,7 +741,13 @@ def test_an_event_tells_its_greatest_effects_and_lists_them_all(tmp_path: Path) 
     assert "more changes" not in _page(build, ids["t0"])
 
 
+def _said(page: bytes) -> str:
+    """A page without its links."""
+    return re.sub(r"\[((?:[^\]\\]|\\.)+)\]\([^)]+\)", r"\1", page.decode("utf-8"))
+
+
 def test_a_part_reads_as_in_the_whole_run(great: tuple[Path, Record], tmp_path: Path) -> None:
+    """But for the links to pages it does not write."""
     build, record = great
     ids = record.ids
     whole = _pages(build)
@@ -752,14 +758,18 @@ def test_a_part_reads_as_in_the_whole_run(great: tuple[Path, Record], tmp_path: 
     expected = {page_path(ids["g"]), list_path(ids["g"], "belongs_to"),
                 list_path(ids["g"], "timeline"), *(page_path(ids[f"s{n}"]) for n in range(35, 40))}
     assert set(found) == expected and written.files == len(expected)
-    assert all(found[name] == whole[name] for name in found)
+    assert all(_said(found[name]) == _said(whole[name]) for name in found)
+    for name, page in found.items():
+        for target in (links := LINK.findall(page.decode("utf-8"))):
+            assert (part / name).parent.joinpath(target).resolve().is_file(), (name, target)
+        assert set(links) <= set(LINK.findall(whole[name].decode("utf-8")))
     near = tmp_path / "near"
     write_build_pages(build, planet=small_planet(), output=near, only=["town"],
                       near=f"{ids['t0']},50")
     found = {p.relative_to(near).as_posix(): p.read_bytes()
              for p in near.rglob("*.md")}
     assert set(found) == {page_path(ids["t0"]), page_path(ids["t1"])}  # 46 km apart
-    assert all(found[name] == whole[name] for name in found)
+    assert all(_said(found[name]) == _said(whole[name]) for name in found)
     around = tmp_path / "around"
     write_build_pages(build, planet=small_planet(), output=around, near="40.0,10.0,1")
     assert {p.relative_to(around).as_posix() for p in around.rglob("*.md")} == {
@@ -802,8 +812,9 @@ def test_pages_never_replace_what_is_not_theirs(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="is not a folder of pages"):
             write_build_pages(build, planet=small_planet(), output=notes, only=only)
         assert [p.name for p in notes.iterdir()] == ["my-notes.md"]
-    with pytest.raises(ValueError, match="is the build itself"):
-        write_build_pages(build, planet=small_planet(), output=build)
+    for inside in (build, build / "centuries", build / PAGES / "town"):
+        with pytest.raises(ValueError, match="belongs to the build"):
+            write_build_pages(build, planet=small_planet(), output=inside)
     assert not (build / PAGES).exists()
     pages = tmp_path / "pages"
     first = write_build_pages(build, planet=small_planet(), output=pages)
@@ -1064,8 +1075,12 @@ def test_the_command_writes_a_part(tmp_path: Path, capsys: pytest.CaptureFixture
                                        "0 removed)\n")
     assert [p.relative_to(part).as_posix() for p in part.rglob("*.md")] == [
         page_path(world.ids["h"])]
+    home = part / page_path(world.ids["h"])
+    assert not LINK.findall(home.read_text(encoding="utf-8"))  # there is no other page
     assert main([*args, "--near", f"{world.ids['h']},50"]) == 0  # its founding, an order
-    assert "(2 files written, 1 unchanged, 0 removed)" in capsys.readouterr().out
+    assert "(3 files written, 0 unchanged, 0 removed)" in capsys.readouterr().out
+    links = LINK.findall(home.read_text(encoding="utf-8"))
+    assert links and all((home.parent / target).is_file() for target in links)
     for wrong, problem in ((["--only", "towns"], "neither an identity nor a kind"),
                            (["--near", "10,30"], "lon,lat,km"),
                            (["--near", f"{world.ids['h']},far"], "number of km")):

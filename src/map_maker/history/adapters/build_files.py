@@ -366,6 +366,16 @@ _MANIFEST_KEYS = {
 }
 
 
+def is_build(folder: Path) -> bool:
+    """Whether a folder is a build of any kind, by its manifest's hash of the build. A player
+    version has a manifest too, but none."""
+    try:
+        value = json.loads((folder / MANIFEST).read_bytes())
+    except (OSError, ValueError):
+        return False
+    return isinstance(value, dict) and "build_sha256" in value
+
+
 def read_build(path: Path) -> HistoryBuild:
     """The build at ``path`` (its folder or manifest) after checking its manifest's own
     hash and form. Files are checked by the readers that use them."""

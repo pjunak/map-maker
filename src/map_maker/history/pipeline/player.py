@@ -35,14 +35,11 @@ from map_maker.history.domain.knowledge import (
     CutContext,
     KnowledgeSettings,
     Level,
-    after,
     century_of,
     cut_entity,
     cut_event,
     cut_fact,
     cut_scenario_row,
-    date_plus,
-    event_end,
     holds_at,
     opaque,
     rumoured_participant,
@@ -338,7 +335,6 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
     still under way at the date shows no end."""
     date = assessment.observer.date
     year = date.year
-    days = scenario.calendar.days_per_year
     importance = {identity: float(assessment.importance[assessment.of(identity)])
                   for identity in selection.levels}
     shown_dates: dict[Identity, dict[str, StandardDate]] = {}
@@ -373,8 +369,7 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
 
     context = CutContext(selection.exported, position, year, MappingProxyType(texts),
                          lambda identity: importance.get(identity, 0.0), coarse,
-                         lambda event: after(event_end(event, days), date),
-                         lambda start, length: after(date_plus(start, length, days), date))
+                         assessment.running)
     who: dict[Identity, tuple[Participant, ...]] = {}
     entities: dict[int, list[Json]] = {}
     events: dict[int, list[Json]] = {}
@@ -385,7 +380,7 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
             row = cut_entity(entity, level, context)
             entities.setdefault(century_of(_shown_year(row, "born")), []).append(row)
         elif identity.kind == EVENT_KIND:
-            event = record.events[identity]
+            event = assessment.told[identity]
             row = cut_event(event, level, context)
             events.setdefault(century_of(_shown_year(row, "start")), []).append(row)
             who[selection.opaque[identity]] = _told(event, level, context)
