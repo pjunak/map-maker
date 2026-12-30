@@ -4,12 +4,15 @@ The record is read from the build's century folders, each file checked against t
 manifest; the knowledge settings come from the resolved scenario's ``knowledge`` key;
 the planet build the scenario names gives the nodes, land and radius. The weights of the
 build are kept beside it in ``knowledge.npz``, written first when missing.
+
+Of a campaign (ADR-0173) the record is its rows up to the present, the observer its party and
+the state read that of its very day.
 """
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
@@ -46,13 +49,20 @@ from map_maker.history.adapters.player_export import (
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
-from map_maker.history.application.reading import Played, is_campaign, play
+from map_maker.history.application.reading import (
+    Played,
+    campaign_key,
+    is_campaign,
+    play,
+)
 from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
+    after,
+    event_end,
     knowledge_settings,
     opaque,
     parse_secret,
@@ -69,6 +79,7 @@ from map_maker.history.pipeline.knowledge import (
     Observer,
     Record,
     make_weights,
+    snapshot_year,
 )
 from map_maker.history.pipeline.names import Names, renamings
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
@@ -111,8 +122,9 @@ def parse_date(text: str, days_per_year: int | None = None) -> StandardDate:
 
 @dataclass(frozen=True, eq=False)
 class Opened:
-    """A build opened for knowledge: the build, its scenario and settings, its record and
-    the knowledge of it."""
+    """A build, or a campaign on it, opened for knowledge: the build, its scenario and
+    settings, its record and the knowledge of it; what reads a snapshot, for a campaign's
+    present its own; and the things names are worked out from, by their dates in the build."""
 
     build: HistoryBuild
     scenario: Scenario
@@ -120,6 +132,8 @@ class Opened:
     record: Record
     planet: KnowledgePlanet
     knowledge: Knowledge
+    snapshots: Callable[[int], Snapshot]
+    named: tuple[Entity, ...]
     cache_written: bool
 
 
@@ -135,7 +149,7 @@ def open_played(played: Played, *, planet: KnowledgePlanet | None = None) -> Ope
     """A campaign opened for knowledge at its present."""
     return opened_from(played.build, played.scenario, (
         (rows.year, rows.entities, rows.events, rows.facts) for rows in played.rows),
-        planet=planet, whole=False)
+        planet=planet, played=played)
 
 
 def _centuries(build: HistoryBuild) -> Iterable[tuple[int, tuple[Entity, ...], tuple[Event, ...],
@@ -150,10 +164,10 @@ def _record(build: HistoryBuild) -> Record:
 def opened_from(build: HistoryBuild, scenario: Scenario,
                 centuries: Iterable[tuple[int, Sequence[Entity], Sequence[Event],
                                           Sequence[Fact]]], *,
-                planet: KnowledgePlanet | None = None, whole: bool = True) -> Opened:
+                planet: KnowledgePlanet | None = None, played: Played | None = None) -> Opened:
     """A build opened for knowledge from its rows, read already by century (see
-    ``open_knowledge``); not ``whole`` when they are those of a campaign. The weights are the
-    build's either way."""
+    ``open_knowledge``), or the campaign ``played`` on it from its own. The weights are the
+    build's either way; the state at a campaign's present is its own."""
     settings = knowledge_settings(scenario.knowledge)
     record = Record.of(centuries)
     if planet is None:
@@ -167,10 +181,21 @@ def opened_from(build: HistoryBuild, scenario: Scenario,
     weights = read_cache(build)
     written = weights is None
     if weights is None:
-        weights = make_weights(record if whole else _record(build), scenario, snapshots, planet)
+        weights = make_weights(record if played is None else _record(build), scenario,
+                               snapshots, planet)
         write_cache(build, weights)
-    knowledge = Knowledge(record, scenario, weights, snapshots, planet, settings)
-    return Opened(build, scenario, settings, record, planet, knowledge, written)
+    read = snapshots if played is None else _states(played, record, planet, snapshots)
+    knowledge = Knowledge(record, scenario, weights, read, planet, settings)
+    return Opened(build, scenario, settings, record, planet, knowledge, read,
+                  tuple(record.entities.values()) if played is None else played.reading.named,
+                  written)
+
+
+def _states(played: Played, record: Record, planet: KnowledgePlanet,
+            snapshots: Callable[[int], Snapshot]) -> Callable[[int], Snapshot]:
+    """The snapshots of a build with the campaign's own state as the one its present reads."""
+    now, state = snapshot_year(played.present.year, record.centuries), played.state(planet.xyz)
+    return lambda year: state if year == now else snapshots(year)
 
 
 def observer_of(opened: Opened, homes: list[str], date: str, *, people: str | None = None,
@@ -455,15 +480,53 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     kept there too (``<output name>.inputs.json``), not in the export: they would differ
     between two builds that differ only in what the players do not get. The leak check
     runs before the manifest is written; a refused export has no manifest."""
+    if is_campaign(path):
+        raise ValueError(f"{path} is a campaign, which has its own homes and date: use "
+                         "map-maker history campaign export.")
     opened = open_knowledge(path, planet=planet)
     observer = observer_of(opened, homes, date, people=people, faith=faith, kingdom=kingdom,
                            orders=orders)
-    secret_file = None if secret is not None \
-        else opened.build.path / SECRETS / (output.name + SECRET_SUFFIX)
+    kept = opened.build.path / SECRETS
+    secret_file = None if secret is not None else kept / (output.name + SECRET_SUFFIX)
     reused = secret_file is not None and secret_file.is_file()
     if secret_file is not None and reused:
         secret = secret_file.read_text(encoding="ascii").strip()
     secret_bytes = parse_secret(secret) if secret is not None else token_bytes(SECRET_BYTES)
+    found = _export(opened, observer, output, secret_bytes)
+    kept.mkdir(exist_ok=True)
+    if secret_file is not None and not reused:
+        with secret_file.open("x", encoding="ascii", newline="\n") as stream:
+            stream.write(secret_bytes.hex() + "\n")
+    inputs_file = kept / (output.name + INPUTS_SUFFIX)
+    if not inputs_file.is_file():  # the same for every export of this build
+        inputs_file.write_bytes(canonical_json(_inputs(opened)))
+    return replace(found, secret_file=secret_file, secret_reused=reused, inputs_file=inputs_file)
+
+
+def export_campaign(folder: Path, output: Path, *, planet: KnowledgePlanet | None = None
+                    ) -> Exported:
+    """Write the player version of the campaign in ``folder`` at its present into the new
+    folder ``output``, for its homes and party and under its secret. The hashes of what it was
+    made from go to ``player-secrets/`` in the campaign: in the export they would tell the
+    players that something ahead of them has been changed."""
+    played = play(folder)
+    opened = open_played(played, planet=planet)
+    found = _export(opened, party_of(played), output, parse_secret(played.campaign.secret))
+    kept = folder / SECRETS
+    kept.mkdir(exist_ok=True)
+    inputs_file = kept / (output.name + INPUTS_SUFFIX)
+    inputs_file.write_bytes(canonical_json(
+        {**_inputs(opened), "campaign_sha256": campaign_key(folder)}))
+    return replace(found, inputs_file=inputs_file)
+
+
+def _inputs(opened: Opened) -> dict[str, object]:
+    return {"build_sha256": opened.build.build_sha256,
+            "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest()}
+
+
+def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: bytes) -> Exported:
+    """The export itself: its files, the leak check and the manifest."""
     build, scenario, record = opened.build, opened.scenario, opened.record
     radius = opened.planet.radius_km
     year = observer.date.year
@@ -473,10 +536,9 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     # history that players get; the game master's, with every renaming, for the leak check.
     names_seed = stage_seed(build.seed, NAMES_STAGE)
     unnamed = [fact for fact in record.facts if fact.p is not Predicate.NAMED]
-    names = naming(scenario, record.entities.values(), (*unnamed, *selection.named),
-                   names_seed, radius, renamed=True)
-    every_name = naming(scenario, record.entities.values(), record.facts, names_seed, radius,
-                        renamed=True)
+    names = naming(scenario, opened.named, (*unnamed, *selection.named), names_seed, radius,
+                   renamed=True)
+    every_name = naming(scenario, opened.named, record.facts, names_seed, radius, renamed=True)
     reader = assessment.homes[0].people
     if reader is None or selection.exported(reader) is None:
         raise ValueError(f"The party does not know its own people {reader} in {year}, so "
@@ -489,7 +551,7 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                                                        selection, secret_bytes)
     hidden_names = _hidden_names(opened, selection, every_name, names, year)
     found_map = player_map(selection, assessment, record,
-                           read_snapshot(build, assessment.snapshot), opened.planet,
+                           opened.snapshots(assessment.snapshot), opened.planet,
                            opened.settings)
     start_export(output)
     write_files(output, PlayerFiles(
@@ -510,6 +572,8 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     seed = stage_seed(build.seed, PAGES_STAGE)
     days = scenario.calendar.days_per_year
     pages = 0
+    running = [selection.opaque[i] for i in selection.levels if (event := record.events.get(i))
+               is not None and after(event_end(event, days), observer.date)]
     if centuries:
         # The pages cut their lists by what the export itself holds, never by the record:
         # a row's level, and a town's size band on the export's map below it.
@@ -519,11 +583,11 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
         book = Book([CenturyRows(y, tuple(e), tuple(v), tuple(f)) for y, e, v, f in centuries],
                     lookup, named=(row.id for row in name_rows), texts=texts, seed=seed,
                     days_per_year=days, radius_km=radius, importance=held,
-                    calendars=calendars_of, year=year)
+                    calendars=calendars_of, year=year, running=running)
         pages = write_pages(output / PAGE_FOLDER, book).written
     write_rows_index(output, centuries, lookup, name_rows=name_rows, texts=texts,
                      days_per_year=days, year=year, seed=seed, radius_km=radius,
-                     meta={"export": PLAYER_SCHEMA}, where=str(output))
+                     meta={"export": PLAYER_SCHEMA}, where=str(output), running=running)
 
     def shown_id(identity: Identity | None) -> str | None:
         found = None if identity is None else selection.opaque.get(identity)
@@ -540,22 +604,10 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
                      "people": shown_id(reader), "faith": shown_id(observer.faith),
                      "kingdom": shown_id(observer.kingdom),
                      "orders": [o for o in map(shown_id, observer.orders) if o is not None]},
-        "campaign_sha256": None,
     }
     secrets = _secrets(opened, assessment, selection, hidden_names, calendar_ids, places,
                        secret_bytes)
     check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
-    kept = build.path / SECRETS
-    kept.mkdir(exist_ok=True)
-    if secret_file is not None and not reused:
-        with secret_file.open("x", encoding="ascii", newline="\n") as stream:
-            stream.write(secret_bytes.hex() + "\n")
-    inputs_file = kept / (output.name + INPUTS_SUFFIX)
-    if not inputs_file.is_file():  # the same for every export of this build
-        inputs_file.write_bytes(canonical_json({
-            "build_sha256": build.build_sha256,
-            "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest()}))
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
-                    len(listed_files(output)) + 1, pages, secrets, secret_file, reused,
-                    inputs_file)
+                    len(listed_files(output)) + 1, pages, secrets)

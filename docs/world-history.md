@@ -403,9 +403,10 @@ The players' maps show only the land they know: `--mask` takes a player export (
 parchment theme and flat grey on the others. The planet map shows the land within
 50 km of the towns and strongholds the party knows and the land of the kingdoms it knows;
 a regional map shows only the home's region (300 km around each home) until finer areas
-are revealed in a campaign (LW-G3). An export dated inside a century draws the political
-map of the century before (its last snapshot): towns founded since are missing from the
-map, though their rows are in the export.
+are revealed in a campaign (LW-G3). `history export` dated inside a century draws the
+political map of the century before (its last snapshot): towns founded since are missing
+from the map, though their rows are in the export. `campaign export` draws that of the
+campaign's very day.
 
 ```powershell
 map-maker world view my-planet --theme parchment --mask party.player --output party-map.png
@@ -517,6 +518,11 @@ is filed under conquests, whoever will win it). What is to come stands in `forec
   its days: a town taken this spring stands there with both its lords.
 - **`know`** takes the homes, the party and the date from the campaign, so give it neither
   `--home` nor `--date`. Where the party is now does not change what it knows.
+- **`map-maker history campaign export saturday.campaign --output party.player`** writes what
+  the party knows on the campaign's day as a player version, always under the same keys. It
+  shows nothing you have changed ahead: with an event of next month put off, the files are
+  the same. The hashes of what it was made from stay in the campaign's folder, in
+  `player-secrets/`.
 
 `campaign.json` and `forecast.jsonl` hold the campaign
 ([schema](../schemas/history/campaign-v1.schema.json)).

@@ -103,7 +103,7 @@ def test_the_export_holds_what_the_home_knows(world: World, home: Exported) -> N
     # A rumour's place is the centre of a coarse cell and its date a century.
     empire = rows[_shown(world, "e")]
     assert set(empire["where"]) == {"lon", "lat", "cell"} and empire["where"]["cell"][:2] == "8/"
-    assert empire["born"] == {"year": 0, "precision": "century"}
+    assert empire["born"] == {"year": 1, "precision": "century"}
     # The owner's text marked for players, its hidden town written as a kind's word.
     assert rows[_shown(world, "c1")]["text"] == ("Silverford keeps the river tolls; the toll "
                                                  "road runs to a town.")
@@ -176,7 +176,7 @@ def test_what_hidden_things_would_give_away_is_held_back(world: World,
     assert local[(people,)]["era"] == "Ashgrove"
     assert [m["name"] for m in local[(people,)]["months"]] == ["Spring", "Autumn"]
     assert " AR" in kingdom_page.read_text(encoding="utf-8")
-    town_page = (folder / "pages/town" / f"{_shown(world, 'n1').partition('-')[2]}.md")
+    town_page = (folder / "pages/town" / f"{_shown(world, 'h').partition('-')[2]}.md")
     assert " AR" in town_page.read_text(encoding="utf-8")  # a town of A: the crown's
     people_page = (folder / "pages/kingdom" / f"{_shown(world, 'b').partition('-')[2]}.md")
     text = people_page.read_text(encoding="utf-8")
@@ -509,8 +509,7 @@ def test_a_secret_drawn_for_an_export_is_kept_with_the_build(world: World, build
     assert drawn.inputs_file == build / "player-secrets" / "keyed.player.inputs.json"
     assert sorted(inputs) == ["build_sha256", "knowledge_sha256"]
     assert inputs["build_sha256"] == json.loads((build / MANIFEST).read_bytes())["build_sha256"]
-    assert sorted(_manifest(drawn.folder)) == ["algorithm", "campaign_sha256", "files",
-                                               "observer", "schema"]
+    assert sorted(_manifest(drawn.folder)) == ["algorithm", "files", "observer", "schema"]
     for path in drawn.folder.rglob("*"):
         assert not path.is_file() or secret.encode() not in path.read_bytes().lower(), path
     # An export of the same name uses the kept secret again: the same keys, the same files.

@@ -102,6 +102,7 @@ from map_maker.history.domain.text import (
     point_text,
     short_date,
     tiers_of,
+    whole_century,
     with_article,
     words,
 )
@@ -404,16 +405,18 @@ def event_title(event: Event, values: Mapping[str, Filling], seed: int,
 
 def when(date: StandardDate, calendar: LocalCalendar | None) -> str:
     """A date in words, with the local date in brackets where a calendar applies:
-    ``on day 187 of 1340 (Second, 3 Thaw 929 AR)``."""
+    ``on day 187 of 1340 (Second, 3 Thaw 929 AR)``. A whole century has none."""
     shown = date_words(date)
-    return shown if calendar is None else f"{shown} ({local_text(date, calendar)})"
+    if calendar is None or whole_century(date):
+        return shown
+    return f"{shown} ({local_text(date, calendar)})"
 
 
 def short_when(date: StandardDate, calendar: LocalCalendar | None) -> str:
     """A date for lists, with the local date in brackets where a calendar applies:
     ``1340, day 187 (3 Thaw 929 AR)``."""
     shown = short_date(date)
-    if calendar is None:
+    if calendar is None or whole_century(date):
         return shown
     return f"{shown} ({local_text(date, calendar, with_week_day=False)})"
 

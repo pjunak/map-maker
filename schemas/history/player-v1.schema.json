@@ -72,7 +72,6 @@
         "schema",
         "algorithm",
         "observer",
-        "campaign_sha256",
         "files"
       ],
       "additionalProperties": false,
@@ -81,18 +80,7 @@
           "const": "history-player-v1"
         },
         "algorithm": {
-          "const": "history-knowledge-v4"
-        },
-        "campaign_sha256": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/sha256"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The campaign's hash when one is given (LW-G3)."
+          "const": "history-knowledge-v5"
         },
         "observer": {
           "type": "object",

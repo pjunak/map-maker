@@ -28,10 +28,20 @@ from typing import Any, cast
 
 import numpy as np
 import pytest
-from history_knowledge_world import PEOPLE, RADIUS_KM, World, make_world, write_world
+from history_campaign_world import make_campaign_world
+from history_knowledge_world import (
+    PEOPLE,
+    RADIUS_KM,
+    World,
+    make_world,
+    write_planet,
+    write_world,
+)
 
+from map_maker.cli import main
 from map_maker.history.adapters.player_export import MANIFEST
 from map_maker.history.application.knowledge import (
+    export_campaign,
     export_player,
     observer_of,
     open_knowledge,
@@ -796,3 +806,42 @@ def test_a_renaming_players_get_is_shown_from_its_date(tmp_path: Path) -> None:
     page = later / "pages" / "town" / f"{me.partition('-')[2]}.md"
     assert "Highwater" in page.read_text(encoding="utf-8")
     assert [name for name, data in _files(earlier).items() if b"Highwater" in data] == []
+
+
+def test_players_notice_nothing_ahead(tmp_path: Path) -> None:
+    """Two campaigns, one with the war of the next days put off: their player versions are
+    the same files until the day it breaks out in one of them. Then the war is all that
+    differs in the rows."""
+    world = make_campaign_world()
+    build = write_world(world, tmp_path / "vale.history", write_planet(world, tmp_path / "planet"))
+    ids = {name: str(identity) for name, identity in world.ids.items()}
+
+    def run(*words: object) -> None:
+        assert main(["history", "campaign", *map(str, words)]) == 0
+
+    folders = [tmp_path / name for name in ("as-built", "put-off")]
+    for folder in folders:
+        run("new", build, "--output", folder, "--date", "132/81", "--place", ids["h"],
+            "--secret", "5a" * 32)
+    run("forecast", folders[1], "--shift", ids["war"], "+20")
+
+    def exported(date: str) -> list[dict[str, bytes]]:
+        found: list[dict[str, bytes]] = []
+        for folder in folders:
+            run("advance", folder, date)
+            output = tmp_path / date.replace("/", "-") / folder.name
+            output.parent.mkdir(exist_ok=True)
+            export_campaign(folder, output, planet=world.planet)
+            found.append({path.relative_to(output).as_posix(): path.read_bytes()
+                          for path in output.rglob("*") if path.is_file()})
+        return found
+
+    first, second = exported("132/97")
+    assert first == second and len(first) > 10
+    first, second = exported("132/98")
+    rows = [{line for name, data in files.items() if name.endswith("events.jsonl")
+             for line in data.decode("utf-8").splitlines()} for files in (first, second)]
+    more, = rows[0] - rows[1]
+    assert rows[1] < rows[0] and json.loads(more)["kind"] == "conquest"
+    assert all(first[name] == second[name] for name in second
+               if name.endswith(("facts.jsonl", "entities.jsonl", "state.npz")))

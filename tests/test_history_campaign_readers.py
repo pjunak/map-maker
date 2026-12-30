@@ -1,9 +1,12 @@
 """What the pages, the search, knowledge, the map and the player version of a campaign say
 (LW-G0), on the written history of ``history_campaign_world.py``."""
 
+import json
+import random
 import re
 from hashlib import sha256
 from pathlib import Path
+from random import Random
 
 import numpy as np
 import pytest
@@ -12,9 +15,19 @@ from history_knowledge_world import TOWNS, World, write_planet, write_world
 from numpy.typing import NDArray
 
 from map_maker.cli import main
+from map_maker.history.adapters.build_files import (
+    HistoryBuild,
+    read_lasting_events,
+    read_rows,
+)
 from map_maker.history.adapters.overlays import CampaignOverlays, OverlayPlanet, PlayerOverlays
+from map_maker.history.application import reading
+from map_maker.history.application.knowledge import export_campaign, open_played, party_of
+from map_maker.history.application.pages import write_build_pages
 from map_maker.history.application.reading import play
+from map_maker.history.domain.record import Entity, Event, Fact
 from map_maker.history.domain.state import Snapshot, Table
+from map_maker.history.pipeline.player import player_map, select
 from map_maker.terrain.adapters.map_overlays import Areas, Points
 
 SECRET = "5a" * 32
@@ -398,7 +411,6 @@ def test_page_and_map_agree_over_the_turn_of_a_century(tmp_path: Path) -> None:
     assert [shown for _, shown, _ in seen] == [page for page, _, _ in seen]
     assert [land > 0 for _, _, land in seen] == [False] * 3 + [True] * 2
 
-
 def test_the_roads_join_the_same_places(mapped: Built, tmp_path: Path) -> None:
     """A town founded since and one left change the rows of the towns, by which roads name
     their ends."""
@@ -416,3 +428,145 @@ def test_the_roads_join_the_same_places(mapped: Built, tmp_path: Path) -> None:
     assert state.table("town").rows == base.table("town").rows + 1  # Wick
     assert ends(state) == ends(base)
     assert sum(row[1] == "no town" for row in ends(state)) == 1
+
+
+# One state for every reader
+
+
+def _holders(source: CampaignOverlays | PlayerOverlays, nodes: dict[str, int]
+             ) -> dict[str, str | None]:
+    """The kingdom a map names at the node of every town it draws, by the names of both."""
+    found = source.overlays(source.years[0])
+    areas, towns = found.layers["kingdoms"], found.layers["towns"]
+    assert isinstance(areas, Areas) and isinstance(towns, Points)
+    return {name: areas.names[region] if (region := int(areas.region[nodes[name]])) >= 0 else None
+            for name in towns.names if name}
+
+
+def _mixed_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every file of the build read in another order of its rows."""
+    def mixed[R](rows: tuple[R, ...]) -> tuple[R, ...]:
+        return tuple(random.Random(3).sample(rows, len(rows)))
+
+    def rows(build: HistoryBuild, year: int, *, events: bool = True
+             ) -> tuple[tuple[Entity, ...], tuple[Event, ...], tuple[Fact, ...]]:
+        entities, happened, facts = read_rows(build, year, events=events)
+        return mixed(entities), mixed(happened), mixed(facts)
+
+    def lasting(build: HistoryBuild, year: int) -> tuple[Event, ...]:
+        return mixed(read_lasting_events(build, year))
+
+    monkeypatch.setattr(reading, "read_rows", rows)
+    monkeypatch.setattr(reading, "read_lasting_events", lasting)
+
+
+def _for_players(built: Built, folder: Path) -> dict[str, str | None]:
+    """The holders of the towns on the player version's map, from the functions the export
+    writes it with."""
+    played = play(folder)
+    opened = open_played(played, planet=built.world.planet)
+    assessment = opened.knowledge.assess(party_of(played))
+    selection = select(assessment, bytes.fromhex(SECRET))
+    found = player_map(selection, assessment, opened.record,
+                       opened.snapshots(assessment.snapshot), opened.planet, opened.settings)
+    names = {key: played.names.lookup(identity, None, played.present.year)
+             for identity, key in selection.opaque.items() if identity.kind in ("town", "kingdom")}
+    holder = [None if k < 0 else names[found.kingdoms[k]]
+              for k in found.node_kingdom[found.town_node].tolist()]
+    return {names[town]: of for town, of in zip(found.towns, holder, strict=True)}
+
+
+@pytest.mark.parametrize("count", [4, pytest.param(70, marks=pytest.mark.slow)])
+@pytest.mark.parametrize("change", [(), ("--shift", "war", "+20"), ("--cancel", "war")])
+def test_page_map_and_player_version_name_one_holder(
+        mapped: Built, tmp_path: Path, change: tuple[str, ...], count: int) -> None:
+    """At random dates, over 200 in the slow runs of the three campaigns together, half of them
+    in the years about the war, and at its turns. The rows of the build's files come in
+    another order at every second date. At few dates the player version is written and read
+    back."""
+    folder, world, draw = mapped.begin(tmp_path / "game", "101/1"), mapped.world, Random(5)
+    if change:
+        run("campaign", "forecast", folder, change[0], mapped.ids[change[1]], *change[2:])
+    war = 360 * 31  # the days before the year 132
+    days = {*draw.sample(range(360 * 30, 360 * 38), count // 2),
+            *draw.sample(range(360, 360 * 100), count // 2), war + 102, war + 103, war + 123}
+    names = play(folder).names
+    keys = {names.lookup(world.ids[name], None, 101): name for name in world.nodes}
+    nodes = {shown: world.nodes[name] for shown, name in keys.items()}
+    falls = {(): war + 103, "--shift": war + 123, "--cancel": 360 * 100}[
+        change[0] if change else ()]
+    compared = 0
+    for n, day in enumerate(sorted(days)):
+        with pytest.MonkeyPatch.context() as patch:
+            if n % 2:
+                _mixed_rows(patch)
+            run("campaign", "advance", folder, f"{101 + day // 360}/{day % 360 + 1}")
+            write_build_pages(folder, only=["town"], planet=world.planet)
+            shown = _holders(_map(mapped, folder), nodes)
+            players = _for_players(mapped, folder)
+            if count < 10:
+                export_campaign(folder, tmp_path / f"{day}.player", planet=world.planet)
+                assert players == _holders(
+                    PlayerOverlays(tmp_path / f"{day}.player", _shown(world)), nodes)
+        for town, holder in shown.items():
+            assert _holder(mapped.page(folder, keys[town])) == holder, (day, town)
+        for town, holder in players.items():
+            if holder is not None:  # players may not know the kingdom
+                assert holder == shown[town], (day, town)
+                compared += 1
+        assert shown["Mill"] == players["Mill"] == (
+            "Brann" if day >= falls else "Asterland"), day
+    assert len(days) >= count and compared > 2 * len(days)
+
+
+def test_a_running_war_and_a_cancelled_kingdom_in_the_player_version(
+        mapped: Built, tmp_path: Path) -> None:
+    folder, world = mapped.begin(tmp_path / "game", "132/96"), mapped.world
+    run("campaign", "forecast", folder, "--cancel", mapped.ids["rise"])
+    run("campaign", "advance", folder, "132/100")
+    export_campaign(folder, tmp_path / "a.player", planet=world.planet)
+    text = "".join(path.read_text(encoding="utf-8")
+                   for path in (tmp_path / "a.player").rglob("*.md"))
+    assert "War of Brann on Asterland" in text and "Conquest of" not in text
+    run("campaign", "advance", folder, "145/1")
+    export_campaign(folder, tmp_path / "b.player", planet=world.planet)
+    text = "".join(path.read_text(encoding="utf-8")
+                   for path in (tmp_path / "b.player").rglob("*.md"))
+    assert "Conquest of" in text and "Gorm" not in text
+
+
+def test_the_export_takes_the_party_of_the_campaign(
+        mapped: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The same files as ``history export`` for the same people, day and secret, where the
+    build and the campaign tell the same."""
+    folder = mapped.begin(tmp_path / "game", "132/81")
+    before = _files(mapped.path)
+    run("campaign", "export", folder, "--output", tmp_path / "a.player")
+    assert "the leak check passed" in capsys.readouterr().out
+    assert sorted(path.name for path in (folder / "player-secrets").iterdir()) == [
+        "a.player.inputs.json"]
+    manifest = json.loads((tmp_path / "a.player/manifest.json").read_text(encoding="utf-8"))
+    assert "campaign_sha256" not in manifest
+    assert manifest["observer"]["date"] == {"year": 132, "day": 81, "precision": "day"}
+    run("campaign", "place", folder, mapped.ids["f2"])  # what they know comes from their home
+    run("campaign", "export", folder, "--output", tmp_path / "b.player")
+    assert _files(tmp_path / "a.player") == _files(tmp_path / "b.player")
+    assert _files(mapped.path) == before
+    capsys.readouterr()
+    run("export", folder, "--home", mapped.ids["h"], "--date", "132/81", "--output",
+        tmp_path / "c.player", fails=True)
+    assert "history campaign export" in capsys.readouterr().err
+    assert not (tmp_path / "c.player").exists()
+
+
+def test_a_rumour_gives_the_century_it_happened_in(mapped: Built, tmp_path: Path) -> None:
+    folder, world = mapped.begin(tmp_path / "game", "150/1"), mapped.world
+    export_campaign(folder, tmp_path / "a.player", planet=world.planet)
+    rows = [json.loads(line) for path in (tmp_path / "a.player").rglob("events.jsonl")
+            for line in path.read_text(encoding="utf-8").splitlines()]
+    years = {row["start"]["year"] for row in rows if row["level"] == "rumour"}
+    assert years and years <= {1, 101}
+    assert max(row["start"]["year"] for row in rows) <= 150  # the drought of 180 is ahead
+    told = [(tmp_path / "a.player/pages/event" / f"{row['id'].split('-', 1)[1]}.md").read_text(
+        encoding="utf-8") for row in rows if row["level"] == "rumour"]
+    assert all(re.search(r"\| When \| in the (1st|2nd) century \|", page) for page in told)

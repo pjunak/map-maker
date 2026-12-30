@@ -673,7 +673,7 @@ _FIELDS = frozenset({
     "under_way",
     "year", "day", "precision", "days", "years", "schema", "observer", "homes", "date",
     "people", "faith", "kingdom", "orders", "files", "sha256", "bytes", "algorithm",
-    "campaign_sha256", "days_per_year", "local",
+    "days_per_year", "local",
     "used_by", "epoch_year", "new_year_day", "era", "months", "week", "festivals", "month",
     "place", "town", "node", "band", "kingdoms", "towns", "planet", "known", "area", "map",
 })

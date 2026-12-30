@@ -68,7 +68,10 @@ Only the current formats are supported:
   that say why (ADR-0172).
 - [Player v1](history/player-v1.schema.json): the player version of a history build
   for one observer (ADR-0166): its manifest, the rows of its century files cut to
-  their level under opaque keys, its name rows and its calendars.
+  their level under opaque keys, its name rows and its calendars. Knowledge v5 shows a
+  rumour's century by its first year, which stands for the whole of it. An export made from
+  a campaign does not say so: a hash of the campaign would tell the players of a change
+  ahead of them.
 - [Campaign v1](history/campaign-v1.schema.json): the files of a campaign folder
   (ADR-0173). `campaign.json`: the history build it is played on and its hash, the day it
   began, the present, where the party is, and its homes, party and secret of the players'

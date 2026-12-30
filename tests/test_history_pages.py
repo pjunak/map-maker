@@ -1130,7 +1130,9 @@ def test_tokens_and_templates_refuse_what_does_not_resolve() -> None:
 def test_dates_in_words_show_their_precision() -> None:
     assert date_words(_at(1340)) == "in the 14th century, about 1340"
     assert date_words(_at(1400)) == "in the 14th century, about 1400"
-    assert date_words(_at(2101)) == "in the 22nd century, about 2101"
+    assert date_words(_at(2101)) == "in the 22nd century"  # the whole of it
+    assert date_words(_at(2102)) == "in the 22nd century, about 2102"
+    assert short_date(_at(2101)) == "22nd century"
     assert date_words(_at(1113)) == "in the 12th century, about 1113"
     assert date_words(_at(1343, precision=Precision.DECADE)) == "in the 1340s, about 1343"
     assert date_words(_at(1340, precision=Precision.YEAR)) == "in 1340"

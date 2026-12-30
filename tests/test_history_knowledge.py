@@ -24,6 +24,7 @@ from map_maker.history.domain.knowledge import (
     scores,
     shown_date,
 )
+from map_maker.history.domain.text import date_words
 from map_maker.history.pipeline.knowledge import (
     Assessment,
     Knowledge,
@@ -137,9 +138,9 @@ def test_opaque_keys_hide_the_identity_and_depend_on_the_secret() -> None:
 
 def test_dates_and_places_as_a_level_shows_them() -> None:
     day = StandardDate(1343, 187, Precision.DAY)
-    assert shown_date(day, Level.RUMOUR, 1400) == StandardDate(1300, None, Precision.CENTURY)
+    assert shown_date(day, Level.RUMOUR, 1400) == StandardDate(1301, None, Precision.CENTURY)
     assert shown_date(day, Level.KNOWN, 1400) == StandardDate(1340, None, Precision.DECADE)
-    assert shown_date(day, Level.KNOWN, 1500) == StandardDate(1300, None, Precision.CENTURY)
+    assert shown_date(day, Level.KNOWN, 1500) == StandardDate(1301, None, Precision.CENTURY)
     assert shown_date(day, Level.DETAILED, 1400) == day
     placed = StandardDate(1343, None, Precision.CENTURY)
     assert shown_date(placed, Level.KNOWN, 1400) == StandardDate(1340, None, Precision.CENTURY)
@@ -147,6 +148,19 @@ def test_dates_and_places_as_a_level_shows_them() -> None:
     assert not date_allowed(StandardDate(1343, None, Precision.YEAR), Level.KNOWN, 1400)
     assert date_allowed(StandardDate(1340, None, Precision.DECADE), Level.KNOWN, 1400)
     assert not date_allowed(StandardDate(1340, None, Precision.DECADE), Level.RUMOUR, 1400)
+    # What a level shows passes the leak check, whatever the years; a finer date does not.
+    for observer in range(1401, 1441):
+        for year in range(1250, observer):
+            for precision in (Precision.YEAR, Precision.DECADE, Precision.CENTURY):
+                for shown in (Level.RUMOUR, Level.KNOWN):
+                    found = shown_date(StandardDate(year, None, precision), shown, observer)
+                    assert date_allowed(found, shown, observer), (year, observer)
+    assert not date_allowed(StandardDate(1340, None, Precision.DECADE), Level.KNOWN, 1450)
+    assert not date_allowed(StandardDate(1300, None, Precision.CENTURY), Level.RUMOUR, 1400)
+    # A rumour of 1312 belongs to the 14th century, as one of 1400 does.
+    assert [date_words(shown_date(StandardDate(year, None, Precision.YEAR), Level.RUMOUR, 1450))
+            for year in (1300, 1312, 1400)] == [
+        "in the 13th century", "in the 14th century", "in the 14th century"]
     cell = cell_of(58.384, 24.983, RUMOUR_CELL_LEVEL)
     lon, lat = cell_centre(cell)
     assert cell_of(lon, lat, RUMOUR_CELL_LEVEL) == cell

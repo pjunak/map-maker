@@ -59,11 +59,12 @@ from map_maker.history.domain.record import (
     Predicate,
     Value,
 )
+from map_maker.history.domain.text import OUTCOMES
 
 type F64 = NDArray[np.float64]
 type Json = object
 
-ALGORITHM = "history-knowledge-v4"
+ALGORITHM = "history-knowledge-v5"
 COMMON = "common"  # the one source of LW-G1; LW-G2 adds the others
 RUMOUR_CELL_LEVEL = 8  # a rumour's place is the centre of its cell at this level, about 37 km
 DECADE_YEARS = 10
@@ -586,15 +587,16 @@ def rumour_place(lon: float, lat: float) -> dict[str, object]:
 
 
 def shown_date(date: StandardDate, shown: Level, observer_year: int) -> StandardDate:
-    """A date as a level shows it: a rumour its century; known its decade, or its century
-    when older than a hundred years; detailed as written. Flooring drops the day."""
+    """A date as a level shows it: a rumour its century, by the first year of it; known its
+    decade, or its century when older than a hundred years; detailed as written. None but the
+    last shows a day."""
     if shown is Level.DETAILED:
         return date
     if shown is Level.KNOWN and observer_year - date.year <= COARSE_AFTER_YEARS:
         if date.precision in (Precision.CENTURY, Precision.DECADE):
             return StandardDate(date.year // DECADE_YEARS * DECADE_YEARS, None, date.precision)
         return StandardDate(date.year // DECADE_YEARS * DECADE_YEARS, None, Precision.DECADE)
-    return StandardDate(date.year // CENTURY_YEARS * CENTURY_YEARS, None, Precision.CENTURY)
+    return StandardDate(century_of(date.year) - CENTURY_YEARS + 1, None, Precision.CENTURY)
 
 
 def date_allowed(date: StandardDate, shown: Level, observer_year: int) -> bool:
@@ -603,12 +605,12 @@ def date_allowed(date: StandardDate, shown: Level, observer_year: int) -> bool:
         return True
     if date.day is not None or date.precision in (Precision.YEAR, Precision.DAY):
         return False
-    step = CENTURY_YEARS
-    if shown is Level.KNOWN and observer_year - date.year <= COARSE_AFTER_YEARS:
-        step = DECADE_YEARS
-    if date.precision is Precision.DECADE and step == CENTURY_YEARS:
-        return False
-    return date.year % step == 0
+    if date.precision is Precision.CENTURY and date.year % CENTURY_YEARS == 1:
+        return True
+    # A decade may be shown while its last year is no older than a hundred years.
+    last = date.year + DECADE_YEARS - 1
+    return shown is Level.KNOWN and observer_year - last <= COARSE_AFTER_YEARS \
+        and date.year % DECADE_YEARS == 0
 
 
 def century_of(year: int) -> int:
@@ -759,13 +761,15 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
     important exported participant; known names every participant, a role without an
     identity for one not exported, and its levers with exported targets; detailed adds
     its length (or that it is still under way at the date), causes, the event it
-    refines and its effects in full."""
+    refines and its effects in full. The kind of one under way does not tell how it ends."""
     if shown is Level.UNKNOWN:
         raise ValueError(f"{event.id} is unknown and is not cut.")
     me = context.exported(event.id)
     if me is None:
         raise ValueError(f"{event.id} is not exported.")
-    value: dict[str, object] = {"id": str(me), "kind": event.kind.value, "level": shown.word,
+    running = context.ends_after(event)
+    kind = OUTCOMES.get(event.kind, event.kind) if running else event.kind
+    value: dict[str, object] = {"id": str(me), "kind": kind.value, "level": shown.word,
                                 "start": _date_json(shown_date(event.start, shown,
                                                                context.observer_year))}
     where = _place_json(event.where, shown, context, event.id)
@@ -788,7 +792,7 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
         if event.id in context.texts:
             value["text"] = context.texts[event.id]
     if shown is Level.DETAILED:
-        if context.ends_after(event):  # under way at the date: its end is not shown
+        if running:  # its end is not shown
             value["under_way"] = True
         elif event.lasts is not None:
             value["lasts"] = {event.lasts.unit.value: event.lasts.amount}

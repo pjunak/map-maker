@@ -222,9 +222,16 @@ def ordinal(number: int) -> str:
     return f"{number}{suffix}"
 
 
+def whole_century(date: StandardDate) -> bool:
+    """Whether a date is a century's first year known to its century: it stands for the whole
+    century, as in what players hear a rumour of."""
+    return date.precision is Precision.CENTURY and date.year % 100 == 1
+
+
 def date_words(date: StandardDate) -> str:
     """A standard date in words, with how well it is known: ``on day 187 of 1340``,
-    ``in 1340``, ``in the 1340s, about 1343``, ``in the 14th century, about 1340``."""
+    ``in 1340``, ``in the 1340s, about 1343``, ``in the 14th century, about 1340``. The first
+    year of a century stands for the whole of it: ``in the 14th century``."""
     year = date.year
     match date.precision:
         case Precision.DAY:
@@ -237,20 +244,23 @@ def date_words(date: StandardDate) -> str:
             century = (year - 1) // 100 + 1
             if century < 1:
                 return f"before the 1st century, about {year}"
-            return f"in the {ordinal(century)} century, about {year}"
+            about = "" if whole_century(date) else f", about {year}"
+            return f"in the {ordinal(century)} century{about}"
 
 
 def short_date(date: StandardDate) -> str:
-    """A date for lists: ``1340, day 187``, ``1340``, ``1340s``, ``about 1340``."""
+    """A date for lists: ``1340, day 187``, ``1340``, ``1340s``, ``about 1340``, and
+    ``14th century`` for its first year, which stands for the whole of it."""
+    year = date.year
     match date.precision:
         case Precision.DAY:
-            return f"{date.year}, day {date.day}"
+            return f"{year}, day {date.day}"
         case Precision.YEAR:
-            return str(date.year)
+            return str(year)
         case Precision.DECADE:
-            return f"{date.year - date.year % 10}s"
+            return f"{year - year % 10}s"
         case Precision.CENTURY:
-            return f"about {date.year}"
+            return f"{ordinal(year // 100 + 1)} century" if whole_century(date) else f"about {year}"
 
 
 def counted(amount: int, unit: str) -> str:

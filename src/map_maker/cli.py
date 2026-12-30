@@ -3,11 +3,15 @@
 import argparse
 import json
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from map_maker import __version__
 from map_maker.terrain.domain.wonders import WONDER_KINDS, wonder_kinds
+
+if TYPE_CHECKING:
+    from map_maker.history.application.knowledge import Exported
 
 
 def create_parser() -> argparse.ArgumentParser:
@@ -362,6 +366,13 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
     change.add_argument("--restore", metavar="EVENT",
                         help="Put a shifted or cancelled event back where the build has it.")
     forecast.set_defaults(_handler=_run_campaign_forecast)
+    export = commands.add_parser(
+        "export", help="Write the player version at the present: what the party knows from its "
+                       "homes, into a new folder.")
+    export.add_argument("campaign", type=Path, help="Campaign folder.")
+    export.add_argument("--output", type=Path, required=True,
+                        help="New folder of the player version, such as party.player.")
+    export.set_defaults(_handler=_run_campaign_export)
 
 
 def _position_arguments(command: argparse.ArgumentParser) -> None:
@@ -457,15 +468,26 @@ def _observer_arguments(command: argparse.ArgumentParser, *, required: bool = Tr
 
 
 def _run_history_export(arguments: argparse.Namespace) -> int:
-    from map_maker.history.adapters.player_export import MANIFEST
     from map_maker.history.application.knowledge import export_player
 
-    output: Path = arguments.output
+    return _export(arguments.output, lambda output: export_player(
+        arguments.build, arguments.home, arguments.date, output, secret=arguments.secret,
+        people=arguments.people, faith=arguments.faith, kingdom=arguments.kingdom,
+        orders=arguments.order))
+
+
+def _run_campaign_export(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.knowledge import export_campaign
+
+    return _export(arguments.output, lambda output: export_campaign(arguments.campaign, output))
+
+
+def _export(output: Path, make: Callable[[Path], Exported]) -> int:
+    """Write a player export and say what it holds."""
+    from map_maker.history.adapters.player_export import MANIFEST
+
     try:
-        found = export_player(arguments.build, arguments.home, arguments.date, output,
-                              secret=arguments.secret, people=arguments.people,
-                              faith=arguments.faith, kingdom=arguments.kingdom,
-                              orders=arguments.order)
+        found = make(output)
     except (OSError, ValueError) as error:
         print(f"Player export failed: {error}", file=sys.stderr)
         if output.is_dir() and not (output / MANIFEST).exists():

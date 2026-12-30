@@ -101,3 +101,10 @@ event has happened.
   beginning of the new holder or the end of the old, else on the century's last day; and never
   when that event is cancelled. The snapshots ahead are read for this alone, no row is made
   from them.
+- **The player version** of a campaign is made at its present, for its homes and party and
+  under its secret. It does not say from which campaign: a hash would change with an edit of
+  what is ahead, so `campaign_sha256` is gone from `player-v1`, and the hashes lie in the
+  campaign's `player-secrets/`.
+- **A century shown to the players** is dated by its first year and reads "in the 27th
+  century". Until now a rumour of 2612 was dated 2600, which is the 26th
+  (`history-knowledge-v5`).

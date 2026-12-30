@@ -38,7 +38,7 @@ from map_maker.history.domain.campaign import Campaign
 from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, key_number
 from map_maker.history.domain.names import NAMES_STAGE
-from map_maker.history.domain.record import EntityKind, Event
+from map_maker.history.domain.record import Entity, EntityKind, Event
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import CENTURY_YEARS, Snapshot
 from map_maker.history.domain.text import PAGES_STAGE, NameToken, parse_text, short_date
@@ -110,7 +110,8 @@ def in_years(date: StandardDate, years: int) -> StandardDate:
 class Reading:
     """What a campaign reads of its build: the world at its present, the events of the build
     and the rows as the campaign's lines make them. ``past`` are all events of the centuries
-    before the one it began in, when they were asked for."""
+    before the one it began in, when they were asked for, and ``named`` the things ``names``
+    is worked out from, by their dates in the build."""
 
     world: World
     forecast: Forecast
@@ -120,6 +121,7 @@ class Reading:
     seed: int
     radius_km: float
     names: Names
+    named: tuple[Entity, ...]
     past: Mapping[int, tuple[Event, ...]]
 
     def agenda(self, lines: Lines | None = None) -> Agenda:
@@ -172,14 +174,13 @@ def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenar
     # Every thing of these centuries is named, by its date in the build: one that begins later
     # takes no name from one before it, and a change of the forecast takes none from any. A
     # renaming holds once it has happened.
-    names = naming(scenario, (e for rows in (*before, *(c.rows for c in centuries))
-                              for e in rows.entities),
-                   (f for c in now for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
-                   radius_km, renamed=True)
+    named = tuple(e for rows in (*before, *(c.rows for c in centuries)) for e in rows.entities)
+    names = naming(scenario, named, (f for c in now for f in c.facts),
+                   stage_seed(build.seed, NAMES_STAGE), radius_km, renamed=True)
     world = World(campaign, now, names, calendars=scenario.calendar.by_user,
                   radius_km=radius_km, size=_sizes(build, campaign.began.year))
     return Reading(world, ahead, edited, last_day(build, scenario), days,
-                   stage_seed(build.seed, PAGES_STAGE), radius_km, names, every)
+                   stage_seed(build.seed, PAGES_STAGE), radius_km, names, named, every)
 
 
 def _sizes(build: HistoryBuild, began: int) -> Callable[[Identity], float | None]:
