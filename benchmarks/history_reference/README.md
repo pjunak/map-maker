@@ -71,7 +71,9 @@ Run from the repository root with the development environment.
   checks that it runs. It prints each stage's seconds and the peak working set; it needs
   about 6 GB.
 
-All print every array that differs and end with status 1 when any does.
+All print every array that differs and end with status 1 when any does. `century` differs
+in the scars, trade and sizes of towns harmed more than once in the century, and in what
+follows from them: the prototype scars a town once a century, the product for each harm.
 
 ## Figures of a whole history
 

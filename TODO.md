@@ -581,9 +581,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
   by hand (LW-E1), a town can be warded (LW-E2) and players get a filtered export
   (LW-G1); a campaign keeps the day of play and a forecast (LW-G0) and offers local
-  events (LW-G6). Next: the last commit of LW-R8, a rehearsal at the table and the
-  record of what was shown (LW-G3); persons, disasters and the shaping tools follow in
-  the board's
+  events (LW-G6). Next: a rehearsal at the table and the record of what was shown
+  (LW-G3); persons, disasters and the shaping tools follow in the board's
   [order of work](docs/strategy/living-world/work/README.md#order-of-work). Packages
   and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):
@@ -598,7 +597,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] Track I: land cover, trees, overlays, villages, features, sites, town maps.
   - [ ] Track J: orders, deities, monsters, items, resources, itineraries and more.
   - [ ] Track K: shaping tools (finder, what changed, keep, dooms, situations, goals).
-  - [ ] Track R: rework, done before any other package.
+  - [x] Track R: rework, done before any other package.
   - What the research left open is listed as
     [known gaps](docs/strategy/living-world/rules.md#known-gaps).
   - [ ] An entry inside one century (LW-R8) can name only kingdoms that stand at that

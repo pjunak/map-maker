@@ -88,8 +88,14 @@ a place.
   the ward's first day and again after its last. One `spared` event is written per spell
   and town, on the first day held.
 - Every war or raid that plundered a town, took it as a prize, stormed it or sacked it as
-  a capital has a `sack` of its own there, one for all it did to the town. Arms still
-  bring a town one lasting loss a century, whole, on the earliest sack that earned it.
+  a capital has a `sack` of its own there, one for all it did to the town.
+- Each of a town's harms in a century (a sack that plundered it or an unrest) brings a
+  lasting loss, with less and less weight: by date the first takes the share drawn for the
+  town and century, the second half of it, the third a quarter. Several scars are worse
+  than one and no catastrophe. What one war or raid did to the town is one harm; a storm at
+  the century's end comes last. The town's trade takes the sum of their logs, its residents
+  the product of the rows, so record and town agree. The alternative, one whole loss a
+  century by arms, made a second sack cost nothing.
 - A century dates its wars, raids and sacks before the towns grow, and the rest at its
   end. What the state at the century's end decides (a conqueror's storm that adds a sack,
   a court that moves to a larger town or with him, a fact no event sets) is dated in the

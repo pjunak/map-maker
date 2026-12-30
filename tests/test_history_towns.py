@@ -1,5 +1,6 @@
 """Towns, courts and houses (LW-B4) on small synthetic worlds."""
 
+from dataclasses import replace
 from hashlib import sha256
 from typing import Any
 
@@ -140,7 +141,8 @@ def two_kingdoms(ground: markets.TradeGround, people: F64, year: int = 100) -> d
     count = len(sites.node)
     harm = towns.Harm(
         np.zeros(count, bool), np.zeros(count, bool), np.zeros(count, bool),
-        np.zeros(count, np.uint8), (), np.full(size, -1, np.int64),
+        np.zeros(count, np.uint8), np.zeros(count), lambda t, taking: None, (),
+        np.full(size, -1, np.int64),
     )
     return dict(sites=sites, realm=realm, blocs=blocs, plan=plan, harm=harm)
 
@@ -156,6 +158,45 @@ def test_a_larger_market_makes_a_larger_town() -> None:
     assert grown.plain_target[big] > grown.plain_target[small]
     assert grown.size[big] > grown.size[small]
     assert grown.capital_node.tolist() == [5, 25]
+
+
+def test_the_scars_of_a_century_and_of_a_storm_add_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The settings take half a shock at once and leave the rest due."""
+    ground = line()
+    world = two_kingdoms(ground, people_at(30, n5=20000, n25=6000))
+    sites: towns.Sites = world["sites"]
+    first, t = (sites.node.tolist().index(n) for n in (5, 25))
+    taking = Identity.parse("event-0000000000ab")
+    calm = towns.grow_towns(100, SETTINGS, FixedDraws(), ground, before=None, **world)
+    before = towns.TownTable.of(Snapshot.of(100, calm.columns(sites)))
+    assert before is not None and not before.scar.any() and not before.scar_due.any()
+
+    def storm(*_: Any) -> courts.MovedIn:
+        return courts.MovedIn(np.array([first, t], np.int64), np.array([True, False]),
+                              np.array([t, -1], np.int64), (taking, None))
+
+    asked: list[tuple[int, Identity | None]] = []
+
+    def next_share(town: int, by: Identity | None) -> float | None:
+        asked.append((town, by))
+        return 0.1 if len(asked) == 1 else None
+
+    monkeypatch.setattr(courts, "move_in", storm)
+    shock = np.zeros(len(sites.node))
+    shock[[first, t]] = -np.log1p(-0.4) - np.log1p(-0.2), -np.log1p(-0.2)
+    world["harm"] = replace(world["harm"], plundered=shock > 0, shock=shock, storm=next_share)
+    grown = towns.grow_towns(200, SETTINGS, FixedDraws(), ground, before=before, **world)
+    assert grown.scar[first] == pytest.approx(shock[first] / 2)
+    assert grown.scar[t] == pytest.approx((shock[t] - np.log1p(-0.1)) / 2)
+    assert grown.scar_due.tolist() == pytest.approx(grown.scar.tolist())
+    assert shock[t] == -np.log1p(-0.2)  # the century's own harm is left as it was
+    # A storm by a war whose sack has the town's loss adds nothing.
+    again = towns.grow_towns(200, SETTINGS, FixedDraws(), ground, before=before, **world)
+    assert again.scar[t] == pytest.approx(shock[t] / 2) and again.plundered[t]
+    # A town founded in the century has no row of a plunder, so only the storm marks it.
+    young = towns.grow_towns(100, SETTINGS, FixedDraws(), ground, before=None, **world)
+    assert not young.scar.any() and np.flatnonzero(young.plundered).tolist() == [t]
+    assert asked == [(t, taking)] * 3
 
 
 def test_a_repeat_run_gives_identical_hashes() -> None:

@@ -6,7 +6,8 @@ the hours to a border (``houses``), and what wars did (LW-B5's boundaries): sack
 capitals and land nobody rules (``wars``), the plundered towns (``plunder``) and the
 armies of last century's kingdoms (the ``wars`` list). It owns every array of its
 boundary; ``plundered`` and ``why`` gain the town a conqueror stormed and lose the towns
-that are new this century.
+that are new this century. The prototype scars a town once a century, however often it was
+harmed, and so does the harm given here.
 """
 
 from collections.abc import Mapping
@@ -17,6 +18,7 @@ from numpy.typing import NDArray
 
 from benchmarks.history_reference.cases import towns_common as common
 from benchmarks.history_reference.dumps import Boundary
+from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import courts, towns
 
@@ -46,9 +48,16 @@ def run(
         courts.War(int(by), int(on), courts.WarKind(int(kind)))
         for by, fought in listed.items() for on, kind in fought
     ]
+    robbed = plunder["plundered"] & np.isin(sites.node, people["prev.seats"])
+    severity = towns.scar_shock(Settings(), common.PrototypeDraws(), sites.node, year)
+
+    def storm(t: int, _: Identity | None) -> float | None:
+        return None if robbed[t] else float(1 - np.exp(-severity[t]))
+
     harm = towns.Harm(
         (wars["flags"] & towns.SACKED) > 0, wars["nobody"], plunder["plundered"],
-        plunder["why"], tuple(armies), people["prev_step.own"].astype(np.int64),
+        plunder["why"], robbed * severity, storm, tuple(armies),
+        people["prev_step.own"].astype(np.int64),
     )
     n = realm.count
     plan = towns.CourtPlan(

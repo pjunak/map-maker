@@ -27,6 +27,7 @@ class Bounds:
 Share = Annotated[float, Bounds(0.0, 1.0)]
 Amount = Annotated[float, Bounds(0.0)]
 Times = Annotated[float, Bounds(1.0)]  # a factor of at least one
+Logs = Annotated[float, Bounds(0.0, 10.0)]  # a loss as -ln(what is left)
 Count = Annotated[int, Bounds(0)]
 Days = Annotated[int, Bounds(1)]
 Band = Annotated[tuple[float, float], Bounds(0.0)]
@@ -227,8 +228,8 @@ class Wars:
                                 "hands"] = 0.2
     war_capital: Annotated[Share, "a sitting capital is this much less likely to be "
                                   "plundered"] = 0.3
-    war_scar_lo: Annotated[Amount, "least lasting loss (in logs) of a plundered town's trade"] = 0.1
-    war_scar_hi: Annotated[Amount, "most lasting loss (in logs) of a plundered town's trade"] = 0.55
+    war_scar_lo: Annotated[Logs, "least lasting loss (in logs) of a plundered town's trade"] = 0.1
+    war_scar_hi: Annotated[Logs, "most lasting loss (in logs) of a plundered town's trade"] = 0.55
     war_scar_keep: Annotated[Share, "share of the loss left a century on"] = 0.95
     war_blow: Annotated[bool, "a plunder also takes people at once, as a calamity"] = False
     war_scar_now: Annotated[Share, "share of the loss in the century of the plunder"] = 0.5

@@ -146,8 +146,7 @@ def test_the_causes_between_stages_name_rows_of_the_century(
     assert violations(early, first) == [] and violations(undated, dated, counts) == []
     assert counts.wars == len(work.plans) > 0 and counts.sacks > 0 and counts.shortened == 0
     assert dict(work.dated) == dated.rows
-    # The first dating's rows keep their dates; a town's lasting loss moves to the earliest
-    # of its sacks by arms.
+    # The first dating's rows keep their dates; what each takes follows from those.
     after = {e.id: e for rows in dated.rows.values() for e in rows.events}
     was = {e.id: e for rows in first.rows.values() for e in rows.events}
     assert {i: replace(after[i], effects=()) for i in was} == {

@@ -274,7 +274,7 @@ lever's numbers.
 |---|---|---|
 | `people` | share killed or moved, to where; a pestilence names each town it reached with the share it killed there | people per place, in the decade |
 | `harvest` | factor, years | what the land can carry |
-| `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a capital's sack, a disaster). Of a century's sacks by arms the earliest (by date, then identity) bears the one lasting loss, whole; a sack of the capital alone never does |
+| `town_damage` | share, lasting | a town's size: lasting, half at once and the rest later (plunder); or a blow regained within the town's lag (a capital's sack, a disaster). Of a town's sacks and unrest in a century, by date, then identity, the first takes the share drawn for the town and century, each later one half of what the one before took; a sack of the capital alone takes none. The town's trade follows the sum of `-log(1 - share)` |
 | `site` | found, destroy, abandon | an entity's `state` |
 | `route` | closed, years | travel cost of links |
 | `rule` | land or kingdom, to whom | the kingdom of places |

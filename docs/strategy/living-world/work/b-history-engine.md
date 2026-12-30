@@ -126,7 +126,6 @@ Common to B1 to B8:
 
 ## LW-B5: Wars, raids and strongholds
 
-- **Rework:** [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
 - **After:** LW-B3, LW-B4, LW-F0.
 - **Read:** the reports from [costly wars](../../../research/2026-11-11-costly-wars.md)
   to [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md) listed
@@ -353,10 +352,11 @@ plundered.drafts, W.lon, W.lat) -> (events, drafts)`: for each stormed town, the
 town's `sack` row of the century, when it is laid to this taking or to nothing, gains
 the taking as its cause and, if it has none, a lasting `town_damage` with
 `1 − exp(−shock)`. Any other storm is a `sack` row of its own, caused by the taking
-alone, with the identity of a child of the taking in the town's cell; it has the lasting
-effect only when no `sack` of the town in the century has one, and the other army's row
-keeps its causes, effects and draft. The storm's sack joins the sacks of the taking's
-draft: `TARGET` when the draft's target is that town and `stormed`, `ON_WAY` when the
+alone, with the identity of a child of the taking in the town's cell, and the other army's
+row keeps its causes, effects and draft. (Since LW-R8 a war's storm and its other harms to
+the town are one row, and the storm brings the town's next lasting loss, unless that row
+has one; the [data model](../data-model.md) says how the losses add up.) The storm's sack
+joins the sacks of the taking's draft: `TARGET` when the draft's target is that town and `stormed`, `ON_WAY` when the
 town is on its way, else `OTHER`.
 
 ### Causes between stages

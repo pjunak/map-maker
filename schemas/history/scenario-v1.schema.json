@@ -787,12 +787,14 @@
               "description": "least lasting loss (in logs) of a plundered town's trade",
               "type": "number",
               "minimum": 0.0,
+              "maximum": 10.0,
               "default": 0.1
             },
             "WAR_SCAR_HI": {
               "description": "most lasting loss (in logs) of a plundered town's trade",
               "type": "number",
               "minimum": 0.0,
+              "maximum": 10.0,
               "default": 0.55
             },
             "WAR_SCAR_KEEP": {

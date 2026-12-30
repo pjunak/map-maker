@@ -20,22 +20,24 @@ row), an ``unrest`` for a town plundered in unrest. ``plunder`` proposes them, w
 each cause did (``Act``); once they are dated and the judge (``harm.py``) has turned away
 those that fall on a day of a ward, ``charged`` gives those that stand their effects,
 through the ``town_damage`` lever: a plunder's lasting loss of trade (half at once, the
-rest later), a sack's blow regained within the town's lag. The lasting loss is
-the towns' scar of the plunder (``towns.scar_shock``), drawn with the towns' draws so
-that the record and the town agree. Arms bring a town one a century, whole on the
-earliest sack that earned it: a march that plundered it or a raid that took it, never one
-that only sacked the capital. ``felt`` reads the harms back from the effects for the towns.
+rest later), a sack's blow regained within the town's lag. How severe the lasting losses
+of a town and century are is one draw of the towns' (``towns.scar_shock``). Several weigh
+less and less (LW-R8): the first harm by day takes the whole share, the second half of it,
+the third a quarter. An unrest counts as one, and so does everything a war or raid did to
+the town, but a sack of the capital alone does not. ``felt`` and ``Scars`` read the harms
+back from the effects for the towns, so that the record and the town agree.
 
 A conqueror who moves his court into a town he stormed (the towns stage) sacks it on the
 century's last day (LW-R8): ``storm`` adds the storm to his war's ``sack`` of the town,
-or writes one, and it brings the lasting loss to a town that has none.
+or writes one, and it brings the town's next lasting loss, unless that sack has one.
 The ``why`` bits of a town are 1 by an army, 2 its stronghold fell to a raid, 4 a raid's
 prize, 8 stormed by a conqueror who moved in (the towns stage) and 16 in unrest.
 """
 
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Protocol, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -58,14 +60,14 @@ type F32 = NDArray[np.float32]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.plunder"
-ALGORITHM = "plunder@7"
+ALGORITHM = "plunder@8"
 
 DRAW = chance.salt("history.plunder.draw")  # a town is plundered by an army
 UNREST = chance.salt("history.plunder.unrest")  # a town is plundered in unrest
 
 ON_MARCH, STRONGHOLD_FELL, PRIZE, STORMED, IN_UNREST = 1, 2, 4, 8, 16
-BY_ARMS = frozenset({wards.SACK, wards.RAID})
-"""The harms by arms that bring a town a lasting loss."""
+SCARRING = frozenset({wards.SACK, wards.RAID, wards.UNREST})
+"""The harms that bring a town a lasting loss."""
 _BITS: Mapping[str, int] = {
     wards.CONQUEST: 0, wards.SACK: ON_MARCH, wards.RAID: STRONGHOLD_FELL | PRIZE,
     wards.UNREST: IN_UNREST,
@@ -198,13 +200,51 @@ def _far(peace: Peace, towns: I64, unit: F32, radius_km: float, settings: Settin
     return far
 
 
-def _lasting(town: Identity, shock: float) -> Effect:
+def _share(severity: float, before: int) -> float:
+    """The share of its trade a town loses for good to the harm that follows ``before``
+    others of its century: the first takes its ``severity`` (in logs), each later one half
+    of what the one before took."""
+    return float(1 - np.exp(-severity)) / 2**before
+
+
+def _lasting(town: Identity, share: float) -> Effect:
     """A plunder's lasting loss of the town's trade."""
-    return Effect(Lever.TOWN_DAMAGE, town, {"share": float(1 - np.exp(-shock)), "lasting": True})
+    return Effect(Lever.TOWN_DAMAGE, town, {"share": share, "lasting": True})
 
 
-def _is_lasting(effect: Effect) -> bool:
-    return effect.lever is Lever.TOWN_DAMAGE and effect.numbers.get("lasting") is True
+@dataclass(frozen=True, eq=False)
+class Scars:
+    """The lasting losses of a century's towns: how severe a first one is and the sum of
+    them, both in logs of the town's trade; how many rows of the town bring one, and the
+    wars and raids whose sack did."""
+
+    severity: F64
+    shock: F64
+    count: I64
+    sacks: frozenset[tuple[int, Identity | None]]
+
+    @classmethod
+    def of(cls, events: Iterable[Event], town_ids: Sequence[Identity], severity: F64) -> Scars:
+        index = {town: t for t, town in enumerate(town_ids)}
+        shock, count = np.zeros(len(town_ids)), np.zeros(len(town_ids), dtype=np.int64)
+        sacks: set[tuple[int, Identity | None]] = set()
+        for event in events:
+            for effect in event.effects:
+                if effect.numbers.get("lasting") is not True:
+                    continue
+                t = index[cast(Identity, effect.target)]
+                shock[t] -= np.log1p(-cast(float, effect.numbers["share"]))
+                count[t] += 1
+                if event.kind is EventKind.SACK:
+                    sacks.add((t, event.caused_by[0] if event.caused_by else None))
+        return cls(severity, shock, count, frozenset(sacks))
+
+    def storm(self, town: int, taking: Identity | None) -> float | None:
+        """The share the storm of a town by the war ``taking`` takes, on the century's last
+        day and so after every other harm; None where that war's sack of it has its loss."""
+        if (town, taking) in self.sacks:
+            return None
+        return _share(float(self.severity[town]), int(self.count[town]))
 
 
 @dataclass
@@ -311,23 +351,18 @@ class Stormed(Protocol):
 
 
 def storm(
-    year: int, grown: Stormed, towns: I64, town_ids: Sequence[Identity], shock: F64,
+    year: int, grown: Stormed, towns: I64, town_ids: Sequence[Identity], scars: Scars,
     events: Sequence[Event], drafts: Sequence[WarDraft], lon: F64, lat: F64,
 ) -> tuple[tuple[Event, ...], frozenset[Identity]]:
     """The century's sacks (``events``, ``charged``) once every conqueror who moved his
     court in sacked the town he stormed (``grown.stormed``), and which of them that added,
     undated. A war's storm and its other harms to a town are one act: its ``sack`` of the
-    town, or a new one. A town bears one lasting loss (``shock``) by arms a century, so the
-    storm, its last harm, brings it only when no sack of the town has it. ``drafts`` name
-    the attacker of each war."""
+    town, or a new one, with the loss the storm brings (``scars``, of ``events``). A town is
+    one kingdom's, so one storms it. ``drafts`` name the attacker of each war."""
     out = list(events)
     at = {event.id: i for i, event in enumerate(out)}
     attackers = {draft.parent: draft.attacker for draft in drafts}
     added: set[Identity] = set()
-    scarred = {
-        effect.target for event in out if event.kind is EventKind.SACK
-        for effect in event.effects if _is_lasting(effect)
-    }
     for y in np.flatnonzero(grown.stormed >= 0).tolist():
         t, taking = int(grown.stormed[y]), grown.stormed_by[y]
         town, node = town_ids[t], int(towns[t])
@@ -337,35 +372,37 @@ def storm(
             at[sack.id] = len(out)
             out.append(sack)
             added.add(sack.id)
-        if town not in scarred:
-            scarred.add(town)
+        share = scars.storm(t, taking)
+        if share is not None:
             was = out[at[sack.id]]
-            out[at[sack.id]] = replace(
-                was, effects=(*was.effects, _lasting(town, float(shock[t]))))
+            out[at[sack.id]] = replace(was, effects=(*was.effects, _lasting(town, share)))
     return tuple(out), frozenset(added)
 
 
 def charged(events: Iterable[Event], acts: Iterable[Act], town_ids: Sequence[Identity],
-            shock: F64, sack: float) -> tuple[Event, ...]:
+            severity: F64, sack: float) -> tuple[Event, ...]:
     """The century's dated sacks and unrest with what each does to its town: the blow of
-    the capital's sack (the share ``sack``) on the war that sacked it; the town's lasting
-    loss (``shock``) whole on the earliest of its sacks by arms (by start, then identity)
-    and on an unrest. ``acts`` are those of the rows."""
+    the capital's sack (the share ``sack``) on the war that sacked it, and a lasting loss on
+    every other, less and less of the town's ``severity`` by start, then identity.
+    ``acts`` are those of the rows."""
     out = list(events)
     by_row = {act.row: act for act in acts if act.row is not None}
-    bears: dict[int, Identity] = {}  # town -> its sack that has the lasting loss
+    before: dict[Identity, int] = {}  # by row that scars its town: the town's earlier ones
+    count: Counter[int] = Counter()
     for event in sorted(out, key=lambda e: (e.start.sort_key(), str(e.id))):
         act = by_row[event.id]
-        if act.harms & BY_ARMS:
-            bears.setdefault(act.town, event.id)
+        if act.harms & SCARRING:
+            before[event.id] = count[act.town]
+            count[act.town] += 1
     for i, event in enumerate(out):
         act = by_row[event.id]
         town = town_ids[act.town]
         effects: list[Effect] = []
         if wards.CONQUEST in act.harms:
             effects.append(Effect(Lever.TOWN_DAMAGE, town, {"share": sack, "lasting": False}))
-        if wards.UNREST in act.harms or bears.get(act.town) == event.id:
-            effects.append(_lasting(town, float(shock[act.town])))
+        if event.id in before:
+            share = _share(float(severity[act.town]), before[event.id])
+            effects.append(_lasting(town, share))
         out[i] = replace(event, effects=tuple(effects))
     return tuple(out)
 
@@ -373,15 +410,14 @@ def charged(events: Iterable[Event], acts: Iterable[Act], town_ids: Sequence[Ide
 def felt(events: Iterable[Event], acts: Iterable[Act], town_ids: Sequence[Identity]
          ) -> tuple[B, B, U8]:
     """What the towns stage applies of the harms that stand: the towns whose capital was
-    sacked and those plundered (``damage`` of the rows; of a town founded in the century,
-    which has none, the acts), and why."""
+    sacked and those plundered (``damage`` of the rows), and why. A town founded in the
+    century has no rows and is not plundered, but its capital can be sacked."""
     sacked, plundered = damage(events, town_ids)
     why = np.zeros(len(town_ids), dtype=np.uint8)
     for act in acts:
         why[act.town] |= act.why
         if act.row is None:
             sacked[act.town] |= wards.CONQUEST in act.harms
-            plundered[act.town] |= act.why > 0
     return sacked, plundered, why
 
 

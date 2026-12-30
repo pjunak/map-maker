@@ -219,6 +219,12 @@ one town is one act (its plunder, its sack of the capital, its storm at the end 
 century): a ward against `conquest` alone leaves the plunder, and a storm belongs to an act
 that already stands or was turned away.
 
+The harms of a century that stand add up in a town's trade with less and less weight, in
+the order of their days: the first plunder takes a share of it for good, the second half
+of that share, the third a quarter. So a ward that turns the first away leaves the next to
+count as the first. A sack of the capital alone is a blow the town regains and does not
+count.
+
 A pestilence has one day, its start. A drought bites until the ward's first day and again
 after its last, by the share of its days in each decade that no ward holds. A town's
 people and trade answer once, at the century's end, for all the harms that stand; and as

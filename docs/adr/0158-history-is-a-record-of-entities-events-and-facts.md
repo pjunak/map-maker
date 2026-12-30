@@ -70,3 +70,7 @@ world", that is robust, expandable, searchable and linkable.
   histories). A town still bears one lasting loss a century.
 - An identity is tested by perturbation: the opposite order of the work, and an
   outcome changed by a ward, must leave it unchanged.
+
+2026-12-30, from the build of harm checked on its day (LW-R8): a town bears a lasting loss
+for each harm of a century, each of less weight than the one before
+([ADR-0162](0162-events-act-through-shared-levers.md#refinements)).

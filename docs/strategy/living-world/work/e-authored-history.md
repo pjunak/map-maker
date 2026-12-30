@@ -51,7 +51,6 @@ Points the owner sets, and disasters
 
 ## LW-E2: Wards
 
-- **Rework:** [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day).
 - **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
   the first message).
 - **As built:**

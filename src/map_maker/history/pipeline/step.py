@@ -879,7 +879,9 @@ def _end(
     sacks = plunder.charged(judged.dated.rows[plunder.STAGE].events, judged.acts, town_ids,
                             shock, settings.wars.sack)
     sacked, robbed, why = plunder.felt(sacks, judged.acts, town_ids)
-    work.harm = harm = towns.Harm(sacked, wars.nobody, robbed, why, wars.armies, prev.own)
+    scars = plunder.Scars.of(sacks, town_ids, shock)
+    work.harm = harm = towns.Harm(sacked, wars.nobody, robbed, why, scars.shock, scars.storm,
+                                  wars.armies, prev.own)
     clock(towns.TOWNS_STAGE)
     work.grown = grown = towns.grow_towns(
         year, settings, stage_draws(towns.TOWNS_STAGE), world.trade, sites, prev.towns, realm,
@@ -893,7 +895,7 @@ def _end(
                    *(() if storms is None else storms.turned(grown.turned)))
     work.rows[towns.TOWNS_STAGE] = Rows(events=grown.events)
     clock(plunder.STAGE)
-    sacks, work.storms = plunder.storm(year, grown, sites.node, town_ids, shock, sacks,
+    sacks, work.storms = plunder.storm(year, grown, sites.node, town_ids, scars, sacks,
                                        plundered.drafts, world.lon, world.lat)
     work.rows[plunder.STAGE] = Rows(events=sacks)
     clock(towns.ROADS_STAGE)

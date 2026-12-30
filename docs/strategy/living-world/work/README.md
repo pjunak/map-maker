@@ -41,7 +41,7 @@ Statuses:
 | [LW-R5](r-rework.md#lw-r5-fates-and-precedence) | Fates and precedence | done | E1, E2, R2, R3 |
 | [LW-R6](r-rework.md#lw-r6-entries-that-start-inside-a-century) | Entries that start inside a century | done | R5 |
 | [LW-R7](r-rework.md#lw-r7-the-player-version-on-the-map) | The player version on the map | done | G1, I3 |
-| [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | ready; commits 1 to 7 of 8 built | R6 |
+| [LW-R8](r-rework.md#lw-r8-harm-checked-on-its-day) | Harm checked on its day | done | R6 |
 | [LW-R9](r-rework.md#lw-r9-the-player-export-against-a-twin-world) | The player export against a twin world | done | G1, R7 |
 | [LW-R10](r-rework.md#lw-r10-figures-as-a-report) | Figures as a report | done | B0, B9c |
 | [LW-R11](r-rework.md#lw-r11-each-value-of-a-century-is-set-once) | Each value of a century is set once | done | B9a |
@@ -54,7 +54,7 @@ Statuses:
 | [LW-B2](b-history-engine.md#lw-b2-kingdoms) | Kingdoms | done | A3, B0 |
 | [LW-B3](b-history-engine.md#lw-b3-relations) | Relations | done | A3, B0 |
 | [LW-B4](b-history-engine.md#lw-b4-towns-courts-and-houses) | Towns, courts and houses | done | A3, B0 |
-| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | done; rework R8 | B3, B4, F0 |
+| [LW-B5](b-history-engine.md#lw-b5-wars-raids-and-strongholds) | Wars, raids and strongholds | done | B3, B4, F0 |
 | [LW-B6](b-history-engine.md#lw-b6-faith) | Faith | done | B3, F0 |
 | [LW-B7](b-history-engine.md#lw-b7-unions-and-risings) | Unions and risings | done | B3, F0 |
 | [LW-B8](b-history-engine.md#lw-b8-division-by-river-towns) | Division by river towns | done | B2, B4 |
@@ -75,7 +75,7 @@ Statuses:
 | [LW-D3](d-persons.md#lw-d3-offices-and-notables) | Offices and notables | ready | D2, B9c |
 | [LW-D4](d-persons.md#lw-d4-great-persons) | Great persons | postponed | D1, E1 |
 | [LW-E1](e-authored-history.md#lw-e1-authored-events) | Authored events | done | B3, B7 |
-| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done; rework R8 | B5, E1 |
+| [LW-E2](e-authored-history.md#lw-e2-wards) | Wards | done | B5, E1 |
 | [LW-E3](e-authored-history.md#lw-e3-disasters) | Disasters | design first | B1, R8 |
 | [LW-E4](e-authored-history.md#lw-e4-authored-places) | Authored places | design first | E1 |
 | [LW-F0](f-time.md#lw-f0-spans-of-wars) | Spans of wars | done | A3 |
@@ -132,8 +132,8 @@ Statuses:
 Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
-1. **The rest of track R:** LW-R8 (harm checked on its day), on which disasters and
-   dooms build.
+1. **Track R** is done, LW-R8 (harm checked on its day) last; disasters and dooms build
+   on it.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
@@ -161,7 +161,6 @@ Packages in one row touch different files and need nothing from each other.
 
 | Wave | Packages |
 |---|---|
-| first | R8 |
 | 1 | A0 then A1 · I1 · B0 · H0 · E3 (research) · J6 (research) |
 | 2 | A2 · A3 · I2 · C1 |
 | 3 | B1 · B2 · B3 · B4 (each against the reference harness) · C2 · C3 · C4 · D2 · J4 |

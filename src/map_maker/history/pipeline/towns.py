@@ -15,8 +15,8 @@ Two stages of a century:
   borders and courts in it; a town's size moves towards what its trade calls for over
   ``LAG_UP`` or ``LAG_DOWN`` years. A fortune of its own multiplies its size and never
   its pull; a calamity takes a share at once and the town rebuilds; a market's loss, a
-  sack, a court that left or lawless land cost it part of its place among towns; a
-  plunder leaves a lasting scar. Courts are chosen here (``courts.py``) before the
+  sack, a court that left or lawless land cost it part of its place among towns; plunder
+  leaves lasting scars, which add up. Courts are chosen here (``courts.py``) before the
   plunder is applied. A ward (LW-E2) keeps a conqueror who moves his court in from
   storming the town, and holds a town's size in its band.
 """
@@ -72,7 +72,7 @@ type F64 = NDArray[np.float64]
 SITES_STAGE = "history.town-sites"
 SITES_ALGORITHM = "town-sites@2"
 TOWNS_STAGE = "history.towns-courts"
-TOWNS_ALGORITHM = "towns-courts@5"
+TOWNS_ALGORITHM = "towns-courts@6"
 ROADS_STAGE = "history.roads"
 ROADS_ALGORITHM = "roads@1"
 ORDERS = 3  # orders above the market town: 2, 3 and 4
@@ -354,13 +354,17 @@ class CourtPlan:
 class Harm:
     """What wars, raids and plunder did to this century's towns (LW-B5): sacked
     capitals, towns in land nobody rules where a kingdom was, plundered towns and why
-    (bits of the plunder's causes), the wars of last century's kingdoms, and last
-    century's kingdom of each node."""
+    (bits of the plunder's causes), the sum of each town's lasting losses in logs of its
+    trade, the share that a storm of a town by the event of its taking adds to them (None:
+    nothing), the wars of last century's kingdoms, and last century's kingdom of each
+    node."""
 
     sacked: B
     nobody: B
     plundered: B
     why: U8
+    shock: F64
+    storm: Callable[[int, Identity | None], float | None]
     wars: tuple[courts.War, ...]
     own_before: I64
 
@@ -430,9 +434,9 @@ def _lag(target: F64, was: F64, up: float, down: float) -> F64:
 
 
 def scar_shock(settings: Settings, draws: Draws, towns: I64, year: int) -> F64:
-    """The shock a plunder deals to each town at ``towns`` in the century ``year``, in
-    logs of its trade: the plunder rule writes it as the lasting ``town_damage`` and the
-    towns stage scars the town by it, both from the towns' draws."""
+    """How severe a plunder of each town at ``towns`` is in the century ``year``: the shock
+    the first one deals, in logs of its trade. The plunder rule makes the lasting
+    ``town_damage`` of its rows from it, and the towns stage scars the town by those."""
     wars = settings.wars
     low, high = wars.war_scar_lo, wars.war_scar_hi
     return low + (high - low) * draws.uniform(towns, year, SCAR)
@@ -461,7 +465,7 @@ def grow_towns(
     flags[sites.resettled] |= RESETTLED
     flags[harm.sacked] |= SACKED
     flags[harm.nobody] |= NOBODYS
-    plundered = harm.plundered.copy()
+    plundered = np.zeros(count, dtype=bool)
     why = harm.why.copy()
     index = np.full(count, -1, dtype=np.int64)
     hit = np.zeros(count)
@@ -480,7 +484,7 @@ def grow_towns(
         standing = courts.standing(settings, royal, np.where(old, before.standing[at], 0.0))
         struck = (draws.uniform(towns, year, CALAMITY) < towns_cfg.calamity) & old
         flags[struck] |= STRUCK
-        plundered &= old
+        plundered = harm.plundered & old
         low, high = towns_cfg.calamity_loss
         local = np.where(
             struck | (plundered & wars_cfg.war_blow),
@@ -528,16 +532,20 @@ def grow_towns(
                 turned.append((t, moved.cause[y], realm.ids[y]))
                 storms[y] = -1  # he moves in without storming it
         moved = replace(moved, stormed=storms)
-    stormed = moved.stormed[moved.stormed >= 0]
-    plundered[stormed] = True
-    why[stormed] |= 8
+    shock = plundered * harm.shock
+    for y in np.flatnonzero(moved.stormed >= 0).tolist():
+        t = int(moved.stormed[y])
+        plundered[t] = True
+        why[t] |= 8
+        share = harm.storm(t, moved.cause[y])
+        if share is not None:
+            shock[t] -= np.log1p(-share)
     old = index >= 0
     at = np.maximum(index, 0)
     scar_was = np.zeros(count) if before is None else np.where(old, before.scar[at], 0.0)
     due = np.zeros(count) if before is None else np.where(old, before.scar_due[at], 0.0)
     scar = wars_cfg.war_scar_keep * scar_was
     scar = scar + wars_cfg.war_scar_later * due
-    shock = plundered * scar_shock(settings, draws, towns, year)
     scar = scar + wars_cfg.war_scar_now * shock
     scar_due = (1 - wars_cfg.war_scar_later) * due + (1 - wars_cfg.war_scar_now) * shock
     trade_target = plain_target * np.exp(fortune - scar)

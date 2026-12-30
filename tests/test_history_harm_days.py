@@ -3,13 +3,13 @@ on the days they hold and on no other. Each promise is a pair: the same century 
 entry, or with it a day earlier or later."""
 
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
 from history_ground import synthetic_ground
 from test_history_authored import BASE, FAMINE, km, scenario
-from test_history_wars import R_KM, SETTINGS, FixedDraws, kingdom, row, shock_of, unit_of
+from test_history_wars import R_KM, SETTINGS, FixedDraws, kingdom, row, share_of, shock_of, unit_of
 
 from map_maker.history.application.build import check_scenario
 from map_maker.history.domain.dates import (
@@ -381,6 +381,12 @@ def lasting(event: Event) -> list[bool]:
     return [f.numbers["lasting"] is True for f in event.effects if f.lever is Lever.TOWN_DAMAGE]
 
 
+def taken(event: Event) -> list[float]:
+    """The shares the harms of an event take from its town."""
+    return [float(cast(float, f.numbers["share"])) for f in event.effects
+            if f.lever is Lever.TOWN_DAMAGE]
+
+
 WARS = tuple(Identity.parse(f"event-0000000000w{n}") for n in range(2))
 RAIDS = tuple(Identity.parse(f"event-0000000000r{n}") for n in range(2))
 NODES = np.array([3, 7, 12], np.int64)
@@ -433,46 +439,53 @@ def test_every_cause_has_a_sack_of_its_own() -> None:
         (2, {"conquest", "sack"}, march)]
 
 
-def test_the_lasting_loss_is_on_the_earliest_sack_that_earned_it() -> None:
+def test_each_harm_of_a_town_takes_half_of_what_the_one_before_took() -> None:
     done = harmed()
     capital, first, second, march, other, third = done.events
     shock = shock_of(NODES, 200)
+    s = [share_of(v) for v in shock.tolist()]
+    blow = SETTINGS.wars.sack
 
     def dated(days: dict[Identity, int], without: tuple[Event, ...] = ()
-              ) -> tuple[dict[Identity, list[bool]], list[list[Any]]]:
+              ) -> tuple[dict[Identity, list[float]], list[list[Any]]]:
         """The rows on ``days`` of the year 150, the others on its last, once charged, but
-        for those a ward turned away: whether each loss of a row lasts, and what the towns
-        stage applies."""
+        for those a ward turned away: the shares each row takes, the blow first, and what
+        the towns stage applies."""
         away = {e.id for e in without}
         rows = [replace(e, start=StandardDate(150, days.get(e.id, 360), Precision.DAY))
                 for e in done.events if e.id not in away]
         acts = [a for a in done.acts if a.row not in away]
         out = plunder.charged(rows, acts, TOWNS, shock, SETTINGS.wars.sack)
         assert [replace(e, effects=()) for e in out] == rows
-        shares = {float(f.numbers["share"]) for e in out for f in e.effects
-                  if f.numbers["lasting"] and e.who[0].id == TOWNS[0]}
-        assert shares <= {float(1 - np.exp(-shock[0]))}
-        return {e.id: lasting(e) for e in out}, [
+        assert all(lasting(e) == [w != blow for w in taken(e)] for e in out)
+        scars = plunder.Scars.of(out, TOWNS, shock)
+        assert scars.shock.tolist() == pytest.approx(
+            [-sum(np.log1p(-w) for e in out for w in taken(e)
+                  if w != blow and e.who[0].id == town) for town in TOWNS])
+        return {e.id: taken(e) for e in out}, [
             values.tolist() for values in plunder.felt(out, acts, TOWNS)]
 
-    # The sack of the capital comes first of all and bears no loss it did not earn.
+    # The sack of the capital comes first of all, but alone it is no harm that counts.
     days = {capital.id: 1, march.id: 20, second.id: 30, first.id: 40, other.id: 1}
     got, felt = dated(days)
-    assert got == {capital.id: [False], march.id: [True], second.id: [], first.id: [],
-                   other.id: [False], third.id: [False, True]}
+    assert got == {capital.id: [blow], march.id: [s[0]], second.id: [s[0] / 2],
+                   first.id: [s[0] / 4], other.id: [blow], third.id: [blow, s[2]]}
     bits = plunder.ON_MARCH | plunder.STRONGHOLD_FELL | plunder.PRIZE
     assert felt == [[True] * 3, [True, False, True], [bits, 0, plunder.ON_MARCH]]
-    # With the earliest turned away, the next bears it.
+    # With the earliest turned away, each later one is a harm earlier.
     got, felt = dated(days, (march,))
-    assert (got[second.id], got[first.id]) == ([True], [])
+    assert (got[second.id], got[first.id]) == ([s[0]], [s[0] / 2])
     assert felt[2] == [plunder.STRONGHOLD_FELL | plunder.PRIZE, 0, plunder.ON_MARCH]
     # On one day the identity decides.
-    tie = min((first, second, march), key=lambda e: str(e.id))
     got, _ = dated({})
-    assert [i for i, lasts in got.items() if True in lasts] == [tie.id, third.id]
+    for n, tie in enumerate(sorted((first, second, march), key=lambda e: str(e.id))):
+        assert got[tie.id] == [s[0] / 2**n]
+    # Towns founded in the century have no rows: only a sack of the capital is felt.
+    young = [replace(a, row=None) for a in done.acts]
+    assert [v.tolist() for v in plunder.felt((), young, TOWNS)[:2]] == [[True] * 3, [False] * 3]
     # With every sack by arms turned away, only the blow of the capital is left.
     got, felt = dated(days, (first, second, march))
-    assert got[capital.id] == [False] and felt[1:] == [[False, False, True],
+    assert got[capital.id] == [blow] and felt[1:] == [[False, False, True],
                                                       [0, 0, plunder.ON_MARCH]]
 
 
@@ -609,11 +622,15 @@ def test_the_toy_century(held: tuple[int, int], sacked: set[int], spared: set[in
     assert {e.caused_by[1:] for e in away} <= {(Identity.parse("event-the-ward-0"),)}
     # The raids spend their days, whatever became of them.
     assert done.dated.rows["history.raids"] == toy.dated.rows["history.raids"]
-    # Until the losses add up the whole share is on the first sack that stands.
+    # The first sack that stands takes the whole share, the second half of it.
     shock = np.full(len(SITES), -np.log(1 - LOSS))
     rows = plunder.charged(left, done.acts, TOY, shock, SETTINGS.wars.sack)
     losses = {e.start.year - 1: [float(f.numbers["share"]) for f in e.effects] for e in rows}
-    assert losses == {d: [pytest.approx(LOSS)] if d == min(sacked) else [] for d in sacked}
+    assert losses == {d: [pytest.approx(LOSS / 2**n)] for n, d in enumerate(sorted(sacked))}
+    kept, felt = {0: (1.0, 0.0), 1: (0.8, 0.511), 2: (0.72, 0.734)}[len(sacked)]
+    assert np.prod([1 - share / 2 for (share,) in losses.values()]) == pytest.approx(kept)
+    assert plunder.Scars.of(rows, TOY, shock).shock.tolist() == pytest.approx(
+        [felt, 0, 0, 0, 0], abs=1e-3)
     robbed = plunder.felt(rows, done.acts, TOY)[1]
     assert robbed.tolist() == [bool(sacked), False, False, False, False]
 
@@ -971,5 +988,12 @@ def test_a_warded_century_stepped_alone_is_the_same(ground: Ground) -> None:
     assert replace(left, effects=()) == replace(raid, effects=())
     (spared,) = of_town(alone, EventKind.SPARED, town)
     assert spared.start == sack.start and spared.caused_by == (*sack.caused_by, THE_WARD)
-    # The loss of the town moves to the sack that stands.
-    assert (lasting(sack), lasting(raid), lasting(left)) == ([True], [], [True])
+    # Unrest between the two hurt the town as well: each harm left counts for one before it.
+
+    def losses(century: Century) -> list[list[float]]:
+        harms = [e for e in century.events if e.kind in (EventKind.SACK, EventKind.UNREST)
+                 and e.who[0].id == town]
+        return [taken(e) for e in sorted(harms, key=lambda e: e.start.sort_key())]
+
+    (s,) = taken(sack)
+    assert losses(first[200]) == [[s], [s / 2], [s / 4]] and losses(alone) == [[s], [s / 2]]
