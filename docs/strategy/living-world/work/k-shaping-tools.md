@@ -12,28 +12,95 @@ makes a culture is a people of [track H](h-races.md) with its names, its calenda
 
 ## LW-K1: Finder
 
-- **Direction:** the first shaping tool. One set of predicates serves the command
-  line, saved queries and cards (LW-G6), split into tests the record answers and
-  tests a snapshot answers ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
-- **Status:** design first. **After:** LW-C3.
-- **Read:** [data model, search](../data-model.md#search); LW-C3;
-  [scenario, selectors](../scenario.md#selectors).
+- **Status:** step 1, the module of tests on a town, is ready and is commit 1 of
+  [LW-G6](g-knowledge-and-play.md#lw-g6-local-events). The rest is design first. **After:**
+  LW-C3; step 1 only LW-G0.
+- **Read:** [data model, search](../data-model.md#search) and [levers](../data-model.md#levers);
+  LW-C3; [scenario, selectors](../scenario.md#selectors); `application/reading.py`,
+  `pipeline/graphs.py`.
 
-The game master has an idea and looks for where it fits: "a middling river town that
-was never sacked, on the border of two faiths". Search today finds rows by words, kind,
-time, place and link. The pass must settle:
+The game master has an idea and looks for where it fits: "a middling river town that was
+never sacked, on the border of two faiths". Search finds rows by words, kind, time, place and
+link; this finds places by what they are.
 
-- the tests on a town, a kingdom, a faith and an event: size at a date, age, how often
-  sacked or spared, river, coast or port, capital or not, distance to a border or to a
-  frontier of faith, how many kingdoms held it, how long a kingdom lasted and how
-  large it grew;
-- how tests are written on the command line and in a file, and joined;
-- which tests the index answers and which need a snapshot, and the time of a query on
-  the whole history;
-- one module for these tests, because the cards of
-  [LW-G6](g-knowledge-and-play.md#lw-g6-local-events) use the same;
-- the output: a list with names, places and the facts that matched, nearest first when
-  a place is given.
+### The tests
+
+One module, `pipeline/places.py`, answers tests on **every standing town at one day at
+once**. `Places` holds the arrays; `ask(places, tests, since)` gives which towns pass and,
+for each, what the tests found (`{over}`, `{ruin}`, …). `since` is the day, one for each
+town, from which spans of years are counted. A test is one function and one row of the table
+`TESTS`: its name, the form of its argument, what it binds. Cards, and later `find`, know
+tests by that table only.
+
+A range is `[from, to)`, or `[from]` without an upper end. Distances are great circles in
+km. `next`, `border` and `enemy` look at ever more of the nearest towns, up to 60 km; the
+others at any distance. The 32 nearest towns alone would not do: they lie within 55 km of a
+middling town and much closer in crowded land.
+
+| Test | Argument | Holds where | Binds |
+|---|---|---|---|
+| **The town** | | | |
+| `size` | people | its people by the snapshot before the campaign began, as on `now.md` | |
+| `age` | years | since it was founded | |
+| `capital`, `stronghold`, `held` | true or false | it is a capital; fortified; in a kingdom | |
+| `old_capital` | true | it was one and is no longer | `old_kingdom` |
+| `roads` | number | links of the road net that meet there | |
+| `next` | km | another town within that | |
+| `ruin` | km | a deserted town within that | `ruin` |
+| **Its kingdom** | | | |
+| `taken` | years | it passed from one kingdom to another so long ago; not where it was founded or settled again | `former` |
+| `client` | true or false | its kingdom has an overlord | `overlord` |
+| `house`, `creed` | years | the present house rules, the court keeps its faith, for so long; there was another before | `old_house`; `old_faith` |
+| `border` | km | a town of another kingdom within that | `over`, `neighbour` |
+| `enemy` | km | the same, and the two kingdoms, or their overlords, are hostile | the same |
+| **Its faith** | | | |
+| `faith` | `court` `other` `old` `book` | its people keep the court's faith; another; the old ways; any faith with a founder | `court_faith` |
+| `faith_border` | km | a town of another faith within that | `over_faith`, `other_faith` |
+| `faith_grows` | factor | that other faith holds so many times the towns within 300 km it held a century ago | |
+| `faith_share` | share | so much of the kingdom's people keep the court's faith | |
+| **What happened** | | | |
+| `event` | `{kinds, km, years}` | an event of these kinds so near and so long ago; the nearest | `event` |
+| `under` | kinds | it lies in the circle of a drought or cold spell that goes on | `under` |
+| **The land** | | | |
+| `river`, `coast`, `lake`, `relief`, `volcano` | m³/s, km, true, m, km | river at the town; distance to the sea; a lake beside it; height between the lowest and the highest cell beside it; distance to an active volcano | |
+| `warm`, `cold`, `rain`, `wet`, `rains` | °C, °C, mm, ratio, ratio | warmest and coldest season; rain of a year; rain over what could evaporate; rain of the wetter half year over the drier | |
+
+A test on one more thing is a function of about five lines and a row here. Add one when a
+card or a question needs it, not before.
+
+**What answers them** and what it takes on the rehearsal build (3.2 million nodes):
+
+| Source | Answers | Time, memory |
+|---|---|---|
+| the rows of all centuries, which `reading.read` holds already | `age`, `taken`, `old_capital`, `client`, `house`, `creed`, `event`, `under`, `ruin`, holders and capitals | none beyond a campaign's 16 s, 1.2 GiB |
+| the snapshot before the campaign, for `faith_grows` the one before it | `size`, `stronghold`, `roads`, faiths, how kingdoms stand | under 1 s |
+| the planet build, its fields at the towns' cells and the cells beside them | the land | 1.7 s, 1.1 GiB at its peak, freed before the tests |
+| the state of all towns on a day, from the rows | | 0.6 s |
+| the tests | those of 66 cards on 99,807 towns; more than half of it is `border` | 1.3 s |
+
+So a snapshot test and a record test cost the same here, and neither the index nor a new
+file in the build is needed. Two things to know when building it:
+
+- a snapshot's `belief` is 0 for the old ways and otherwise the number of the faith plus
+  one. Read as the number itself it gives a plausible and wrong map;
+- `reading.read` leaves out the events of the centuries before the campaign's that do not
+  last. `event` counts up to a hundred years back, so it needs those of the century before
+  the present's as well.
+
+**Joined:** a table of tests holds where all hold. `any = [{…}, {…}]`: where one of the
+tables does; it binds what every one of them binds, from the first that holds. `not = {…}`:
+where the table does not; it binds nothing. Any may lie inside another.
+
+### Step 2: the finder
+
+Still to be settled, on that module:
+
+- the command: tests on the command line in the words of the table (`--where
+  'size=1000..5000' --where river=50.. --not event=sack`), a saved question as a TOML table;
+- tests over the whole history and not at a day: never sacked, how many kingdoms held it;
+- tests on a kingdom, a faith and an event: how long it lasted, how large it grew;
+- which of these the index answers, and the time of a question on the whole history;
+- the output: names, places and the facts that matched, nearest first when a place is given.
 
 ## LW-K2: What changed
 

@@ -1454,36 +1454,357 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G6: Local events
 
-- **Direction:** a card is a storylet: named preconditions, text slots, an optional
-  effect, a preview that writes nothing, and only an explicit accept writes. Takes in
-  hooks (LW-G4): a hook has a petitioner, a request and a cost of delay
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
-- **Status:** design first, next after LW-G0 and LW-R8 (owner, 2026-12-30): around a quiet
-  town nearly everything on the page of the world now lies 1,000 km away or more, because
-  the history records only large events. **After:** LW-G0, LW-K1.
+- **Status:** ready. **After:** LW-G0 commit 4, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
+  which is commit 1 below. Takes in hooks (LW-G4).
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
-  [LW-K1](k-shaping-tools.md#lw-k1-finder), whose tests a card uses;
-  [scenario, selectors](../scenario.md#selectors) and [events](../scenario.md#events).
+  LW-G0 above. In `history/`: `application/reading.py`, `pipeline/now.py`,
+  `adapters/campaign_files.py`, `domain/chance.py`, `pipeline/residents.py` and
+  `trades.py`. The first library and the prototype: `artifacts/research-notes/living-world-g6/`.
+- **Why:** the history records large events only. Around a quiet town nearly everything on
+  the page of the world now lies 1,000 km away or more. A table needs a person at the door
+  who wants something by a certain day.
+- **Found,** on the rehearsal build v70 (3.2 million nodes) at 2901, day 111:
+  - 99,807 towns stand and half have fewer than 334 people; the next town is 13 km away. So
+    most towns are villages, and "the next village" is a real town. No villages are made up;
+  - circumstances differ enough to ask for: another kingdom's town lies within 40 km of 26
+    of 100 towns, another faith's of 4.5; 5 passed to another kingdom within five years;
+    2 keep another faith than their court; 30 lie in a long drought or cold spell;
+  - the tests of 66 cards on all towns take 1.3 s, and all offers of the world on a day 5 s.
+    One page needs only the towns near it (2.4 s, the same offers), and later the finder all.
+    So offers are worked out when asked for and nothing is stored;
+  - the first rule tried drew towns that are neighbours *at one moment* apart. Within 30 km the
+    same card then came four times a year in four towns. Kept apart over the whole `rest`, it
+    comes about twice.
 
-A library of small events that grows: an inquisition going round a kingdom whose one
-lawful faith has a neighbour of another, growing faith; a fair; a feud. Most are
-offered from the circumstances of a place; others are written by hand and used
-wherever they fit. The game master sees what fits while planning, near any position,
-and again when the party arrives. The pass must settle:
+### A card
 
-- the card file and its schema: identity, tests, text with slots, optional effects in
-  the shape of an authored event;
-- where cards live: those that come with the tool, and the owner's files beside the
-  scenario;
-- the offers, which write nothing: `map-maker history cards BUILD --near LON,LAT,KM
-  --date DATE`, and `--card ID` for everywhere one card fits; with a campaign, the
-  offers at the party's place; how many are offered and in what order, the same for
-  the same place, date and cards;
-- `campaign cards DIR`, to pin an offer to a place and date, dismiss it or mark it
-  played, kept in `cards.jsonl`; a played card as an entry of the log once LW-G3 is
-  built, whose effects act in a build continued from the present;
-- the first twenty cards, the owner's inquisition among them, each shown on the
-  reference world where it fits.
+A card is a table in a TOML file, one file a subject. TOML and not JSON, because a card is
+prose written by hand: comments, no commas between fields, Python reads it. The tool never
+writes one.
+
+```toml
+[[card]]
+id = "card-water-held-back"
+title = "Upstream"
+about = ["water", "neighbours"]
+tests = {river = [0.05, 30], wet = [0, 0.7], next = 18}
+who.miller = {as = ["miller", "farmer"], age = [30, 75]}
+who.hot = {as = ["farmer", "blacksmith", "labourer"], age = [18, 35], not_kin = "miller"}
+scene = "The stream at {town} has dropped by a hand's breadth a day. {next}, {next.km} km to the {next.way}, has thrown a bank of stakes and clay across it. {hot} is counting who owns a spade and who owns a spear."
+asks = "{miller} wants someone to go to {next} and talk before {hot.first} goes there with twenty others."
+truth = ["{next} asked first. The letter reached {town} and {miller.first} kept it to {miller.themself}.", "…"]
+delay = "On {end} the bank is broken at night. The wave takes a child at the ford."
+ends = [
+    {when = "The water is shared by days", then = "both places name the party as witnesses"},
+    {when = "The letter is found", then = "the mill gets a new miller", truth = 1},
+]
+```
+
+| Field | Meaning |
+|---|---|
+| `id`, `title` | `card-` and words; the heading |
+| `about` | one to three of `water land weather season trade law faith family crime neighbours war custom uncanny`; the first is its subject |
+| `tests` | the [tests](k-shaping-tools.md#the-tests) that must all hold; `any = [{…}, …]` and `not = {…}` join others |
+| `on` | an event of the record brings it: `{kinds, km = [0, 80], days = [3, 90]}`: to towns at that distance, from the third to the ninetieth day after its first day; negative days come before it. `of = "town"` instead of `km`: the towns that passed to another kingdom by it; `of = "kingdom"`: the towns of the kingdoms it names |
+| `season` | neighbouring eighths of a year, 45 days each, from `early summer`, which ends at midsummer, to `late spring`; or `rains` or `dry`, 120 days round the middle of the wetter or drier half. South of the equator half a year later |
+| `lasts` | days an offer stands; 90 unless given |
+| `rest`, `apart` | for so many years no second town within so many km has it, nor the same one again; 1 year, 20 km |
+| `stops` | it goes round this many towns, `lasts` days in each |
+| `who` | its persons, below |
+| `pick` | words of which one is drawn |
+| `scene`, `asks` | what the party meets; who wants what of it |
+| `truth` | what is behind it, one of several, for the game master |
+| `delay` | what happens if nobody acts, with `{end}` in it |
+| `ends` | what the party may bring about and what follows. With `truth = 2` it belongs to the second truth and shows with it only |
+
+An end may have `effects`, in the shape of an authored event's (ADR-0162; `belief`,
+`harvest`, `people`, `relation`, `strength`). A card names no target: it is the town, or a
+circle of `km` round it.
+
+**There is no weight.** How many towns a card fits is its rarity, and the rare one is shown
+first.
+
+**Slots.** Always there: `{town} {faith} {next} {end}`; `{kingdom} {house} {court}` with a test
+that holds in a kingdom only (eight towns of a thousand lie in none). A test
+binds what it found (`border`: `{over}`, `{neighbour}`), an event `{event}`, a round
+`{before}` and `{after}`: the capital before the first and after the last stop. A town has
+`.km` and `.way`, an event or a trouble `.years .year .km .town`. A person has `.first
+.family .age .trade .child .person`, `.they .them .their .themself`, and these with a
+capital. A person's first mention gives the full name, with the office if it has one, later
+ones the first name. "a" becomes "an" before a name that asks for it.
+
+**Reading a card checks it.** Refused, with file, card and reason: an unknown field, test,
+kind or trade; a slot that nothing binds in every branch of `any`; `delay` without `{end}`;
+an end for a truth that is not there; two cards of one source with one `id`.
+
+### Persons
+
+`who.miller = {as = […], age = [30, 75]}` takes a resident of the town (LW-D2) of the first
+trade in the list that somebody has; `any` is every trade. `woman = true`, `kin = "other"`,
+`younger = true` (a child's age below that kin) and `not_kin = "other"` narrow it. The draw
+is a hash of person, card, part and turn. If a part finds nobody, the card is not offered.
+
+**Offices** (`reeve priest warden judge captain steward`) have no holders before LW-D3. Until
+then a resident who was 30 to 67 when the term of eight years began, no servant, drawn by a
+hash of town, office and term. The offices of a card are filled first and take no notice of
+`not_kin`; the other parts keep clear of them. So the reeve is the same person in every card
+of a town. LW-D3 replaces this one function.
+
+### When and where a card is offered
+
+An offer is worked out from place, day and cards. All draws are `chance` draws of the stage
+`history.cards` with salts `cards.phase`, `cards.rest`, `cards.start`, `cards.priority`,
+`cards.pick`, `cards.who` and `cards.office`, keyed by town and card.
+
+1. **Turns.** Each card cuts time into turns of `lasts` days, `turn = floor((day + phase) /
+   lasts)` with a phase of the card's own. An offer stands for one turn, so it has a first and
+   a last day, `{end}`. With `season` there is one turn a year, begun on a day drawn for the
+   town inside the season.
+2. **Fit.** What a town *is* (its holder, its faith, a border) is asked at the present, so a
+   real event changes the offers the same day. What *counts time* (years since, ages) is
+   asked at the turn's first day, so nothing flickers.
+3. **One town in `rest` years and `apart` km.** `R = round(rest / lasts)` turns, both in days,
+   make a cycle. Of the towns that fit, a town has the card in a cycle if none within `apart`
+   km has a higher draw; the draw is `gumbel + 0.5 ln(people)` for town, card and cycle. It has
+   it in one turn of the cycle, always the same, drawn once for town and card. So it comes back
+   to a town after `rest` years at the earliest, and the next town does not repeat it meanwhile.
+
+**After an event** (`on`) the event takes the place of the turn: it is offered on the days
+the card names, in the towns that rules 2 and 3 leave. In a campaign the events are those of its
+forecast, so buyers of oats come ninety days before an army that the game master has
+shifted. Where two events bring one card to a town, the later one does.
+
+**A round** (`stops`) begins once in `rest` years, with a phase for each kingdom, in a town that
+rule 3 leaves among those of the kingdom. Each next stop is the nearest town of the same kingdom that fits
+and was not visited, at least 20 km on and within half of `apart` of the first. With fewer
+than three stops there is no round. The stops still to come within 30 km stand on the page
+with their day: the game master sees the inquisition three towns off.
+
+**Order.** First what a campaign has pinned, then cards of an event, then rounds, then by
+rarity; a subject comes a second time only after every other has come once. Ties go by
+`id`.
+
+**A card of the owner's that waits for the party** needs no rule of its own: it is pinned
+without a place, below.
+
+### The page and the commands
+
+`now.md` gets a heading after "Here", and with LW-G0's rule names nothing by identity:
+
+```markdown
+## Local events (secret)
+
+### The inquiry comes to Fearbridge
+*faith, law; until day 135, stop 4 of 8*
+
+Gerria knows one lawful faith, Rogeand, and Thogern is gaining ground beyond Tholdale, 13 km to
+the north. So the inquiry goes round the towns: three questioners, a notary and a cage on a cart.
+It came from Omham, sits in Fearbridge until day 135 and goes on to Marstead. …
+
+Erwyn Branson has been named, for a book in the wrong hand. She asks the party to take something
+to Marstead before the cart gets there: a list of people who must not be at home. The priest Ath
+Angaley, who has to sit beside the questioners, asks for nothing and leaves a door open.
+
+- **In truth:** Steash Sirley named Erwyn to settle a private debt, and has been regretting it
+  since the cage arrived.
+- **If nobody acts:** Sentence is read on day 135. Erwyn goes into the cage, …
+
+…
+**Also fits here:** One roof, two altars; Light coin; The toll at the bridge; …
+
+**Within 30 km**
+- **Thawick**, 14 km to the south: *Forty buckets a day.* The bucket now strikes stone where it
+  used to strike water.
+
+**Coming**
+- day 135, **Marstead**, 20 km to the south-west: *The inquiry comes to Marstead.*
+- day 165, **Thawick**, 14 km to the south: *The inquiry comes to Thawick.*
+```
+
+That is v70 at 2901, day 111, shortened. Up to four offers here in full, without their ends.
+Then one line with up to eight more cards that fit here and are not offered, the rarest first:
+the game master who wants more pins one. Then up to six offers within 30 km by their first
+sentence, no card twice, and how many more; and the next stops of a round. What is pinned
+stands first, with its ends.
+
+| Command | What it does |
+|---|---|
+| `history cards SOURCE [--near TOWN,KM \| --near LON,LAT,KM] [--date YEAR/DAY]` | The offers near a place, in the page's order, with `id` and ends. `SOURCE` is a build or a campaign; a campaign gives date, place and 30 km |
+| `history cards SOURCE --card ID` | How many towns it fits, and the twenty nearest that have it now, the first in full: how one looks at a new card |
+| `campaign cards DIR` | The offers at the party's place and what `cards.jsonl` holds, with `id` |
+| `campaign cards DIR --pin ID [--at TOWN]` | Keeps an offer, its words and its days. A card that fits and is not offered can be pinned as well: it stands from today for its `lasts` days. `--force` for one that does not fit |
+| `campaign cards DIR --pin ID --anywhere` | Waits: offered in the first town the party reaches that fits, and pinned there. Until then one line on the page: "waits for a place: …, nearest 40 km west" |
+| `campaign cards DIR --dismiss ID [--at TOWN \| --anywhere]` | Not this offer; or not this card in this campaign |
+| `campaign cards DIR --played ID [--at TOWN] [--end N] [--note TEXT]` | Keeps it with its outcome. The card is not offered again in this campaign for ten years |
+| `campaign cards DIR --drop ID [--at TOWN]` | Removes the line |
+
+`--at` is the party's place unless given. A card stands at most once in a town at a time, so
+card and town name an offer. All of them take `--cards DIR` for a folder that is not the
+campaign's.
+
+A pinned offer stays after its last day, marked "ran out on day 148: nobody acted", until it
+is played or dropped: the cost of delay is something the game master then tells.
+
+`cards.jsonl`, one line for each, sorted by day, card and town:
+
+```json
+{"at": {"day": 111, "precision": "day", "year": 2901}, "card": "card-moved-stone", "end": 1, "ends": {"day": 148, "precision": "day", "year": 2901}, "note": "the stone went back", "state": "played", "town": "town-08wgtaypm33x", "who": {"old": "person-…"}, "words": {"scene": "…"}}
+```
+
+`words` holds the filled text, so an edited card, a new version of the tool or a moved date
+never changes what was told. `effects` of the end that came about are read by LW-G3, which
+writes them into its log; before that nothing acts.
+
+**The players' export** reads neither cards nor `cards.jsonl`.
+
+### Where cards live
+
+- The tool's: `src/map_maker/history/cards/*.toml`. The folder is in no fingerprint, so a new
+  card makes no build stale.
+- The owner's: a folder `cards/` in the campaign, or the one `campaign.json` names in `cards`
+  (relative to the campaign), so that several campaigns share one. A card with the `id` of
+  one of the tool's replaces it. `off = ["card-…"]` at the top of a file switches cards off,
+  `off = ["uncanny"]` every card that names the subject in `about`.
+- The schema `schemas/history/cards-v1.schema.json` checks a parsed file.
+
+### The first library
+
+66 cards, in the notes folder's `cards/`. Each has a scene, one or two persons who want
+something, three explanations of which one is drawn, a cost of delay with a date, and three
+to five ends. 46 stand by circumstance, 10 in a season, 6 after an event, 4 go round.
+
+| File | Cards |
+|---|---|
+| `faith` | the inquisition; a shrine shared by two faiths; a preacher at an old stone; a tithe for another god; an image that sweats; a priest who will not leave after the court's conversion |
+| `family-and-crime` | a feud and its price; a wedding without a bride; a lost heir who returns; a foundling; fires every ninth night; coffins full of sand; a guest who was in two places |
+| `land-and-water` | a moved boundary stone; a failing well; calves gone from the hill; a wood nobody cuts; a slide on the road; water held back upstream; two ferries; a bank in high water; a body in the reeds; a wreck; a bell under water; three locks on a granary; a vote on leaving |
+| `neighbours-and-war` | cattle over the border; the night road of the smugglers; a guest who counts wells; the overlord's counters; oath day; taxes paid twice; a burnt street; carts from a sacked town; strangers who buy oats; unpaid soldiers; a new house's coat of arms; a palace without a court; forty petitioners; the last chimney of a deserted town; the first plots |
+| `season-and-custom` | no hands for the harvest; snowed in with a body; rains that do not come; a grass fire; a beggar king; two villages walk one boundary; the harvest guest |
+| `trade-and-law` | the peace of a fair; light coin; a masterpiece refused; a late pedlar; a miller's thumb; a judge on the road; sanctuary; a missing charter; a garrison without pay; a false toll; a dry quarter |
+| `uncanny` | lights in a ruin; a dream that children share; a mountain that smokes; the dead man at supper |
+| `lighter` | players who need a king; a barrel race; a gift to be delivered |
+
+### Worked by hand
+
+On the rehearsal build, with 77 as the stage's seed. A day is the number `year × 360 + day − 1`.
+Derirwick has 157 people; 22 of the 66 cards fit it.
+
+**Nine calves** on 2901, day 111 (day 1,044,470): `lasts` 40, `rest` one year, so `R = 9`; the
+card's phase is 12.
+
+- `turn = floor((1,044,470 + 12) / 40) = 26,112`, the fourth (3) of its cycle 2,901. Derirwick's own
+  turn is 3, so this is it: from day 109 to day 149.
+- The test `relief = [120]` leaves no other town within 20 km. Nobody has a higher draw.
+- On day 112 all figures are the same, and so is the page. On day 149 the offer is gone.
+
+**The other fits** on the same day:
+
+| Card | Its turn of the cycle | Draw, and the best within `apart` | So |
+|---|---|---|---|
+| A feud | days 139 to 229 | 4.11; Guturton, 16 km: 2.96 | offered from day 139 |
+| Two ferries | days 8 to 98 | 2.49; none | was offered, comes again in a year |
+| The moved stone | days 193 to 238 | 1.78; Guturton: 1.89 | goes to Guturton this year, in a turn of Guturton's own |
+| Lights in a ruin | days 267 to 357 | 1.77; Ronwell, 22 km: 8.11 | goes to Ronwell |
+
+**Derirwick over a year:** day 111 the calves; day 141 the calves, a body in the reeds and a
+feud between the Limosons and the Losts, one of whom is the herder of the calves; day 201 the
+feud and a false toll; day 291 an heir who returns.
+
+**A real event:** Gerbridge (307 people) passes from Binria to Finria by a conquest on 2930, day
+77. From day 79 to day 227 it has its oath day, with Wirn Relgorn, a resident of 52, who will not
+kneel. "Paid twice", on the taxes Binria took in advance, fits it as well from then on.
+
+### Building it
+
+- **Build,** in this order, each commit green alone. From commit 4 on it serves for planning,
+  from commit 5 on at the table.
+
+| | Commit | Lines, tests |
+|---|---|---|
+| 1 | `pipeline/places.py`: `Places`, `TESTS`, `ask` ([LW-K1](k-shaping-tools.md#the-tests)); an adapter that reads the planet's fields at the towns' cells; `Reading.recent`, the events of the hundred years before the present | 340, 240 |
+| 2 | `domain/cards.py` (a card, its check), `adapters/card_files.py`, `schemas/history/cards-v1.schema.json`, and the library: the files of `cards/` in the notes folder as they are | 230, 150; 66 cards |
+| 3 | `pipeline/offers.py`: turns, rest, fit, apart, events, rounds, order | 240, 220 |
+| 4 | `pipeline/card_words.py`: persons, offices, slots; `application/cards.py` and `history cards` | 260, 180 |
+| 5 | the heading of `now.md` | 70, 60 |
+| 6 | `campaign cards` and `cards.jsonl`; the owner's folder and `off` | 230, 200 |
+
+  About 1,400 lines and 1,050 of tests. No row of a build changes and no algorithm number.
+  `history cards` on a build makes a campaign in memory, with the date as its beginning and
+  its present, and goes the same way.
+- **Documents,** with their commits: `docs/world-history.md`, a part "Local events" with "Write
+  a card" (4, 6); `schemas/README.md` (2, 6); the data model's line on `cards.jsonl` (6);
+  the dated section in ADR-0174; the page of `now.md` in LW-G0 (5).
+- **Tests:** `test_history_places.py`, `test_history_cards.py` (files, check, every card of the
+  library), `test_history_offers.py`, `test_history_campaign_cards.py`, on the world of
+  `history_campaign_world.py` with a few towns more. New cases in
+  `test_history_player_twin.py`.
+- **Gate:**
+  - each test of the table on hand-made places, true and false, and against a slow
+    town-by-town answer on the small world; `any` and `not`; what each binds;
+  - every card of the library passes the check, and each reason for a refusal is seen once;
+  - on the small world every text of the library is filled wherever its card is offered,
+    without a slot left over;
+  - **a day later:** from one day to the next only offers go whose last day has passed; and
+    in a town that falls to another kingdom, the same day, those whose tests no longer hold;
+  - no two towns within `apart` km have one card in one turn, and no town has it twice
+    within its `rest`, over ten years of the small world;
+  - a round visits its towns in order, one at a time, in one kingdom, and `{after}` of one stop
+    is the next;
+  - an `on` card with negative days follows an event of the forecast that is shifted, and goes
+    when it is cancelled;
+  - the same command twice gives the same bytes, also with the card files read in another
+    order;
+  - pin, dismiss, play and drop: the page and `cards.jsonl` after each; a pinned offer has the
+    same words after its card was edited; one pinned `--anywhere` comes up in the first town
+    that fits; a refused command writes nothing;
+  - **the players notice nothing:** the export has the same bytes with and without cards and
+    `cards.jsonl`;
+  - on the rehearsal build, under the guard, at 2901/111 and the 12 months after, for 300 towns
+    drawn at random, in the commit message of 4 (the prototype's figures in brackets):
+
+    | | Asked | Prototype |
+    |---|---|---|
+    | towns with an offer of their own on a day | 45 % or more | 51 % |
+    | with one or more, and three or more, within 30 km | 98 and 90 % | 99 and 94 % |
+    | offers within 30 km at one time, mean | 5 to 9 | 6.7 |
+    | different cards within 30 km in a year | 18 or more | 22 |
+    | how often one of them comes there in the year | 2.5 times or less | 2.1 |
+    | the same card again in one town within its `rest` | never | never |
+    | the most common card, and subject, of all offers | 12 and 35 % at most | 9 and 28 % |
+    | offers given up because a part finds nobody | 8 % or less | 5 % |
+    | the same bytes twice | yes | yes |
+    | time and memory for a day | 10 s, 2 GiB | 5 s, 1.4 GiB |
+  - the pages of the four towns of `pages/` read by a person, beside the prototype's;
+  - `ruff`, `pyright`, the fast tier and the files named under Tests.
+- **Left to LW-G3:** the log, and effects that act. **To LW-D3:** who holds an office. **To
+  LW-C6, LW-I12, LW-G2:** cards that ask for a festival, a condition of the season or a
+  rumour: a test each, when they are built.
+- **Leave out,** on purpose: a weight by hand; villages and guilds made up for a card; chains
+  of cards (the game master plays the next one); a branching text; offers stored in the
+  build; editing cards in the app; a card written by a language model at the table; texts in
+  a second language.
+
+### For the owner
+
+The section assumes the recommendations.
+
+1. **Cards are TOML files,** the only ones in the project beside `pyproject.toml`; the scenario
+   stays JSON. *Recommended,* because you write cards by hand and they are nearly all prose.
+   JSON would need every quotation mark escaped and allows no comments.
+2. **How much is going on.** On a given day half of the towns have something of their own, a
+   village of 160 people less often than a city, and six or seven things go on within 30 km.
+   *Recommended:* so for the first sessions. If the world feels too busy, raise the default of
+   `apart` from 20 to 30 km: that about halves both.
+3. **The uncanny.** 11 of the 66 cards are uncanny or touch on it, and some others have one
+   explanation of three that does. *Recommended:* leave them on. `off = ["uncanny"]` in a file of
+   yours switches the 11 off, not the explanations.
+4. **Real residents are the thieves and the victims.** The miller of a card is the miller on
+   the town's page. Two cards may then say things about one person that do not go together.
+   *Recommended:* accept it. Names invented for each card would have no family and be gone
+   when the party asks for them again.
+5. **A played card changes nothing in the world yet.** Outcomes and notes are kept; a famine
+   that a card brings acts only after LW-G3 can continue a build. *Recommended:* so; the game
+   master shifts or cancels an event of the forecast where it matters.
 
 ## LW-G7: Legends
 

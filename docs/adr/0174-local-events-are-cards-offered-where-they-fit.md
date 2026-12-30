@@ -1,8 +1,9 @@
 # ADR-0174: Local events are cards offered where they fit
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (designed; not built)
 - Date: 2026-11-21
-- Evidence: none measured.
+- Evidence: a prototype on the rehearsal build, 66 cards on 99,807 towns; numbers in
+  [LW-G6](../strategy/living-world/work/g-knowledge-and-play.md#lw-g6-local-events).
 - Plan: [local events](../strategy/living-world/work/g-knowledge-and-play.md#lw-g6-local-events).
 
 ## Context
@@ -50,3 +51,27 @@ while planning, not only on arrival.
 - The finder and the cards use one module of tests.
 - The library can grow without a change of the history's algorithms.
 - Hooks (LW-G4) are cards that come with the tool.
+
+## Refined 2026-12-30: when it was designed (LW-G6)
+
+- **An offer lasts, and is not a yes or no of the day.** "The same place, date and cards give
+  the same offers" (decision 3) also holds for a tool that shuffles its page every morning. So
+  each card cuts time into turns, an offer stands for one of them with a first and a last
+  day. What a town is, is asked at the present (a siege changes the offers at once); what
+  counts years is asked at the turn's first day.
+- **Fitting is not being offered.** A town of the prototype fits 24 of 66 cards on average. Of
+  the towns near each other that fit, one has the card, and no other for a year or more.
+  "Everywhere a given card fits" is therefore two answers: how many towns fit, and where it
+  is offered now.
+- **An event of the record or of the campaign's forecast may bring a card,** also before its
+  day: strangers buy oats before an army comes. The record itself is still never written.
+- **Some cards travel.** The owner's inquisition goes round: a card may have stops, and is in
+  the next town when its days are over.
+- **A hand-written card that waits for the party** is not a second kind of card: the game
+  master pins it without a place, and it is offered in the first town that fits.
+- **Persons** are the residents of LW-D2, not invented names, so a card's miller is the miller
+  of the town's page. Offices have a stand-in until LW-D3.
+- **A pinned or played offer keeps its words.** Cards and tool may change; what was told at the
+  table does not.
+- **Cards are TOML files.** The scenario stays JSON: a tool writes it. Cards are prose that a
+  person writes, and no tool writes them.
