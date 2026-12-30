@@ -188,8 +188,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       205 MB of Earth's relief.
     - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
       other river mouths (v70 passes by 2 m).
-    - [ ] Seamounts that stay put when a shelf changes: the number of draws in `seamounts` follows
-      the area beyond the shelves, so one wider delta moves them all, on either relief.
+    - [x] Seamounts stay put when a shelf changes
+      ([ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md), relief v73).
     - [x] Ordinary volcanoes on stitched relief: Earth's sizes, high ones only in rough country
       ([ADR-0196](docs/adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)).
     - [ ] Calderas are perfect circles at 1 km.

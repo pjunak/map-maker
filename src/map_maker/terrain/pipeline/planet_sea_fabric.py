@@ -143,6 +143,8 @@ CHAIN_LENGTH = (3, 10)
 NEAR_SLOW_WEIGHT = 0.12
 NEAR_AXIS_MYR = 8.0
 NEAR_SLOW_M_YR = 0.045
+# The sea's mean weight counts as at least this, which bounds the candidates drawn.
+MIN_MEAN_WEIGHT = 0.05
 
 
 def smoothstep(x: F64, a: float | F64, b: float | F64) -> F64:
@@ -367,21 +369,21 @@ def axial_relief(frame: RidgeFrame, spacing_m: float, nearest_trace_m: F64, sea_
 
 
 def seamounts(
-    mesh: SphereMesh, frame: RidgeFrame, far: B, sea_seed: int
+    mesh: SphereMesh, frame: RidgeFrame, water: B, far: B, sea_seed: int
 ) -> tuple[F64, F64, F64]:
     """Height (m, positive up) of seamount edifices on the nodes of ``far``, their centres
     (unit vectors) and heights (m).
 
-    Centres are drawn on the unit sphere from the seed and kept where a province or the
-    near-axis rule allows; chains extend along the flow (small circles about the pair's
-    pole).
+    Candidates are drawn over the whole sphere from the seed and kept where a province or
+    the near-axis rule allows; chains extend along the flow (small circles about the pair's
+    pole). ``far`` only picks which of the edifices stand, so an edifice depends on the
+    seed and its own place: a wider shelf removes those under it and moves no other.
+    Densities and provinces are measured over ``water``, which a shelf does not change.
     """
     xyz, radius = mesh.xyz, mesh.radius_m
     out = np.zeros(mesh.size)
     if not far.any():
         return out, np.zeros((0, 3)), np.zeros(0)
-    rng = np.random.default_rng(sea_seed + 2161)
-    count = int(float(mesh.area_m2[far].sum()) / 1e12 * SEAMOUNT_PER_1E6_KM2)
     tree = KDTree(xyz)
     blob = fbm3(xyz, sea_seed + 2162, 3, radius / PROVINCE_M)
     streak = value_noise3(
@@ -389,57 +391,69 @@ def seamounts(
               frame.pair * 0.37],
         sea_seed + 2163,
     )
-    province = 0.5 * blob / max(float(np.std(blob[far])), 1e-9) + 0.5 * streak / max(
-        float(np.std(streak[far])), 1e-9
+    province = 0.5 * blob / max(float(np.std(blob[water])), 1e-9) + 0.5 * streak / max(
+        float(np.std(streak[water])), 1e-9
     )
-    cut = float(np.quantile(province[far], 1 - PROVINCE_SHARE))
+    cut = float(np.quantile(province[water], 1 - PROVINCE_SHARE))
     near_slow = (frame.age_myr < NEAR_AXIS_MYR) & (frame.rate_m_yr < NEAR_SLOW_M_YR)
     older = 0.5 + 0.5 * smoothstep(frame.age_myr, 20.0, 100.0)
-    weight = far * np.where(
-        near_slow, NEAR_SLOW_WEIGHT, older * smoothstep(province, cut, cut + 0.15)
-    )
-    draws = rng.normal(size=(int(8 * count / max(float(weight[far].mean()), 0.05)), 3))
+    weight = np.where(near_slow, NEAR_SLOW_WEIGHT, older * smoothstep(province, cut, cut + 0.15))
+    mean_weight = max(float(weight[water].mean()), MIN_MEAN_WEIGHT)
+    old = frame.age_myr > 20
+    old_share = float(weight[water & old].sum()) / max(float(weight[water].sum()), 1e-9)
+
+    # A head is a lone edifice or the start of a chain, which only old floor carries.
+    chains = CHAIN_SHARE / float(np.mean(CHAIN_LENGTH))
+    heads = 1 - CHAIN_SHARE + chains
+    chain_chance = chains / heads / max(old_share, 1e-9)
+    # As many candidates as the emptiest accepted ocean needs: their number, and so every
+    # draw, depends on the planet's size alone.
+    sphere_1e6_km2 = 4 * np.pi * radius**2 / 1e12
+    count = int(sphere_1e6_km2 * SEAMOUNT_PER_1E6_KM2 * heads / MIN_MEAN_WEIGHT)
+    rng = np.random.default_rng(sea_seed + 2161)
+    draws = rng.normal(size=(count, 3))
     draws /= np.linalg.norm(draws, axis=1)[:, None]
     nearest = np.asarray(tree.query(draws)[1], dtype=np.int64)
-    keep = rng.random(len(draws)) < weight[nearest]
-    heads = nearest[keep][: int(1.2 * count)]
-    chains = int(CHAIN_SHARE * count / np.mean(CHAIN_LENGTH))
-    singles = count - int(CHAIN_SHARE * count)
-    old = frame.age_myr[heads] > 20
-    chain_heads = heads[old][:chains]
-    single_heads = heads[~np.isin(np.arange(len(heads)), np.flatnonzero(old)[:chains])][:singles]
+    keep = rng.random(count) < weight[nearest] * (MIN_MEAN_WEIGHT / mean_weight)
+    chained = (rng.random(count) < chain_chance) & old[nearest]
+    size = rng.random(count)
 
-    def height(n: int) -> F64:
+    def height(q: F64) -> F64:
         h0, h1 = SEAMOUNT_H_M
-        q = rng.random(n)
         return h0 * (1 - q * (1 - (h0 / h1) ** SEAMOUNT_H_EXPONENT)) ** (-1 / SEAMOUNT_H_EXPONENT)
 
-    centres: list[F64] = list(xyz[single_heads])
-    heights: list[float] = list(height(len(single_heads)))
-    for i in chain_heads:
+    single = keep & ~chained
+    centres: list[F64] = list(xyz[nearest[single]])
+    heights: list[float] = list(height(size[single]))
+    for candidate in np.flatnonzero(keep & chained):
+        # A chain's own stream, so that no other chain can shift its draws.
+        own = np.random.default_rng((sea_seed + 2161, int(candidate)))
+        i = nearest[candidate]
         p = frame.pole[i] / np.linalg.norm(frame.pole[i])
-        step = rng.uniform(*CHAIN_STEP_M) / radius
-        n = int(rng.integers(*CHAIN_LENGTH))
-        way = rng.choice((-1.0, 1.0))
+        step = own.uniform(*CHAIN_STEP_M) / radius
+        n = int(own.integers(*CHAIN_LENGTH))
+        way = own.choice((-1.0, 1.0))
         r = xyz[i]
         # Rotation about the pair's pole: the small circle through r is the flow line.
         sine = np.sin(np.arccos(np.clip(r @ p, -1, 1)))
         turn = way * step / max(sine, 0.2)
-        trend = rng.uniform(0.6, 1.4)
+        trend = own.uniform(0.6, 1.4)
         angle = 0.0
         for _ in range(n):
-            angle += turn * rng.uniform(0.5, 1.5)
+            angle += turn * own.uniform(0.5, 1.5)
             q = (
                 r * np.cos(angle) + np.cross(p, r) * np.sin(angle)
                 + p * (p @ r) * (1 - np.cos(angle))
             )
             across = np.cross(q, p)
             across /= max(float(np.linalg.norm(across)), 1e-9)
-            q = q + across * rng.normal(0, CHAIN_JITTER_M / radius)
+            q = q + across * own.normal(0, CHAIN_JITTER_M / radius)
             centres.append(q / np.linalg.norm(q))
-            heights.append(float(height(1)[0]) * trend * rng.uniform(0.5, 1.0))
+            heights.append(float(height(own.random(1))[0]) * trend * own.uniform(0.5, 1.0))
     centre = np.array(centres).reshape(-1, 3)
     peak = np.array(heights)
+    stands = far[np.asarray(tree.query(centre)[1], dtype=np.int64)]
+    centre, peak = centre[stands], peak[stands]
     out = edifice_heights(mesh, tree, centre, peak)
     return out * far, centre, peak
 
@@ -508,5 +522,7 @@ def plate_frame_relief(
         texture < level, level + (texture - level) * (1 - POND_DRAPE * pond), texture
     )
     axial = axial_relief(frame, spacing, nearest, sea_seed) * (past_m > AXIS_PAST_M)
-    mounts, _, _ = seamounts(mesh, frame, water & (past_m > SEAMOUNT_PAST_M), sea_seed)
+    mounts, _, _ = seamounts(
+        mesh, frame, water, water & (past_m > SEAMOUNT_PAST_M), sea_seed
+    )
     return np.where(water, gate * texture + kept * (axial - mounts), 0.0)

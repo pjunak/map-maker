@@ -732,3 +732,14 @@ evidence. In short:
   shelf stands elsewhere than Earth's (about half shared on a map), and FS1 stays under
   its band on Earth's coastline too (5.85 to 7.31 %), so FS1's shortfall is not the
   coast's.
+
+## Refined 2026-12-30: a seamount depends on the seed and its own place (relief v73)
+
+The number of draws followed the area of the sea beyond the shelves, so one wider delta moved
+every seamount. Candidates are now drawn over the whole sphere and each chain has its own
+stream. The sea beyond the shelves only picks which edifices stand: a wider shelf removes
+those under it and moves no other (all 5,322 remaining centres of a trial, against 2,005 of
+5,124 before). Densities and provinces are measured over all water. Over 30 seeds the count
+(5,204 against 5,248), the heights and the cover are as before; the count now varies between
+seeds (standard deviation 173 against 42). A change of the coastline, the plates or the ages
+can still shift densities a little.

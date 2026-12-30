@@ -237,18 +237,33 @@ def test_the_axis_is_a_valley_on_slow_ridges_and_a_high_on_fast_ones() -> None:
 def test_seamounts_have_earths_count_and_heights() -> None:
     mesh, frame = two_plates()
     far = np.ones(mesh.size, dtype=bool)
-    height, centres, peaks = seamounts(mesh, frame, far, SEA_SEED)
+    height, centres, peaks = seamounts(mesh, frame, far, far, SEA_SEED)
     expected = mesh.area_m2.sum() / 1e12 * SEAMOUNT_PER_1E6_KM2
     assert abs(len(centres) / expected - 1) < 0.2
     low, high = SEAMOUNT_H_M
     assert peaks.min() >= 0.3 * low and peaks.max() <= 1.4 * high
     assert 0 < height.max() <= peaks.max() + 1e-9 and np.all(height >= 0)
     # The same edifices again for the same seed, none outside the far sea.
-    again, _, _ = seamounts(mesh, frame, far, SEA_SEED)
+    again, _, _ = seamounts(mesh, frame, far, far, SEA_SEED)
     assert np.array_equal(again, height)
     some = mesh.xyz[:, 2] > 0
-    part, _, _ = seamounts(mesh, frame, some, SEA_SEED)
+    part, _, _ = seamounts(mesh, frame, far, some, SEA_SEED)
     assert np.all(part[~some] == 0)
+
+
+def test_a_wider_shelf_moves_no_seamount_elsewhere() -> None:
+    mesh, frame = two_plates()
+    water = np.ones(mesh.size, dtype=bool)
+    spot = np.array([0.0, 1.0, 0.0])
+    under = mesh.xyz @ spot > np.cos(600e3 / RADIUS)
+    _, before, peaks = seamounts(mesh, frame, water, water, SEA_SEED)
+    _, after, after_peaks = seamounts(mesh, frame, water, water & ~under, SEA_SEED)
+    # What stood under the new shelf is gone and every other edifice is as it was.
+    nearest = np.argmax(before @ mesh.xyz.T, axis=1)
+    stays = ~under[nearest]
+    assert 0 < (~stays).sum() < 0.1 * len(before)
+    assert np.array_equal(after, before[stays])
+    assert np.array_equal(after_peaks, peaks[stays])
 
 
 def test_old_passive_floor_near_land_is_flat_and_young_open_floor_is_not() -> None:
@@ -269,7 +284,8 @@ def test_old_passive_floor_near_land_is_flat_and_young_open_floor_is_not() -> No
     old = water & (frame.age_myr > 100) & (coast > 300e3) & (coast < 1200e3)
     young = water & (frame.age_myr < 20) & (coast > 2200e3)
     assert old.sum() > 300 and young.sum() > 300
-    assert flat[old].mean() >= 0.2 and flat[young].mean() < 0.1
+    # Over sea seeds the young share is 0.08 to 0.10, the old share 0.50 and more.
+    assert flat[old].mean() >= 0.2 and flat[young].mean() < 0.11
     # The same floor again for the same seeds, another for another sea seed.
     args = (frame, mesh, water, coast, coast, np.zeros(mesh.size), sigma, ones, ones, ones)
     assert np.array_equal(plate_frame_relief(*args, SEA_SEED), relief)

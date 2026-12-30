@@ -1197,7 +1197,9 @@ def test_big_river_mouths_build_wider_shelves() -> None:
 # less and rivers bring 0.1 % more sediment (227 of 8,384 sea nodes changed, median 0.2 m,
 # up to 1.26 km); without the land volcanoes and with the earlier sediment the floor is
 # the earlier one.
-SEA_FLOOR_SHA256 = "9fee4a9b51f1f4687ff18280f0d4afccf1fda4e42a9a8112ca23aac9c5a19978"
+# Relief v73: each seamount drawn from the seed and its own place (6,645 of 8,384 sea
+# nodes changed, median 451 m, up to 4.35 km).
+SEA_FLOOR_SHA256 = "46f2f09526ef5b7d6acc1ea91fba168ef18e364ef6118545f6265a549e75058a"
 
 
 def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
@@ -1224,7 +1226,9 @@ def test_sea_floor_of_a_small_build_is_pinned(world_path: Path) -> None:
 # 137 m, up to 876 m). Relief v69: no collision highland and the same land; two sea
 # nodes moved by under 0.05 m. Relief v71: Earth's sizes and places for the volcanoes on
 # land (152 of 855 land nodes changed, by up to 791 m; one sea node by 1.5 m).
-LANDFORM_EXAMPLE_SHA256 = "1b36d955f3f98c5ce75db830b57fb0d09d147081a0588d38dbde27bde501b2e7"
+# Relief v73: each seamount drawn from the seed and its own place (6,578 of 11,145 sea
+# nodes changed, median 336 m, up to 5.1 km; the same land).
+LANDFORM_EXAMPLE_SHA256 = "9fadc8fe49155531813d18e8e52da2bb995c6fb63e1988cd1719c2565729eeaa"
 
 
 def test_the_landform_example_builds_a_pinned_planet() -> None:
