@@ -26,7 +26,10 @@ WORLD = EXAMPLES / "four-shores.world.json"
 PLANET_PEAKS = (
     (50_000, 4096, 5.54), (200_000, 4096, 5.69), (800_000, 4096, 6.23),
     (1_600_000, 4096, 6.97), (3_200_000, 4096, 8.43), (50_000, 2048, 1.87),
-    (200_000, 2048, 2.01),
+    (200_000, 2048, 2.01), (800_000, 2048, 2.57),
+)
+RELIEF_PEAKS = (  # ``--maps relief``
+    (200_000, 4096, 3.80), (800_000, 4096, 4.40), (3_200_000, 4096, 6.75), (200_000, 2048, 1.51),
 )
 REGION_PEAKS = (  # nodes, tiles, tile processes, GiB
     (200_000, 4, 1, 2.29), (200_000, 5, 1, 2.38), (200_000, 11, 1, 2.10),
@@ -44,6 +47,22 @@ def test_planet_estimate_covers_measured_peaks_within_its_margin(
 ) -> None:
     estimate = planet_memory_bytes(nodes, width) / GIB
     assert peak <= estimate <= 1.3 * peak
+
+
+@pytest.mark.parametrize(("nodes", "width", "peak"), RELIEF_PEAKS)
+def test_relief_only_estimate_covers_measured_peaks_within_its_margin(
+    nodes: int, width: int, peak: float
+) -> None:
+    estimate = planet_memory_bytes(nodes, width, relief_only=True) / GIB
+    assert peak <= estimate <= 1.3 * peak
+
+
+def test_narrow_maps_do_not_lower_the_estimate_below_making_the_planet() -> None:
+    narrow = planet_memory_bytes(3_200_000, 1024, relief_only=True)
+    assert narrow == planet_memory_bytes(3_200_000, 1024)
+    assert 6.0 < narrow / GIB < planet_memory_bytes(3_200_000, 4096, relief_only=True) / GIB
+    # Opening a stored planet makes nothing.
+    assert build_memory.open_need(3_200_000, 0).needed < narrow
 
 
 @pytest.mark.parametrize(("nodes", "tiles", "workers", "peak"), REGION_PEAKS)
@@ -158,25 +177,35 @@ def test_planet_build_refuses_before_reading_or_writing_anything(
     assert started == [True] and not target.exists()
 
 
-def test_planet_build_sizes_its_check_by_the_widest_map(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize(
+    ("less", "more"),
+    [
+        ({"width": 2048}, {"width": 4096}),
+        ({"width": 4096, "maps": ("relief",)}, {"width": 4096, "maps": ("atlas",)}),
+        ({"width": 4096, "maps": ()}, {"width": 4096}),
+    ],
+)
+def test_planet_build_sizes_its_check_by_what_it_draws(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    less: dict[str, object], more: dict[str, object],
 ) -> None:
+    # A mesh coarse enough for the app to draw 2,048 px: a build draws at its own width.
     small = PlanetSettings(nodes=50_000)
-    narrow, wide = (
-        planet_memory_bytes(small.nodes, planet.app_map_width(small.nodes)),
-        planet_memory_bytes(small.nodes, 4096),
+    relief, every = (
+        planet_memory_bytes(small.nodes, 4096, relief_only=only) for only in (True, False)
     )
-    assert narrow < wide
-    monkeypatch.setattr(build_memory, "available_memory_bytes", reader((narrow + wide) // 2))
+    narrow = planet_memory_bytes(small.nodes, 2048)
+    available = (narrow + relief) // 2 if less["width"] == 2048 else (relief + every) // 2
+    monkeypatch.setattr(build_memory, "available_memory_bytes", reader(available))
 
     def stop(*_args: object, **_kwargs: object) -> object:
         raise Reached
 
     monkeypatch.setattr(planet, "generate_planet_run", stop)
     with pytest.raises(NotEnoughMemory):
-        planet.build_planet(WORLD, tmp_path / "wide", settings=small, width=4096)
+        planet.build_planet(WORLD, tmp_path / "more", settings=small, **more)  # type: ignore[arg-type]
     with pytest.raises(Reached):
-        planet.build_planet(WORLD, tmp_path / "narrow", settings=small, width=2048)
+        planet.build_planet(WORLD, tmp_path / "less", settings=small, **less)  # type: ignore[arg-type]
 
 
 def test_cli_planet_refuses_and_the_option_goes_ahead(

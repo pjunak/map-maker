@@ -438,9 +438,12 @@ the peak memory measured with the `four-shores` example and its geology (every m
 
 Map width matters as much as the mesh, because the maps are drawn at that width: peak
 memory is about 0.6 GiB plus 0.3 GiB per megapixel of map, plus 0.9 GiB per million
-nodes. The estimate adds 20% and comes to about 10 GiB at 3.2M nodes with 4,096 px maps.
-It does not know about `--maps`, which lowers the real need (6.75 GiB at 3.2M with
-`--maps relief`), and a recipe with drawn ranges, rivers and lakes was not measured.
+nodes. With `--maps relief` it is about 0.2 GiB per megapixel (3.7 GiB at 200k nodes, 4.4
+at 800k, 6.75 at 3.2M, at 4,096 px); any other choice of maps is estimated as every map.
+Narrow maps do not take a large build below the memory its mesh needs (about 6 GiB at
+3.2M). The estimate follows `--width` and `--maps`, adds 20% and comes, at 3.2M nodes with
+4,096 px maps, to about 10 GiB with every map and 8 GiB with the relief only. A recipe
+with drawn ranges, rivers and lakes was not measured.
 A level-1 regional window peaks at 2.1-2.4 GiB on a 200k planet and at 4.0 GiB on a
 3.2M one ([measurements](research/2026-12-03-regional-window-memory.md)): about 2.2 GiB
 plus 0.5 GiB per million planet nodes plus 0.03 GiB per tile, for blending the window.

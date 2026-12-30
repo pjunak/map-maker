@@ -15,7 +15,7 @@ from pathlib import Path
 
 from map_maker.terrain.adapters.build_identity import canonical_json, file_sha256, runtime_identity
 from map_maker.terrain.adapters.map_views import THEME_BY_LABEL, THEMES
-from map_maker.terrain.adapters.planet_build import write_planet_build
+from map_maker.terrain.adapters.planet_build import RELIEF_THEME, write_planet_build
 from map_maker.terrain.adapters.planet_ground import GroundStore
 from map_maker.terrain.adapters.planet_load import (
     OpenedPlanet,
@@ -436,16 +436,19 @@ def build_planet(
     read or written when the machine has less memory available than the build is
     expected to need, unless ``low_memory_ok``.
     """
-    map_themes(maps)  # a wrong name fails here, not after the planet is made
+    themes = map_themes(maps)  # a wrong name fails here, not after the planet is made
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Planet destination already exists: {destination}")
     if not river_km2 > 0:
         raise ValueError("River threshold must be a positive area in km².")
     check_cancelled(cancellation)
     settings = settings or PlanetSettings()
-    # The build draws its maps at the preview width, then writes them at ``width``.
+    # The maps are drawn once, at ``width``, as they are written.
     require_memory(
-        planet_need(settings.nodes, max(width, app_map_width(settings.nodes))),
+        planet_need(
+            settings.nodes, width,
+            relief_only=themes is not None and themes <= {RELIEF_THEME},
+        ),
         low_memory_ok=low_memory_ok,
     )
     files = {

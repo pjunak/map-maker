@@ -15,11 +15,24 @@ settings, every map; docs/research/2026-12-02-planet-build-memory.md; peak GiB):
 - 1,600,000 nodes: 6.97 GiB (4,096 px);
 - 3,200,000 nodes: 8.43 GiB (4,096 px).
 
-Peak memory is a base that grows with the area of the maps drawn, plus a mesh part that
-is linear in the node count; the fit lies within 0.01 GiB of every measured build.
+Drawing and saving the maps needs a base that grows with the area of the maps, plus a mesh
+part that is linear in the node count; the fit lies within 0.01 GiB of each of these builds.
+
+A build that writes only the relief (``--maps relief``) holds less while drawing: 3.7 GiB
+at 200,000 nodes, 4.40 at 800,000 and 6.75 at 3,200,000, all with 4,096 px maps
+(docs/world-planet.md; docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md).
+Measured again on 2026-12-30 (four-shores and its geology): 200,000 nodes 3.80 GiB with
+4,096 px maps and 1.51 with 2,048 px; 800,000 nodes with every map at 2,048 px 2.57.
+Its fit covers these from above. Any other choice of maps is estimated as every map.
+
+Before it draws, a build has to make the planet. That peak does not follow the maps: it is
+the mesh stage, 5.9 to 6.0 GiB at 3,200,000 nodes, and decides the estimate of a large
+build with narrow maps.
+
 Climate passes, duration and geology did not vary and are not modelled, and a recipe
 with drawn ranges, rivers and lakes was not measured. ``MARGIN`` covers that and other
-programs' growth during the build. At 3.2 million nodes the estimate is about 10 GiB.
+programs' growth during the build. At 3.2 million nodes with 4,096 px maps the estimate is
+about 10 GiB with every map and 8 GiB with the relief only.
 
 Regional builds (level 1, `world region`, 1,024 px, peak committed GiB of the whole
 process tree; docs/research/2026-12-03-regional-window-memory.md):
@@ -44,11 +57,15 @@ from map_maker.terrain.adapters.available_memory import available_memory_bytes
 GIB = 2**30
 MARGIN = 1.2
 
-# Planet: GiB = BASE + PER_MEGAPIXEL * (width / 1000)^2 + PER_MILLION_NODES * n, with n in
-# millions of nodes.
+# Planet, while the maps are drawn: GiB = BASE + PER_MEGAPIXEL * (width / 1000)^2
+# + PER_MILLION_NODES * n, with n in millions of nodes.
 _PLANET_BASE_GIB = 0.595
 _PLANET_PER_MEGAPIXEL_GIB = 0.292
+_PLANET_RELIEF_PER_MEGAPIXEL_GIB = 0.19
 _PLANET_PER_MILLION_NODES_GIB = 0.917
+# Planet, while it is made: GiB = BASE + PER_MILLION_NODES * n.
+_PLANET_MAKING_BASE_GIB = 0.6
+_PLANET_MAKING_PER_MILLION_NODES_GIB = 1.7
 # Region, while the window is blended: GiB = BASE + PER_MILLION_NODES * n + PER_TILE * tiles.
 _REGION_BASE_GIB = 2.15
 _REGION_PER_MILLION_NODES_GIB = 0.52
@@ -74,16 +91,21 @@ class NotEnoughMemory(RuntimeError):
         )
 
 
-def planet_memory_bytes(nodes: int, map_width: int) -> int:
-    """Expected peak memory of a planet build with ``nodes`` mesh nodes that draws maps
-    ``map_width`` pixels wide."""
-    millions = nodes / 1e6
-    megapixels = (map_width / 1000) ** 2
-    gib = (
-        _PLANET_BASE_GIB + _PLANET_PER_MEGAPIXEL_GIB * megapixels
-        + _PLANET_PER_MILLION_NODES_GIB * millions
+def _drawing_gib(nodes: int, map_width: int, relief_only: bool) -> float:
+    per_megapixel = (
+        _PLANET_RELIEF_PER_MEGAPIXEL_GIB if relief_only else _PLANET_PER_MEGAPIXEL_GIB
     )
-    return round(gib * MARGIN * GIB)
+    return (
+        _PLANET_BASE_GIB + per_megapixel * (map_width / 1000) ** 2
+        + _PLANET_PER_MILLION_NODES_GIB * nodes / 1e6
+    )
+
+
+def planet_memory_bytes(nodes: int, map_width: int, *, relief_only: bool = False) -> int:
+    """Expected peak memory of a planet build with ``nodes`` mesh nodes that draws maps
+    ``map_width`` pixels wide, every map or ``relief_only``."""
+    making = _PLANET_MAKING_BASE_GIB + _PLANET_MAKING_PER_MILLION_NODES_GIB * nodes / 1e6
+    return round(max(making, _drawing_gib(nodes, map_width, relief_only)) * MARGIN * GIB)
 
 
 def region_memory_bytes(nodes: int, tiles: int, workers: int) -> int:
@@ -127,9 +149,9 @@ class MemoryNeed:
     advice: str
 
 
-def planet_need(nodes: int, map_width: int) -> MemoryNeed:
+def planet_need(nodes: int, map_width: int, *, relief_only: bool = False) -> MemoryNeed:
     return MemoryNeed(
-        "planet build", planet_memory_bytes(nodes, map_width),
+        "planet build", planet_memory_bytes(nodes, map_width, relief_only=relief_only),
         "choose a smaller build (fewer nodes or narrower maps)",
     )
 
@@ -138,9 +160,8 @@ def open_need(nodes: int, map_width: int) -> MemoryNeed:
     """Opening a stored planet and drawing maps ``map_width`` wide, 0 when the map it
     shows is stored too. Reading 3,200,000 nodes peaked at 3.97 GiB and drawing a map of
     them 4,096 pixels wide at 7.88 (2026-12-29), within what a build of them needs."""
-    return MemoryNeed(
-        "planet opening", planet_memory_bytes(nodes, map_width), "open a smaller planet"
-    )
+    needed = round(_drawing_gib(nodes, map_width, False) * MARGIN * GIB)
+    return MemoryNeed("planet opening", needed, "open a smaller planet")
 
 
 def region_need(nodes: int, tiles: int, workers: int) -> MemoryNeed:
