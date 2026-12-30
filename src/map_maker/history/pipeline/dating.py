@@ -152,12 +152,16 @@ class _End:
     exact: bool
 
 
+def acts_from_start(event: Event) -> bool:
+    """Whether what an event causes follows its start, not its end: an authored event and
+    a lean spell."""
+    return event.origin is Origin.AUTHORED or event.kind in _FROM_START
+
+
 def _end(event: Event, days: int) -> _End:
-    """The first day after an event as a cause; an authored event and a lean spell act
-    from their start."""
+    """The first day after an event as a cause."""
     day = first_day(event.start, days)
-    lasting = event.origin is not Origin.AUTHORED and event.kind not in _FROM_START
-    if event.lasts is not None and lasting:
+    if event.lasts is not None and not acts_from_start(event):
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
     return _End(day, event.start.day is not None)
 
