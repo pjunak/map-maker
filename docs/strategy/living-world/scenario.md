@@ -260,27 +260,28 @@ meet), else it stops in the century that shows it, naming both. A rising whose o
 drawn sets none: where another entry sets the overlord or the realm of its kingdom, that
 decides the outcome.
 
-When an entry acts (as built, LW-R6). An entry holds at a time `t` when `start ≤ t <
-end`, an instant at its start; a century's snapshot is the state on its last day. An entry
-is exact where its rule has dates; elsewhere it acts on the whole century and its fate
-says so (`whole_century`):
+When an entry acts (as built, LW-R6 and LW-R8). An entry holds the days `first ≤ day <
+after`, whole day numbers: one with `lasts` from the day it starts, an instant its day, or
+its whole year where no day is given; an effect's own `years` make whole days from the
+entry's first. A century's snapshot is the state on its last day. An entry is exact where
+its rule has dates; elsewhere it acts on the whole century and its fate says so
+(`whole_century`):
 
 | Lever or kind | From its start to its end |
 |---|---|
-| `people`, `harvest`, `belief` | the decade of its start; `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
+| `people`, `harvest`, `belief` | `people` in the decade that holds its first day; `harvest` by the share of each decade it holds; `belief` once, in the century of its start. A century's decades are its years 1 to 10, 11 to 20 and so on |
 | `strength` | in every century its own `years` (else the event's) touch, the event resolved there too, as `1 + (factor − 1) × share`, the share of the century those years cover |
 | `relation`; `court_converted` with `lasts`; `size_band` | forced in the snapshot of every century whose last day it holds. In a century its years touch whose last day it does not hold it is not forced and is `honoured`; in the one they end in, a row the rules write that changes what it held starts no earlier than its end (the pair's `became_client` and `left_overlord`, the court's `court_converted`). One with a duration that holds no century's last day forces the snapshot of the one century it lies in (`in_part`, `outlived`). An instant `court_converted` acts in the century of its start |
 | `union` | pinned in every century its years touch, merged in the century of its start, its wars dated in its years, broken at its end when `outlasts` is false |
 | `client_rose`, `province_rose` | in every century its years touch; its rows dated in its years |
-| `protect` against `pestilence` | turned away when the pestilence starts in the ward's years (by the year its row is dated; an instant ward: in its year), and the town is not named as reached |
-| `protect` against `drought`, `cold_spell` | one that starts in the ward's years (an instant ward: in its year) is turned away whole, also after the ward ends (`whole_century`, naming those years): there the ward acts in each century the spell reaches its town, for that alone, even where a `strength` of the event still acts; one under way at the ward's start is not turned away (`in_part`, `under_way`) |
+| `protect` against `pestilence` | turned away when the pestilence starts on a day the ward holds, and the town is not named as reached |
+| `protect` against `drought`, `cold_spell` | one that starts on a day the ward holds is turned away whole, also after the ward ends (`whole_century`, naming those years): there the ward acts in each century the spell reaches its town, for that alone, even where a `strength` of the event still acts; one under way at the ward's start is not turned away (`in_part`, `under_way`) |
 | `protect` against `raid`, `sack`, `conquest`, `unrest` | on the whole centuries its years touch (`whole_century`, naming each harm turned away from outside its years) |
 | a setting of an override | on the centuries whose last year lies in its years (`whole_century`, naming the years set outside its own and its own left unset) |
 
 A ward against raids, sacks, conquest or unrest and an override are exact when they start
-in a century's first year and last whole centuries. People killed fall in the decade of
-the event's start. Every century is stepped alone from the snapshot before it, so a
-continued build makes the same files.
+in a century's first year and last whole centuries. Every century is stepped alone from
+the snapshot before it, so a continued build makes the same files.
 
 An event of a built-in kind runs that rule with its participants and outcome forced.
 These kinds are built:

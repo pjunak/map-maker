@@ -672,7 +672,7 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** ready. **After:** LW-R6. Reworks LW-B5 and LW-E2.
+- **Status:** ready; commit 1 of [Building it](#building-it) is built. **After:** LW-R6. Reworks LW-B5 and LW-E2.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
   [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)

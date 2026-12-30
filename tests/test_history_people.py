@@ -8,7 +8,7 @@ import pytest
 from history_ground import synthetic_ground
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import Precision
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import EventKind, Lever
 from map_maker.history.domain.settings import Settings
@@ -183,7 +183,10 @@ def test_the_schedule_is_drawn_by_century_and_written_as_events(world: World) ->
     rows = tb.events(found, {t.id: 7.0 for t in found})
     assert len({row.id for row in rows}) == len(rows)
     for row, trouble in zip(rows, found, strict=True):
-        assert 101 <= row.start.year <= 200 and row.start.precision is Precision.YEAR
+        # A time of the schedule counts from the start of the year 1.
+        year, day = divmod(trouble.start, 1.0)
+        assert row.start == StandardDate(int(year) + 1, int(day * 360) + 1, Precision.DAY)
+        assert 101 <= row.start.year <= 200
         (effect,) = row.effects
         if trouble.lean:
             assert effect.lever is Lever.HARVEST and row.lasts is not None

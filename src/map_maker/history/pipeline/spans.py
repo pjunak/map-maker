@@ -30,7 +30,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.dates import Duration, DurationUnit, StandardDate, date_of
 from map_maker.history.domain.ids import Cell, Identity, cell_of, child
 from map_maker.history.domain.record import EventKind, Place
 from map_maker.history.domain.settings import Refine, Settings
@@ -453,12 +453,6 @@ def day_number(date: StandardDate, days_per_year: int) -> int:
     if date.day is None or not 1 <= date.day <= days_per_year:
         raise ValueError(f"{date} is not a day of a year of {days_per_year} days.")
     return date.year * days_per_year + date.day - 1
-
-
-def date_of(day: int, days_per_year: int) -> StandardDate:
-    """The date of a day number, at precision ``day``."""
-    year, within = divmod(day, days_per_year)
-    return StandardDate(year, within + 1, Precision.DAY)
 
 
 def latest_end(year: int, depth: int, settings: SpanSettings) -> int:

@@ -155,15 +155,16 @@ class Merger:
 @dataclass(frozen=True, eq=False)
 class Pin:
     """A union set by hand (LW-E1) in a century of its years: the node of its place, the
-    year it began, the land of its circle (per node), the year its years end, whether it
-    ends with them (else it lasts while its house stands) and its event. While set it
+    year it began, the land of its circle (per node), the first year that begins after its
+    end, whether it ends with its years (else it lasts while its house stands) and its
+    event. While set it
     takes every kingdom with its heart in the circle by arms, and no province of it rises
     by the distance from its court."""
 
     place: int
     since: int
     circle: B
-    until: float
+    until: int
     ends: bool
     event: Identity
 

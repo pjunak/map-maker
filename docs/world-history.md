@@ -110,17 +110,19 @@ of what they name) ends later. What became of it, with its fit, is its fate.
 
 ### When an entry acts
 
-A century is stepped once and ends in a snapshot, the state on its last day. An entry is
-exact where its rule has dates; elsewhere it acts on the whole century and its fate says
-so ([what became of an entry](#what-became-of-an-entry)):
+A century is stepped once and ends in a snapshot, the state on its last day. An entry
+holds whole days: an event with `lasts` from the day it starts (day 1 of its year where
+no day is given), an instant the one day it is dated to, or its whole year where no day is
+given. It is exact where its rule has dates; elsewhere it acts on the whole century and
+its fate says so ([what became of an entry](#what-became-of-an-entry)):
 
 | Lever or kind | From its start to its end |
 |---|---|
-| `people`, `harvest`, `belief` | in the decade of its start, `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
+| `people`, `harvest`, `belief` | `people` in the decade that holds its first day, `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
 | `strength` | in every century its own `years` (else the event's) touch, by the share of the century they cover: a factor of 1.5 held for 40 years of a century counts 1.2 there |
 | `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century shows in that century's snapshot, after its end (`outlived`) |
 | `union`, `client_rose`, `province_rose` | in every century its years touch; its wars and risings are dated in its years |
-| a ward against `pestilence`, `drought`, `cold_spell` | turns away the troubles that start in its years (by the year the record dates them; an instant ward: in its year); a drought or cold spell whole, also after the ward ends, in each later century it reaches the ward's town (`whole_century`); one already under way at its start is not turned away (`under_way`) |
+| a ward against `pestilence`, `drought`, `cold_spell` | turns away the troubles that start on a day it holds; a drought or cold spell whole, also after the ward ends, in each later century it reaches the ward's town (`whole_century`); one already under way at its start is not turned away (`under_way`) |
 | a ward against `raid`, `sack`, `conquest`, `unrest`; an override | on the whole centuries its years touch (an override: whose last year lies in its years) |
 
 So start a ward against raids, sacks, conquest or unrest, and an override, in the first
@@ -200,7 +202,7 @@ first build gave it (shown on its page); a town set by hand waits for LW-E4:
 | `sack` | armies plundering it on their march or in land that changed hands |
 | `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, and the storm of a conqueror who moves his court in (he moves in all the same); the kingdom still falls |
 | `unrest` | plunder in unrest |
-| `pestilence`, `drought`, `cold_spell` | the deaths and dearth of these troubles that start in the ward's years, in its market area: the places whose nearest town on foot it was at the century's start (an instant ward: those that start in its year); a drought or cold spell whole, also after the ward ends |
+| `pestilence`, `drought`, `cold_spell` | the deaths and dearth of these troubles that start on a day the ward holds, in its market area: the places whose nearest town on foot it was at the century's start; a drought or cold spell whole, also after the ward ends |
 | `flood`, `eruption`, `earthquake`, `sea_wave` | nothing yet: no rule makes them (LW-E3) |
 
 A size band scales the town's size (trade, court and garrison alike) into `least` to

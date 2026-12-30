@@ -96,3 +96,9 @@ overridden.
   whole centuries.
 - `cut_short` is gone, and `gave_way` arises only between entries that force one
   snapshot.
+
+2026-12-30, from the build of harm checked on its day (LW-R8):
+
+- An entry holds whole days: from the day it starts until the first day it no longer
+  holds. An instant holds the day it is dated to, or its year where no day is given.
+  Two entries meet when they hold a day in common.

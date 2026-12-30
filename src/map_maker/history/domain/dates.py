@@ -3,6 +3,9 @@
 Every file and tool uses the one standard calendar: years counted from the start of
 the history and days from 1 to ``days_per_year``. A local calendar only shows a date
 (``calendars.py``); converting to it and back never changes the standard date.
+
+A day number counts days from day 1 of the year 0 (number 0), so a span of days is two
+whole numbers: its first day and the first day after it.
 """
 
 from dataclasses import dataclass
@@ -48,6 +51,17 @@ class StandardDate:
         if not isinstance(other, StandardDate):
             return NotImplemented
         return self.sort_key() < other.sort_key()
+
+
+def first_day(date: StandardDate, days_per_year: int) -> int:
+    """The day number a date begins on: day 1 of its year where no day is known."""
+    return date.year * days_per_year + (0 if date.day is None else date.day - 1)
+
+
+def date_of(day: int, days_per_year: int) -> StandardDate:
+    """The date of a day number, at precision ``day``."""
+    year, within = divmod(day, days_per_year)
+    return StandardDate(year, within + 1, Precision.DAY)
 
 
 class DurationUnit(StrEnum):

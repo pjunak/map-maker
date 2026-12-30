@@ -339,11 +339,12 @@ def test_land_set_divided_holds_more_kingdoms(ground: Ground, base: Path, made: 
 def test_a_famine_kills_and_lowers_the_harvest(ground: Ground, base: Path, made: Path) -> None:
     row = next(e for e in events(made, 600) if e.id == Identity.parse("event-the-famine"))
     killed = next(float(x.numbers["killed"]) for x in row.effects if str(x.lever) == "people")
-    assert killed > 0
     near = ground.mesh.xyz @ unit(FAMINE[0], FAMINE[1]) >= cos(FAMINE[2] / RADIUS_KM)
     low = {path: read_snapshot(read_build(path), 600).tables["place"].columns["people_low"]
            for path in (base, made)}
-    assert float(low[made][near].sum()) < 0.9 * float(low[base][near].sum())
+    assert killed > 0 and float(low[made][near].sum()) < float(low[base][near].sum())
+    # It is a cut of the decade of 520, which ends in 520: a fifth of the people then.
+    assert float(low[made][near].sum()) <= 4 * killed * (1 + 1e-9)
 
 
 def test_a_kingdom_scope_is_found_once_and_carried(ground: Ground, made: Path) -> None:
@@ -457,9 +458,9 @@ def test_an_entry_acts_in_the_centuries_its_years_touch() -> None:
     famine = entries["the-famine"]
     assert [y for y in range(100, 700, 100) if famine.active(y)] == [600]
     preaching = entries["the-preaching"]  # an instant
-    assert preaching.start == preaching.end == 240.0
+    assert (preaching.start, preaching.end) == (240 * 360, 241 * 360)
     assert [y for y in range(100, 700, 100) if preaching.active(y)] == [300]
-    assert isinstance(union, Entry) and union.end == 460.0
+    assert isinstance(union, Entry) and union.end == 460 * 360
 
 
 def test_land_is_divided_or_united_by_the_narrowest_override() -> None:
@@ -509,7 +510,7 @@ def test_a_union_set_by_hand_whose_place_was_nobodys_goes_on_from_its_head() -> 
     own = np.array([0, 0, 1, 1, 2, 2], dtype=np.int64)
     hearts = np.array([0, 2, 4], dtype=np.int64)
     previous = np.array([0, -1, 1, 1, 2, 2], dtype=np.int64)  # the place, node 1, was nobody's
-    pin = unions.Pin(1, 750, np.array([True] * 4 + [False] * 2), 900.0, True,
+    pin = unions.Pin(1, 750, np.array([True] * 4 + [False] * 2), 900, True,
                      Identity.parse("event-the-unification"))
     merger = unions.merge(800, Settings(), HashDraws(1), UnionTable.none(), own, hearts,
                           np.ones(6) * 1e6, previous_own=previous, courts_before=None,

@@ -41,7 +41,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from map_maker.history.domain import placement
-from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.dates import (
+    Duration,
+    DurationUnit,
+    Precision,
+    StandardDate,
+    date_of,
+    first_day,
+)
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import (
     Entity,
@@ -145,14 +152,10 @@ class _End:
     exact: bool
 
 
-def _start_day(date: StandardDate, days: int) -> int:
-    return date.year * days + (0 if date.day is None else date.day - 1)
-
-
 def _end(event: Event, days: int) -> _End:
     """The first day after an event as a cause; an authored event and a lean spell act
     from their start."""
-    day = _start_day(event.start, days)
+    day = first_day(event.start, days)
     lasting = event.origin is not Origin.AUTHORED and event.kind not in _FROM_START
     if event.lasts is not None and lasting:
         day += event.lasts.amount * (days if event.lasts.unit is DurationUnit.YEARS else 1)
@@ -161,7 +164,7 @@ def _end(event: Event, days: int) -> _End:
 
 def _date(end: _End, days: int, coarse: Precision = Precision.CENTURY) -> StandardDate:
     if end.exact:
-        return spans.date_of(end.day, days)
+        return date_of(end.day, days)
     return StandardDate(end.day // days, None, coarse)
 
 
@@ -507,7 +510,7 @@ def _war(century: _Century, undated: Undated, dates: _Dates, identity: Identity,
     war = draft.war(placed.year, after, dates.wars_before[identity], **more)
     plan = spans.plan(war, undated.march, undated.spans, seed)
     dates.wars[identity], dates.plans[identity] = war, plan
-    return spans.date_of(plan.start, days), Duration(plan.end - plan.start, DurationUnit.DAYS)
+    return date_of(plan.start, days), Duration(plan.end - plan.start, DurationUnit.DAYS)
 
 
 def _latest(undated: Undated, identity: Identity, ends: Sequence[_End], days: int
@@ -530,7 +533,7 @@ def _sack(century: _Century, undated: Undated, dates: _Dates,
     if plan is None:
         raise DatingError(f"Sack {identity} belongs to war {draft.parent}, which has no plan.")
     span = spans.sack_dates(plan, sack, kind, stage_seed(undated.seed, rule_of(draft)))
-    start = spans.date_of(span.start, century.days)
+    start = date_of(span.start, century.days)
     for row in century.bounded.get(identity, ()):
         century.latest[row] = min(century.latest.get(row, start.year), start.year)
     return start, Duration(span.end - span.start, DurationUnit.DAYS)
@@ -595,15 +598,15 @@ def _fact_date(century: _Century, undated: Undated, dates: _Dates,
     if at is None:
         born = [births[e] for e in (fact.s, fact.o) if e is not None and e in births]
         if born:
-            at = max(born, key=lambda d: _start_day(d, days))
+            at = max(born, key=lambda d: first_day(d, days))
         else:
             at = placement.place(fact.s, century.year, stage_seed(undated.seed, stage))
     birth = births.get(fact.s)
-    if birth is not None and _start_day(birth, days) > _start_day(at, days):
+    if birth is not None and first_day(birth, days) > first_day(at, days):
         at = birth
     return at
 
 
 def _by_date(dates: _Dates, by: Identity, days: int) -> StandardDate:
     plan = dates.plans.get(by)
-    return dates.starts[by] if plan is None else spans.date_of(plan.end, days)
+    return dates.starts[by] if plan is None else date_of(plan.end, days)

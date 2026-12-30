@@ -4,10 +4,11 @@ strength and belief."""
 import numpy as np
 import pytest
 
+from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, cell_of
 from map_maker.history.domain.overrides import Area, Circle
-from map_maker.history.domain.record import Lever
-from map_maker.history.domain.scenario import AuthoredEffect, Where
+from map_maker.history.domain.record import EventKind, Lever
+from map_maker.history.domain.scenario import AuthoredEffect, AuthoredEvent, Where
 from map_maker.history.domain.selectors import Point, Role, Selector
 from map_maker.history.domain.settings import Settings
 from map_maker.history.pipeline import levers, relations
@@ -47,7 +48,7 @@ def effect(lever: Lever, target: Identity | Where | Selector = PLACE,
 ])
 def test_an_effect_no_rule_honours_is_refused_by_name(made: AuthoredEffect, match: str) -> None:
     with pytest.raises(LeverError, match=match):
-        levers.check(made, {}, span_years=None)
+        levers.check(made, {}, lasting=False)
 
 
 def test_honoured_effects_pass() -> None:
@@ -60,7 +61,7 @@ def test_honoured_effects_pass() -> None:
         effect(Lever.BELIEF, faith="faith-dawn"),
         effect(Lever.BELIEF, KINGDOM, faith="faith-dawn", share=0.5),
     ):
-        levers.check(made, {}, span_years=4.0)
+        levers.check(made, {}, lasting=True)
 
 
 def test_an_area_is_a_circle_cells_or_a_region() -> None:
@@ -75,25 +76,40 @@ def test_an_area_is_a_circle_cells_or_a_region() -> None:
 
 
 def test_a_harvest_lowers_what_the_land_carries_for_its_share_of_a_decade() -> None:
-    harvest = Harvest(EVENT, 333.0, 337.0, np.array([0, 2]), 0.5)
+    harvest = Harvest(EVENT, 333 * 360, 337 * 360, np.array([0, 2]), 0.5)
     made = PeopleLevers(harvests=(harvest,))
     slot = np.array([0, -1, 1])
     k = np.array([100.0, 100.0])
-    made.lower(k, slot, 330, 340)
+    made.lower(k, slot, 331 * 360, 341 * 360)
     assert k.tolist() == [80.0, 80.0]  # four years of ten at half
-    assert made.acting(300, 400).harvests == (harvest,)
-    assert not made.acting(400, 500)
+    assert made.acting(301 * 360, 337 * 360).harvests == (harvest,)
+    assert not made.acting(337 * 360, 401 * 360)  # the first day it no longer holds
 
 
 def test_a_cut_kills_its_share_in_the_decade_it_starts() -> None:
-    cut = Cut(EVENT, 334.5, np.array([1, 2]), 0.25)
+    cut = Cut(EVENT, 331 * 360, np.array([1, 2]), 0.25)
     made = PeopleLevers(cuts=(cut,))
     people = np.array([10.0, 40.0, 80.0])
     killed: dict[Identity, float] = {}
-    made.kill(people, np.array([0, 1, 2]), 320, 330, killed)
+    made.kill(people, np.array([0, 1, 2]), 321 * 360, 331 * 360, killed)
     assert killed == {}
-    made.kill(people, np.array([0, 1, 2]), 330, 340, killed)
+    made.kill(people, np.array([0, 1, 2]), 331 * 360, 341 * 360, killed)
     assert people.tolist() == [10.0, 30.0, 60.0] and killed == {EVENT: 30.0}
+
+
+@pytest.mark.parametrize(("start", "lasts", "held"), [
+    (StandardDate(230, None, Precision.YEAR), None, (82800, 83160)),  # an instant: its year
+    (StandardDate(230, 7, Precision.DAY), None, (82806, 82807)),  # or its day
+    (StandardDate(230, 7, Precision.DAY), Duration(2, DurationUnit.YEARS), (82806, 83526)),
+    (StandardDate(230, None, Precision.YEAR), Duration(30, DurationUnit.DAYS), (82800, 82830)),
+])
+def test_an_event_holds_whole_days_until_the_first_it_no_longer_holds(
+        start: StandardDate, lasts: Duration | None, held: tuple[int, int]) -> None:
+    event = AuthoredEvent(EVENT, EventKind.CUSTOM, start, lasts)
+    assert levers.event_days(event, 360) == held
+    own = effect(Lever.HARVEST, factor=0.5, years=0.25)
+    assert levers.effect_days(own, held, 360) == (held[0], held[0] + 90)
+    assert levers.effect_days(effect(Lever.HARVEST, factor=0.5), held, 360) == held
 
 
 def test_relations_are_forced_as_the_lever_says() -> None:

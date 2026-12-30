@@ -17,8 +17,14 @@ people, so two histories with other settings meet the same troubles.
   far) and kills a share at once, sparing a patchwork of country.
 
 Events are written with the ``harvest`` lever (lean spells) and the ``people`` lever
-(pestilences) and dated by the schedule itself. A pestilence also names every town of
-its century whose market area it touched, with the share it killed there (``reached``).
+(pestilences) and dated by the schedule itself, to the day. A pestilence also names every
+town of its century whose market area it touched, with the share it killed there
+(``reached``).
+
+The schedule and the people step count time from the start of the year 1: the century of
+200 runs from the time 100 to the time 200, and a trouble's time 149.5 is the middle of
+the year 150. ``Trouble.days`` turns times into days of the calendar, which every other
+rule and the record count by.
 """
 
 from collections.abc import Mapping, Sequence
@@ -30,7 +36,7 @@ from numpy.typing import NDArray
 from scipy.spatial import KDTree
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.dates import Duration, DurationUnit, date_of
 from map_maker.history.domain.ground import Ground
 from map_maker.history.domain.ids import Identity, cell_of, generated
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever, Origin, Place
@@ -46,7 +52,7 @@ type F64 = NDArray[np.float64]
 type I64 = NDArray[np.int64]
 
 STAGE = "history.troubles"
-ALGORITHM = "history-troubles-v2"
+ALGORITHM = "history-troubles-v3"
 
 LEAN = chance.salt("history.troubles.lean")
 PESTILENCE = chance.salt("history.troubles.pestilence")
@@ -70,7 +76,7 @@ class Trouble:
 
     id: Identity
     kind: EventKind
-    start: float  # years from the start of the history
+    start: float  # years from the start of the year 1
     end: float  # a pestilence ends where it starts
     centre: tuple[float, float, float]  # unit vector; a pestilence's place of outbreak
     radius_km: float  # lean spells
@@ -85,8 +91,17 @@ class Trouble:
 
     @property
     def year(self) -> int:
-        """The year the record dates it by (its row's start, precision year)."""
+        """The year of the calendar it starts in."""
         return max(ceil(self.start), 1)
+
+    def days(self, days_per_year: int) -> tuple[int, int]:
+        """The days it acts: the day it starts on, and the first day after it (a lean
+        spell's once it has lifted)."""
+        first = max(ceil(self.start * days_per_year) - 1 + days_per_year,
+                    self.year * days_per_year)
+        if not self.lean:
+            return first, first + 1
+        return first, ceil((self.end + LIFT_YEARS) * days_per_year) + days_per_year
 
     def acts(self, begin: int, year: int) -> bool:
         """Whether the trouble may change people between the years ``begin`` and ``year``."""
@@ -293,8 +308,9 @@ def reached(
 def events(
     troubles: tuple[Trouble, ...], killed: Mapping[Identity, float],
     reached: Mapping[Identity, Sequence[tuple[Identity, float]]] | None = None,
+    days_per_year: int = 360,
 ) -> tuple[Event, ...]:
-    """The record's events of ``troubles``, dated by their start (precision year).
+    """The record's events of ``troubles``, dated to the day they start on.
     ``reached`` names, by pestilence, the towns it touched and the share it killed there:
     one ``people`` effect each besides the effect at its place."""
     reached = reached or {}
@@ -302,7 +318,7 @@ def events(
     for trouble in troubles:
         x, y, z = trouble.centre
         lon, lat = float(np.degrees(np.arctan2(y, x))), float(np.degrees(np.arcsin(z)))
-        start = StandardDate(trouble.year, None, Precision.YEAR)
+        start = date_of(trouble.days(days_per_year)[0], days_per_year)
         if trouble.lean:
             where = Place(lon, lat, cell_of(lon, lat), km=trouble.radius_km)
             years = max(round(trouble.end - trouble.start), 1)

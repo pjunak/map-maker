@@ -69,6 +69,10 @@ def test_an_entry_sets_the_snapshots_of_the_last_days_it_holds() -> None:
     instant = entry({"year": 360})
     assert [y for y in (300, 400, 500) if instant.forces(y)] == [400]
     assert not instant.outlives(400) and instant.latest() == 360
+    assert instant.share(400) == 0.0 and inside.share(500) == 0.4
+    one_day = entry({"year": 400, "day": 360})
+    assert (one_day.start, one_day.end) == (400 * 360 + 359, 401 * 360)
+    assert one_day.forces(400) and not one_day.active(500) and one_day.latest() == 400
 
 
 def test_a_strength_reaches_every_century_its_own_years_touch() -> None:

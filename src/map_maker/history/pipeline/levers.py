@@ -5,7 +5,8 @@
 Every effect of an event acts through one lever. A lever is honoured where a built rule
 reads what it changes, at that rule's step:
 
-- ``people``: a share of the people of an area killed, in the decade of the event's start.
+- ``people``: a share of the people of an area killed, in the decade that holds the day
+  the event starts on.
 - ``harvest``: what the land of an area carries, times a factor, for the share of each
   decade its years cover.
 - ``relation``: two kingdoms hostile, allied or neutral, one the client of the other, or
@@ -37,7 +38,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from map_maker.history.domain import chance
-from map_maker.history.domain.dates import DurationUnit, StandardDate
+from map_maker.history.domain.dates import DurationUnit, first_day
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.overrides import Area
 from map_maker.history.domain.record import EntityKind, Event, Lever
@@ -52,8 +53,6 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 BELIEF = chance.salt("history.levers.belief")  # which places of an area take a faith
-
-DECADE = 10  # years of a step of people
 
 REFUSED: Mapping[Lever, str] = {
     Lever.TOWN_DAMAGE: "damage to a town's size is the blow of a disaster or the scar of "
@@ -132,10 +131,9 @@ def _area_target(effect: AuthoredEffect, regions: Mapping[Identity, Area]) -> No
                          "cells, or a region of the scenario.")
 
 
-def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *,
-          span_years: float | None) -> None:
-    """Refuse an effect no rule can honour, naming why. ``span_years`` is how long its
-    event lasts (None: an instant)."""
+def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *, lasting: bool) -> None:
+    """Refuse an effect no rule can honour, naming why. ``lasting`` says whether its event
+    has a duration (else it is an instant)."""
     lever = effect.lever
     if lever in REFUSED:
         raise LeverError(f"The {lever} lever is not honoured: {REFUSED[lever]}.")
@@ -168,7 +166,7 @@ def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *,
         factor = _number(effect, "factor")
         if not (isfinite(factor) and factor > 0):
             raise LeverError(f"A strength factor must be positive, not {factor}.")
-        _years(effect, span_years)
+        _check_years(effect, lasting)
     elif lever is Lever.PEOPLE:
         if "to" in effect.numbers:
             raise LeverError("The people lever moves no people yet: no rule moves people to "
@@ -184,7 +182,7 @@ def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *,
         if not 0 <= factor <= 1:
             raise LeverError(f"A harvest factor must be 0 to 1 (the land never carries more "
                              f"than its capacity), not {factor}.")
-        _years(effect, span_years)
+        _check_years(effect, lasting)
         _area_target(effect, regions)
     elif lever is Lever.PROTECT:
         _only(effect, "harms")
@@ -194,16 +192,36 @@ def check(effect: AuthoredEffect, regions: Mapping[Identity, Area], *,
         _town_target(effect)
 
 
-def _years(effect: AuthoredEffect, span_years: float | None) -> float:
-    """The years an effect lasts: its own ``years``, else its event's span."""
+def _check_years(effect: AuthoredEffect, lasting: bool) -> None:
+    """An effect that lasts has years: its own, or its event's."""
     if "years" in effect.numbers:
         years = _number(effect, "years")
         if not (isfinite(years) and years > 0):
             raise LeverError(f"The {effect.lever} lever's years must be positive, not {years}.")
-        return years
-    if span_years is None:
+    elif not lasting:
         raise LeverError(f"The {effect.lever} lever of an instant event needs 'years'.")
-    return span_years
+
+
+# -- days ------------------------------------------------------------------------------------------
+
+
+def event_days(event: AuthoredEvent, days_per_year: int) -> tuple[int, int]:
+    """The days an event holds: its first day and the first day after it. An instant holds
+    the day it is dated to, or the whole year where no day is given."""
+    first = first_day(event.start, days_per_year)
+    if event.lasts is None:
+        return first, first + (days_per_year if event.start.day is None else 1)
+    unit = days_per_year if event.lasts.unit is DurationUnit.YEARS else 1
+    return first, first + event.lasts.amount * unit
+
+
+def effect_days(effect: AuthoredEffect, event: tuple[int, int], days_per_year: int
+                ) -> tuple[int, int]:
+    """The days an effect that lasts holds: from its event's first day for its own
+    ``years`` (whole days, at least one), else its event's days."""
+    if "years" not in effect.numbers:
+        return event
+    return event[0], event[0] + max(round(_number(effect, "years") * days_per_year), 1)
 
 
 # -- areas -----------------------------------------------------------------------------------------
@@ -240,40 +258,27 @@ def area_nodes(area: Area, xyz: F64, radius_km: float) -> B:
     return inside
 
 
-def years_of(date: StandardDate, days_per_year: int) -> float:
-    """A date as years from the start of the history, the day as a fraction."""
-    return date.year + (0.0 if date.day is None else (date.day - 1) / days_per_year)
-
-
-def span_years(event: AuthoredEvent, days_per_year: int) -> float | None:
-    """How many years an event lasts; None for an instant."""
-    if event.lasts is None:
-        return None
-    amount = float(event.lasts.amount)
-    return amount if event.lasts.unit is DurationUnit.YEARS else amount / days_per_year
-
-
 # -- people: in the decade -------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, eq=False)
 class Cut:
-    """A share of the people of some places killed when the event starts (years from the
-    start of the history)."""
+    """A share of the people of some places killed on the day the event starts."""
 
     event: Identity
-    start: float
+    day: int
     nodes: I64
     share: float
 
 
 @dataclass(frozen=True, eq=False)
 class Harvest:
-    """What some places carry, times ``factor`` from ``start`` until ``end`` (years)."""
+    """What some places carry, times ``factor`` from the day ``first`` until the day
+    ``after``, the first it no longer holds."""
 
     event: Identity
-    start: float
-    end: float
+    first: int
+    after: int
     nodes: I64
     factor: float
 
@@ -281,7 +286,7 @@ class Harvest:
 @dataclass(frozen=True, eq=False)
 class PeopleLevers:
     """The ``people`` and ``harvest`` effects of a scenario, as the people step reads
-    them."""
+    them. It asks by days: from ``first`` until ``after``, not included."""
 
     cuts: tuple[Cut, ...] = ()
     harvests: tuple[Harvest, ...] = ()
@@ -289,30 +294,31 @@ class PeopleLevers:
     def __bool__(self) -> bool:
         return bool(self.cuts or self.harvests)
 
-    def acting(self, begin: int, year: int) -> PeopleLevers:
-        """Those that change people between the years ``begin`` and ``year``."""
+    def acting(self, first: int, after: int) -> PeopleLevers:
+        """Those that change people in the days ``first`` until ``after``."""
         return PeopleLevers(
-            tuple(c for c in self.cuts if begin < c.start <= year),
-            tuple(h for h in self.harvests if h.start < year and h.end > begin),
+            tuple(c for c in self.cuts if first <= c.day < after),
+            tuple(h for h in self.harvests if h.first < after and h.after > first),
         )
 
-    def lower(self, carries: F64, slot: I64, first: int, end: int) -> None:
-        """Lower in place what the settled places carry in the decade ``first`` to
-        ``end``: each harvest's factor for the share of the decade it lasts. ``slot`` is
-        the settled place of every node (-1 none)."""
-        for h in sorted(self.harvests, key=lambda h: (h.start, str(h.event))):
-            overlap = min(h.end, end) - max(h.start, first)
+    def lower(self, carries: F64, slot: I64, first: int, after: int) -> None:
+        """Lower in place what the settled places carry in the decade of the days ``first``
+        until ``after``: each harvest's factor for the share of the decade it lasts.
+        ``slot`` is the settled place of every node (-1 none)."""
+        for h in sorted(self.harvests, key=lambda h: (h.first, str(h.event))):
+            overlap = min(h.after, after) - max(h.first, first)
             if overlap <= 0:
                 continue
             places = slot[h.nodes]
             places = places[places >= 0]
-            carries[places] *= 1.0 - (1.0 - h.factor) * min(overlap / DECADE, 1.0)
+            carries[places] *= 1.0 - (1.0 - h.factor) * overlap / (after - first)
 
-    def kill(self, people: F64, slot: I64, first: int, end: int,
+    def kill(self, people: F64, slot: I64, first: int, after: int,
              killed: dict[Identity, float]) -> None:
-        """Kill the shares of the cuts that start in the decade ``first`` to ``end``."""
-        for c in sorted(self.cuts, key=lambda c: (c.start, str(c.event))):
-            if not first < c.start <= end:
+        """Kill the shares of the cuts whose day lies in the days ``first`` until
+        ``after``."""
+        for c in sorted(self.cuts, key=lambda c: (c.day, str(c.event))):
+            if not first <= c.day < after:
                 continue
             places = slot[c.nodes]
             places = places[places >= 0]
@@ -327,8 +333,7 @@ def people_levers(events: Iterable[AuthoredEvent], regions: Mapping[Identity, Ar
     cuts: list[Cut] = []
     harvests: list[Harvest] = []
     for event in events:
-        start = years_of(event.start, days_per_year)
-        span = span_years(event, days_per_year)
+        days = event_days(event, days_per_year)
         for effect in event.effects:
             if effect.lever not in (Lever.PEOPLE, Lever.HARVEST):
                 continue
@@ -337,11 +342,10 @@ def people_levers(events: Iterable[AuthoredEvent], regions: Mapping[Identity, Ar
                 raise LeverError(f"{event.id}: the {effect.lever} lever acts on an area.")
             nodes = np.flatnonzero(area_nodes(area, xyz, radius_km)).astype(np.int64)
             if effect.lever is Lever.PEOPLE:
-                cuts.append(Cut(event.id, start, nodes, _number(effect, "share")))
+                cuts.append(Cut(event.id, days[0], nodes, _number(effect, "share")))
             else:
-                years = _years(effect, span)
-                harvests.append(Harvest(event.id, start, start + years, nodes,
-                                        _number(effect, "factor")))
+                harvests.append(Harvest(event.id, *effect_days(effect, days, days_per_year),
+                                        nodes, _number(effect, "factor")))
     return PeopleLevers(tuple(cuts), tuple(harvests))
 
 

@@ -70,11 +70,7 @@ class Acting(Protocol):
     @property
     def event(self) -> AuthoredEvent: ...
 
-    @property
-    def start(self) -> float: ...
-
-    @property
-    def end(self) -> float: ...
+    def share(self, year: int) -> float: ...
 
 
 def override_pointers(scenario: Scenario) -> tuple[str, ...]:
@@ -119,13 +115,11 @@ def century_date(year: int) -> StandardDate:
     return StandardDate(year, None, Precision.CENTURY)
 
 
-def share(start: float, end: float, year: int) -> float:
-    """The part of the century ``year`` (its years ``year - 99`` to ``year``) that the
-    years from ``start`` until ``end`` cover; an instant covers none."""
-    if end <= start:
-        return 0.0
-    first, after = year - CENTURY_YEARS + 1, year + 1
-    return round(max(0.0, min(end, after) - max(start, first)) / CENTURY_YEARS, 6)
+def share(start: float, end: float, year: int, days: int = 1) -> float:
+    """The part of the century ``year`` (its years ``year - 99`` to ``year``) that lies from
+    ``start`` until ``end``: day numbers in years of ``days`` days, or years themselves."""
+    first, after = (year - CENTURY_YEARS + 1) * days, (year + 1) * days
+    return round(max(0.0, min(end, after) - max(start, first)) / (CENTURY_YEARS * days), 6)
 
 
 def override_touches(override: Override, year: int) -> bool:
@@ -262,10 +256,8 @@ class Ledger:
         given = self.given.get(ref.at, {})
         parts = set(notes) | set(given)
         fate = fold_parts(part_fate(notes.get(part, ()), given.get(part)) for part in parts)
-        return FateRow(ref, Rank.SCENARIO, None, self.year, share(entry.start, entry.end,
-                                                                   self.year),
-                       fate, self.fits.get(ref.at), _sorted(n for ns in notes.values()
-                                                             for n in ns))
+        return FateRow(ref, Rank.SCENARIO, None, self.year, entry.share(self.year), fate,
+                       self.fits.get(ref.at), _sorted(n for ns in notes.values() for n in ns))
 
     def _override_rows(self) -> list[FateRow]:
         overrides = overrides_of(self.scenario)

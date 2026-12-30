@@ -85,6 +85,8 @@ A standard date is a year and, where known, a day of the year
   precision says the year is a placement, not a record. In a build continued with a
   campaign the placement takes the present as a lower bound: rows it adds are dated
   after the present.
+- A pestilence, a drought or a cold spell is dated to the day its schedule starts it on,
+  by the same calendar as every other row. How long a spell lasts is in whole years.
 - A war (an event whose rule sends an army) and the rows it decides are dated by the
   war's plan (LW-F0), at precision `day`: the war starts when its first campaign sets
   out, no earlier than the end of its causes, and ends with its last act inside its
