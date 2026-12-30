@@ -311,6 +311,22 @@ def create_parser() -> argparse.ArgumentParser:
     know.add_argument("row", help="The row's identity, such as kingdom-2c9v5m1x8qpa.")
     _observer_arguments(know, required=False)
     know.set_defaults(_handler=_run_history_know)
+    cards = history_commands.add_parser(
+        "cards", help="Print the local events that cards offer about a place on a day, or how "
+                      "one card fits the world.")
+    cards.add_argument("source", type=Path, metavar="SOURCE",
+                       help="Campaign folder, or a history build with --near and --date.")
+    cards.add_argument("--near", metavar="TOWN,KM|LON,LAT,KM",
+                       help="A town or a position, and how far about it (default: the "
+                            "campaign's place, 30 km).")
+    cards.add_argument("--date", metavar="YEAR/DAY",
+                       help="The day (default: the campaign's present).")
+    cards.add_argument("--card", metavar="ID",
+                       help="How many towns this card fits, and the twenty nearest that have it "
+                            "on that day, the first in full.")
+    cards.add_argument("--cards", type=Path, metavar="DIR",
+                       help="Folder of .toml files of cards, in place of the tool's.")
+    cards.set_defaults(_handler=_run_history_cards)
     _campaign_commands(history_commands.add_parser(
         "campaign", help="Play a campaign on a history build: its date, the party's place and "
                          "the page of the world now."))
@@ -551,6 +567,26 @@ def _run_history_people(arguments: argparse.Namespace) -> int:
                          str(found.year - person.born), str(person.family), person.trade)))
     print(f"{len(found.persons)} residents of {found.town} in {found.year}; its size "
           f"{found.size:,.0f}.")
+    return 0
+
+
+def _run_history_cards(arguments: argparse.Namespace) -> int:
+    from map_maker.history.adapters.card_pages import card_lines, event_lines
+    from map_maker.history.application.cards import open_local
+
+    try:
+        local, km = open_local(arguments.source, near=arguments.near, date=arguments.date,
+                               cards=arguments.cards, world=arguments.card is not None)
+        if arguments.card is not None:
+            lines = card_lines(local.card(arguments.card))
+        else:
+            events = local.events(km, whole=True)
+            lines = [f"# {events.title}", "", *([events.about, ""] if events.about else []),
+                     *event_lines(events, whole=True)]
+    except (OSError, ValueError) as error:
+        print(f"No local events: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(lines))
     return 0
 
 

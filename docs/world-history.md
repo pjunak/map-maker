@@ -569,6 +569,137 @@ Only what is still to come can be changed. A war under way cannot be moved or ca
 and nothing can be moved to a day that has passed. If a part of something has happened
 already, that part stays when you change the rest.
 
+## Local events
+
+The history tells of kingdoms. A village has a well that fails, a feud, a guest who counts the
+gates. For such things there are **cards**: 66 come with the tool, and you can write your own. A
+card says what must hold of a town, who has a part in it and what the party meets; the tool
+works out where it fits on a day and fills in the names. The people in it are residents of the
+town, the same ones `history people` lists, and the drought, the sack or the border it speaks of
+are those of your history.
+
+```text
+map-maker history cards saturday.campaign
+map-maker history cards aethelara.history --near town-08wgtaypm33x,30 --date 2901/111
+map-maker history cards saturday.campaign --card card-failing-well
+```
+
+The first prints what goes on about the party on the campaign's present day, the second about
+any town (or `LON,LAT`) of a build on any day. You read, from the top:
+
+- the offers **in the town itself**, in full: a scene, who wants what of the party, what is
+  behind it (**In truth**), what happens on which day **if nobody acts**, and then what the
+  party may bring about and what follows from it;
+- **Also fits here:** cards that would suit the town and are not offered now;
+- what goes on **within 30 km**, by its first sentence;
+- **Coming:** the next stops of what goes from town to town, such as an inquisition.
+
+The third shows how one card fits the world: how many towns, and the twenty nearest that have it
+now. All of it is for your eyes only, and nothing is written. The same command gives the same
+text again, and an offer keeps its people and its words for as long as it stands: until its last
+day, or until its town no longer fits. A town has a card at most once in the card's `rest`, a
+year unless the card says otherwise, and the towns near it do not have it at the same time.
+
+Nothing that happens in a card changes the history yet. If the party does something that
+matters there, [shift or cancel](#change-what-is-to-come) an event of the forecast.
+
+### Write a card
+
+Cards are [TOML](https://toml.io) files, any number of cards in each. Put yours in a folder and
+name it with `--cards DIR`, which reads that folder in place of the tool's cards. The tool's own
+are in `src/map_maker/history/cards/` and are the best examples.
+
+```toml
+[[card]]
+id = "card-water-held-back"
+title = "The bank at {next}"
+about = ["water", "neighbours"]
+tests = {river = [0.05, 30], wet = [0, 0.7], next = 18}
+who.miller = {as = ["miller", "farmer"], age = [30, 75]}
+who.hot = {as = ["farmer", "blacksmith", "labourer"], age = [18, 35], not_kin = "miller"}
+scene = "The stream at {town} has dropped by a hand's breadth a day. {next}, {next.km} km to the {next.way}, has thrown a bank of stakes and clay across it. {hot} is counting who owns a spade and who owns a spear."
+asks = "{miller} wants someone to go to {next} and talk before {hot.first} goes there with twenty others."
+truth = ["{next} asked first. {miller.first} kept the letter.", "The bank holds back something else."]
+delay = "On {end} the bank is broken at night. The wave takes a child at the ford."
+ends = [
+    {when = "The water is shared by days", then = "both places name the party as witnesses"},
+    {when = "The letter is found", then = "the mill gets a new miller", truth = 1},
+]
+```
+
+| Field | What it says |
+|---|---|
+| `id`, `title` | `card-` and lower-case words, its own for every card; the heading |
+| `about` | one to three of `water land weather season trade law faith family crime neighbours war custom uncanny`, the main one first. A page changes the subject before it repeats one |
+| `tests` | what must hold of the town, all of it; [the tests](#the-tests) |
+| `season` | neighbouring ones of `early summer`, `late summer`, `early autumn`, `late autumn`, `early winter`, `late winter`, `early spring`, `late spring`, an eighth of a year each, with midsummer between the first two; or `["rains"]` or `["dry"]`, a third of a year. Half a year later in the south |
+| `on` | an event of the history brings it: `{kinds = ["sack"], km = [4, 90], days = [1, 150]}` to towns at that distance, from the first to the 150th day after it began. Negative days come before the event. In place of `km`, `of = "town"` is for the towns that changed hands by it and `of = "kingdom"` for those of the kingdoms in it |
+| `stops` | it goes round so many towns of a kingdom, three or more, and stays `lasts` days in each. It comes from the court and goes back there, so a capital is no stop |
+| `lasts` | days it stands, 90 unless given |
+| `rest`, `apart` | a town has it again after so many years at the earliest, and no other town within so many km has it at the same time; 1 year and 20 km unless given. With `on`, each event is counted for itself. A card with `stops` needs `apart` of 40 km or more |
+| `who` | its people: `as`, the trades in the order you would like them, or `any`; `age`; `woman = true` or `false`; `kin = "other"`, of the family of another part, with `younger = true` its child's age; `not_kin = "other"`. `reeve`, `priest`, `warden`, `judge`, `captain` and `steward` are offices, which are the same person in every card of a town |
+| `pick` | words of which one is drawn: `pick.sign = ["…", "…"]`, used as `{sign}` |
+| `scene`, `asks` | what the party meets; who wants what of it |
+| `truth` | one or more things that may be behind it; one is drawn |
+| `delay` | what happens if nobody acts, with the day `{end}` in it |
+| `ends` | what the party may bring about, and what follows. With `truth = 2` it shows only with the second truth |
+
+A card has one of `season`, `on` and `stops`, or none. If no resident suits a part, the town does
+not get the card.
+
+**Names in the text.** `{town}`, `{faith}`, `{next}` (the nearest town) and `{end}` are always
+there. `{kingdom}`, `{house}` and `{court}` (the capital) need a test that holds in kingdoms only,
+such as `held = true`. A test gives the names in its row below, `on` gives `{event}`, and with
+`of = "town"` also `{former}`; `stops` gives `{before}` and `{after}`, which are the
+capital at either end.
+
+- A town has `.km` and `.way`: `{next.km} km to the {next.way}`; a `{ruin}` also `.years`, how long
+  it has been empty.
+- `{event}` and `{under}` have `.town`, `.foe`, `.km`, `.year`, `.years` and `.days` ago; the
+  days count on while an offer stands.
+- A person has the full name at the first mention and the first name later. There are `.first`,
+  `.family`, `.age`, `.trade`, `.child` (son or daughter), `.person` (man or woman), and `.they`,
+  `.them`, `.their`, `.themself`, with a capital at the beginning of a sentence.
+
+Reading a card checks it. A name that nothing gives, an unknown trade or test or a missing part
+is refused, with the file, the card and the reason
+([schema](../schemas/history/cards-v1.schema.json)). Then `--card ID` tells you how many towns
+it fits: a card that fits five towns of the world is hardly ever met, one that fits all of them
+is met everywhere.
+
+### The tests
+
+A range is `[from, to]`, the upper end not included, or `[from]` and up. Distances are in km.
+
+| Test | Holds where | Gives |
+|---|---|---|
+| `size = [80, 3000]` | so many people live there | |
+| `age = [0, 30]` | it was founded so many years ago | |
+| `capital`, `stronghold`, `held` `= true` or `false` | it is a capital; it is fortified; it lies in a kingdom | |
+| `old_capital = true` | it was a capital and is none now | `{old_kingdom}` |
+| `roads = [3]` | so many roads meet there | |
+| `next = 18` | another town lies so near, at most 60 km | |
+| `ruin = 45` | a deserted town lies so near | `{ruin}` |
+| `taken = [0, 30]` | it passed to another kingdom so many years ago | `{former}` |
+| `client = true` or `false` | its kingdom has an overlord, or has none | `{overlord}` |
+| `house = [0, 5]`, `creed = [0, 60]` | the ruling house, or the faith of the court, followed another so many years ago | `{old_house}`; `{old_faith}` |
+| `border = 45`, `enemy = 60` | a town of another kingdom lies so near, at most 60 km; of a hostile one | `{over}`, `{neighbour}` |
+| `faith = "court"`, `"other"`, `"old"`, `"book"` | its people keep the court's faith; another; the old ways; any faith with a founder | `{court_faith}`, not with the last two |
+| `faith_border = 45` | a town of another faith lies so near | `{over_faith}`, `{other_faith}` |
+| `faith_grows = [1.05]` | that other faith holds so many times the towns it held a century ago | |
+| `faith_share = [0.85]` | such a share of the kingdom's people keeps the court's faith | |
+| `event = {kinds = ["sack"], km = 5, years = [1, 45]}` | such an event happened so near and so long ago, in the last hundred years | `{event}` |
+| `under = ["drought"]` | it lies in a long trouble that goes on | `{under}` |
+| `river = [30]` | a river of so many cubic metres a second | |
+| `coast = [0, 20]`, `volcano = [0, 90]` | the sea, or an active volcano, is so far | |
+| `lake = true` | it lies on a lake | |
+| `relief = [120]` | the land about it rises so many metres | |
+| `warm = [18]`, `cold = [-60, -4]` | the mean of the warmest and of the coldest season, in °C | |
+| `rain = [250]`, `wet = [0, 0.7]`, `rains = [3]` | rain of a year in mm; rain over what could evaporate; rain of the wetter half of the year over that of the drier | |
+
+`any = [{border = 30}, {ruin = 20}]` holds where one of its tables does, and gives only the names
+that all of them give. `not = {event = {…}}` holds where its table does not, and gives none.
+
 ## See a build on the map
 
 In the desktop app, open the planet build the history was built on

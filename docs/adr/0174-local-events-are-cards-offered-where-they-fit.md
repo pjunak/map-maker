@@ -75,3 +75,11 @@ while planning, not only on arrival.
   table does not.
 - **Cards are TOML files.** The scenario stays JSON: a tool writes it. Cards are prose that a
   person writes, and no tool writes them.
+
+## Refined 2026-12-30: from the first build (LW-G6, commits 1 to 4)
+
+- **A round comes from the court and goes back there,** so a capital is no stop.
+- **An offer with nothing to name is given up,** such as the capital of a kingdom without one,
+  like an offer whose part finds nobody.
+- **A town that the game master saves keeps its people:** residents are worked out from the
+  campaign's events, not the build's.

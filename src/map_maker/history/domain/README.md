@@ -10,7 +10,7 @@ their places, effects and the growing lists of kinds, predicates and levers
 snapshot of a century as tables of typed columns and the result of a century's step
 (`state.py`), the planet fields history reads (`ground.py`), the year of a
 century's event (`placement.py`), the rule settings as typed groups with their
-defaults (`settings.py`), overrides by scope and period and how they resolve
+defaults (`settings.py`), cards of local events (`cards.py`), overrides by scope and period and how they resolve
 (`overrides.py`), selectors that name a participant by place or role
 (`selectors.py`), sound sets, name rows and patterns that refer to other names
 (`names.py`), the default sound sets and the set drawn for a people (`sounds.py`),

@@ -22,4 +22,7 @@ people of a town, the plan of a war and what the pages of a build say about each
 and event. `knowledge.py` works out what an observer (home towns and a date) knows of
 every row: travel hours over a snapshot's roads, the weights of entities per snapshot,
 bonds and secrecy, and the level of each row (LW-G1); `player.py` chooses what players
-get, cuts it under opaque keys and works out their names, text and map.
+get, cuts it under opaque keys and works out their names, text and map. `places.py` holds
+the towns of a day and answers tests of them, `offers.py` works out which cards of local
+events are offered where, `card_words.py` tells an offer with the residents of its town, and
+`local_events.py` chooses what goes on about a place (LW-G6).

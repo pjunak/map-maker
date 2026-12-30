@@ -1473,8 +1473,9 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 
 ## LW-G6: Local events
 
-- **Status:** ready. **After:** LW-G0 commit 4, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
-  which is commit 1 below. Takes in hooks (LW-G4).
+- **Status:** ready; commits 1 to 4 below are built, next is commit 5 (the heading in
+  `now.md`). **After:** LW-G0, and the [module of tests](k-shaping-tools.md#lw-k1-finder),
+  which is commit 1. Takes in hooks (LW-G4).
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
   LW-G0 above. In `history/`: `application/reading.py`, `pipeline/now.py`,
   `adapters/campaign_files.py`, `domain/chance.py`, `pipeline/residents.py` and
@@ -1581,17 +1582,21 @@ An offer is worked out from place, day and cards. All draws are `chance` draws o
    town inside the season.
 2. **Fit.** What a town *is* (its holder, its faith, a border) is asked at the present, so a
    real event changes the offers the same day. What *counts time* (years since, ages) is
-   asked at the turn's first day, so nothing flickers.
-3. **One town in `rest` years and `apart` km.** `R = round(rest / lasts)` turns, both in days,
+   asked at the turn's first day, so nothing flickers. Seldom an offer ends early because a
+   neighbour with a higher draw begins to fit (none of 79,324 from one day to the next on the
+   rehearsal build).
+3. **One town in `rest` years and `apart` km.** `R = ceil(rest / lasts)` turns, both in days,
    make a cycle. Of the towns that fit, a town has the card in a cycle if none within `apart`
    km has a higher draw; the draw is `gumbel + 0.5 ln(people)` for town, card and cycle. It has
    it in one turn of the cycle, always the same, drawn once for town and card. So it comes back
-   to a town after `rest` years at the earliest, and the next town does not repeat it meanwhile.
+   to a town after `rest` years at the earliest, and no town within `apart` has it in the same
+   cycle; in the next cycle, which may begin a day later, another may.
 
 **After an event** (`on`) the event takes the place of the turn: it is offered on the days
 the card names, in the towns that rules 2 and 3 leave. In a campaign the events are those of its
 forecast, so buyers of oats come ninety days before an army that the game master has
-shifted. Where two events bring one card to a town, the later one does.
+shifted. Where two events bring one card to a town, the later one does. Each event is counted
+for itself, so two of them may bring one card to two towns within `apart`.
 
 **A round** (`stops`) begins once in `rest` years, with a phase for each kingdom, in a town that
 rule 3 leaves among those of the kingdom. Each next stop is the nearest town of the same kingdom that fits

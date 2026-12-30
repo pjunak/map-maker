@@ -9,9 +9,9 @@ its share at once; a ``people`` effect whose extent holds the town's place remov
 share. The peoples are the scenario's. Nothing is written into the build.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from math import asin, cos, radians, sin, sqrt
+from math import asin, ceil, cos, radians, sin, sqrt
 from pathlib import Path
 
 import numpy as np
@@ -38,6 +38,7 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.state import CENTURY_YEARS, TOWN, Snapshot
 from map_maker.history.pipeline import towns
+from map_maker.history.pipeline.lifetable import OLDEST
 from map_maker.history.pipeline.residents import (
     Blow,
     PeopleOf,
@@ -151,51 +152,105 @@ def _radius(build: HistoryBuild, scenario: Scenario) -> Callable[[], float]:
     return radius_km
 
 
-def town_history(build: HistoryBuild, scenario: Scenario, town: Identity) -> TownHistory:
-    """What the residents of ``town`` are worked out from, read from the build."""
-    if town.kind != EntityKind.TOWN or not town.generated:
-        raise ValueError(f"{town} is not a generated town.")
-    centuries = [read_century(build, record.year) for record in build.centuries]
-    years = np.array([century.snapshot.year for century in centuries], dtype=np.int64)
-    size = np.zeros(len(years))
-    capital = np.zeros(len(years), dtype=bool)
-    stronghold = np.zeros(len(years), dtype=bool)
-    for n, century in enumerate(centuries):
-        row = _row(century.snapshot, town)
-        if row is not None:
-            size[n] = float(century.snapshot[towns.SIZE][row])
-            capital[n] = bool(century.snapshot[towns.SEAT][row] > 0)
-            stronghold[n] = bool(century.snapshot[towns.FORT][row])
-    entities: dict[Identity, Entity] = {row.id: row for century in centuries
-                                        for row in century.entities}
-    if town not in entities:
-        raise ValueError(f"The build has no town {town}.")
-    where = entities[town].where
-    if where.lon is None or where.lat is None:
-        raise ValueError(f"{town} has no position in the record.")
-    at = Point(where.lon, where.lat)
-    places = {identity: row.where for identity, row in entities.items()}
-    regions, radius_km = scenario.regions, _radius(build, scenario)
-    marks: dict[EventKind, list[int]] = {kind: [] for kind in _STANDING}
-    blows: list[Blow] = []
-    for century in centuries:
-        for event in century.events:
+class Townsfolk:
+    """What the residents of a build's towns are worked out from.
+
+    ``entities`` hold the towns, whichever century they began in. ``centuries`` are the
+    snapshots and the events of the build's centuries: all of them, or the last ones from
+    ``first_century`` of the earliest year asked for."""
+
+    def __init__(self, build: HistoryBuild, scenario: Scenario, entities: Iterable[Entity],
+                 centuries: Sequence[tuple[Snapshot, Iterable[Event]]]) -> None:
+        self._scenario = scenario
+        self._peoples = peoples(scenario)
+        if len(self._peoples) > 1:
+            raise ValueError("The build holds no shares of peoples by town; persons of several "
+                             "peoples wait for them.")
+        self._entities = {row.id: row for row in entities}
+        self._places = {identity: row.where for identity, row in self._entities.items()}
+        self._radius_km = _radius(build, scenario)
+        self._snapshots = [snapshot for snapshot, _ in centuries]
+        self._events = [event for _, events in centuries for event in events
+                        if event.kind in _STANDING or any(
+                            effect.lever in (Lever.TOWN_DAMAGE, Lever.PEOPLE)
+                            for effect in event.effects)]
+        self._seed = stage_seed(build.seed, STAGE)
+        self._tables = tables(scenario)
+
+    def history(self, town: Identity) -> TownHistory:
+        """The history of ``town`` over the centuries."""
+        if town.kind != EntityKind.TOWN or not town.generated:
+            raise ValueError(f"{town} is not a generated town.")
+        years = np.array([snapshot.year for snapshot in self._snapshots], dtype=np.int64)
+        size = np.zeros(len(years))
+        capital = np.zeros(len(years), dtype=bool)
+        stronghold = np.zeros(len(years), dtype=bool)
+        for n, snapshot in enumerate(self._snapshots):
+            row = _row(snapshot, town)
+            if row is not None:
+                size[n] = float(snapshot[towns.SIZE][row])
+                capital[n] = bool(snapshot[towns.SEAT][row] > 0)
+                stronghold[n] = bool(snapshot[towns.FORT][row])
+        if town not in self._entities:
+            raise ValueError(f"The build has no town {town}.")
+        where = self._places[town]
+        if where.lon is None or where.lat is None:
+            raise ValueError(f"{town} has no position in the record.")
+        at = Point(where.lon, where.lat)
+        marks: dict[EventKind, list[int]] = {kind: [] for kind in _STANDING}
+        blows: list[Blow] = []
+        for event in self._events:
             if event.kind in marks and any(p.id == town for p in event.who):
                 marks[event.kind].append(event.start.year)
-            blow = _blow(event, town, at, regions, places, radius_km)
+            blow = _blow(event, town, at, self._scenario.regions, self._places, self._radius_km)
             if blow is not None:
                 blows.append(blow)
-    found = peoples(scenario)
-    if len(found) > 1:
-        raise ValueError("The build holds no shares of peoples by town; persons of several "
-                         "peoples wait for them.")
-    founded = sorted(marks[EventKind.FOUNDED])
-    return TownHistory(
-        town, years, size, found, np.where(size > 0, 1.0, 0.0)[:, None], capital, stronghold,
-        "port" in entities[town].tags, founded[0] if founded else None,
-        tuple(sorted(marks[EventKind.RESETTLED])), tuple(sorted(marks[EventKind.ABANDONED])),
-        tuple(blows),
-    )
+        founded = sorted(marks[EventKind.FOUNDED])
+        return TownHistory(
+            town, years, size, self._peoples, np.where(size > 0, 1.0, 0.0)[:, None], capital,
+            stronghold, "port" in self._entities[town].tags, founded[0] if founded else None,
+            tuple(sorted(marks[EventKind.RESETTLED])), tuple(sorted(marks[EventKind.ABANDONED])),
+            tuple(blows),
+        )
+
+    def listing(self, town: Identity, year: int, count: int | None = None) -> TownList:
+        """The residents of ``town`` in ``year`` with their families and trades; with
+        ``count``, the first of them, as many as hold that many people (at most the town's
+        size)."""
+        history, persons, seed = self.history(town), self._scenario.settings.persons, self._seed
+        listing = residents(history, year, count, persons=persons, seed=seed)
+        trades, notables = self._tables
+        jobs = occupations(listing, trades, notables, persons, seed)
+        values = traits(listing, persons, seed)
+        return TownList(town, year, listing.size, tuple(
+            Person(
+                person_identity(int(listing.number[n])), town, int(listing.born[n]),
+                int(listing.rank[n]), history.peoples[int(listing.people[n])].id,
+                Sex.WOMAN if listing.woman[n] else Sex.MAN, family_identity(int(jobs.family[n])),
+                jobs.line_name(int(jobs.line[n])), jobs.trade_name(int(jobs.trade[n])),
+                float(listing.age_at_death[n]),
+                dict(zip(TRAITS, values[n].tolist(), strict=True)),
+            )
+            for n in range(listing.count)
+        ))
+
+
+def first_century(scenario: Scenario, year: int) -> int:
+    """The first century whose snapshot the residents of ``year`` hang on: the last one
+    that ends before any of them was born."""
+    longest = max(people.lifespan for people in peoples(scenario))
+    return (year - ceil(OLDEST * longest) - 1) // CENTURY_YEARS * CENTURY_YEARS
+
+
+def town_history(build: HistoryBuild, scenario: Scenario, town: Identity) -> TownHistory:
+    """What the residents of ``town`` are worked out from, read from the build."""
+    return _whole(build, scenario).history(town)
+
+
+def _whole(build: HistoryBuild, scenario: Scenario) -> Townsfolk:
+    centuries = [read_century(build, record.year) for record in build.centuries]
+    return Townsfolk(build, scenario, (row for century in centuries for row in century.entities),
+                     [(century.snapshot, century.events) for century in centuries])
 
 
 def town_list(path: Path, town: Identity, year: int, count: int | None = None) -> TownList:
@@ -208,20 +263,4 @@ def town_list(path: Path, town: Identity, year: int, count: int | None = None) -
     if not first <= year <= last:
         raise ValueError(f"Year {year} lies outside the build's years, {first} to {last}.")
     scenario = scenario_from_bytes(read_resolved(build), str(build.path))
-    history = town_history(build, scenario, town)
-    persons, seed = scenario.settings.persons, stage_seed(build.seed, STAGE)
-    listing = residents(history, year, count, persons=persons, seed=seed)
-    trades, notables = tables(scenario)
-    jobs = occupations(listing, trades, notables, persons, seed)
-    values = traits(listing, persons, seed)
-    rows = tuple(
-        Person(
-            person_identity(int(listing.number[n])), town, int(listing.born[n]),
-            int(listing.rank[n]), history.peoples[int(listing.people[n])].id,
-            Sex.WOMAN if listing.woman[n] else Sex.MAN, family_identity(int(jobs.family[n])),
-            jobs.line_name(int(jobs.line[n])), jobs.trade_name(int(jobs.trade[n])),
-            float(listing.age_at_death[n]), dict(zip(TRAITS, values[n].tolist(), strict=True)),
-        )
-        for n in range(listing.count)
-    )
-    return TownList(town, year, listing.size, rows)
+    return _whole(build, scenario).listing(town, year, count)

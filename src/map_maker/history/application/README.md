@@ -13,6 +13,8 @@ and trades (`map-maker history people`).
 `find.py` finds the entities, events and facts of a build by words, kind, years,
 place, link or date, writing its search index first when needed
 (`map-maker history find`).
+`cards.py` works out the local events that cards offer about a place on a day of a campaign
+or a build (`map-maker history cards`), over the towns that `places.py` reads.
 `diff.py` tells what changed between two builds of one planet, from their manifests,
 rows and resolved scenarios (`map-maker history diff`).
 `knowledge.py` opens a build for knowledge and tells what the people of a home town
