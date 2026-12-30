@@ -42,7 +42,7 @@ Tables:
 import json
 import os
 import sqlite3
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import asin, cos, degrees, radians, sin, sqrt
 from pathlib import Path
@@ -64,7 +64,14 @@ from map_maker.history.domain.record import (
     Value,
 )
 from map_maker.history.domain.scenario import Scenario
-from map_maker.history.domain.text import PAGES_STAGE, DateToken, parse_text, place_phrase, words
+from map_maker.history.domain.text import (
+    PAGES_STAGE,
+    RUNNING_SENTENCES,
+    DateToken,
+    parse_text,
+    place_phrase,
+    words,
+)
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import (
     NearTowns,
@@ -78,7 +85,7 @@ from map_maker.terrain.domain.seeds import stage_seed
 
 INDEX = "index.sqlite"
 PENDING = "index.sqlite.pending"
-INDEX_VERSION = 3  # raise whenever the tables or what goes into them change
+INDEX_VERSION = 4  # raise whenever the tables or what goes into them change
 BATCH = 10_000  # rows inserted at once
 
 _ENTITY_KINDS = frozenset(kind.value for kind in EntityKind)
@@ -187,9 +194,10 @@ class _Loader:
 
     def __init__(self, db: sqlite3.Connection, names: Names, *, name_rows: Iterable[NameRow],
                  texts: Mapping[Identity, str], days_per_year: int, year: int, seed: int,
-                 radius_km: float) -> None:
+                 radius_km: float, running: Collection[Identity]) -> None:
         self._db = db
         self._names = names
+        self._running = frozenset(running)
         self._year = year
         self._seed = seed
         self._days = days_per_year
@@ -265,9 +273,10 @@ class _Loader:
 
     def _title(self, event: Event) -> tuple[str, str | None]:
         """An event's title as its page has it, and its place in words."""
-        near = self._towns.near(event.where, event.start.year)
+        near = self._towns.near(event.where, event.start)
         title = event_title(event, event_values(event, near, self._guards), self._seed,
-                            lambda identity: self.name(identity, event.id))
+                            lambda identity: self.name(identity, event.id),
+                            running=event.id in self._running)
         place = place_phrase(event.where, near)
         return title, None if place is None else self._plain(place, event.id)
 
@@ -331,7 +340,8 @@ class _Loader:
         title, place = self._title(event)
         if event.id in self._name_rows:
             title = self.name(event.id, event.id)
-        body = [words(event.kind), place or ""]
+        war = event.kind in RUNNING_SENTENCES and event.id in self._running
+        body = ["war" if war else words(event.kind), place or ""]
         body += [self.name(identity, event.id)
                  for identity in dict.fromkeys(p.id for p in event.who)]
         body += self._other_names(event.id)
@@ -429,10 +439,12 @@ def write_rows_index(folder: Path, centuries: Iterable[tuple[int, Sequence[Entit
                                                               Sequence[Event], Sequence[Fact]]],
                      names: Names, *, name_rows: Iterable[NameRow], texts: Mapping[Identity, str],
                      days_per_year: int, year: int, seed: int, radius_km: float,
-                     meta: Mapping[str, str], where: str) -> Path:
+                     meta: Mapping[str, str], where: str, running: Collection[Identity] = ()
+                     ) -> Path:
     """Write ``index.sqlite`` into ``folder`` from rows given century by century, in the
     place of any there before; its path. Names come from ``names`` and ``name_rows`` at
-    ``year``, titles from the pages stage ``seed``; ``meta`` adds rows to the meta table."""
+    ``year``, titles from the pages stage ``seed``, those of the events ``running`` then
+    without their end; ``meta`` adds rows to the meta table."""
     if not radius_km > 0:
         raise ValueError(f"A planet's radius must be positive, not {radius_km}.")
     target, pending = folder / INDEX, folder / PENDING
@@ -441,7 +453,8 @@ def write_rows_index(folder: Path, centuries: Iterable[tuple[int, Sequence[Entit
     try:
         db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + _TABLES)
         loader = _Loader(db, names, name_rows=name_rows, texts=texts,
-                         days_per_year=days_per_year, year=year, seed=seed, radius_km=radius_km)
+                         days_per_year=days_per_year, year=year, seed=seed, radius_km=radius_km,
+                         running=running)
         for century, entities, events, facts in centuries:
             loader.century(century, entities, events, facts)
         loader.finish()

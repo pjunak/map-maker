@@ -4,6 +4,9 @@ A search runs on the build's index, ``index.sqlite`` in the build folder, which 
 written first when it is missing, of another version or made from another build. Names
 told apart by distance and distances near a place need the planet's radius, which is
 read from the planet build the scenario names unless it is given.
+
+A campaign has an index of its own in its folder, of what has happened by its present; it is
+written again when the present or the forecast has changed.
 """
 
 import re
@@ -11,11 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from map_maker.history.adapters.build_files import (
-    SCENARIO,
-    HistoryBuild,
     read_build,
-    read_resolved,
 )
+from map_maker.history.adapters.campaign_files import read_campaign
 from map_maker.history.adapters.index import (
     INDEX,
     FactHit,
@@ -25,8 +26,15 @@ from map_maker.history.adapters.index import (
     SearchIndex,
     index_fits,
     write_index,
+    write_rows_index,
 )
-from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
+from map_maker.history.application.reading import (
+    campaign_key,
+    is_campaign,
+    planet_radius,
+    play,
+    scenario_of,
+)
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import (
     EVENT_KIND,
@@ -35,9 +43,7 @@ from map_maker.history.domain.record import (
     Predicate,
     Value,
 )
-from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.text import STATE_WORDS, SUBJECT_LABELS, number_words, short_date
-from map_maker.terrain.adapters.planet_load import verified_build
 
 KINDS = frozenset({*(kind.value for kind in EntityKind), *(kind.value for kind in EventKind),
                    EVENT_KIND})
@@ -57,28 +63,33 @@ class Found:
     written: bool
 
 
-def planet_radius(build: HistoryBuild, scenario: Scenario) -> float:
-    """The radius of the planet build a history was built on, in km."""
-    planet = planet_path(scenario, build.path / SCENARIO)
-    _, manifest = verified_build(planet, ())
-    if manifest["build_sha256"] != build.planet_sha256:
-        raise ValueError(f"The planet build at {planet} is not the one this history was "
-                         "built on.")
-    return float(manifest["world_frame"]["radius_km"])
-
-
 def ensure_index(path: Path, *, radius_km: float | None = None) -> tuple[Path, bool]:
     """The index of the build at ``path`` (its folder or manifest), written first unless
     one made from this build (on a planet of ``radius_km``, when given) is there; whether
-    it was written."""
+    it was written. That of a campaign lies in its folder."""
+    if is_campaign(path):
+        return _campaign_index(path)
     build = read_build(path)
     index = build.path / INDEX
     if index_fits(index, build.build_sha256, radius_km):
         return index, False
-    scenario = scenario_from_bytes(read_resolved(build), str(build.path / SCENARIO))
+    scenario = scenario_of(build)
     if radius_km is None:
         radius_km = planet_radius(build, scenario)
     return write_index(build, scenario, radius_km), True
+
+
+def _campaign_index(folder: Path) -> tuple[Path, bool]:
+    key = campaign_key(folder)
+    if index_fits(folder / INDEX, key):
+        return folder / INDEX, False
+    played = play(folder)
+    told, running = played.told()
+    return write_rows_index(
+        folder, ((c.year, c.entities, c.events, c.facts) for c in told), played.names,
+        name_rows=played.scenario.names, texts=played.texts, days_per_year=played.days_per_year,
+        year=played.present.year, seed=played.pages_seed, radius_km=played.radius_km,
+        meta={"build_sha256": key}, where=str(folder), running=running), True
 
 
 def parse_near(text: str) -> Near:
@@ -120,9 +131,14 @@ def find(path: Path, words: str = "", *, kind: str | None = None, since: int | N
          until: int | None = None, near: Near | None = None, linked: Identity | None = None,
          at: int | None = None, radius_km: float | None = None) -> Found:
     """What the build at ``path`` holds that answers the question (see ``question``):
-    entities and events by date, or, for a year ``at``, the facts that held then."""
+    entities and events by date, or, for a year ``at``, the facts that held then. Of a
+    campaign it is what holds up to its present."""
     asked = question(words, kind=kind, since=since, until=until, near=near, linked=linked,
                      at=at)
+    if asked.at is not None and is_campaign(path):
+        present = read_campaign(path).present
+        if asked.at > present.year:
+            raise ValueError(f"{asked.at} is ahead: it is {short_date(present)}.")
     index, written = ensure_index(path, radius_km=radius_km)
     with SearchIndex(index) as search:
         if asked.at is not None:

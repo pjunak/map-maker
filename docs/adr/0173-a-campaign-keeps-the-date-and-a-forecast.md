@@ -79,3 +79,19 @@ event has happened.
   keeps it as it was.
 - **A cancelled beginning** takes along the events its thing takes part in. An event that
   only touches the thing, as a pestilence does thousands of towns, stays without it.
+
+## Refined 2026-12-30: how the readers take a campaign (LW-G0)
+
+- **Pages, search and knowledge** read the campaign's rows up to the present; none of them
+  looks at an edit. What a row would tell of the time ahead is taken out of it: the length
+  and the outcome of an event still under way, and how long an effect goes on after the
+  present. The knowledge formula reads the whole row, since it shows none of it.
+- **What was over before the campaign began** reads with the build's date. It keeps the day
+  drawn for it only where the build's date would put the changes of one thing in another
+  order: what holds is decided by the days alone.
+- **Names** are worked out from the build's dates, so no change of the forecast gives a thing
+  another name.
+- **The fates** of the scenario's entries are not on a campaign's pages.
+- **A kingdom whose only capital goes to another court,** though the build had moved it away
+  before, is listed among what no longer fits.
+- **The weights of the knowledge formula** are the build's, also for a campaign.

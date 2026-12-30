@@ -43,6 +43,7 @@ WHY: Mapping[Why, str] = MappingProxyType({
     Why.BEFORE_THING: "it names {other}, which begins only on {date}",
     Why.WITHOUT_THING: "it names {other}, which never begins",
     Why.AFTER_THING: "it names {other}, which ended on {date}",
+    Why.WITHOUT_CAPITAL: "it leaves {other} without a capital",
 })
 
 

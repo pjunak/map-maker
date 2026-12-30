@@ -32,7 +32,8 @@ from map_maker.history.adapters.build_files import (
 from map_maker.history.adapters.index import SearchIndex, distance_km
 from map_maker.history.adapters.record_files import encode_rows
 from map_maker.history.adapters.scenario_files import scenario_from_bytes
-from map_maker.history.application.find import ensure_index, parse_near, planet_radius, value_words
+from map_maker.history.application.find import ensure_index, parse_near, value_words
+from map_maker.history.application.reading import planet_radius
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.record import Entity, Event, Fact, Row
 from map_maker.history.domain.state import CENTURY_YEARS

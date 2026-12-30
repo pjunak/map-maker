@@ -87,13 +87,14 @@ class Why(Enum):
     BEFORE_THING = "before a thing it names"
     WITHOUT_THING = "without a thing it names"
     AFTER_THING = "after a thing it names"
+    WITHOUT_CAPITAL = "leaves a kingdom without a capital"
 
 
 @dataclass(frozen=True)
 class Misfit:
-    """An event that no longer fits, though in the build it did: ``other`` is the cause or
-    the thing it names, ``date`` the day that one comes, is over or has ended; None: it
-    never comes."""
+    """An event that no longer fits, though in the build it did: ``other`` is the cause, the
+    thing it names or the kingdom whose only capital goes to another by it, ``date``
+    the day that one comes, is over or has ended; None: it never comes."""
 
     event: Identity
     why: Why
@@ -130,6 +131,7 @@ class Forecast:
             self.events |= century.events
         self.built = {event.id: event.start for century in centuries
                       for event in century.rows.events if event.start.day is None}
+        self._bare: Set[tuple[Identity, Identity]] | None = None
         begins = {thing: event for century in centuries
                   for thing, event in beginnings(century.rows).items()}
         self._begins = {event: thing for thing, event in begins.items()}
@@ -220,13 +222,14 @@ class Forecast:
                 if event in events:
                     of_century(events[event].start)[1].append(_without(events[event], gone))
             facts += self._on_their_days(century, begins, events, gone)
-        for fact in _in_turn(facts, dict(self._held)):
+        held = _in_turn(facts, dict(self._held))
+        for fact in held:
             of_century(fact.at)[2].append(fact)
         return Edited(
             (*self._before, *(CenturyRows(
                 year, tuple(entities), tuple(rows), tuple(sorted(changes, key=fact_order)))
                 for year, (entities, rows, changes) in sorted(groups.items()))),
-            self._misfits(events, out), self.events, self.built)
+            self._misfits(events, out, self._without_capital(held)), self.events, self.built)
 
     def _on_their_days(self, century: Dated, begins: dict[Identity, Identity],
                        events: Mapping[Identity, Event], gone: Set[Identity]) -> Iterable[Fact]:
@@ -249,11 +252,19 @@ class Forecast:
 
     # What no longer fits
 
-    def _misfits(self, events: Mapping[Identity, Event], out: Mapping[Identity, Identity]
-                 ) -> tuple[Misfit, ...]:
+    def _without_capital(self, facts: Iterable[Fact]) -> list[Misfit]:
+        """The events that take the only capital of a kingdom, and did not in the build."""
+        if self._bare is None:
+            built = [fact for century in self._centuries for fact in self._on_their_days(
+                century, beginnings(century.rows), self.events, frozenset())]
+            self._bare = _bare(_in_turn(built, dict(self._held)))
+        return [Misfit(event, Why.WITHOUT_CAPITAL, kingdom)
+                for event, kingdom in _bare(facts) - self._bare]
+
+    def _misfits(self, events: Mapping[Identity, Event], out: Mapping[Identity, Identity],
+                 found: list[Misfit]) -> tuple[Misfit, ...]:
         """The events that stand before what they follow, or after what they name has ended,
-        and did not in the build."""
-        found: list[Misfit] = []
+        and did not in the build, with those ``found`` already."""
         for event in events.values():
             was = self.events[event.id]
             for cause in self._links.causes[event.id]:
@@ -343,6 +354,18 @@ def _in_turn(facts: Iterable[Fact], held: Held) -> tuple[Fact, ...]:
     return tuple(found)
 
 
+def _bare(facts: Iterable[Fact]) -> set[tuple[Identity, Identity]]:
+    """The events that end a kingdom's capital on a day that gives it no other, each with the
+    kingdom, from facts whose seats give way to one another (``_in_turn``)."""
+    days: dict[Identity, dict[StandardDate, list[Fact]]] = {}
+    for fact in facts:
+        if fact.p is Predicate.CAPITAL_OF and fact.o is not None:
+            days.setdefault(fact.o, {}).setdefault(fact.at, []).append(fact)
+    return {(fact.by, kingdom) for kingdom, of_day in days.items() for found in of_day.values()
+            if all(fact.op is FactOp.END for fact in found) for fact in found
+            if fact.by is not None}
+
+
 def _keys(seat: Fact) -> list[tuple[Predicate, Identity | None]]:
     return [(seat.p, thing) for thing in (
         (seat.s, seat.o) if seat.p is Predicate.CAPITAL_OF else (seat.s,))]
@@ -369,14 +392,19 @@ def cut(centuries: Iterable[CenturyRows], present: StandardDate) -> tuple[Centur
 
 
 def _without(event: Event, names: Set[Identity]) -> Event:
-    """An event without the participants, causes and targets among ``names``, nor the whole
-    it is a part of."""
+    """An event without the participants, causes, targets and numbers among ``names``, nor the
+    whole it is a part of."""
     def target(effect: Effect) -> Identity | None:
         return effect.target if isinstance(effect.target, Identity) else effect.target.at
 
     who = tuple(p for p in event.who if p.id not in names)
     causes = tuple(c for c in event.caused_by if c not in names)
     effects = tuple(e for e in event.effects if target(e) not in names)
+    if any(isinstance(v, str) for e in effects for v in e.numbers.values()):
+        words = set(map(str, names))
+        effects = tuple(e if words.isdisjoint(map(str, e.numbers.values())) else replace(
+            e, numbers={name: v for name, v in e.numbers.items() if str(v) not in words})
+            for e in effects)
     part_of = None if event.part_of in names else event.part_of
     if (who, causes, effects, part_of) == (
             event.who, event.caused_by, event.effects, event.part_of):

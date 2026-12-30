@@ -22,8 +22,8 @@ from map_maker.history.adapters.build_files import (
     SCENARIO,
     HistoryBuild,
     read_build,
-    read_century,
     read_resolved,
+    read_rows,
     read_snapshot,
 )
 from map_maker.history.adapters.index import write_rows_index
@@ -46,6 +46,7 @@ from map_maker.history.adapters.player_export import (
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
+from map_maker.history.application.reading import Played, is_campaign, play
 from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
@@ -127,19 +128,32 @@ def open_knowledge(path: Path, *, planet: KnowledgePlanet | None = None) -> Open
     read from the planet build the scenario names unless given."""
     build = read_build(path)
     scenario = scenario_from_bytes(read_resolved(build), str(build.path / SCENARIO))
-    centuries: list[tuple[int, tuple[Entity, ...], tuple[Event, ...], tuple[Fact, ...]]] = []
-    for record in build.centuries:
-        century = read_century(build, record.year)
-        centuries.append((record.year, century.entities, century.events, century.facts))
-    return opened_from(build, scenario, centuries, planet=planet)
+    return opened_from(build, scenario, _centuries(build), planet=planet)
+
+
+def open_played(played: Played, *, planet: KnowledgePlanet | None = None) -> Opened:
+    """A campaign opened for knowledge at its present."""
+    return opened_from(played.build, played.scenario, (
+        (rows.year, rows.entities, rows.events, rows.facts) for rows in played.rows),
+        planet=planet, whole=False)
+
+
+def _centuries(build: HistoryBuild) -> Iterable[tuple[int, tuple[Entity, ...], tuple[Event, ...],
+                                                      tuple[Fact, ...]]]:
+    return ((record.year, *read_rows(build, record.year)) for record in build.centuries)
+
+
+def _record(build: HistoryBuild) -> Record:
+    return Record.of(_centuries(build))
 
 
 def opened_from(build: HistoryBuild, scenario: Scenario,
                 centuries: Iterable[tuple[int, Sequence[Entity], Sequence[Event],
                                           Sequence[Fact]]], *,
-                planet: KnowledgePlanet | None = None) -> Opened:
+                planet: KnowledgePlanet | None = None, whole: bool = True) -> Opened:
     """A build opened for knowledge from its rows, read already by century (see
-    ``open_knowledge``)."""
+    ``open_knowledge``); not ``whole`` when they are those of a campaign. The weights are the
+    build's either way."""
     settings = knowledge_settings(scenario.knowledge)
     record = Record.of(centuries)
     if planet is None:
@@ -153,7 +167,7 @@ def opened_from(build: HistoryBuild, scenario: Scenario,
     weights = read_cache(build)
     written = weights is None
     if weights is None:
-        weights = make_weights(record, scenario, snapshots, planet)
+        weights = make_weights(record if whole else _record(build), scenario, snapshots, planet)
         write_cache(build, weights)
     knowledge = Knowledge(record, scenario, weights, snapshots, planet, settings)
     return Opened(build, scenario, settings, record, planet, knowledge, written)
@@ -173,6 +187,14 @@ def observer_of(opened: Opened, homes: list[str], date: str, *, people: str | No
     return Observer(tuple(Identity.parse(home) for home in homes), when, identity(people),
                     identity(faith), identity(kingdom),
                     tuple(Identity.parse(order) for order in orders or ()))
+
+
+def party_of(played: Played) -> Observer:
+    """The party of a campaign as an observer: what it knows comes from its homes, never
+    from where it is."""
+    party = played.campaign.party
+    return Observer(played.campaign.home, played.present, party.people, party.faith,
+                    party.kingdom, party.orders)
 
 
 @dataclass(frozen=True)
@@ -206,12 +228,22 @@ def known_row(assessment: Assessment, identity: Identity) -> Known:
                  assessment.homes[int(assessment.home_of[k])].town)
 
 
-def know(path: Path, homes: list[str], date: str, row: str, *,
+def know(path: Path, homes: Sequence[str], date: str | None, row: str, *,
          planet: KnowledgePlanet | None = None) -> Known:
     """The level of one row of the build at ``path`` for the people of ``homes`` at
-    ``date``, with each term of its score."""
-    opened = open_knowledge(path, planet=planet)
-    observer = observer_of(opened, homes, date)
+    ``date``, with each term of its score. A campaign has its own homes, party and date."""
+    if is_campaign(path):
+        if homes or date is not None:
+            raise ValueError("A campaign has its own homes and date; leave --home and --date "
+                             "out.")
+        played = play(path)
+        opened = open_played(played, planet=planet)
+        observer = party_of(played)
+    else:
+        if not homes or date is None:
+            raise ValueError("Say whose knowledge it is: --home and --date.")
+        opened = open_knowledge(path, planet=planet)
+        observer = observer_of(opened, list(homes), date)
     return known_row(opened.knowledge.assess(observer), Identity.parse(row))
 
 

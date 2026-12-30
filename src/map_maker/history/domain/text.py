@@ -669,6 +669,20 @@ EVENT_SENTENCES = _table({
         ("A coalition broke up {date:start}.",)),
 })
 
+RUNNING_SENTENCES = _table({
+    EventKind.CONQUEST: (
+        ("{attacker} made war on {defender} {date:start}.",
+         "War broke out between {attacker} and {defender} {date:start}."),
+        ("{attacker} went to war {date:start}.",),
+        ("A war broke out {date:start}.",)),
+})
+"""The sentence of an event that is not over yet, for the kind whose own sentence tells how it
+ends (``OUTCOMES`` names the others by a kind that does not)."""
+
+OUTCOMES: Mapping[EventKind, EventKind] = MappingProxyType({
+    EventKind.YIELDED: EventKind.CONQUEST, EventKind.RAID_TURNED_BACK: EventKind.RAID})
+"""Kinds that tell how an event ended, with the kind it has while it goes on."""
+
 EVENT_TITLES = _table({
     EventKind.FOUNDED: (("Building of {stronghold:plain} by {kingdom:plain}",),
                         ("Building of {stronghold:plain}",), ("Founding of {town:plain}",),
@@ -754,6 +768,7 @@ RUNNING_TITLES: Mapping[str, Tiers] = {
 ends. The other kinds that can last (a raid, a sack, a siege, a battle, a campaign, a war of
 faith, a rising, a reign, a disaster, a union or a conversion held for some years) have a
 title that tells no end."""
+UNDER_WAY = "still under way"
 
 
 # Entities: the opening sentence of a page. Slots: ``self``, ``date:born``,

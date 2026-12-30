@@ -503,3 +503,24 @@ def test_a_cancelled_event_whose_day_has_passed_takes_a_new_day(world: World) ->
         edits.shifted(war, on(200, 356))
     with pytest.raises(ValueError, match=f"{sack} is out because {war} is cancelled"):
         edits.shifted(sack, on(133, 9))
+
+
+def test_a_kingdom_left_without_a_capital_is_listed(world: World) -> None:
+    """A's court leaves c1 for f1 and B's moves in there later; A's move cancelled, B's
+    leaves A without a capital. What leaves a kingdom without one in the build is not told."""
+    ids, century = world.ids, _century(world)
+    rows = replace(century, facts=(
+        *(fact for fact in century.facts if fact.p is not Predicate.CAPITAL_OF),
+        _seat(world, FactOp.SET, "c1", ids["a"], on(120), "away"),
+        _seat(world, FactOp.END, "c1", ids["a"], on(132, 104), "court"),
+        _seat(world, FactOp.SET, "f1", ids["a"], on(132, 104), "court"),
+        _seat(world, FactOp.SET, "c1", ids["b"], on(132, 200), "home")))
+    left = [("home", Why.WITHOUT_CAPITAL, "a", None)]
+    assert _misfits(world, {}, rows) == []
+    assert [m for m in _misfits(world, {ids["court"]: None}, rows)
+            if m[1] is Why.WITHOUT_CAPITAL] == left
+    assert _misfits(world, {ids["court"]: on(132, 199)}, rows) == []
+    # Later than the other's move it leaves the kingdom without one for a day only.
+    assert left[0] in _misfits(world, {ids["court"]: on(132, 201)}, rows)
+    without = replace(rows, facts=tuple(f for f in rows.facts if f.by != ids["court"]))
+    assert _misfits(world, {ids["court"]: None}, without) == []

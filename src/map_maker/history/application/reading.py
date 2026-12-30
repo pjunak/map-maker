@@ -1,4 +1,6 @@
-"""Open the build of a campaign as the campaign has it (LW-G0).
+"""Open the build of a campaign as the campaign has it (LW-G0): for its own commands
+(``read``) and for the readers a build has too, the pages, the search, what the party knows,
+the map and the player version (``play``).
 
 The rows are read from the build's century folders, each file checked against the
 manifest, up to the century of the last day asked for, or all of them when the campaign has
@@ -7,8 +9,9 @@ in they are dated by ``pipeline/forecast.py``; of the centuries before it only t
 that last years are read, since what the others left behind stands in the facts.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
@@ -22,21 +25,31 @@ from map_maker.history.adapters.build_files import (
     read_rows,
     read_snapshot,
 )
-from map_maker.history.adapters.campaign_files import CAMPAIGN, FORECAST, read_campaign
-from map_maker.history.adapters.scenario_files import scenario_from_bytes
-from map_maker.history.application.find import planet_radius
+from map_maker.history.adapters.campaign_files import (
+    CAMPAIGN,
+    FORECAST,
+    encode_forecast,
+    read_campaign,
+    read_forecast,
+)
+from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
 from map_maker.history.domain.campaign import Campaign
-from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.dates import DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import Identity, key_number
 from map_maker.history.domain.names import NAMES_STAGE
+from map_maker.history.domain.record import EntityKind, Event
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.state import CENTURY_YEARS
-from map_maker.history.domain.text import PAGES_STAGE, short_date
+from map_maker.history.domain.text import PAGES_STAGE, NameToken, parse_text, short_date
 from map_maker.history.pipeline import event_days, forecast, towns
 from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
 from map_maker.history.pipeline.campaign_world import World
 from map_maker.history.pipeline.forecast import Dated, Edited, Forecast, Lines
+from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import CenturyRows, naming
+from map_maker.history.pipeline.telling import tell, without_ends
+from map_maker.terrain.adapters.build_identity import canonical_json
+from map_maker.terrain.adapters.planet_load import verified_build
 from map_maker.terrain.domain.seeds import stage_seed
 
 
@@ -71,6 +84,16 @@ def scenario_of(build: HistoryBuild) -> Scenario:
     return scenario_from_bytes(read_resolved(build), str(build.path / SCENARIO))
 
 
+def planet_radius(build: HistoryBuild, scenario: Scenario) -> float:
+    """The radius of the planet build a history was built on, in km."""
+    planet = planet_path(scenario, build.path / SCENARIO)
+    _, manifest = verified_build(planet, ())
+    if manifest["build_sha256"] != build.planet_sha256:
+        raise ValueError(f"The planet build at {planet} is not the one this history was "
+                         "built on.")
+    return float(manifest["world_frame"]["radius_km"])
+
+
 def last_day(build: HistoryBuild, scenario: Scenario) -> StandardDate:
     """The last day of the build."""
     return StandardDate(build.centuries[-1].year, scenario.calendar.days_per_year,
@@ -84,7 +107,8 @@ def in_years(date: StandardDate, years: int) -> StandardDate:
 @dataclass(frozen=True, eq=False)
 class Reading:
     """What a campaign reads of its build: the world at its present, the events of the build
-    and the rows as the campaign's lines make them."""
+    and the rows as the campaign's lines make them. ``past`` are all events of the centuries
+    before the one it began in, when they were asked for."""
 
     world: World
     forecast: Forecast
@@ -93,6 +117,8 @@ class Reading:
     days_per_year: int
     seed: int
     radius_km: float
+    names: Names
+    past: Mapping[int, tuple[Event, ...]]
 
     def agenda(self, lines: Lines | None = None) -> Agenda:
         """The campaign's events, by its own lines or by others that leave what is past as it
@@ -103,23 +129,30 @@ class Reading:
 
 
 def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenario,
-         until: StandardDate | None = None) -> Reading:
+         until: StandardDate | None = None, *, past: bool = False) -> Reading:
     """The campaign's world at its present and its events up to a day, ten years after the
     present unless given. ``lines`` are what the campaign holds of events. Names are told
-    apart by distance, which needs the radius of the planet build the scenario names."""
+    apart by distance, which needs the radius of the planet build the scenario names. ``past``:
+    read also what was over before the campaign's first century."""
     days = scenario.calendar.days_per_year
     seed = stage_seed(build.seed, event_days.STAGE)
     until = until or in_years(campaign.present, AHEAD_YEARS)
     before: list[CenturyRows] = []
+    every: dict[int, tuple[Event, ...]] = {}
     centuries: list[Dated] = []
     changed = dict(lines)  # the lines not known to give no more than an event's own day
     for record in build.centuries:
         if record.year >= until.year + CENTURY_YEARS and not changed:
             break
         entities, events, facts = read_rows(build, record.year,
-                                            events=record.year >= campaign.began.year)
+                                            events=past or record.year >= campaign.began.year)
         if record.year < campaign.began.year:
-            events = read_lasting_events(build, record.year)
+            if past:
+                every[record.year] = events
+                events = tuple(event for event in events if event.lasts is not None
+                               and event.lasts.unit is DurationUnit.YEARS)
+            else:
+                events = read_lasting_events(build, record.year)
             before.append(CenturyRows(record.year, entities, events, facts))
         else:
             century = forecast.with_days(CenturyRows(record.year, entities, events, facts), days,
@@ -144,7 +177,7 @@ def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenar
     world = World(campaign, now, names, calendars=scenario.calendar.by_user,
                   radius_km=radius_km, size=_sizes(build, campaign.began.year))
     return Reading(world, ahead, edited, last_day(build, scenario), days,
-                   stage_seed(build.seed, PAGES_STAGE), radius_km)
+                   stage_seed(build.seed, PAGES_STAGE), radius_km, names, every)
 
 
 def _sizes(build: HistoryBuild, began: int) -> Callable[[Identity], float | None]:
@@ -163,3 +196,75 @@ def _sizes(build: HistoryBuild, began: int) -> Callable[[Identity], float | None
         return None
 
     return size
+
+
+# What every reader takes of a campaign
+
+
+@dataclass(frozen=True, eq=False)
+class Played:
+    """A campaign as its readers take it: the rows of its build up to its present
+    (``telling.tell``), the names of its things and the owner's text of them."""
+
+    campaign: Campaign
+    build: HistoryBuild
+    scenario: Scenario
+    reading: Reading
+    rows: tuple[CenturyRows, ...]
+    texts: Mapping[Identity, str]
+
+    @property
+    def present(self) -> StandardDate:
+        return self.campaign.present
+
+    @property
+    def names(self) -> Names:
+        return self.reading.names
+
+    @property
+    def days_per_year(self) -> int:
+        return self.reading.days_per_year
+
+    @property
+    def pages_seed(self) -> int:
+        return self.reading.seed
+
+    @property
+    def radius_km(self) -> float:
+        return self.reading.radius_km
+
+    def told(self) -> tuple[tuple[CenturyRows, ...], frozenset[Identity]]:
+        """The rows as pages and search tell them, and the events under way."""
+        return without_ends(self.rows, self.present, self.days_per_year)
+
+
+def is_campaign(path: Path) -> bool:
+    return (path / CAMPAIGN).is_file()
+
+
+def campaign_key(folder: Path) -> str:
+    """What the caches of the campaign in ``folder`` are made from: its build, its first day,
+    its present and its forecast. Where the party is does not count."""
+    campaign, _, _ = open_campaign(folder)
+    dates = [[date.year, date.day] for date in (campaign.began, campaign.present)]
+    return sha256(canonical_json({"build_sha256": campaign.build_sha256, "dates": dates})
+                  + encode_forecast(read_forecast(folder))).hexdigest()
+
+
+def play(folder: Path) -> Played:
+    """The campaign in ``folder`` for its readers: nothing in it lies ahead."""
+    campaign, build, scenario = open_campaign(folder)
+    reading = read(campaign, read_forecast(folder), build, scenario, campaign.present, past=True)
+    rows = tell((replace(rows, events=reading.past.get(rows.year, rows.events))
+                 for rows in reading.edited.rows), reading.edited.built, began=campaign.began,
+                present=campaign.present, days_per_year=reading.days_per_year)
+    begun = {thing.id for century in rows for thing in (*century.entities, *century.events)}
+
+    def known(identity: Identity) -> bool:
+        return identity in begun or identity.kind in (
+            EntityKind.RACE, EntityKind.PEOPLE, EntityKind.DEITY)
+
+    # The owner's text of a thing waits until everything it names has begun.
+    texts = {row.id: row.text for row in scenario.text if known(row.id) and all(
+        known(part.id) for part in parse_text(row.text) if isinstance(part, NameToken))}
+    return Played(campaign, build, scenario, reading, rows, texts)

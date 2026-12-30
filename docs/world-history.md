@@ -460,6 +460,8 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
   name for the commands below.
 - **`forecast --shift`, `--cancel` and `--restore`** change what is to come; see
   [below](#change-what-is-to-come).
+- **`history pages`, `history find` and `history know`** take the campaign's folder in place
+  of the build; see [below](#look-things-up-in-a-campaign).
 - **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
   Every command that changes the campaign writes it again. It says:
   - what stands where the party is, who holds it and who rules there, on that very day;
@@ -490,6 +492,32 @@ first century of a build.
 and says so when it finds another in its place; there is no way yet to take a campaign
 over.
 
+### Look things up in a campaign
+
+```powershell
+map-maker history pages saturday.campaign --near town-7k2m9qx4hd3f,500
+map-maker history find saturday.campaign mill --kind town
+map-maker history find saturday.campaign --at 1411 --linked town-7k2m9qx4hd3f
+map-maker history know saturday.campaign kingdom-2c9v5m1x8qpa
+```
+
+Pages, search and knowledge show the world as it is on the campaign's day, with your
+changes. **Nothing ahead is in them,** so you can read a page out at the table: a town that is
+founded next year has no page, and a war under way does not say how it ends (every such war
+is filed under conquests, whoever will win it). What is to come stands in `forecast` and
+`now.md` alone.
+
+- **`pages`** writes into `pages/` in the campaign's folder. Write them again when the date has
+  moved. The names in `now.md` then link to them. What was over before the campaign began
+  keeps the date of the build ("about 1290"). The list of the fates of your scenario's
+  entries is not among them, and your own text of a thing waits until everything it names
+  has begun.
+- **`find`** keeps an index in the campaign's folder and writes it again when the date or the
+  forecast has changed. `--at` lists what held at any time in a year up to today, each with
+  its days: a town taken this spring stands there with both its lords.
+- **`know`** takes the homes, the party and the date from the campaign, so give it neither
+  `--home` nor `--date`. Where the party is now does not change what it knows.
+
 `campaign.json` and `forecast.jsonl` hold the campaign
 ([schema](../schemas/history/campaign-v1.schema.json)).
 The first also holds the secret of the players' keys, so keep the folder to yourself.
@@ -516,9 +544,10 @@ that begins with `event-`, and give it to one of these:
 
 Each of them tells you what moved or went with the event, and everything ahead that **does
 not fit** any more: a court that goes home before the war is over, a town that rises because
-of a raid that no longer happens. The campaign only tells you and puts nothing right: shift
-or cancel the other event too, or leave it and find a reason. `advance` and `now.md` remind
-you until its day has passed.
+of a raid that no longer happens, a court that moves into the only capital of another
+kingdom. The campaign only tells you and puts nothing right: shift or cancel the other event
+too, or leave it and find a reason. `advance` and `now.md` remind you until its day has
+passed.
 
 Only what is still to come can be changed. A war under way cannot be moved or called off,
 and nothing can be moved to a day that has passed. If a part of something has happened

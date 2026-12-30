@@ -3,24 +3,26 @@
 ``campaign.json`` is the campaign: a folder without it is none. ``forecast.jsonl`` holds
 the dates the campaign keeps in place of the build's: a line for each event the game master
 has shifted or cancelled, and for each the present has passed to which the build gives no
-day. ``now.md`` says how the world stands for the game
-master; it is worked out from the campaign and the build and is written again whenever the
-campaign changes, after ``campaign.json``, so it never tells of a day the campaign has not
-reached. Each is replaced whole, through a pending name, and a write that fails leaves the
+day. ``now.md`` says how the world stands for the game master, with links to the pages the
+folder holds; it is worked out from the campaign and the build and is written again whenever
+the campaign changes, after ``campaign.json``, so it never tells of a day the campaign has
+not reached. Each is replaced whole, through a pending name, and a write that fails leaves the
 folder as it was.
 """
 
 import json
 import os
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast
 
+from map_maker.history.adapters.pages import PAGES, page_path
 from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.text import NameToken, parse_text
 from map_maker.history.pipeline.forecast import Lines
 from map_maker.history.pipeline.now import Item, NowPage
 from map_maker.terrain.adapters.build_identity import canonical_json
@@ -168,30 +170,41 @@ def read_forecast(folder: Path) -> dict[Identity, StandardDate | None]:
 # Writing
 
 
-def now_text(page: NowPage) -> str:
-    """The page of the world now as Markdown."""
-    parts = [f"# {_escape(page.title)}", "## Here", _escape(page.here), "## Under way",
-             _list(page.under_way), "## To come (secret)"]
+def now_text(page: NowPage, name: Callable[[Identity], str], folder: Path) -> str:
+    """The page of the world now as Markdown. The things it names are tokens: ``name`` gives
+    the name of each, which links to its page where the campaign in ``folder`` has one."""
+    def linked(text: str) -> str:
+        out: list[str] = []
+        for part in parse_text(text):
+            if isinstance(part, NameToken):
+                path = f"{PAGES}/{page_path(part.id)}"
+                shown = _plain(name(part.id))
+                out.append(f"[{shown}]({path})" if (folder / path).is_file() else shown)
+            else:
+                out.append(_plain(str(part)))
+        return "".join(out)
+
+    def entries(items: tuple[Item, ...]) -> str:
+        if not items:
+            return "Nothing."
+        return "\n".join(line for item in items for line in (
+            f"- {linked(item.text)}", *(f"  - {linked(text)}" for text in item.under)))
+
+    parts = [f"# {linked(page.title)}", "## Here", linked(page.here), "## Under way",
+             entries(page.under_way), "## To come (secret)"]
     for span in page.to_come:
-        parts += [f"**{span.title}**", _list(span.items)]
+        parts += [f"**{span.title}**", entries(span.items)]
         if span.more is not None:
             parts.append(f"… and {span.more.count:,} more. To list them all, in this folder: "
                          f"`map-maker history campaign forecast . --until {span.more.until}`")
     if page.ends is not None:
-        parts.append(_escape(page.ends))
+        parts.append(linked(page.ends))
     if page.misfits:
-        parts += ["## Does not fit", "\n".join(f"- {_escape(text)}" for text in page.misfits)]
+        parts += ["## Does not fit", "\n".join(f"- {linked(text)}" for text in page.misfits)]
     return "\n\n".join(parts) + "\n"
 
 
-def _list(items: tuple[Item, ...]) -> str:
-    if not items:
-        return "Nothing."
-    return "\n".join(line for item in items for line in (
-        f"- {_escape(item.text)}", *(f"  - {_escape(text)}" for text in item.under)))
-
-
-def _escape(text: str) -> str:
+def _plain(text: str) -> str:
     return _MARKDOWN.sub(r"\\\1", text)
 
 
@@ -229,10 +242,17 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
         raise
 
 
-def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage) -> Path:
-    """Write the campaign into its folder, made when it is new; the path of ``now.md``. The
+def write_campaign(folder: Path, campaign: Campaign, lines: Lines, page: NowPage,
+                   name: Callable[[Identity], str]) -> Path:
+    """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
+    tokens ``name`` gives the names of. The
     dates it keeps come first: those a step of the present adds are the ones the events have
     anyway, so a run that is ended in between leaves a campaign that can go on."""
     _replace(folder, {FORECAST: encode_forecast(lines), CAMPAIGN: encode_campaign(campaign),
-                      NOW: now_text(page).encode("utf-8")})
+                      NOW: now_text(page, name, folder).encode("utf-8")})
     return folder / NOW
+
+
+def write_now(folder: Path, page: NowPage, name: Callable[[Identity], str]) -> None:
+    """Write ``now.md`` alone again, once the pages it links to are written."""
+    _replace(folder, {NOW: now_text(page, name, folder).encode("utf-8")})

@@ -236,12 +236,13 @@ def create_parser() -> argparse.ArgumentParser:
     pages = history_commands.add_parser(
         "pages", help="Write the Markdown pages of a history build under pages/ in it; only "
                       "pages whose text changed are written again.")
-    pages.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    pages.add_argument("build", type=Path, help="History build folder or its manifest.json, or a "
+                                                "campaign folder.")
     pages.add_argument("--least-importance", type=float, default=0.0,
                        help="Leave events below this importance (0-1) out of timelines.")
     pages.add_argument("--output", type=Path,
                        help="Folder of the pages: new, empty or one of pages (default: "
-                            "pages/ in the build).")
+                            "pages/ in the build or campaign).")
     pages.add_argument("--only", action="append", default=[], metavar="KIND|ID",
                        help="Write only the pages of this kind (an entity kind, an event kind "
                             "or 'event') or of this row; repeat for more. No indexes.")
@@ -252,7 +253,8 @@ def create_parser() -> argparse.ArgumentParser:
     find = history_commands.add_parser(
         "find", help="Find things, events and facts in a history build by words, kind, time, "
                      "place or link; the search index is written first when needed.")
-    find.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    find.add_argument("build", type=Path, help="History build folder or its manifest.json, or a "
+                                               "campaign folder.")
     find.add_argument("words", nargs="?", default="",
                       help="Words a name or text must hold, each as the start of a word.")
     find.add_argument("--kind", help="An entity kind, an event kind, or 'event' for every event.")
@@ -300,9 +302,10 @@ def create_parser() -> argparse.ArgumentParser:
     know = history_commands.add_parser(
         "know", help="Print what the people of home towns know of a row at a date, with each "
                      "term of its score.")
-    know.add_argument("build", type=Path, help="History build folder or its manifest.json.")
+    know.add_argument("build", type=Path, help="History build folder or its manifest.json, or a "
+                                               "campaign folder, whose homes and date count.")
     know.add_argument("row", help="The row's identity, such as kingdom-2c9v5m1x8qpa.")
-    _observer_arguments(know)
+    _observer_arguments(know, required=False)
     know.set_defaults(_handler=_run_history_know)
     _campaign_commands(history_commands.add_parser(
         "campaign", help="Play a campaign on a history build: its date, the party's place and "
@@ -444,12 +447,12 @@ def _run_campaign_forecast(arguments: argparse.Namespace) -> int:
     return 0
 
 
-def _observer_arguments(command: argparse.ArgumentParser) -> None:
+def _observer_arguments(command: argparse.ArgumentParser, *, required: bool = True) -> None:
     """The homes and date of an observer, shared by ``history export`` and ``know``."""
-    command.add_argument("--home", action="append", required=True,
+    command.add_argument("--home", action="append", required=required, default=[],
                          help="A home town's identity, such as town-7k2m9qx4hd3f; repeat for "
                               "a party from several towns.")
-    command.add_argument("--date", required=True,
+    command.add_argument("--date", required=required,
                          help="The date, YEAR or YEAR/DAY in the standard calendar.")
 
 

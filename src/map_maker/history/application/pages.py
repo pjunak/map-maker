@@ -19,23 +19,29 @@ Pages go to ``pages/`` in the build, or to another folder that is new, empty or 
 pages; nothing else in the build changes but that cache. A part is the pages of some
 kinds or rows (``only``), narrowed to the rows near a place (``near``); each page reads
 as it does in a whole run.
+
+The pages of a campaign go to ``pages/`` in its folder and stop at its present: what is
+ahead, how an event under way ends and the fates of the scenario's entries are not in them.
+``now.md``, whose names link to the pages there are, is then written again.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from map_maker.history.adapters.build_files import read_build, read_resolved, read_rows
+from map_maker.history.adapters.build_files import read_build, read_rows
+from map_maker.history.adapters.campaign_files import write_now
 from map_maker.history.adapters.pages import PAGES, write_pages
-from map_maker.history.adapters.scenario_files import scenario_from_bytes
 from map_maker.history.application.fates import fates_of
 from map_maker.history.application.find import KINDS, parse_near
-from map_maker.history.application.knowledge import opened_from
+from map_maker.history.application.knowledge import open_played, opened_from
+from map_maker.history.application.reading import is_campaign, play, scenario_of
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.text import PAGES_STAGE
 from map_maker.history.pipeline.knowledge import KnowledgePlanet
+from map_maker.history.pipeline.now import now_page
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
 from map_maker.terrain.domain.seeds import stage_seed
 from map_maker.terrain.pipeline.control import ProgressCallback
@@ -92,48 +98,64 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
                       least_importance: float = 0.0, output: Path | None = None,
                       only: Sequence[str] = (), near: str | None = None,
                       progress: ProgressCallback | None = None) -> Written:
-    """Write the pages of the build at ``path`` (its folder or manifest) into ``output``
-    (default: ``pages/`` in the build). A timeline holds the events whose importance is
-    at least ``least_importance``. Without ``only`` and ``near`` every page and the indexes
-    are written; ``only`` (kinds and identities) and ``near`` (``lon,lat,km`` or
+    """Write the pages of the build at ``path`` (its folder or manifest) or of a campaign (its
+    folder) into ``output`` (default: ``pages/`` in it). A timeline holds the events whose
+    importance is at least ``least_importance``. Without ``only`` and ``near`` every page
+    and the indexes are written; ``only`` (kinds and identities) and ``near`` (``lon,lat,km`` or
     ``ID,km``) choose a part, the rows of both when both are given. The planet is read
     from the planet build the scenario names unless given."""
-    build = read_build(path)
-    own = build.path / PAGES
-    if output is not None and output.resolve() == build.path.resolve():
-        raise ValueError(f"{output} is the build itself; pages go to its pages/ folder or to "
+    played = play(path) if is_campaign(path) else None
+    build = read_build(path) if played is None else played.build
+    own = (build.path if played is None else path) / PAGES
+    if output is not None and output.resolve() == own.parent.resolve():
+        what = "build" if played is None else "campaign"
+        raise ValueError(f"{output} is the {what} itself; pages go to its pages/ folder or to "
                          "a folder of their own.")
     folder = own if output is None else output
-    scenario = scenario_from_bytes(read_resolved(build), str(build.path / "scenario.resolved.json"))
+    scenario = scenario_of(build)
     centuries = [CenturyRows(record.year, *read_rows(build, record.year))
-                 for record in build.centuries]
+                 for record in build.centuries] if played is None else played.rows
     if progress is not None:
         progress(0.0, f"read {len(centuries)} centuries")
     opened = opened_from(build, scenario, ((c.year, c.entities, c.events, c.facts)
-                                           for c in centuries), planet=planet)
-    year = centuries[-1].year
-    found = opened.knowledge.importance(StandardDate(year, None, Precision.YEAR))
+                                           for c in centuries), planet=planet) \
+        if played is None else open_played(played, planet=planet)
+    date = StandardDate(centuries[-1].year, None, Precision.YEAR) if played is None \
+        else played.present
+    year = date.year
+    found = opened.knowledge.importance(date)
     importance = found.values()
     if progress is not None:
         progress(0.0, f"importance of {len(importance):,} rows at {year}")
     radius_km = opened.planet.radius_km
     names = naming(scenario, (e for c in centuries for e in c.entities),
                    (f for c in centuries for f in c.facts), stage_seed(build.seed, NAMES_STAGE),
-                   radius_km, renamed=True)
+                   radius_km, renamed=True) if played is None else played.names
+    texts = {row.id: row.text for row in scenario.text} if played is None else played.texts
+    running: frozenset[Identity] = frozenset()
+    if played is not None:
+        centuries, running = played.told()
     book = Book(centuries, names, named=(row.id for row in scenario.names),
-                texts={row.id: row.text for row in scenario.text},
+                texts=texts,
                 seed=stage_seed(build.seed, PAGES_STAGE),
                 days_per_year=scenario.calendar.days_per_year, radius_km=radius_km,
                 importance=importance, least_importance=least_importance,
-                calendars=scenario.calendar.by_user, year=year)
-    del centuries, opened, found
+                calendars=scenario.calendar.by_user, year=year, running=running)
+    # What becomes of the scenario's entries tells what is ahead of a campaign.
+    fates = fates_of(build) if played is None else ()
+    own_pages = folder.resolve() == own.resolve()
+    now = None if played is None or not own_pages else (
+        now_page(played.reading.agenda().with_tokens()), played.reading.world.name)
+    del centuries, opened, found, played
     among: frozenset[Identity] | None = None
     if only:
         among = _only(book, only)
     if near is not None:
         around = _near(book, near)
         among = around if among is None else among & around
-    written = write_pages(folder, book, among, owned=folder.resolve() == own.resolve(),
-                          progress=progress, fates=fates_of(build))
+    written = write_pages(folder, book, among, owned=own_pages,
+                          progress=progress, fates=fates)
+    if now is not None:
+        write_now(path, *now)
     return Written(folder, written.written, written.unchanged, written.removed,
                    book.unused_texts)

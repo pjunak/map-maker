@@ -49,7 +49,7 @@ import numpy as np
 from scipy.spatial import KDTree  # pyright: ignore[reportMissingTypeStubs]
 
 from map_maker.history.domain.calendars import LocalCalendar, local_text
-from map_maker.history.domain.dates import StandardDate
+from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import date_plus
 from map_maker.history.domain.record import (
@@ -80,10 +80,12 @@ from map_maker.history.domain.text import (
     OBJECT_LABELS,
     PRESENT,
     PRESENT_ABOUT,
+    RUNNING_SENTENCES,
     RUNNING_TITLES,
     STATE_WORDS,
     STRONGHOLD_GUARDS,
     SUBJECT_LABELS,
+    UNDER_WAY,
     DateToken,
     Filling,
     TextError,
@@ -111,6 +113,7 @@ MAX_EFFECTS = 50  # effects an event's page tells; all of them are on a list pag
 MAX_CHANGES = 5  # changes to a thing a line of its timeline tells; the rest are counted
 MAX_NAMED = 5  # things a sentence names; more are counted
 NEAR_KM = 100.0  # a place that names no entity is told by a town this near
+_DAYS = 1_000_000  # more than a year has: a year and a day as one number
 BEGINS = frozenset({EventKind.FOUNDED, EventKind.KINGDOM_BEGAN, EventKind.HOUSE_BEGAN,
                     EventKind.LEAGUE_FORMED, EventKind.FAITH_FOUNDED})
 """Events that begin their first participant."""
@@ -285,37 +288,39 @@ def end_of(event: Event, days_per_year: int) -> StandardDate | None:
 
 class NearTowns:
     """The towns with a place, to tell a place that names no entity by the nearest town
-    begun by its year within ``NEAR_KM``: the first by year and identity of two as near.
+    begun by its date within ``NEAR_KM`` (by its year, where one of the two has no day): the
+    first by year and identity of two as near.
     Only the towns within the distance are looked at, so the cost does not grow with the
     record; towns may be added as a record is read."""
 
     def __init__(self, radius_km: float) -> None:
         self._angle = NEAR_KM / radius_km
         self._chord = 2 * sin(self._angle / 2) * (1 + 1e-9)  # a little more, then the angle
-        self._added: list[tuple[int, str, Identity, tuple[float, float, float]]] = []
+        self._added: list[tuple[int, str, Identity, tuple[float, float, float], int]] = []
         self._ids: tuple[Identity, ...] = ()
         self._number: dict[Identity, int] = {}
         self._tree: KDTree | None = None
         self._points = np.zeros((0, 3), dtype=np.float64)
-        self._years = np.zeros(0, dtype=np.int64)
+        self._born = np.zeros(0, dtype=np.int64)
 
     def add(self, entity: Entity) -> None:
         if entity.kind is EntityKind.TOWN and entity.where.lon is not None \
                 and entity.where.lat is not None:
             self._added.append((entity.born.year, str(entity.id), entity.id,
-                                _unit(entity.where)))
+                                _unit(entity.where),
+                                entity.born.year * _DAYS + (entity.born.day or 0)))
             self._tree = None
 
-    def near(self, place: Place, year: int, other_than: Collection[Identity] = ()
+    def near(self, place: Place, date: StandardDate, other_than: Collection[Identity] = ()
              ) -> Identity | None:
-        """The town that tells ``place`` in ``year``, none of ``other_than``."""
+        """The town that tells ``place`` at a date, none of ``other_than``."""
         if place.at is not None or place.lon is None or place.lat is None or not self._added:
             return None
         if self._tree is None:  # the towns in the order of year and identity
             self._added.sort(key=lambda town: town[:2])
             self._ids = tuple(town[2] for town in self._added)
             self._number = {identity: n for n, identity in enumerate(self._ids)}
-            self._years = np.array([town[0] for town in self._added], dtype=np.int64)
+            self._born = np.array([town[4] for town in self._added], dtype=np.int64)
             self._points = np.array([town[3] for town in self._added],
                                     dtype=np.float64).reshape(-1, 3)
             self._tree = KDTree(self._points)
@@ -323,7 +328,8 @@ class NearTowns:
         skip = {self._number.get(town) for town in other_than}
         ball = cast(list[int], self._tree.query_ball_point(  # pyright: ignore[reportUnknownMemberType]
             here, self._chord))
-        found = sorted(n for n in ball if self._years[n] <= year and n not in skip)
+        by = date.year * _DAYS + (_DAYS - 1 if date.day is None else date.day)
+        found = sorted(n for n in ball if self._born[n] <= by and n not in skip)
         if not found:
             return None
         dots = self._points[found] @ here
@@ -507,8 +513,9 @@ class Book:
     ``seed`` is the pages stage seed, ``radius_km`` the planet's radius,
     ``importance`` the weight of each row by which lists are cut (a row it does not name
     weighs 0), ``least_importance`` the least weight of an event in a timeline,
-    ``calendars`` the local calendar of each people and kingdom that has one and ``year``
-    the page's date (default: the year of the last century).
+    ``calendars`` the local calendar of each people and kingdom that has one, ``year``
+    the page's date (default: the year of the last century) and ``running`` the events that
+    are not over at it, which are told without their end.
     """
 
     def __init__(self, centuries: Sequence[CenturyRows], names: Names, *,
@@ -517,7 +524,7 @@ class Book:
                  importance: Mapping[Identity, float] | None = None,
                  least_importance: float = 0.0,
                  calendars: Mapping[Identity, LocalCalendar] | None = None,
-                 year: int | None = None) -> None:
+                 year: int | None = None, running: Collection[Identity] = ()) -> None:
         if not centuries:
             raise PageError("A record without centuries has no pages.")
         if days_per_year < 1 or not radius_km > 0 or not 0 <= least_importance <= 1:
@@ -525,6 +532,7 @@ class Book:
                              "from 0 to 1.")
         self.year = centuries[-1].year if year is None else year
         self._names = names
+        self._running = frozenset(running)
         self._named = frozenset(named)
         self._seed = seed
         self._days = days_per_year
@@ -600,10 +608,10 @@ class Book:
         if identity not in self._events:
             raise PageError(f"{by} names {identity}, which is not an event of the record.")
 
-    def _near(self, place: Place, year: int, other_than: Identity | None = None
+    def _near(self, place: Place, date: StandardDate, other_than: Identity | None = None
               ) -> Identity | None:
         """The town that tells a place that names no entity (``NearTowns``)."""
-        return self._towns.near(place, year, () if other_than is None else (other_than,))
+        return self._towns.near(place, date, () if other_than is None else (other_than,))
 
     def position(self, identity: Identity) -> tuple[float, float] | None:
         """Where a row stands, in degrees: its own position, else that of the entity it is
@@ -675,7 +683,7 @@ class Book:
             event = self._events[identity][0]
             thing = event.who[0].id if event.who else event.where.at
             if thing is None:
-                thing = self._near(event.where, event.start.year)
+                thing = self._near(event.where, event.start)
             if thing is None or thing.kind == EVENT_KIND:
                 return None
             identity = thing
@@ -738,7 +746,7 @@ class Book:
     # Events
 
     def _event_values(self, event: Event) -> dict[str, Filling]:
-        return event_values(event, self._near(event.where, event.start.year), self._guards)
+        return event_values(event, self._near(event.where, event.start), self._guards)
 
     def _event_dates(self, event: Event) -> dict[str, StandardDate]:
         dates = {"start": event.start}
@@ -748,7 +756,8 @@ class Book:
 
     def _title(self, event: Event) -> str:
         return event_title(event, self._event_values(event), self._seed,
-                           lambda identity: self.name(identity, event.id))
+                           lambda identity: self.name(identity, event.id),
+                           running=event.id in self._running)
 
     def event_text(self, identity: Identity, calendar: LocalCalendar | None = None) -> Rich:
         """An event's sentence, or the owner's text in its place, with its dates also in
@@ -758,8 +767,9 @@ class Book:
             event = self._events[identity][0]
             text = self._texts.get(identity)
             if text is None:
-                text = self._sentence(EVENT_SENTENCES[event.kind], self._event_values(event),
-                                      identity, _EVENT)
+                tiers = RUNNING_SENTENCES.get(event.kind) if identity in self._running else None
+                text = self._sentence(tiers or EVENT_SENTENCES[event.kind],
+                                      self._event_values(event), identity, _EVENT)
             self._text_cache[key] = self._rich(text, self._event_dates(event), identity,
                                                calendar)
         return self._text_cache[key]
@@ -799,7 +809,7 @@ class Book:
         if isinstance(effect.target, Identity):
             values["target"] = (effect.target,)
         else:
-            near = self._near(effect.target, event.start.year)
+            near = self._near(effect.target, event.start)
             text = area_text(effect.target, near) or point_text(effect.target, near)
             if text is not None:
                 values["target"] = text
@@ -835,9 +845,9 @@ class Book:
         text = self._sentence(tiers_of(CHANGE, *keys), values, event.id, _CHANGE + number)
         return self._rich(text, {"at": fact.at}, event.id, calendar)
 
-    def _place_rows(self, place: Place, row: Identity, year: int) -> list[BoxRow]:
+    def _place_rows(self, place: Place, row: Identity, date: StandardDate) -> list[BoxRow]:
         rows: list[BoxRow] = []
-        near = self._near(place, year, row)
+        near = self._near(place, date, row)
         if (point := point_text(place, near)) is not None:
             rows.append(BoxRow("Where", (self._rich(point, {}, row),)))
         if (area := area_text(place, near)) is not None:
@@ -848,12 +858,15 @@ class Book:
         event, century = self._events[identity]
         calendar = self.calendar_of(identity)
         dates = self._event_dates(event)
-        box = [BoxRow("Kind", ((words(event.kind),),)),
+        war = event.kind in RUNNING_SENTENCES and identity in self._running
+        box = [BoxRow("Kind", (("war" if war else words(event.kind),),)),
                BoxRow("When", ((when(event.start, calendar),),))]
         if event.lasts is not None:
             box.append(BoxRow("Lasted", ((duration_words(event.lasts),),)))
             box.append(BoxRow("Until", ((when(dates["end"], calendar),),)))
-        box += self._place_rows(event.where, identity, event.start.year)
+        elif identity in self._running:
+            box.append(BoxRow("Until", ((UNDER_WAY,),)))
+        box += self._place_rows(event.where, identity, event.start)
         if event.part_of is not None:
             box.append(BoxRow("Part of", ((self._ref(event.part_of, identity),),)))
         if event.origin is not Origin.GENERATED:
@@ -996,7 +1009,8 @@ class Book:
         rows = [BoxRow("Kind", ((kind,),)), BoxRow("Since", ((when(entity.born, calendar),),))]
         if ended is not None:
             rows.append(BoxRow("Until", ((when(ended, calendar),),)))
-        rows += self._place_rows(entity.where, identity, self.year)
+        rows += self._place_rows(entity.where, identity,
+                                 StandardDate(self.year, None, Precision.YEAR))
         held = self._holding.of.get(identity, {})
         for predicate in _PREDICATES:
             facts = sorted(held.get(predicate, ()), key=lambda f: (f.at.sort_key(), str(f.o)))

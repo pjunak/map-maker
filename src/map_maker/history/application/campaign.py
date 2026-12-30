@@ -224,6 +224,7 @@ def _placed(folder: Path, lines: Lines, agenda: Agenda, build: HistoryBuild) -> 
 
 
 def _write(folder: Path, lines: Lines, agenda: Agenda, build: HistoryBuild) -> Written:
-    campaign, page = agenda.world.campaign, now_page(agenda)
-    path = write_campaign(folder, campaign, lines, page)
-    return Written(page, path, build.centuries[-1].year - campaign.present.year)
+    world = agenda.world
+    campaign = world.campaign
+    path = write_campaign(folder, campaign, lines, now_page(agenda.with_tokens()), world.name)
+    return Written(now_page(agenda), path, build.centuries[-1].year - campaign.present.year)

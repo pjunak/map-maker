@@ -14,6 +14,7 @@ stands beside the title with the day it comes on, for the reader to mark as secr
 """
 
 from collections.abc import Sequence
+from copy import copy
 from dataclasses import dataclass
 from math import inf
 
@@ -21,7 +22,6 @@ from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import event_end
 from map_maker.history.domain.record import (
-    Entity,
     EntityKind,
     Event,
     EventKind,
@@ -95,11 +95,8 @@ class Agenda:
         self._towns = NearTowns(radius_km)
         self._guards: dict[Identity, str] = {}
         self._km: dict[Identity, float] = {}  # to each thing with a place
-        self._founded: dict[int, list[Entity]] = {}  # the towns by the year they begin in
         for entity in (entity for century in rows for entity in century.entities):
             self._towns.add(entity)
-            if entity.kind is EntityKind.TOWN:
-                self._founded.setdefault(entity.born.year, []).append(entity)
             if (guards := stronghold_guards(entity)) is not None:
                 self._guards[entity.id] = guards
             self._km[entity.id] = self._away(entity.where)
@@ -118,6 +115,12 @@ class Agenda:
         self._moves = moved_with(self._events, found, days_per_year)
         self._depth: dict[Identity, int] = {}
         self._shown: dict[Identity, Happening] = {}
+
+    def with_tokens(self) -> Agenda:
+        """This agenda with tokens for names (``World.with_tokens``)."""
+        agenda = copy(self)
+        agenda.world, agenda._shown = self.world.with_tokens(), {}
+        return agenda
 
     def _away(self, place: Place) -> float:
         """The distance of a place from the party; infinite when it has none."""
@@ -151,8 +154,7 @@ class Agenda:
     def show(self, event: Event) -> Happening:
         if event.id not in self._shown:
             start, end = event.start, event_end(event, self.days_per_year)
-            later = [town.id for town in self._founded.get(start.year, ()) if town.born > start]
-            near = self._towns.near(event.where, start.year, later)
+            near = self._towns.near(event.where, start)
             values = event_values(event, near, self._guards)
             running = event.lasts is not None and (
                 end > self.world.present or event.id not in self._events)

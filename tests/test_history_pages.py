@@ -881,7 +881,8 @@ def test_the_nearest_town_is_found_among_the_near_ones() -> None:
         best = int(np.argmax(dots))
         expected = None if dots[best] < -1 or np.arccos(min(1.0, dots[best])) > 100 / 6000 \
             else order[best].id
-        assert book._near(_place(lon, lat), year, skip) == expected  # pyright: ignore[reportPrivateUsage]
+        at = StandardDate(year, None, Precision.YEAR)
+        assert book._near(_place(lon, lat), at, skip) == expected  # pyright: ignore[reportPrivateUsage]
         found += expected is not None
     assert 100 < found < 300
 

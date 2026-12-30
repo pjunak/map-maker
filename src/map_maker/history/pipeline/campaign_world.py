@@ -2,6 +2,7 @@
 gives (``forecast.cut``)."""
 
 from collections.abc import Callable, Mapping, Sequence
+from copy import copy
 from math import acos
 
 from map_maker.history.domain.calendars import LocalCalendar
@@ -10,6 +11,7 @@ from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import holds_at
 from map_maker.history.domain.record import EntityKind, Fact, Predicate
 from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.text import NameToken
 from map_maker.history.pipeline.names import Names
 from map_maker.history.pipeline.pages import CenturyRows
 
@@ -29,6 +31,7 @@ class World:
         self.present = campaign.present
         self.size = size
         self._names = names
+        self._tokens = False
         self._calendars = calendars
         self._radius_km = radius_km
         self._facts: dict[Identity, list[Fact]] = {}
@@ -45,8 +48,17 @@ class World:
             raise self._no_town(place)
         self.here = self._towns[place] if isinstance(place, Identity) else place
 
+    def with_tokens(self) -> World:
+        """This world with the token of a thing (``text.NameToken``) in place of its name, for a
+        file whose names link to their pages."""
+        world = copy(self)
+        world._tokens = True
+        return world
+
     def name(self, identity: Identity) -> str:
         """What the game master calls a thing at the present."""
+        if self._tokens:
+            return str(NameToken(identity))
         return self._names.lookup(identity, None, self.present.year)
 
     def known(self, identity: Identity) -> bool:
