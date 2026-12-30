@@ -677,6 +677,12 @@ years; the fate says where they did not.
   century, because the area moved, is turned away without a `spared` row; and a ward's fit
   says it "turned them away" also for a drought it only shortened.
   **After:** LW-R6. Reworks LW-B5 and LW-E2.
+- **Decided** by the owner on 2026-12-30, all as this section has them: a ward that covers
+  only a century's end turns the conqueror's storm away, and he still moves in; a
+  stronghold falls or holds as drawn and only the warded town is spared; a raid turned away
+  goes on to the next town ahead of it, or home; an alliance, a rivalry or a size band
+  inside one century shows only as its own event; repeated harm weakens a town more, each
+  time by less. The figures of commit 8 are shown to the owner before it lands.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
   [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)

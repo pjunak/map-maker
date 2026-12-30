@@ -137,20 +137,21 @@ rules. Nothing the owner asked for is dropped by it.
 2. **A rehearsal at the table,** at any time and with no package: the owner plays 45
    minutes on one town of the build that exists, picked without choosing, and writes
    down every question the build could not answer. That list reorders step 5.
-3. **The first slice of play:** LW-G0 with the present of one place, then the first
-   step of LW-G3 (the record of what was shown), then LW-G5.
+3. **The first slice of play:** LW-G0 with the present of one place, then local events
+   (LW-K1's tests with LW-G6; put here by the owner on 2026-12-30), then the first step
+   of LW-G3 (the record of what was shown), then LW-G5.
 4. **Speed,** beside step 3: LW-B12, measuring first. One century of an edit previewed
    in under a minute is what makes draw again, goals and edits in play practical.
 5. **Then,** until the rehearsal's list says otherwise:
    - what a game master reads at the table: LW-D3 offices and notables, LW-G2 rumours
      and sources, LW-I7 sites, LW-J7 itineraries, LW-I12 conditions by season;
-   - the first shaping tools: LW-K1 finder, LW-E4 places set by hand, LW-K2 what
+   - the first shaping tools: the rest of LW-K1 finder, LW-E4 places set by hand, LW-K2 what
      changed, LW-K3 keep this;
    - what changes the century step: LW-E3 disasters, then LW-K5 dooms; for persons
      LW-D3 first, then one dated causal path (a succession, a launch, the arrival at a
      warded town, with LW-F1), then LW-D1;
-   - the rest as its "After" allows: LW-F3, LW-H1 and LW-H2, LW-I4, LW-I5, LW-G6,
-     LW-G7, LW-C6, LW-I8, LW-I11, track J, LW-K4, LW-K6, LW-K7, LW-B11.
+   - the rest as its "After" allows: LW-F3, LW-H1 and LW-H2, LW-I4, LW-I5, LW-G7,
+     LW-C6, LW-I8, LW-I11, track J, LW-K4, LW-K6, LW-K7, LW-B11.
 6. **Postponed,** each with what would take it up in its section: LW-D4 great persons,
    LW-K8 goals, LW-K9 draft builds, LW-I9 fields and parcels, LW-I10 battle maps,
    LW-J6 resources, LW-J8 heraldry, LW-J9 languages.

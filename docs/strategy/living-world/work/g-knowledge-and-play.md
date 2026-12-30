@@ -984,13 +984,14 @@ changed. On one day a cause comes before what it causes.
 
 ### For the owner
 
-The section assumes the recommendation of each.
+The owner decided the second on 2026-12-30, as recommended. The section assumes the
+recommendation of the others.
 
 1. **A war already under way** cannot be moved or called off: the package refuses what
    has begun. *Recommended:* so for the trial. If the first session asks for "the siege
    holds ten days longer", an `ends` beside `start` in the line is the next small change.
 2. **The game master's pages stop at the present** too; the future stands in `forecast`
-   and `now.md` only. *Recommended,* so a page can be read out without care.
+   and `now.md` only. *Decided:* so, and a page can be read out without care.
 3. **Where a campaign begins in its century.** On a century's last day every change that
    names no event comes at once: about 6,900 in the large build's last. *Recommended:* begin in
    the first twenty years of a century, so play does not cross that day and about eighty
@@ -1457,7 +1458,9 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
   effect, a preview that writes nothing, and only an explicit accept writes. Takes in
   hooks (LW-G4): a hook has a petitioner, a request and a cost of delay
   ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
-- **Status:** design first. **After:** LW-G0, LW-K1.
+- **Status:** design first, next after LW-G0 and LW-R8 (owner, 2026-12-30): around a quiet
+  town nearly everything on the page of the world now lies 1,000 km away or more, because
+  the history records only large events. **After:** LW-G0, LW-K1.
 - **Read:** [ADR-0174](../../../adr/0174-local-events-are-cards-offered-where-they-fit.md);
   [LW-K1](k-shaping-tools.md#lw-k1-finder), whose tests a card uses;
   [scenario, selectors](../scenario.md#selectors) and [events](../scenario.md#events).
