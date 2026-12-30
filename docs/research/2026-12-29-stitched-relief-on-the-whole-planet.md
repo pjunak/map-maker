@@ -138,13 +138,35 @@ by 8 m (1,716 m, at most 1,708 m). Seed 1337 failed it on v70 too.
 (`planet_sea_fabric.py`) depends on the area beyond the shelves, so one wider delta can move
 every seamount on the planet. Relief v70 has this too; it is in the [TODO](../../TODO.md).
 
+## With Earth's volcanoes and wider valleys (2026-12-30, relief v73)
+
+Both seeds were generated again after volcanoes took Earth's sizes
+([ADR-0196](../adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)),
+valleys grew with their rivers
+([ADR-0195](../adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)) and seamounts
+stayed put when a shelf changes. No gate changes its verdict: 17 pass and 5 fail on the first
+seed (R1 and R2 on one landmass, S1, FS1, FS5), 18 and 4 on seed 1337 (S1, FS1, FS4, FS5).
+
+| | Earth | First seed | Seed 1337 |
+|---|---:|---:|---:|
+| Flat land (R4) | 26.0 % | 23.9 to 25.6 % | 23.9 to 25.3 % |
+| Slope p90 (R5) | 0.0224 | 0.0201 to 0.0187 | 0.0194 to 0.0181 |
+| Rough land (R7) | 36.9 % | 39.0 to 35.8 % | 37.8 to 35.0 % |
+| Flat coastal belt (R10) | 22.1 % | 27.8 to 29.6 % | 25.7 to 27.4 % |
+| Depth 25 to 50 km past the shelf (FS5) | 1,532 m | 1,716 to 1,722 m | 1,735 to 1,728 m |
+
+The full build with climate and the relief map took 9 minutes and 6.9 GiB. Lakes cover 0.54 % of
+its land. Two level-1 windows on great rivers (130 E 5 S and 77 E 9 N) show open valleys, one
+unbroken course each and no slot.
+
 ## Limits
 
 - Landforms the geology makes at under about 200 km and Earth's patches do not know about are
   lost: rift valleys, foreland basins along belts.
 - The coast is the drawn one; reviewers name its even scallops as a tell. The optional coast
   step (ADR-0192) works on a completed build.
-- Ordinary volcanoes are cones added afterwards, 613 on land. They were the strongest tell.
+- Ordinary volcanoes are cones added afterwards, 613 on land. They were the strongest tell
+  until relief v71.
 - Regional maps of a stitched planet build, and follow its heights and rivers in the two
   level-1 windows tried (a plain and a range, 400,000 nodes). The detail they add still comes
   from erosion.

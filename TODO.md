@@ -186,8 +186,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       [report](docs/research/2026-12-29-regional-levels-read-from-earth.md)).
     - [ ] Make `stitched` the only relief and drop the setting: waits for a way to hand over the
       205 MB of Earth's relief.
-    - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
-      other river mouths (v70 passes by 2 m).
+    - [ ] FS5 on stitched relief: 1,722 m on the first seed at v73 (1,716 m before the new
+      volcanoes and valleys), at most 1,708 m, from delta shelves at other river mouths (v70's
+      eroded planet passes by 2 m).
     - [x] Seamounts stay put when a shelf changes
       ([ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md), relief v73).
     - [x] Ordinary volcanoes on stitched relief: Earth's sizes, high ones only in rough country
@@ -197,7 +198,6 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       keeps, so the patches overwrite them.
     - [x] Valleys of a stitched planet widen with the land their rivers drain
       ([ADR-0195](docs/adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)).
-    - [ ] A level-1 window on a great river of a stitched planet, looked at with relief v72.
     - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
       map, strong for the zoom to 90 m under the stitched relief
       ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).
