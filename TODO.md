@@ -184,8 +184,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       1 km, with the planet's rivers and lakes laid into that ground
       ([ADR-0194](docs/adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md),
       [report](docs/research/2026-12-29-regional-levels-read-from-earth.md)).
-    - [ ] Make `stitched` the only relief and drop the setting: waits for valleys shaped by the
-      planet's rivers and for a way to hand over the 205 MB of Earth's relief.
+    - [ ] Make `stitched` the only relief and drop the setting: waits for a way to hand over the
+      205 MB of Earth's relief.
     - [ ] FS5 on stitched relief: 1,716 m on the first seed, at most 1,708 m, from delta shelves at
       other river mouths (v70 passes by 2 m).
     - [ ] Seamounts that stay put when a shelf changes: the number of draws in `seamounts` follows
@@ -195,7 +195,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [ ] Calderas are perfect circles at 1 km.
     - [ ] Rifts and foreland basins on stitched relief: narrower than the 200 km the erosion
       keeps, so the patches overwrite them.
-    - [ ] Valleys that widen and deepen with the planet's own rivers on stitched relief.
+    - [x] Valleys of a stitched planet widen with the land their rivers drain
+      ([ADR-0195](docs/adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)).
+    - [ ] A level-1 window on a great river of a stitched planet, looked at with relief v72.
     - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
       map, strong for the zoom to 90 m under the stitched relief
       ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).

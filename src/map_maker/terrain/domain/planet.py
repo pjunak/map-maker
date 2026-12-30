@@ -5,7 +5,7 @@ from math import isfinite
 
 from map_maker.terrain.domain.seeds import validate_master_seed
 
-PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v71"
+PLANET_RELIEF_ALGORITHM = "sphere-mesh-stream-power-v72"
 PLANET_CLIMATE_ALGORITHM = "planet-climate-v14"
 PLANET_MESH_STAGE_ID = "planet.mesh"
 PLANET_FORCING_STAGE_ID = "planet.forcing"
@@ -15,7 +15,7 @@ PLANET_VOLCANISM_STAGE_ID = "planet.volcanism"
 PLANET_PLAINS_STAGE_ID = "planet.plains"
 PLANET_SEA_FLOOR_STAGE_ID = "planet.sea-floor"
 PLANET_STITCH_STAGE_ID = "planet.relief-patches"  # stitched relief only (ADR-0193)
-PLANET_STITCH_ALGORITHM = "earth-patches-v2"
+PLANET_STITCH_ALGORITHM = "earth-patches-v3"
 RELIEF_KINDS = ("eroded", "stitched")
 MIN_PLANET_NODES = 2_000
 MAX_PLANET_NODES = 4_000_000

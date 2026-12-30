@@ -696,7 +696,9 @@ and a finer mesh resolves more small ones. Names come later.
    200 km. The shapes within them come from 1,500 patches of Earth's land (ETOPO 2022),
    chosen by height, broad shape and roughness, turned or mirrored, and joined where they
    differ least. Hollows are drained by valleys, so rivers reach the sea
-   ([ADR-0193](adr/0193-relief-may-be-stitched-from-earths-patches.md)).
+   ([ADR-0193](adr/0193-relief-may-be-stitched-from-earths-patches.md)). Where a river
+   cuts through higher ground, its valley is the wider the more land the river drains
+   ([ADR-0195](adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)).
 3. **Geology.** Each region becomes an uplift rate and a rock hardness. For
    example, young belts are high and sharp, 300 Ma belts are low and smooth,
    plateaus are uplifted late, and basins are soft and low. Uplift is re-scaled
@@ -858,7 +860,7 @@ and a finer mesh resolves more small ones. Names come later.
 
 ## Limits
 
-- **Stitched relief.** Valleys are Earth's: they do not widen with the planet's own rivers.
+- **Stitched relief.** Valleys widen with the land their rivers drain, not with their water.
   Local maps (level 3) add their last detail by erosion. Rift valleys and the basins
   along ranges are lost
   ([report](research/2026-12-29-stitched-relief-on-the-whole-planet.md)).

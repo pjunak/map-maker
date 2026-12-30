@@ -17,9 +17,10 @@ from ``ReliefLibrary``, square patches of Earth's land.
   two differ least (a minimum cut, Kwatra et al. 2003), softened over a few cells.
 * **Drainage.** Earth's valleys are narrower than the mesh, so an eighth of the stitched land
   lies in hollows that would fill with lakes. Each is drained by a cut through its lowest
-  rim, so every river reaches the sea. A cut is one node wide, a trench, so the ground
-  beside it is lowered too, by half as much every 12 km. Lakes come later, from the same
-  causes as on eroded relief.
+  rim, so every river reaches the sea. A great river crosses many patches and cuts deep, and
+  a cut is one node wide, a slot. So the ground beside it is lowered too, the farther the
+  more water the river gathers, as Earth's valleys widen (ADR-0195). Lakes come later, from
+  the same causes as on eroded relief.
 """
 
 from collections.abc import Callable
@@ -32,7 +33,14 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 from scipy.spatial import KDTree
 
-from map_maker.terrain.pipeline.planet_kernels import priority_breach
+from map_maker.terrain.pipeline.planet_evolution import LAND_FLOOR_M
+from map_maker.terrain.pipeline.planet_kernels import (
+    accumulate,
+    downstream_order,
+    priority_breach,
+    reach_of_cuts,
+    steepest_receivers,
+)
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, land_smoother
 
 type F64 = NDArray[np.float64]
@@ -53,8 +61,14 @@ JOIN_WEIGHT = 8.0  # for the misfit with the relief already laid (0 alike, 1 unr
 SHORTLIST = 300  # patches whose join is looked at
 SOFTENING = 1.2  # cells over which a seam is softened
 VALLEY_STEP_M = 0.1  # least fall from node to node along a cut outlet
-VALLEY_HALF_M = 12_000.0  # distance from a cut at which the ground is lowered half as much
-VALLEY_ROUNDS = 6  # nodes a valley reaches to each side
+# Distance from a shallow cut at which the ground is lowered half as much, for a river
+# draining VALLEY_AREA_M2. It grows with the area to the power VALLEY_GROWTH, as measured
+# valley widths do (0.3 to 0.5), and is halved where the cut is VALLEY_DEEP_M deep.
+VALLEY_HALF_M = 20_000.0
+VALLEY_AREA_M2 = 1e10
+VALLEY_GROWTH = 0.4
+VALLEY_DEEP_M = 100.0
+VALLEY_LEAST_M = 1.0  # lowering that is no longer followed
 LAYERS = 4  # blocks remembered at a node; more than three meet almost nowhere
 
 # The packaged library this version was made with (``adapters/relief_library.py``).
@@ -282,21 +296,39 @@ def shallower(relief_m: F64, share: F64) -> F64:
 
 
 def drained(mesh: SphereMesh, land: B, height_m: F64) -> F64:
-    """``height_m`` with an outlet cut from every hollow and each cut widened to a valley."""
+    """``height_m`` with an outlet cut from every hollow and each cut opened to a valley."""
     water = ~land
-    cut = priority_breach(height_m, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
-    valleys = np.where(land, widened(mesh, land, height_m, cut, VALLEY_HALF_M), 0.0)
-    return priority_breach(valleys, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
+    # Rivers end above the sea, so that the ground beside their mouths stays land.
+    height_m = np.where(land, height_m, LAND_FLOOR_M - VALLEY_STEP_M)
+    bed = priority_breach(height_m, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M)
+    valleys = opened(mesh, land, height_m, bed)
+    return np.where(
+        land, priority_breach(valleys, water, mesh.ptr, mesh.nbr, VALLEY_STEP_M), 0.0
+    )
 
 
-def widened(mesh: SphereMesh, land: B, height_m: F64, cut_m: F64, half_m: float) -> F64:
-    """``height_m`` lowered to ``cut_m``, and beside a cut by half as much every ``half_m``."""
-    depth = np.where(land, height_m - cut_m, 0.0)
-    fade = 0.5 ** (mesh.length_m / half_m)
-    for _ in range(VALLEY_ROUNDS):
-        beside = np.maximum.reduceat(depth[mesh.nbr] * fade, mesh.ptr[:-1])
-        depth = np.where(land, np.maximum(depth, beside), 0.0)
-    return np.where(land, np.maximum(height_m - depth, np.minimum(height_m, 1.0)), height_m)
+def opened(mesh: SphereMesh, land: B, height_m: F64, bed_m: F64) -> F64:
+    """``bed_m`` with the ground lowered beside every cut that it makes into ``height_m``.
+
+    The more water a river gathers, the farther its cut reaches, and a deep cut reaches less
+    far than a shallow one. Ground above the river loses what is left of the cut there, or
+    its own height above the river where that is less, blended where the two are alike: it
+    never sinks below the river, and the valley's floor and sides have no edges.
+    """
+    water = ~land
+    receiver, _ = steepest_receivers(
+        bed_m, water, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1)
+    )
+    area = accumulate(
+        downstream_order(receiver, water), receiver, water, np.where(land, mesh.area_m2, 0.0)
+    )
+    depth = np.where(land, height_m - bed_m, 0.0)
+    half = VALLEY_HALF_M * (area / VALLEY_AREA_M2) ** VALLEY_GROWTH / (1 + depth / VALLEY_DEEP_M)
+    left, river = reach_of_cuts(
+        depth, half, land, mesh.ptr, mesh.nbr, mesh.length_m, VALLEY_LEAST_M
+    )
+    above = np.maximum(bed_m - bed_m[river], 0.0)
+    return bed_m - above * left / np.maximum(np.cbrt(above**3 + left**3), 1e-9)
 
 
 def stitch_relief(
@@ -399,7 +431,7 @@ def stitch_relief(
         numbers[row, least] = len(laid_blocks) - 1
         block[nodes], part[nodes] = numbers, here
     # Nodes between the corners of blocks, if any, keep the base alone.
-    height = drained(mesh, land, np.where(land, np.maximum(base + detail, 1.0), 0.0))
+    height = drained(mesh, land, np.where(land, np.maximum(base + detail, LAND_FLOOR_M), 0.0))
     part /= np.maximum(part.sum(axis=1, keepdims=True), 1e-9)
     block[part <= 0] = -1
     return StitchedRelief(height, StitchRecord(

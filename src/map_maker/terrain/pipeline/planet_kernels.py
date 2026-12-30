@@ -509,6 +509,37 @@ def multi_source_nearest(
 
 
 @njit(cache=True)
+def reach_of_cuts(
+    depth: F64, half: F64, land: B, ptr: I64, nbr: I64, length: F64, least: float
+) -> tuple[F64, I64]:
+    """What is left of the cuts around every land node, and the node it comes from.
+
+    A cut of ``depth`` at a node fades with the way from it over land, by half every
+    ``half`` metres of that node. Where several cuts reach a node the most that is left
+    counts; below ``least`` a cut ends.
+    """
+    left = depth.copy()
+    source = np.arange(depth.size)
+    heap = [(0.0, np.int64(0))]
+    heap.pop()
+    for i in range(depth.size):
+        if land[i] and depth[i] > least:
+            heapq.heappush(heap, (-depth[i], np.int64(i)))
+    while heap:
+        negative, c = heapq.heappop(heap)
+        if -negative < left[c]:
+            continue
+        for k in range(ptr[c], ptr[c + 1]):
+            j = nbr[k]
+            there = -negative * 0.5 ** (length[k] / half[source[c]])
+            if land[j] and there > max(left[j], least):
+                left[j] = there
+                source[j] = source[c]
+                heapq.heappush(heap, (-there, j))
+    return left, source
+
+
+@njit(cache=True)
 def draining_to(receiver: I64, water: B, sinks: I64) -> B:
     """Land nodes whose steepest-descent path ends at one of ``sinks`` (pits)."""
     n = receiver.size

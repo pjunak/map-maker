@@ -2886,6 +2886,6 @@ def test_a_stitched_planet_is_built_named_and_opened(world_path: Path, tmp_path:
         (ROOT / "schemas/world/planet-build-v2.schema.json").read_text(encoding="utf-8")
     )
     Draft202012Validator(schema).validate(manifest)
-    assert manifest["algorithms"]["patches"] == "earth-patches-v2"
+    assert manifest["algorithms"]["patches"] == "earth-patches-v3"
     assert "planet.relief-patches" in manifest["stage_seeds"]
     assert read_planet_result(tmp_path / "planet").result.settings == settings

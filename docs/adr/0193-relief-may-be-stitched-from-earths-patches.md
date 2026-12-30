@@ -67,3 +67,8 @@ and lost no land gate.
 patch was turned and mirrored on Earth, and a build stores which patch lies where. `stitched`
 does not become the only relief yet: that waits for valleys shaped by the planet's rivers, for
 volcanoes that fit the ground, and for a way to hand over the data the regional levels read.
+
+## Refined 2026-12-30: valleys grow with their rivers
+
+[ADR-0195](0195-valleys-of-stitched-relief-grow-with-their-rivers.md) replaces the fixed 12 km of
+decision 4: a cut is widened the farther the more land its river drains.

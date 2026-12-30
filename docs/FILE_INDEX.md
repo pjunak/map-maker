@@ -103,7 +103,7 @@ Subsystem, fixture, schema, test and benchmark guidance.
 | [src/map_maker/terrain/pipeline/README.md](../src/map_maker/terrain/pipeline/README.md) | Numeric generation and inspection responsibilities. |
 | [tests/README.md](../tests/README.md) | Test organization, commands and verification expectations. |
 
-## Architecture decision records (194)
+## Architecture decision records (195)
 
 Accepted historical decisions. Preserve their original context; consult the current status and implementation for later changes. The ADR index is listed among active indexes.
 
@@ -303,6 +303,7 @@ Accepted historical decisions. Preserve their original context; consult the curr
 | [docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md](adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) | ADR-0192: an optional coast step that reads a completed planet build and writes a new source map, with one strength, river inlets and an island population by district, and less change on already detailed coasts. |
 | [docs/adr/0193-relief-may-be-stitched-from-earths-patches.md](adr/0193-relief-may-be-stitched-from-earths-patches.md) | ADR-0193: with `--relief stitched` a planet keeps the erosion's broad heights and takes its shapes from patches of Earth's land in a packaged library; opt-in until the regional levels follow. |
 | [docs/adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md](adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md) | ADR-0194: regional levels 1 and 2 of a stitched planet read the places on Earth its patches came from at their own spacing, with the planet's rivers and lakes laid into that ground; level 3 is still enriched, and the data file stays outside Git. |
+| [docs/adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md](adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md) | ADR-0195: on stitched relief the ground beside a cut is lowered the farther the more land its river drains, and less far beside deep cuts, so great rivers lie in valleys as open as Earth's. |
 | [docs/adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md](adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md) | ADR-0196: volcanoes on land have the heights of Earth's composite volcanoes, rise at most five times the relief around them, stand on the highest ground near their place, and are elongated, lobed and gullied. |
 
 ## Dated research reports (223)

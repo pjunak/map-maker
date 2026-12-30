@@ -2862,6 +2862,13 @@ generated ones too.
 **Used for the zoom (2026-12-29):** levels 1 and 2 of a stitched planet read the same places on
 Earth at their own spacing (ADR-0194) instead of eroding them. Level 3 is still enriched.
 
+**Valleys (2026-12-30):** the ground beside a cut is lowered by half as much every 20 km for a
+river draining 10,000 km², farther with the area to the power 0.4 and less far beside deep cuts
+([ADR-0195](../adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)). Ground above rivers
+of 30,000 km² and more is within a factor of 1.2 of Earth's instead of 1.8. Rejected: one reach
+for every river (slots two to three times too deep); reach by area alone (flattens gorges in
+high ground).
+
 **Not used for the world map:** Terrain Diffusion, a learned generator, is weak at 12 km and
 strong for the zoom to 90 m.
 
@@ -2870,8 +2877,8 @@ strong for the zoom to 90 m.
 [Stitched relief](2026-12-29-stitched-relief-on-the-whole-planet.md),
 [long erosion](2026-12-29-relief-look-comes-from-the-long-erosion.md),
 [regional levels read from Earth](2026-12-29-regional-levels-read-from-earth.md),
-[Terrain Diffusion trial](2026-12-29-terrain-diffusion-trial.md). Revisit when valleys follow the
-planet's rivers and volcanoes fit the stitched ground: then it becomes the only relief.
+[Terrain Diffusion trial](2026-12-29-terrain-diffusion-trial.md). It becomes the only relief
+once the data of its regional levels can be handed over.
 
 ## Known chronology traps
 

@@ -38,11 +38,11 @@
       "additionalProperties": false,
       "required": ["relief", "climate"],
       "properties": {
-        "relief": { "const": "sphere-mesh-stream-power-v71" },
+        "relief": { "const": "sphere-mesh-stream-power-v72" },
         "climate": { "enum": ["planet-climate-v14", null] },
         "patches": {
           "description": "Only where settings.relief is stitched (ADR-0193).",
-          "const": "earth-patches-v2"
+          "const": "earth-patches-v3"
         }
       }
     },

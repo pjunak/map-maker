@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from numpy.typing import NDArray
+from scipy.spatial import KDTree
 
 from map_maker.terrain.adapters.relief_library import (
     earth_relief,
@@ -15,7 +16,12 @@ from map_maker.terrain.adapters.relief_library import (
 )
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.pipeline.planet_forcing import coast_distance
-from map_maker.terrain.pipeline.planet_kernels import priority_flood
+from map_maker.terrain.pipeline.planet_kernels import (
+    accumulate,
+    downstream_order,
+    priority_flood,
+    steepest_receivers,
+)
 from map_maker.terrain.pipeline.planet_mesh import SphereMesh, build_mesh, land_smoother
 from map_maker.terrain.pipeline.planet_noise import fbm3
 from map_maker.terrain.pipeline.planet_stitch import (
@@ -24,6 +30,7 @@ from map_maker.terrain.pipeline.planet_stitch import (
     StitchedRelief,
     block_offsets,
     block_points,
+    drained,
     stitch_relief,
 )
 
@@ -54,7 +61,7 @@ def test_the_drawn_sea_and_the_broad_heights_are_kept(
     made = stitched.height_m
     assert np.isfinite(made).all()
     assert np.all(made[~land] == 0)
-    assert np.all(made[land] > 0)
+    assert np.all(made[land] >= 1)
     spread = land_smoother(mesh, land, BROAD_M)
     inland = land & (coast > 200e3)
     assert np.corrcoef(spread(made)[inland], spread(height)[inland])[0, 1] > 0.9
@@ -72,6 +79,64 @@ def test_every_hollow_has_an_outlet(
     made = stitched.height_m
     level, _ = priority_flood(made, ~land, mesh.ptr, mesh.nbr, 0.0)
     assert np.allclose(level, made)
+
+
+WIDE = np.array([0.0, 0.6, 0.8]), 500e3, 380e3  # an island's centre, its radius, its basin's
+SMALL = np.array([0.0, -0.6, -0.8]), 120e3, 40e3
+
+
+@pytest.fixture(scope="module")
+def basins() -> tuple[SphereMesh, B, F64]:
+    """A large and a small island, each a plain round a closed basin 60 m deep, 11 km between
+    nodes."""
+    mesh = build_mesh(40_000, 6.0e5, 3)
+    land = np.zeros(mesh.size, dtype=bool)
+    height = 200 + 3 * fbm3(mesh.xyz, 5, 4, 8.0)
+    for centre, island_m, basin_m in WIDE, SMALL:
+        away = np.arccos(np.clip(mesh.xyz @ centre, -1, 1)) * mesh.radius_m
+        land |= away < island_m
+        height -= 60 * np.clip(2 * (1 - away / basin_m), 0, 1)
+    return mesh, land, np.where(land, height, 0.0)
+
+
+def _rivers(mesh: SphereMesh, land: B, height: F64) -> F64:
+    """The area (m2) that every node drains."""
+    receiver, _ = steepest_receivers(
+        height, ~land, mesh.ptr, mesh.nbr, mesh.length_m, np.full(mesh.size, -1)
+    )
+    own = np.where(land, mesh.area_m2, 0.0)
+    return accumulate(downstream_order(receiver, ~land), receiver, ~land, own)
+
+
+def test_a_valley_grows_with_its_river(basins: tuple[SphereMesh, B, F64]) -> None:
+    mesh, land, height = basins
+    made = drained(mesh, land, height)
+    area = _rivers(mesh, land, made)
+    lowered = height - made
+    beside = []
+    for centre, island_m, basin_m in WIDE, SMALL:
+        away = np.arccos(np.clip(mesh.xyz @ centre, -1, 1)) * mesh.radius_m
+        rim = (away > basin_m) & (away < island_m)
+        outlet = rim & (area > 0.8 * np.pi * basin_m**2) & (lowered > 20)
+        assert np.count_nonzero(outlet) > 3
+        near = KDTree(mesh.xyz[outlet]).query(mesh.xyz)[0] * mesh.radius_m
+        beside.append(np.median(lowered[rim & (near > 20e3) & (near < 40e3)]))
+    assert beside[0] > 2 * beside[1] > 0
+
+
+def test_valleys_only_lower_the_ground_and_stay_above_the_sea(
+    basins: tuple[SphereMesh, B, F64]
+) -> None:
+    mesh, land, height = basins
+    made = drained(mesh, land, height)
+    assert np.all(made[~land] == 0)
+    assert np.all(made[land] >= 1)
+    assert np.all(made[land] <= height[land] + 1e-9)
+    level, _ = priority_flood(made, ~land, mesh.ptr, mesh.nbr, 0.0)
+    assert np.allclose(level, made)
+    # Ground that no cut comes near keeps its height.
+    untouched = np.isclose(made, height) & land
+    assert np.count_nonzero(untouched) > 0.1 * np.count_nonzero(land)
 
 
 def test_many_patches_are_used_and_the_seed_decides_which(

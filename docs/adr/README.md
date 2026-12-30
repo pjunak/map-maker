@@ -204,6 +204,7 @@ supersedes their legacy compatibility commitments during early development.
 - [ADR-0192: An optional coast step adds inlets and islands by a strength](0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)
 - [ADR-0193: Relief may be stitched from patches of Earth's land](0193-relief-may-be-stitched-from-earths-patches.md)
 - [ADR-0194: Regional levels of a stitched planet read the same ground of Earth, finer](0194-regional-levels-of-a-stitched-planet-read-earth-finer.md)
+- [ADR-0195: Valleys of stitched relief grow with their rivers](0195-valleys-of-stitched-relief-grow-with-their-rivers.md)
 - [ADR-0196: Ordinary volcanoes have Earth's sizes and stand in rough country](0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)
 - [ADR-0157: A generated history is a scenario build beside the planet build](0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)
 - [ADR-0158: History is a record of entities, events and facts](0158-history-is-a-record-of-entities-events-and-facts.md)

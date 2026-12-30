@@ -47,7 +47,6 @@ from map_maker.terrain.pipeline.planet_stitch import (
     hollows,
     patch_relief,
     shallower,
-    widened,
 )
 
 type F64 = NDArray[np.float64]
@@ -58,6 +57,7 @@ EARTH_RADIUS_M = 6371e3
 SNAP = 0.5  # planet spacings within which a planet river's node finds its valley
 RIVER_NODES = 8  # planet nodes a river drains before its regional course is laid
 RIVER_RISE_M = 10.0  # a river goes this much higher rather than twice as far
+VALLEY_ROUNDS = 6  # nodes a cut is widened by to each side
 GROUND, LAKE, SEA, RIM = range(4)  # what a region's node is to its rivers
 
 
@@ -329,6 +329,16 @@ def river_beds(
 def beside(mesh: SphereMesh, values: F64) -> F64:
     """The highest value among each node's neighbours."""
     return np.maximum.reduceat(values[mesh.nbr], mesh.ptr[:-1])
+
+
+def widened(mesh: SphereMesh, land: B, height_m: F64, cut_m: F64, half_m: float) -> F64:
+    """``height_m`` lowered to ``cut_m``, and beside a cut by half as much every ``half_m``."""
+    depth = np.where(land, height_m - cut_m, 0.0)
+    fade = 0.5 ** (mesh.length_m / half_m)
+    for _ in range(VALLEY_ROUNDS):
+        beside = np.maximum.reduceat(depth[mesh.nbr] * fade, mesh.ptr[:-1])
+        depth = np.where(land, np.maximum(depth, beside), 0.0)
+    return np.where(land, np.maximum(height_m - depth, np.minimum(height_m, 1.0)), height_m)
 
 
 def stitched_region(

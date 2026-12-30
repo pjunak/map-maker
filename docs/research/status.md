@@ -123,8 +123,9 @@ shapes from patches of Earth's land, joined where they differ least and drained 
 gone from the world map. Regional and province maps of such a planet read the same places on
 Earth at 5 km and 1 km, with the planet's rivers and lakes laid into that ground (ADR-0194,
 [report](2026-12-29-regional-levels-read-from-earth.md)); local maps still add their detail by
-erosion. It is not the default yet: valleys do not widen with their rivers, and regional
-maps need a data file of 205 MB that Git does not carry.
+erosion. Valleys are the wider the more land their
+rivers drain (ADR-0195). It is not the default yet: regional maps need a data file of 205 MB
+that Git does not carry.
 
 **Limits:** No moving continents (the coastline is authored, with polar land worked in true
 distance, smoothed east-west so drawn shapes do not become radial fingers, and touched poles
