@@ -28,7 +28,13 @@ from map_maker.history.adapters.index import (
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
 from map_maker.history.domain.ids import Identity
-from map_maker.history.domain.record import EVENT_KIND, EntityKind, EventKind, Predicate
+from map_maker.history.domain.record import (
+    EVENT_KIND,
+    EntityKind,
+    EventKind,
+    Predicate,
+    Value,
+)
 from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.text import STATE_WORDS, SUBJECT_LABELS, number_words, short_date
 from map_maker.terrain.adapters.planet_load import verified_build
@@ -132,15 +138,20 @@ def row_line(hit: RowHit) -> str:
     return "	".join((str(hit.id), hit.kind, hit.name, date))
 
 
+def value_words(predicate: Predicate, object_name: str | None, value: Value | None) -> str:
+    """What a fact states of its subject, in words: the object's name, or the value."""
+    if object_name is not None:
+        return object_name
+    if predicate is Predicate.STATE and isinstance(value, str):
+        return STATE_WORDS.get(value, value)
+    return "" if value is None else number_words(predicate.value, value)
+
+
 def fact_line(hit: FactHit) -> str:
     """A fact as a line: subject, predicate, object or value, the fact in words and the
     span in which it held, by tabs."""
-    if hit.o is not None:
-        shown, value = str(hit.o), hit.o_name or str(hit.o)
-    elif hit.p is Predicate.STATE and isinstance(hit.v, str):
-        shown = value = STATE_WORDS.get(hit.v, hit.v)
-    else:
-        shown = value = "" if hit.v is None else number_words(hit.p.value, hit.v)
+    value = value_words(hit.p, None if hit.o is None else hit.o_name or str(hit.o), hit.v)
+    shown = str(hit.o) if hit.o is not None else value
     span = f"from {short_date(hit.since)}"
     if hit.until is not None:
         span += f" until {short_date(hit.until)}"

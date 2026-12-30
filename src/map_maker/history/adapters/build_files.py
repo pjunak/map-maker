@@ -453,6 +453,22 @@ def read_rows(build: HistoryBuild, year: int, *, events: bool = True
             read_facts(folder / FACTS))
 
 
+_ROW_READERS: Mapping[str, Callable[[Path], tuple[Entity, ...] | tuple[Event, ...]
+                                    | tuple[Fact, ...]]] = {
+    ENTITIES: read_entities, EVENTS: read_events, FACTS: read_facts,
+}
+
+
+def read_row_file(build: HistoryBuild, year: int, name: str
+                  ) -> tuple[Entity, ...] | tuple[Event, ...] | tuple[Fact, ...]:
+    """The rows of one row file (``name``) of century ``year``, checked against the
+    manifest."""
+    record = build.century(year)
+    path = build.path / record.folder / name
+    _verified(path, record.files[name])
+    return _ROW_READERS[name](path)
+
+
 def read_century_fates(build: HistoryBuild, year: int) -> tuple[FateRow, ...]:
     """The fates of the scenario's entries in century ``year``, checked against the
     manifest."""

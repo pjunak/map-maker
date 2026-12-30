@@ -37,6 +37,9 @@ time, place and link. The pass must settle:
 
 ## LW-K2: What changed
 
+- **Status:** built; to verify. Open: the recorded run on the reference world, whose two
+  builds have to be made again because the stored ones are of an older format. On the
+  synthetic world a ward changes 19 event rows, no entity and no fact.
 - **After:** LW-B9c.
 - **Read:** [data model](../data-model.md) (the record, the build on disk);
   `history/adapters/build_files.py`; the gate of [LW-E2](e-authored-history.md#lw-e2-wards).

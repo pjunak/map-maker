@@ -527,7 +527,7 @@ class FactHit:
     until: StandardDate | None
 
 
-def _distance_km(radius_km: float) -> Callable[[object, object, object, object], float | None]:
+def distance_km(radius_km: float) -> Callable[[object, object, object, object], float | None]:
     def distance(lon1: object, lat1: object, lon2: object, lat2: object) -> float | None:
         numbers = [float(value) for value in (lon1, lat1, lon2, lat2)
                    if isinstance(value, int | float)]
@@ -585,7 +585,7 @@ class SearchIndex:
         except (sqlite3.Error, KeyError, ValueError) as error:
             self.close()
             raise SearchIndexError(f"{path} is not a search index ({error}).") from None
-        self._db.create_function("distance_km", 4, _distance_km(self.radius_km),
+        self._db.create_function("distance_km", 4, distance_km(self.radius_km),
                                  deterministic=True)
 
     def close(self) -> None:
@@ -597,6 +597,23 @@ class SearchIndex:
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+    def name(self, identity: Identity) -> str | None:
+        """The name of an entity or event; None for one the index does not hold."""
+        found = self._run("SELECT name FROM text WHERE id = :id", {"id": str(identity)})
+        return str(found[0][0]) if found else None
+
+    def position(self, identity: Identity) -> tuple[float, float] | None:
+        """The longitude and latitude of an entity or event; None without them."""
+        found = self._run(
+            "SELECT lon, lat FROM entity WHERE id = :id "
+            "UNION ALL SELECT lon, lat FROM event WHERE id = :id", {"id": str(identity)})
+        if not found:
+            return None
+        lon, lat = found[0]
+        if not isinstance(lon, int | float) or not isinstance(lat, int | float):
+            return None
+        return float(lon), float(lat)
 
     def _common(self, where: _Where, question: Question, column: str, table: str, *,
                 linked: bool = True) -> None:

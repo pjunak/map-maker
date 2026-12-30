@@ -284,6 +284,39 @@ largest page of a thing 17 KB and of a list just under 1 MB. Writing them again 
 nothing changed takes as long, since every page is made again to compare. A part reads
 the whole record and reckons the importance first: about a minute and a half.
 
+## Compare two builds
+
+To see what an edit of a scenario did, build it again into a new folder and compare the
+two builds of one planet:
+
+```powershell
+map-maker history diff before.history after.history
+map-maker history diff before.history after.history --near town-7k2m9qx4hd3f,500 --from 1401 --until 1800 --output rows.jsonl
+```
+
+It prints the entries that differ between the two resolved scenarios; then, century by
+century, the entities, events and facts that were added, removed or changed, by kind,
+with the fields that differ; then their counts by distance: within 100 km, 100 to 500,
+500 to 2,000 and further. Distances are from the places the differing entries name, or
+from the place of `--near` (`lon,lat,km` or `ID,km`), which also leaves out every row
+farther than that and every row without a place. A fact lies where its subject does.
+Names are those of the second build, those of removed rows those of the first. Two
+builds that do not differ print nothing.
+
+- Entities and events are matched by identity; a fact by its subject, predicate, object
+  or value, and whether it sets or ends it. A row is compared within its century, so one
+  that moved to another century reads as removed there and added here.
+- A century's snapshot and the fates of the scenario's entries are named when they
+  differ, not compared.
+- `--from` and `--until` keep the centuries that hold those years, whole. Centuries only
+  one build has (one built with `--until`) are named and not compared.
+- `--output` writes the differing rows to a new file as JSON Lines: `change`, `century`,
+  `shape` (`entity`, `event`, `fact`), `kind`, `id` (for a fact `s`, `p`, `op` and `o` or
+  `v`), `fields` and `km`.
+- Only files whose hashes differ in the two manifests are compared. Naming the rows uses
+  each build's search index, written first when it is missing; on a whole history that
+  takes a while.
+
 ## Give the players what they know
 
 The game master reads the whole build; the players get a separate **player version**

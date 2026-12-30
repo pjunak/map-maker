@@ -265,6 +265,21 @@ def create_parser() -> argparse.ArgumentParser:
                       help="The facts that held at any time in this year, instead of rows; "
                            "the other options choose their subject.")
     find.set_defaults(_handler=_run_history_find)
+    diff = history_commands.add_parser(
+        "diff", help="Tell what changed from one history build to another of the same planet: "
+                     "scenario entries, rows by century and kind, and by distance.")
+    diff.add_argument("first", metavar="A", type=Path,
+                      help="History build folder or its manifest.json.")
+    diff.add_argument("second", metavar="B", type=Path, help="The build to compare with it.")
+    diff.add_argument("--near", metavar="LON,LAT,KM|ID,KM",
+                      help="Keep the rows within KM of a place or of a row's place and measure "
+                           "from there (default: from the differing entries' places).")
+    diff.add_argument("--from", dest="since", type=int, help="Centuries holding this year or "
+                                                             "later ones.")
+    diff.add_argument("--until", type=int, help="Centuries holding this year or earlier ones.")
+    diff.add_argument("--output", type=Path,
+                      help="New file for the differing rows as JSON Lines.")
+    diff.set_defaults(_handler=_run_history_diff)
     export = history_commands.add_parser(
         "export", help="Write the player version of a history build: what the people of home "
                        "towns know at a date, under opaque keys, into a new folder.")
@@ -477,6 +492,20 @@ def _run_history_find(arguments: argparse.Namespace) -> int:
     for held in found.facts:
         print(fact_line(held))
     print(f"{len(found.rows) + len(found.facts):,} found.")
+    return 0
+
+
+def _run_history_diff(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.diff import diff
+
+    try:
+        written = diff(arguments.first, arguments.second, print, near=arguments.near,
+                        since=arguments.since, until=arguments.until, output=arguments.output)
+    except (OSError, ValueError) as error:
+        print(f"Comparison failed: {error}", file=sys.stderr)
+        return 1
+    for index in written:
+        print(f"Search index written: {index}", file=sys.stderr)
     return 0
 
 
