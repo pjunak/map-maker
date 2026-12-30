@@ -198,6 +198,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       keeps, so the patches overwrite them.
     - [x] Valleys of a stitched planet widen with the land their rivers drain
       ([ADR-0195](docs/adr/0195-valleys-of-stitched-relief-grow-with-their-rivers.md)).
+    - [ ] Measure the memory of a planet build with stitched relief, with drawn ranges, rivers
+      and lakes, and with a few maps: the memory check was measured without them and counts any
+      set of maps but relief alone as every map.
     - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
       map, strong for the zoom to 90 m under the stitched relief
       ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).
