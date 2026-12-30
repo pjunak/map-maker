@@ -313,6 +313,7 @@ class Work:
     provinces: risings.ProvinceRows = field(init=False)
     bond: I64 | None = field(init=False)
     risen: risings.RisenClients = field(init=False)
+    placed: dict[Identity, int] = field(init=False)  # the years of the clients' risings
     clients: risings.SettledClients = field(init=False)
     client_rows: risings.ClientRows = field(init=False)
     authored_causes: dict[Identity, list[Identity]] = field(init=False)
@@ -544,7 +545,8 @@ def _undated(work: Work, world: World, links: Links, drafts: tuple[marches.WarDr
     return dating.Undated(
         work.year, scenario.seed, links.rows, drafts, links.results,
         links.same_date, links.fixed, world.march,
-        SpanSettings(work.settings, scenario.calendar.days_per_year), latest, earliest)
+        SpanSettings(work.settings, scenario.calendar.days_per_year), latest, earliest,
+        work.placed)
 
 
 def _wards(found: Iterable[authored.Entry], days: int) -> wards.Wards:
@@ -710,6 +712,9 @@ def _middle(
         hearts_before=prev.hearts, hearts=merger.hearts, creed=creed, disposed=work.divided,
         unit=world.unit32, radius_km=world.radius_km, steer=steer,
     )
+    drawn = risings.years(year, risen.risings, ids, merger.hearts, world.unit32,
+                          stage_seed(world.scenario.seed, marches.STAGE),
+                          {} if plan is None else plan.rising_years())
     clock(relations.STAGE)
     faith = None if creed is None else relations.CourtFaith(creed, world.book.zeal)
     power, borders = work.power, work.borders
@@ -721,14 +726,21 @@ def _middle(
         before, after, factor = _forced_by_hand(work, world, risen)
     rising = len(provinces.foes)
 
-    def final(pins: Sequence[relations.Forced]) -> relations.Standing:
-        forced = (*before, *pins[:rising], *after, *pins[rising:])
+    def final(factor: F64 | None, pins: Sequence[relations.Forced],
+              given: Sequence[relations.Forced]) -> relations.Standing:
+        forced = (*given, *before, *pins[:rising], *after, *pins[rising:])
         return relations.relate(power, borders, settings, bond=risen.bond,
                                 house_falls=ruling.fell, faith=faith, disposed=disposed,
                                 forced=forced, factor=factor)
 
-    work.clients = clients = risings.settle_clients(risen.risings, final, provinces.foes,
-                                                    settings)
+    if plan is None or factor is None:  # no kingdom's strength changes
+        clients = risings.settle_clients(
+            risen.risings, lambda pins: final(None, pins, ()), provinces.foes, settings)
+    else:
+        days = world.scenario.calendar.days_per_year
+        clients = risings.settle_by_year(risen.risings, drawn, final, provinces.foes, settings,
+                                         factor, lambda y: plan.strengths(y * days))
+    work.clients = clients
     if plan is not None:
         natural = relations.relate(power, borders, settings, bond=risen.bond,
                                    house_falls=ruling.fell, faith=faith, disposed=disposed,
@@ -741,6 +753,7 @@ def _middle(
     clock(risings.STAGE)
     work.client_rows = client_rows = risings.record_clients(year, clients, ids, merger.hearts,
                                                             world.unit32)
+    work.placed = {client_rows.rose[y].id: placed for y, placed in drawn.items()}
     work.rows[risings.STAGE] = Rows(events=(*provinces.events, *client_rows.events))
     work.authored_causes = {} if plan is None else _risings_by_hand(work)
     clock(relations.STAGE)

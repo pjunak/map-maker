@@ -474,7 +474,7 @@
             "CLIENT": {
               "description": "times a kingdom's people a neighbour presses with to be its overlord",
               "type": "number",
-              "minimum": 0.0,
+              "minimum": 1.0,
               "default": 2.0
             },
             "KEEP": {

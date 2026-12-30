@@ -16,11 +16,14 @@ and [clients that rise](../../../../docs/research/2026-11-18-clients-that-rise.m
   or when its heart lies in land disposed to division (``REVOLT_FREE``); the chances
   add. A rising breaks the bond of loyalty, and strength decides: the client is free
   only if its crown cannot subject it anew. With ``REVOLT_FOE`` a client that broke free
-  and its crown are enemies that century.
+  and its crown are enemies that century. The strengths are those of the year the rising is
+  placed in (``years``, ``settle_by_year``, LW-R8); the century's relations keep each
+  strength by the share of the century it holds.
 
 Every rising is fought: the crown's army marches on the province's seat or the client's
 court. The step hands the risings to the wars (``marches.ProvinceRising``,
-``marches.ClientRising``), which find the way and the plunder; the last stage dates them.
+``marches.ClientRising``), which find the way and the plunder; the dating stage dates them,
+a client's in the year drawn here unless something it follows ends later.
 Rows are written undated with the century and their causes. Draws are hashes of the
 heart of the province or client, the year and the rule's salt; the province rule draws
 with the seed of the stage that merges unions.
@@ -34,8 +37,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain import chance
-from map_maker.history.domain.ids import Identity
+from map_maker.history.domain import chance, placement
+from map_maker.history.domain.dates import Precision, StandardDate
+from map_maker.history.domain.ids import Identity, event_identity
 from map_maker.history.domain.overrides import Local
 from map_maker.history.domain.record import Effect, Event, EventKind, Lever, Place
 from map_maker.history.domain.settings import Settings
@@ -50,7 +54,7 @@ type F64 = NDArray[np.float64]
 type Units = NDArray[np.floating[Any]]
 
 STAGE = "history.risings"
-ALGORITHM = "risings@2"
+ALGORITHM = "risings@3"
 
 PROVINCE_RISES = chance.salt("history.risings.province")  # a province far from the court rises
 PROVINCE_WINS = chance.salt("history.risings.province_wins")  # its rising breaks it away
@@ -316,6 +320,24 @@ def rise_clients(
     return RisenClients(bond, tuple(risen))
 
 
+def years(
+    year: int, risen: Sequence[ClientRising], kingdoms: Sequence[Identity], hearts: I64,
+    unit: Units, seed: int, held: Mapping[int, tuple[int, int]],
+) -> dict[int, int]:
+    """The year of the century ``year`` each client rises in, by client: the year in which
+    the dating stage places the war of its row (``seed`` is the wars'), within the first and
+    the last year of the entries that make it rise (``held``)."""
+    out: dict[int, int] = {}
+    for y in (rising.client for rising in risen):
+        cell = place_at(unit, int(hearts[y])).cell
+        assert cell is not None
+        row = event_identity(EventKind.CLIENT_ROSE, year, cell, kingdoms[y])
+        first, last = held.get(y, (0, year))
+        out[y] = placement.place(row, year, seed, (StandardDate(first, None, Precision.CENTURY),),
+                                 latest=last).year
+    return out
+
+
 @dataclass(frozen=True, eq=False)
 class SettledClients:
     """The final relations once strength decided the risings, the risings with their
@@ -324,6 +346,13 @@ class SettledClients:
     standing: Standing
     risings: tuple[ClientRising, ...]
     foes: tuple[Forced, ...]
+
+
+def _broke_free(standing: Standing, rising: ClientRising) -> bool:
+    """Whether its crown did not take a risen client back: also where the client now heads
+    its old crown."""
+    head = int(standing.crown[rising.client])
+    return head == rising.client or head != int(standing.crown[rising.crown])
 
 
 def settle_clients(
@@ -337,16 +366,51 @@ def settle_clients(
     standing = relate(forced)
     if not risen:
         return SettledClients(standing, (), ())
-    crown = standing.crown
     foes: tuple[Forced, ...] = ()
     if settings.unions.revolt_foe:
         foes = tuple(Forced(r.crown, r.client, Forcing.HOSTILE) for r in risen
-                     if crown[r.client] != crown[r.crown])
+                     if _broke_free(standing, r))
         if foes:
             standing = relate([*forced, *foes])
-    crown = standing.crown
-    decided = tuple(replace(r, won=bool(crown[r.client] != crown[r.crown])) for r in risen)
+    decided = tuple(replace(r, won=_broke_free(standing, r)) for r in risen)
     return SettledClients(standing, decided, foes)
+
+
+def settle_by_year(
+    risen: Sequence[ClientRising], drawn: Mapping[int, int],
+    relate: Callable[[F64 | None, Sequence[Forced], Sequence[Forced]], Standing],
+    forced: Sequence[Forced], settings: Settings, share: F64 | None,
+    strengths: Callable[[int], F64 | None],
+) -> SettledClients:
+    """The risings where strengths change inside the century: each is decided, and its
+    enmity made, by the strengths of its year (``drawn``, by client; ``strengths`` gives
+    what each kingdom counts for on a year's first day), the relations by the century's
+    (``share``). ``relate`` gives the relations by such strengths with the forced ones and
+    with outcomes, which what is set by hand overrides. Where the century's strengths would
+    end a rising otherwise than its year did, its outcome is forced: free of any overlord,
+    or its crown's client."""
+    runs: dict[bytes, SettledClients] = {}
+    won: dict[int, bool] = {}
+    foes: list[Forced] = []
+    for r in risen:
+        factor = strengths(drawn[r.client])
+        key = b"" if factor is None else factor.tobytes()
+        if key not in runs:
+            runs[key] = settle_clients(
+                risen, lambda pins, by=factor: relate(by, pins, ()), forced, settings)
+        won[r.client] = next(s.won for s in runs[key].risings if s.client == r.client)
+        foes += (f for f in runs[key].foes if f.b == r.client)
+    given: dict[int, Forced] = {}
+    while True:  # an outcome forced changes the relations, and so perhaps another outcome
+        standing = relate(share, (*forced, *foes), tuple(given.values()))
+        other = [r for r in risen
+                 if _broke_free(standing, r) != won[r.client] and r.client not in given]
+        if not other:
+            return SettledClients(
+                standing, tuple(replace(r, won=won[r.client]) for r in risen), tuple(foes))
+        for r in other:
+            given[r.client] = (Forced(r.client, r.client, Forcing.CROWN) if won[r.client]
+                               else Forced(r.crown, r.client, Forcing.CLIENT))
 
 
 @dataclass(frozen=True, eq=False)

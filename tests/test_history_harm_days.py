@@ -774,6 +774,42 @@ def test_a_storm_is_judged_on_the_last_day() -> None:
     assert storms.turned([(0, war, conqueror)]) == ()
 
 
+# -- the strength of a rising's year --------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("year", "name", "blessed", "free"), [
+    (300, "event-1q733mtq410e", "kingdom-cm0erane11q2", False),  # the client that rises
+    (400, "event-g4f4f30mf8et", "kingdom-84n3z8r496d2", True),  # the crown it rises against
+])
+def test_a_blessing_turns_a_rising_of_its_years_and_none_before_it(
+        ground: Ground, year: int, name: str, blessed: str, free: bool) -> None:
+    base = world_of(1, year)
+    before = stepped(ground, [], Snapshot.empty(0), year - 100, base)[year - 100].snapshot
+
+    def told(events: list[dict[str, Any]]) -> tuple[Event, list[Event]]:
+        """The rising, which is its war, and what followed from it."""
+        century = stepped(ground, events, before, year, base)[year]
+        (rising,) = (e for e in century.events if str(e.id) == name)
+        return rising, [e for e in century.events if rising.id in e.caused_by]
+
+    def broke_free(rising: Event) -> bool:  # it and its crown are enemies then
+        return any(f.numbers.get("relation") == "hostile" for f in rising.effects)
+
+    def blessing(first: int, day: int = 1) -> list[dict[str, Any]]:
+        return [{"id": "event-the-blessing", "kind": "custom",
+                 "start": {"year": first, "day": day}, "lasts": {"years": year - first + 50},
+                 "effects": [{"lever": "strength", "target": blessed, "factor": 3.0}]}]
+
+    rising, after = told([])
+    placed = rising.start.year
+    assert broke_free(rising) is free and rising.lasts is not None and bool(after) is free
+    # By the share of the century it holds, the blessing would turn the rising in each case.
+    for late in (blessing(placed + 1), blessing(placed, 2)):
+        assert told(late) == (rising, after)
+    turned, _ = told(blessing(placed))
+    assert broke_free(turned) is not free and turned.start.year == placed
+
+
 # -- wards on real harms of the synthetic world -------------------------------------------------
 
 THE_WARD = Identity.parse("event-the-ward")

@@ -672,7 +672,7 @@ years; the fate says where they did not.
 
 ## LW-R8: Harm checked on its day
 
-- **Status:** ready; commits 1 to 6 of [Building it](#building-it) are built. Two small
+- **Status:** ready; commits 1 to 7 of [Building it](#building-it) are built. Two small
   gaps of commit 3 stay: a drought that reaches a warded town's market area only in a later
   century, because the area moved, is turned away without a `spared` row; and a ward's fit
   says it "turned them away" also for a drought it only shortened.

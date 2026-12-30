@@ -119,7 +119,7 @@ and its fate says so ([what became of an entry](#what-became-of-an-entry)):
 | Lever or kind | From its start to its end |
 |---|---|
 | `people`, `harvest`, `belief` | `people` in the decade that holds its first day, `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
-| `strength` | in every century its own `years` (else the event's) touch, by the share of the century they cover: a factor of 1.5 held for 40 years of a century counts 1.2 there |
+| `strength` | in every century its own `years` (else the event's) touch, by the share of the century they cover: a factor of 1.5 held for 40 years of a century counts 1.2 there. Whether a client that rises breaks free is decided by the strengths that hold on the first day of the year its rising is placed in, each with its whole factor: a blessing from 1240 leaves a rising of 1239 as it was and can turn one of 1240 |
 | `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century leaves its snapshot alone: an overlord or a creed holds from its start to its end and what held before returns (the facts say so), any other relation is only its own event, and a band finds no size to hold (`not_reached`) |
 | `union`, `client_rose`, `province_rose` | in every century its years touch; its wars and risings are dated in its years |
 | a ward against `pestilence`, `drought`, `cold_spell` | turns away a pestilence that starts on a day it holds; takes the days it holds out of a drought or cold spell, also one under way at its start |

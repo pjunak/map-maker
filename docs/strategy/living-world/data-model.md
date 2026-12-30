@@ -87,7 +87,10 @@ A standard date is a year and, where known, a day of the year
   event's identity, and no earlier than the years in which its causes end. The
   precision says the year is a placement, not a record. In a build continued with a
   campaign the placement takes the present as a lower bound: rows it adds are dated
-  after the present.
+  after the present. The rule of risings draws the year of a client's rising itself, by
+  the same hash with the seed of the wars and within the years of an entry that makes it
+  rise, because the strengths of that year decide it; the rising is placed anew only when
+  something it follows ends later, and keeps its outcome.
 - A pestilence, a drought or a cold spell is dated to the day its schedule starts it on,
   by the same calendar as every other row. How long a spell lasts is in whole years.
 - A war (an event whose rule sends an army) and the rows it decides are dated by the

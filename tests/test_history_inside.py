@@ -108,7 +108,9 @@ def strong(ground: Ground, tmp_path_factory: pytest.TempPathFactory
     real = authored.Century.strengths
     real_levers = levers.strengths
 
-    def strengths(self: authored.Century) -> Any:
+    def strengths(self: authored.Century, on: int | None = None) -> Any:
+        if on is not None:  # those of one day, for a rising
+            return real(self, on)
         got: list[tuple[Identity, float]] = []
         assert self.kingdoms is not None
         ids = list(self.kingdoms.index)

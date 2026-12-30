@@ -7,6 +7,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
+from map_maker.history.domain import placement
 from map_maker.history.domain.chance import Salt
 from map_maker.history.domain.dates import Precision
 from map_maker.history.domain.ids import Identity, cell_of, generated
@@ -345,6 +346,106 @@ def test_a_far_client_rises_and_strength_decides() -> None:
     (event,) = rows.events
     assert event.kind is EventKind.CLIENT_ROSE and rows.rose == {1: event}
     assert rows.foes == (Forced(0, 1, Forcing.HOSTILE, by=event),)
+
+
+def test_the_year_of_a_client_s_rising_is_drawn_like_the_date_of_its_war() -> None:
+    settings = Settings().with_values({"REVOLT": 1.0, "PACT": 0.0})
+    world = client_world(10.0, 1.0)
+    risen, settled = rise(world, settings)
+    kingdoms, hearts = ids("kingdom", 2), i64(0, 1)
+    (row,) = risings.record_clients(1000, settled, kingdoms, hearts, world["unit"]).events
+
+    def drawn(held: dict[int, tuple[int, int]]) -> int:
+        return risings.years(1000, risen.risings, kingdoms, hearts, world["unit"], SEED, held)[1]
+
+    alone = placement.place(row.id, 1000, SEED).year
+    assert drawn({}) == alone and 901 <= alone <= 1000
+    # Within the years of an entry that makes it rise: from its start until its last year.
+    assert drawn({1: (800, 1000)}) == alone
+    for first, last in ((901, 910), (950, 955), (1000, 1000)):
+        assert first <= drawn({1: (first, last)}) <= last
+
+
+def two_clients(powers: tuple[float, float, float], forced: Any, strength: F64 | None,
+                hours: tuple[float, float, float] = (50.0, 50.0, 50.0)) -> Standing:
+    """The kingdoms 1 and 2 on either side of 0, with a border between them. ``hours`` of
+    rule lie between 0 and 1, 0 and 2, 1 and 2."""
+    flat = np.zeros(3)
+    borders = Borders(i64(0, 0, 1), i64(1, 2, 2), np.full(3, 100.0), np.full(3, 100.0),
+                      np.full(3, 2000.0), flat, flat, flat, flat, np.array(hours))
+    return relate(np.array(powers) * M, borders, Settings().with_values({"PACT": 0.0}),
+                  forced=forced, factor=strength)
+
+
+def test_an_overlord_forced_on_the_head_of_his_bloc_goes_free() -> None:
+    # The second subjects the first and the first the crown, its two neighbours' least.
+    powers = (1.0, 2.0, 7.0)
+    chain = [Forced(1, 0, Forcing.CLIENT)]
+    assert two_clients(powers, chain, None).lord.tolist() == [1, 2, -1]
+    done = two_clients(powers, [*chain, Forced(0, 2, Forcing.CLIENT)], None)
+    assert done.lord.tolist() == [-1, 2, 0] and done.crown.tolist() == [0, 0, 0]
+
+
+def settled_by_year(powers: tuple[float, float, float], drawn: dict[int, int],
+                    share: float | None, crown_in: dict[int, float],
+                    hours: tuple[float, float, float] = (50.0, 50.0, 50.0),
+                    ) -> tuple[dict[int, bool], list[int]]:
+    """Kingdoms 1 and 2, clients of 0 that rise in the years ``drawn``: whether each breaks
+    free, and the overlords. ``share`` is what the crown counts for in the century,
+    ``crown_in`` in a year (else 1). Whoever breaks free is its crown's enemy."""
+    risen = [risings.ClientRising(y, 0, y, 0, 1500.0, 1.0, 0.0, 0.0) for y in drawn]
+
+    def factor(crown: float | None) -> F64 | None:
+        return None if crown is None else np.array([crown, 1.0, 1.0])
+
+    done = risings.settle_by_year(
+        risen, drawn,
+        lambda strength, forced, given: two_clients(powers, (*given, *forced), strength, hours),
+        (), Settings(), factor(share), lambda year: factor(crown_in.get(year)))
+    assert done.foes == tuple(Forced(0, r.client, Forcing.HOSTILE)
+                              for r in done.risings if r.won)
+    assert all(r.won or done.standing.code[0, r.client] != Code.HOSTILE for r in done.risings)
+    return {r.client: r.won for r in done.risings}, done.standing.lord.tolist()
+
+
+def test_each_rising_is_decided_by_the_strengths_of_its_year() -> None:
+    # A crown of 3 million subjects none of 2 million; counting five times it does.
+    powers, drawn = (3.0, 2.0, 2.0), {1: 940, 2: 960}
+    assert settled_by_year(powers, drawn, None, {}) == ({1: True, 2: True}, [-1, -1, -1])
+    # Blessed from 950 on, by the share of the century three times: that alone would put
+    # both down.
+    assert settled_by_year(powers, drawn, 3.0, {960: 5.0}) == (
+        {1: True, 2: False}, [-1, -1, 0])
+    # Blessed in 960 only: the share alone would free both.
+    assert settled_by_year(powers, drawn, 1.04, {960: 5.0}) == (
+        {1: True, 2: False}, [-1, -1, 0])
+    # The century's strengths decide as the years do: nothing is pinned.
+    assert settled_by_year(powers, drawn, 5.0, {940: 5.0, 960: 5.0}) == (
+        {1: False, 2: False}, [-1, 0, 0])
+
+
+def test_an_outcome_given_to_one_rising_leaves_another_its_own() -> None:
+    # Kept as a client in 940, the first kingdom adds its weight to the crown's, and the two
+    # together could subject the second, which broke free in 960.
+    powers, drawn = (3.0, 2.0, 2.2), {1: 940, 2: 960}
+    assert settled_by_year(powers, {1: 940}, 1.0, {940: 5.0}) == ({1: False}, [-1, 0, 0])
+    assert settled_by_year(powers, drawn, 1.0, {940: 5.0}) == (
+        {1: False, 2: True}, [-1, 0, -1])
+
+
+def test_a_client_that_grows_to_head_its_old_crown_broke_free_in_its_year() -> None:
+    # In 940 the crown counts for a tenth and the client subjects it.
+    won, lords = settled_by_year((3.0, 2.0, 1.0), {1: 940}, 2.0, {940: 0.1})
+    assert won == {1: True} and lords[1] == -1
+
+
+def test_a_strength_after_a_rising_changes_only_the_relations() -> None:
+    # Free in 940, the client could subject its old crown, cursed since; the two are enemies.
+    assert settled_by_year((3.0, 2.5, 2.0), {1: 940}, 0.1, {}) == ({1: True}, [-1, -1, -1])
+    # Put down in 940; the crown, cursed since, falls to the third kingdom, whose rule does
+    # not reach the client.
+    assert settled_by_year((3.0, 2.0, 3.9), {1: 940}, 0.1, {940: 5.0},
+                           hours=(600.0, 600.0, 2000.0)) == ({1: False}, [2, -1, -1])
 
 
 def test_a_near_client_of_its_own_faith_does_not_rise() -> None:

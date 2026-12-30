@@ -583,6 +583,33 @@ def test_a_war_without_a_draft_and_its_result_are_placed_like_any_event() -> Non
     assert violations(u, d) == []
 
 
+def test_a_year_its_rule_drew_holds_until_something_the_row_follows_ends_later() -> None:
+    cause = event("a-hungry-year", EventKind.UNREST)
+    alone = event("a-rising-with-no-way", EventKind.CLIENT_ROSE, ((SOUTH, "client"),), (cause,))
+    war = event("a-rising", EventKind.CLIENT_ROSE, ((WEST, "client"),), (cause,))
+    rows = {RISINGS: Rows(events=(cause, alone, war))}
+
+    def dated(year: int) -> Dated:
+        u = replace(undated(rows, (draft(war),), fixed={cause.id: 550}),
+                    placed={alone.id: year, war.id: year})
+        d = dating.date(u)
+        assert violations(u, d) == []
+        return d
+
+    for year in (550, 577):  # the cause ends no later than either
+        kept = dated(year)
+        assert dated_events(kept)[alone.id].start == century(year)
+        assert kept.wars[war.id].placed == year
+    # Drawn before its cause: placed again, as the hash places any row after it.
+    late, causes = dated(549), (century(550),)
+    assert dated_events(late)[alone.id].start == placement.place(
+        alone.id, Y, stage_seed(SEED, RISINGS), causes)
+    assert late.wars[war.id].placed == placement.place(
+        war.id, Y, stage_seed(SEED, WARS), causes).year
+    with pytest.raises(DatingError, match="placed"):
+        dated(Y + 1)
+
+
 def test_a_cycle_of_causes_and_an_entity_without_its_beginning_are_refused() -> None:
     one = event("one", EventKind.HOUSE_FELL, ((NORTH, "kingdom"),))
     two = event("two", EventKind.HOUSE_FELL, ((WEST, "kingdom"),), (one,))

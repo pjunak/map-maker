@@ -22,7 +22,9 @@ earlier than the end of every cause:
   that year and the ends of its causes; at precision ``day`` when a date known to the
   day decides it. So is what the state at the century's end decides (a conqueror's storm,
   a court that moves to a larger town or with him): its year is the century's last;
-* any other row is placed by a hash inside the century (``placement.place``).
+* any other row is placed by a hash inside the century (``placement.place``); where the
+  rule drew that year already, because the outcome depends on it (a client's rising,
+  ``placed``), it is drawn again only when something the row follows ends later.
 
 A row an authored entry caused starts no later than the entry's last year (an instant's:
 its start's) where its other causes end no later: a hash places it, and a war sets out,
@@ -70,7 +72,7 @@ from map_maker.history.pipeline.spans import March, MarchGround, Plan, Sack, Sac
 from map_maker.terrain.domain.seeds import stage_seed
 
 STAGE = "history.dating"
-ALGORITHM = "dating@6"
+ALGORITHM = "dating@7"
 
 # The events that begin an entity of each kind written by the century step.
 BEGINS: Mapping[EntityKind, frozenset[EventKind]] = {
@@ -111,7 +113,8 @@ class Undated:
     reads. ``latest`` holds the last year a row an authored entry caused may start in (its
     end's, LW-R6), kept where the row's other causes end no later; ``earliest`` the first
     year of a row that changes what a relation or a court held for some years held, in the
-    century those years end in (their end's).
+    century those years end in (their end's). ``placed`` holds the year of a row whose rule
+    drew it by the hash that would place it here.
     """
 
     year: int
@@ -126,6 +129,7 @@ class Undated:
     spans: SpanSettings = field(default_factory=SpanSettings)
     latest: Mapping[Identity, int] = field(default_factory=dict[Identity, int])
     earliest: Mapping[Identity, int] = field(default_factory=dict[Identity, int])
+    placed: Mapping[Identity, int] = field(default_factory=dict[Identity, int])
 
 
 @dataclass(frozen=True, eq=False)
@@ -232,14 +236,10 @@ def _gather(undated: Undated) -> _Century:
     for row, partner in undated.same_date.items():
         known("A row of the same date", row)
         known("A row of the same date", partner)
-    for row, drawn in undated.fixed.items():
-        known("A row of a fixed year", row)
-        if not year - CENTURY_YEARS < drawn <= year:
-            raise DatingError(f"Row {row} has the fixed year {drawn}, outside the century of "
-                              f"{year}.")
-    for what, bounds in (("latest", undated.latest), ("earliest", undated.earliest)):
+    for what, bounds in (("fixed", undated.fixed), ("placed", undated.placed),
+                         ("latest", undated.latest), ("earliest", undated.earliest)):
         for row, bound in bounds.items():
-            known(f"A row of an {what} year", row)
+            known(f"A row of a year ({what})", row)
             if not year - CENTURY_YEARS < bound <= year:
                 raise DatingError(f"Row {row} has the {what} year {bound}, outside the century "
                                   f"of {year}.")
@@ -455,8 +455,7 @@ def _date_event(century: _Century, undated: Undated, dates: _Dates,
         start = _settled(event, undated.fixed.get(identity), ends, days)
     else:
         seed = stage_seed(undated.seed, century.stage[identity])
-        start = placement.place(identity, year, seed, (_year_of(e, days) for e in ends),
-                                latest=_latest(undated, identity, ends, days))
+        start = _placed(century, undated, identity, seed, ends)
         cap = century.latest.get(identity)
         if cap is not None and start.year > cap and all(e.day // days <= cap for e in ends):
             start = StandardDate(cap, None, Precision.CENTURY)  # a dated row names it
@@ -477,13 +476,24 @@ def _war(century: _Century, undated: Undated, dates: _Dates, identity: Identity,
     after = max((e.day for e in ends), default=(year - CENTURY_YEARS + 1) * days)
     after = max(after, (year - CENTURY_YEARS + 1) * days)
     cap = _latest(undated, identity, ends, days)
-    placed = placement.place(identity, year, seed, (_year_of(e, days) for e in ends),
-                             latest=cap)
+    placed = _placed(century, undated, identity, seed, ends)
     more = {} if cap is None else {"setting_out": (cap + 1) * days - 1}
     war = draft.war(placed.year, after, dates.wars_before[identity], **more)
     plan = spans.plan(war, undated.march, undated.spans, seed)
     dates.wars[identity], dates.plans[identity] = war, plan
     return date_of(plan.start, days), Duration(plan.end - plan.start, DurationUnit.DAYS)
+
+
+def _placed(century: _Century, undated: Undated, identity: Identity, seed: int,
+            ends: Sequence[_End]) -> StandardDate:
+    """The year a hash places a row in: the one its rule drew where nothing the row follows
+    ends later."""
+    days = century.days
+    drawn = undated.placed.get(identity)
+    if drawn is not None and all(e.day // days <= drawn for e in ends):
+        return StandardDate(drawn, None, Precision.CENTURY)
+    return placement.place(identity, century.year, seed, (_year_of(e, days) for e in ends),
+                           latest=_latest(undated, identity, ends, days))
 
 
 def _latest(undated: Undated, identity: Identity, ends: Sequence[_End], days: int

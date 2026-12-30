@@ -103,3 +103,9 @@ a place.
   the towns it has not passed. A stronghold falls whether or not its town is warded.
 - What one war does to one town is one act, and a storm is judged with it. One `spared`
   event is written per town and cause, on the day the harm had.
+- Strength decides one dated fight, a client's rising: by the whole factors that hold on
+  the first day of the year it is placed in, which the rule draws before it decides. The
+  relations of the snapshot keep each factor by the share of the century it holds; where
+  they would decide a rising otherwise than its year did, its outcome is pinned like one
+  set by hand. The alternative, one strength a century for both, let a blessing change the
+  outcome of a rising dated before it.

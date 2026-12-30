@@ -601,6 +601,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     [known gaps](docs/strategy/living-world/rules.md#known-gaps).
   - [ ] An entry inside one century (LW-R8) can name only kingdoms that stand at that
     century's end: a bond of 602 to 612 with a kingdom that falls in 641 is refused.
+  - [ ] About one client in seventy that breaks free gets no enmity with its old crown,
+    against `REVOLT_FOE`: an enmity made for another rising frees it (22 of 1,606).
   - [ ] The `history campaign` commands take about 24 s on the 3.2M-node build, most of it
     reading the centuries before the campaign.
 

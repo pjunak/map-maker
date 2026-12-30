@@ -123,7 +123,7 @@ type I64 = NDArray[np.int64]
 type F64 = NDArray[np.float64]
 
 STAGE = "history.authored"
-ALGORITHM = "authored@7"
+ALGORITHM = "authored@8"
 
 
 # A kingdom scope found by a selector, resolved in the first century it holds: the
@@ -1474,6 +1474,15 @@ class Century:
                                     f"the overlord of {ident}", self.when)
         return out
 
+    def rising_years(self) -> dict[int, tuple[int, int]]:
+        """By client the century's entries make rise, the first and the last year its rising
+        may take: those the entries hold."""
+        out: dict[int, tuple[int, int]] = {}
+        for r in self.clients:
+            first, last = out.get(r.kingdom, (0, self.year))
+            out[r.kingdom] = (max(first, r.entry.event.start.year), min(last, r.entry.latest()))
+        return out
+
     def outcome_pins(self, risen: Sequence[risings.ClientRising], lord_before: I64,
                      succ: I64, free: Sequence[int], events: Mapping[int, Event]
                      ) -> tuple[relations.Forced, ...]:
@@ -1711,10 +1720,11 @@ class Century:
             out += levers.forced(found, rows_of.get(entry.event.id))
         return tuple(out)
 
-    def strengths(self) -> F64 | None:
+    def strengths(self, on: int | None = None) -> F64 | None:
         """What each of the century's kingdoms counts for, by the ``strength`` effects: in
         every century a strength's own years touch, ``1 + (factor - 1) * share``, the share
-        of the century its years cover (LW-R6), as ``harvest`` counts a decade."""
+        of the century its years cover (LW-R6), as ``harvest`` counts a decade. With ``on``,
+        what it counts for on that day: the whole factor of each strength that holds it."""
         k = self.kingdoms
         if k is None:
             return None
@@ -1726,7 +1736,9 @@ class Century:
             for effect, target, _ in resolved.effects:
                 if effect.lever is not Lever.STRENGTH or not isinstance(target, Identity):
                     continue
-                share = fates.share(*entry.strength_days(effect), self.year, entry.days)
+                first, after = entry.strength_days(effect)
+                share = (fates.share(first, after, self.year, entry.days) if on is None
+                         else float(first <= on < after))
                 if share <= 0:
                     continue  # its years do not reach the century
                 factor = float(cast(float, effect.numbers["factor"]))

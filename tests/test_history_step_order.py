@@ -76,6 +76,7 @@ WRITERS: Writers = {
     "plan.claims[overlord]": (RISINGS,), "plan.claims[stance]": (RISINGS,),
     "work.clients": (f"{RELATIONS}#2",),
     "work.client_rows": (f"{RISINGS}#2",), "work.authored_causes": (f"{RISINGS}#2",),
+    "work.placed": (f"{RISINGS}#2",),
     "work.rows[history.risings]": (f"{RISINGS}#2",),
     "work.relations": (f"{RELATIONS}#3",), "work.rows[history.relations]": (f"{RELATIONS}#3",),
     # ``_union_clients_taken`` runs before the clock names the next block

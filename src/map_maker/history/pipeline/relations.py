@@ -30,7 +30,7 @@ columns (``columns``). Relations never move a border. The rule draws no chance, 
 rows are written undated: the last stage of the step dates them (data model, dates).
 """
 
-from collections.abc import Mapping, Sequence, Set
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import IntEnum, StrEnum
 from math import asin, atan2, degrees, sqrt
@@ -411,6 +411,7 @@ def relate(
                 kept = rules.keep * need(x[t:t + 1], y[t:t + 1])[0] * might[y[t]]
                 if push[t] >= kept and weight[y[t]] < rules.switch * push[t]:
                     lord[y[t]], weight[y[t]] = x[t], max(push[t], weight[y[t]])
+    _break_rings(lord, might)
     shield, league = _leagues(power, might, lord, weight, borders, creed, settings)
     pinned_pairs: dict[tuple[int, int], Forcing] = {}
     for pin in forced:
@@ -419,14 +420,14 @@ def relate(
         if pin.what is Forcing.CROWN:
             lord[x] = -1
         elif pin.what is Forcing.CLIENT:
-            lord[y] = x
-            if lord[x] == y:
+            lord[y] = -1
+            if crowns(lord)[x] == y:  # the overlord stood under his client: he goes free
                 lord[x] = -1
+            lord[y] = x
         elif lord[x] == y:
             lord[x] = -1
         elif lord[y] == x:
             lord[y] = -1
-    _break_rings(lord, might, {pin.b for pin in forced if pin.what is Forcing.CLIENT})
     wars = [(pin.a, pin.b) for pin in forced if pin.what is Forcing.WAR]
     crown = _apart(lord, wars)
     free = np.ones(n, dtype=bool)  # kingdoms a forced relation has not settled
@@ -478,11 +479,11 @@ def relate(
     )
 
 
-def _break_rings(lord: I64, might: F64, held: Set[int]) -> None:
+def _break_rings(lord: I64, might: F64) -> None:
     """Free the strongest kingdom of each ring of overlords (``lord`` is changed in place).
     A court of another faith is subjected with fewer people than an overlord needs to keep
     it, so a client that outgrew its overlord can press him while he keeps it: they change
-    places. A kingdom of ``held``, a client by hand, stays one."""
+    places."""
     seen = np.full(len(lord), -1, dtype=np.int64)
     for start in range(len(lord)):
         path: list[int] = []
@@ -492,9 +493,7 @@ def _break_rings(lord: I64, might: F64, held: Set[int]) -> None:
             path.append(at)
             at = int(lord[at])
         if at >= 0 and seen[at] == start:  # the walk came back to itself
-            ring = [x for x in path[path.index(at):] if x not in held]
-            if ring:
-                lord[max(ring, key=lambda x: (might[x], -x))] = -1
+            lord[max(path[path.index(at):], key=lambda x: (might[x], -x))] = -1
 
 
 def _apart(lord: I64, wars: Sequence[tuple[int, int]]) -> I64:

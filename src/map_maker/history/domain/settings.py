@@ -152,8 +152,8 @@ class Relations:
     river_m3_s: Annotated[Amount, "discharge (m3/s) of a river that is a natural border"] = 300.0
     open_km: Annotated[Amount, "km of open border that let a neighbour press with its whole "
                                "weight"] = 60.0
-    client: Annotated[Amount, "times a kingdom's people a neighbour presses with to be its "
-                              "overlord"] = 2.0
+    client: Annotated[Times, "times a kingdom's people a neighbour presses with to be its "
+                             "overlord"] = 2.0
     keep: Annotated[Amount, "share of CLIENT down to which an overlord keeps a client"] = 0.6
     switch: Annotated[Amount, "times harder another must press to take a client"] = 1.5
     loyal: Annotated[bool, "an overlord keeps his clients (KEEP, SWITCH) while his house "
