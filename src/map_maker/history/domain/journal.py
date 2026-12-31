@@ -3,6 +3,10 @@
 An entry is what was told at the table on a day: words, what they were about, a map. It tells
 of its day and changes nothing in the world. The game master writes entries by hand; the tool
 never does.
+
+An **account** is what the party learned of one thing on one day, from an entry or by being
+there. The tool writes it once, as text with its day, and keeps it word for word: nothing that
+comes later changes it.
 """
 
 from collections.abc import Mapping
@@ -11,6 +15,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from map_maker.history.domain.dates import StandardDate
+from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import Level
 from map_maker.history.domain.selectors import Point
 
@@ -72,3 +77,78 @@ class Entry:
             raise ValueError("a map lies about the position 'at' or what 'about' names")
         if self.level is Level.UNKNOWN:
             raise ValueError("what was told is at least a rumour")
+
+
+# What is kept of it
+
+
+@dataclass(frozen=True)
+class EntryKey:
+    """What an account answers to in the journal: a day, what an entry of it says it is about,
+    and the level. Another word there is another account."""
+
+    day: StandardDate
+    about: str
+    level: Level
+
+
+@dataclass(frozen=True)
+class StayKey:
+    """A stay of the party in a town that is over."""
+
+    place: Identity
+    since: StandardDate
+    until: StandardDate
+
+
+@dataclass(frozen=True)
+class CardKey:
+    """A card that an entry of a day names."""
+
+    day: StandardDate
+    card: str
+
+
+@dataclass(frozen=True)
+class Account:
+    """What the party learned of a thing on a day. ``id`` is the thing and ``name`` what the
+    party called it then; ``text`` is Markdown for the players, whose links lead to pages of
+    their version by opaque identities, ``../<kind>/<key>.md``. ``km`` is how far from the party
+    the thing was, ``band`` the size band of a town."""
+
+    key: EntryKey | StayKey
+    id: Identity
+    name: str
+    text: str
+    km: float | None = None
+    band: int | None = None
+
+    @property
+    def day(self) -> StandardDate:
+        return self.key.day if isinstance(self.key, EntryKey) else self.key.until
+
+    @property
+    def level(self) -> Level:
+        return self.key.level if isinstance(self.key, EntryKey) else Level.KNOWN
+
+
+@dataclass(frozen=True)
+class NotFound:
+    """A name of an entry that means nothing on its day, or could mean several things."""
+
+    key: EntryKey
+    problem: str
+
+
+@dataclass(frozen=True)
+class CardWords:
+    """The words of a card as they were when an entry named it."""
+
+    key: CardKey
+    title: str
+    text: str
+
+
+type Shown = Account | NotFound | CardWords
+"""A line of ``shown.jsonl``."""
+type Key = EntryKey | StayKey | CardKey

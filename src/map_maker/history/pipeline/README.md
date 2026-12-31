@@ -27,4 +27,5 @@ the towns of a day and answers tests of them, `offers.py` works out which cards 
 events are offered where, `card_words.py` tells an offer with the residents of its town,
 `kept_cards.py` holds what a campaign keeps of them, and `local_events.py` chooses what goes on
 about a place (LW-G6). `journal.py` finds what a name in the journal of a campaign means on its
-day (LW-G3).
+day, and `accounts.py` works out what the party is told of it: the rows up to that day that touch
+it, without secrets, through the cuts and the pages of the players' version (LW-G3).

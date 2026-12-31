@@ -1,23 +1,44 @@
-"""The journal of a campaign, ``journal.toml`` in its folder (``journal-v1.schema.json``; LW-G3).
+"""The journal of a campaign, ``journal.toml`` in its folder (``journal-v1.schema.json``; LW-G3),
+and what the tool keeps of it, ``shown.jsonl`` (``campaign-v1.schema.json``).
 
 It is TOML with one table ``[[entry]]`` for each thing told at the table, and the game master
 writes it: no tool does. Reading it checks it, and a fault is refused with the number and day of
 its entry. What the names in it mean is looked up later (``pipeline/journal.py``): one that fits
 nothing is no fault of the file.
+
+``shown.jsonl`` holds a line for each account, for each name that means nothing on its day and for
+the words of each card an entry names. The tool alone writes it, sorted by day, together with
+the campaign's other files (``campaign_files.write_campaign``).
 """
 
+import json
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import cast
 
 from map_maker.history.domain.dates import StandardDate, parse_date
-from map_maker.history.domain.journal import MAP_KM, Entry, MapKind, ShownMap
+from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.journal import (
+    MAP_KM,
+    Account,
+    CardKey,
+    CardWords,
+    Entry,
+    EntryKey,
+    Key,
+    MapKind,
+    NotFound,
+    Shown,
+    ShownMap,
+    StayKey,
+)
 from map_maker.history.domain.knowledge import Level
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import short_date
 
 JOURNAL = "journal.toml"
+SHOWN = "shown.jsonl"
 _ENTRY = ("day", "about", "level", "words", "by", "card", "map", "km", "at", "note")
 
 
@@ -124,3 +145,99 @@ def _number(value: object, key: str) -> float:
     if type(value) not in (int, float):
         raise ValueError(f"{key!r} holds numbers")
     return float(cast(float, value))
+
+
+# shown.jsonl
+
+
+def _day_json(date: StandardDate) -> str:
+    return f"{date.year}/{date.day}"
+
+
+def _key_json(key: Key) -> dict[str, object]:
+    match key:
+        case EntryKey():
+            return {"day": _day_json(key.day), "about": key.about, "level": key.level.word}
+        case StayKey():
+            return {"place": str(key.place), "since": _day_json(key.since),
+                    "until": _day_json(key.until)}
+        case CardKey():
+            return {"day": _day_json(key.day), "card": key.card}
+
+
+def _json(value: Mapping[str, object]) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _order(line: Shown) -> tuple[tuple[int, int, int], str]:
+    day = line.key.until if isinstance(line.key, StayKey) else line.key.day
+    return day.sort_key(), _json(_key_json(line.key))
+
+
+def encode_shown(lines: Iterable[Shown]) -> bytes:
+    """``shown.jsonl``: a line for each account, sorted by day."""
+    out: list[str] = []
+    for line in sorted(lines, key=_order):
+        value: dict[str, object] = {"account": _key_json(line.key)}
+        match line:
+            case Account():
+                value |= {"id": str(line.id), "name": line.name, "text": line.text}
+                value |= {name: number for name, number in (("km", line.km), ("band", line.band))
+                          if number is not None}
+            case NotFound():
+                value["problem"] = line.problem
+            case CardWords():
+                value |= {"title": line.title, "text": line.text}
+        out.append(_json(value) + "\n")
+    return "".join(out).encode("utf-8")
+
+
+def read_shown(folder: Path) -> tuple[Shown, ...]:
+    """What the campaign in ``folder`` keeps of what the party was told and saw."""
+    path = folder / SHOWN
+    if not path.exists():
+        return ()
+    found: list[Shown] = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        try:
+            found.append(_shown(json.loads(line)))
+        except (ValueError, KeyError) as error:
+            raise JournalFileError(f"{path}: line {number}: {error}") from None
+    return tuple(found)
+
+
+def _shown(value: object) -> Shown:
+    item, of = _known(value, ("account", "id", "name", "text", "km", "band", "problem", "title")), \
+        ("day", "about", "level", "place", "since", "until", "card")
+    key = _known(item["account"], of)
+
+    def text(source: Mapping[str, object], name: str) -> str:
+        if not isinstance(found := source[name], str):
+            raise ValueError(f"{name} is a text")
+        return found
+
+    def day(name: str) -> StandardDate:
+        if (date := parse_date(text(key, name))).day is None:
+            raise ValueError(f"{name} needs a day")
+        return date
+
+    if "card" in key:
+        return CardWords(CardKey(day("day"), text(key, "card")), text(item, "title"),
+                         text(item, "text"))
+    about = StayKey(Identity.parse(text(key, "place")), day("since"), day("until")) \
+        if "place" in key \
+        else EntryKey(day("day"), text(key, "about"), Level.of_word(text(key, "level")))
+    if "problem" in item and isinstance(about, EntryKey):
+        return NotFound(about, text(item, "problem"))
+    band = item.get("band")
+    if not (band is None or type(band) is int):
+        raise ValueError("band is a whole number")
+    return Account(about, Identity.parse(text(item, "id")), text(item, "name"),
+                   text(item, "text"), _number(item["km"], "km") if "km" in item else None,
+                   band)
+
+
+def _known(value: object, keys: tuple[str, ...]) -> Mapping[str, object]:
+    if not isinstance(value, dict) or set(cast(dict[str, object], value)) - set(keys):
+        raise ValueError(f"it is an object with some of the keys {', '.join(keys)}")
+    return cast(dict[str, object], value)

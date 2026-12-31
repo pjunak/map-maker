@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from secrets import token_hex
 
-from map_maker.history.adapters.build_files import read_build
+from map_maker.history.adapters.build_files import HistoryBuild, read_build
 from map_maker.history.adapters.campaign_files import (
     CARDS,
     read_forecast,
@@ -21,14 +21,22 @@ from map_maker.history.adapters.campaign_files import (
 from map_maker.history.adapters.card_pages import kept_line
 from map_maker.history.adapters.scenario_files import relative_path
 from map_maker.history.application.cards import Locals, cards_of, own_cards
-from map_maker.history.application.journal import entries_of, entry_words, stay_words
+from map_maker.history.application.journal import (
+    entries_of,
+    entry_words,
+    lacks,
+    shown_lines,
+    stay_words,
+)
 from map_maker.history.application.knowledge import SECRET_BYTES
 from map_maker.history.application.reading import (
     Reading,
     check_day,
     in_years,
+    is_campaign,
     last_day,
     open_campaign,
+    played_by,
     read,
     scenario_of,
 )
@@ -130,7 +138,7 @@ def move_party(folder: Path, place: Identity | Point, left: str | None = None
     moved = campaign.moved(
         place, None if left is None else _day(left, scenario.calendar.days_per_year))
     lines = read_forecast(folder)
-    reading = read(moved, lines, build, scenario)
+    reading = _read(folder, moved, lines, build, scenario)
     return _placed(folder, lines, reading, scenario), _stay_lines(campaign, moved, reading, left)
 
 
@@ -166,7 +174,7 @@ def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
         raise ValueError(f"The present only moves forward: it is {short_date(since)}.")
     _check_ahead(present, last_day(build, scenario))
     entries, _ = entries_of(folder, replace(campaign, present=present), scenario)
-    reading = read(replace(campaign, present=present), kept, build, scenario)
+    reading = _read(folder, replace(campaign, present=present), kept, build, scenario)
     agenda = reading.agenda
     lines = passed_lines(agenda, since)
     until = min(in_years(present, AHEAD_YEARS), agenda.last)
@@ -230,7 +238,7 @@ def _change(folder: Path, event: str, change: Callable[[Edits, Identity, int], L
     """Change an event of the campaign in ``folder``, and what that did."""
     campaign, build, scenario = open_campaign(folder)
     lines, identity = read_forecast(folder), Identity.parse(event)
-    reading = read(campaign, lines, build, scenario, last_day(build, scenario))
+    reading = _read(folder, campaign, lines, build, scenario, last_day(build, scenario))
     lines = change(Edits(reading.forecast, lines, began=campaign.began, present=campaign.present,
                          last=reading.last), identity, reading.days_per_year)
     after = reading.with_lines(lines)
@@ -247,7 +255,7 @@ def keep_card(folder: Path, state: State, card: str, *, town: str | None = None,
     campaign, build, scenario = open_campaign(folder)
     lines, kept = read_forecast(folder), read_kept(folder)
     place = _card_place(campaign, town, anywhere)
-    events = _locals(folder, read(campaign, lines, build, scenario), scenario)
+    events = _locals(folder, _read(folder, campaign, lines, build, scenario), scenario)
 
     def offer() -> Kept:
         if anywhere and any(known.id == card for known in events.cards):
@@ -269,7 +277,7 @@ def drop_card(folder: Path, card: str, *, town: str | None = None, anywhere: boo
     if old is None:
         raise ValueError(f"{CARDS} has no line of {card} there; the lines name their towns "
                          "(--at), or none (--anywhere).")
-    reading = read(campaign, lines, build, scenario)
+    reading = _read(folder, campaign, lines, build, scenario)
     written = _write(folder, lines, _locals(folder, reading, scenario), changed(kept, old, None))
     return written, kept_line(old, reading.world.name, campaign.present)
 
@@ -313,6 +321,13 @@ def _check_ahead(date: StandardDate, last: StandardDate) -> None:
         raise ValueError(f"The build ends with the year {last.year}.")
 
 
+def _read(folder: Path, campaign: Campaign, lines: Lines, build: HistoryBuild,
+          scenario: Scenario, until: StandardDate | None = None) -> Reading:
+    """The world of a campaign that is to be written (``reading.read``), with its whole past when
+    an account is to be made."""
+    return read(campaign, lines, build, scenario, until, past=lacks(folder, campaign, scenario))
+
+
 def _placed(folder: Path, lines: Lines, reading: Reading, scenario: Scenario) -> Written:
     """Write a campaign whose party has been put where a town must stand."""
     if isinstance(place := reading.world.campaign.place, Identity):
@@ -328,7 +343,10 @@ def _write(folder: Path, lines: Lines, events: Locals, kept: Sequence[Kept] | No
     world, agenda = reading.world, reading.agenda
     local = events.about(near=NEAR_KM)
     kept = local.settled(before if kept is None else kept)
-    path = write_campaign(folder, world.campaign, lines, kept, now_page(agenda.with_tokens()),
+    shown = shown_lines(folder, lambda: played_by(reading, events.scenario), world.campaign,
+                        events.scenario, kept) if is_campaign(folder) else ()
+    path = write_campaign(folder, world.campaign, lines, kept, shown,
+                          now_page(agenda.with_tokens()),
                           local.events(NEAR_KM, whole=False, kept=kept), world.name)
     return Written(now_page(agenda), path, reading.last.year - world.present.year,
                    tuple(kept_line(line, world.name, world.present)

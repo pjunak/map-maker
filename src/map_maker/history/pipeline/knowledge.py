@@ -719,10 +719,51 @@ def _ended(dates: list[tuple[StandardDate, bool]] | None, date: StandardDate
     return last
 
 
-def _secrecy_effects(record: Record, date: StandardDate) -> dict[Identity, float]:
+class Secrecies:
+    """The secrecy of the rows of a record at a date: by the tables, the settings of the
+    scenario and the ``knowledge`` effects of the events up to it."""
+
+    def __init__(self, record: Record, scenario: Scenario, settings: KnowledgeSettings,
+                 date: StandardDate) -> None:
+        self._entities = record.entities
+        self._settings = settings
+        self._set = _secrecy_effects(record.events.values(), date)
+        self._secret_causes = frozenset(
+            event.id for event in scenario.events
+            if event.cause is not None and event.cause.kind in SECRET_CAUSES)
+
+    def _now(self, identity: Identity, value: float) -> float:
+        given = self._settings.rows.get(identity)
+        if given is not None and given.secrecy is not None:
+            value = given.secrecy
+        return self._set.get(identity, value)
+
+    def entity(self, identity: Identity) -> float:
+        """That of an entity, or of a row the scenario alone holds."""
+        entity = self._entities.get(identity)
+        written = 0.0 if entity is None else entity.secrecy
+        origin = Origin.AUTHORED if entity is None else entity.origin
+        sub_kind = None if entity is None else entity.attrs.get("sub_kind")
+        return self._now(identity, settled(
+            written, table_secrecy(identity.kind, sub_kind, self._settings), origin))
+
+    def event(self, event: Event) -> float:
+        return self._now(event.id, settled(event.secrecy, event_secrecy(
+            event.kind, event.id in self._secret_causes, self._settings), event.origin))
+
+    def fact(self, fact: Fact) -> float:
+        """That of a fact itself; what it names may be secret beside it."""
+        cult = None if fact.p is not Predicate.MEMBER_OF or fact.o is None \
+            else self._entities.get(fact.o)
+        return settled(fact.secrecy, SECRET_MEMBERSHIP if (
+            cult is not None and cult.kind is EntityKind.ORDER
+            and cult.attrs.get("sub_kind") == "cult") else 0.0, fact.origin)
+
+
+def _secrecy_effects(events: Iterable[Event], date: StandardDate) -> dict[Identity, float]:
     """The secrecy each ``knowledge`` effect up to the date sets; the latest wins."""
     found: dict[Identity, tuple[tuple[int, int, int], str, float]] = {}
-    for event in record.events.values():
+    for event in events:
         if after(event.start, date):
             continue
         for effect in event.effects:
@@ -757,9 +798,6 @@ class Knowledge:
         self.reference_people = scenario.races[0].peoples[0].id
         self.faith_ids = tuple(faith.id for faith in scenario.faiths)
         self.faith_deities = {faith.id: faith.deities for faith in scenario.faiths}
-        self.secret_events = frozenset(
-            event.id for event in scenario.events
-            if event.cause is not None and event.cause.kind in SECRET_CAUSES)
         self.scenario_rows = (
             *(people.id for race in scenario.races for people in race.peoples),
             *(race.id for race in scenario.races),
@@ -962,7 +1000,7 @@ class Knowledge:
         year = snapshot_year(date.year, self.record.centuries)
         snap = _Snap(self._snapshots(year))
         network = _Network(snap, self.planet, s)
-        secrecy_set = _secrecy_effects(self.record, date)
+        secrecies = Secrecies(self.record, self.scenario, s, date)
 
         entities = [e for e in self.record.entities.values() if not after(e.born, date)]
         scenario_ids = list(self.scenario_rows)
@@ -1068,35 +1106,20 @@ class Knowledge:
         age_now = np.zeros(n)
         age_best = np.zeros(n)
         secrecy = np.zeros(n)
-        rows_set = s.rows
         for k, identity in enumerate(entity_ids):
             importance_now[k] = values.now[identity]
             if identity in values.best:
                 importance_best[k] = values.best[identity]
                 age_best[k] = values.age_best[identity]
             age_now[k] = values.age_now[identity]
-            entity = self.record.entities.get(identity)
-            written = 0.0 if entity is None else entity.secrecy
-            origin = Origin.AUTHORED if entity is None else entity.origin
-            sub_kind = None if entity is None else entity.attrs.get("sub_kind")
-            value = settled(written, table_secrecy(identity.kind, sub_kind, s), origin)
-            given = rows_set.get(identity)
-            if given is not None and given.secrecy is not None:
-                value = given.secrecy
-            secrecy[k] = secrecy_set.get(identity, value)
+            secrecy[k] = secrecies.entity(identity)
 
         for k, event in enumerate(events):
             r = n_ent + k
             importance_now[r] = values.event[event.id]
             age_now[r] = 0.0 if event.id in running else years_between(
                 event_end(event, self.days), date, self.days)
-            value = settled(event.secrecy, event_secrecy(event.kind,
-                                                         event.id in self.secret_events, s),
-                            event.origin)
-            given = rows_set.get(event.id)
-            if given is not None and given.secrecy is not None:
-                value = given.secrecy
-            secrecy[r] = secrecy_set.get(event.id, value)
+            secrecy[r] = secrecies.event(event)
 
         # Bonds per home.
         rows_named: list[frozenset[Identity]] = [
@@ -1213,15 +1236,12 @@ class Knowledge:
         fact_score = np.full(len(facts), -np.inf)
         fact_secrecy = np.zeros(len(facts))
         fact_forced = np.zeros(len(facts), dtype=bool)
-        cults = frozenset(i for i, e in self.record.entities.items()
-                          if e.kind is EntityKind.ORDER and e.attrs.get("sub_kind") == "cult")
         for k, fact in enumerate(facts):
             s_k = index.get(fact.s)
             o_k = None if fact.o is None else index.get(fact.o)
             if s_k is None or (fact.o is not None and o_k is None):
                 continue
-            value = settled(fact.secrecy, SECRET_MEMBERSHIP if (
-                fact.p is Predicate.MEMBER_OF and fact.o in cults) else 0.0, fact.origin)
+            value = secrecies.fact(fact)
             fact_secrecy[k] = value
             base = best_score[s_k] if o_k is None else min(best_score[s_k], best_score[o_k])
             fact_member = bool(member[s_k] or (o_k is not None and member[o_k]))

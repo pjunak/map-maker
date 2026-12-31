@@ -84,6 +84,7 @@ from map_maker.history.pipeline.knowledge import (
 from map_maker.history.pipeline.names import Names, renamings
 from map_maker.history.pipeline.pages import Book, CenturyRows, naming
 from map_maker.history.pipeline.player import (
+    Moment,
     Positions,
     Selection,
     book_names,
@@ -573,7 +574,7 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                          "it knows.")
     shown = player_names(selection, names, scenario, reader, year)
     places = positions(selection, record)
-    rows = player_rows(selection, assessment, record, scenario, shown, places)
+    rows = player_rows(selection, Moment.of(assessment), record, scenario, shown, places)
     calendars, calendar_ids, calendars_of = _calendars(read_resolved(build), scenario,
                                                        selection, secret_bytes)
     hidden_names = _hidden_names(opened, selection, every_name, names, year)

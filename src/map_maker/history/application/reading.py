@@ -9,7 +9,7 @@ in they are dated by ``pipeline/forecast.py``; of the centuries before it only t
 that last years are read, since what the others left behind stands in the facts.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from functools import cached_property
 from pathlib import Path
@@ -133,6 +133,7 @@ class Reading:
     names: Names
     named: tuple[Entity, ...]
     past: Mapping[int, tuple[Event, ...]]
+    sizes: Sizes
 
     @cached_property
     def recent(self) -> tuple[Event, ...]:
@@ -169,9 +170,10 @@ class Reading:
         campaign = self.world.campaign.on(day)
         now = forecast.cut(self.edited.rows, day)
         names = self.names.with_history(renamings(f for rows in now for f in rows.facts))
-        return replace(self, rows=now, names=names, world=World(
+        sizes = Sizes(self.build, campaign)
+        return replace(self, rows=now, names=names, sizes=sizes, world=World(
             campaign, now, names, calendars=self.world.calendars, radius_km=self.radius_km,
-            size=_sizes(self.build, campaign)))
+            size=sizes))
 
     def with_lines(self, lines: Lines) -> Reading:
         """This reading by other lines that leave what is past as it is."""
@@ -224,29 +226,44 @@ def read(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenar
     names = naming(scenario, named, (f for c in now for f in c.facts),
                    stage_seed(build.seed, NAMES_STAGE), radius_km, renamed=True)
     world = World(campaign, now, names, calendars=scenario.calendar.by_user,
-                  radius_km=radius_km, size=_sizes(build, campaign))
+                  radius_km=radius_km, size=(sizes := Sizes(build, campaign)))
     return Reading(world, ahead, edited, last_day(build, scenario), days,
                    stage_seed(build.seed, PAGES_STAGE), radius_km, build, now, names, named,
-                   every)
+                   every, sizes)
 
 
-def _sizes(build: HistoryBuild, campaign: Campaign) -> Callable[[Identity], float | None]:
-    """The people of a town by the last snapshot before the campaign began, or for a town
+class Sizes:
+    """The people of a town by the last snapshot before a campaign began, or for a town
     founded since by the first up to its present that holds it; None for one none holds."""
-    before = century_of(campaign.began.year) - CENTURY_YEARS
 
-    def size(town: Identity) -> float | None:
-        if not town.generated:
-            return None  # a snapshot knows towns by the numbers of generated identities
-        for year in (record.year for record in build.centuries
-                     if before <= record.year < campaign.present.year):
-            snapshot = read_snapshot(build, year)
-            row = np.flatnonzero(snapshot[towns.IDENTITY] == np.uint64(key_number(town)))
-            if len(row):
-                return float(snapshot[towns.SIZE][row[0]])
-        return None
+    def __init__(self, build: HistoryBuild, campaign: Campaign) -> None:
+        before = century_of(campaign.began.year) - CENTURY_YEARS
+        self._build = build
+        self._years = [record.year for record in build.centuries
+                       if before <= record.year < campaign.present.year]
 
-    return size
+    @cached_property
+    def _by_number(self) -> tuple[dict[int, float], float]:
+        found: dict[int, float] = {}
+        middle = 0.0
+        for n, year in enumerate(self._years):
+            snapshot = read_snapshot(self._build, year)
+            sizes = snapshot[towns.SIZE]
+            for town, size in zip(snapshot[towns.IDENTITY].tolist(), sizes.tolist(), strict=True):
+                found.setdefault(int(town), float(size))
+            if n == 0 and len(sizes):
+                middle = float(np.sort(sizes)[len(sizes) // 2])
+        return found, middle
+
+    def __call__(self, town: Identity) -> float | None:
+        # A snapshot knows towns by the numbers of generated identities.
+        return self._by_number[0].get(key_number(town)) if town.generated else None
+
+    def or_middle(self, town: Identity) -> float:
+        """That of a town no snapshot holds yet is taken as the middling one of the first, as on
+        the map (``present.at_present``)."""
+        size = self(town)
+        return self._by_number[1] if size is None else size
 
 
 # What every reader takes of a campaign
@@ -310,7 +327,9 @@ class Played:
 
     def on(self, day: StandardDate) -> Played:
         """The campaign as its readers took it on an earlier day."""
-        return _played(self.reading.on(day), self.scenario)
+        if self.campaign.on(day) == self.campaign:
+            return self
+        return played_by(self.reading.on(day), self.scenario)
 
     def told(self) -> tuple[tuple[CenturyRows, ...], frozenset[Identity]]:
         """The rows as pages and search tell them, and the events under way."""
@@ -350,10 +369,16 @@ def play(folder: Path, day: StandardDate | None = None) -> Played:
     campaign, build, scenario = open_campaign(folder)
     if day is not None:
         campaign = replace(campaign, present=day)
-    return _played(read(campaign, read_forecast(folder), build, scenario, past=True), scenario)
+    return play_campaign(campaign, read_forecast(folder), build, scenario)
 
 
-def _played(reading: Reading, scenario: Scenario) -> Played:
+def play_campaign(campaign: Campaign, lines: Lines, build: HistoryBuild, scenario: Scenario
+                  ) -> Played:
+    """A campaign for its readers as it would be with these lines of its forecast."""
+    return played_by(read(campaign, lines, build, scenario, past=True), scenario)
+
+
+def played_by(reading: Reading, scenario: Scenario) -> Played:
     """What the readers of a campaign take of a reading that holds its whole past."""
     campaign, build = reading.world.campaign, reading.build
     rows = tell((replace(rows, events=reading.past.get(rows.year, rows.events))

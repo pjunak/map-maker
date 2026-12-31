@@ -548,10 +548,11 @@ it. What is felt already is told, such as the harvests of a drought. What is to 
   the same. The hashes of what it was made from stay in the campaign's folder, in
   `player-secrets/`.
 
-`campaign.json`, `forecast.jsonl` and, once you keep a local event, `cards.jsonl` hold the
-campaign ([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the
-secret of the players' keys, so keep the folder to yourself. Your
-[journal](#write-down-what-you-told) is a file of its own.
+`campaign.json`, `forecast.jsonl`, once you keep a local event `cards.jsonl`, and once the party
+was told or saw something `shown.jsonl` hold the campaign
+([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the secret of the
+players' keys, so keep the folder to yourself. Your [journal](#write-down-what-you-told) is a file
+of its own.
 
 ### Change what is to come
 
@@ -634,6 +635,25 @@ the party is meant, and the list says how far away it is. If a town and a kingdo
 write `"kingdom Wond"`. An event has no name: give the identity that `advance` and `find` print.
 What it cannot place stands at the end, under "Not understood", with the reason; only that name
 does nothing.
+
+**What the party learned** is kept in the campaign, in `shown.jsonl`, as text with its day: an
+account of each thing an entry is about, and one of each town the party has stayed in, with what
+went on there meanwhile. The next `journal`, `place` or `advance` makes it, from the world as it
+was on the entry's day.
+
+| Level | What the account tells |
+|---|---|
+| `rumour` | a thing's kind; of an event also one participant and its century |
+| `known` | the opening of its page and the box; of an event when to the decade, where and who |
+| `detailed` | also its past; of an event its days, its causes and what it did |
+
+- An account holds nothing that came later, and nothing changes it: not the fall of the town, not
+  a newer version of the tool. What the party hears later is another account beside it. When you
+  take a name out of an entry or change it, its account goes.
+- It holds no secret. A cult seated in the town is left out, a trouble it is behind tells of "an
+  order", and of an earthquake that a god sent only the kind and the day are told. When the entry
+  itself names the secret, by its name or its identity, it is told.
+- The words of a card are kept as well, so an entry keeps them when the card is offered again.
 
 ## Local events
 

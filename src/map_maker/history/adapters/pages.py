@@ -40,7 +40,7 @@ import re
 import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from map_maker.history.adapters.fates_pages import (
@@ -52,6 +52,7 @@ from map_maker.history.adapters.fates_pages import (
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.fates import EntryFate
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.knowledge import Level
 from map_maker.history.domain.record import EVENT_KIND, EntityKind
 from map_maker.history.domain.text import KIND_PLURALS, date_words, short_date, words
 from map_maker.history.pipeline.pages import (
@@ -359,6 +360,58 @@ def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None,
     if page.every_effect:
         _effects(writer, page)
     return _Entry(path, page.title, page.kind, page.start, page.end, page.century)
+
+
+def told_text(page: EntityPage | EventPage, pages: frozenset[Identity], level: Level,
+              there: Sequence[Line] = ()) -> str:
+    """What an account tells of a page (LW-G3): of a rumour its text; from known on also the box
+    and who took part; at detailed the rest of the page. ``there`` are the events of a stay.
+    Links lead to ``pages`` as from a page of the same folder; lists that a page cuts are
+    cut and counted."""
+    writer = _Writer(Path(), pages, fresh=True)
+    text = f"{writer.rich(page.text, page.id, '../')}\n"
+    if level is Level.RUMOUR:
+        return text
+    text += "\n" + writer.box(tuple(replace(row, listed=None) for row in page.box), page.id)
+
+    def part(title: str, body: str) -> str:
+        return f"\n**{title}**\n\n{body}"
+
+    if isinstance(page, EventPage) and page.participants:
+        text += part("Who", "".join(f"- {role}: {writer.ref(ref, '../')}\n"
+                                    for role, ref in page.participants))
+    if there:
+        text += part("In that time", writer.lines(tuple(there), page.id))
+    if level is not Level.DETAILED:
+        return text
+    if isinstance(page, EntityPage):
+        if page.timeline:
+            text += part("Its past", writer.lines(page.timeline, page.id))
+        if page.more:
+            text += f"- and {sum(count for _, count in page.more):,} more\n"
+        return text
+    if page.causes:
+        text += part("Causes", writer.lines(page.causes, page.id))
+    if page.effects:
+        text += part("What it did", "".join(
+            f"- {writer.inline(effect, page.id, '../')}\n" for effect in page.effects))
+        if page.more_effects:
+            text += f"- and {page.more_effects:,} more\n"
+    if page.led_to:
+        text += part("Led to", writer.lines(page.led_to, page.id))
+    if page.parts:
+        text += part("Parts", writer.lines(page.parts, page.id))
+    return text
+
+
+_LINK = re.compile(r"\[((?:\\.|[^\]\\])*)\]\(\.\./([a-z0-9_]+/[a-z0-9_-]+\.md)\)")
+
+
+def relinked(text: str, there: Callable[[str], bool], up: str = "../") -> str:
+    """The text of an account for a page ``up`` below ``pages/``: a link stays where its page is
+    there, else its label alone."""
+    return _LINK.sub(lambda link: f"[{link[1]}]({up}{link[2]})" if there(link[2]) else link[1],
+                     text)
 
 
 def _listed(entry: _Entry, up: str) -> str:

@@ -6,10 +6,11 @@ When it is no name its first word may be a kind: "kingdom Wond". Of several thin
 nearest to the party is meant; of several kinds none is, until the entry says which.
 """
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from map_maker.history.domain.ids import EVENT_KIND, Identity
+from map_maker.history.domain.persons import Person
 from map_maker.history.domain.record import EntityKind
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import words
@@ -46,7 +47,7 @@ class Day:
     place: Callable[[Identity], Point | None]
     here: Point | None
     km: Callable[[Point, Point], float]
-    residents: Callable[[], Sequence[tuple[str, Identity]]]
+    residents: Callable[[], Mapping[Identity, tuple[str, Person]]]
 
 
 class Finder:
@@ -65,10 +66,14 @@ class Finder:
         if (identity := _identity(text)) is not None:
             return self._given(identity, day)
         first, _, rest = text.partition(" ")
+        kind = _KINDS.get(first.casefold()) if rest.strip() else None
         found = self._called(text, day)
-        if not found and first.casefold() in _KINDS and rest.strip():
-            kind = _KINDS[first.casefold()]
+        if not found and kind is not None:
             found = self._called(rest.strip(), day, kind)
+        if not found:  # the list of a town takes long to work out, so it is asked last
+            found = self._residents(text, day)
+        if not found and kind == EntityKind.PERSON:
+            found = self._residents(rest.strip(), day)
         if not found:
             raise NotUnderstood("nothing had this name then")
         kinds = sorted({words(identity.kind) for identity in found})
@@ -83,12 +88,12 @@ class Finder:
             shown = self._opaque().get(identity)
             if shown is not None and day.known(shown):
                 identity = shown
-            elif all(identity != resident for _, resident in day.residents()):
+            elif identity not in day.residents():
                 raise NotUnderstood("nothing had this identity then")
         return Meaning(identity, self._km(identity, day))
 
     def _called(self, text: str, day: Day, kind: str | None = None) -> list[Identity]:
-        """The things, of a kind, that had a name on a day; else the residents that have it."""
+        """The things, of a kind, that had a name on a day."""
         name = text.casefold()
 
         def has(identity: Identity) -> bool:
@@ -101,10 +106,13 @@ class Finder:
             return False
 
         maybe = dict.fromkeys((*self._bare.get(name, ()), *self._rows))
-        found = [i for i in maybe if kind in (None, i.kind) and day.known(i) and has(i)]
-        if found or kind not in (None, EntityKind.PERSON):
-            return found
-        return [i for called, i in day.residents() if called.casefold() == name]
+        return [i for i in maybe if kind in (None, i.kind) and day.known(i) and has(i)]
+
+    @staticmethod
+    def _residents(text: str, day: Day) -> list[Identity]:
+        """The residents of the town the party was in that have a name."""
+        name = text.casefold()
+        return [i for i, (called, _) in day.residents().items() if called.casefold() == name]
 
     def _nearest(self, found: Iterable[Identity], day: Day) -> Meaning:
         away = [Meaning(identity, self._km(identity, day)) for identity in found]

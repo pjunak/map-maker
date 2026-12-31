@@ -19,7 +19,7 @@ What players get is made here as values; ``adapters/player_export.py`` writes an
 it.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from math import pi
 from types import MappingProxyType
@@ -266,6 +266,22 @@ class PlayerRows:
 
 
 @dataclass(frozen=True, eq=False)
+class Moment:
+    """The day rows are told on: the events as they are told then (``telling.so_far``), those
+    under way, and how much each row matters, by which a rumour names a participant."""
+
+    date: StandardDate
+    told: Mapping[Identity, Event]
+    running: Collection[Identity]
+    importance: Callable[[Identity], float] = lambda _: 0.0
+
+    @classmethod
+    def of(cls, assessment: Assessment) -> Moment:
+        return cls(assessment.observer.date, assessment.told, assessment.running,
+                   lambda identity: float(assessment.importance[assessment.of(identity)]))
+
+
+@dataclass(frozen=True, eq=False)
 class Positions:
     """The level-12 cells of the places players know (``known_cells``: of a town, village,
     stronghold, site or feature known to them, placed by what they know) and those that
@@ -326,17 +342,15 @@ def _shown_year(row: Json, key: str) -> int:
     return year
 
 
-def player_rows(selection: Selection, assessment: Assessment, record: Record,
+def player_rows(selection: Selection, moment: Moment, record: Record,
                 scenario: Scenario, names: PlayerNames, places: Positions) -> PlayerRows:
     """Every exported row cut to its level. A known or detailed row's place is shown as a
     rumour's unless it is the row's own place (a town's, a stronghold's) or lies in the
     level-12 cell of a place players know, and when its ``at`` is something only rumoured;
     a place found only through something hidden is not shown at all. A detailed event
     still under way at the date shows no end."""
-    date = assessment.observer.date
-    year = date.year
-    importance = {identity: float(assessment.importance[assessment.of(identity)])
-                  for identity in selection.levels}
+    year = moment.date.year
+    importance = {identity: moment.importance(identity) for identity in selection.levels}
     shown_dates: dict[Identity, dict[str, StandardDate]] = {}
     for identity, level in selection.levels.items():
         entity = record.entities.get(identity)
@@ -369,7 +383,7 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
 
     context = CutContext(selection.exported, position, year, MappingProxyType(texts),
                          lambda identity: importance.get(identity, 0.0), coarse,
-                         assessment.running)
+                         moment.running)
     who: dict[Identity, tuple[Participant, ...]] = {}
     entities: dict[int, list[Json]] = {}
     events: dict[int, list[Json]] = {}
@@ -380,7 +394,7 @@ def player_rows(selection: Selection, assessment: Assessment, record: Record,
             row = cut_entity(entity, level, context)
             entities.setdefault(century_of(_shown_year(row, "born")), []).append(row)
         elif identity.kind == EVENT_KIND:
-            event = assessment.told[identity]
+            event = moment.told[identity]
             row = cut_event(event, level, context)
             events.setdefault(century_of(_shown_year(row, "start")), []).append(row)
             who[selection.opaque[identity]] = _told(event, level, context)

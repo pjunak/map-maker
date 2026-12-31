@@ -103,7 +103,9 @@ Current coverage includes:
 - the generated history: identities and rows, scenario, every rule group, dating,
   pages, search, knowledge and the player export; a campaign, whose pages, search, map and
   player version agree and tell nothing after its present (`test_history_campaign*.py`); its
-  journal, what the names in it mean and where the party was (`test_history_journal.py`);
+  journal, what the names in it mean and where the party was (`test_history_journal.py`), and
+  the accounts of it, equal in worlds that differ only later and without the secrets written into
+  them (`test_history_accounts.py`);
   the tests of a town against a slow answer, the cards of local events, their turns and
   words (`test_history_places.py`, `test_history_card*.py`, `test_history_offers.py`);
   the figures, their report and the

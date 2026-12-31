@@ -2,11 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/campaign-v1.schema.json",
   "title": "Map Maker campaign v1",
-  "description": "The files of a campaign folder (ADR-0173, LW-G0). A campaign is a game played on a history build, which it never changes. campaign.json is canonical JSON (sorted keys, two-space indent, final newline) and is written last: a folder without it is not a campaign. forecast.jsonl holds one line per event, sorted by identity, and cards.jsonl, where there is one, a line for each local event that is kept, sorted by day, card and town; both with sorted keys and no spaces.",
+  "description": "The files of a campaign folder (ADR-0173, LW-G0). A campaign is a game played on a history build, which it never changes. campaign.json is canonical JSON (sorted keys, two-space indent, final newline) and is written last: a folder without it is not a campaign. forecast.jsonl holds one line per event, sorted by identity, and cards.jsonl, where there is one, a line for each local event that is kept, sorted by day, card and town, and shown.jsonl one for each thing the party was told of or saw, sorted by day; all with sorted keys and no spaces.",
   "oneOf": [
     {"$ref": "#/$defs/campaign"},
     {"$ref": "#/$defs/line"},
-    {"$ref": "#/$defs/kept"}
+    {"$ref": "#/$defs/kept"},
+    {"$ref": "#/$defs/shown"}
   ],
   "$defs": {
     "campaign": {
@@ -166,6 +167,97 @@
           "else": {"properties": {"end": false, "note": false}}
         }
       ]
+    },
+    "shown": {
+      "description": "A line of shown.jsonl (LW-G3), which the tool alone writes: what the party learned of a thing on a day, by an entry of journal.toml or by a stay in a town; why a name of an entry means nothing on its day; or the words of a card as they were when an entry named it. account says what in the journal it answers to. A line stands word for word until its entry or stay is gone.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["account", "id", "name", "text"],
+          "properties": {
+            "account": {"oneOf": [{"$ref": "#/$defs/told"}, {"$ref": "#/$defs/stay"}]},
+            "id": {
+              "description": "The thing or event it tells of.",
+              "type": "string",
+              "pattern": "^[a-z_]+-.+$"
+            },
+            "name": {
+              "description": "What the party called it that day; of an event its title.",
+              "type": "string"
+            },
+            "text": {
+              "description": "Markdown for the players. Its links lead to pages of their version, by opaque identities.",
+              "type": "string",
+              "minLength": 1
+            },
+            "km": {
+              "description": "How far from the party it was.",
+              "type": "number",
+              "minimum": 0
+            },
+            "band": {
+              "description": "Of a town, its size band in the players' version.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["account", "problem"],
+          "properties": {
+            "account": {"$ref": "#/$defs/told"},
+            "problem": {"type": "string", "minLength": 1}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["account", "title", "text"],
+          "properties": {
+            "account": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["day", "card"],
+              "properties": {
+                "day": {"$ref": "#/$defs/day"},
+                "card": {"type": "string", "pattern": "^card(-[a-z0-9]+)+$"}
+              }
+            },
+            "title": {"type": "string"},
+            "text": {"description": "The scene of the card.", "type": "string"}
+          }
+        }
+      ]
+    },
+    "told": {
+      "description": "The day of an entry, a name or an identity it is about as it is written there, and its level.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day", "about", "level"],
+      "properties": {
+        "day": {"$ref": "#/$defs/day"},
+        "about": {"type": "string", "minLength": 1},
+        "level": {"enum": ["rumour", "known", "detailed"]}
+      }
+    },
+    "stay": {
+      "description": "A stay of the party that is over: the town, its first day and its last.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "since", "until"],
+      "properties": {
+        "place": {"$ref": "#/$defs/town"},
+        "since": {"$ref": "#/$defs/day"},
+        "until": {"$ref": "#/$defs/day"}
+      }
+    },
+    "day": {
+      "description": "A day as YEAR/DAY.",
+      "type": "string",
+      "pattern": "^-?[0-9]+/[0-9]+$"
     },
     "date": {
       "description": "A day in the standard calendar: a year and the day of it, from 1.",

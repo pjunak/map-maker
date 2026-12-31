@@ -1200,8 +1200,8 @@ list of it changes because something was told.** The accounts are laid beside it
 - **`accounts.jsonl`:** the same for other programs: `{id, kind, name, day, source, level, by,
   words, text}` with opaque identities; `source` is `entry`, `stay` or `version`.
 - **On the map** a town with an account at `known` or above is a point with the name its latest
-  account has, and with the size band of the last snapshot before that day, or of the first that
-  holds it for a town founded since. The known land is the formula's, today's and that of the last
+  account has, and with its size band by the snapshots before that day; a town that none of them
+  holds is taken as a middling one, as on the map of the campaign. The known land is the formula's, today's and that of the last
   version, with 50 km about each such place and the maps shown, which go to `area` with their
   level. What is known only from accounts stands in an array of its own, so that it goes when its
   entry does. Borders and their colours are the formula's alone.

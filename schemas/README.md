@@ -79,6 +79,7 @@ Only the current formats are supported:
   date, or cancelled, and for each the present has passed to which the build gives no day,
   with the date it came on. `cards.jsonl`: a line for each local event that was pinned,
   dismissed or played (ADR-0174), an offer in a town with its words as they were told.
+  `shown.jsonl`: a line for each thing the party was told of or saw, with its day and text.
 - [Journal v1](history/journal-v1.schema.json): `journal.toml` of a campaign, in which the
   game master writes what the party was told, by day, as its TOML is once parsed.
 - [Cards v1](history/cards-v1.schema.json): a file of cards, the local events a game

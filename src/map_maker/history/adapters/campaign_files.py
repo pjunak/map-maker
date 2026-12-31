@@ -4,7 +4,8 @@
 the dates the campaign keeps in place of the build's: a line for each event the game master
 has shifted or cancelled, and for each the present has passed to which the build gives no
 day. ``cards.jsonl``, written once there is something to keep, has a line for each local event
-that was pinned, dismissed or played (``pipeline/kept_cards.py``). ``now.md`` says how the world
+that was pinned, dismissed or played (``pipeline/kept_cards.py``), and ``shown.jsonl`` one for
+each thing the party was told of or saw (``journal_files.py``). ``now.md`` says how the world
 stands for the game master, with links to the pages the folder holds; it is worked out from the
 campaign, the build and the cards and is written again whenever the campaign changes, after
 ``campaign.json``, so it never tells of a day the campaign has not reached. Each is replaced
@@ -20,10 +21,12 @@ from pathlib import Path
 from typing import cast
 
 from map_maker.history.adapters.card_pages import event_lines
+from map_maker.history.adapters.journal_files import SHOWN, encode_shown
 from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
 from map_maker.history.domain.campaign import Campaign, Party, Stay
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.journal import Shown
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import NameToken, parse_text
 from map_maker.history.pipeline.card_words import Words
@@ -366,18 +369,25 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
 
 
 def write_campaign(folder: Path, campaign: Campaign, lines: Lines, kept: Iterable[Kept],
-                   page: NowPage, events: LocalEvents, name: Callable[[Identity], str]) -> Path:
+                   shown: Iterable[Shown], page: NowPage, events: LocalEvents,
+                   name: Callable[[Identity], str]) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
     tokens ``name`` gives the names of. The
     dates it keeps come first: those a step of the present adds are the ones the events have
     anyway, so a run that is ended in between leaves a campaign that can go on."""
-    cards = encode_kept(kept)
     _replace(folder, {FORECAST: encode_forecast(lines),
-                      **({CARDS: cards} if cards or (folder / CARDS).exists() else {}),
+                      **{name: data for name, data in (
+                          (CARDS, encode_kept(kept)), (SHOWN, encode_shown(shown)))
+                         if data or (folder / name).exists()},
                       CAMPAIGN: encode_campaign(campaign),
                       NOW: now_text(page, events, name, folder, campaign_state(campaign, lines)
                                     ).encode("utf-8")})
     return folder / NOW
+
+
+def write_shown(folder: Path, shown: Iterable[Shown]) -> None:
+    """Write ``shown.jsonl`` alone, once a command that only reads has made accounts."""
+    _replace(folder, {SHOWN: encode_shown(shown)})
 
 
 def write_now(folder: Path, page: NowPage, events: LocalEvents,

@@ -59,8 +59,7 @@ class Locals:
     their residents and their names are read once."""
 
     def __init__(self, reading: Reading, scenario: Scenario, cards: Sequence[Card]) -> None:
-        self.reading, self.cards = reading, cards
-        self._scenario = scenario
+        self.reading, self.scenario, self.cards = reading, scenario, cards
         self._places = read_places(reading, scenario)
         self._names = ResidentNames(scenario, stage_seed(reading.build.seed, NAMES_STAGE))
         self._folk = cache(partial(townsfolk, reading, scenario))
@@ -75,10 +74,10 @@ class Locals:
         cards = [card for card in self.cards if only in (None, card.id)]
         offers = Offers(
             places, cards, ahead(reading.edited.rows, cards, places.day, days), days,
-            round(self._scenario.settings.refine.midsummer * days),
+            round(self.scenario.settings.refine.midsummer * days),
             stage_seed(reading.build.seed, STAGE),
             None if near is None else (unit(world.here.lon, world.here.lat), near))
-        first = first_century(self._scenario, min(
+        first = first_century(self.scenario, min(
             (offer.start // days for offer in (*offers.all, *offers.coming)),
             default=world.present.year))
         return Local(world, offers, Teller(

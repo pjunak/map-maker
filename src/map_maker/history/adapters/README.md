@@ -25,7 +25,7 @@ last, after the leak check has read every file back. `card_files.py` reads the c
 events, those of the tool in `cards/` and an owner's folder over them, and checks each;
 `card_pages.py` writes what they offer as Markdown. `campaign_files.py` reads and replaces the
 files of a campaign's folder, and `journal_files.py` reads the journal the game master writes in
-it. Readers verify what they load; writers never
+it and what the tool keeps of that, `shown.jsonl`, whose texts `account_pages.py` writes. Readers verify what they load; writers never
 overwrite a file of the record.
 The serialized field names belong to the schemas under
 [`schemas/history/`](../../../../schemas/history/).
