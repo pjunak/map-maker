@@ -60,7 +60,8 @@ map-maker world region artifacts/four-shores --lon 10 --lat 5 --radius-km 400 --
 ```
 
 Run the checks with `python -m pytest`, `python -m ruff check .` and
-`python -m pyright`. CI runs the same on Windows with Python 3.14.
+`python -m pyright`. CI runs them on Windows with Python 3.14, with only the fast tests
+(`-m "not slow"`).
 
 A Git worktree can reuse the main checkout's `.venv`, whose editable install
 points at the main checkout's `src`. The test suite puts its own checkout's `src`

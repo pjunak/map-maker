@@ -227,8 +227,8 @@ and ADR-0087 (map themes and projections). Code:
 
 ## Delivery and Git
 
-- **Delivery.** This is a local application: CI runs `ruff`, `pyright` and the full
-  suite and keeps the test report, and nothing is deployed.
+- **Delivery.** This is a local application: CI runs `ruff`, `pyright` and the fast
+  tier and keeps the test report, and nothing is deployed. The full suite runs only here.
 - **Committing.** Commit validated, logical changes locally. Never push, publish or
   deploy without the owner's word for that action.
 - **Never commit** generated builds (`artifacts/`), private maps, credentials or local

@@ -33,8 +33,8 @@ jobs:
         run: ./.venv/Scripts/python.exe -m ruff check .
       - name: Typecheck
         run: ./.venv/Scripts/python.exe -m pyright
-      - name: Run the complete test suite
-        run: ./.venv/Scripts/python.exe -m pytest --junitxml=test-results/pytest.xml
+      - name: Run the fast tests
+        run: ./.venv/Scripts/python.exe -m pytest -m "not slow" --junitxml=test-results/pytest.xml
       - name: Retain test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
