@@ -23,7 +23,6 @@ from map_maker.history.adapters.campaign_files import (
     read_kept,
 )
 from map_maker.history.adapters.card_files import LIBRARY, read_cards
-from map_maker.history.application.knowledge import parse_date
 from map_maker.history.application.people import Townsfolk, first_century
 from map_maker.history.application.places import read_places, snapshot_years
 from map_maker.history.application.reading import (
@@ -35,6 +34,7 @@ from map_maker.history.application.reading import (
 )
 from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.cards import Card
+from map_maker.history.domain.dates import parse_date
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.persons import Person
@@ -62,8 +62,8 @@ class Locals:
         self.reading, self.cards = reading, cards
         self._scenario = scenario
         self._places = read_places(reading, scenario)
-        self._names = _Names(scenario, stage_seed(reading.build.seed, NAMES_STAGE))
-        self._folk = cache(partial(_folk, reading, scenario))
+        self._names = ResidentNames(scenario, stage_seed(reading.build.seed, NAMES_STAGE))
+        self._folk = cache(partial(townsfolk, reading, scenario))
 
     def about(self, place: Identity | None = None, *, near: float | None = None,
               only: str | None = None) -> Local:
@@ -86,7 +86,7 @@ class Locals:
             world.name, self._names.of))
 
 
-def _folk(reading: Reading, scenario: Scenario, first: int) -> Townsfolk:
+def townsfolk(reading: Reading, scenario: Scenario, first: int) -> Townsfolk:
     """The residents of the towns, from the centuries from ``first`` on. The events are those
     of the campaign: a town that the game master saved from being given up keeps its people."""
     build, last = reading.build, snapshot_years(reading)[-1]
@@ -125,7 +125,7 @@ def local_events(folder: Path, reading: Reading, scenario: Scenario) -> LocalEve
         NEAR_KM, whole=False, kept=read_kept(folder))
 
 
-class _Names:
+class ResidentNames:
     """What residents are called, in the sounds of their people."""
 
     def __init__(self, scenario: Scenario, seed: int) -> None:

@@ -206,7 +206,8 @@ def test_the_schema_knows_every_test_and_refuses_what_reading_does() -> None:
 
 def test_the_card_of_the_guide_is_one() -> None:
     guide = (SCHEMAS.parents[1] / "docs" / "world-history.md").read_text(encoding="utf-8")
-    written = guide.partition("```toml\n")[2].partition("```")[0]
+    written = guide.partition("\n## Local events\n")[2].partition("```toml\n")[2].partition(
+        "```")[0]
     assert decode_cards(written.encode(), "the guide")[0].id == "card-water-held-back"
     rows = guide.partition("### The tests")[2].partition("## See a build")[0]
     assert all(f"`{name} = " in rows or f"`{name}`" in rows for name in TESTS)

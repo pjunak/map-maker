@@ -26,4 +26,5 @@ get, cuts it under opaque keys and works out their names, text and map. `places.
 the towns of a day and answers tests of them, `offers.py` works out which cards of local
 events are offered where, `card_words.py` tells an offer with the residents of its town,
 `kept_cards.py` holds what a campaign keeps of them, and `local_events.py` chooses what goes on
-about a place (LW-G6).
+about a place (LW-G6). `journal.py` finds what a name in the journal of a campaign means on its
+day (LW-G3).

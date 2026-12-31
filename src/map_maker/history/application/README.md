@@ -16,6 +16,8 @@ place, link or date, writing its search index first when needed
 `cards.py` works out the local events that cards offer about a place on a day of a campaign
 or a build (`map-maker history cards`), over the towns that `places.py` reads; what a campaign
 keeps of them is written by `campaign.py` (`map-maker history campaign cards`).
+`journal.py` reads the journal of a campaign, each entry in the world of its own day
+(`map-maker history campaign journal`).
 `diff.py` tells what changed between two builds of one planet, from their manifests,
 rows and resolved scenarios (`map-maker history diff`).
 `knowledge.py` opens a build for knowledge and tells what the people of a home town

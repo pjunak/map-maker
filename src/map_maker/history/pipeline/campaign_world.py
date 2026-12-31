@@ -33,7 +33,7 @@ class World:
         self.size = size
         self._names = names
         self._tokens = False
-        self._calendars = calendars
+        self.calendars = calendars
         self._radius_km = radius_km
         self._facts: dict[Identity, list[Fact]] = {}
         for century in rows:
@@ -110,6 +110,6 @@ class World:
         """The calendar people keep in a town: its kingdom's, else that of the people that
         named it."""
         for user in (self.held(town, Predicate.BELONGS_TO), self._names.people_of(town)):
-            if user is not None and user in self._calendars:
-                return self._calendars[user]
+            if user is not None and user in self.calendars:
+                return self.calendars[user]
         return None

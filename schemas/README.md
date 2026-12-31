@@ -74,11 +74,13 @@ Only the current formats are supported:
   ahead of them.
 - [Campaign v1](history/campaign-v1.schema.json): the files of a campaign folder
   (ADR-0173). `campaign.json`: the history build it is played on and its hash, the day it
-  began, the present, where the party is, and its homes, party and secret of the players'
-  keys. `forecast.jsonl`: a line for each event the game master has shifted, with its new
+  began, the present, where the party is and has been, and its homes, party and secret of the
+  players' keys. `forecast.jsonl`: a line for each event the game master has shifted, with its new
   date, or cancelled, and for each the present has passed to which the build gives no day,
   with the date it came on. `cards.jsonl`: a line for each local event that was pinned,
   dismissed or played (ADR-0174), an offer in a town with its words as they were told.
+- [Journal v1](history/journal-v1.schema.json): `journal.toml` of a campaign, in which the
+  game master writes what the party was told, by day, as its TOML is once parsed.
 - [Cards v1](history/cards-v1.schema.json): a file of cards, the local events a game
   master is offered (ADR-0174), as its TOML is once parsed. A card has tests of a town,
   a season or an event that brings it, its persons, and texts with slots; `off` switches

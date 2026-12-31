@@ -10,7 +10,8 @@ again, so a thing that begins later never renames one before it.
 """
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from copy import copy
 from dataclasses import dataclass, replace
 from math import asin, cos, radians, sin, sqrt
 
@@ -191,6 +192,23 @@ class Names:
         """The name of ``identity`` that ``reader``'s people uses in ``year`` (None: the
         game master, who reads the name of the people that named it)."""
         return self._name(identity, reader, year, ())
+
+    def with_history(self, history: Sequence[NameRow]) -> Names:
+        """These names with other ones given inside history, as those of another day."""
+        check_patterns((*(row for rows in self._overrides.values() for row in rows), *history))
+        names = copy(self)
+        names._history = _rows_by_identity(history)
+        return names
+
+    def bare(self) -> Iterator[tuple[Identity, str]]:
+        """Every thing the formula names, with the name it gives."""
+        for identity in self._named:
+            yield identity, self._formula_name(identity, None, 0, (identity,))
+
+    @property
+    def rows_of(self) -> frozenset[Identity]:
+        """The things that have a name of the owner's or one given inside history."""
+        return frozenset((*self._overrides, *self._history))
 
     def renamed(self, identity: Identity) -> tuple[int, ...]:
         """The years from which a name given inside history holds, the earliest first."""

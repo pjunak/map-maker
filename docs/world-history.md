@@ -442,6 +442,7 @@ map-maker history campaign new my-planet.history --output saturday.campaign --da
 map-maker history campaign advance saturday.campaign +21
 map-maker history campaign place saturday.campaign town-2c9v5m1x8qpa
 map-maker history campaign place saturday.campaign --lon 104.9 --lat 16.2
+map-maker history campaign journal saturday.campaign
 map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
 map-maker history campaign forecast saturday.campaign --shift event-hbkspnpd2dpe +20
 map-maker history campaign forecast saturday.campaign --cancel event-hbkspnpd2dpe
@@ -455,8 +456,12 @@ map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2d
   `--place` is its home too. `--home` may be repeated, and `--people`, `--faith`,
   `--kingdom` and `--order` say what sets the party apart from its homes, as for
   [the players' version](#give-the-players-what-they-know).
-- **`place`** says where the party is now. It decides what the page below tells you. It
-  does not change what the party knows: that comes from its homes.
+- **`place`** says where the party is now. It decides what the page below tells you. The
+  campaign keeps where the party was before, from day to day. Give `place` on arrival, after
+  the days of the journey, and with `--left 1411/93` the day the party set out; without it
+  the party left on the day it arrived. A second `place` on the same day puts the first right.
+- **`journal`** reads back what you have written down of your evenings; see
+  [below](#write-down-what-you-told).
 - **`advance`** moves the date forward, by days (`+21`) or to a date (`1411/102`), and
   tells you what has passed, the nearest to the party first: what began, what ended, and
   which towns belong to another kingdom since. One long step gives the same as several
@@ -545,7 +550,8 @@ it. What is felt already is told, such as the harvests of a drought. What is to 
 
 `campaign.json`, `forecast.jsonl` and, once you keep a local event, `cards.jsonl` hold the
 campaign ([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the
-secret of the players' keys, so keep the folder to yourself.
+secret of the players' keys, so keep the folder to yourself. Your
+[journal](#write-down-what-you-told) is a file of its own.
 
 ### Change what is to come
 
@@ -577,6 +583,57 @@ passed.
 Only what is still to come can be changed. A war under way cannot be moved or called off,
 and nothing can be moved to a day that has passed. If a part of something has happened
 already, that part stays when you change the rest.
+
+### Write down what you told
+
+What you tell the party at the table is in no build. Write it into `journal.toml` in the
+campaign's folder, by hand; no command changes the file. An entry is what was told on a day
+([schema](../schemas/history/journal-v1.schema.json)):
+
+```toml
+[[entry]]
+day = "1411/113"
+about = "Fearbridge"
+by = "a carter at the inn"
+words = "Nobody has seen the lord of Fearbridge since the harvest."
+note = "True: he is held in the mill."
+
+[[entry]]
+day = "1411/115"
+about = ["Wond", "event-hbkspnpd2dpe"]
+level = "detailed"
+by = "the abbey's chronicle"
+
+[[entry]]
+day = "1411/118"
+words = "We burned the mill at Fearbridge."
+map = "local"
+at = [58.38, 24.98]
+```
+
+| Key | What it says | Without it |
+|---|---|---|
+| `day` | the day it was told, never one before the campaign began | needed |
+| `about` | what it tells of: a name or an identity, or a list of them | the words stand alone |
+| `level` | how much the tool tells of it: `rumour`, `known` or `detailed` | `rumour` with words or a card, else `known` |
+| `words` | what they were told, word for word | |
+| `by` | who said it | |
+| `card` | a [local event you keep](#keep-the-events-you-use), by its id, in the town the party was in that day: its title and scene are the words | |
+| `map` | a map they were shown: `local`, `province` or `region`, about the position `at` (longitude and latitude) or about each thing of `about` | |
+| `km` | how far the map reaches: at most 60, 300 and 1,200 | 10, 100 and 300 |
+| `note` | what only you should know | |
+
+An entry needs one of `about`, `words`, `card` and `map`. What the party did is an entry with
+words; it changes nothing in the world. An entry for a day still to come waits until you
+`advance` to it, so you can write the evening down first.
+
+`map-maker history campaign journal` lists the entries by day with what each name was taken
+for, and where the party was. A name is looked up among those things bore on the entry's day,
+then among the residents of the town the party was in. Of two towns of one name the nearer to
+the party is meant, and the list says how far away it is. If a town and a kingdom share a name,
+write `"kingdom Wond"`. An event has no name: give the identity that `advance` and `find` print.
+What it cannot place stands at the end, under "Not understood", with the reason; only that name
+does nothing.
 
 ## Local events
 

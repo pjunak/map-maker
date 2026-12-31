@@ -363,6 +363,8 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
     place.add_argument("campaign", type=Path, help="Campaign folder.")
     place.add_argument("town", nargs="?", help="The town's identity.")
     _position_arguments(place)
+    place.add_argument("--left", metavar="YEAR/DAY",
+                       help="The day the party set out for it (default: today).")
     place.set_defaults(_handler=_run_campaign_place)
     advance = commands.add_parser("advance", help="Move the date forward and list what passed.")
     advance.add_argument("campaign", type=Path, help="Campaign folder.")
@@ -407,6 +409,11 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
                        help="With --played: the number of the end that came about.")
     cards.add_argument("--note", metavar="TEXT", help="With --played: what you want to keep.")
     cards.set_defaults(_handler=_run_campaign_cards)
+    journal = commands.add_parser(
+        "journal", help="Read journal.toml, in which you write what the party was told: what each "
+                        "entry was taken for, and where the party was.")
+    journal.add_argument("campaign", type=Path, help="Campaign folder.")
+    journal.set_defaults(_handler=_run_campaign_journal)
     export = commands.add_parser(
         "export", help="Write the player version at the present: what the party knows from its "
                        "homes, into a new folder.")
@@ -452,12 +459,15 @@ def _run_campaign_place(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.campaign import move_party, party_place
 
     try:
-        written = move_party(arguments.campaign,
-                             party_place(arguments.town, arguments.lon, arguments.lat))
+        written, lines = move_party(
+            arguments.campaign, party_place(arguments.town, arguments.lon, arguments.lat),
+            arguments.left)
     except (OSError, ValueError) as error:
         print(f"The party was not moved: {error}", file=sys.stderr)
         return 1
     print(f"{written.page.title}. {written.page.here}")
+    for line in lines:
+        print(line)
     _print_kept(written)
     return 0
 
@@ -567,6 +577,18 @@ def _run_history_export(arguments: argparse.Namespace) -> int:
         arguments.build, arguments.home, arguments.date, output, secret=arguments.secret,
         people=arguments.people, faith=arguments.faith, kingdom=arguments.kingdom,
         orders=arguments.order))
+
+
+def _run_campaign_journal(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.journal import journal_lines, read_entries
+
+    try:
+        read = read_entries(arguments.campaign)
+    except (OSError, ValueError) as error:
+        print(f"No journal: {error}", file=sys.stderr)
+        return 1
+    print("\n".join(journal_lines(read)))
+    return 0
 
 
 def _run_campaign_export(arguments: argparse.Namespace) -> int:

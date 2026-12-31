@@ -21,7 +21,8 @@ from map_maker.history.adapters.campaign_files import (
 from map_maker.history.adapters.card_pages import kept_line
 from map_maker.history.adapters.scenario_files import relative_path
 from map_maker.history.application.cards import Locals, cards_of, own_cards
-from map_maker.history.application.knowledge import SECRET_BYTES, parse_date
+from map_maker.history.application.journal import entries_of, entry_words, stay_words
+from map_maker.history.application.knowledge import SECRET_BYTES
 from map_maker.history.application.reading import (
     Reading,
     check_day,
@@ -38,6 +39,7 @@ from map_maker.history.domain.dates import (
     StandardDate,
     date_of,
     first_day,
+    parse_date,
 )
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import date_plus
@@ -118,12 +120,38 @@ def new_campaign(build_path: Path, folder: Path, date: str, place: Identity | Po
     return _placed(folder, {}, reading, scenario)
 
 
-def move_party(folder: Path, place: Identity | Point) -> Written:
-    """Put the party of the campaign in ``folder`` at a place."""
+def move_party(folder: Path, place: Identity | Point, left: str | None = None
+               ) -> tuple[Written, list[str]]:
+    """Put the party of the campaign in ``folder`` at a place, which it left the last one for on
+    the day ``left`` (``YEAR/DAY``; the present unless given); and what that says of where it
+    was."""
     campaign, build, scenario = open_campaign(folder)
+    entries_of(folder, campaign, scenario)  # a journal with a fault is refused first
+    moved = campaign.moved(
+        place, None if left is None else _day(left, scenario.calendar.days_per_year))
     lines = read_forecast(folder)
-    reading = read(replace(campaign, place=place), lines, build, scenario)
-    return _placed(folder, lines, reading, scenario)
+    reading = read(moved, lines, build, scenario)
+    return _placed(folder, lines, reading, scenario), _stay_lines(campaign, moved, reading, left)
+
+
+def _stay_lines(before: Campaign, after: Campaign, reading: Reading, left: str | None
+                ) -> list[str]:
+    """What a move of the party says of its stays: the one that ended, and a place it had come to
+    on the same day, which does not count."""
+    def name(place: Identity | Point) -> str:
+        return reading.world.name(place) if isinstance(place, Identity) \
+            else f"{place.lon:g}, {place.lat:g}"
+
+    said: list[str] = []
+    was = before.stays[-1]
+    if was.until is None and was.since == before.present and was.place != after.place:
+        said.append(f"{name(was.place)} does not count: the party came there today.")
+    if after.been and after.been != before.been:
+        ended = after.been[-1]
+        said.append(f"The party was in {stay_words(ended, name(ended.place))}."
+                    + (" If it set out earlier, say when with --left YEAR/DAY."
+                       if left is None and ended.until == after.present != ended.since else ""))
+    return said
 
 
 def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
@@ -137,6 +165,7 @@ def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
     if present <= since:
         raise ValueError(f"The present only moves forward: it is {short_date(since)}.")
     _check_ahead(present, last_day(build, scenario))
+    entries, _ = entries_of(folder, replace(campaign, present=present), scenario)
     reading = read(replace(campaign, present=present), kept, build, scenario)
     agenda = reading.agenda
     lines = passed_lines(agenda, since)
@@ -145,6 +174,9 @@ def advance(folder: Path, to: str) -> tuple[Written, list[str]]:
         lines.append(f"Now within {AHEAD_YEARS} years: {counted(len(more), 'more event')} "
                      f"(campaign forecast {folder} --until {until.year}/{until.day}).")
     lines += misfit_lines(agenda)
+    reached = [entry for entry in entries if since < entry.day]
+    if reached:
+        lines += ["", "In the journal:", *(f"  {entry_words(entry)}" for entry in reached)]
     return _write(folder, kept | agenda.days_passed(since),
                   _locals(folder, reading, scenario)), lines
 

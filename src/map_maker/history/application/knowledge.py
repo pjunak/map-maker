@@ -10,7 +10,6 @@ the state read that of its very day.
 """
 
 import json
-import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import lru_cache
@@ -58,7 +57,7 @@ from map_maker.history.application.reading import (
     play,
 )
 from map_maker.history.domain.calendars import LocalCalendar
-from map_maker.history.domain.dates import Precision, StandardDate, date_of, first_day
+from map_maker.history.domain.dates import StandardDate, date_of, first_day, parse_date
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
@@ -103,22 +102,6 @@ SECRETS = "player-secrets"  # the folder in a build that keeps the secrets drawn
 SECRET_SUFFIX = ".secret"  # <export folder name>.secret in that folder
 INPUTS_SUFFIX = ".inputs.json"  # <export folder name>.inputs.json: the hashes of its inputs
 ENDINGS = ENDS | AGAIN  # events that end their subject or take it back
-
-_DATE = re.compile(r"(-?[0-9]+)(?:/([0-9]+))?")
-
-
-def parse_date(text: str, days_per_year: int | None = None) -> StandardDate:
-    """A date written ``YEAR`` or ``YEAR/DAY`` in the standard calendar."""
-    match = _DATE.fullmatch(text.strip())
-    if match is None:
-        raise ValueError(f"A date is written YEAR or YEAR/DAY, not {text!r}.")
-    year = int(match[1])
-    if match[2] is None:
-        return StandardDate(year, None, Precision.YEAR)
-    day = int(match[2])
-    if day < 1 or (days_per_year is not None and day > days_per_year):
-        raise ValueError(f"Day {day} is not a day of the year.")
-    return StandardDate(year, day, Precision.DAY)
 
 
 @dataclass(frozen=True, eq=False)

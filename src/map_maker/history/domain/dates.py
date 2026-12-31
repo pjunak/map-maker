@@ -8,6 +8,7 @@ A day number counts days from day 1 of the year 0 (number 0), so a span of days 
 whole numbers: its first day and the first day after it.
 """
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import total_ordering
@@ -51,6 +52,23 @@ class StandardDate:
         if not isinstance(other, StandardDate):
             return NotImplemented
         return self.sort_key() < other.sort_key()
+
+
+_DATE = re.compile(r"(-?[0-9]+)(?:/([0-9]+))?")
+
+
+def parse_date(text: str, days_per_year: int | None = None) -> StandardDate:
+    """A date written ``YEAR`` or ``YEAR/DAY`` in the standard calendar."""
+    match = _DATE.fullmatch(text.strip())
+    if match is None:
+        raise ValueError(f"A date is written YEAR or YEAR/DAY, not {text!r}.")
+    year = int(match[1])
+    if match[2] is None:
+        return StandardDate(year, None, Precision.YEAR)
+    day = int(match[2])
+    if day < 1 or (days_per_year is not None and day > days_per_year):
+        raise ValueError(f"Day {day} is not a day of the year.")
+    return StandardDate(year, day, Precision.DAY)
 
 
 def first_day(date: StandardDate, days_per_year: int) -> int:

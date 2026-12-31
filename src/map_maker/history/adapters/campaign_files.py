@@ -21,7 +21,7 @@ from typing import cast
 
 from map_maker.history.adapters.card_pages import event_lines
 from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
-from map_maker.history.domain.campaign import Campaign, Party
+from map_maker.history.domain.campaign import Campaign, Party, Stay
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.selectors import Point
@@ -56,19 +56,27 @@ def _date_json(date: StandardDate) -> dict[str, object]:
     return {"year": date.year, "day": date.day, "precision": date.precision.value}
 
 
+def _place_json(place: Identity | Point) -> dict[str, object]:
+    return {"town": str(place)} if isinstance(place, Identity) \
+        else {"lon": place.lon, "lat": place.lat}
+
+
 def encode_campaign(campaign: Campaign) -> bytes:
-    place, party = campaign.place, campaign.party
+    party = campaign.party
     return canonical_json({
         "schema": SCHEMA, "build": campaign.build, "build_sha256": campaign.build_sha256,
         "began": _date_json(campaign.began), "present": _date_json(campaign.present),
-        "place": {"town": str(place)} if isinstance(place, Identity)
-        else {"lon": place.lon, "lat": place.lat},
+        "place": _place_json(campaign.place),
         "home": [str(home) for home in campaign.home],
         "party": {**{name: None if of is None else str(of) for name, of in (
             ("people", party.people), ("faith", party.faith), ("kingdom", party.kingdom))},
             "orders": [str(order) for order in party.orders]},
         "secret": campaign.secret,
         **({} if campaign.cards is None else {"cards": campaign.cards}),
+        **({} if campaign.since is None else {"since": _date_json(campaign.since)}),
+        **({} if not campaign.been else {"been": [
+            {"place": _place_json(stay.place), "since": _date_json(stay.since),
+             "until": _date_json(cast(StandardDate, stay.until))} for stay in campaign.been]}),
     })
 
 
@@ -111,6 +119,15 @@ def _place(value: object) -> Identity | Point:
     return Point(cast(float, lon), cast(float, lat))
 
 
+def _been(value: object) -> tuple[Stay, ...]:
+    if not isinstance(value, list):
+        raise ValueError("been is a list")
+    stays = [_object(item, "a place in been", {"place", "since", "until"})
+             for item in cast(list[object], value)]
+    return tuple(Stay(_place(stay["place"]), _date(stay["since"], "been.since"),
+                      _date(stay["until"], "been.until")) for stay in stays)
+
+
 def _party(value: object) -> Party:
     item = _object(value, "party", {"people", "faith", "kingdom", "orders"})
     people, faith, kingdom = (
@@ -127,7 +144,8 @@ def read_campaign(folder: Path) -> Campaign:
     except OSError:
         raise CampaignFileError(f"{folder} is not a campaign: it has no {CAMPAIGN}.") from None
     try:
-        item = _object(json.loads(data.decode("utf-8")), "a campaign", _KEYS, {"cards"})
+        item = _object(json.loads(data.decode("utf-8")), "a campaign", _KEYS,
+                       {"cards", "since", "been"})
         if item["schema"] != SCHEMA:
             raise ValueError(f"its schema is {item['schema']!r}, not {SCHEMA!r}")
         return Campaign(
@@ -135,7 +153,9 @@ def read_campaign(folder: Path) -> Campaign:
             _date(item["began"], "began"), _date(item["present"], "present"),
             _place(item["place"]), _identities(item["home"], "home"), _party(item["party"]),
             _text(item["secret"], "secret"),
-            _text(item["cards"], "cards") if "cards" in item else None)
+            _text(item["cards"], "cards") if "cards" in item else None,
+            _date(item["since"], "since") if "since" in item else None,
+            _been(item["been"]) if "been" in item else ())
     except ValueError as error:
         raise CampaignFileError(f"{path}: {str(error).removesuffix('.')}.") from None
 

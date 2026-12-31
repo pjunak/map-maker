@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://map-maker.local/schemas/history/journal-v1.schema.json",
+  "title": "Map Maker journal v1",
+  "description": "The journal of a campaign (LW-G3), journal.toml in its folder, as TOML gives it once parsed: what the game master told the party, by day. It is written by hand and no command changes it. Reading it also checks what a schema cannot say: that a day is one of the year and not before the campaign began, and that a map without a position has something to lie about. What the names in it mean is looked up later; one that fits nothing is no fault of the file.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "entry": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "entry": {
+      "description": "What was told at the table on a day.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["day"],
+      "anyOf": [
+        {"required": ["about"]}, {"required": ["words"]}, {"required": ["card"]},
+        {"required": ["map"]}
+      ],
+      "properties": {
+        "day": {
+          "description": "The day it was told, YEAR/DAY in the standard calendar. One still to come waits for the campaign to reach it.",
+          "type": "string",
+          "pattern": "^\\s*-?[0-9]+/[0-9]+\\s*$"
+        },
+        "about": {
+          "description": "What it tells of: names, identities or identities of the players' version. A name may follow the word of its kind: kingdom Wond.",
+          "oneOf": [
+            {"$ref": "#/$defs/text"},
+            {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/text"}}
+          ]
+        },
+        "level": {
+          "description": "How much the tool tells of what the entry is about. Left out: rumour with words or a card, else known.",
+          "enum": ["rumour", "known", "detailed"]
+        },
+        "words": {"description": "What the party was told, word for word.", "$ref": "#/$defs/text"},
+        "by": {"description": "Who said it.", "$ref": "#/$defs/text"},
+        "card": {
+          "description": "A card of cards.jsonl, as it is kept in the town the party was in that day: its title and scene are the words, unless words gives others.",
+          "$ref": "#/$defs/text"
+        },
+        "map": {
+          "description": "A map the party was shown, about the position at or, without it, each thing of about.",
+          "enum": ["local", "province", "region"]
+        },
+        "km": {
+          "description": "The radius of the map. Left out: 10, 100 and 300; at most 60, 300 and 1,200.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1200
+        },
+        "at": {
+          "description": "A longitude and a latitude in degrees.",
+          "type": "array",
+          "prefixItems": [
+            {"type": "number", "minimum": -180, "maximum": 180},
+            {"type": "number", "minimum": -90, "maximum": 90}
+          ],
+          "minItems": 2,
+          "items": false
+        },
+        "note": {"description": "For the game master; no file of the players holds it.", "$ref": "#/$defs/text"}
+      },
+      "dependentRequired": {"level": ["about"], "km": ["map"], "at": ["map"]}
+    }
+  }
+}

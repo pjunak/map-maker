@@ -55,7 +55,7 @@ from map_maker.history.pipeline import event_days, forecast, towns
 from map_maker.history.pipeline.agenda import AHEAD_YEARS, Agenda
 from map_maker.history.pipeline.campaign_world import World
 from map_maker.history.pipeline.forecast import Dated, Edited, Forecast, Lines
-from map_maker.history.pipeline.names import Names
+from map_maker.history.pipeline.names import Names, renamings
 from map_maker.history.pipeline.pages import CenturyRows, naming
 from map_maker.history.pipeline.present import at_present
 from map_maker.history.pipeline.telling import tell, under_way, without_ends
@@ -163,6 +163,16 @@ class Reading:
         return Agenda(self.world, self.edited, self.last, days_per_year=self.days_per_year,
                       seed=self.seed, radius_km=self.radius_km)
 
+    def on(self, day: StandardDate) -> Reading:
+        """This reading as it was on an earlier day of the campaign: nothing begun, named or
+        done since is in it."""
+        campaign = self.world.campaign.on(day)
+        now = forecast.cut(self.edited.rows, day)
+        names = self.names.with_history(renamings(f for rows in now for f in rows.facts))
+        return replace(self, rows=now, names=names, world=World(
+            campaign, now, names, calendars=self.world.calendars, radius_km=self.radius_km,
+            size=_sizes(self.build, campaign)))
+
     def with_lines(self, lines: Lines) -> Reading:
         """This reading by other lines that leave what is past as it is."""
         return replace(self, edited=self.forecast.edited(lines))
@@ -253,6 +263,18 @@ class Played:
     reading: Reading
     rows: tuple[CenturyRows, ...]
     texts: Mapping[Identity, str]
+    begun: frozenset[Identity]  # the things and events of the rows
+
+    def known(self, identity: Identity) -> bool:
+        """Whether an identity is a thing or an event that has begun, or a people, a race or a
+        deity of the scenario."""
+        return identity in self.begun or identity in self._always
+
+    @cached_property
+    def _always(self) -> frozenset[Identity]:
+        return frozenset((*(race.id for race in self.scenario.races),
+                          *(p.id for race in self.scenario.races for p in race.peoples),
+                          *(deity.id for deity in self.scenario.deities)))
 
     @property
     def present(self) -> StandardDate:
@@ -285,6 +307,10 @@ class Played:
         return at_present(self.rows, self.campaign.began, self.present,
                           lambda year: read_snapshot(self.build, year),
                           [faith.id for faith in self.scenario.faiths], xyz)
+
+    def on(self, day: StandardDate) -> Played:
+        """The campaign as its readers took it on an earlier day."""
+        return _played(self.reading.on(day), self.scenario)
 
     def told(self) -> tuple[tuple[CenturyRows, ...], frozenset[Identity]]:
         """The rows as pages and search tell them, and the events under way."""
@@ -324,11 +350,17 @@ def play(folder: Path, day: StandardDate | None = None) -> Played:
     campaign, build, scenario = open_campaign(folder)
     if day is not None:
         campaign = replace(campaign, present=day)
-    reading = read(campaign, read_forecast(folder), build, scenario, past=True)
+    return _played(read(campaign, read_forecast(folder), build, scenario, past=True), scenario)
+
+
+def _played(reading: Reading, scenario: Scenario) -> Played:
+    """What the readers of a campaign take of a reading that holds its whole past."""
+    campaign, build = reading.world.campaign, reading.build
     rows = tell((replace(rows, events=reading.past.get(rows.year, rows.events))
                  for rows in reading.edited.rows), reading.edited.built, began=campaign.began,
                 present=campaign.present, days_per_year=reading.days_per_year)
-    begun = {thing.id for century in rows for thing in (*century.entities, *century.events)}
+    begun = frozenset(
+        thing.id for century in rows for thing in (*century.entities, *century.events))
 
     def known(identity: Identity) -> bool:
         return identity in begun or identity.kind in (
@@ -349,4 +381,4 @@ def play(folder: Path, day: StandardDate | None = None) -> Played:
     # The owner's text of a thing waits for everything it names.
     texts = {row.id: row.text for row in scenario.text if known(row.id) and all(
         come(row.id, part) for part in parse_text(row.text))}
-    return Played(campaign, build, scenario, reading, rows, texts)
+    return Played(campaign, build, scenario, reading, rows, texts, begun)
