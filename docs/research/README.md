@@ -20,8 +20,8 @@ in the current status or a new dated report.
 ## Current reassessment
 
 - [A second version of the coast step - 2026-12-31](2026-12-31-coast-step-second-version.md):
-  design before the trials: islands made in chains from Earth's statistics (measured and
-  tried in a script), deltas, detail measured by region, strength by continent,
+  islands made in chains from Earth's statistics, now in the product; designs before their
+  trials for deltas, detail measured by region, strength by continent,
   and the batch of trials that decides each.
 - [Regional levels read from Earth - 2026-12-29](2026-12-29-regional-levels-read-from-earth.md):
   the zoom of a stitched planet reads the same places on Earth finer: real ranges at 5 km and

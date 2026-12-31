@@ -21,7 +21,7 @@ Current coverage includes:
 
 - plain head grades across the 300 km² floor and gentler gradients downstream,
   low-memory cancellation and explicit retry before exporting a planet in the app,
-- coast strength, component switches, repeatability, rotated seam, ownership, authored
+- coast strength, the islands' order, sizes and clear water, component switches, repeatability, rotated seam, ownership, authored
   conflicts, import, cancellation and build file verification (`test_coast_step.py`),
   stale previews and cancellation of pending canvas draws (`test_world_ui.py`);
 - retained whole-world SVG identity, spherical frames/areas, seam/pole controls,

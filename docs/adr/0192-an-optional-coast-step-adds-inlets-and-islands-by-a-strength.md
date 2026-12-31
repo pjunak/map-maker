@@ -157,3 +157,44 @@ strength (2026-12-13). The paired scorecard retained every passing required gate
   scale; kept as a weight for former ice.
 - **Applying the strength everywhere alike.** Rejected: it spreads detail evenly where
   Earth concentrates it.
+
+## Refinement, 2026-12-31: islands made one by one
+
+The owner chose this over the noise of item 4 and ruled out copies of Earth's islands, since
+they could be recognised. The algorithm is `river-inlets-and-chained-islands-v2`
+([measures](../research/2026-12-31-coast-step-second-version.md#1-islands-made-from-earths-statistics)).
+Where this section differs from the text above, it holds.
+
+- **Item 4, islands.** One population of 150 to 12,000 km², made one by one from Earth's
+  numbers: how many to a length of coast, sizes, length over width, distance from the shore.
+  Two in five follow another island along its axis, because Earth's lie in chains. Each is
+  one body that touches no drawn land and stays 30 km from the planet's volcanic islands.
+- **Item 3, strength.** The islands stand in one fixed order and the strength says how many
+  of them are made, so a higher strength keeps those of a lower one.
+- **Item 5, districts.** The islands have a district field of their own. Former ice no longer
+  favours them: on Earth it does not (0.63 islands per 1,000 km against 0.87 elsewhere). The
+  switch acts on the inlets.
+- **Item 6, existing detail.** Drawn islands take the first places of their size class, for
+  the world as a whole, and long ones can start a chain. A stretch that is already intricate
+  gets fewer of the islands up to strength 1.
+- **The reach of inlets** is 12 km instead of 10 in a middling district. The noise also made
+  headlands, which had supplied some of the coast's length.
+- **Islands beyond 300 km** are left to the planet's volcanoes. So the count at strength 1 is
+  measured against Earth's 467 land bodies without its 153 far ones, instead of against 620.
+
+| At strength 1 on Earth's 25 km line, three seeds | Earth | Now | Before |
+|---|---|---|---|
+| Coast length over the line | 1.64 | 1.53 to 1.56 | 1.60 to 1.67 |
+| Land bodies above 150 km² | 467 near, 620 in all | 453 to 460 | 608 to 670 |
+| Islands of 150 to 500, 2,000 and 12,000 km² | 202, 121, 68 | 197 to 200, 124 to 127, 66 to 67 | 266, 163, 80 (one seed) |
+| Bays inside the line, km² per km | 2.89 | 2.0 to 2.2 | 1.8 to 1.9 |
+| Land outside the line, km² per km | 4.13 | 1.3 | 2.7 (one seed) |
+
+Earth's real coast gains 3 % in length and no island. On Aethelara the coast
+gains 17 % at strength 1 (16 % before) and 280 land bodies. Strengths 0.5, 1 and 2 each keep
+the islands of the one below.
+
+**Open.** Land outside the line fell further below Earth's: headlands and deltas are missing
+([deltas](../research/2026-12-31-coast-step-second-version.md#2-deltas-at-the-mouths-of-great-rivers)).
+The second build and its river check (four inlets in five) were not run again with the
+longer reach. Chains do not follow the strikes of ranges.

@@ -31,7 +31,8 @@ history only through an `OverlayOpener` the command line hands it
 
 The optional [coast step](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)
 branches off a completed build. `application/coast.py` verifies the build through the
-adapters, asks `pipeline/coast_step.py` for the land mask and measures the SVG after
+adapters, asks `pipeline/coast_step.py` for the land mask (its islands are made in
+`pipeline/coast_islands.py`) and measures the SVG after
 import on that same mesh. Only an explicit save and import start a new world.
 
 ```text

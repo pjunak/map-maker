@@ -16,10 +16,19 @@ from map_maker.terrain.application.planet import build_planet
 from map_maker.terrain.application.world import propose_group_assignments, save_world
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.world import WorldFrame, WorldProject
+from map_maker.terrain.pipeline.coast_islands import (
+    LARGEST_KM2,
+    SMALLEST_KM2,
+    VOLCANO_KM,
+    island_sizes,
+    long_islands,
+    make_islands,
+)
 from map_maker.terrain.pipeline.coast_step import CoastInput, CoastSettings, improve_coast
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet_forcing import coast_distance, land_on_mesh, node_source_xy
-from map_maker.terrain.pipeline.planet_mesh import build_mesh
+from map_maker.terrain.pipeline.planet_mesh import B, build_mesh
+from map_maker.terrain.pipeline.planet_sea_features import mesh_components
 from map_maker.terrain.pipeline.world import prepare_world_map
 
 SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 180">
@@ -84,6 +93,68 @@ def test_coast_strength_and_switches(coast: CoastInput) -> None:
     )
     closed = replace(coast, receiver=np.full_like(coast.receiver, -1), former_ice=None)
     assert improve_coast(closed, CoastSettings(2, islands=False)).drowned_km2 == 0.0
+
+
+def test_islands_stand_alone_in_one_order_and_only_grow_in_number() -> None:
+    mesh = build_mesh(40000, 1500e3, 73)  # nodes of 707 km2, 28 km apart
+    pole = np.array([0.0, 0.0, 1.0])
+    land = mesh.xyz @ pole > np.cos(0.8)
+    volcanic = np.zeros(mesh.size, dtype=bool)
+    volcanic[np.argmin(np.linalg.norm(mesh.xyz - [np.sin(0.9), 0, np.cos(0.9)], axis=1))] = True
+    apart = np.linalg.norm(mesh.xyz - mesh.xyz[volcanic], axis=1) * 1500 < VOLCANO_KM
+
+    def made(line_km: float, strength: float, land: B = land, plain: float = 1.0) -> B:
+        labels = mesh_components(mesh, land)
+        areas = np.bincount(labels[land], weights=mesh.area_m2[land]) / 1e6
+        return make_islands(
+            mesh, land, labels, areas, line_km, np.full(mesh.size, plain), volcanic, strength, 5
+        )
+
+    shore = np.logical_or.reduceat(land[mesh.nbr], mesh.ptr[:-1])
+    one, two = made(40_000, 1), made(40_000, 2)
+    assert np.array_equal(one, made(40_000, 1))
+    assert one.any() and not np.any(one & ~two)
+    for new in (one, two):
+        assert not np.any(new & (land | shore | apart))
+    # Each island is a body of its own, of two nodes or more, within its size law.
+    parts = mesh_components(mesh, two)
+    count, held = np.bincount(parts[two]), np.bincount(parts[two], weights=mesh.area_m2[two]) / 1e6
+    assert np.count_nonzero(count) > len(np.unique(mesh_components(mesh, one)[one]))
+    assert count[count > 0].min() >= 2
+    assert held.max() < LARGEST_KM2 + mesh.area_m2.max() / 1e6
+
+    # Its islands as drawn land take their places; a detailed shore gains only above 1.
+    rest = made(40_000, 1, land | one)
+    assert rest.sum() < one.sum()
+    assert not made(40_000, 1, plain=0.0).any()
+    assert made(40_000, 2, plain=0.0).any()
+    assert not made(0, 2).any()
+
+
+def test_island_sizes_follow_the_law_from_the_first() -> None:
+    sizes = island_sizes(4000, 0.3)
+    assert sizes.min() >= SMALLEST_KM2
+    assert sizes.max() <= LARGEST_KM2
+    whole = float(np.mean(sizes >= 2000))
+    assert np.log(1 / whole) / np.log(2000 / 150) == pytest.approx(0.64, abs=0.01)
+    assert np.mean(sizes[:60] >= 2000) == pytest.approx(whole, abs=0.03)
+
+
+def test_long_drawn_islands_can_start_a_chain() -> None:
+    mesh = build_mesh(40000, 1500e3, 73)
+    middle = np.array([1.0, 0.0, 0.0])
+    x, y = mesh.xyz[:, 1] * 1500, mesh.xyz[:, 2] * 1500
+    front = mesh.xyz[:, 0] > 0
+    long = front & (np.hypot(x / 50, (y - 300) / 180) < 1)
+    round_one = front & (np.hypot(x - 400, y) < 90)
+    land = long | round_one
+    labels = mesh_components(mesh, land)
+    areas = np.bincount(labels[land], weights=mesh.area_m2[land]) / 1e6
+    found = long_islands(mesh, labels, areas)
+    assert len(found) == 1
+    at, axis = found[0]
+    assert at @ middle > 0.95 and at[2] * 1500 == pytest.approx(300, abs=20)
+    assert abs(axis[2]) > 0.95
 
 
 def test_new_source_keeps_owners_crosses_seam_and_lists_conflicts(coast: CoastInput) -> None:

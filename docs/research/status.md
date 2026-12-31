@@ -16,7 +16,8 @@ plausible and process-informed, not a validated physical model.
 **Works now:** Retained SVG, full-sphere frame, continent/island mapping, bounded preparation,
 World tab, portable saves, `map-maker world inspect`. **Improve coast** and
 `world coast` preview a completed planet's inlets and islands and can save the
-proposal as a new SVG ([checks](2026-12-14-coast-adoption.md)).
+proposal as a new SVG ([checks](2026-12-14-coast-adoption.md),
+[islands](2026-12-31-coast-step-second-version.md#1-islands-made-from-earths-statistics)).
 
 **Limits:** Partial-draft saves; other projections.
 

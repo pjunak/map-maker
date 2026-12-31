@@ -30,9 +30,10 @@ translated display names. Record algorithm changes when renaming a stage or
 changing seed encoding; update current tests and examples together.
 
 The optional coast proposal uses `planet.coast-step` with the completed build's
-master seed. Its districts and two island populations have independent offsets.
-Strength and switches leave the draws fixed. The stage runs outside planet generation
-and its algorithm is `river-inlets-and-islands-v1`.
+master seed. Its districts, the islands' places and directions have independent offsets, and
+every island draws from a stream of its own, the seed with the island's number. Strength
+and switches leave the draws fixed. The stage runs outside planet generation
+and its algorithm is `river-inlets-and-chained-islands-v2`.
 
 ## Byte contract for another implementation
 

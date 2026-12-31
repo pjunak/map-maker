@@ -6,20 +6,18 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.spatial import KDTree
-from scipy.special import ndtr
 
 from map_maker.terrain.domain.seeds import stage_seed
+from map_maker.terrain.pipeline.coast_islands import make_islands
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.planet_mesh import F64, I64, B, SphereMesh, fibonacci_nodes
 from map_maker.terrain.pipeline.planet_noise import random_rotation, value_noise3
 from map_maker.terrain.pipeline.planet_sea_features import mesh_components
 
-COAST_ALGORITHM = "river-inlets-and-islands-v1"
+COAST_ALGORITHM = "river-inlets-and-chained-islands-v2"
 COAST_STAGE = "planet.coast-step"
-# Counts per 1,000 km of the 25 km line, measured on Earth and its smoothed coast.
-# Each population responds only to existing islands in its own size class.
-ISLAND_BANDS = ((150.0, 2000.0, 1.1919388285, 0.0), (2000.0, 50000.0, 0.3204136636, 0.0738465626))
 MIN_RIVER_M2 = 1500e6
+REACH_KM = 12.0  # of an inlet in a middling district at strength 1
 MAX_REACH_KM = 150 * 1.25
 
 
@@ -44,6 +42,7 @@ class CoastInput:
     coast_km: F64
     former_ice: B | None
     master_seed: int
+    volcanic: B | None = None  # islands the planet makes itself, not part of ``land``
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +148,7 @@ def improve_coast(
     cells = fibonacci_nodes(count, 0, jitter=0.0)
     cell = np.asarray(KDTree(cells).query(mesh.xyz)[1], dtype=np.int64)
     before = _lengths(mesh, land, cell)
-    _, areas = _areas(mesh, land)
+    labels, areas = _areas(mesh, land)
     bodies = int(np.count_nonzero(areas >= 150))
     total = float(before.sum())
     if not total or not settings.strength or not (settings.inlets or settings.islands):
@@ -158,10 +157,6 @@ def improve_coast(
     valid = reference > 100
     ratio = np.where(valid, before / np.maximum(reference, 1.0), 1.0)
     local = np.clip(1 - (ratio - 1) / 0.6, 0, 1)[cell]
-
-    def strength(missing: float) -> F64:
-        multiplier = float(np.clip(missing, 0.0, 1.0)) * local
-        return min(settings.strength, 1.0) * multiplier + max(settings.strength - 1.0, 0.0)
 
     district = _noise(mesh, seed + 900, (1500.0, 600.0), (1.0, 0.6), token)
     district -= district.mean()
@@ -174,24 +169,25 @@ def improve_coast(
     result = land.copy()
     if settings.inlets:
         whole = float(before[valid].sum() / reference[valid].sum()) if valid.any() else 1.0
-        s = np.minimum(strength((1.64 - whole) / 0.6), 1.25)
+        missing = float(np.clip((1.64 - whole) / 0.6, 0.0, 1.0)) * local
+        s = min(settings.strength, 1.0) * missing + max(settings.strength - 1.0, 0.0)
+        s = np.minimum(s, 1.25)
         result &= ~_inlets(
-            data, s * np.minimum(10 * np.exp(1.5 * district), 150), settings.strength
+            data, s * np.minimum(REACH_KM * np.exp(1.5 * district), 150), settings.strength
         )
     if settings.islands:
-        narrow = np.maximum(ndtr(data.coast_km / 50) - _smooth(mesh, ~land, 50, token), 0)
-        for i, (lo, hi, earth, smooth) in enumerate(ISLAND_BANDS):
-            existing = np.count_nonzero((areas >= lo) & (areas < hi))
-            density = existing * 1000 / max(float(reference.sum()), 1.0)
-            s = strength((earth - density) / (earth - smooth))
-            if not s.any():
-                continue
-            waves = (300.0, 150.0, 75.0) if i else (300.0, 150.0, 75.0, 37.0, 25.0)
-            weights = tuple((w / 300) ** (0.8 if i else 0.3) for w in waves)
-            noise = _noise(mesh, seed + 7300 + i * 200, waves, weights, token)
-            off = data.coast_km / ((300 if i else 100) * np.sqrt(np.maximum(s, 1e-9)))
-            score = noise + 0.5 * district - (1.9 + 0.5 * (1 - s)) - off - 8 * narrow
-            result |= ~land & (s > 0) & (data.coast_km >= (30 if i else 0)) & (score > 0)
+        result |= make_islands(
+            mesh,
+            land,
+            labels,
+            areas,
+            float(reference.sum()),
+            local,
+            data.volcanic,
+            settings.strength,
+            seed,
+            token,
+        )
     check_cancelled(token)
     return measure_change(data, result, total, bodies)
 

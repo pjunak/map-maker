@@ -2,10 +2,12 @@
 
 2026-12-31. The [coast step](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)
 is in the product and passes its gates. This report works out what a better version should
-do, from the literature and from figures the earlier trials left. **Nothing
-in the product changes.** The owner asked for the theory first and the trials together, once
-there is a batch; [the batch](#the-batch-of-trials) is at the end. Only the islands of
-section 1 have been measured and tried, in a research script. Each rule is marked
+do, from the literature and from figures the earlier trials left. The owner
+asked for the theory first and the trials together, once there is a batch;
+[the batch](#the-batch-of-trials) is at the end. **The islands of section 1 have since
+replaced the noise in the product**
+([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2026-12-31-islands-made-one-by-one));
+the rest is not built. Each rule is marked
 *measured*, *published*, *derived* (arithmetic on the first two), *tried* or *proposed*.
 
 ## What follows from it
@@ -78,7 +80,7 @@ grow as area^0.52, so small islands are smooth
 islands are clustered "mostly in linear patterns"
 ([Nunn et al. 2016](https://link.springer.com/article/10.1186/s40562-016-0041-8)).
 
-**The generator** (*tried* in a research script, not in the product). It makes islands one by
+**The generator** (*tried* in a research script, now in `pipeline/coast_islands.py`). It makes islands one by
 one instead of cutting them out of a noise:
 
 1. **Number and size.** 0.84 per 1,000 km of line at strength 1. Sizes from 150 to
@@ -97,7 +99,7 @@ one instead of cutting them out of a noise:
    ground first, until it has its size. So it is one piece and never touches other land.
 5. **Strength** is how many of the list stand. Every island has its own random stream and is
    placed after those before it, so a higher strength only adds (checked: strength 2 keeps
-   all islands of strength 1 on two seeds).
+   all islands of strength 1).
 6. **Islands already drawn** take the first places of their size class, so a class that is
    full gets none. Long ones can start a chain.
 7. **Volcanic islands** keep 30 km of water around them (trial B).
@@ -119,6 +121,14 @@ is 294 islands; the drawing has 3 of 150 to 500 km², 17 up to 2,000 and 94 up t
 The step adds 45 more large islands to a drawing that already has more than its share. The
 generator adds small ones only, mostly about the drawn islands. That changes the map less at
 strength 1; strength 2 adds 474.
+
+**In the product** three things differ from the script, whose figures are above. Areas and
+coast lengths are the mesh's own, which also see islands of one node: Earth then has 392 near
+islands instead of 327, and the calibration is 1.09 per 1,000 km of the line the step
+measures against, with an exponent of 0.48. Intricate stretches get fewer islands. The inlets
+reach 12 km instead of 10. On the three seeds of the gates, against Earth: length over width
+2.0 to 2.2 (2.1), gap 60 to 64 km (60), in line within 150 km 0.42 to 0.49 (0.53) and within
+300 km 0.42 to 0.52 (0.48), crowding at 60 to 120 km 2.4 to 3.6 (3.6).
 
 **Limits.** Single seeds scatter: two of six fall just below trial D's gate for the share in
 line (0.41 against 0.43), and Earth itself is one draw of 243 pairs. The furthest quarter of
@@ -263,9 +273,9 @@ on disk (about 3 GiB, a few minutes together), then Aethelara.
 | Trial | Passes when |
 |---|---|
 | A. Regional measure, four widths | An endless width gives the shipped coast exactly. Earth's real coast gains under 10 % in length and under 5 % in islands. With half of Earth smoothed, that half comes within 10 % of what it gets when all is smooth |
-| B. Volcanic islands seen | No new island within 30 km of a volcanic one; none exported |
+| B. Volcanic islands seen. **Done** for the water around them; they are not counted as islands | No new island within 30 km of a volcanic one; none exported |
 | C. Deltas | 40 ± 5 % of mouths, 85 ± 5 % of load; coast ratio back in 1.5 to 1.8 with the new reach; land outside the line nearer 4.13 |
-| D. Islands made in chains (tried in a script; two of six seeds miss the share in line by 0.02) | On seeds not used for tuning, within 300 km of Earth's line: number within a tenth of Earth's; size exponent 0.5 to 0.7; median length over width 1.9 to 2.4; median gap 50 to 75 km; share in line 0.43 to 0.58 within 300 km; crowding at 60 to 120 km 2.7 to 4.5. A higher strength only adds. Then the owner's eye against the present noise |
+| D. Islands made in chains. **Done and in the product**; some seeds miss the share in line by up to 0.02 | On seeds not used for tuning, within 300 km of Earth's line: number within a tenth of Earth's; size exponent 0.5 to 0.7; median length over width 1.9 to 2.4; median gap 50 to 75 km; share in line 0.43 to 0.58 within 300 km; crowding at 60 to 120 km 2.7 to 4.5. A higher strength only adds. Then the owner's eye against the present noise |
 | E. Strength by continent | Zero leaves that continent's shore unchanged; one strength for all equals the plain setting |
 | F. Aethelara on its stepped coast, `--relief stitched`, 3.2M nodes | Loses no gate that the unstepped build passes. Not yet done for any relief: only Earth's pair was scored |
 

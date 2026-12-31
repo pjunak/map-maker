@@ -76,6 +76,7 @@ def read_coast_source(build: Path) -> CoastSource:
             z["coast_distance_m"].astype(float) / 1000,
             ice,
             manifest["settings"]["seed"],
+            z["volcanic_island"].astype(bool),
         )
     return CoastSource(project, data, tuple(authored))
 
