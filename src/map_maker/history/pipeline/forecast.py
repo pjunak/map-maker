@@ -204,6 +204,7 @@ class Forecast:
         events = {event: of if (of := self.events[event]).start == start else replace(
             of, start=start) for event, start in self.starts(lines).items()}
         gone = {*out, *(self._begins[event] for event in out if event in self._begins)}
+        written = frozenset(map(str, gone))
         groups: dict[int, tuple[list[Entity], list[Event], list[Fact]]] = {}
 
         def of_century(date: StandardDate) -> tuple[list[Entity], list[Event], list[Fact]]:
@@ -220,7 +221,8 @@ class Forecast:
                     of_century(entity.born)[0].append(entity)
             for event in century.events:
                 if event in events:
-                    of_century(events[event].start)[1].append(_without(events[event], gone))
+                    of_century(events[event].start)[1].append(
+                        _without(events[event], gone, written))
             facts += self._on_their_days(century, begins, events, gone)
         held = _in_turn(facts, dict(self._held))
         for fact in held:
@@ -384,16 +386,17 @@ def cut(centuries: Iterable[CenturyRows], present: StandardDate) -> tuple[Centur
     late = [rows for rows in centuries if rows.year >= present.year]
     ahead = {entity.id for rows in late for entity in rows.entities if entity.born > present}
     ahead |= {event.id for rows in late for event in rows.events if event.start > present}
+    written = frozenset(map(str, ahead))
     return tuple(CenturyRows(
         rows.year, tuple(entity for entity in rows.entities if entity.id not in ahead),
-        tuple(_without(event, ahead) for event in rows.events if event.id not in ahead),
+        tuple(_without(event, ahead, written) for event in rows.events if event.id not in ahead),
         tuple(fact for fact in rows.facts if (rows.year < present.year or fact.at <= present)
               and ahead.isdisjoint((fact.s, fact.o)))) for rows in centuries)
 
 
-def _without(event: Event, names: Set[Identity]) -> Event:
-    """An event without the participants, causes, targets and numbers among ``names``, nor the
-    whole it is a part of."""
+def _without(event: Event, names: Set[Identity], written: Set[str]) -> Event:
+    """An event without the participants, causes, targets and numbers among ``names``, which are
+    ``written`` as numbers have them, nor the whole it is a part of."""
     def target(effect: Effect) -> Identity | None:
         return effect.target if isinstance(effect.target, Identity) else effect.target.at
 
@@ -401,9 +404,8 @@ def _without(event: Event, names: Set[Identity]) -> Event:
     causes = tuple(c for c in event.caused_by if c not in names)
     effects = tuple(e for e in event.effects if target(e) not in names)
     if any(isinstance(v, str) for e in effects for v in e.numbers.values()):
-        words = set(map(str, names))
-        effects = tuple(e if words.isdisjoint(map(str, e.numbers.values())) else replace(
-            e, numbers={name: v for name, v in e.numbers.items() if str(v) not in words})
+        effects = tuple(e if written.isdisjoint(map(str, e.numbers.values())) else replace(
+            e, numbers={name: v for name, v in e.numbers.items() if str(v) not in written})
             for e in effects)
     part_of = None if event.part_of in names else event.part_of
     if (who, causes, effects, part_of) == (
