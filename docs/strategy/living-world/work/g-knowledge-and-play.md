@@ -122,7 +122,7 @@ part of a point is the part of its nearest town. The point of a row:
 - order: one of the observer's orders is named by the row.
 
 A home gives its own kingdom, largest people and its kingdom's creed at the date. The
-campaign's party values, when set, replace those of every home (LW-G3).
+campaign's party values, when set, replace those of every home (LW-G0).
 
 **Secrecy.**
 
@@ -130,7 +130,7 @@ campaign's party values, when set, replace those of every home (LW-G3).
   secret), none for members of an order the row names.
 - For any other observer, S of 0.5 or more caps the level at rumour, and 0.8 or more
   makes the row unknown.
-- S = 1 is unknown to every observer; only a reveal shows it (LW-G3).
+- S = 1 is unknown to every observer; only an entry of the journal shows it (LW-G3).
 - An effect `{"lever": "knowledge", "target": ID, "secrecy": x}` sets the target's
   secrecy from the event's date on: a burned archive, a published secret. The latest
   such effect at or before the observer's date wins, over `knowledge.rows` too.
@@ -298,7 +298,7 @@ belongs to LW-G2.
 - **Opaque identities.** Every identity in the export is `kind-<key>`, the key being 12
   Crockford base32 characters of an HMAC-SHA256 of the true identity under a secret.
   Generated keys hash kind, year and cell, so true keys would let a player with the code
-  find a row's year and place. A campaign holds the secret (LW-G3); an export without
+  find a row's year and place. A campaign holds the secret (LW-G0); an export without
   one takes `--secret`, or for a preview the build manifest's hash. The game master's
   tools map keys back by hashing the identities they hold.
 - `names.jsonl`: name rows of exported rows, the observer's people's at rumour and
@@ -351,9 +351,8 @@ draws where it is 0 or more; a regional window of level L draws where it is L or
   stronghold and site at known or above; over the land of every exported kingdom at
   known or above at the date; over the extent of every exported feature.
 - The home's region is known from the start: an area of level 1 and radius `home_km`
-  (300 km) around each home. With a campaign this area is revealed when the campaign
-  is made, so its map data is kept (LW-G3); without one it is written as an area.
-- Finer regional detail is known only in revealed areas.
+  (300 km) around each home.
+- Finer regional detail is known only in the areas a campaign has shown (LW-G3).
 
 The terrain side reads the file without importing history:
 `terrain/adapters/known_mask.py` loads a mask and gives the known level at positions.
@@ -375,7 +374,7 @@ theme, flat grey on the others) where a map may not draw. `map-maker world view`
   - `terrain/adapters/known_mask.py`, the `unknown` overlay and `--mask`.
   - `map-maker history export BUILD --home TOWN [--home TOWN] --date D --output DIR
     [--secret HEX] [--people ID] [--faith ID] [--kingdom ID] [--order ID]`; it writes
-    no campaign. LW-G3 adds `campaign export`.
+    no campaign: `campaign export` is LW-G0's.
   - `map-maker history know BUILD --home TOWN --date D ID` prints a row's level and
     each term of its score.
   - The `knowledge` key and the `players` field of `text` rows in
@@ -409,8 +408,8 @@ theme, flat grey on the others) where a map may not draw. `map-maker world view`
     50 to 300 towns at known and fewer than 2,000 at rumour; the counts by size and
     hours from three homes go into the commit message;
   - `world view` with a mask paints exactly where the known level is −1.
-- **Leave out:** tellings and sources (LW-G2); campaigns and reveals (LW-G3); persons by
-  formula (they enter when revealed); languages.
+- **Leave out:** tellings and sources (LW-G2); what a campaign has shown (LW-G3); persons by
+  formula (they enter when shown); languages.
 
 ## LW-G2: Rumours and sources
 
@@ -561,7 +560,7 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
   `adapters/overlays.py`, `pipeline/player.py` (`player_map`).
 - **Why:** the date tracker of a game. The present moves by days, weeks or months,
   rarely by years; what is to come can be shifted; the party has a place. It needs no
-  reveal, freeze or log.
+  record of what was shown.
 - **Found,** on two stored builds (a world of 3,000 nodes to 1500; the last century of
   the rehearsal build, 3.2 million nodes):
   - most events have no day: 6,946 of 12,670 and 17,489 of 18,197. A tracker of days
@@ -651,7 +650,7 @@ All under `map-maker history campaign`. Each command that changes the campaign w
 `history pages`, `find` and `know` take a campaign folder where they take a build. The
 app opens one with **History…**. `history know` takes homes, party and date from the
 campaign and refuses `--home` and `--date` beside it. `history export` refuses a campaign
-and names `campaign export`, because from LW-G3 on an export is recorded in the campaign.
+and names `campaign export`, because from LW-G3 on a campaign keeps what an export gave.
 
 Files are prepared first and then replaced in the order `forecast.jsonl`, `campaign.json`,
 `now.md`. A write that fails, as when another program holds a file open, leaves the folder
@@ -672,8 +671,8 @@ Errors, each one line and status 1, with nothing written:
   last year; a restore of an event without a line, or whose own day has passed (naming
   `--shift`).
 
-A wrong `advance` is put right by hand in `present` of `campaign.json`, until LW-G3
-freezes rows. The lines it wrote may stay: they hold the days the rule gives anyway.
+A wrong `advance` is put right by hand in `present` of `campaign.json`. The lines it wrote may
+stay: they hold the days the rule gives anyway.
 
 ### The day of an event without one
 
@@ -823,7 +822,7 @@ they are of.
 
 **The party's place changes only what the game master is shown:** the order by distance
 and `now.md`. What the party knows comes from its homes (LW-G1). What it learns on the
-way comes from tellings and reveals (LW-G2, LW-G3).
+way comes from its stays and the journal (LW-G3) and from tellings (LW-G2).
 
 **The shown century (C2)** is mended here, because the player export at the present needs
 it. `shown_date` files a rumour of 2612 under 2600, which the words read as the 26th
@@ -995,7 +994,7 @@ changed. On one day a cause comes before what it causes.
     seconds or 3 GB is reported before going on;
   - commit 6: the app's map of a campaign before and after the town falls, looked at;
   - `ruff`, `pyright`, the fast tier and the files named under Tests.
-- **Left to LW-G3:** reveals, freezing, the log, what an export gave, `use`, `check`,
+- **Left to LW-G3:** the journal, what an export gave, `use`, `check`,
   the hash of the campaign, and continuing a build. The last waits for rules R1 to R7 of
   the eleventh reading: until then a campaign plays on the build it began with.
 - **Left to LW-F2:** nothing. Its section stays folded into this one.
@@ -1025,299 +1024,409 @@ recommendation of the others.
 
 ## LW-G3: Campaign, reveal and freeze
 
-- **Status:** design first: a pass that writes out the first step from the text below.
+- **Status:** the first step ready, the second design first.
 - **Two steps:**
-  1. **The record of what was shown,** after LW-G0 and LW-E1: `reveal`, `freeze`,
-     `campaign export` recording what it gave, `log`, `check` against the campaign's own
-     build. Its unit is the account received: its exact wording, its speaker, the
-     campaign date. Tellings join it once LW-G2 is built; it does not wait for them.
-  2. **A rebuild of a world in play,** after LW-F3, LW-D3 and the rules R1 to R7 of the
-     [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md):
-     `use`, imposed rows, `continue --campaign`. Whether it is a check against the record
-     with waivers [awaits the owner](../README.md#what-is-not-decided). Until then no
-     build is continued from a campaign's present.
-- **After:** LW-G0, LW-E1; step 2 also LW-F3, LW-D3.
+  1. **[What was shown](#step-1-what-was-shown):** the game master's journal of what the party
+     was told, where it has been, and what the players' version gave, each kept as an account
+     with its day. After LW-G0 and LW-E1. Tellings join it once LW-G2 is built; it does not
+     wait for them.
+  2. **[A rebuild of a world in play](#step-2-a-rebuild-of-a-world-in-play),** after LW-F3,
+     LW-D3 and the rules R1 to R7 of the
+     [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md).
+     Whether it is a check against the record with waivers
+     [awaits the owner](../README.md#what-is-not-decided). Until then no build is continued
+     from a campaign's present.
 - **Read:** [ADR-0167](../../../adr/0167-a-campaign-freezes-what-was-shown.md),
   [ADR-0165](../../../adr/0165-names-are-looked-up-by-identity.md);
-  [data model](../data-model.md) (dates, campaign, persons, names); the sections of
-  LW-A3, LW-C2, LW-D2, LW-D3, LW-E1 and LW-F3; LW-G1 and LW-G2 above.
+  [data model](../data-model.md#campaign); LW-G0 and LW-G1 above, the
+  [kept cards](#where-cards-live) of LW-G6; for step 2 also LW-A3, LW-D2, LW-D3, LW-E1 and
+  LW-F3.
 
-The principle: **nothing dated at or before the present changes.** What was shown is
-stored; what the party did is logged; a continued build imposes both and adds rows only
-after the present.
+### Step 1: what was shown
 
-### What LW-G0 changes here
+What the players know today is worked out anew at every export, from their homes, the date and
+the formula of LW-G1. So a thing the game master told them is in no file, and a thing the last
+version gave can be gone from the next. This step keeps both, as **accounts**. An account is
+what the party learned of one thing on one day, as text with its day and, where there is one,
+its speaker. It is written once and then kept word for word.
 
-The text below was written before LW-G0 was designed. Where they differ LW-G0 holds, and the
-pass works these points in.
+What it promises:
 
-**The campaign folder.** LW-G0 owns `campaign.json`, `forecast.jsonl`, `now.md` and the
-caches. The listing becomes:
+1. **What the party was told or saw stays** in the players' version, as it was told, with its
+   day. No later event, setting, home or version of the tool changes a word of it.
+2. **It tells nothing that came later.** What has changed since shows only where the people of
+   the homes would hear of it (LW-G1), or in a later account.
+3. **What a version gave is not taken back.** A thing the next one would no longer give, or
+   give at a lower level, keeps what the last one said of it, as an account.
+4. **A name the players have had stays** ([how](#what-the-tool-keeps)).
 
-```text
-<name>.campaign/
-  campaign.json     LW-G0
-  forecast.jsonl    LW-G0: the dates the campaign holds in place of the build's
-  now.md, pages/, index.sqlite, player-secrets/    LW-G0; in no hash
-  revealed.jsonl
-  frozen.jsonl
-  log.jsonl
-  tiles/            map data of revealed areas (LW-G5)
+**What it is for, measured** on the reference world (23,400 towns, twelve homes, a campaign
+begun on day 81 of 1001). A home's people know of 500 to 2,500 things. By the formula alone the
+players' version loses few of them while time passes: 2 in the first year, 4 in three and 12 in
+ten (medians; 2.9 % at most). So in a game of a few years most of the step's worth is in what the
+formula does not know of at all: what the game master tells and where the party goes. Next comes
+the safety against other homes, other settings and a new version of the tool.
+
+**Why beside the formula's version and not in it.** Raising the level of what was told, so that
+the formula's rows, pages and map take it in, was tried on the written world of the tests. A
+town told of on day 90 was then named by later events that until then had happened "at a town".
+Its page had one holder in the text and another in the timeline, and its kingdom had two
+capitals. Each needs a rule of its own, and a rule forgotten is a leak. Texts with a day do not
+contradict what came later. They also need no copy of the build's rows, and they outlast the
+build.
+
+#### The journal
+
+`journal.toml` in the campaign folder is written by the game master, as the cards are, and no
+command changes it. An entry is what was told at the table on a day:
+
+```toml
+[[entry]]
+day = "2901/113"
+about = "Fearbridge"
+by = "a carter at the inn"
+words = "Nobody has seen the lord of Fearbridge since the harvest."
+note = "True: he is held in the mill."
+
+[[entry]]
+day = "2901/115"
+about = ["Wond", "event-hbkspnpd2dpe"]
+level = "detailed"
+by = "the abbey's chronicle"
+
+[[entry]]
+day = "2901/118"
+words = "We burned the mill at Fearbridge."
+map = "local"
+at = [58.38, 24.98]
 ```
 
-The JSON example goes; in its place:
+| Key | Holds | Without it |
+|---|---|---|
+| `day` | the day it was told | refused |
+| `about` | what it tells of: one or a list, each a name or an identity, also one of the players' version | the entry stands in the journal alone |
+| `level` | how much the tool tells of it: `rumour`, `known` or `detailed` | `rumour` with `words`, `known` without |
+| `words` | what they were told, word for word | |
+| `by` | who said it, in free words | |
+| `card` | a card of `cards.jsonl`, by its id, as it is kept in the town the party was in that day: its title and scene are the words, where `words` gives no others | |
+| `map` | a map they were shown: `local`, `province` or `region`, about `at` or, without it, each thing of `about` | no map |
+| `km` | its radius, at most 60, 300 and 1,200 | 10, 100 and 300 |
+| `note` | for the game master; no file of the players holds it | |
 
-```markdown
-`campaign.json` is LW-G0's. Step 2 adds `builds`, written by the first `use`: every
-earlier build with its hash and the present when it was left. `began` stays the first
-present. A `calendar` for the table is added when the owner asks for one.
-```
+An entry needs one of `about`, `words`, `card` and `map`. What the party did is an entry with
+words. It changes nothing in the world: an entry that acts comes with step 2.
 
-**The campaign's hash** becomes:
+- **An entry of a day still to come waits** until `advance` reaches it, so the evening can be
+  written down first. One before the campaign began is refused: what the party knew before
+  play is told on the first day.
+- **The journal is the game master's.** An entry changed or taken out is changed or gone in the
+  next version. The promises are about the tool.
+- **A fault** in the file (no TOML, an unknown key, a day the year does not have) is refused
+  with its entry's number and day by every command that reads it, as with cards. A name that
+  fits nothing is no fault: the entry is listed under "Not understood", its words are given,
+  and only that name of it does nothing.
 
-```markdown
-- **The campaign's hash** is the SHA-256 of the hashes of `campaign.json`,
-  `forecast.jsonl`, `revealed.jsonl`, `frozen.jsonl` and `log.jsonl`, in that order; a
-  file that is not there counts as an empty one. It is written into a continued build
-  and into the campaign's `player-secrets/`, never into a player export: it would change
-  with an edit of the future, which players must not notice.
-```
+**Which thing a name means.** The text of `about` is looked up as it stands, capitals aside,
+among the names that things begun by the entry's day bore on that day, for the game master or
+for the party's people; then among the residents of the town the party was in, the first 400
+as for cards. If it is no name, its first word may be a kind: "kingdom Wond".
 
-**Commands:**
+- Of several of one kind the nearest to where the party was that day is meant, and the distance
+  is printed. In the rehearsal build no two towns within 1,000 km share a name, though 43 % of
+  the 107,223 have a namesake within 3,000 km.
+- Of several kinds (941 of 58,622 names), or without a place to be near by, none is taken until
+  the entry gives the kind or the identity.
+- An event has a title and no name, so it is given by its identity. `advance`, `find` and the
+  head of its page say it.
+- What a name was found to mean is kept with the account, so a later move of the party does not
+  turn it to another thing. Another day or another word in the entry looks again.
 
-- the line of `new` goes (LW-G0: `--date`, not `--present`; `--place`). Step 1 adds to it
-  that `new` reveals the homes' region;
-- the line of `advance` goes (LW-G0). Step 1 adds to its report the rows that entered the
-  party's common knowledge, and to its writing the line below;
-- `campaign export` exists; step 1 adds that what it gave is recorded;
-- "`--date` defaults to the present" stays; a date after the present is refused.
+#### Where the party was
 
-**What `advance` stores of an event it passed:**
+`campaign.json` gets two optional keys that `place` writes: `since`, the day the party came to
+its present `place`, and `been`, the places before it: `[{"place": …, "since": …, "until": …}]`.
+Without them the party has stood at `place` since the campaign began; one that has moved before
+this step gets its earlier places by hand.
 
-```markdown
-- LW-G0 writes a line in `forecast.jsonl` for a passed event that the build gave no day.
-  Step 1 freezes nothing more by itself: with the build pinned by its hash, build,
-  `began` and `forecast.jsonl` give every passed row again. Step 2 stores, before `use`,
-  every event dated from `began` to the present as the campaign has it (its date there,
-  its participants begun by then), with its facts and the things it begins. A cancelled
-  event is not stored, and its identity goes on the list of rows the new build must not
-  hold.
-```
+`place` is given on arrival, after the days of the journey have passed, and takes `--left
+YEAR/DAY`, the day the party set out. The days between belong to no stay. Without `--left` the
+last stay ends on the present day; the command prints it from day to day and names the option. A
+second `place` on one day corrects the first: the place left at once does not count, and the
+command says so.
 
-**Stored wins,** a sentence before rule 1:
+A stay in a town makes one account: of the town at `known` as it stood on the last day of the
+stay, and below it, by day, the events that began, ended or went on there in that time. An event
+is there when it is placed at the town or names it among its participants. A stay also shows a
+local map of 10 km. One at a position shows the map alone.
 
-```markdown
-The order is: a stored row, then the forecast's date, then the scenario, then the build.
-A stored row carries the date it had in the forecast when it was stored. All of it is
-applied where LW-G0 applies the forecast (`pipeline/forecast.py`), so readers see one set
-of rows.
-```
+#### What an account says
 
-**Imposed rows** (step 2), the first sentence becomes:
+| Level | Of a town, a kingdom, a house, a resident | Of an event |
+|---|---|---|
+| `rumour` | its name and kind | its kind, one participant, its century |
+| `known` | its page as the players' version of that day would have it, if they had known the thing: the opening sentences and the box | the same: when to the decade, where, who |
+| `detailed` | also its past, and the events its page lists on that day | also its days, its causes and what it did |
 
-```markdown
-- **Imposed rows:** every row dated after S and at or before P **as the campaign has it**:
-  with the forecast's date, without the cancelled, and with the names of things not yet
-  begun taken out; the campaign's stored rows dated there; and the log's events.
-```
+- **It is worked out from the world of its day** and nothing later: the campaign's rows cut at
+  that day (`forecast.cut`), each event as far as it had come (`so_far`), names as they were.
+  Whatever a fact or an event of that day names is named, but secrets. Then the
+  [cuts of LW-G1](#what-each-level-shows) and the page writer make the text, as they do for the
+  whole version. Beside the rows that touch the thing the writer gets the towns that stood within
+  100 km, by which it tells a place without a town, and the towns' size bands, by which it orders
+  and cuts its lists. The owner's text for players is told as in LW-G1.
+- **It tells no secret.** Secret is what has a secrecy of 0.5 or more on that day, by LW-G1's
+  tables, settings and `knowledge` effects. A fact that is secret, or that names a secret thing,
+  is left out. In an event a secret thing stands as its kind, "an order", as it does in the
+  version now. An event kept at rumour (0.5 to 0.8), such as an earthquake that a god sent, is
+  told by its kind and day alone; one that is hidden is not told. An entry that names a secret
+  thing or event itself is the game master's word, and tells it. A secret fact can only be told
+  in words.
+- **Of a resident** it gives name, age, trade, family and town. Residents are worked out by
+  formula and are in no other file, so the account is what keeps them. That a resident once
+  shown keeps its place in the town's list when the formula changes, and has a page of its own
+  for the game master, is LW-D3's.
+- **The text is kept as Markdown** with links to the opaque pages of the version. Where it is
+  written out, a link without a page becomes plain words.
 
-and a rule 5 is added to what this asks of the step:
+#### The players' version
 
-```markdown
-5. An edit of the forecast after P is not imposed. The step does not read it; it is
-   applied to the new build's rows again if the event is still there.
-```
+The formula's version is made as today, from the formula alone: **no row, name, page, border or
+list of it changes because something was told.** The accounts are laid beside it:
 
-A cancelled event at or before P must not come back: a row the step generates with its
-identity is dropped, as rule 2 drops a second copy.
+- **On the page of a thing** a section "What you have learned", the latest first: day, speaker,
+  words, and the account. A thing the formula does not give has a page with its kind, the name
+  its latest account has, and this section only.
+- **`pages/journal.md`:** the entries and stays by day, and all things there are accounts of.
+- **`accounts.jsonl`:** the same for other programs: `{id, kind, name, day, source, level, by,
+  words, text}` with opaque identities; `source` is `entry`, `stay` or `version`.
+- **On the map** a town with an account at `known` or above is a point with the name its latest
+  account has, and with the size band of the last snapshot before that day, or of the first that
+  holds it for a town founded since. The known land is the formula's, today's and that of the last
+  version, with 50 km about each such place and the maps shown, which go to `area` with their
+  level. What is known only from accounts stands in an array of its own, so that it goes when its
+  entry does. Borders and their colours are the formula's alone.
+- **In the search** a thing with accounts is found by its name, with their texts.
 
-**`check`** lists also:
+**What the last version gave.** `campaign export` keeps the version it wrote as `last.player/` in
+the campaign, without the search index: about 15 MB for the rehearsal build. The next export reads
+from it which rows it held at which level. For each that the formula now gives lower or not at
+all, the text of its old page, without the section on accounts, becomes an account of the source
+`version`, with the date of that version. An account of the source `version` that the last version
+held stays until the formula gives the thing at that level again. What a version says of a thing
+that it knows as well as before follows the present, as today.
 
-```markdown
-- the lines of `forecast.jsonl` whose event the build no longer has. They stay in the
-  file and do nothing; `forecast --restore` removes one;
-- the contradictions of the forecast (LW-G0).
-```
+- **After the present was put back by hand** a last version of a later day no longer counts, but
+  its accounts of days up to the present do.
+- **An export that was not given out** is undone by copying the folder of the version before it
+  over `last.player/`.
 
-**Build:** `history/domain/campaign.py`, `history/adapters/campaign_files.py`,
-`history/application/campaign.py` and `schemas/history/campaign-v1.schema.json` exist and
-are extended. Stored wins go into `pipeline/forecast.py`, not into each reader.
+**When nobody is left in any home** the formula's part stands still at the last day somebody was
+(LW-G0). Accounts of later days are added all the same.
 
-**Gate,** added:
+**The leak check** learns three things: an identity with an account is one of the version's; an
+account's text, words and speaker are given as they are, like the owner's text for players, so the
+names in them are not looked for elsewhere either; and an account may tell what is hidden from the
+formula's part. `note`, and of a card its truth, its delay, its ends and its notes, never reach
+the code that writes the version.
 
-```markdown
-  - step 1: an event passed by `advance`, shown and frozen reads the same after a change
-    of `event-days`;
-  - step 2: a build continued from a campaign with one event shifted and passed and one
-    cancelled holds the first at its new date and not the second; an edit of an event the
-    new build lacks is listed by `check` and harms no reader.
-```
+#### What the tool keeps
 
-The gate line "the campaign's file hashes are unchanged by … `history export` …" says
-`pages`, `find` and `know` instead: `history export` refuses a campaign.
-
-**Leave out,** added: a session log of moved dates; the edits are the state, not a
-history of themselves.
-
-### The campaign folder
-
-```text
-<name>.campaign/
-  campaign.json
-  revealed.jsonl
-  frozen.jsonl
-  log.jsonl
-  tiles/          map data of revealed areas (LW-G5)
-```
-
-Only the `campaign` commands write it; every other command opens it for reading.
+`shown.jsonl` is written by the tool alone, sorted, as one of the files that are replaced
+together:
 
 ```json
-{"schema": "history-campaign-v1",
- "build": "../aethelara.history", "build_sha256": "…",
- "builds": [{"build": "../aethelara.history", "sha256": "…", "since": {"year": 2950, "day": 121, "precision": "day"}}],
- "present": {"year": 2950, "day": 121, "precision": "day"},
- "home": ["town-7k2m9qx4hd3f"],
- "party": {"people": null, "faith": null, "kingdom": null, "orders": []},
- "calendar": "calendar-of-the-rivers",
- "secret": "…"}
+{"account": {"day": "2901/113", "about": "Fearbridge", "level": "rumour"}, "id": "town-…", "name": "Fearbridge", "text": "…"}
+{"account": {"place": "town-…", "since": "2901/81", "until": "2901/113"}, "id": "town-…", "name": "Derirwick", "text": "…", "band": 0}
+{"account": {"day": "2901/118", "card": "the-moved-stone"}, "title": "The moved stone", "text": "…"}
 ```
 
-- `build` is relative to the folder, `build_sha256` the hash of its manifest; `builds`
-  lists every build played on, newest last, with the present when it was taken up.
-- `party` values, when set, replace those of every home (LW-G1's bonds).
-- `calendar` is the local calendar the table reads (null: standard dates). Every stored
-  date is standard.
-- `secret`: 64 hexadecimal characters for the player export's opaque keys, drawn at
-  random by `new` or given with `--secret`.
-- **The campaign's hash** is the SHA-256 of the hashes of `campaign.json`,
-  `revealed.jsonl`, `frozen.jsonl` and `log.jsonl`, in that order; `tiles/` is not in
-  it.
+- **An account** for each thing of each entry and for each stay, keyed by what is written there.
+  It is made by the first command after the entry and then only read. The stay that goes on has
+  none yet: an export tells it as of the present, and it is kept once the party has left. A key
+  that no entry or stay has any more is dropped with its account.
+- **The words of a card** are kept in the same way, so a card dropped and offered again later
+  does not change them.
+- **An account of a day after the present,** when that was put back by hand, is dropped and made
+  again when the day comes.
 
-`revealed.jsonl`, one line per reveal; `via` says what revealed it (a telling, `export`,
-`new`), absent for the game master's own reveals:
+`place`, `advance`, `journal` and `export` read the journal and make the accounts that are
+missing, so they are made close to the evening and not only at the next export. An account of an
+earlier day is made from the world of that day all the same. The caches of a campaign do not
+count the journal: a new entry does not make the search index anew, which takes a minute on the
+rehearsal build.
 
-```json
-{"id": "town-7k2m9qx4hd3f", "level": "known", "date": {"year": 2950, "day": 121, "precision": "day"}}
-{"id": "kingdom-2c9v5m1x8qpa", "level": "rumour", "date": {"year": 2950, "day": 121, "precision": "day"}, "via": "telling-3f9a0c2k7m1q"}
-{"area": {"lon": 58.38, "lat": 24.98, "km": 12}, "map": 3, "date": {"year": 2950, "day": 122, "precision": "day"}}
-```
+**Names** need nothing yet. The build is pinned and holds the sound sets, so a formula's name
+changes only when the rule in `pipeline/names.py` does. The accounts and `last.player/` hold
+every name the players have had. The first change of that rule after a real campaign has begun
+brings with it that those names win over the formula's, for the players and the game master
+alike; `src/map_maker/history/AGENTS.md` gets this as a rule.
 
-`map` is terrain's map level: 1 region, 2 province, 3 local.
+#### Commands
 
-`frozen.jsonl`, one stored row per line, `row` naming its shape (`entity`, `event`,
-`fact`, `name`, `detail` or `telling`):
+| Command | What it does and prints |
+|---|---|
+| `campaign journal DIR` | Every entry by day: what each name was taken for, with kind, distance and identity, and its account; the stays; entries that wait; "Not understood" with the reason |
+| `campaign export DIR --output OUT [--preview]` | As now, with the accounts. Prints how many things of each kind are new to the players since the last version, the ten of most importance by name, and how many it kept from the last. `--preview` writes the version and leaves `last.player/` alone, for a look before giving it out |
+| `campaign place DIR … [--left YEAR/DAY]` | As now; the place left goes to `been`, and the stay there gets its account |
+| `campaign advance DIR …` | As now; also the entries it has reached |
+| `history know DIR ROW` | As now, and below the formula's terms the accounts there are of the row |
 
-```json
-{"frozen": {"year": 2950, "day": 121, "precision": "day"}, "row": "detail",
- "value": {"id": "town-7k2m9qx4hd3f", "date": {"year": 2950, "day": 121, "precision": "day"},
-           "snapshot": 2900, "size": 8123, "band": 2, "level": 2,
-           "kingdom": "kingdom-2c9v5m1x8qpa", "state": "standing", "flags": ["port"]}}
-```
+There is no `reveal`, `freeze` or `log`: an entry is all three. For the game master `now.md`
+gets the last five entries with their notes, and a page the section "Told to the players" with
+accounts and notes, as they were when it was written.
 
-- A `detail` holds the values of a town's page box at the freeze date (`date`), taken
-  from the snapshot at or before it (`snapshot`).
-- Entities, events and facts are stored as the build has them, in full, with
-  `origin: "stored"`; the export cuts them.
+#### Worked by hand
 
-`log.jsonl` holds the party's acts as authored events in the scenario's event shape,
-with `strength: "must"` and the identities `event-log0001`, `event-log0002`, and so on
-(authored keys, so they cannot collide with generated ones).
+On the written world of the tests. The party's home is the island city Thaw, 11,665 km from the
+town of Mill, which its people do not know. Mill belongs to Asterland, whose court sits there. In
+a war from day 98 to 104 Mill passes to Brann, and Brann's court moves there. An entry of day 90
+is about Mill, without words. The version is of day 210. The texts are those the page writer
+gives:
 
-### Commands
+| On Mill's page | |
+|---|---|
+| day 90 | "Founded in the 30s, about 30, Mill is a town. It is held by Asterland. The court of Asterland sits here. It still stands." |
+| the same in a twin world where the war is cancelled | equal in every byte |
+| with a second entry of day 110, above it | "… It is held by Brann. The court of Brann sits here. It still stands." |
 
-```text
-map-maker history campaign new BUILD --home TOWN [--home TOWN] --present DATE --output DIR [--secret HEX]
-map-maker history campaign reveal DIR ID [--level known] [--heard-at TOWN --source S] [--date DATE]
-map-maker history campaign reveal DIR --area LON,LAT,KM --map 1|2|3 [--date DATE]
-map-maker history campaign freeze DIR ID [--heard-at TOWN --source S] [--date DATE]
-map-maker history campaign log DIR EVENT.json
-map-maker history campaign advance DIR DATE
-map-maker history campaign export DIR --output OUT
-map-maker history campaign use DIR BUILD
-map-maker history campaign check DIR
-```
+The formula tells at Thaw that Brann moved its court "in the 2nd century", but not where to. The
+page of that event goes on saying no more, whatever the journal holds about Mill. An entry of day
+99 about the war reads "War broke out between Brann and Asterland", until "still under way", also
+after its end. The war's page says above it what Thaw knows today: "Asterland fell to Brann".
 
-DATE is `YEAR` or `YEAR/DAY` in the standard calendar; `--date` defaults to the present.
-ID may be a true identity or an opaque key of the player export.
+#### Building it
 
-- `new` refuses an existing folder and a home that does not stand at the present. It
-  reveals the home's region (`--area` of radius `home_km` at map level 1 around each
-  home, `via: "new"`).
-- `reveal ID` freezes the row as `freeze` does and appends a revealed line, at `known`
-  unless `--level` says otherwise. With `--heard-at` and `--source` it reveals what that
-  source gives: the telling at rumour, with each row the telling shows by name at
-  rumour (`via`), or the row at its level there. Levels only rise: a reveal at or below
-  the stored level appends nothing.
-- `reveal --area` appends an area line; LW-G5 keeps its map data. A region area is at
-  most 1,200 km in radius, a province area 300 km, a local area 60 km.
-- `freeze ID` stores without revealing:
-  - the rows of its page at the date (LW-C2): its row, its facts up to the date, the
-    events the page lists, and a name row per people for every identity the page names;
-  - for a town also its detail and the office holders and notables of LW-D3 at the date,
-    with their facts and names;
-  - for a person its row with what the formula gives (people, family, trade, birth,
-    death, rank, traits), its facts and names;
-  - for a telling (named with `--heard-at` and `--source`) the telling.
+- **Code:**
+  - `history/domain/journal.py`: entries, stays, accounts and what each checks of itself.
+  - `history/adapters/journal_files.py`: `journal.toml` read and checked, beside
+    `card_files.py`; `campaign_files.py`: `been` and `shown.jsonl`, through `_replace`.
+  - `history/pipeline/accounts.py`: which thing a name means; the text of a thing on a day, from
+    the rows that touch it, by the cuts and the page writer there are.
+  - `adapters/player_export.py` and `adapters/pages.py`: accounts on pages, `journal.md`,
+    `accounts.jsonl`, the leak check. `pipeline/player.py`: points and land of what was shown;
+    `adapters/overlays.py`: their names, from `accounts.jsonl`, since `names.jsonl` stays the
+    formula's.
+  - `history/application/campaign.py`, `knowledge.py` and the commands; the schemas
+    `campaign-v1` and `player-v1`.
+- **Commits,** each with its tests and schema:
+  1. the journal and the stays: files, names found, `campaign journal`;
+  2. accounts;
+  3. the players' version with them, the map and the search;
+  4. the last version as a floor, `--preview`, what is new;
+  5. the game master's pages, `now.md`, `know`; the guides, the plan and a run on the rehearsal
+     build.
+- **Tests:** `test_history_journal.py` and `test_history_accounts.py` (new), and cases in
+  `test_history_player_twin.py`, `test_history_campaign.py` and
+  `test_history_campaign_readers.py`.
+- **Gate:**
+  - **Nothing later shows.** An account is equal in every byte in twin worlds that differ only
+    after its day: its town falls, is renamed, is deserted, loses the court; its war ends; a
+    kingdom it will name begins. The same for a stay and its last day.
+  - **The formula's part is untouched.** With and without a journal of twenty entries the
+    version's `centuries/`, `names.jsonl` and `calendars.json` and the borders in
+    `present/state.npz` are equal in every byte, and its pages but for the new section.
+  - **Nothing goes.** After an export: other homes, another party, other settings of LW-G1,
+    fifty years more. Every thing and event of the last version is in the next at its level or
+    has its text as an account; a second such change keeps the first text and day. With another
+    sentence template in a test no word of an account changes.
+  - **No secret comes along:** a secret cult seated in the visited town, a feud there that names
+    it, a plot, a secret membership and the god behind an earthquake are absent at every level;
+    a plot that an entry names is there. No
+    note, truth, delay or end of a card is in any file of the version, searched for by its text.
+  - three steps of seven days and one of 21, the entries between them, give the same files;
+    exporting twice gives the same version;
+  - a name of two things takes the nearest and keeps it when the party moves; two kinds are
+    refused until one is written; a renamed town is found by the name of the entry's day;
+  - with nobody left in any home, an entry of a later day is in the version;
+  - a shown town is drawn on the app's map with its name; land shown by an entry goes with it;
+  - the present put back over a version and a stay loses no account of an earlier day and keeps
+    none of a later one;
+  - `--preview` leaves every file of the campaign as it was; a campaign of LW-G0 opens without
+    the new files;
+  - the files of the build are unchanged by every command; every fault above is one line;
+  - on the rehearsal build, under the guard, in the commit messages: with no account to make,
+    `advance +21` and `campaign export` at most a quarter above their times before the step
+    (38 s since LW-G6, and 76 s); with
+    ten entries of five days to make, `campaign journal` within 60 s; all within 3.5 GiB; the
+    ten accounts and their pages read by a person;
+  - `ruff`, `pyright`, the fast tier and the files named under Tests.
+- **Left to step 2:** entries that act on the world, `use`, `check`. **To LW-G2:** tellings with
+  an error in them, which become accounts; an entry can already hold one in words. **To LW-G5:**
+  the map data of the areas shown, which `been` and the journal name. **To LW-D3:** shown
+  residents in the lists of their towns, offices.
+- **Leave out:** several parties, or players who know different things; the way between two
+  places; borders as of an earlier day; editing the journal by command or in the app; keeping
+  how a rumour the players still have was worded before.
 
-  A row already stored is not stored again: the first copy wins. A later freeze of the
-  same identity adds what is dated after its last freeze.
-- `log` checks the event as the scenario loader does and gives it the next identity.
-  Its start defaults to the present and lies from the present at the last `use` (or at
-  `new`) to the present. Its effects reach only rows after the present.
-- `advance` moves the present forward, never past the build's last year. It prints the
-  rows that entered the party's common knowledge between the two dates, and warns when
-  log events are not yet in the build.
-- `export` writes the player export of LW-G1 for the homes and party at the present,
-  with the campaign's secret. Every row it gives that is not yet revealed at that level
-  is recorded: a revealed line with `via: "export"`, and the row, its names and its
-  telling stored. A later change of settings or build therefore takes nothing back.
-- `use` points the campaign at a build continued from its build with this campaign
-  (below), adds it to `builds`, and runs `check`.
-- `check` lists the build's rows that stored wins leaves out (rule 2 below), revealed
-  identities the build lacks (kept from the store), log events not in the build, and
-  rows dated at or before the present that differ from the store.
+#### For the owner
 
-### Stored wins
+The section assumes the recommendation of each.
 
-The campaign wins over the scenario, which wins over the build and the formulas.
+1. **A file or commands?** You write what you told into `journal.toml`, as you do with your
+   cards. The other way is a command per entry, with identities or quoted sentences on the
+   command line. *Recommended:* the file. It can be written during the evening, read back and
+   corrected.
+2. **What was told stands still, with its day.** The page of Fearbridge says "Day 113, a carter at
+   the inn: …" and stays so when the town falls. What they hear later stands above it.
+   *Recommended:* so.
+3. **A visit tells by itself.** Every town the party stays in gets an account of what it is and
+   what went on there in those days, without secrets. *Recommended:* so; only what is special
+   needs an entry.
+4. **What an export gave is not taken back** by a change of the tool or of the homes, so an export
+   is no longer a harmless look: `--preview` is for that. One made by mistake is undone by copying
+   the version before it over `last.player/`. *Recommended:* so. What you take out of the
+   journal is gone from the next version.
+5. **What the party does changes nothing yet.** A burned mill stands in the journal; the world
+   goes on as built until step 2. *Recommended:* so.
+6. **From the first real game on** the files of a campaign and of the build it plays on must
+   stay readable by every later version of the tool, which today changes its formats freely.
+   *Recommended:* this begins when you say that a campaign is the real one, not with a trial.
 
-1. **Rows with an identity** (entities, events, persons, tellings): a stored row
-   replaces the build's row of that identity everywhere it is read with the campaign:
-   pages, exports, lists, overlays. A stored row the build lacks is added.
-2. **A frozen identity's history:** up to its last freeze, its facts and the events its
-   page lists are the stored ones only. A build row in that span that would change them
-   (a fact about it, or an event naming it that its page would list) and is not stored
-   is left out wherever the campaign is read, and `check` lists it.
-3. **Residents:** a town's list at a date is the formula's list with each stored person
-   in place of its formula twin, plus the stored persons whose `stays_in` covers the
-   date, even when the town has shrunk below their position.
-4. **Offices:** a stored `holds` fact wins for its span. Formula tenures overlapping it
-   end at its start and resume at its end with the formula's next holder.
-5. **Names:** stored name, then the scenario's, then a renaming inside history, then
-   the formula. A sound set changed later renames nothing stored.
-6. **Tellings:** a stored telling of a row, town and source is given instead of a new
-   one, whatever the settings.
-7. **Town details:** a page's box of current values at a date up to the last freeze
-   reads the stored detail at or before that date.
-8. **Knowledge:** a revealed row is at least at its revealed level for the party,
-   whatever the formula gives; the export cuts its stored copy to the higher of the
-   revealed level and the formula's.
+### Step 2: a rebuild of a world in play
 
-### Continuing with a campaign
+Design first. What is written here was laid down on 2026-11-19 and holds but where step 1
+changed it; the pass that designs the step works it out against the rules of the eleventh
+reading. The principle: **nothing dated at or before the present changes.** The past is copied,
+the acts of the party are imposed, and only rows after the present are new. The accounts of step 1
+are texts of the campaign: the players' version needs nothing of the old build for them.
 
-`map-maker history continue BUILD --scenario FILE --campaign DIR --output NEW` (LW-F3's
-command with a new option). Let S be the last snapshot at or before the present P, and
-S′ the next.
+**What it adds to the campaign:**
+
+- entries of the journal that act: an `event` in the scenario's shape, `strength = "must"`,
+  with effects that reach only rows after the present, and the effects of a played card's end;
+- `campaign use DIR BUILD`: points the campaign at another build of the same planet and keeps the
+  earlier one in `builds` with its hash and the present when it was left;
+- `campaign check DIR BUILD`: works every account and every thing of `last.player/` out twice with
+  the tool of that day, on the campaign's build and on the other, and lists those that differ,
+  beside the text the players have. A change of the tool's wording alone is not listed. Also lines
+  of `forecast.jsonl` whose event the build no longer has (they stay and do nothing), acts not yet
+  in the build, and the contradictions of the forecast. It serves both ways the owner may decide:
+  a continued build, where the list must be empty, and a build made anew, where each line is
+  mended or waived.
+
+**The campaign's hash** is the SHA-256 of the hashes of `campaign.json`, `forecast.jsonl`,
+`journal.toml` and `shown.jsonl`, in that order; a file that is not there counts as an empty one.
+It is written into a continued build and into the campaign's `player-secrets/`, never into a
+player export: it would change with an edit of the future, which players must not notice.
+
+**Left for the pass to decide:** whether residents and offices that were shown (LW-D3) are copied
+into the campaign as rows with `origin: "stored"`. If so, a copied row replaces the formula's of
+that identity everywhere, and a copied `holds` fact wins for its span: formula tenures that
+overlap it end at its start and resume at its end with the formula's next holder.
+
+**Continuing with a campaign:** `map-maker history continue BUILD --scenario FILE
+--campaign DIR --output NEW`, LW-F3's command with a new option. Let S be the last snapshot at
+or before the present P, and S′ the next.
 
 - The build continues from S: centuries up to S are copied as data.
 - A change of the scenario that takes effect before S is refused. A setting changed for
   the rest of the history is written as an override from the present. A change
   dated from S to P acts only after P, because everything up to P is imposed.
-- **Imposed rows:** every row of BUILD dated after S and at or before P, frozen or not;
-  the campaign's stored rows dated there (a stored copy replaces BUILD's); and the log's
-  events. They are written to `imposed.jsonl` in NEW, hashed in its manifest beside the
-  parent and the campaign's hash, and keep their own identities.
+- **Imposed rows:** every row dated after S and at or before P **as the campaign has it**:
+  with the forecast's date, without the cancelled, and with the names of things not yet
+  begun taken out; and the entries that act. They are written to `imposed.jsonl` in NEW,
+  hashed in its manifest beside the parent and the campaign's hash, and keep their own
+  identities.
 
 What this asks of the step of the century from S to S′:
 
@@ -1330,8 +1439,30 @@ What this asks of the step of the century from S to S′:
    inside the years after P. An event whose drawn year is already after P keeps it.
 4. The snapshot at S′ is worked out as usual. Values at dates from S to P read the
    snapshot at or before the date, which is S, so they do not change.
+5. An edit of the forecast after P is not imposed. The step does not read it; it is
+   applied to the new build's rows again if the event is still there.
+
+A cancelled event at or before P must not come back: a row the step generates with its
+identity is dropped, as rule 2 drops a second copy.
 
 Then `campaign use DIR NEW`.
+
+**Gate:**
+
+- continuing with the campaign, without acts and with the same scenario, gives the parent's
+  hashes;
+- after an act at a present inside a century and continuing: every row of the parent dated at
+  or before the present is in the child unchanged, the child has no other row dated there but
+  the acts, and every row it adds is dated after the present;
+- a scenario change taking effect before S is refused;
+- after that continue and `use`, `check` lists no account, and the players' version differs only
+  by what the act itself adds;
+- a build continued from a campaign with one event shifted and passed and one cancelled holds
+  the first at its new date and not the second; an edit of an event the new build lacks is
+  listed by `check` and harms no reader;
+- the campaign's files are unchanged by `history build` and `continue`.
+
+**Leave out:** the map data (LW-G5); several parties; merging campaigns.
 
 ### Map data kept with a campaign
 
@@ -1392,44 +1523,6 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
   pastes kept fields and lines); `terrain/planet_ui.py` (the zoom reads a campaign's
   map data); `cli.py` (`world region --frozen DIR`, DIR being the campaign folder).
 
-- **Build:**
-  - `history/domain/campaign.py`: the campaign, reveal lines, stored rows, details, the
-    campaign's hash and the precedence of stored wins.
-  - `history/adapters/campaign_files.py`: reading and appending the files, sorted keys.
-  - `history/application/campaign.py` and the commands above.
-  - Stored wins in names (LW-C1), pages (LW-C2), residents (LW-D2), offices (LW-D3),
-    tellings and `learn --campaign` (LW-G2), and the export (LW-G1).
-  - `continue --campaign` (LW-F3), the imposed rows in the step (LW-B9's loop and
-    LW-E1's forcing) and P as a lower bound of LW-A3's placement.
-  - `schemas/history/campaign-v1.schema.json`; `imposed.jsonl` in
-    `schemas/history/build-v2.schema.json`.
-- **Gate:**
-  - a frozen person is the same after the trades table, lifespans and knowledge
-    settings change, and stays in its town's list after the town shrinks below its
-    position;
-  - continuing with the campaign and an empty log and the same scenario gives the
-    parent's hashes;
-  - after logging an event at a present inside a century and continuing: every row of
-    the parent dated at or before the present is in the child unchanged, the child has
-    no other row dated at or before the present but the log's, and every row it adds is
-    dated after the present;
-  - a scenario change taking effect before S is refused;
-  - a revealed town's page, for the game master and in the export, is byte-identical
-    after that continue and `use` when the log event does not name the town; when it
-    does, the page gains that event's line and nothing else;
-  - `campaign export` twice gives the same files, and after a change of the knowledge
-    settings gives every row it gave before, at no lower level;
-  - the campaign's file hashes are unchanged by `history build`, `continue`,
-    `history export`, `learn` and `pages`;
-  - a reveal at a lower level changes nothing; a revealed telling and the rows it shows
-    by name are in the export; a revealed row the continued build no longer has is
-    still in it;
-  - the same commands on the same build, with `--secret`, give byte-identical campaign
-    files.
-- **Leave out:** the map data (LW-G5); editing stored rows by command; several parties;
-  merging campaigns; amending the root `AGENTS.md` for formats, which happens with the
-  first real freeze.
-
 ## LW-G4: Hooks and prophecies
 
 - **Status:** folded: hooks into [LW-G6](#lw-g6-local-events), prophecies into
@@ -1456,8 +1549,9 @@ The contract with the terrain track for ADR-0167's decision 6; LW-G5 builds it.
 - **Build:** the terrain modules of the contract; a freezer in terrain's application
   layer that composes the windows of an area level by level, at about one pixel per
   cell, and writes their fields, quantised as in the contract, and river lines into
-  blocks, leaving cells already kept as they are; `campaign reveal --area` and
-  `campaign new` call it with the campaign's `tiles/`; `world region --frozen DIR`;
+  blocks, leaving cells already kept as they are; a command of its own calls it with the
+  campaign's `tiles/` for the maps its journal and its stays show and the homes' region;
+  `world region --frozen DIR`;
   the World tab's zoom with a campaign's map data; the planet guide.
 - **Gate:**
   - with the regional algorithm identifier changed in a test, a window over a revealed
@@ -1693,7 +1787,8 @@ the filled text with the ends of its truth, so an edited card, a new version of 
 moved date never changes what was told. A line without `town` is of the card itself: pinned, it
 waits; dismissed, it is offered nowhere. The file is there once something is kept
 ([schema](../../../../schemas/history/campaign-v1.schema.json)). An end's `effects` do nothing and
-are not kept: LW-G3, which makes them act, decides what of them a played card holds.
+are not kept: the second step of LW-G3, which makes them act, decides what of them a played
+card holds.
 
 **The players' export** reads neither cards nor `cards.jsonl`.
 
@@ -1818,7 +1913,7 @@ kneel. "Paid twice", on the taxes Binria took in advance, fits it as well from t
     | time and memory for a day | 10 s, 2 GiB | 5 s, 1.4 GiB |
   - the pages of the four towns of `pages/` read by a person, beside the prototype's;
   - `ruff`, `pyright`, the fast tier and the files named under Tests.
-- **Left to LW-G3:** the log, and effects that act. **To LW-D3:** who holds an office. **To
+- **Left to LW-G3:** the journal, and effects that act. **To LW-D3:** who holds an office. **To
   LW-C6, LW-I12, LW-G2:** cards that ask for a festival, a condition of the season or a
   rumour: a test each, when they are built.
 - **Leave out,** on purpose: a weight by hand; villages and guilds made up for a card; chains
@@ -1845,7 +1940,7 @@ The section assumes the recommendations.
    *Recommended:* accept it. Names invented for each card would have no family and be gone
    when the party asks for them again.
 5. **A played card changes nothing in the world yet.** Outcomes and notes are kept; a famine
-   that a card brings acts only after LW-G3 can continue a build. *Recommended:* so; the game
+   that a card brings acts only after the second step of LW-G3. *Recommended:* so; the game
    master shifts or cancels an event of the forecast where it matters.
 
 ## LW-G7: Legends

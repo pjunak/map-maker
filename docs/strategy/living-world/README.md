@@ -83,10 +83,12 @@ a limited version that holds only what they may know. It has three parts:
 | Override | a setting or trait set for a scope and a period |
 | Selector | names a participant by place or role instead of identity |
 | Standard date | year and day in the one calendar every file uses |
-| Campaign | the owned folder of a game: present, forecast, reveals, frozen rows, log |
+| Campaign | the owned folder of a game: present, forecast, cards, journal, what was shown |
+| Journal | what the game master told the party, by day, written by hand in the campaign |
+| Account | what the party learned of one thing on one day, kept as text with its day |
 | Forecast | the events of a build after a campaign's present, with the game master's edits |
 | Card | a local event offered where its tests hold |
-| Entry | one thing the owner set in the scenario: an event, a ward, an override |
+| Entry | one thing the owner set in the scenario: an event, a ward, an override; in a campaign's journal, what was told on a day |
 | Fate | what became of an entry: honoured, in part, overridden, not reached |
 | Doom | the opposite of a ward: an end or a limit set for a town, a house or a kingdom |
 | Situation | a named template that expands into entries |

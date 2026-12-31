@@ -66,3 +66,16 @@ build by the current code.
   come shifted, given a day or cancelled) and what was done with cards.
 - The campaign is the highest rank of the order of precedence. After the present a
   contradiction is listed for the game master, not settled by a rule.
+
+2026-12-31, from the [design of what was shown](../strategy/living-world/work/g-knowledge-and-play.md#step-1-what-was-shown)
+(LW-G3, step 1; planned):
+
+- What was shown is kept as **accounts**: texts with their day, worked out from the world of that
+  day, that no later code, setting, event or build changes. They stand beside what the formula
+  gives the players and are never mixed into it. A stored level or a stored row would tell the
+  players of changes nobody told them of, or contradict the rows beside it.
+- What a version of the players gave and the next would not becomes an account too.
+- So nothing of the build is copied to keep what was shown. The accounts and the last version
+  hold every name the players have had; a later change of the rule for names must let them win.
+- What was told and what the party did are entries of one file that the game master writes,
+  `journal.toml`. There are no commands that reveal, freeze or log.

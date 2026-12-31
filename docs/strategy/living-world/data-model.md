@@ -14,7 +14,7 @@ implements each format, under `schemas/history/`.
 | Planet build | `map-maker world planet` | never | relief, climate, rivers, lakes, and beside it its natural features (LW-I6) |
 | Scenario | the owner | by editing | races, faiths, settings, overrides, authored events and entities, names, text |
 | History build | `map-maker history build` | never; a new build is a new directory | snapshots per century and the record |
-| Campaign | the owner, through commands | during play | the present, the edits of the forecast, cards, what was revealed, frozen rows, the session log |
+| Campaign | the owner, through commands and by hand | during play | the present, the edits of the forecast, cards, the journal of what was told, what the players' version held |
 
 A build reads the layers above it. A campaign names the build it plays on. Rows in the
 campaign win over the scenario's, which win over generated ones with the same
@@ -368,8 +368,8 @@ Worked out, not stored
 - Output: `unknown`, `rumour`, `known` or `detailed`, and for a rumour the telling,
   fixed by the row, the town and the source.
 - The scenario may set `importance` and `secrecy` of any row.
-- The campaign stores what the party has learned as `{id, level, date, via}` and
-  revealed map areas as `{area, map, date}`.
+- What the party was told, saw or was given in an export stays in its version as an account: a
+  text with its day, beside what the formula gives (LW-G3, planned).
 - Built (LW-G1): `map-maker history know` scores every row for an observer and
   `map-maker history export` writes the player version, a folder of its own under
   opaque keys: the rows cut to their level, name rows, calendars, pages, a search
@@ -392,7 +392,7 @@ By formula ([ADR-0164](../../adr/0164-persons-are-functions-of-place-and-time.md
 - An office holder has a `holds` fact; a notable a `stays_in` fact with a reason.
 - A fact may name a person who has no entity row: the person is worked out from the
   identity.
-- A person becomes a stored row when shown, frozen or edited. The stored row has
+- A person becomes a stored row when edited, or when shown (LW-D3). The stored row has
   `origin: "stored"` and wins.
 
 ## Snapshots
@@ -501,12 +501,15 @@ history, LW-B9c). A continued build copies its parent's centuries.
   cards.jsonl       local events pinned, dismissed or played: {card, state, at} and, of an
                     offer in a town, {town, ends, about, who, words}, {end, note} once it
                     was played (LW-G6)
-  revealed.jsonl    {id, level, date, via} and {area, map, date}
-  frozen.jsonl      {frozen, row, value}: stored entities, events, facts, names, town
-                    details and tellings
-  log.jsonl         what the party did, as authored events at the present
-  tiles/            map data of revealed areas on world-fixed cells (LW-G5)
+  journal.toml      what the party was told and did, by day, written by hand (LW-G3, planned)
+  shown.jsonl       the accounts of entries and stays: {account, id, name, text} (LW-G3, planned)
+  last.player/      the last version given to the players (LW-G3, planned)
+  tiles/            map data of the areas shown on world-fixed cells (LW-G5)
 ```
+
+`campaign.json` will also hold since when the party is where it is and the places it has left
+(LW-G3). Entries that act on the
+world come with the rebuild of a world in play (LW-G3, step 2).
 
 The player version is exported from a build and a campaign into its own directory: the
 passing rows cut to their level and filed by their shown date in century folders, their
