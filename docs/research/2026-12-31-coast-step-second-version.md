@@ -2,18 +2,18 @@
 
 2026-12-31. The [coast step](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)
 is in the product and passes its gates. This report works out what a better version should
-do, from the literature and from figures the earlier trials left. **Nothing here has been
-run on a mesh, and nothing in the product changes.** The owner asked for the theory first
-and the trials together, once there is a batch; [the batch](#the-batch-of-trials) is at the
-end. Each rule is marked *measured*, *published*, *derived* (arithmetic on the first two)
-or *proposed*.
+do, from the literature and from figures the earlier trials left. **Nothing
+in the product changes.** The owner asked for the theory first and the trials together, once
+there is a batch; [the batch](#the-batch-of-trials) is at the end. Only the islands of
+section 1 have been measured and tried, in a research script. Each rule is marked
+*measured*, *published*, *derived* (arithmetic on the first two), *tried* or *proposed*.
 
 ## What follows from it
 
-1. **Islands should be copied from Earth, not drawn from noise.** Give each stretch of the
-   drawn coast an Earth stretch of similar shape as its counterpart, and move that stretch's
-   islands over as whole objects. Sizes, shapes, distances and patchiness are then Earth's
-   by construction, which are the misses the noise has kept through four versions.
+1. **Islands should be made one by one, in chains, not cut out of a noise.** Earth's are
+   long, parallel and in line with each other; the step's are round and lie at random. A
+   trial generator that uses only Earth's statistics, and no outline of Earth, reaches
+   Earth's shapes and chains. It still crowds islands too much.
 2. **Great rivers should end in deltas, not inlets.** The step drowns every river alike.
    On Earth 40 % of river mouths have a delta, and those rivers carry 85 % of the sediment.
 3. **Existing detail should be measured by region,** so that a detailed continent no longer
@@ -25,15 +25,91 @@ or *proposed*.
 6. **Below 12 km the coast needs types,** and that belongs to the zoomed maps: fjords, and
    barrier islands and lagoons, are all narrower than a node of the planet.
 
-## 1. Islands copied from Earth
+## 1. Islands made from Earth's statistics
 
-**What is wrong now** (*measured*, [trials](2026-12-11-coast-step-on-earth.md)): generated
-islands lie 48 to 88 km off the line at the median by size class where Earth's lie about
-110 km, the large ones are rounded, and the most intricate stretches are more intricate
-than Earth's.
+A first draft proposed to move Earth's own islands onto the drawn coast. The owner turned
+that down: a known island could be recognised. So Earth supplies numbers only, and every outline is made.
 
-**The size law** (*derived* from the measured counts above 150 / 500 / 2,000 / 10,000 km²).
-The number of land bodies above an area A falls as A^-k:
+**What Earth's islands are like** (*measured* on the 12 km mesh: islands of 150 to
+50,000 km², wholly off Earth's 25 km line and within 300 km of it; 327 of them, and 126 more
+further out). The last column is the trial generator below, five seeds.
+
+| Measure | Earth | Step as shipped, 3 seeds | Made, 5 seeds |
+|---|---|---|---|
+| Islands within 300 km | 327 | 418 to 489 | 323 to 327 (given) |
+| Size exponent, 150 to 2,000 km² | 0.61 | 0.56 to 0.60 | 0.57 to 0.74 |
+| Length over width, median | 2.1 | 1.6 to 1.7 | 2.1 to 2.4 |
+| Length over width, longest tenth above | 3.5 | 2.5 to 2.8 | 3.3 to 3.7 |
+| Share of its hull an island fills, median | 0.79 | 0.84 to 0.86 | 0.76 to 0.78 |
+| Gap to the line, median km | 60 | 52 to 57 | 73 to 87 |
+| Long neighbours within 400 km that are parallel (chance 0.33) | 0.53 | 0.34 to 0.44 | 0.57 to 0.79 |
+| Islands in line with a long one's axis, within 150 km (chance 0.33) | 0.53 | 0.31 to 0.39 | 0.46 to 0.54 |
+| The same within 300 km | 0.48 | 0.32 to 0.37 | 0.49 to 0.55 |
+| Crowding at 60 to 120 km (1 = thrown at random at the same gaps) | 3.6 | 2.5 to 2.7 | 4.6 to 6.1 |
+| Crowding at 240 to 480 km | 2.1 | 1.2 to 1.6 | 1.3 to 2.1 |
+
+Shape is measured from 1,100 km² up (100 islands on Earth); smaller ones are under eight
+nodes. Counts are lower than in the earlier trials (about 560 islands off the line), because
+land is joined here by the distance between nodes and areas are node counts. Compare within
+the table only.
+
+**What that says:**
+
+- **Islands come in lines.** They are long, parallel to their neighbours, and lie along each
+  other's axis: the tops of drowned ridges and arcs. A noise that is alike in every
+  direction cannot do this, and it is the clearest fault of the present step.
+- **They do not follow the shore.** The long axis lies within 30° of the shore's direction in
+  33 % of islands of 1,100 to 3,000 km², which is chance, and in 45 % of larger ones.
+- **The kind of coast says little.** Earth has 0.84 islands per 1,000 km of line. Former ice
+  gives 0.63, the rest 0.87; active margins 0.86, passive 0.83; without former ice, low
+  coasts 0.7, middling 1.3, hilly 0.6. By latitude it runs from 0.6 to 1.5 with no trend.
+  The skerries that former ice is known for are below the mesh. Broad random
+  districts are therefore as good a guide to place as any field of a build.
+- **The step puts Earth's whole number of islands near the shore.** It matches 453, of which
+  126 lie beyond 300 km. Near the shore it makes a quarter to a half too many. The far ones
+  are mostly oceanic, and the planet makes volcanoes of its own (section 5).
+
+*Published* for comparison: exponent about 0.65 for 1 to 100,000 km², and perimeters that
+grow as area^0.52, so small islands are smooth
+([Self-Affine Scaling of Earth's Islands](https://arxiv.org/html/2512.16659v1)). Pacific
+islands are clustered "mostly in linear patterns"
+([Nunn et al. 2016](https://link.springer.com/article/10.1186/s40562-016-0041-8)).
+
+**The generator** (*tried* in a research script, not in the product). It makes islands one by
+one instead of cutting them out of a noise:
+
+1. **Number and size.** 0.84 per 1,000 km of line at strength 1. Size from the law
+   N(>A) ∝ A^-0.6, from 150 to 12,000 km².
+2. **Place.** Two in three stand alone: a gap from the shore drawn from Earth's spread, at a
+   spot weighted by districts of 3,000, 1,200 and 500 km. One in three joins a chain: from
+   an island already there, a step of about 100 km along its axis, 20 km to either side.
+3. **Direction.** From a smooth field that turns over about 2,500 km, with 15° of scatter. A
+   chain member takes its parent's direction.
+4. **Shape.** An ellipse of drawn length over width (median 2.4), bent a little like an arc,
+   roughened by noise in proportion to its size. It grows node by node from its middle, best
+   ground first, until it has its size. So it is one piece and never touches other land.
+
+Without step 2's chains the share in line stayed at chance (0.24 to 0.34). Drawing new
+islands towards the axis of old ones gave 0.31 to 0.48 and crowded them. Half of all islands
+in chains crowded them as well (6 to 9 at 60 to 120 km); a third is the best tried.
+
+**Limits.** The settings were tuned by eye on these same measures, on Earth's line only, so
+the agreement shows that the method can reach Earth, not that it holds elsewhere. Islands
+made still crowd too much at 60 to 120 km and lie a little too far out. Next: a lower share
+or longer steps in chains, and a median gap nearer 60 km.
+
+**Proposed for the product, not tried:**
+
+- **Strength** by order: islands are placed in one fixed random order and strength says how
+  many of them stand. A chain member always comes after its parent, so a higher strength only
+  adds. The script places the largest first; this order must be checked.
+- **Direction from the build** where it has one: the strike of ranges near the shore, so that
+  a range seems to run on under the sea. The smooth field serves elsewhere.
+- **Islands already drawn** count: they can be parents, and are taken off by section 3's rule.
+- **Finer shapes** belong to the zoomed maps (section 6). The mesh cannot show them.
+
+**The size law over all land bodies** (*derived* from the earlier trials' counts above 150 /
+500 / 2,000 / 10,000 km²; N(>A) falls as A^-k):
 
 | Coast | k between the classes | k over all |
 |---|---|---|
@@ -43,44 +119,8 @@ The number of land bodies above an area A falls as A^-k:
 | Aethelara as drawn | 0.00, 0.07, 0.46 | 0.20 |
 | Aethelara, strength 1 | 0.40, 0.23, 0.45 | 0.35 |
 
-- Earth keeps one exponent over the whole range, so one number checks all size classes.
-- The published value for islands of 1 to 100,000 km² is about 0.65, with a slight bend
-  ([Self-Affine Scaling of Earth's Islands](https://arxiv.org/html/2512.16659v1)). The mesh
-  gives less, probably because it joins or loses small islands: compare mesh with mesh.
-- The present step already has the right sizes on Earth's line. Its faults are shape and
-  place, which no threshold on a noise will mend.
-- Aethelara's drawing has the large islands and almost none of the small. At strength 1 it
-  is still short between 500 and 10,000 km².
-
-**The method** (*proposed*). [Image analogies](https://www.cs.princeton.edu/courses/archive/fall14/cos526/papers/hertzmann01.pdf)
-learn a change from a pair of pictures and apply it to a third. Here the pair is Earth's
-25 km line and Earth's real coast, and the third is the drawn coast. The project already
-does this for relief ([ADR-0193](../adr/0193-relief-may-be-stitched-from-earths-patches.md)).
-Islands make it easier, because they are separate objects and need no seams:
-
-1. **Library.** Cut Earth's 25 km line into stretches of about 600 km. Keep for each: the
-   land and sea around it, whether ice covered it, the relief behind it, its islands wholly
-   outside the line as outlines, and its area of bays per km. The mesh has about 560 such
-   islands above 150 km², 1.4 per 1,000 km of line.
-2. **Match.** For each stretch of the drawn coast, rank the library's stretches, turned to
-   the same direction and optionally mirrored, by how alike the land and sea around them
-   are, then by ice and relief. Draw one of the best few by the seed, with a penalty for
-   reuse.
-3. **Move.** Carry each island over whole. Slide it along the local normal until it is as
-   far from the drawn coast as it was from Earth's. Drop it if it touches land or would
-   close a narrow water (the present rule stays).
-4. **Strength.** Every island has a fixed random rank; strength S keeps the ranks below S.
-   Above 1 a second counterpart adds its islands. So a higher strength only adds.
-5. **Limit.** No island over 50,000 km², and none from more than 300 km out: three in ten
-   of Earth's are, and most of those are oceanic, which the planet makes as volcanoes.
-
-A counterpart without islands gives none, so patchiness needs no district noise. The same
-counterpart can set how strongly the inlets of the stretch are cut, so that islands and
-inlets agree in character.
-
-**Risks.** A known group of islands might be recognised; mirroring and turning help. A
-strongly curved drawn coast has few good counterparts. Earth's 390,000 km of line must serve
-Aethelara's 330,000, so reuse matters. The fallback is the present noise.
+Aethelara's drawing has the large islands and almost none of the small. At strength 1 it is
+still short between 500 and 10,000 km².
 
 ## 2. Deltas at the mouths of great rivers
 
@@ -142,9 +182,8 @@ Africa, a narrow measure calls it unfinished and adds islands. Earth's real coas
 under a tenth, which sets the least width; a detailed and a smooth half must not affect each
 other, which sets the greatest. Candidates: 1,000, 2,000, 3,000 and 5,000 km.
 
-With counterparts the same measure applies: the counterpart says how many islands of each
-size a stretch should have, those already there are taken off, and the regional measure
-scales the rest.
+The islands of section 1 use the same measure: it scales their number in each district by
+what the drawing still lacks.
 
 ## 4. Strength by continent
 
@@ -191,11 +230,9 @@ the sections above.
 
 - **Ice inside the inlet rule.** Fjords are below the mesh; the present weight for former
   ice stays.
-- **Islands along the strike of drowned ranges** (Dalmatia). Real, but
-  [described as very rare](https://link.springer.com/rwe/10.1007/1-4020-3880-1_107), and
-  counterparts bring such islands along.
-- **OpenStreetMap coastlines** as a library: share-alike licence. The mesh coast from the
-  earlier trials is enough at 12 km. For finer coasts
+- **Copying Earth's islands** as outlines: they could be recognised (the owner's decision).
+- **OpenStreetMap coastlines** for finer statistics: share-alike licence. The mesh coast from
+  the earlier trials is enough at 12 km. For finer coasts
   [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use) is public domain;
   any download needs the owner's word first.
 
@@ -209,7 +246,7 @@ on disk (about 3 GiB, a few minutes together), then Aethelara.
 | A. Regional measure, four widths | An endless width gives the shipped coast exactly. Earth's real coast gains under 10 % in length and under 5 % in islands. With half of Earth smoothed, that half comes within 10 % of what it gets when all is smooth |
 | B. Volcanic islands seen | No new island within 30 km of a volcanic one; none exported |
 | C. Deltas | 40 ± 5 % of mouths, 85 ± 5 % of load; coast ratio back in 1.5 to 1.8 with the new reach; land outside the line nearer 4.13 |
-| D. Counterpart islands | Counts in all four classes within a quarter of Earth's on three seeds; size exponent 0.49 to 0.59; median distance 80 to 140 km; the most intricate tenth nearer Earth's 2.33 times the line than the 2.90 of ADR-0192's first gates. Then the owner's eye against the present noise |
+| D. Islands made in chains | On three seeds not used for tuning, within 300 km of Earth's line: number within a tenth of Earth's; size exponent 0.5 to 0.7; median length over width 1.9 to 2.4; median gap 50 to 75 km; share in line 0.43 to 0.58 within 300 km; crowding at 60 to 120 km 2.7 to 4.5. A higher strength only adds. Then the owner's eye against the present noise |
 | E. Strength by continent | Zero leaves that continent's shore unchanged; one strength for all equals the plain setting |
 | F. Aethelara on its stepped coast, `--relief stitched`, 3.2M nodes | Loses no gate that the unstepped build passes. Not yet done for any relief: only Earth's pair was scored |
 
@@ -217,6 +254,9 @@ F is one build of about ten minutes and 9 GiB and is worth doing only once A to 
 settled. If D fails, A to C and E stand without it.
 
 ## Rerun
+
+`artifacts/research-notes/islands/`: the measures, the trial generator and the picture of
+section 1 (`RESUME.md`; a minute, about 1 GiB).
 
 `artifacts/research-notes/coast-regional/`: `theory.py` gives the size exponents, the valley
 rule and the fitted chance of a delta (seconds, no mesh). `trial.py` is trial A, written and

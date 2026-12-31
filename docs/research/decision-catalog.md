@@ -1707,10 +1707,12 @@ the vector was not chosen: it needs per-segment seeds, can self-intersect and do
 across windows. Coast roughness that follows coast type (rocky uplifted against sedimentary) and
 bays placed at drowned valleys are **deferred**.
 
-**2026-12-31, candidates for its second version (designed, not tried):** islands copied from
-Earth's coasts as objects instead of noise, deltas where sediment load is great, existing
+**2026-12-31, candidates for its second version (designed; only the islands tried, in a
+script):** islands made one by one from Earth's statistics instead of noise, a third of them in
+chains, because Earth's are long, parallel and in line; deltas where sediment load is great, existing
 detail measured by region, strength by continent. A rule of drowned valleys filled by
-sediment was rejected on paper: it gave eight of ten deltas none
+sediment was rejected on paper: it gave eight of ten deltas none. Copying
+Earth's islands as outlines was rejected by the owner, because they could be recognised
 ([design](2026-12-31-coast-step-second-version.md)).
 
 **2026-12-14.** [ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md) is adopted as
