@@ -19,6 +19,9 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [A second version of the coast step - 2026-12-31](2026-12-31-coast-step-second-version.md):
+  design before the trials: islands copied from Earth's coasts, deltas, detail measured by
+  region, strength by continent, and the batch of trials that decides each.
 - [Regional levels read from Earth - 2026-12-29](2026-12-29-regional-levels-read-from-earth.md):
   the zoom of a stitched planet reads the same places on Earth finer: real ranges at 5 km and
   1 km, rivers that keep the planet's courses, in a quarter to a half of the time.

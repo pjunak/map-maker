@@ -621,8 +621,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 - [x] **Coast step.** Preview river inlets and islands at strengths 0 to 2 from a
   completed build, then export a separate source map in the app or with `world coast`
   ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/2026-12-14-coast-adoption.md)).
-- [ ] Measure Earth's coast below 12 km for zoomed maps. Check whether local island
-  densities improve the balance between detailed and smooth continents on one drawing.
+- [ ] **Coast step, second version:** islands copied from Earth's coasts, deltas at the
+  mouths of great rivers, existing detail measured by region, strength by continent, and
+  volcanic islands seen. Designed, not tried; run
+  [the batch of trials](docs/research/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
+  together, which ends with Aethelara built on its stepped coast.
+- [ ] Types of coast below 12 km on zoomed maps (fjords, skerries, built coasts, rock),
+  from the same [design](docs/research/2026-12-31-coast-step-second-version.md#6-types-of-coast-below-12-km).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
   native/high-precision export comparison when needed. Current reports highlight
   affected shapes but do not automatically zoom or diagnose every export setting.

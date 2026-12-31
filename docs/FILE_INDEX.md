@@ -312,6 +312,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2026-12-31-coast-step-second-version.md](research/2026-12-31-coast-step-second-version.md) | Design of the coast step's second version: Earth's islands as objects, deltas, regional measures, and its batch of trials. |
 | [docs/research/2026-12-29-regional-levels-read-from-earth.md](research/2026-12-29-regional-levels-read-from-earth.md) | Regional levels of a stitched planet read from Earth beside enriched ones: agreement of the finer ground with the patches, how well rivers keep the planet's courses, time and data. |
 | [docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md](research/2026-12-29-stitched-relief-on-the-whole-planet.md) | Relief from patches of Earth's land on the whole drawn planet: how patches fit coasts and roughness, figures and scorecard beside relief v70, lakes and rivers, three blind quizzes, limits. |
 | [docs/research/2026-12-29-terrain-diffusion-trial.md](research/2026-12-29-terrain-diffusion-trial.md) | A learned generator on the drawn world and on Earth: how its coast and heights are held, its figures beside the stitched relief, cost and limits. |
