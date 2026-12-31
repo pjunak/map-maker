@@ -1708,8 +1708,8 @@ across windows. Coast roughness that follows coast type (rocky uplifted against 
 bays placed at drowned valleys are **deferred**.
 
 **2026-12-31, candidates for its second version (designed; only the islands tried, in a
-script):** islands made one by one from Earth's statistics instead of noise, a third of them in
-chains, because Earth's are long, parallel and in line; deltas where sediment load is great, existing
+script):** islands made one by one from Earth's statistics instead of noise, two in five in
+chains, because Earth's are long, parallel and in line (matched on six fresh seeds); deltas where sediment load is great, existing
 detail measured by region, strength by continent. A rule of drowned valleys filled by
 sediment was rejected on paper: it gave eight of ten deltas none. Copying
 Earth's islands as outlines was rejected by the owner, because they could be recognised

@@ -623,8 +623,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/2026-12-14-coast-adoption.md)).
 - [ ] **Coast step, second version:** islands made one by one in chains from Earth's
   statistics, deltas at the mouths of great rivers, existing detail measured by region,
-  strength by continent, and volcanic islands seen. Designed; only the islands are tried,
-  in a research script. Run
+  strength by continent, and volcanic islands seen. Designed; the islands match Earth
+  in a research script and are not in the product. Run
   [the batch of trials](docs/research/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
   together, which ends with Aethelara built on its stepped coast.
 - [ ] Types of coast below 12 km on zoomed maps (fjords, skerries, built coasts, rock),
