@@ -683,6 +683,13 @@ years; the fate says where they did not.
   goes on to the next town ahead of it, or home; an alliance, a rivalry or a size band
   inside one century shows only as its own event; repeated harm weakens a town more, each
   time by less, with the figures the owner saw before commit 8 landed.
+- **Commit 8 on whole histories** (2026-12-31, the figures report on three seeds of the
+  reference world to 3000): every figure stays within 1.1 errors. A town has two or more
+  lasting losses in a century about 110 times in 3,000 years, one about 5,900 times. By
+  itself the rule takes 0.1 to 0.3 % of the people in towns. The small losses can also
+  send a court to another town, and then the histories part: on two of the three seeds,
+  from 1800 and 2100 on, 10 and 11 % of the towns have another kingdom in 3000 and the ten
+  largest hold 15 % more and 11 % fewer people. On the third seed no kingdom changes.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
   [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)
