@@ -1,35 +1,107 @@
 # History reference harness
 
-Holds a ported stage of the generated history against the research prototype
-(package LW-B0 of the [living-world plan](../../docs/strategy/living-world/README.md)).
-The prototype is untracked scratch code in `artifacts/research-notes/living-world/`
-on the owner's machine and runs on a private world, so nothing here is part of the
-test suite except the comparison logic itself.
+Two tools for somebody who changes the rules of the generated history:
 
-## How a stage is compared
+- **The figures report** builds the same histories before and after a change and sets their
+  figures side by side. Use it for every change of a rule.
+- **The comparison with the prototype** holds each stage of a century against the research
+  prototype that the rules were ported from.
 
-1. The prototype writes its arrays at the boundaries between the stages of chosen
-   centuries (`DUMP_YEARS`), each boundary as one archive in `dump-YYYY/`.
-2. [`stages.py`](stages.py) says, for each stage, which boundaries it reads and which
-   boundary it owns. The boundary `people` also holds the state the century received
-   from the one before, so one dumped century can feed every stage.
-3. A package of track B adds `cases/<stage>.py`: `run(...)` builds the product stage's
-   typed inputs from those arrays and runs it, and `arrays(...)` gives what it returns
-   under the prototype's names; the checks of lists (houses, risings, wars, marches,
-   raids, passes, unions) are functions of their own, so the whole century uses the same
-   naming.
-4. `compare stage` feeds it the prototype's arrays and compares: flags, indices and
-   counts exactly; sums of floats (listed as `close` in `stages.py`) within the
-   stage's tolerance. Where a boundary holds arrays of more than one stage, the case
-   module's `OWNS` lists the stage's own, and its `CLOSE` the sums of floats; the
-   commit that sets them says why. Arrays are read as they are asked for, since the
-   boundary `start` alone holds gigabytes.
+The prototype is scratch code in `artifacts/research-notes/living-world/` on the owner's machine,
+outside Git, and runs on a private world. So nothing here runs in the test suite except the
+comparison logic itself (`tests/test_history_reference_*.py`).
 
-## Make a dump
+Run everything from the repository root. `python` stands for `.venv/Scripts/python.exe`.
 
-Run the prototype against the product commit under test, so that both use the same
-mesh code (the [rules](../../docs/strategy/living-world/rules.md#the-reference) say
-why), for the centuries wanted:
+## The figures report
+
+```powershell
+python -m benchmarks.history_reference.report sources OLD NEW --output DIR
+python -m benchmarks.history_reference.report seeded SCENARIO
+python tools/heavy.py -- python -m benchmarks.history_reference.report measure BUILD --output FILE.json
+python tools/heavy.py -- python -m benchmarks.history_reference.report compare --old X... --new X... --output FILE.md
+```
+
+**`sources`** is the one you need. It builds the reference scenario, the whole history on three
+seeds, at two commits, measures the builds and writes `report.md` and `report.json` into `DIR`.
+That is up to six builds of half an hour each.
+
+| Option | Does |
+|---|---|
+| `OLD`, `NEW` | commits; `.` is HEAD with your uncommitted files |
+| `--files F...`, `--remove F...` | for `.`: the files copied over HEAD, and those deleted. Refused when neither side is `.` |
+| `--scenario FILE` | another scenario than `artifacts/research-notes/living-world-port/b9c/reference.scenario.json` |
+| `--seeds N` | another number of seeds than 3 |
+| `--until YEAR` | the last century, for a first look only |
+
+- **Start it without `tools/heavy.py`.** It starts each build through the guard itself. Inside the
+  guard its first build would wait for the guard's own place until the guard gives up (status 75).
+- **One at a time.** It holds `artifacts/history-figures/sources.lock`; a second one is refused.
+- **It goes on where it stopped.** If a build runs out of time or the guard gives up, the command
+  ends with status 1 and keeps what was built. Run the same command again.
+- **Builds are kept** under `artifacts/history-figures/builds/` and used again while the sources and
+  the runtime are the same, so the old side often comes from the last report. Builds of the report
+  before are removed when a report succeeds. You may delete the whole folder at any time.
+- **What it refuses:** a `report.md` or `report.json` that exists, and a folder `DIR/old` or
+  `DIR/new` that it did not make (one without `.report-copy`).
+- **Two messages to act on.** A build folder without a manifest that is younger than ten minutes may
+  still be written: wait and run the command again. A repeat that failed leaves `.failed-repeat` in
+  its `again` folder: move or delete that folder first.
+
+**`measure`** works out the figures of one build. **`compare`** pairs measures or builds in order
+(the first `--old` with the first `--new`) and writes the report; it refuses a pair of two seeds,
+two planets or other centuries. **`seeded`** writes the scenario once for each seed.
+
+The report says where the files of each pair part, which algorithms and runtime keys differ, and
+sets old beside new, with the difference in the errors of a difference: the
+[figures to keep](../../docs/strategy/living-world/rules.md#figures-to-keep), the sacks of one town
+and the busiest year of a century ([`rows.py`](rows.py)). It judges nothing. It fails only when one
+source and scenario gave different files, or a build is of another source than its copy.
+
+## Figures of a whole history
+
+```powershell
+python tools/heavy.py -- python -m benchmarks.history_reference.figures HISTORY... [--json OUT] [--planet PLANET]
+```
+
+Gives each [figure to keep](../../docs/strategy/living-world/rules.md#figures-to-keep) of a history
+and its distance from the mean of three reference histories, in their errors. It fails no history.
+The references' values are constants in `FIGURES` of [`figures.py`](figures.py).
+
+A `HISTORY` with a `manifest.json` is a build of `map-maker history build`, read a century at a time
+([`product_history.py`](product_history.py)). Any other is a folder of the prototype
+([`prototype_history.py`](prototype_history.py)), on `--planet` or the reference planet. Both give
+the same view ([`history_view.py`](history_view.py)).
+
+## Compare with the prototype
+
+```powershell
+python tools/heavy.py -- python -m benchmarks.history_reference.compare stage STAGE HISTORY YEAR
+python tools/heavy.py -- python -m benchmarks.history_reference.compare century HISTORY YEAR
+python tools/heavy.py -- python -m benchmarks.history_reference.compare self HISTORY_A HISTORY_B YEAR
+```
+
+`HISTORY` is a folder of the prototype with a dump of `YEAR` (below). Each command prints every
+array that differs, and ends with status 1 when any does.
+
+- **`stage`** feeds one stage of the product the prototype's arrays and compares what it gives:
+  flags, indices and counts exactly, sums of floats within the stage's tolerance.
+- **`century`** ([`century.py`](century.py)) runs the product's whole century from the prototype's
+  state and holds every stage against its boundary. It needs about 6 GB and prints each stage's
+  seconds. `--potentials product` solves the potentials instead of taking the dump's, and fails when
+  they lie more than 1e-3 apart. `--draws product` uses the product's own draws and only checks that
+  the century runs.
+- **`self`** holds two prototype histories against each other; two runs with the same settings and
+  source must be the same.
+- `cases.kingdoms HISTORY YEAR` runs the kingdoms with the dump's potentials and checks the merge of
+  a union; `cases.raids barriers HISTORY YEAR` checks the barriers
+  (`python -m benchmarks.history_reference.cases.…`).
+
+**A known difference:** `century` differs in the scars, trade and sizes of towns harmed more than
+once in a century, and in what follows from them. The prototype scars a town once a century, the
+product for each harm.
+
+### Make a dump
 
 ```bash
 cd artifacts/research-notes/living-world
@@ -37,136 +109,42 @@ mkdir -p .frozen-src && git -C ../../.. archive HEAD src benchmarks | tar -x -C 
 SRC=.frozen-src bash reference.sh siteport 1.0 UNTIL=1500 DUMP_YEARS=1400,1500
 ```
 
-A history takes about 10 minutes and 4 GB up to the year 3000. `.frozen-src/COMMIT`
-names the commit a dump was made at; one dump serves every stage until the mesh code
-of terrain changes.
+The prototype runs against the product commit under test, so that both use the same mesh code
+([why](../../docs/strategy/living-world/rules.md#the-reference)). A history to the year 3000 takes
+about 10 minutes and 4 GB. `.frozen-src/COMMIT` names the commit. One dump serves every stage until
+terrain's mesh code changes.
 
-## Commands
+### How a stage is compared
 
-Run from the repository root with the development environment.
+1. The prototype writes its arrays at the boundaries between the stages of the years in
+   `DUMP_YEARS`, one archive a boundary in `dump-YYYY/` ([`dumps.py`](dumps.py) reads them). Lists
+   such as wars, marches, raids and houses lie beside each archive as JSON.
+2. [`stages.py`](stages.py) says which boundaries a stage reads and which one it owns. The boundary
+   `people` also holds the state received from the century before, so one dumped century feeds
+   every stage.
+3. `cases/<stage>.py` has `run(...)`, which builds the stage's typed inputs from those arrays and
+   runs it, and `arrays(...)`, which gives the result under the prototype's names. Where a boundary
+   holds arrays of several stages, its `OWNS` lists the stage's own; `CLOSE` lists the sums of
+   floats.
 
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.compare self HISTORY_A HISTORY_B YEAR
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.compare stage STAGE HISTORY YEAR
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.compare century HISTORY YEAR
-```
+| Stage | Owns the boundary |
+|---|---|
+| `people` | `people` |
+| `town_sites` | `towns-sites` |
+| `division` | `division` |
+| `kingdoms` | `kingdoms` |
+| `faith_court` | `faith-court` |
+| `houses` | `houses` |
+| `relations` | `relations` |
+| `house_seat` | `house-seat` |
+| `wars` | `wars` |
+| `raids` | `raids` |
+| `plunder` | `plunder` |
+| `towns_courts` | `towns-courts` |
+| `unions` | `unions` |
+| `faith_land` | `faith-land` |
 
-- `self` holds two prototype histories against each other at every boundary of a
-  century. Two runs with the same settings and source must be the same.
-- `stage` compares the ported stage `STAGE` with the dump of `YEAR` in the history
-  folder (for example
-  `artifacts/research-notes/living-world-port/out/t/towns-siteport-quick-100`).
-  `python -m benchmarks.history_reference.cases.kingdoms HISTORY YEAR` runs the
-  kingdoms stage with the dump's potentials and checks the union merge.
-- `century` ([`century.py`](century.py)) makes the world from the reference planet and
-  holds it against `start`, runs the product's whole century (`pipeline/step.py`) from
-  the prototype's carried state as a snapshot ([`cases/carried.py`](cases/carried.py))
-  with the dump's people and each stage's prototype draws, and holds every stage's owned
-  arrays and lists against its boundary, the plain relations and borders against
-  `kingdoms`, the roads against the run's `roads-YYYY.npz` and the snapshot against the
-  carried state at `carry` (identities and leagues, which the prototype does not carry,
-  left out). `--potentials product` solves the potentials instead of taking the dump's
-  and reports how far they lie from the dump's (failing beyond 1e-3) and how many places
-  change kingdom; `--draws product` runs the century with the product's draws and only
-  checks that it runs. It prints each stage's seconds and the peak working set; it needs
-  about 6 GB.
-
-All print every array that differs and end with status 1 when any does. `century` differs
-in the scars, trade and sizes of towns harmed more than once in the century, and in what
-follows from them: the prototype scars a town once a century, the product for each harm.
-
-## Figures of a whole history
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.figures HISTORY... [--json OUT]
-```
-
-Works out the [figures to keep](../../docs/strategy/living-world/rules.md#figures-to-keep)
-from a history's arrays and gives each value and its distance from the mean of the three
-reference histories in their errors, for reading. It fails no history. The references'
-values and spreads are constants in `FIGURES`, made once from three prototype histories
-at one source. [`history_view.py`](history_view.py) is the view of a history the figures
-read. A `HISTORY` with a `manifest.json` is a product build of `map-maker history
-build`, which [`product_history.py`](product_history.py) reads one century at a time on
-the planet build its resolved scenario names; any other is a prototype folder, which
-[`prototype_history.py`](prototype_history.py) reads on `--planet` (the reference
-planet by default).
-
-## The figures report
-
-```powershell
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.report sources OLD NEW --output DIR
-.\.venv\Scripts\python.exe -m benchmarks.history_reference.report seeded SCENARIO
-.\.venv\Scripts\python.exe tools\heavy.py -- .\.venv\Scripts\python.exe -m benchmarks.history_reference.report measure BUILD --output FILE.json
-.\.venv\Scripts\python.exe tools\heavy.py -- .\.venv\Scripts\python.exe -m benchmarks.history_reference.report compare --old X... --new X... --output FILE.md
-```
-
-`sources` builds the reference scenario on three seeds, the whole history, at two
-commits (`.` is HEAD with the files named by `--files` copied over it and those named
-by `--remove` deleted; both are refused when neither side is `.`, and a path with a
-drive, a root or a `..` part is refused before any file is touched), each build through
-`tools/heavy.py` from a copy of its source, and has each copy measure its own builds
-(`measure`). It starts its builds through the guard itself, so start it without
-`tools/heavy.py`: the guard does not mark the commands it runs, so `sources` cannot
-tell, and inside the guard its first build would wait for the guard's own place until
-the guard gives up (status 75). `measure` and `compare` on build folders read whole
-builds and run through the guard, as above. One `sources` runs at a time: it holds
-`artifacts/history-figures/sources.lock`, and a second one is refused, naming the
-holder; the lock of a process that has ended is taken over.
-
-The copies go to `DIR/old` and `DIR/new`, made again on every run; a folder of that
-name that the command did not make (it has no `.report-copy`) is refused. A report
-whose `report.md` or `report.json` exists is refused at the start. Builds are kept
-under `artifacts/history-figures/builds/` by source fingerprint; a kept build is
-reused when its manifest's runtime, the source fingerprint and `map_maker_version`
-aside, is what a build made now writes. The old side thus usually reuses the last
-report's builds. During a run, a kept build of another runtime and a build folder
-without a manifest whose newest file is older than ten minutes are removed with their
-measure and built again; a younger one may be a build still being written, so the
-command stops with status 1 and asks to be run again later. The removal at the end of
-a report waits for status 0: it then removes the builds of the report before it (named
-in `last-report.json`) that it does not share, and its `again` builds. A repeat that
-fails leaves `.failed-repeat` in its `again` folder, and a later run of that source
-refuses to start until the folder is moved or deleted. A build the guard gave up waiting for
-(status 75) or ended at its time limit ends the command with status 1 and keeps what
-was built: run the command again to go on. The last line names every other build
-folder with its size; the whole `builds` folder may be deleted by hand at any time.
-
-`seeded` writes a scenario's seeded files. `compare` pairs measures or builds by order
-(the first `--old` with the first `--new`), refuses a pair of two seeds, two planets,
-other centuries or one folder on both sides, and writes the report: where the files of
-each pair part, the algorithms and runtime keys that differ, the figures, the sacks of
-one town and the busiest year of the century for dated rows, old beside new, with the
-difference in the errors of a difference. It fails nothing, except a pair of one
-source and scenario whose files differ (in `sources`, where both sides read one seeded
-file, also one whose resolved scenarios differ), or a build of another source than its
-copy.
-[`rows.py`](rows.py) works out the two measures of the record; the
-[package](../../docs/strategy/living-world/work/r-rework.md#lw-r10-figures-as-a-report)
-says what each column holds.
-
-## Stages
-
-| Stage | Package | Owns the boundary |
-|---|---|---|
-| `people` | LW-B1 | `people` |
-| `town_sites` | LW-B4 | `towns-sites` |
-| `division` | LW-B8 | `division` |
-| `kingdoms` | LW-B2 | `kingdoms` |
-| `faith_court` | LW-B6 | `faith-court` |
-| `houses` | LW-B4 | `houses` |
-| `relations` | LW-B3 | `relations` |
-| `house_seat` | LW-B4 | `house-seat` |
-| `wars` | LW-B5 | `wars` |
-| `raids` | LW-B5 | `raids` |
-| `plunder` | LW-B5 | `plunder` |
-| `towns_courts` | LW-B4 | `towns-courts` |
-| `unions` | LW-B7 | `unions` |
-| `faith_land` | LW-B6 | `faith-land` |
-
-The boundaries `start` (once a run, in the first dumped century's folder) and `carry`
-(what a century hands to the next) are owned by no stage: `compare century` holds the
-world against `start` and the step's snapshot against `carry`. Lists that are not arrays
-(wars, marches, raids, houses) lie beside each archive as JSON; the cases hold them
-against the stage's own. The prototype's `STAGES.md` lists every array of every boundary
-and where in its loop each stage begins and ends.
+No stage owns `start` (once a run, in the first dumped century's folder) and `carry` (what a century
+hands to the next): `century` holds the world against `start` and its snapshot against `carry`, but
+for identities and leagues, which the prototype does not carry. The prototype's `STAGES.md` lists
+every array of every boundary.

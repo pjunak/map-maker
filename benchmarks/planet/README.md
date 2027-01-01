@@ -1,8 +1,8 @@
 # Planet development tools
 
-Whole-planet relief is a product command since ADR-0085:
-`map-maker world planet` ([guide](../../docs/world-planet.md)). This folder holds the
-development fixtures and measurements used to build and check it.
+Fixtures and measurements used to build and check `map-maker world planet`
+([guide](../../docs/world-planet.md)). The [scorecard](../README.md#planet-scorecard) is in
+`scorecard/`.
 
 ```powershell
 # Deterministic fractal test world: polar and seam-crossing land, inland seas, islands.
@@ -31,8 +31,4 @@ development fixtures and measurements used to build and check it.
 Generated worlds and recipes are development fixtures, not authored canon. Keep
 their outputs under ignored `artifacts/`. Reference data such as the Earth DEM
 ([source](../../docs/research/relief/2026-10-19-curved-interpolation.md#truths)) is
-downloaded into ignored `artifacts/` for a run and deleted afterwards. The
-original research harness, with its own kernels, is in Git history. Its
-measurements are in the
-[relief](../../docs/research/relief/2026-10-06-whole-planet-erosion-relief.md) and
-[climate](../../docs/research/climate-and-water/2026-10-06-planet-climate-v0.md) reports.
+downloaded into ignored `artifacts/` for a run and deleted afterwards.

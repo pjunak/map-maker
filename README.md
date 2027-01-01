@@ -1,43 +1,36 @@
 # Map Maker
 
-Map Maker is a local-first set of worldbuilding and tabletop tools. Its terrain
-tool turns a world you have drawn (an SVG coastline plus optional geology) into
-deterministic, plausible relief, climate and maps. It runs in Python on your
-computer; any future web interface would call the same engine.
+Map Maker is a local-first set of worldbuilding and tabletop tools. It turns a world you have
+drawn (an SVG coastline plus optional geology) into plausible, reproducible relief, climate and
+maps, and can generate a history on that planet. It runs in Python on your computer.
 
 Everything here is experimental early-development software. Old saves and
 obsolete features are not supported.
 
 ## What it does
 
-- **Whole-planet maps:** `map-maker world planet`. Your coastline is kept, except that
-  polar coasts are smoothed in true distance and a pole your land touches is covered.
-  The planet's relief comes from plate-driven uplift and river erosion on a sphere
-  mesh. That includes mountain belts, rifts, volcanoes, an ocean floor with
-  ridges and trenches, lakes and rivers. A provisional climate adds winds,
-  rainfall, land cover and Köppen zones. Opt-in extras add volcanic islands and
-  fantastical *wonders*. See the [planet guide](docs/world-planet.md).
-- **Map views:** `map-maker world view` and the app's World map view. Any map theme
-  (natural atlas, relief, topographic, parchment, climate, plates, sea-floor age,
-  drainage basins, geology) can be shown as a flat world, a globe you turn and zoom,
-  or a polar view, and saved as a 3D globe model (`.glb`) for other 3D tools or as
-  a spinning globe (animated WebP) for web pages and chats.
-- **Regional detail:** `map-maker world region` and **Zoom to region / province / local** in
-  the app.
-  About 5 km detail for part of the planet, from cached tiles that agree
-  wherever they overlap.
-- **World authoring:** World workspace in the app. Numbered steps take an SVG world
-  from import and continents through planet size, optional geology and generation
-  to exploring the planet; a further tool generates geographic context
-  ([world guide](docs/terrain-worlds.md)).
-  [Improve coast](docs/world-planet.md#improve-a-planets-coast) or `map-maker world coast`
-  previews inlets and islands from a completed planet and saves a separate SVG.
-  `map-maker world refine-coast` exports the
-  coast as zoomed maps draw it as a new SVG source map.
-- **Generated history:** `map-maker history build` and the app's history overlays.
-  Peoples, kingdoms, towns and persons over centuries on a planet build, read as
-  pages, searched, drawn on the map and exported in a player version
-  ([living-world plan](docs/strategy/living-world/README.md)).
+- **World authoring.** The app's numbered steps lead from an SVG through continents, planet size,
+  optional geology and generation to exploring the planet. Mountain ranges, rivers, lakes and seas
+  can be drawn by hand ([world guide](docs/terrain-worlds.md),
+  [geology guide](docs/world-geology.md)).
+- **Whole planets** (`map-maker world planet`). Your coastline is kept, except that polar coasts
+  are smoothed and a pole your land touches is covered. Relief comes from uplift and river erosion,
+  or keeps only its broad heights and takes its shapes from patches of Earth's land. Ocean floor,
+  climate, ice, lakes, rivers and land cover follow ([planet guide](docs/world-planet.md)).
+  Fantastical [wonders](docs/wonders.md) are optional.
+- **Map views** (`map-maker world view`, `globe`, `spin`). Thirteen themes as a flat world, a globe
+  you turn and zoom or a polar view, also saved as 3D globe models and animated globes.
+- **Regional detail** (`map-maker world region`). Maps with 5 km, 1 km and 200 m detail from cached
+  tiles that agree wherever they overlap.
+- **Coast tools.** [Improve coast](docs/world-planet.md#improve-a-planets-coast)
+  (`map-maker world coast`) proposes inlets, headlands and islands for a smooth drawn coast;
+  `map-maker world refine-coast` exports the coast that zoomed maps draw. Both write a new SVG.
+- **Generated history** (`map-maker history`). Peoples, kingdoms, towns and persons over centuries,
+  read as pages, searched and drawn on the map. Campaigns keep the day of play, a forecast and a
+  journal, and the players get a version with only what they know
+  ([history guide](docs/world-history.md)).
+
+What works how well is in the [current status](docs/status.md).
 
 ## Quick start
 
@@ -51,7 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\map-maker.exe terrain gui --world examples/world/four-shores.world.json
 ```
 
-The same planet from the command line:
+The same planet from the command line (`map-maker --help` lists every command):
 
 ```powershell
 map-maker world planet examples/world/four-shores.world.json --output artifacts/four-shores
@@ -75,7 +68,7 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 - [Documentation index](docs/README.md): guides, architecture, decisions and
   research.
 - [Current status](docs/status.md) and the
-  [implementation plan](docs/strategy/README.md).
+  [plan](docs/strategy/README.md).
 - [Terrain tool guide](src/map_maker/terrain/README.md): the desktop app and the
   terrain code.
 - [Schemas](schemas/README.md), [ADRs](docs/adr/README.md),
@@ -86,11 +79,11 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 | Path | Responsibility |
 |---|---|
 | `src/map_maker/terrain/` | Domain, pipeline, adapters, application layer and desktop UI |
-| `src/map_maker/history/` | Generated history of a world on a planet build: rules, record, pages, overlays and the player export |
+| `src/map_maker/history/` | Generated history on a planet build: rules, record, pages, overlays, campaigns and the players' version |
 | `schemas/` | Versioned public input and manifest schemas |
 | `examples/` | Small public example projects |
 | `tests/` | Unit, contract, integration and deterministic regression tests |
-| `benchmarks/` | Development-only experiments, synthetic worlds and probes |
+| `benchmarks/` | Development-only measurements: the planet scorecard, synthetic worlds and reference harnesses |
 | `tools/` | Development helpers: the guard that runs one heavy command at a time |
 | `docs/` | Guides, architecture, ADRs, strategy and dated research |
 

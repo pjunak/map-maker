@@ -3,11 +3,10 @@
 Wonders are fantastical landmarks beyond Earth's extremes. They are opt-in: a
 planet has none unless you choose some.
 
-Wonders are a layer on top of the planet ([ADR-0097](adr/0097-wonders-as-a-layer-on-a-base-planet.md)).
-The planet is first made without them: erosion, climate, volcanoes, ice, lakes and
-the sea floor. Wonders are then added to its ground, and only ice, lakes, rivers
-and the sea floor are worked out again. Changing wonders therefore never erodes the
-planet again, and regional detail already built for the planet stays valid.
+Wonders are a layer on a finished planet
+([ADR-0097](adr/0097-wonders-as-a-layer-on-a-base-planet.md)). When they change, only ice,
+lakes, rivers and the sea floor are worked out again. The planet is not eroded again, and its
+regional tiles stay valid.
 
 - **At random.** Tick the kinds under **Wonders** in the Generate step, or pass
   `--random-wonders` to `map-maker world planet` with a comma-separated list of
@@ -19,6 +18,16 @@ planet again, and regional detail already built for the planet stays valid.
   random ones of that kind.
 - **From suggestions.** Once a planet exists, the Wonders step suggests plausible
   sites for every kind; keep the ones you want ([below](#suggested-sites)).
+
+```powershell
+map-maker world planet my-world.world.json --random-wonders crater,tepui --wonder-age 10 --output my-planet
+map-maker world planet my-world.world.json --wonders my-world.wonders.json --output my-planet
+map-maker world planet examples/world/four-shores.world.json --wonders examples/world/four-shores.wonders.json --output artifacts/four-shores-wonders
+```
+
+The command line starts from the world each time. Add `--reuse-ground` to change wonders without
+a new erosion there too ([planet guide](world-planet.md#start-from-a-kept-ground)). In the app a
+build opened with **Open planet…** cannot change its wonders; generate the planet again.
 
 Wonders form after erosion and climate, so they keep their sharp shapes, and
 every map draws them at its own scale, from the world atlas down to local maps.
@@ -48,7 +57,7 @@ titan volcano casts no rain shadow.
 Each placed wonder draws its shape from its own seed, stored in the file. Adding,
 removing or moving other wonders, or changing the planet's seed, does not redraw
 it; only its depth follows the ground it is cut into. **New shape** draws it from a
-new seed. The planet reports an error if a
+new seed. A file holds at most 32 wonders. The planet reports an error if a
 wonder, or either end of a two-ended one, lies at sea, and if a splitting river has
 no large river near it. The file follows edits of its world, as a geology recipe
 does ([schema](../schemas/world/wonders-v2.schema.json)).
@@ -60,8 +69,9 @@ time you choose it, with your drawing shown meanwhile.
 
 ### Settings
 
-Each kind's settings come from the catalog ([ADR-0098](adr/0098-wonder-settings-from-the-catalog.md)).
-Fixing one leaves the others as the wonder's seed draws them.
+Each kind's settings come from the catalog
+([ADR-0098](adr/0098-wonder-settings-from-the-catalog.md)). Fixing one leaves the others as the
+wonder's seed draws them.
 
 | Kind | Setting | Range | Blank |
 |---|---|---|---|
@@ -129,7 +139,8 @@ sediment. A crater 10 million years old keeps its shape with a worn, gullied
 rim; at 60 million years it is a faint ring, as Earth's oldest craters are.
 
 - **For every wonder:** choose **Age** under **Wonders** in the Generate step
-  (fresh, weathered, old or ancient) or pass `--wonder-age` in million years.
+  (fresh, or weathered for 10, old for 30 or ancient for 80 million years) or pass
+  `--wonder-age`, 0 to 500 million years.
 - **For one placed wonder:** set its **Age** (million years) in the Wonders step;
   blank uses the age above.
 
@@ -138,5 +149,6 @@ young; tepuis and great cliffs wear slowly, as a hard caprock does. Each aged
 wonder is eroded on its own patch around it, a few seconds each, and is drawn
 from its eroded surface ([ADR-0091](adr/0091-age-wonders-on-their-own-patches.md)).
 
-The science behind each shape, and what was tried before, is in the
-[volcanism and wonders report](research/relief/2026-10-08-volcanism.md).
+The science behind each shape is in the
+[volcanism and wonders report](research/relief/2026-10-08-volcanism.md), the choices made in the
+[relief decisions](decisions/relief.md).

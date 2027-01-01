@@ -2,14 +2,11 @@
 
 Every stochastic stage derives its seed with `named-stage-sha256@1` from one
 numeric master seed: the planet build's `--seed` (the Generate step's seed in the
-app) and a history scenario's seed. There is no seed-policy selector or
-direct-master mode.
+app) and a history scenario's seed. There is no other seed policy.
 
-Only the current formats in the [schema index](../schemas/README.md) are supported.
 Builds record the master seed, the seed policy and the resolved stage seeds; the
 planet build's manifest keeps them under `seed`, `seed_policy` and `stage_seeds`
-([planet build schema](../schemas/world/planet-build-v2.schema.json)). Future changes
-may replace this behaviour without compatibility modes or migrations.
+([planet build schema](../schemas/world/planet-build-v2.schema.json)).
 
 The master must be an unsigned 32-bit integer; booleans and floating-point
 values are rejected. Python callers use `stage_seed(master_seed, stage_id)`
@@ -29,12 +26,11 @@ Names use 1-128 ASCII characters matching
 translated display names. Record algorithm changes when renaming a stage or
 changing seed encoding; update current tests and examples together.
 
-The optional coast proposal uses `planet.coast-step` with the completed build's
-master seed. Its districts, the islands' places and directions have independent offsets, and
-every island draws from a stream of its own, the seed with the island's number; headlands and
-coves do the same, with the number of their kind between the two. Strength
-and switches leave the draws fixed. The stage runs outside planet generation
-and its algorithm is `inlets-headlands-coves-and-islands-v3`.
+The [coast step](world-planet.md#improve-a-planets-coast) uses `planet.coast-step` with the
+completed build's master seed. Its districts, the islands' places and directions have independent
+offsets, and every island draws from a stream of its own, the seed with the island's number;
+headlands and coves do the same, with the number of their kind between the two. Strength and
+switches leave the draws fixed. The stage runs outside planet generation.
 
 ## Byte contract for another implementation
 

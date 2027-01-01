@@ -15,7 +15,14 @@ World inputs and their documents:
   every build records; `archives.py` and `numeric.py` hold shared array formats.
 
 Planet and map adapters:
-- `planet_build.py` and `planet_load.py` write and verify planet builds;
+- `planet_build.py` and `planet_load.py` write and verify planet builds, and
+  `planet_features.py` the natural features beside one;
+- `planet_ground.py` keeps the ground of recent builds in the user's cache (ADR-0188);
+- `relief_library.py` reads the packaged patches of Earth's land (`earth_relief.npz`) that
+  stitched relief uses, and `earth_ground.py` Earth's finer ground for its regional maps
+  (`earth_ground.tif`, not in Git; ADR-0193, ADR-0194);
+- `coast_step.py` writes the coast step's new SVG, world and geology (ADR-0192);
+- `available_memory.py` reads the machine's free memory for the memory check;
 - `planet_render.py` and `planet_natural.py` render world-frame rasters and the
   atlas;
 - `map_views.py` is the theme registry, and `planet_maps.py` draws a planet's
@@ -30,7 +37,8 @@ Planet and map adapters:
   render themes;
 - `map_instances.py` puts instance points in map pixels for parchment symbols and
   draws single trees on local maps (ADR-0169);
-- `planet_region.py` composes and exports regional windows;
+- `planet_region.py` composes and exports regional windows, with the oxbow lakes of
+  `planet_oxbows.py`; `shared_pickle.py` lets tile processes share one copy of the planet;
 - `map_overlays.py` is the overlay registry (lines, points, areas and labels in
   world coordinates, with GeoJSON export), `mesh_regions.py` outlines a value per
   mesh node as areas, and `overlay_draw.py` draws overlays above any theme in

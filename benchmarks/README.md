@@ -17,12 +17,13 @@ interpolation against Earth windows.
 
 ## Planet scorecard
 
-The acceptance scorecard ([ADR-0180](../docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md),
+The acceptance scorecard
+([ADR-0180](../docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md),
 [report](../docs/research/relief/2026-11-25-planet-scorecard.md)) scores planet builds against
 Earth, gate by gate:
 
 ```powershell
-.\.venv\Scripts\python.exe tools/heavy.py --timeout 30 -- .\.venv\Scripts\python.exe -m benchmarks.planet.scorecard artifacts/aethelara/planet-3200k-v56-rift artifacts/aethelara/planet-3200k-v56-rift-s1337 --earth artifacts/research-notes --json artifacts/scorecard.json
+.\.venv\Scripts\python.exe tools/heavy.py --timeout 30 -- .\.venv\Scripts\python.exe -m benchmarks.planet.scorecard artifacts/my-planet artifacts/my-planet-s1337 --earth artifacts/research-notes --json artifacts/scorecard.json
 ```
 
 - **What it prints.** Per build: its landmasses, then a table of every gate with Earth's
@@ -38,12 +39,12 @@ Earth, gate by gate:
   one place for Earth's figures, bands, bounds, classes, the landmass cut-off and the
   provenance of each cache. Every run recomputes Earth's figures from the caches and
   compares them with it.
-- **Earth's caches** stay out of Git. `--earth DIR` names the folder that holds them, at
-  the paths the reference file gives: `hypsometry/earth-3600000.npz` (ETOPO 2022 heights,
-  land, ice sheets, node areas and coast distance on Earth's 3.6M-node mesh) and
-  `continental-slope/earth-sea-3600000.npz` (ETOPO 2022 depths on the same mesh). They lie
-  under `artifacts/research-notes/` until a later work package moves them to the default
-  `artifacts/earth/`. The reference file says how each was made.
+- **Earth's caches** stay out of Git. `--earth DIR` names the folder that holds them, at the
+  paths the reference file gives: `hypsometry/earth-3600000.npz` (ETOPO 2022 heights, land, ice
+  sheets, node areas and coast distance on Earth's 3.6M-node mesh) and
+  `continental-slope/earth-sea-3600000.npz` (ETOPO 2022 depths on the same mesh). They lie under
+  `artifacts/research-notes/`, while the default folder is `artifacts/earth/`, so name it. The
+  reference file says how each was made.
 - **Cost.** About 1.5 minutes for Earth and two 3.2M builds.
 
 ## Generated history
@@ -61,11 +62,11 @@ repository.
 .\.venv\Scripts\python.exe -m benchmarks.world_connectivity --output artifacts/world-connectivity.json
 ```
 
-One fresh process per `--rows` value (default 90, 180, 360), with two deterministic
-source-water graph constructions. The default source is public Four Shores;
-`--source path/to/other.world.json` accepts another retained world without edits.
-Records physical area bounds, graph components, fragmented source support, array
-identity/bytes, source/runtime identity and native process peaks. Timings exclude
-source preparation, shore/exposure fields, rendering and serialization. Peaks
-include imports and allocator retention. No full-context memory or latency bound
-is inferred. See the [measured implementation](../docs/research/authoring/2026-09-25-water-piece-connectivity.md).
+One fresh process per `--rows` value (default 90, 180, 360), with two deterministic source-water
+graph constructions. The default source is public Four Shores;
+`--source path/to/other.world.json` accepts another retained world without edits. Records
+physical area bounds, graph components, fragmented source support, array identity/bytes,
+source/runtime identity and native process peaks. Timings exclude source preparation,
+shore/exposure fields, rendering and serialization. Peaks include imports and allocator
+retention. No full-context memory or latency bound is inferred. See the [measured
+implementation](../docs/research/authoring/2026-09-25-water-piece-connectivity.md).

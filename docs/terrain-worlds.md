@@ -1,231 +1,138 @@
 # Import and review a world map
 
-The **World** workspace retains an authored world, assigns its continents and
-islands, sets its planet and frame, and saves a portable source project. From
-there it builds a whole planet ([planet guide](world-planet.md)).
-[Geographic context](world-context.md) generates spherical coverage, connected water
-and resolution support.
+The app's **World** workspace keeps a world you have drawn, assigns its shapes to continents and
+islands, sets the planet's size and frame, and saves it all as one `.world.json` file. From there
+it makes a whole planet ([planet guide](world-planet.md)).
 
 ## The steps
 
-The World workspace guides you through numbered steps down its left side. Each
-shows a status line, and **Next** at the foot of a page moves on:
+The workspace guides you through numbered steps down its left side. Each shows a status line, and
+**Next** at the foot of a page moves on:
 
 1. **Source map**: import the SVG and assign each shape to a continent.
-2. **Planet**: name the world, set its radius and check how the map wraps the
-   globe. **Next** checks the world.
-3. **Geology** (optional): continent settings and provinces
+2. **Planet**: name the world, set its radius and check how the map wraps the globe. **Next**
+   checks the world.
+3. **Geology** (optional): regions, seas, and drawn ranges, rivers and lakes
    ([geology guide](world-geology.md)). Skip it for automatic mountain ranges.
 4. **Generate**: detail, seed and features; then **Generate planet**.
-5. **Wonders** (optional): fantastical landmarks placed by hand, saved as their own
-   file and applied to the planet without eroding it again ([wonder guide](wonders.md)).
+5. **Wonders** (optional): fantastical landmarks placed by hand, kept in their own file and applied
+   to the planet without eroding it again ([wonder guide](wonders.md)).
 6. **Explore**: maps, projections, regional zoom and export.
 
-**More tools** follow: [Geographic context](world-context.md). The map on the
-right follows the open step; the Geology and Wonders steps show their own maps.
+**More tools** holds [Geographic context](world-context.md). The map on the right follows the open
+step; the Geology and Wonders steps show maps of their own.
 
 ## Try the public example
 
-From the repository root after the installation in [README](../README.md):
+After the installation in the [README](../README.md):
 
 ```powershell
-.\.venv\Scripts\map-maker.exe terrain gui --world examples/world/four-shores.world.json
-.\.venv\Scripts\map-maker.exe world inspect examples/world/four-shores.world.json
+map-maker terrain gui --world examples/world/four-shores.world.json
+map-maker world inspect examples/world/four-shores.world.json
 ```
 
-The example has four invented continents, two touching mainlands, separately
-owned islands, an inland hole, excluded map furniture and an island crossing the
-longitude seam. Its 6,500 km sphere is a demonstration, not a default planet.
-**Save As** creates your working copy. No original SVG is needed to reopen it.
+`world inspect` checks a world and lists its continents and areas. The example has four invented
+continents, two of them touching, islands with owners, an inland hole, excluded map furniture and an
+island across the map's edge. Its radius of 6,500 km is a demonstration, not a default. **Save As**
+makes your working copy.
 
-`map-maker terrain gui` opens the World workspace without a world; `--world`
-opens a saved one and `--planet` a [planet build](world-planet.md#open-a-planet-build-again)
-with its world.
+`terrain gui` alone opens the workspace without a world; `--world` opens a saved world and
+`--planet` a [planet build](world-planet.md#open-a-planet-build-again) with its world.
 
 ## Import your own source
 
-1. Export a UTF-8 SVG with explicit vector shapes and a numeric `viewBox` from
-   your drawing application. Native Affinity documents and raster maps are not
-   accepted. Exporting a copy leaves your drawing document untouched.
-2. In **World**, choose **Import SVG map…**. The original SVG text, element IDs,
-   transforms and group hierarchy are retained in an embedded snapshot. Import
-   does not move geometry or infer planet size from display pixels.
-3. Review the shape list. **Suggest from SVG groups** proposes continent names and
-   ownership; it is an explicit, undoable action. It recognises `Land Shapes`,
-   `islands` and `Map Furniture`. Affinity's original layer labels take precedence
-   over generated IDs such as `Land-Shapes1`; anonymous transform wrappers do not
-   become continent names. The group above `Land Shapes` owns its shapes. When
-   land layers exist, other thematic layers are proposed as excluded. The summary
-   reports exclusions explicitly. Inspect all proposals before accepting them.
-4. Select shapes in the list or click the map. Use Ctrl-click or the list's
-   extended selection for several shapes. Choose a **Continent** or type a new
-   name, choose **Mainland** or **Island**, then **Assign**; **Exclude** keeps a
-   shape out of the world. Every source shape needs one assignment or explicit
-   exclusion: **Next** selects any that are left. Ungrouped or invalid shapes are
-   not guessed into a continent.
-5. In the **Planet** step, set the planet radius. It starts at Earth's 6,371 km;
-   **Earth**, **Mars** and **Large** fill in common sizes. The line below says how
-   many km one SVG unit is, and warns when the map edges are not twice as wide as
-   tall. **Map edges** holds the exact projection bounds. The SVG `viewBox`
-   supplies them as a suggestion, not proof of the frame: remove page margins,
-   legends and scale bars from the geographic rectangle. The section opens by
-   itself when the suggestion is not 2:1. Under **Coast detail · advanced**,
-   leave **Coast detail already drawn** blank for a hand-drawn map. For a map
-   that already carries refined coast detail, such as one exported from a
-   planet's refined coast, enter the finest detail it carries in km (a
-   `map-maker world refine-coast` export fills it in), so zoomed maps add only finer
-   detail.
-6. Click **Next** (or **Check now**). Tiny export overflow and narrow border
-   overlaps are handled in derived coverage, and shared land within one continent
-   is counted once. The **World check** lists continent areas and any import
-   adjustments; selecting one highlights its original source shapes. Larger
-   cross-continent conflicts, invalid shapes, unassigned objects and substantial
-   out-of-frame land still require correction; the check then returns to the
-   Source map step with those shapes selected.
-7. **Save As** a `.world.json` file. Reopen it to review the same source and
-   membership. Save rechecks the original snapshot and geometry before replacing
-   an existing file atomically. Failed validation leaves the existing file intact.
+1. **Export a UTF-8 SVG** from your drawing program, with explicit vector shapes and a numeric
+   `viewBox`. Native Affinity documents and raster maps are not accepted. For precise coasts export
+   more decimal places and flattened transforms.
+2. **Import SVG map…** keeps the original text, element IDs, transforms and groups in the world
+   file. Nothing is moved, and no planet size is guessed.
+3. **Suggest from SVG groups** proposes continents and owners; it can be undone. It knows the
+   group names `Land Shapes`, `islands` and `Map Furniture`; the group above `Land Shapes` owns its
+   shapes. Where land layers exist, other layers are proposed as excluded. Check every proposal.
+4. **Assign the rest.** Select shapes in the list or on the map (Ctrl-click adds), choose or type
+   a **Continent**, choose **Mainland** or **Island**, then **Assign**. **Exclude** keeps a shape
+   out of the world. Every shape needs one or the other; **Next** selects any that are left.
+5. **Set the frame in the Planet step.**
+   - **Radius** starts at Earth's 6,371 km; **Earth**, **Mars** and **Large** fill in common sizes.
+     The line below says how many km one SVG unit is.
+   - **Map edges** are the exact bounds of the geographic rectangle, without page margins, legends
+     and scale bars. The `viewBox` only suggests them. The section opens by itself when the
+     suggestion is not twice as wide as tall.
+   - **Coast detail already drawn** stays blank for a hand-drawn map. For a map that carries refined
+     coast detail enter the finest detail in km, so zoomed maps add only finer detail. A
+     [`world refine-coast`](world-planet.md#the-refined-coast-as-a-source-map) export fills it in.
+6. **Next** (or **Check now**) runs the **World check**. It lists continent areas and small
+   adjustments it made ([below](#checks-and-adjustments)); selecting one highlights its shapes.
+   Larger problems must be corrected, and the check then opens the Source map step with those
+   shapes selected.
+7. **Save As** writes the `.world.json`. Saving checks the world again and replaces the file in one
+   step; a failed check leaves the old file.
 
-For the public raw SVG, the world frame is left **10**, top **10**, width **360**,
-height **180**, radius **6500 km**, longitude at the map's centre **0°**. The full page is
-380 by 210 source units, with furniture outside the world frame. These values
-are specific to the example; use your own map's established scale and projection.
-The seam island's group suggestion initially uses Mainland; select `seam-island`
-and assign **Island** to match the saved example's intended role.
+For the public raw SVG the frame is left **10**, top **10**, width **360**, height **180**,
+radius **6,500 km** and centre longitude **0°**; the page around it is 380 by 210 units. The
+suggestion calls `seam-island` a mainland; assign it as **Island** to match the saved example.
 
-A continent is a semantic owner. It can have multiple land pieces and can touch
-another continent. Islands keep their chosen owner, not their nearest mainland.
-**Rename continent…** preserves its ID and all membership. Assigning a
-continent's last shape elsewhere removes that now-unused owner; Undo can restore it.
+A continent is an owner, not a piece of land: it can have several pieces and touch another
+continent. Islands keep the owner you chose. **Rename continent…** keeps its shapes. A continent
+that loses its last shape is removed; Undo brings it back.
 
-## Navigation and document handling
+## Navigation and documents
 
-- Mouse wheel zooms around the pointer. Drag (any button) pans; a click without
-  dragging selects. **Fit** or
-  **F** restores the overview. Zoom inspects retained source geometry; it does
-  not generate higher-resolution terrain.
-- The pointer readout shows longitude/latitude once frame and radius are valid;
-  before that it reports source positions. Grid lines show the declared sphere.
-- Colours distinguish continent owners; selected outlines are gold, unassigned
-  shapes grey and excluded shapes muted. Colours are reproducible for a given
-  owner set, but may change when that set changes. IDs carry identity.
-- Selecting a shape shows its source group path, exact ID and any import issue.
-  Import problems are marked **Needs attention**, counted in the summary and
-  selected after import. Validation selects out-of-frame or overlapping shapes
-  and reports their group paths, IDs and bounds/overlap areas. A successful check,
-  opening and saving fill the **World check** with bounded preparation changes.
-  Editing inputs clears that report until the next check. **Show excluded shapes
-  on the map** affects only the preview, never assignments or validation.
-- **Ctrl+O**, **Ctrl+S**, **Ctrl+Shift+S**, **Ctrl+Z**, **Ctrl+Y**, **F** and
-  **Ctrl+Enter** act on the active workspace. In World, Ctrl+Enter runs the open
-  step's main action (**Next**, **Generate planet** or **Generate context**). In
-  the Geology step, Ctrl+S saves and Ctrl+Z/Ctrl+Y undo and redo the geology recipe
-  instead of the world. Native editing shortcuts still apply inside text fields.
-- Ownership assignments and renames have Undo/Redo. Frame text uses normal text
-  editing; it is not part of the ownership undo stack.
-- Open/import/close guard unsaved changes. Both documents are checked on exit.
-  Saving an incomplete world requires resolving its assignments/frame first;
-  there is no partial-draft file format in this batch.
-- Import, open, validation and saving use a background worker. Input controls
-  lock during a job; wait for it to finish before closing. Long jobs (context,
-  planet, regions, geology checks) show progress and **Cancel** in the status bar;
-  import, open, check and save are short and cannot be cancelled.
+- **Map:** the wheel zooms at the pointer, dragging pans, a click selects, **Fit** or **F** shows
+  everything. Zooming the source generates nothing.
+- **Cursor:** longitude and latitude once frame and radius are valid, source positions before.
+- **Colours:** one for each continent, gold outlines for the selection, grey for unassigned and
+  muted for excluded shapes. Colours can change when the continents do. **Show excluded shapes on
+  the map** changes only the preview.
+- **Keys:** **Ctrl+O** opens, **Ctrl+S** saves, **Ctrl+Shift+S** saves as, **Ctrl+Z** and
+  **Ctrl+Y** undo and redo, and **Ctrl+Enter** runs the open step's main action. In the Geology
+  and Wonders steps save and undo act on their own documents. Inside text fields the usual
+  editing keys apply.
+- **Undo** covers assignments and renames, not the frame's text fields.
+- **Unsaved work:** opening, importing and closing ask first, for the world, the recipe and the
+  wonders. A world must be complete before it can be saved; there is no draft format.
+- **Long jobs** (context, planet, regions, geology checks) show progress and **Cancel**. Import,
+  open, check and save are short and cannot be cancelled. The window stays open until a job
+  finishes.
 
-## Geographic and source contract
+## The frame and the source
 
-The first supported projection is a **full-world spherical Plate Carrée** frame:
-left/right span 360° and top/bottom span +90° to -90°. Radius is explicit in km;
-central meridian is in [-180°, 180°). Other projections and partial-world sources
-are unsupported. A rectangle's aspect ratio alone cannot establish its projection.
-Custom planets are not labelled with an Earth EPSG code.
+- **Projection.** Only full-world equirectangular (Plate Carrée) maps are supported: the frame's
+  width is 360° and its height +90° to −90°. Radius is in km and the central meridian in [−180°,
+  180°).
+- **Crossing the map's edge.** Draw such a shape with continuous coordinates, for example x = 350 to
+  370 in a frame of 0 to 360, or split it into two shapes of the same continent. A path that jumps
+  from x = 359 to x = 1 is read as a long line across the map.
+- **The original SVG is kept** unchanged with a SHA-256 hash. Geometry is flattened from it at
+  1/32,768 of the larger `viewBox` side, so curved edges and areas have a small sampling error.
+  Fill rules, holes, self-crossings and transforms count as SVG defines them
+  ([ADR-0071](adr/0071-interpret-exported-svg-fills.md)). Tiny gaps and holes are not repaired.
+- **Areas** are measured on the sphere.
 
-Longitude is periodic. A seam-crossing shape must use locally continuous source
-coordinates, such as x=350..370 for a 0..360 frame, or be split into separate
-source shapes assigned to the same continent. A path jumping directly from
-x=359 to x=1 means a long source-space segment; the importer cannot infer that
-you intended a short seam crossing. Polar vertices are supported and latitude
-limits are checked; there is no polar climate or terrain solver here.
+### Checks and adjustments
 
-Original SVG text is authoritative and retained byte-for-byte through UTF-8
-encoding, with a SHA-256 identity. Inspection geometry is separately flattened
-at `max(viewBox width, height) / 32768` source units. Curved boundaries and derived
-areas therefore have sampling error. Compound even-odd and nonzero fill rules,
-holes, self-intersections, retraced edges and transforms are respected. The
-importer nodes sampled linework and classifies its faces using the original
-segments' winding numbers. This interprets SVG fill semantics; it does not heal
-coastlines. Tiny gaps and holes are not repaired away.
+Three small faults are handled without changing the source, and each affected shape is reported
+([ADR-0072](adr/0072-bound-world-source-imperfections.md)):
 
-Derived coverage is wrapped and clipped at the declared longitude frame. The
-preview continues to show the retained source, with selected shapes highlighted;
-it is not a view of edited SVG paths. Source coordinates never change. Surface
-areas integrate the prepared source-linear boundary on the declared sphere;
-they are neither flat-page areas nor geodesic-chord polygon areas.
+- **Land past the top or bottom edge** by at most 0.001 % of the shorter frame side is clipped.
+- **Land shared within one continent** counts once. Every shape keeps its ID, role and owner.
+- **Narrow overlaps between continents** are given to one of them when they lie within the same
+  distance of both edges and cover at most 0.01 % of each shape: mainland before island, then the
+  larger shape, then the ID.
 
-Preparation handles three cases and reports every affected shape:
+Everything beyond these is an error: larger overlaps and overflow, invalid or unassigned shapes.
+Correct the source or the ownership; do not enlarge the frame to pass the check.
 
-- **Rounded world edge:** north/south overflow no greater than 0.001% of the
-  shorter frame dimension is clipped in derived coverage. This tolerance scales
-  with source units. The projection frame is never enlarged. Entirely outside
-  shapes and larger overflow remain errors.
-- **Shared land within one continent:** overlapping or contained filled shapes
-  contribute their union once. Every original ID, role and ownership assignment
-  remains present; a completely redundant shape has no independent prepared area.
-  It is not changed to Exclude.
-- **Narrow continent-border overlap:** shared coverage must lie within the same
-  linear tolerance of both shape boundaries and occupy at most 0.01% of each
-  shape's area. The union of all foreign overlaps must also fit that per-shape
-  area budget. A tiny island inside a different continent and a small deep overlap
-  therefore remain ownership conflicts.
+### Limits
 
-Shared coverage goes to mainland before islands, then to the larger prepared
-footprint, then to the stable feature ID to break a tie. This yields disjoint
-coverage without losing the land union or double-counting spherical area.
-Touching continents retain separate owners. Gaps and holes are not filled.
-The report gives affected source IDs, group paths and shared/trimmed planar area
-in square source units. These values are diagnostics, not physical square km.
-See [ADR-0072](adr/0072-bound-world-source-imperfections.md) for the policy.
+- The SVG may have 8 MiB, 30,000 XML elements, 4,096 shapes and 500,000 points. A saved world may
+  have 32 MiB.
+- `use`, embedded or external images, nested SVG, scripts and foreign objects must be exported as
+  plain paths first. Clipped, masked or open shapes are shown as issues: fix or exclude them.
+  Text is kept but is not land.
+- Ordinary `DOCTYPE` headers are accepted and nothing is downloaded. Internal DTD subsets, custom
+  entities, duplicate IDs and anonymous shapes that cannot be told apart are refused.
+- Layer names of Affinity, Serif and Inkscape are recognised.
 
-The source importer accepts at most 8 MiB, 30,000 XML elements, 4,096 shapes and
-500,000 retained inspection points. These are input limits, not an OS memory
-ceiling. SVG `use`, embedded/external images, nested SVG, scripts and foreign
-objects must be exported to explicit paths first. Clipped/masked or open shapes
-are visible import issues and must be fixed in the source or explicitly excluded.
-Text is retained in the original SVG but is not treated as land. Ordinary SVG
-`DOCTYPE` headers import automatically, including public/system declarations;
-no DTD is downloaded or loaded from disk. The original header remains embedded
-in the source snapshot. Internal DTD subsets and custom entity references are
-rejected. Duplicate element IDs and indistinguishable anonymous shapes also
-fail import. Give important shapes stable unique SVG IDs.
-
-Both current Affinity (`https://www.affinity.studio/`) and Serif
-(`http://www.serif.com/`) layer labels are recognised, along with Inkscape labels.
-For precision-sensitive coastlines, export with more decimal places and flattened
-transforms when available; rounded transform coefficients can displace a polar
-edge or turn a shared border into a tiny overlap. Higher export precision cannot
-remove genuine duplicate/overlapping shapes. The bounded preparation above handles
-minor discrepancies automatically and reports them. For conflicts beyond its
-limits, inspect the reported IDs and correct the source or ownership. Do not
-enlarge the established world frame or rescale a continent to bypass validation.
-
-The [world project schema](../schemas/world/project-v1.schema.json) owns current
-serialized fields. Its `retained-svg-v2` importer identity records how inspection
-geometry is reconstructed; `preparation: bounded-world-v1` identifies the derived
-coverage rules. Reports and prepared geometry are recomputed from the retained
-source and assignments on opening, validation and saving. Saved world files are
-bounded to 32 MiB. Unsupported identities, projections and unknown fields fail
-rather than fall back to a guessed format. Previous world snapshots must be
-reimported from their original SVG; they are not migrated. This project has no
-legacy-save compatibility policy. [ADR-0071](adr/0071-interpret-exported-svg-fills.md)
-and [ADR-0072](adr/0072-bound-world-source-imperfections.md) record these identities.
-
-## What follows
-
-The [Context page](world-context.md) now implements spherical coverage, connected
-water, shared-edge openings, shoreline distance, directional exposure, resolution
-support and verified bundle reopening. The **Geology** step holds the
-[geology inputs](world-geology.md): continent defaults and drawable provinces
-over source/context backgrounds, saved as their own recipe.
-Context bundles retain separate water pieces and finite shared intervals; nothing
-solves transport over that graph yet. The [planet guide](world-planet.md) covers
-relief, climate, regional detail and map views. See
-[architecture](architecture/README.md) and [ADR-0070](adr/0070-retain-world-source-and-workspaces.md).
+The [schema](../schemas/world/project-v1.schema.json) owns the format. Other versions,
+projections and unknown fields are refused. Import an older world again from its SVG.

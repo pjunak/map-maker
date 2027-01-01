@@ -30,7 +30,9 @@ build of the planet shown can be opened over the map
 **More tools** follow the steps. **Geographic context** generates spherical coverage,
 connected water and resolution support, shared-edge openings, separate water-piece
 links, shore distance and exposure, with verified saved-context inspection; see
-[geographic context](../../../docs/world-context.md).
+[geographic context](../../../docs/world-context.md). **Improve coast…** above the map proposes
+inlets, headlands, coves and islands from a completed build
+([planet guide](../../../docs/world-planet.md#improve-a-planets-coast)).
 
 | Action | Control |
 |---|---|
@@ -53,16 +55,16 @@ supported ([schema index](../../../schemas/README.md)).
 | Path | Responsibility |
 |---|---|
 | `domain/` | Dependency-light values and invariants: world, planet and regional settings, geology, wonders, context, seeds |
-| `pipeline/` | Deterministic stages and Numba kernels: sphere mesh, forcing, erosion, climate, ice, lakes, regional tiles, features, context |
+| `pipeline/` | Deterministic stages and Numba kernels: sphere mesh, forcing, erosion, stitched relief, climate, ice, lakes, sea floor, regional tiles, coast step, features, context |
 | `adapters/` | Files and rendering: world and planet builds, regional windows, map themes (`map_views.py`), projections (`map_projection.py`), navigation (`viewport.py`), globe models |
-| `application/` | Use cases for the CLI and the app: open a world, build a planet or region, render views, find features, inspect maps (`map_probes.py`) |
+| `application/` | Use cases for the CLI and the app: open a world, check its drawn structures, build a planet or region (after the memory check of `build_memory.py`), improve a coast, render views, find features, inspect maps (`map_probes.py`) |
 | `window.py` | The app window: the World workspace, its shortcuts and close guard |
-| `world_ui.py`, `world_view.py`, `planet_ui.py`, `world_*_ui.py` | The World workspace, its map view, steps and tool editors |
+| `world_ui.py`, `world_view.py`, `planet_ui.py`, `world_*_ui.py`, `coast_ui.py` | The World workspace, its map view, steps and editors, and the Improve coast window |
 | `map_canvas.py` | Flat and globe map canvases and input handling |
 | `vertex_edit.py`, `vertex_handles_ui.py` | Moving, adding and deleting the vertices of drawn outlines and lines: the geometry, and its handles on a flat map |
 | `ui_components.py`, `ui_jobs.py`, `ui_style.py` | Shared widgets, background jobs and styles |
 
 Interfaces call the application layer, which depends on the pipeline, which
 depends on the domain; see the [architecture](../../../docs/architecture/README.md).
-The [implementation plan](../../../docs/strategy/README.md) owns the order of work
+The [plan](../../../docs/strategy/README.md) owns the order of work
 and the [backlog](../../../TODO.md) the open items.

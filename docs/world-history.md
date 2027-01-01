@@ -1,35 +1,110 @@
-# Generated history (experimental)
+# Generated history
 
-`map-maker history` generates the history of a world on a completed planet build:
-peoples spreading over the land, towns, kingdoms, their relations and wars, raids,
-unions, risings and faiths, century by century over three thousand years. Everything
-it makes is a hypothesis: plausible, not real. A history is a build of its own beside
-the planet build, which it never changes
-([ADR-0157](adr/0157-a-generated-history-is-a-scenario-build-beside-the-planet.md)).
-The [living-world plan](strategy/living-world/README.md) says what is built so far and
-what comes next.
+`map-maker history` generates a history on a finished planet build: a people spreading over
+the land, towns, kingdoms, their relations and wars, raids, unions, risings and faiths, century
+by century over three thousand years. All of it is made up: plausible, not real.
 
-The planet build needs its climate (the default `--climate-passes 1` of
-[`world planet`](world-planet.md#run-it-from-the-command-line)).
+There are three kinds of folder. None ever changes the history it was made from:
+
+| Folder | Made by | Holds |
+|---|---|---|
+| history build, `my-planet.history` | `history build` | the whole history, for the game master |
+| campaign, `saturday.campaign` | `history campaign new` | a game played on a build: today's date, the party, your changes and notes |
+| player version, `party.player` | `history campaign export`, `history export` | only what the party knows |
+
+Everything has an **identity** that never changes, such as `town-7k2m9qx4hd3f`. `history find`
+prints it, and it stands at the top of a thing's page. Dates are of the world's standard
+calendar, a year or a year and its day: `1411/81` is day 81 of 1411, and a year has 360 days
+unless the scenario says otherwise.
+
+What is planned next is on the [board](strategy/living-world/work/README.md#board); why things
+are as they are is in [the decisions](decisions/living-world.md).
+
+- [An evening at the table](#an-evening-at-the-table)
+- [Start a scenario](#start-a-scenario), [build the history](#build-the-history),
+  [read a build](#read-a-build), [shape the history](#shape-the-history),
+  [compare two builds](#compare-two-builds), [see a build on the map](#see-a-build-on-the-map)
+- [Play a campaign](#play-a-campaign), [local events](#local-events),
+  [give the players what they know](#give-the-players-what-they-know)
+- [Time and memory](#time-and-memory)
+
+## An evening at the table
+
+Once, when the campaign begins. Look up the town the party is in, then begin there:
+
+```powershell
+map-maker history find my-planet.history silver --kind town
+map-maker history campaign new my-planet.history --output saturday.campaign --date 1411/81 --place town-7k2m9qx4hd3f
+```
+
+**Before the session.** On a large world a command takes from half a minute to two minutes
+([figures](#time-and-memory)), so do this before anybody arrives:
+
+```powershell
+map-maker history pages saturday.campaign --near town-7k2m9qx4hd3f,100
+map-maker history campaign forecast saturday.campaign --km 300
+map-maker history campaign cards saturday.campaign --pin card-moved-stone
+map-maker history find saturday.campaign mill
+```
+
+- `pages` writes the pages of everything within 100 km of the town.
+- `forecast` lists what is to come near the party. Cancel or move what does not suit you
+  ([how](#change-what-is-to-come)).
+- `campaign cards --pin` keeps a local event you want to play; without `--pin` it lists them.
+- The first `find` on a new day makes its index, which takes a minute. Later ones answer at once.
+
+Then read `now.md` in the campaign's folder: where the party is, what goes on there and nearby,
+what is under way and what is to come. It links to the pages you have just written. For a map,
+open the campaign [in the app](#see-a-build-on-the-map).
+
+**At the table.** Keep `now.md` and `pages/` open in any program that shows Markdown. Both are for
+you alone. The pages hold nothing that is still to come, but they tell what only you know: what
+is secret is not marked, and your notes stand there too.
+
+```powershell
+map-maker history find saturday.campaign mill --kind town
+map-maker history know saturday.campaign kingdom-2c9v5m1x8qpa
+```
+
+`find` looks up what the players ask about. `know` says how much their home town knows of it; it
+takes about 45 seconds.
+
+**Afterwards.** Write what you told the players into `journal.toml` in the campaign's folder
+([how](#write-down-what-you-told)). Then say what became of the local event, move the date,
+then the party, and make the players' new version:
+
+```powershell
+map-maker history campaign cards saturday.campaign --played card-moved-stone --end 1 --note "the stone went back"
+map-maker history campaign advance saturday.campaign +21
+map-maker history campaign place saturday.campaign town-2c9v5m1x8qpa
+map-maker history campaign journal saturday.campaign
+map-maker history campaign export saturday.campaign --output party-2.player
+```
+
+Give the folder `party-2.player` to the players, never the campaign's.
 
 ## Start a scenario
 
-A scenario is one document with everything authored for a history: the planet build,
-the seed, the years, settings and overrides, peoples, faiths, names and text
-([scenario](strategy/living-world/scenario.md),
-[schema](../schemas/history/scenario-v1.schema.json)). Start one that names only its
-planet build; every other key is a default:
+The planet build needs its climate, which it has unless it was built with `--climate-passes 0`
+([planet guide](world-planet.md#run-it-from-the-command-line)).
+
+A scenario is one JSON document with everything you set for a history: the planet build, the
+seed, the years, settings and overrides, peoples, faiths, events, names and texts
+([what it can say](strategy/living-world/scenario.md),
+[schema](../schemas/history/scenario-v1.schema.json)). Start one that names only its planet
+build; every other key has a default:
 
 ```powershell
 map-maker history new my-planet
+map-maker history names my-planet.scenario.json
 ```
 
-This writes `my-planet.scenario.json` beside the build (`--output` names another new
-file). A relative planet path is read from the scenario's folder. A scenario that names
-no race has one default people (every trait 1, the sound set `sounds-river`), so its
-build is named and gets pages; add races to change it.
-`map-maker history names my-planet.scenario.json` prints sample names of each people
-and kind, to judge the sound sets.
+- **`new`** writes `my-planet.scenario.json` beside the build, or the new file that `--output`
+  names. A relative planet path is read from the scenario's folder.
+- **`names`** prints sample names of each people and kind, 40 unless `--sample` gives another
+  number up to 1,000, so that you can judge the sound sets.
+
+A scenario that names no race has one default people with the sound set `sounds-river`.
 
 ## Build the history
 
@@ -38,106 +113,185 @@ map-maker history build my-planet.scenario.json --output my-planet.history
 map-maker history build my-planet.scenario.json --output my-planet-early.history --until 1000
 ```
 
-The build runs from the scenario's first century (`span.first`, 100 by default) to
-`--until`, a century of the span (by default its last, 3000). The output folder must
-not exist. Progress is printed for each century. Ctrl-C stops the build; the folder
-then has no `manifest.json`, so it is not a build and may be deleted. A failed build
-has no manifest either.
+The build runs from the scenario's first century (`span.first`, 100 by default) to `--until`, a
+century of the span (by default its last, 3000). The output folder must not exist. Ctrl-C stops
+the build. A folder without `manifest.json` is not a build, so after a stop or a failure you can
+delete it. A build cannot be continued later: to change something, build again into a new folder.
 
-The build writes `scenario.resolved.json`: the scenario with every default filled in,
-its planet named from the build's folder, the faiths it plans when faiths are on and
-the scenario lists none, and the tables of trades and notables in full. The build runs
-what it reads back from that file, so building that file again gives the same files.
+`scenario.resolved.json` in the build is the scenario with every default filled in, including
+the faiths the build planned and the tables of trades and notables. Building that file again
+gives the same history. To change a generated thing, copy that file and edit the copy.
 
-A build does not yet do everything a scenario can say. It refuses, naming the package
-of the [plan](strategy/living-world/work/README.md#board) that adds it:
+Beside it the build holds a folder for each century: the state of the world at its end, what
+happened in it, and what became of the scenario's entries in it
+([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)).
 
-| In the scenario | Added by |
+**What a build refuses.** The scenario can say more than a build can do. A build stops before it
+starts and names what it does not do; the codes are packages of the
+[board](strategy/living-world/work/README.md#board):
+
+| In the scenario | Waits for, or use instead |
 |---|---|
-| traits other than 1 (in a race, a people or an override); a habitat | LW-H1 |
-| more than one people; homelands set by hand | LW-H2 |
+| traits other than 1 (of a race, a people or an override); a habitat | LW-H1 |
+| more than one people; homelands set by hand; an event of kind `died_out` | LW-H2 |
 | `span.population`, `span.age` | LW-B11 |
-| disasters set by hand (events of kind `flood`, `eruption`, `earthquake`, ...) | LW-E3 |
-| a ward on a town set by hand | LW-E4 |
-| campaigns, battles, sieges and reigns set by hand | LW-F1 |
+| an event of kind `flood`, `eruption`, `earthquake`, `pestilence`, `drought`, `cold_spell` or `sea_wave` | LW-E3; a `custom` event that kills people or lowers harvests works now |
+| towns and other things set by hand in `entities`, except regions and deities; `facts` | LW-E4 |
+| `campaign`, `battle`, `siege`, `reign` | LW-F1 |
+| `knowledge.sources` | LW-G2 |
+| `faith_founded`, `schism` | set the founding in the scenario's `faiths` |
+| `spared` | written by a [ward](#ward-a-town) |
+| any other kind of event not listed [below](#set-events-and-overrides-by-hand) | a `custom` event with effects; a war is the relation `hostile` |
 
-An override of a setting the world reads once for a build is refused too: set it in
-the scenario's settings instead. They include the `people` group and `FAITH`; the
-list is `WORLD_SETTINGS` in
-[`pipeline/world.py`](../src/map_maker/history/pipeline/world.py).
+The keys `offices` and `fields` are accepted, but nothing uses them.
 
-On a world of 3.2 million mesh nodes the build first prepares the world in about
-20 seconds, then takes about a minute a century, so about half an hour for 3,000 years.
-It holds up to about 6 GB; start it with 8 GB of memory free.
+## Read a build
 
-A build is a folder of centuries, each with the snapshot of the world at its end, the
-rows of what happened in it and the fates of the scenario's entries in it; `manifest.json`
-is written last with the hash of every file
-([the build on disk](strategy/living-world/data-model.md#the-build-on-disk)). When the
-scenario sets events or overrides, the build ends by printing what became of them (see
-[what became of an entry](#what-became-of-an-entry)).
+```powershell
+map-maker history pages my-planet.history
+map-maker history pages my-planet.history --near town-7k2m9qx4hd3f,50 --output around-home
+map-maker history find my-planet.history silver --kind town --near 61,27,300
+map-maker history people my-planet.history town-7k2m9qx4hd3f 1450 --count 20
+```
+
+### Pages
+
+`history pages` writes a wiki for the game master: linked Markdown pages under `pages/` in the
+build, or in the folder that `--output` names.
+
+| Option | Does |
+|---|---|
+| `--output DIR` | another folder: a new or empty one, or one an earlier run wrote (it holds the file `.history-pages`). Any other folder is refused, and so is one inside a build or a campaign, so your own notes are safe |
+| `--only KIND` or `--only ID` | only the pages of a kind (`town`, `sack`, `event` for every event) or of one thing; repeat it for more |
+| `--near LON,LAT,KM` or `--near ID,KM` | only what lies so near a place or a thing; with `--only`, only those of them |
+| `--least-importance N` | leaves events below this importance (0 to 1) out of the timelines |
+
+A run rewrites only pages whose text changed and removes pages of things no longer there.
+`index.md` comes last, so pages without it are unfinished. A part (`--only`, `--near`) has no
+index, and its pages link only to pages that exist. The page of an event you set tells what
+became of it; `fates.md` of a whole run lists every entry of the scenario.
+
+Long lists are cut by importance, so a page stays short however long the history:
+
+- The importance is that of [`history know`](#give-the-players-what-they-know) at the build's
+  last year: a town by its people, a kingdom by the people of its land, an event by its kind and
+  the people it touched. What had ended by then counts as it was at its greatest.
+- A row of a box names the 20 greatest things and links to a list of them all.
+- A timeline keeps 50 events: those that begin or end the thing, then those it led, then the
+  others it took part in, then those that only changed something about it. It counts the rest by
+  century and links to the whole timeline. A line tells five of the changes an event made, and
+  the event's own page tells 50 and links to the rest.
+- No page passes 1 MB. A longer list is split by first letter (`_kind/town/b.md`), by century
+  (`_event/founded/1200.md`) or by kind (`_century/2700/sack.md`).
+
+Pages and search call a thing by the name it has at the build's last year. A name you set in the
+scenario comes before one the history gives.
+
+### Search
+
+`history find` finds things, events and facts. It needs words or at least one option:
+
+| Option | Keeps |
+|---|---|
+| words | names and texts that hold each word, as the start of a word. Former names count too |
+| `--kind KIND` | an entity kind, an event kind, or `event` for every event |
+| `--from YEAR`, `--until YEAR` | what lasts into the first year or later; what began by the second |
+| `--near LON,LAT,KM` | what lies so near a position |
+| `--linked ID` | what is linked to this thing, either way |
+| `--at YEAR` | lists the facts that held in that year instead; not with `--from` or `--until` |
+
+The first search writes an index, `index.sqlite`, into the build.
+
+### Residents
+
+`history people` lists the residents of a town in a year of the build, with sex, age, family and
+trade; `--count` lists only the first. It takes a build, not a campaign, and gives identities,
+not names. The people of [local events](#local-events) are the same ones, with names.
+
+### Local events of any town
+
+`history cards my-planet.history --near town-7k2m9qx4hd3f,30 --date 1411/81` tells what goes on
+about a town on any day; see [local events](#local-events).
+
+## Shape the history
+
+A first build is generated from the seed and the land. To change it, edit the scenario and build
+again: set events that must happen, override settings for a time and a place, spare a town from
+harm. Then [compare the two builds](#compare-two-builds). Names and texts of your own go into the
+scenario's [`names` and `text`](strategy/living-world/scenario.md#names-and-text); they too need
+a new build.
+
+An identity stays the same in a new build as long as the thing itself is made the same way, so
+take identities from the first build's pages.
 
 ### Set events and overrides by hand
 
-Points that must happen, and ages that differ, are set in the scenario's `events` and
-`overrides` ([scenario: events](strategy/living-world/scenario.md#events)). An authored
-event is imposed forward: the centuries before the one it starts in are built as without
-it, and it acts in the centuries its years touch, as exactly as its rule allows (see
-[when an entry acts](#when-an-entry-acts)). Its participants are named by identity
-or by a selector, resolved against each century's kingdoms; an entry that cannot be
-honoured then (nobody holds the place, a kingdom that does not exist, a client without an
-overlord) stops the build with a message that names the entry and the reason. These work:
+Events and overrides are lists in the scenario
+([their form](strategy/living-world/scenario.md#events)). An event acts forward only: the
+centuries before the one it starts in are built as without it. Things are named by identity or by
+a selector such as the kingdom that holds a place, looked up in each century. An entry that
+cannot be honoured stops the build with a message that names it and the reason: nobody holds the
+place, the kingdom does not exist then, a client has no overlord.
 
-| Kind | Does |
+| Kind of event | Does |
 |---|---|
-| `union` | every kingdom with its heart in the circle of `where` is merged by arms into the one that holds its place, for the event's years; `outcome.merge` false makes them clients instead, `outcome.outlasts` false ends the union with its years |
-| `client_rose`, `province_rose` | the client or province named, or every one with its heart in the area of `where`, rises; `outcome.winner` sets who wins, else the rule decides; `strength` `likely` with `odds`, or `never`, scales the chance instead |
-| `court_converted` | the `court` takes the `faith` and keeps it for the event's years (see [when an entry acts](#when-an-entry-acts)) |
-| `custom` | only its effects: `relation` (`hostile`, a war that also keeps the two out of one bloc; `allied`, `neutral`, `client`, `free`) between two kingdoms, `strength` of a kingdom, `belief` in an area or a kingdom, `people` killed and `harvest` lowered in an area, a ward (`protect`, `size_band`) on a town |
+| `union` | merges by arms every kingdom with its heart in the circle of `where` into the one that holds its place, for the event's years. With `outcome.merge` false they become clients; with `outcome.outlasts` false the union ends with its years |
+| `client_rose`, `province_rose` | the client or province named, or every one with its heart in the area of `where`, rises. `outcome.winner` sets who wins, otherwise the rule decides. `strength` `likely` with `odds`, or `never`, changes the chance instead |
+| `court_converted` | the `court` takes the `faith` and keeps it for the event's years |
+| `custom` | only its effects, from the list below |
 
-An override narrower than the world (a circle, a region, a people, a faith, a kingdom by
-identity or by a selector found in the first century it holds) may set `DIVISION`
-(`divided` or `united`, not for a kingdom) and the settings of risings (`RISE`, `REVOLT`
-and their bands and causes), absorbing (`ANNEX`, `UNION_BREAKS`, ...) and yielding
-(`YIELD`, ...); the list is `SCOPED_SETTINGS` in `pipeline/world.py`. Other settings,
-towns and facts set by hand, and the levers no rule reads yet are refused by name.
+| Effect of a custom event | Does |
+|---|---|
+| `relation` | sets how two kingdoms stand: `hostile` (a war, which also keeps the two out of one bloc), `allied`, `neutral`, `client` or `free` (no overlord) |
+| `strength` | multiplies what a kingdom counts for, for some years |
+| `belief` | gives a share of an area or a kingdom a faith |
+| `people` | kills a share of the people of an area |
+| `harvest` | lowers the harvest of an area for some years |
+| `protect`, `size_band` | [wards a town](#ward-a-town) |
 
-Each authored event is a row of the record in the century of its start, with its own
-date and years. The rows it causes (the wars of a union, the risings it forced) name it
-and are dated in its years: no earlier than its start and no later than its end (an
-instant: its start's year), unless something they follow (another cause, the beginning
-of what they name) ends later. What became of it, with its fit, is its fate.
+The effects `town_damage`, `site`, `route`, `rule`, `shares` and `knowledge`, and `people` moved
+to another place, are refused: no rule reads them.
+
+**Overrides.** One for the whole world may set any setting but those the world reads once: the
+settings of the `people` group, `FAITH` and a few more (`WORLD_SETTINGS` in
+[`pipeline/world.py`](../src/map_maker/history/pipeline/world.py)). Set those in the scenario's
+`settings`. One for a circle, a region, a people, a faith or a kingdom may set:
+
+- `DIVISION` (`divided` or `united`), not for a kingdom;
+- the settings of risings (`RISE…`, `REVOLT…`), of absorbing (`ANNEX…`, `UNION_BREAKS`) and of
+  yielding (`YIELD…`); the exact list is `SCOPED_SETTINGS` in the same file.
+
+What each setting means, with its bounds and default, is in
+[`domain/settings.py`](../src/map_maker/history/domain/settings.py); what the rules do is in
+[the rules](strategy/living-world/rules.md).
 
 ### When an entry acts
 
-A century is stepped once and ends in a snapshot, the state on its last day. An entry
-holds whole days: an event with `lasts` from the day it starts (day 1 of its year where
-no day is given), an instant the one day it is dated to, or its whole year where no day is
-given. It is exact where its rule has dates; an override's settings act on whole centuries,
-and its fate says so ([what became of an entry](#what-became-of-an-entry)):
+The history is worked out a century at a time. An entry holds whole days: from the day it starts
+(day 1 when only a year is given) for as long as it `lasts`; without `lasts` the one day it is
+dated to, or that whole year. How exactly that is kept depends on the rule:
 
-| Lever or kind | From its start to its end |
+| Entry | Acts |
 |---|---|
-| `people`, `harvest`, `belief` | `people` in the decade that holds its first day, `harvest` by the share of each decade it holds; `belief` once, in the century of its start |
-| `strength` | in every century its own `years` (else the event's) touch, by the share of the century they cover: a factor of 1.5 held for 40 years of a century counts 1.2 there. Whether a client that rises breaks free is decided by the strengths that hold on the first day of the year its rising is placed in, each with its whole factor: a blessing from 1240 leaves a rising of 1239 as it was and can turn one of 1240 |
-| `relation`, `court_converted` with `lasts`, `size_band` | in the snapshot of every century whose last day it holds; in the century its years end in, the rules decide again and what they change starts no earlier than its end. One that lies inside one century leaves its snapshot alone: an overlord or a creed holds from its start to its end and what held before returns (the facts say so), any other relation is only its own event, and a band finds no size to hold (`not_reached`) |
-| `union`, `client_rose`, `province_rose` | in every century its years touch; its wars and risings are dated in its years |
-| a ward against `pestilence`, `drought`, `cold_spell` | turns away a pestilence that starts on a day it holds; takes the days it holds out of a drought or cold spell, also one under way at its start |
-| a ward against `raid`, `sack`, `conquest`, `unrest` | turns away the harms that fall on a day it holds ([ward a town](#ward-a-town)) |
-| an override | on the whole centuries whose last year lies in its years |
+| `people` | in the decade that holds its first day |
+| `harvest` | in each decade by the share of it that it covers |
+| `belief` | once, in the century of its start |
+| `strength` | in every century its years touch, by the share they cover: a factor of 1.5 for 40 years of a century counts 1.2 there. Whether a rising client breaks free is decided by the strengths of the first day of that year, each in full |
+| `relation`, `size_band`, `court_converted` with `lasts` | at the end of every century whose last day it holds. In the century its years end in, the rules decide again. One that lies inside a single century leaves that century's end alone: an overlord or a creed then holds from its start to its end and what was before returns; any other relation is only its own event; a size band holds nothing (`not_reached`) |
+| `union`, `client_rose`, `province_rose` | in every century its years touch, with its wars and risings dated in its years |
+| a ward | on exactly the days it holds ([ward a town](#ward-a-town)) |
+| an override | on the whole centuries whose last year lies in its years. Start it in the first year of a century and let it last whole centuries to get exactly its years |
 
-So start an override in the first year of a century and let it last whole centuries to have
-exactly its years; everything else may start and end on any day.
+An event you set is recorded with its own date. What it causes names it as the cause and is dated
+in its years, unless something else it follows ends later.
 
 ### What became of an entry
 
-Every century of a build holds `fates.jsonl`: one row for each event and override of the
-scenario whose years touch the century
-([ADR-0172](adr/0172-entries-have-an-order-and-report-their-fate.md)). A row says whether
-the entry was `honoured`, `in_part`, `overridden` or `not_reached` there, why (its notes),
-and for an event its fit: what the rules would have done and what was imposed, with a
-score from 0 (imposed against the history) to 1 (it would have happened), worked out in
-every century the event acts in. The build prints a summary, for example:
+Every century records, for each entry whose years touch it, whether it was `honoured`, `in_part`,
+`overridden` or `not_reached`, and why
+([ADR-0172](adr/0172-entries-have-an-order-and-report-their-fate.md)). For an event it also gives
+a fit: what the rules would have done, what was imposed, and a score from 0 (against the history)
+to 1 (it would have happened anyway). The build prints a summary at its end:
 
 ```text
 Fates of 4 entries over 5 centuries (fates.jsonl in each century):
@@ -146,42 +300,35 @@ Fates of 4 entries over 5 centuries (fates.jsonl in each century):
   not reached  /overrides/1: honoured in 0 of 5 centuries; 1500: No place or kingdom of its scope read ... (found_nothing)
 ```
 
-An entry is named by its place in the resolved scenario (`/events/0`, `/overrides/1`,
-`/events/2/lead_up/overrides/0`) and by its identity: an event's own, an override's made
-from what it sets, where and when, so a continued build whose scenario moved or added
-entries still finds the rows of the centuries it took from its parent. An entry whose
-years lie only in those centuries was not built with them and is counted apart. The pages
-say each authored event's fate under its title, and a whole pages run lists every entry,
-century by century, in `fates.md`.
+An entry is named by its place in `scenario.resolved.json` (`/events/0`, `/overrides/1`).
 
-- **In part** names what did not hold: a relation the rules could not set (`not_held`),
-  a kingdom of a union's circle left outside its realm (`missed`), a row it caused that
-  starts after its years because something it follows ends later (`caused_late`), and an
-  override's setting for the whole century its years cut, since the rules read their
-  settings once a century (`whole_century`).
-- **Overrides** keep their order: where both hold, the narrower scope wins, then the
-  later entry. An override told that another won there notes it (`narrower_scope`,
-  `later_entry`); one that won nowhere it was read is `overridden`; one whose scope no
-  rule read is `not_reached`. An event wins over an override where it acts, and the
-  override notes it (`against_setting`): a rising set by hand inside an override of
-  `REVOLT` 0, for example.
-- **Two events whose years meet and that set one thing apart stop the build**, naming
-  both: a kingdom's overlord or rising, how two kingdoms stand, the realm of a province, a
-  court's creed, a place's faith, a town's size. Of two whose years do not meet (one ends
-  before the other begins, though both touch one century), the later one's setting is the
-  one the century applies; where the two settings differ, the earlier says it gave way
-  (`gave_way`), a union among them when a later rising takes one of its provinces. Where the scenario names the thing (by identity, or a
-  province by the place it holds, or areas of belief that meet), the build is refused
-  before it starts; else it stops in the century that shows it. Equal settings agree, and
-  so do two size bands that meet. A rising whose outcome is drawn takes the one another
-  entry sets: a province rising in a union's circle is put down (`outcome_set`).
+| Note | Means |
+|---|---|
+| `not_held` | the rules could not set the relation |
+| `missed` | a kingdom of a union's circle stayed outside its realm |
+| `caused_late` | something it caused starts after its years |
+| `whole_century` | an override's years cut a century; it held for the whole of it |
+| `narrower_scope`, `later_entry` | another override won there |
+| `against_setting` | an event won over this override |
+| `outcome_set` | another entry decided how this rising ended |
+| `gave_way` | a later entry of the same century set the same thing otherwise |
+| `found_nothing` | no place or kingdom in its scope read it |
+| `harm_without_rule` | a ward names a harm that no rule makes |
+
+- **Between overrides** the narrower scope wins, then the later entry. An event wins over an
+  override where it acts.
+- **Two events that set one thing differently** in years that meet stop the build, naming both.
+  A thing is a kingdom's overlord or rising, how two kingdoms stand, the realm of a province, a
+  court's creed, a place's faith or a town's size. Where the scenario names the thing, the build
+  stops before it starts; otherwise in the century that shows it. Equal settings agree, and so do
+  size bands that overlap. If their years do not meet, the later event's setting is the one
+  that the century ends with.
 
 ### Ward a town
 
-A ward spares a town listed harms and may hold its size in a band
-([scenario: wards](strategy/living-world/scenario.md#wards)). It is a `custom` event with
-the `protect` lever, the `size_band` lever or both, on a town named by the identity a
-first build gave it (shown on its page); a town set by hand waits for LW-E4:
+A ward spares a town the harms you list and may hold its size in a band. It is a `custom` event
+with the effect `protect`, `size_band` or both, on a town named by the identity a first build gave
+it ([their form](strategy/living-world/scenario.md#wards)):
 
 ```json
 {"id": "event-the-quiet-ward", "kind": "custom", "start": {"year": 701},
@@ -194,319 +341,149 @@ first build gave it (shown on its page); a town set by hand waits for LW-E4:
 
 | Harm | The town is spared |
 |---|---|
-| `raid` | on the day a raid reaches it as its prize or takes its stronghold: the stronghold falls, the town is left alone and the raid goes on to the next prize ahead of it, or home |
-| `sack` | on the day an army plunders it on its march or in land that changed hands |
-| `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, on the day its siege ends (it surrenders); and, on the last day of a century, the storm of a conqueror who moves his court in (he moves in all the same). The kingdom still falls |
-| `unrest` | plunder in unrest, in a year whose first day the ward holds |
-| `pestilence`, `drought`, `cold_spell` | the deaths of a pestilence that starts on a day the ward holds, and the dearth of a drought or cold spell on the days it holds, in its market area: the places whose nearest town on foot it was at the century's start |
-| `flood`, `eruption`, `earthquake`, `sea_wave` | nothing yet: no rule makes them (LW-E3) |
+| `raid` | a raid that reaches it as its prize or takes its stronghold. The stronghold falls; the raid goes on to the next prize or home |
+| `sack` | plunder by an army on its march, or in land that changed hands |
+| `conquest` | its sack when its kingdom is taken, partitioned, subjected or falls into chaos, and the storm of a conqueror who moves his court in. The kingdom still falls, and he moves in all the same |
+| `unrest` | plunder in unrest |
+| `pestilence` | the deaths of one that starts on a day the ward holds, in the town and its market area: the places that have it as their nearest town on foot |
+| `drought`, `cold_spell` | the dearth of the days the ward holds, in the town and its market area |
+| `flood`, `eruption`, `earthquake`, `sea_wave` | nothing: no rule makes them (LW-E3) |
 
-A size band scales the town's size (trade, court and garrison alike) into `least` to
-`most` people in the snapshot of every century whose last day the ward holds (one that
-lies inside one century: that century's). Its own calamity (a fire, a small river's
-flood) is no listed harm, and nothing keeps its market from failing: a warded town that
-is not there in a century of the ward (not founded yet, or deserted) stops the build.
+- **Days.** A ward from day 118 of 1411 leaves a sack of day 117 and turns away one of day 118. A
+  harm known only to its year counts on that year's first day.
+- **Before its first day** the history is the same as without it, with one exception: people are
+  counted before the kingdoms of their century, so a ward against a pestilence, drought or cold
+  spell can change borders dated earlier in that century.
+- **What one war does to one town is one act.** A ward against `conquest` alone leaves the plunder
+  of the same war.
+- **Harms add up with less and less weight.** The first plunder of a century takes a share of a
+  town's trade for good, the second half of that share, the third a quarter. A ward that turns the
+  first away lets the next count as the first. A sack of the capital alone is a blow the town
+  regains.
+- **The band** scales the town to between `least` and `most` people at the end of every century
+  whose last day the ward holds.
+- **What a ward does not do.** It does not stop the town's own fire or small flood, nor its market
+  from failing. A warded town that is not there in a century of the ward (not founded, or
+  deserted) stops the build.
+- **The record** has an event `spared` for each harm turned away, on its day, with its cause and
+  the ward. The ward's fit says how many harms it turned away and what the band did.
 
-A ward acts on its own days, whichever century they lie in: one from day 118 of 1411
-leaves a sack of day 117 and turns away one of day 118. A harm known only to its year
-(unrest, a sack of a war without a march) counts on that year's first day. The history
-first draws the wars, raids and unrest as if there were no ward, and dates them; then each
-harm is held against the wards of its day. So what stands before the ward's first day is
-the same as without it. A war or raid that was turned away keeps its days, and a raid that
-went on ends no earlier than its new sack: on a later day of the same raid, at a town it
-had not passed yet, which a ward of that day can turn away as well. What one war does to
-one town is one act (its plunder, its sack of the capital, its storm at the end of the
-century): a ward against `conquest` alone leaves the plunder, and a storm belongs to an act
-that already stands or was turned away.
-
-The harms of a century that stand add up in a town's trade with less and less weight, in
-the order of their days: the first plunder takes a share of it for good, the second half
-of that share, the third a quarter. So a ward that turns the first away leaves the next to
-count as the first. A sack of the capital alone is a blow the town regains and does not
-count.
-
-A pestilence has one day, its start. A drought bites until the ward's first day and again
-after its last, by the share of its days in each decade that no ward holds. A town's
-people and trade answer once, at the century's end, for all the harms that stand; and as
-people are counted before the kingdoms of their century, a ward against a pestilence,
-drought or cold spell can change borders dated before it in that century.
-
-Each harm turned away is an event of kind `spared`, on the day of the harm: one per town
-and cause (the raid, war or trouble that would have harmed it), caused by that and by the
-wards that held that day, with a `protect` effect for each harm. A drought or cold spell
-has one for a town, on the first day a ward held, however many wards and centuries it
-meets. The ward's fit, in every century, says how many harms it turned away and, where
-its band set the century's snapshot, what the band did.
-Everything else in the history changes only as it follows from the town being spared: a
-raider's other prize, the town's own size, the people its market area kept.
-
-## Read a build
-
-```powershell
-map-maker history pages my-planet.history
-map-maker history pages my-planet.history --near town-7k2m9qx4hd3f,50 --output around-home
-map-maker history people my-planet.history town-7k2m9qx4hd3f 1450 --count 20
-map-maker history find my-planet.history silver --kind town --near 61,27,300
-```
-
-- **`pages`** writes a wiki of the history for the game master: linked Markdown pages
-  under `pages/` in the build, or in the folder `--output` names: a new or empty one,
-  or one an earlier pages run wrote (it holds the file `.history-pages`); a folder of
-  other files is refused, so pages never touch your own notes, and so is one inside a
-  build or a campaign. A run writes again
-  only the pages whose text changed and removes the pages of rows no longer in the
-  build; `index.md` comes last, so pages without it are unfinished. `--only` (a kind,
-  `event` for every event, or a row's identity; repeat it for more) and `--near
-  LON,LAT,KM` or `--near ID,KM` (around a row's place) write a part without the
-  indexes; with both, the rows of `--only` near the place. A page reads the same in a
-  part as in a whole run, but links only to the pages there are. `--least-importance` leaves events less important than this
-  (0 to 1) out of the timelines. An authored event's page says its fate, and
-  `fates.md` lists the fate of every entry of the scenario.
-- **`people`** lists the residents of a town in a year, with their families and
-  trades; `--count` lists the first of them.
-- **`find`** finds things, events and facts by words, kind (`--kind`), years
-  (`--from`, `--until`), place (`--near lon,lat,km`) or link (`--linked`); `--at YEAR`
-  lists the facts that held in that year instead. It writes the search index
-  `index.sqlite` in the build the first time. A thing renamed in the history is found by
-  its former names too.
-
-Pages and the search index are views of the build and can always be written again. Both
-call a thing by the name it bears at the build's last year. A name you set in the
-scenario comes first; a name the history gives it (a `named` fact) holds from that year
-on.
-
-Long lists are cut so that a page stays short however long the history, by the
-importance `know` reckons at the build's last year: a town by its people, a kingdom by
-the people of its land, an event by its kind and the people it touched; a thing that
-had ended by then counts as it was at its greatest. A row of a box
-names the 20 greatest things (then those in the most events) and links to a list page of
-them all. A timeline keeps 50 events: first those that begin or end the thing, then
-those it led, then the others it took part in, then those that only changed something
-about it, each the most important first; it counts the rest by century and links to a
-list of the whole timeline. A line of a timeline tells five of the changes its event
-made and counts the rest, and an event's page tells 50 of its effects and links to a
-list of them all. Reckoning the importance reads the planet build and the knowledge
-cache `knowledge.npz`, written into the build the first time as `know` writes it.
-
-No page passes 1 MB. A longer index is a head page that links its parts, so a row is two
-links from it: things by the first letter of their names (`_kind/town/b.md`), the
-events of a kind by century (`_event/founded/1200.md`), a century by kind
-(`_century/2700/sack.md`, `_century/2700/began-town.md`). An event's long list of
-effects is split into numbered parts the same way.
-
-The pages of a whole history of 3,000 years (150,000 things and 233,000 events) take
-about 6 minutes on half the processor and up to 2.6 GB: 385,600 files and 580 MB, the
-largest page of a thing 17 KB and of a list just under 1 MB. Writing them again when
-nothing changed takes as long, since every page is made again to compare. A part reads
-the whole record and reckons the importance first: about a minute and a half.
-
-## Compare two builds
-
-To see what an edit of a scenario did, build it again into a new folder and compare the
-two builds of one planet:
+### Compare two builds
 
 ```powershell
 map-maker history diff before.history after.history
 map-maker history diff before.history after.history --near town-7k2m9qx4hd3f,500 --from 1401 --until 1800 --output rows.jsonl
 ```
 
-It prints the entries that differ between the two resolved scenarios; then, century by
-century, the entities, events and facts that were added, removed or changed, by kind,
-with the fields that differ; then their counts by distance: within 100 km, 100 to 500,
-500 to 2,000 and further. Distances are from the places the differing entries name, or
-from the place of `--near` (`lon,lat,km` or `ID,km`), which also leaves out every row
-farther than that and every row without a place. A fact lies where its subject does.
-Names are those of the second build, those of removed rows those of the first. Two
-builds that do not differ print nothing.
+`history diff` shows what an edit did: the entries that differ between the two scenarios; then,
+century by century, the things, events and facts added, removed or changed, by kind; then their
+counts by distance from the places the differing entries name (within 100 km, to 500, to 2,000
+and further). Two builds that do not differ print nothing. Both must be of one planet build.
 
-- Entities and events are matched by identity; a fact by its subject, predicate, object
-  or value, and whether it sets or ends it. A row is compared within its century, so one
-  that moved to another century reads as removed there and added here.
-- A century's snapshot and the fates of the scenario's entries are named when they
-  differ, not compared.
-- `--from` and `--until` keep the centuries that hold those years, whole. Centuries only
-  one build has (one built with `--until`) are named and not compared.
-- `--output` writes the differing rows to a new file as JSON Lines: `change`, `century`,
-  `shape` (`entity`, `event`, `fact`), `kind`, `id` (for a fact `s`, `p`, `op` and `o` or
-  `v`), `fields` and `km`.
-- Only files whose hashes differ in the two manifests are compared. Naming the rows uses
-  each build's search index, written first when it is missing; on a whole history that
-  takes a while.
+| Option | Does |
+|---|---|
+| `--near LON,LAT,KM` or `--near ID,KM` | measures from this place and leaves out what lies farther or has no place |
+| `--from YEAR`, `--until YEAR` | keep the centuries that hold those years, whole |
+| `--output FILE` | writes the differing rows to a new file, one JSON object a line: `change`, `century`, `shape`, `kind`, `id` (for a fact `s`, `p`, `op` and `o` or `v`), `fields` and `km` |
 
-## Give the players what they know
+- Things and events are matched by identity. A row that moved to another century reads as removed
+  there and added here.
+- The state at a century's end and the fates of entries are only named when they differ.
+  Centuries that only one build has are named and not compared.
+- The first run writes the search index of each build, which takes a while on a whole history.
 
-The game master reads the whole build; the players get a separate **player version**
-that holds only what the people of their home town know at a date
-([ADR-0166](adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md)).
-What anyone knows is worked out when asked, never stored in the build.
+## See a build on the map
 
-```powershell
-map-maker history know my-planet.history kingdom-2c9v5m1x8qpa --home town-7k2m9qx4hd3f --date 1450
-map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 --output party.player --secret 3f9a…
-```
+In the desktop app open the planet build the history was made on
+(`map-maker terrain gui --planet FOLDER`, or **Open planet…**), choose the **Planet** maps and
+press **History…**. The folder may be a history build, a campaign or a player version. A build of
+another planet is refused. A player version does not name its planet, and a planet generated in the
+app has no build to compare; there only the mesh is checked (the same world, node count and seed).
 
-- **`know`** prints what the people of the homes know of one row: `unknown`, `rumour`,
-  `known` or `detailed`, with each term of its score: its importance (from the people it
-  concerns, at the date), the travel hours from the home over the roads and sea lanes of
-  the time, its age in years, the bonds the home shares with it (kingdom, people, faith,
-  an order) and its secrecy. The home town is always `detailed`; its people, its
-  kingdom, the house that rules it and its capital are always at least `known`. An
-  importance you give an authored row (above 0) replaces the reckoned one, and the
-  scenario's `knowledge.rows` replaces both.
-- **`export`** writes a new folder with every row the party knows, cut to its level: a
-  rumour gives the century and a place to about 37 km and names one participant; known
-  rows give the decade, the true place where it is a place the party knows (a town,
-  village, stronghold, site or feature it knows; elsewhere the rumour's 37 km) and every
-  participant, and the facts that hold;
-  detailed rows give everything up to the date. Beside the rows are their names as the
-  party's people says them, the local calendars, the political map and the land the
-  party knows at the date, player pages and a search index. The lists of player pages
-  are cut as the game master's are, but by what the export holds (a row's level, then a
-  town's size band on its map), and they name and count only what the party knows.
-  The owner's text reaches the players only from a scenario `text` row marked
-  `"players": true`.
-- **Nothing hidden shows.** The export takes the rows the party gets first and works
-  out everything it shows from them alone, so a row the party does not get changes
-  nothing in it, not even a count or an order. A fact it does not get ends none it does;
-  a renaming inside history reaches the party from its date only when the party gets
-  that renaming; a place found only through something hidden is not shown; a local
-  calendar the party gets is shown as written, also where a month or an era bears the
-  name of something hidden. The one exception is a formula name: a known town keeps the
-  name the game master sees, also when a hidden older town is why it has that name.
-- **Keys.** Every identity in the export is an opaque key, so a key tells nothing of a
-  row's year or place. Without `--secret` the secret of the keys is kept with the build,
-  in `player-secrets/party.player.secret`, drawn the first time and used again by every
-  export of that folder name, so the same players keep the same keys; `--secret`
-  (hexadecimal, at least 32 digits) overrides it. The hashes of the build and of its
-  knowledge settings are kept there too, in `player-secrets/party.player.inputs.json`;
-  the export's manifest holds neither.
-- `--home` may be repeated for a party from several towns; `--people`, `--faith`,
-  `--kingdom` and `--order` give the party's own in place of the homes'. The manifest
-  names the party's people either way, and the map shows that people's names.
-- **Leak check.** Before its manifest is written, every file of the export is read back
-  by its type and the export is refused, naming the file and the row, if anything holds
-  a true identity, the key or the name of a row the players do not get, the secret of
-  its keys, or a row finer than its level allows, or a place exactly on something hidden;
-  an event still under way shows no end; rows
-  lie in the order of what they show. The check takes each row's level from the same
-  reckoning that chose the rows, so it catches what the export shows beyond a level, not
-  a level that is wrong. It is a net for a programming error, and it does not look for
-  a hidden row's name that the export holds for another reason: a name or a word of a
-  row the party gets, of the owner's text for players or of a calendar it gets (a guild
-  called Tolls beside "the river tolls"), or a word of every export (a guild called
-  Harvest, the name of an effect). When it refuses a name, it says which hidden row
-  bears it and quotes the line. A folder without `manifest.json` is not an export.
+- **Year:** the box beside the layers. Kingdoms, empires, leagues, faiths, roads, relations and
+  town sizes are those at the end of the year's century (401 to 500 show 500). Towns, strongholds,
+  wars and raids appear up to the year itself.
+- **Political:** a map in the planet's list while a history is open: kingdoms over quiet relief,
+  neighbours in different colours.
+- **Layers:** kingdoms, empires (a crown with its clients), leagues, faiths, land disposed to
+  division, relations, roads, strongholds, towns, capitals, wars, raids and names, each switched
+  on or off over any map, in every projection and on regional maps. Lesser roads and smaller towns
+  appear as you zoom in. Names are placed by importance and never cover one another. Wars and
+  raids are marked where they were decided; their ways are not stored.
+- **GeoJSON…** writes the layers shown, for the year, as one file.
 
-How far news travels follows from the formula of
-[LW-G1](strategy/living-world/work/g-knowledge-and-play.md#the-formula): with the
-defaults, the people of a town of 6,000 know the villages of their own kingdom about
-ten hours around, its towns some tens of hours away and great cities a few hundred
-hours away, and hear rumours of more. What happened long ago fades unless it was great;
-cults and divine wards stay hidden from all but their members. The numbers are the
-scenario's `knowledge` key ([schema](../schemas/history/scenario-v1.schema.json)).
+**A campaign** shows its present day only, with your changes: who holds the land, the towns and
+strongholds, capitals, leagues and clients, and the wars and raids of the century so far. When a
+town falls, the land nearest to it passes with it, so the borders a campaign reaches differ a
+little from those of the build's next century. People, faiths, roads and town sizes are those of
+the century before the campaign began; a town founded since is drawn in the middle size. Relations
+and land disposed to division are missing. Open the campaign again after a change.
 
-The players' maps show only the land they know: `--mask` takes a player export (or its
-`map/known.npz`) and paints the rest with the unknown overlay, blank paper on the
-parchment theme and flat grey on the others. The planet map shows the land within
-50 km of the towns and strongholds the party knows and the land of the kingdoms it knows;
-a regional map shows only the home's region (300 km around each home) and, in a campaign, the
-land about each map the party saw and each place it stayed at. `history export` dated inside a century draws the
-political map of the century before (its last snapshot): towns founded since are missing
-from the map, though their rows are in the export. `campaign export` draws that of the
-campaign's very day.
-
-```powershell
-map-maker world view my-planet --theme parchment --mask party.player --output party-map.png
-map-maker world region my-planet --lon 58.4 --lat 25.0 --radius-km 250 --mask party.player --output party-region
-```
-
-The desktop app opens a player export as it opens a build
-([see a build on the map](#see-a-build-on-the-map)).
-
-Opening a build on a world of 3.2 million mesh nodes takes a few seconds; the first time
-it writes `knowledge.npz` into the build, a cache like the search index. Then each
-answer takes about a second and an export of a build up to 600 about 7 seconds, holding
-about 1.2 GB. A whole history of 3,000 years takes about a minute to open, half a minute
-for each answer and two minutes for an export, holding up to about 4 GB.
+**A player version** shows only what it holds, at its date: the kingdoms, towns by size, capitals
+and names the party knows. It has no roads, faiths, empires, leagues, relations, wars or raids.
+The layer **Unknown land** covers what the party does not know: blank paper on the parchment map,
+flat grey on the others. Opening a build and then its player version shows both maps in turn.
 
 ## Play a campaign
 
-A campaign is a game you play on a history build. It has a folder of its own, which
-keeps the build it is played on, today's date in the world and where the party is. As the
-game goes on you move the date, and the campaign tells you what has happened in the
-meantime and what is about to. The build is never changed, so several campaigns can be
-played on one build.
+A campaign is a game played on a history build. Its folder keeps today's date in the world, where
+the party is, what you have changed and what the players were told. The build never changes, so
+several campaigns can be played on one.
 
 ```powershell
 map-maker history campaign new my-planet.history --output saturday.campaign --date 1411/81 --place town-7k2m9qx4hd3f
 map-maker history campaign advance saturday.campaign +21
 map-maker history campaign place saturday.campaign town-2c9v5m1x8qpa
-map-maker history campaign place saturday.campaign --lon 104.9 --lat 16.2
-map-maker history campaign journal saturday.campaign
+map-maker history campaign place saturday.campaign --lon 104.9 --lat 16.2 --left 1411/93
 map-maker history campaign forecast saturday.campaign --until 1412/200 --km 500
-map-maker history campaign forecast saturday.campaign --shift event-hbkspnpd2dpe +20
-map-maker history campaign forecast saturday.campaign --cancel event-hbkspnpd2dpe
-map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2dpe
 ```
 
-- **`new`** begins a campaign. The date is a year and the day of that year, in the
-  world's standard calendar; `--place` is the town the party is in. Look towns up with
-  [`history find`](#read-a-build). A party in the wilds takes `--lon` and `--lat`
-  instead, and then needs `--home`, the town it comes from. Otherwise the town of
-  `--place` is its home too. `--home` may be repeated, and `--people`, `--faith`,
-  `--kingdom` and `--order` say what sets the party apart from its homes, as for
-  [the players' version](#give-the-players-what-they-know).
-- **`place`** says where the party is now. It decides what the page below tells you. The
-  campaign keeps where the party was before, from day to day. Give `place` on arrival, after
-  the days of the journey, and with `--left 1411/93` the day the party set out; without it
-  the party left on the day it arrived. A second `place` on the same day puts the first right.
-- **`journal`** reads back what you have written down of your evenings; see
-  [below](#write-down-what-you-told).
-- **`advance`** moves the date forward, by days (`+21`) or to a date (`1411/102`), and
-  tells you what has passed, the nearest to the party first: what began, what ended, and
-  which towns belong to another kingdom since. One long step gives the same as several
-  short ones. Time only moves forward. After a wrong step, set `present` in
-  `campaign.json` back by hand and run `history pages`, which writes the page below anew too.
-- **`forecast`** lists what is to come by date, a year ahead unless `--until` names
-  another day, with how far from the party each event is. `--km` keeps to what happens
-  near the party. It is for your eyes only. The last word of a line is the event's own
-  name for the commands below.
-- **`forecast --shift`, `--cancel` and `--restore`** change what is to come; see
-  [below](#change-what-is-to-come).
-- **`cards`** keeps the local events you use; see [below](#keep-the-events-you-use).
-- **`history pages`, `history find` and `history know`** take the campaign's folder in place
-  of the build; see [below](#look-things-up-in-a-campaign).
-- **`now.md`** in the campaign's folder is the page of the world now, also for you alone.
-  Every command that changes the campaign writes it again. It says:
-  - what stands where the party is, who holds it and who rules there, on that very day;
-  - what goes on in the town and within 30 km: up to four [local events](#local-events) in
-    full, what else would fit there, and the nearest villages' troubles by a sentence;
-  - what is under way, such as a war or a drought, and for how long already. A war or a
-    raid is not called won or lost before it is over: when and how it ends stands under it,
-    marked as secret;
-  - what comes in the next 30 days, the next year and the next ten years, the nearest
-    first, and after that the towns and strongholds that are only built, left or settled
-    again. What belongs together stands together: a war with its sacks and with the towns
-    it takes;
-  - what no longer fits after your changes, when there is anything.
+- **`new`** begins a campaign. The party is in the town of `--place`, which is its home too unless
+  `--home` names another (repeat it for several homes). A party in the wilds takes `--lon` and
+  `--lat` and then needs `--home`. `--people`, `--faith`, `--kingdom` and `--order` say what sets
+  the party apart from its homes; `--secret` sets the secret of the players' keys.
+- **`advance`** moves the date forward, by days (`+21`) or to a day (`1411/102`), and tells what
+  has happened meanwhile, the nearest first: what began, what ended, which towns changed hands.
+  One long step gives the same as several short ones.
+- **`place`** says where the party is now. Give it on arrival, after the days of the journey;
+  `--left` is the day it set out, otherwise it left on the day it arrived. A second `place` on
+  the same day puts the first right.
+- **`forecast`** lists what is to come by date, a year ahead unless `--until` names another day,
+  with the distance from the party. `--km` keeps what is near. The word `event-…` at the end of a
+  line is the event's name for [changing it](#change-what-is-to-come).
+- **`cards`** keeps [local events](#keep-the-events-you-use); **`journal`** reads back
+  [what you told](#write-down-what-you-told); **`export`** makes the
+  [players' version](#from-a-campaign).
 
-**Days.** The history gives most events only a year. The campaign gives each of them a day
-in that year, always the same one, so that you can say whether it has happened; the
-forecast marks such a day as `drawn`. An event never comes before what caused it. More
-than ten years ahead the forecast says "about 1430" as the build does. When the date
-passes such an event, its day is written into `forecast.jsonl` and stays.
+**When to begin.** Take a day in the first twenty years of a century, such as 1401 to 1420. Some
+changes have no date: the build only knows that they had happened by the end of a century, and a
+campaign lets them all happen on its last day. The build should also run on for about a century
+after your first day, since what lies ahead is read from it; `new` says how many years are left.
+A campaign cannot begin in the first century of a build.
 
-**When to begin.** Take a day in the first twenty years of a century, such as 1401 to
-1420. Some changes of the history have no date: the build knows only that they had
-happened by the end of a century. A campaign lets them all happen on the century's last
-day, so a game that begins early in a century does not meet that day for a long time.
-The build should also run on for about a century after your first day: what lies ahead
-is read from it. `new` tells you how many years are left. A campaign cannot begin in the
-first century of a build.
+**Time only moves forward.** After a wrong step, set `present` in `campaign.json` back by hand and
+run `history pages` on the campaign, which also writes `now.md` anew.
 
-**A build made again is another build.** A campaign keeps to the build it was begun on
-and says so when it finds another in its place; there is no way yet to take a campaign
-over.
+**A campaign stays on its build.** If the build's folder holds another build, every command says
+so. A campaign cannot be taken over to a rebuilt history, so keep the build as long as you play.
+
+### The page of the present
+
+Every command that changes the campaign writes `now.md` again. It is for you alone and says:
+
+- what stands where the party is, who holds it and who rules there, on that very day;
+- the last five entries of your journal, with your notes;
+- the [local events](#local-events): up to four in the town in full, up to eight more that would
+  fit, and up to six within 30 km by a sentence each;
+- what is under way, such as a war or a drought, and since when. How it ends stands under it,
+  marked as secret;
+- what comes in the next 30 days, the next year and the next ten years, up to 15 entries each,
+  the nearest first; a war stands with its sacks and the towns it takes;
+- what no longer fits after your changes.
+
+The history gives most events only a year. The campaign gives each a day in that year, always the
+same one and never before what caused it; the forecast marks it as `drawn`. More than ten years
+ahead it says "about 1430". Once the date has passed such an event, its day is kept.
 
 ### Look things up in a campaign
 
@@ -517,79 +494,58 @@ map-maker history find saturday.campaign --at 1411 --linked town-7k2m9qx4hd3f
 map-maker history know saturday.campaign kingdom-2c9v5m1x8qpa
 ```
 
-Pages, search and knowledge show the world as it is on the campaign's day, with your
-changes. **Nothing ahead is in them,** so you can read a page out at the table. A town that is
-founded next year has no page. What is under way does not say how long it will last, how it
-ends or what it brings: every war is filed under conquests, whoever will win it, a war of
-faith does not say who bows to whom, and a rising does not name the kingdom that may come of
-it. What is felt already is told, such as the harvests of a drought. What is to come stands in
-`forecast` and `now.md` alone.
+These take the campaign's folder in place of the build and show the world on the campaign's day,
+with your changes. **Nothing ahead is in them,** so reading from a page gives away nothing of the
+future. A town founded next year has no page. Every war is filed under conquests, whoever will
+win it, and nothing under way says how long it will last or how it ends. What is felt already is
+told, such as the harvests of a drought. What is to come stands only in `forecast` and `now.md`.
 
-- **`pages`** writes into `pages/` in the campaign's folder, and each page says the day it
-  tells. Write them again when the date has moved: until then the names in `now.md` do not
-  link to them. With `--only` or `--near` a run on a new day, or after a change of what is to
-  come, removes all pages of the day before and writes those you asked for; what has no page
-  is named without a link. What was over before the campaign began keeps the date of the build
-  ("about 1290"). The list of the fates of your scenario's entries is not among them. Your own
-  text of a thing waits until everything it names has begun and an end it tells has come, and
-  a name you gave from a later year on is not found before that year.
-- **`find`** keeps an index in the campaign's folder and writes it again when the date or the
-  forecast has changed. `--at` lists what held at any time in a year up to today, each with
-  its days: a town taken this spring stands there with both its lords.
-- **`know`** takes the homes, the party and the date from the campaign, so give it neither
-  `--home` nor `--date`. Where the party is now does not change what it knows. Nothing new
-  reaches a home that nobody lives in any more. When the party has no other, `know` and the
-  export below tell the world as it stood on the last day before the last home was left, and
-  say so; name another town as `home` in `campaign.json` to go on. Of several homes, those
-  that stand count.
-- **`map-maker history campaign export saturday.campaign --output party.player`** writes what
-  the party knows on the campaign's day as a player version, always under the same keys. It
-  shows nothing you have changed ahead: with an event of next month put off, the files are
-  the same. With it goes [what the party was told and saw](#what-the-players-get-of-it). The
-  hashes of what it was made from stay in the campaign's folder, in `player-secrets/`.
+- **`pages`** writes into `pages/` in the campaign's folder, and each page says the day it tells.
+  Write them again when the date has moved; until then `now.md` does not link to them. With
+  `--only` or `--near`, a run on a new day or after a change of what is to come removes the pages
+  of before and writes only those you asked for. Your own text of a thing waits until everything
+  it names has begun and an end it tells has come.
+- **`find`** keeps its index in the campaign's folder and writes it again when the date or the
+  forecast has changed. `--at` takes a year up to today, and lists each fact with its days.
+- **`know`** takes the homes, the party and the date from the campaign, so it refuses `--home` and
+  `--date`. Below its figures it lists when the party was told of the thing.
 
-`campaign.json`, `forecast.jsonl`, once you keep a local event `cards.jsonl`, and once the party
-was told or saw something `shown.jsonl` hold the campaign
-([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the secret of the
-players' keys, so keep the folder to yourself. Your [journal](#write-down-what-you-told) is a file
-of its own, and `last.player/` is the [last version](#what-the-players-get-of-it) for the players.
+If nobody lives in the party's only home any more, `know` and the players' version stay at the
+last day before it was left, and say so. Name another town as `home` in `campaign.json` to go on.
+Of several homes, those that stand count.
 
 ### Change what is to come
 
-The party burns a bridge and the war comes three weeks later; the prince lives, and it does
-not come at all. Look the event up with `forecast`, take the word at the end of its line
-that begins with `event-`, and give it to one of these:
+The party burns a bridge and the war comes three weeks later; the prince lives, and it does not
+come at all. Look the event up with `forecast` and give its name to one of these:
 
-- **`forecast --shift EVENT +20`** moves the event by twenty days. `-5` brings it five days
-  forward, and `1411/118` puts it on that day. What belongs to it moves by as many days: the
-  sacks of a war, the towns that change hands at its end, the house that follows one that
-  falls. The forecast marks as `shifted` what stands on another day than in the history.
-  Something you have moved on its own stays where you put it. An event you had cancelled
-  happens again, on the day you give it; `+20` then counts from the day it would have had.
-- **`forecast --cancel EVENT`** leaves it out, with all that belongs to it. Cancel the
-  beginning of a kingdom, and that kingdom never comes, nor do the wars and raids it would
-  have taken part in, unless you have given one of them a day of its own.
-- **`forecast --restore EVENT`** takes your change back. The event is again where the history
-  has it, and what belongs to it comes along: after a cancelled war also a sack of it that
-  you had cancelled before. If the day the history gives it has passed by now, it cannot go
-  back there; give it a new day with `--shift`.
+```powershell
+map-maker history campaign forecast saturday.campaign --shift event-hbkspnpd2dpe +20
+map-maker history campaign forecast saturday.campaign --cancel event-hbkspnpd2dpe
+map-maker history campaign forecast saturday.campaign --restore event-hbkspnpd2dpe
+```
 
-Each of them tells you what moved or went with the event, and everything ahead that **does
-not fit** any more: a court that goes home before the war is over, a town that rises because
-of a raid that no longer happens, a court that moves into the only capital of another
-kingdom. The campaign only tells you and puts nothing right: shift or cancel the other event
-too, or leave it and find a reason. `advance` and `now.md` remind you until its day has
-passed.
+- **`--shift`** moves it by days (`+20`, `-5`) or to a day (`1411/118`), with what belongs to it:
+  the sacks of a war, the towns that change hands at its end, the house that follows one that
+  falls. What you have moved on its own stays where you put it. A cancelled event happens again
+  on the day you give it.
+- **`--cancel`** leaves it out, with all that belongs to it. Cancel the beginning of a kingdom and
+  that kingdom never comes, nor its wars, unless you have given one a day of its own.
+- **`--restore`** puts it back where the history has it, with what belongs to it. If that day has
+  passed by now, use `--shift` instead.
 
-Only what is still to come can be changed. A war under way cannot be moved or called off,
-and nothing can be moved to a day that has passed. If a part of something has happened
-already, that part stays when you change the rest.
+Each tells what moved or went with the event, and what ahead **does not fit** any more: a court
+that goes home before the war is over, a town that rises because of a raid that no longer happens.
+The campaign puts nothing right: change the other event too, or find a reason. `advance` and
+`now.md` remind you until its day has passed.
+
+Only what is still to come can be changed. A war under way cannot be moved or called off, and
+nothing can be moved to a day that has passed.
 
 ### Write down what you told
 
-What you tell the party at the table is in no build. Write it into `journal.toml` in the
-campaign's folder, by hand; no command changes the file. An entry is what was told on a day
-([schema](../schemas/history/journal-v1.schema.json)):
+What you tell the party is in no build. Write it into `journal.toml` in the campaign's folder, by
+hand; no command changes the file ([schema](../schemas/history/journal-v1.schema.json)):
 
 ```toml
 [[entry]]
@@ -625,22 +581,21 @@ at = [58.38, 24.98]
 | `note` | what only you should know | |
 
 An entry needs one of `about`, `words`, `card` and `map`. What the party did is an entry with
-words; it changes nothing in the world. An entry for a day still to come waits until you
-`advance` to it, so you can write the evening down first.
+words; it changes nothing in the world. An entry for a day still to come waits until you `advance`
+to it.
 
-`map-maker history campaign journal` lists the entries by day with what each name was taken
-for, and where the party was. A name is looked up among those things bore on the entry's day,
-then among the residents of the town the party was in and those it was told of before. Of two
-towns of one name the nearer to the party is meant, and the list says how far away it is. If a town and a kingdom share a name,
-write `"kingdom Wond"`. An event has no name: give the identity that `advance` and `find` print.
-What it cannot place stands at the end, under "Not understood", with the reason; only that name
-does nothing.
+`map-maker history campaign journal saturday.campaign` lists the entries by day, with what each
+name was taken for and where the party was. A name is looked up among those things bore on the
+entry's day, then among the residents of the town the party was in and those it was told of
+before. Of two towns of one name the nearer is meant, and the list says how far away it is. If a
+town and a kingdom share a name, write `"kingdom Wond"`. An event has no name: give the identity
+that `advance` and `find` print. What cannot be placed stands at the end under "Not understood",
+with the reason.
 
-**What the party learned** is kept in the campaign, in `shown.jsonl`, as text with its day: an
-account of each thing an entry is about, and one of each town the party has stayed in, with what
-went on there meanwhile. The next command that reads the campaign's journal makes it, from the
-world as it was on the entry's day: `campaign journal`, `place`, `advance` or `export`, `history
-pages` or `history know`.
+**What the party learned** is kept in the campaign as accounts: text with its day, one for each
+thing an entry is about and one for each town the party has stayed in, with what went on there
+meanwhile. The next `campaign journal`, `place`, `advance`, `export`, `history pages` or `history
+know` makes the missing ones, from the world as it was on the entry's day.
 
 | Level | What the account tells |
 |---|---|
@@ -648,96 +603,61 @@ pages` or `history know`.
 | `known` | the opening of its page and the box; of an event when to the decade, where and who |
 | `detailed` | also its past; of an event its days, its causes and what it did |
 
-- An account holds nothing that came later, and nothing changes it: not the fall of the town, not
-  a newer version of the tool. What the party hears later is another account beside it. When you
-  take a name out of an entry or change it, its account goes. When you correct where the party was
-  on the entry's day, the name is looked up again from there.
-- It holds no secret. A cult seated in the town is left out, a trouble it is behind tells of "an
-  order", and of an earthquake that a god sent only the kind and the day are told. When the entry
-  itself names the secret, by its name or its identity, it is told.
-- The words of a card are kept as well, so an entry keeps them when the card is offered again.
+- An account holds nothing that came later and never changes: not when the town falls, not with a
+  newer version of the tool. What the party hears later is another account beside it. It goes only
+  when you take its name out of the entry or change it, and is made again when you correct where
+  the party was that day.
+- It holds no secret. A cult seated in the town is left out, and a trouble it is behind tells of
+  "an order". If the entry itself names the secret, it is told.
 
-You find it again in three places. `now.md` recalls the last five entries with your notes. The page
-of a thing in `pages/` ends with "Told to the players": each account with who told it, your words
-and your note, as the journal stood when the page was written. And `history know` lists below its
-figures when the party was told of the thing; of a resident, who has no figures, it says that alone.
+You find the accounts in `now.md` (the last five entries), at the end of a thing's page under "Told
+to the players", and in `history know`.
 
-### What the players get of it
+### The files of a campaign
 
-`history campaign export` lays the accounts beside what the people of the party's homes know. They
-change none of it: no page, name, border or list is another because of your journal, only the
-parts below are added.
+| File | Holds |
+|---|---|
+| `campaign.json` | the build, the dates, the party and its places, and the secret of the players' keys |
+| `forecast.jsonl` | the events you shifted or cancelled, and the days that were drawn |
+| `cards.jsonl`, `cards/` | the local events you keep; cards of your own |
+| `journal.toml`, `shown.jsonl` | your journal; the accounts made from it |
+| `now.md`, `pages/`, `index.sqlite` | views, which can always be written again |
+| `last.player/`, `player-secrets/` | the last version given to the players; what it was made from |
 
-- **On the page of a thing** a section "What you have learned", the latest first: the day, who said
-  it, your `words` and the account. A thing the homes have not heard of gets a page with that
-  section alone.
-- **`pages/journal.md`**, linked from the first page: your entries and the places the party has
-  been to, by day, and a list of all it was told of. The stay that goes on is told as of the
-  present.
-- **On the map** each town with an account at `known` or above, by the name on its page, and its
-  land for 50 km about; the land of each `map` you showed; and 10 km about each place the party
-  stayed at. Borders stay those the homes know of.
-- **In the search** a thing is found by what was told of it. `accounts.jsonl` holds the same for
-  other programs ([schema](../schemas/history/player-v1.schema.json)).
-
-**What the players had once, they keep.** The campaign holds the last version you made, in
-`last.player/`. When the people at home come to know less of a thing, because the years pass, the
-town they live in changes or the party moves its home, the next version adds what its page said, as
-"as you knew it then", with the day; `pages/before.md` lists these things. Land that was known
-stays on the map. What a version told of a stay is kept too when you correct the stay later. So
-every `campaign export` counts as given to the players:
-
-- With `--preview` it does not. The version is the same, but nothing in the campaign changes.
-- It says what is new since the last version, by kind, and names the greatest of it.
-- To take back a version you did not give out, put the folder of the one before in the place of
-  `last.player/`. Without that folder the next version starts from what the homes know.
-- When you put the present back by hand, a last version of a later day does not count; what it had
-  kept from days before the present still does.
-- While another program has a file of `last.player/` open, the export says that the version is
-  finished but does not count as given. Close the program and export again.
-
-Of an entry its `note` stays with you, and of a card all but its title and scene. The check before
-the version is finished (["Leak check"](#give-the-players-what-they-know)) reads the accounts as
-well. Your own `words` it lets through as you wrote them, also where they name a secret. It refuses
-only what is no word at all: an identity of the build, or a token of the texts such as
-`{town-7k2m9qx4hd3f}`. An export that is refused changes nothing in the campaign.
+Keep the folder to yourself ([schema](../schemas/history/campaign-v1.schema.json)).
 
 ## Local events
 
 The history tells of kingdoms. A village has a well that fails, a feud, a guest who counts the
 gates. For such things there are **cards**: 66 come with the tool, and you can write your own. A
-card says what must hold of a town, who has a part in it and what the party meets; the tool
-works out where it fits on a day and fills in the names. The people in it are residents of the
-town, the same ones `history people` lists, and the drought, the sack or the border it speaks of
-are those of your history.
+card says what must hold of a town, who has a part in it and what the party meets. The tool works
+out where it fits on a day and fills in the names. The people are residents of the town, and the
+drought, the sack or the border it speaks of are those of your history.
 
 ```text
 map-maker history cards saturday.campaign
-map-maker history cards aethelara.history --near town-08wgtaypm33x,30 --date 2901/111
+map-maker history cards my-planet.history --near town-08wgtaypm33x,30 --date 1411/81
 map-maker history cards saturday.campaign --card card-failing-well
 ```
 
-The first prints what goes on about the party on the campaign's present day, the second about
-any town (or `LON,LAT`) of a build on any day. You read, from the top:
+The first tells what goes on about the party today, the second about any town (or `LON,LAT,KM`) of
+a build on any day. From the top:
 
-- the offers **in the town itself**, in full: a scene, who wants what of the party, what is
-  behind it (**In truth**), what happens on which day **if nobody acts**, and then what the
-  party may bring about and what follows from it;
+- the offers **in the town itself**, in full: a scene, who wants what of the party, what is behind
+  it (**In truth**), what happens on which day **if nobody acts**, and what the party may bring
+  about;
 - **Also fits here:** cards that would suit the town and are not offered now;
 - what goes on **within 30 km**, by its first sentence;
 - **Coming:** the next stops of what goes from town to town, such as an inquisition.
 
 The third shows how one card fits the world: how many towns, and the twenty nearest that have it
-now. All of it is for your eyes only, and nothing is written. A campaign's `now.md` tells the first
-in short, without what may follow, and is written again on every new day and at every new place.
+now. All of it is for your eyes only, and nothing is written.
 
-The same command gives the same text again, and an offer keeps its people and its words for as
-long as it stands: until its last day, or until its town no longer fits. A town has a card at most
-once in the card's `rest`, a year unless the card says otherwise, and the towns near it do not
-have it at the same time.
-
-Nothing that happens in a card changes the history yet. If the party does something that
-matters there, [shift or cancel](#change-what-is-to-come) an event of the forecast.
+An offer keeps its people and its words until its last day, or until its town no longer fits. A
+town has a card at most once in the card's `rest`, a year unless the card says otherwise, and the
+towns near it do not have it at the same time. Nothing that happens in a card changes the history.
+If the party does something that matters there,
+[shift or cancel](#change-what-is-to-come) an event of the forecast.
 
 ### Keep the events you use
 
@@ -751,25 +671,16 @@ map-maker history campaign cards saturday.campaign --dismiss card-foundling
 map-maker history campaign cards saturday.campaign --drop card-foundling
 ```
 
-The first lists the events about the party as `history cards` does, with the word `card-…` that
-the others take, and then what you have kept. The others write `now.md` again. Each is about
-the town the party is in, unless `--at` names another.
+The first lists the events about the party, with the word `card-…` that the others take, and what
+you have kept. Each of the others is about the town the party is in, unless `--at` names another.
 
-- **`--pin`** keeps an offer: its people, its words and its last day stay as they are, whatever
-  becomes of the card or the date. It stands first on `now.md`, with its numbered ends; one in
-  another town stands under "Pinned elsewhere". After its last day it says that it ran out and
-  that nobody acted, until you play or drop it: that is when you tell what came of it. You may
-  also pin a card of the list "Also fits here", which then stands from today for as long as
-  such an offer lasts, or, with `--force`, one that does not fit.
-- **`--pin ID --anywhere`** lets a card wait: it is pinned in the first town the party comes to
-  that it fits. Until then `now.md` tells the nearest such town.
-- **`--played`** keeps an event as played, with the number of the end that came about and a
-  note, if you like. The card is not offered again anywhere for ten years. Give it once more to
-  put the end or the note right.
-- **`--dismiss`** leaves an offer out; with `--anywhere` the card is not offered in this
-  campaign at all.
-- **`--drop`** forgets what is kept of a card in a town, or with `--anywhere` of one that waits
-  or is dismissed from the campaign.
+| Option | Does |
+|---|---|
+| `--pin ID` | keeps an offer as it is, whatever becomes of the card or the date. It stands first on `now.md`, with its numbered ends. After its last day it says that nobody acted, until you play or drop it. It also takes a card of "Also fits here", which then stands from today, and with `--force` one that does not fit |
+| `--pin ID --anywhere` | pins the card in the first town the party comes to that it fits; until then `now.md` tells the nearest such town |
+| `--played ID` | keeps it as played, with the number of its end (`--end`) and a note (`--note`). The card is offered nowhere for ten years. Give it again to put the end or the note right |
+| `--dismiss ID` | leaves an offer out; with `--anywhere` the card is not offered in this campaign at all |
+| `--drop ID` | forgets what is kept of a card in a town; with `--anywhere`, of one that waits or is dismissed from the campaign |
 
 The players' version tells of a card only where your [journal](#write-down-what-you-told) names it.
 
@@ -816,12 +727,12 @@ ends = [
 | `stops` | it goes round so many towns of a kingdom, three or more, and stays `lasts` days in each. It comes from the court and goes back there, so a capital is no stop |
 | `lasts` | days it stands, 90 unless given |
 | `rest`, `apart` | a town has it again after so many years at the earliest, and no other town within so many km has it at the same time; 1 year and 20 km unless given. With `on`, each event is counted for itself. A card with `stops` needs `apart` of 40 km or more |
-| `who` | its people: `as`, the trades in the order you would like them, or `any`; `age`; `woman = true` or `false`; `kin = "other"`, of the family of another part, with `younger = true` its child's age; `not_kin = "other"`. `reeve`, `priest`, `warden`, `judge`, `captain` and `steward` are offices, which are the same person in every card of a town |
+| `who` | its people: `as`, the trades in the order you would like them, or `any`; `age`, 18 to 90 unless given; `woman = true` or `false`; `kin = "other"`, of the family of another part, with `younger = true` its child's age; `not_kin = "other"`. `reeve`, `priest`, `warden`, `judge`, `captain` and `steward` are offices, which are the same person in every card of a town |
 | `pick` | words of which one is drawn: `pick.sign = ["…", "…"]`, used as `{sign}` |
 | `scene`, `asks` | what the party meets; who wants what of it |
 | `truth` | one or more things that may be behind it; one is drawn |
 | `delay` | what happens if nobody acts, with the day `{end}` in it |
-| `ends` | what the party may bring about, and what follows. With `truth = 2` it shows only with the second truth |
+| `ends` | what the party may bring about, and what follows. With `truth = 2` it shows only with the second truth. An end may also have `effects`, which are checked but not used |
 
 A card has one of `season`, `on` and `stops`, or none. If no resident suits a part, the town does
 not get the card.
@@ -879,50 +790,138 @@ A range is `[from, to]`, the upper end not included, or `[from]` and up. Distanc
 `any = [{border = 30}, {ruin = 20}]` holds where one of its tables does, and gives only the names
 that all of them give. `not = {event = {…}}` holds where its table does not, and gives none.
 
-## See a build on the map
+## Give the players what they know
 
-In the desktop app, open the planet build the history was built on
-(`map-maker terrain gui --planet FOLDER`, or **Open planet…**), choose the **Planet** maps
-and press **History…** to open the history's folder, a campaign on it or a player export.
-A history built on another planet build is refused. A planet generated in the app has no
-build to compare, and a player export does not name its planet; there only the mesh is
-checked (the same world, node count and seed), so relief of another version is not noticed.
+The players get a separate **player version**: a folder that holds only what the people of their
+home town know at a date
+([ADR-0166](adr/0166-knowledge-is-derived-and-the-player-version-is-a-separate-export.md)). It has
+pages, a search index, the names as the party's people says them, the local calendars, a political
+map and the land the party knows.
 
-- **Year:** the box beside the layers sets the year shown. A year is drawn from the
-  century it falls in (401 to 500 show century 500): kingdoms, empires, leagues,
-  faiths, roads, relations and town sizes are those at the century's end, while towns
-  and strongholds appear from the year they were founded and the century's wars and
-  raids up to the year.
-- **Political:** a map of the planet's list while a history is open: kingdoms over
-  quiet relief, neighbours in different colours. It shows in every projection and on
-  regional maps.
-- **Layers:** kingdoms, empires (a crown with its clients), leagues, faiths, land
-  disposed to division, relations, roads, strongholds, towns, capitals, wars, raids and
-  names, each switched on or off alone, above any map. Areas are filled into the map
-  itself, so flat, globe and polar views and regional maps show them alike. Lesser
-  roads and smaller towns show as you zoom in; capitals always show; names are placed
-  by importance and never cover one another.
-- **GeoJSON…** writes the layers shown, for the year, as one GeoJSON file.
+What anyone knows of a thing is one of four levels:
 
-A build does not store the ways of armies and raids, so wars and raids are marked
-where they were decided. Names are the pages' names, looked up for the year.
+| Level | The players' version gives |
+|---|---|
+| `unknown` | nothing |
+| `rumour` | the century, a place to about 37 km and one participant |
+| `known` | the decade (the century, for what is more than a hundred years past), every participant, the facts that hold, and the true place where the party knows that place |
+| `detailed` | everything up to the date |
 
-**A campaign** shows its very day, with your changes (the year box holds that one year): who
-holds the land, the towns and the strongholds, the capitals, the leagues and the clients,
-and the wars and raids of the century up to that day. When a town falls, the land about it
-passes on the same day: that which lies nearer to it than to any other town or stronghold on
-the kingdom's land. The borders of the build's next century are not shown before their time, so
-those a campaign reaches differ a little from them. People, faiths, roads and the sizes of
-towns are those of the century before the campaign began; a town founded since is drawn as one
-of the middling size. Relations and land disposed to division are not offered. After `advance` or
-`forecast`, open the campaign again to see the change.
+The level follows from the thing's importance, the travel hours from the home over the roads and
+sea lanes of the time, its age, the bonds the home shares with it (kingdom, people, faith, an
+order) and its secrecy
+([the formula](strategy/living-world/rules.md#knowledge)).
+The home town is always `detailed`; its people, its kingdom, the ruling house and the capital are
+at least `known`. With the defaults the people of a town of 6,000 know the villages of their own
+kingdom about ten hours around, its towns some tens of hours away and great cities a few hundred
+hours away. What happened long ago fades unless it was great. A cult is hidden from all but its
+members, and of what a god did or nobody can explain, such as a divine ward, the party hears a
+rumour at most. The scenario's `knowledge` key changes the numbers, and its `knowledge.rows` the
+importance and secrecy of single things; an `importance` above 0 that you give an event of your
+own counts too.
 
-**A player export** shows only what it holds, at its date (the year box holds that one
-year): the kingdoms and known towns of its political map, towns by their size band, the
-capitals its facts hold, and the names it gives the party, under its opaque keys. It
-holds no roads, faiths, empires, leagues, relations, wars or raids, so those layers are
-not offered. The **Unknown land** layer blanks what the party does not know: blank paper
-on the parchment theme, flat grey on the others, on the world map where the export's
-known level is below 0 and on a regional map where it is below that map's level (region
-1, province 2, local 3), in every projection and on regional drapes. Opening a build and
-then its export shows the game master's map and the players' in turn.
+Your own texts reach the players only from a scenario `text` row marked `"players": true`.
+
+### From a campaign
+
+```powershell
+map-maker history campaign export saturday.campaign --output party.player --preview
+map-maker history campaign export saturday.campaign --output party-2.player
+```
+
+This gives what the party knows on the campaign's day, and what it was told and saw. It shows
+nothing you have changed ahead: with an event of next month put off, the files are the same. The
+journal adds these parts and changes no other:
+
+- **On the page of a thing** a section "What you have learned": the day, who said it, your `words`
+  and the account. A thing the homes have not heard of gets a page with that section alone.
+- **`pages/journal.md`:** your entries and the places the party has been to, by day.
+- **On the map** each town with an account at `known` or above and 50 km about it, the land of each
+  `map` you showed, and 10 km about each place the party stayed at.
+- **In the search** a thing is found by what was told of it. `accounts.jsonl` holds the same for
+  other programs ([schema](../schemas/history/player-v1.schema.json)).
+
+An entry's `note` stays with you, and of a card all but its title and scene.
+
+**What the players had once, they keep.** The campaign holds the last version in `last.player/`.
+When the people at home come to know less of a thing, the next version adds what its page said, as
+"as you knew it then" with the day, and `pages/before.md` lists these things. Known land stays on
+the map. So every export counts as given to the players:
+
+- With `--preview` it does not: the version is the same, but the campaign does not change.
+- The command says what is new since the last version, by kind.
+- To take back a version you did not give out, put the folder of the one before in the place of
+  `last.player/`. Without that folder the next version starts from what the homes know.
+- After you have put the present back by hand, a last version of a later day does not count.
+- If another program has a file of `last.player/` open, the export says that the version is
+  finished but does not count as given. Close the program and export again.
+
+### From a build
+
+Without a campaign, give the homes and the date yourself:
+
+```powershell
+map-maker history know my-planet.history kingdom-2c9v5m1x8qpa --home town-7k2m9qx4hd3f --date 1450
+map-maker history export my-planet.history --home town-7k2m9qx4hd3f --date 1450 --output party.player
+```
+
+- **`know`** prints the level of one thing with each term of its score.
+- **`export`** writes the player version. Repeat `--home` for a party from several towns;
+  `--people`, `--faith`, `--kingdom` and `--order` give the party's own in place of the homes'.
+- Every identity in a player version is an opaque key that tells nothing of year or place. The
+  secret of the keys is kept with the build in `player-secrets/`, by the name of the output
+  folder, so the same players keep the same keys; `--secret` (at least 32 hexadecimal digits) sets
+  it. A campaign has one secret for all its versions.
+- An export dated inside a century draws the political map of the century before: towns founded
+  since are missing from the map, not from the pages. A campaign draws the map of its very day.
+
+### Maps for the players
+
+```powershell
+map-maker world view my-planet --theme parchment --mask party.player --output party-map.png
+map-maker world region my-planet --lon 58.4 --lat 25.0 --radius-km 250 --mask party.player --output party-region
+```
+
+`--mask` takes a player version and covers the land the party does not know, with blank paper on
+the parchment map and flat grey on the others. The planet map shows the land within 50 km of the
+towns and strongholds the party knows and the land of the kingdoms it knows. A regional map shows
+300 km around each home and, in a campaign, the land of the maps the party saw and of the places
+it stayed at. The desktop app opens a player version as well
+([see a build on the map](#see-a-build-on-the-map)).
+
+### What guards the secrets
+
+- **Nothing hidden shows.** The version is worked out from the things the party knows alone, so a
+  hidden thing changes nothing in it, not even a count or an order. The one exception is a
+  generated name: a known town keeps the name you see, also when a hidden older town is why it has
+  that name.
+- **A leak check** reads every file back before `manifest.json` is written. It refuses the version,
+  naming the file and the row, when something holds a true identity, the key or the name of a
+  hidden thing, the secret of the keys, a place exactly on something hidden, or more than a row's
+  level allows. A folder without `manifest.json` is not a player version.
+- **What the check lets through.** It is a net for programming errors. It does not find a level
+  that was reckoned wrong, a hidden name that is also an ordinary word, or a secret in your own
+  texts and journal `words`, which it passes as you wrote them. In those it refuses only an
+  identity of the build or a token such as `{town-7k2m9qx4hd3f}`.
+
+## Time and memory
+
+On a world of 3.2 million mesh nodes with a history of 3,000 years (150,000 things, 233,000
+events). None of these commands checks the free memory first.
+
+| Command | Time | Memory |
+|---|---|---|
+| `history build` | 20 s, then about a minute a century: half an hour in all | about 6 GB; have 8 GB free |
+| `history pages` of a whole build | 6 minutes, also when nothing changed; 385,600 files, 580 MB | 2.6 GB |
+| `history pages --near` of a build | a minute and a half | |
+| `history know` of a build | a minute to open, then half a minute | up to 4 GB |
+| `history export` of a build | a minute to open, then two minutes | up to 4 GB |
+| `history cards`, and every campaign command that writes `now.md` | 40 s | 2.2 GiB |
+| `history pages --near` of a campaign | 50 s | 3.1 GiB |
+| `history find` of a campaign | a minute the first time on a day, then 2 s | 2.2 GiB |
+| `history know` of a campaign | 45 s | 3 GiB |
+| `history campaign export` | two minutes | 3 GiB |
+| a campaign on the map | 45 s to open | 2.7 GiB |
+
+A history built only to 600 is much quicker: a second for `know`, 7 seconds for `export`, 1.2 GB.
+The first `know`, `export` or `pages` writes a cache, `knowledge.npz`, into the build.
