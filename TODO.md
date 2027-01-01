@@ -628,10 +628,13 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   dropped ([report](docs/research/2026-12-31-headlands-and-deltas.md)).
 - [ ] **Coast step, second version:** existing detail measured by region, strength by
   continent, inlets wider than a node, and chains that follow the
-  strikes of ranges. First run the second build's river check with the shorter
-  inlets (`artifacts/research-notes/headlands/second.py`). Designed, not tried; run
+  strikes of ranges. Designed, not tried; run
   [the batch of trials](docs/research/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
   together, which ends with Aethelara built on its stepped coast.
+- [ ] **Coast step, rivers of the second build:** 73 % of inlets keep a river of half its size
+  where the gate asks for 80 %, and 56 % of those of the greatest rivers
+  ([measures](docs/research/2026-12-31-headlands-and-deltas.md#the-second-builds-rivers)).
+  Try handing the first build's rivers at the inlets to the second as drawn rivers.
 - [ ] Types of coast below 12 km on zoomed maps (fjords, skerries, built coasts, rock),
   from the same [design](docs/research/2026-12-31-coast-step-second-version.md#6-types-of-coast-below-12-km).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader

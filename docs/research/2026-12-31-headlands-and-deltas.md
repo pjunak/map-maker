@@ -95,13 +95,42 @@ Earth's 25 km line at strength 1, seeds 20261006, 1337 and 4242:
 **Limits.** Inlets are one node wide, so bays of 1,000 to 3,000 km² are narrower and longer than
 Earth's (23 by 88 km against 42 by 43). Small bays are a quarter too few. An island can touch a
 headland and become part of it, which is why there are fewer bodies than before.
-The second build and its river check
-(four inlets in five keep a river of at least half the size) have not been run with these reaches.
+
+## The second build's rivers
+
+Run on 2027-01-01: the step's land of seed 1337 at strength 1, built again at 3.6M nodes (8.3
+minutes, 5.8 GiB). The gate asks that four inlets in five receive a river of half the size the
+first build had at their head. **It is missed: 73 % do** (82 % on 2026-12-12, another seed
+with the inlets of that version).
+
+| Inlets | Count | With a river of half the size | Largest river in / first build's, p25 / p50 / p75 |
+|---|---|---|---|
+| all | 844 | 73 % | 0.47 / 0.86 / 1.61 |
+| 1 node | 359 | 62 % | 0.31 / 0.67 / 1.07 |
+| 2 or 3 nodes | 218 | 73 % | 0.47 / 0.85 / 1.34 |
+| 4 nodes or more | 267 | 87 % | 0.79 / 1.30 / 3.40 |
+
+Long inlets keep their rivers as before. The great rivers do worst: of 32 inlets made by a river
+above 100,000 km², 56 % keep half of it.
+
+Rivers also move where there is no inlet. Mouths of the first build's rivers that have a river of
+half the size near them in the second:
+
+| First build's mouth | Count | Within 25 km | Within 50 km |
+|---|---|---|---|
+| drowned by an inlet, searched round the whole inlet | 916 | 67 % | 76 % |
+| no inlet, shore changed within 50 km | 2,682 | 74 % | 92 % |
+| shore unchanged within 50 km | 327 | 88 % | 94 % |
+
+Other rivers mostly shift by a few nodes; a quarter of those with inlets go farther or split.
+Part of that is the measure: a drowned trunk lets its tributaries reach the sea one by one. One
+seed; what the headlands add to this was not separated.
 
 ## Rerun
 
 `artifacts/research-notes/headlands/`, each about a minute and under 3 GiB through the guard:
 `spurs.py` and `mouths.py` measure Earth, `where.py` the place of headlands, `product.py
 line|real` rates the product, `shapes.py` its shapes, `aeth.py` Aethelara, `funnel.py` the
-funnels, `sheet.py earth|aeth` draws the pictures. `common.py` keeps the mesh in `cache.pkl`
+funnels, `sheet.py earth|aeth` draws the pictures, `second_as_before.py` and
+`second_control.py` score the second build's rivers. `common.py` keeps the mesh in `cache.pkl`
 (900 MB, made again when missing). River mouths are `coastal-plains/mouths.npz`.

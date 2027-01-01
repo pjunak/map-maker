@@ -227,5 +227,8 @@ the text above, it holds.
 
 Earth's real coast gains 4 % in length. On Aethelara the coast gains 19 % at strength 1.
 
-**Open.** The second build and its river check (four inlets in five) have not been run with
-these reaches. Chains still do not follow the strikes of ranges.
+**Open.** The river gate is missed: in a second build 73 % of inlets, not four in five,
+receive a river of half the first build's size (87 % of those of four nodes or more). Rivers
+without an inlet shift too, but mostly by less than 50 km
+([measures](../research/2026-12-31-headlands-and-deltas.md#the-second-builds-rivers)).
+Chains still do not follow the strikes of ranges.
