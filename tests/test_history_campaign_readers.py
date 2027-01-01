@@ -75,6 +75,26 @@ def _files(folder: Path) -> dict[str, str]:
             for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
+def of_the_homes(folder: Path) -> dict[str, bytes]:
+    """What a players' version says that its homes know, without what the party was told and saw:
+    the files that hold nothing else, the pages before that section and those tables."""
+    found: dict[str, bytes] = {}
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if name.startswith("centuries/") or name in ("names.jsonl", "calendars.json"):
+            found[name] = path.read_bytes() if path.is_file() else b""
+        elif path.suffix == ".md" and path.name not in ("index.md", "journal.md"):
+            page = path.read_bytes().partition(b"\n## What you have learned\n")[0]
+            if b"/ [What you have learned](../journal.md)" not in page:
+                found[name] = page
+    for name, tables in (("present/state.npz", ("place.", "kingdom.")),
+                         ("map/known.npz", ("planet.known",))):
+        with np.load(folder / name) as data:
+            found |= {f"{name}:{table}": data[table].tobytes() for table in data.files
+                      if table.startswith(tables)}
+    return found
+
+
 def _holder(page: str) -> str | None:
     """The kingdom a town's page says it belongs to."""
     row = re.search(r"^\| Belongs to \| \[?([^\](|]+)", page, re.MULTILINE)
@@ -705,7 +725,7 @@ def test_a_home_nobody_lives_in_knows_what_it_knew(
     then = mapped.begin(tmp_path / "then", "140/1", place="w1")
     run("campaign", "advance", then, f"150/{last[1]}")
     assert export_campaign(then, tmp_path / "then.player", planet=planet).note is None
-    assert _files(tmp_path / "late.player") == _files(tmp_path / "then.player")
+    assert of_the_homes(tmp_path / "late.player") == of_the_homes(tmp_path / "then.player")
     capsys.readouterr()
     run("know", then, mapped.ids["h"])
     assert capsys.readouterr().out.splitlines() == late[1:]
@@ -732,7 +752,7 @@ def test_the_export_takes_the_party_of_the_campaign(
     assert manifest["observer"]["date"] == {"year": 132, "day": 81, "precision": "day"}
     run("campaign", "place", folder, mapped.ids["f2"])  # what they know comes from their home
     run("campaign", "export", folder, "--output", tmp_path / "b.player")
-    assert _files(tmp_path / "a.player") == _files(tmp_path / "b.player")
+    assert of_the_homes(tmp_path / "a.player") == of_the_homes(tmp_path / "b.player")
     assert _files(mapped.path) == before
     capsys.readouterr()
     run("export", folder, "--home", mapped.ids["h"], "--date", "132/81", "--output",

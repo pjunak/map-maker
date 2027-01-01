@@ -48,6 +48,7 @@ from numpy.typing import NDArray
 from map_maker.history.adapters.pages import MARKER as PAGES_MARKER
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import BASE32, IDENTITY_LEVEL, KEY_LENGTH, Cell, cell_of
+from map_maker.history.domain.journal import Source
 from map_maker.history.domain.knowledge import (
     ALGORITHM,
     LENGTH_NUMBERS,
@@ -69,6 +70,7 @@ CENTURIES = "centuries"
 NAMES = "names.jsonl"
 PRESENT = "present/state.npz"
 KNOWN = "map/known.npz"
+ACCOUNTS = "accounts.jsonl"
 PAGES = "pages"
 INDEX = "index.sqlite"
 ROW_FILES = ("entities.jsonl", "events.jsonl", "facts.jsonl")
@@ -161,6 +163,11 @@ def write_files(folder: Path, files: PlayerFiles) -> None:
     _create(folder / KNOWN, encode_archive({t: dict(c) for t, c in files.known.items()}))
 
 
+def write_accounts(folder: Path, rows: Iterable[Json]) -> None:
+    """Write what the party was told and saw into an export of a campaign, by day."""
+    _create(folder / ACCOUNTS, b"".join(map(_line, rows)))
+
+
 def listed_files(folder: Path) -> list[Path]:
     """Every file of an export, in order, but the manifest and the index."""
     return sorted((path for path in folder.rglob("*") if path.is_file()
@@ -229,7 +236,9 @@ class Secrets:
     the secret of the opaque keys; ``hidden_cells`` the level-12 cells where something
     hidden or only rumoured stands and nothing placed that players know; ``subjects`` the
     opaque subject of every exported event that ends or takes back its subject (None:
-    one players do not get); ``days_per_year`` the standard year's."""
+    one players do not get); ``days_per_year`` the standard year's; ``told`` the opaque
+    identities of the things there are accounts of (LW-G3), which may be named but have no
+    row unless they are exported too."""
 
     true_ids: frozenset[str]
     true_keys: frozenset[str]
@@ -242,6 +251,7 @@ class Secrets:
     hidden_cells: frozenset[str]
     subjects: Mapping[str, str | None]
     days_per_year: int
+    told: frozenset[str] = frozenset()
     longest: int = field(init=False)
 
     def __post_init__(self) -> None:
@@ -277,7 +287,7 @@ class _Check:
             if token in s.hidden_ids or token in self.hidden_keys or key in self.hidden_keys:
                 raise self.fail(where, f"holds the identity of a hidden row ({token}).")
         for found in _OPAQUE.findall(lowered):
-            if found not in s.exported:
+            if found not in s.exported and found not in s.told:
                 raise self.fail(where, f"names {found}, which is not a row of the export.")
         if _TEXT_TOKEN.search(value):
             raise self.fail(where, f"holds a token of text: {_TEXT_TOKEN.search(value)[0]}.")  # pyright: ignore[reportOptionalSubscript]
@@ -479,7 +489,8 @@ class _Check:
     def index_order(self, db: sqlite3.Connection, rel: str) -> None:
         """The index holds its rows in the order of what they show, never of the
         record: entities and events by date and identity, the text by century, entities
-        before events, then date and identity; facts by subject, predicate and span."""
+        before events, then date and identity, and that of things without a row last, by
+        identity; facts by subject, predicate and span."""
         def rank(precision: object) -> int:
             return _PRECISION_RANK.get(Precision(str(precision)), 0) if precision else 0
 
@@ -497,8 +508,8 @@ class _Check:
                         f"{table} ORDER BY rowid")]
             ordered(table, [key[2:] for key in keys])
             found.update({key[5]: key for key in keys})
-        ordered("text", [found.get(str(identity), (0,)) for (identity,) in
-                         db.execute("SELECT id FROM text ORDER BY n")])
+        ordered("text", [(0, *found[identity]) if identity in found else (1, identity)
+                         for (identity,) in db.execute("SELECT id FROM text ORDER BY n")])
         ordered("fact", [tuple((value is not None, value) for value in row) for row in
                          db.execute("SELECT s, p, since, since_day, o, v FROM fact "
                                     "ORDER BY rowid")])
@@ -676,6 +687,7 @@ _FIELDS = frozenset({
     "days_per_year", "local",
     "used_by", "epoch_year", "new_year_day", "era", "months", "week", "festivals", "month",
     "place", "town", "node", "band", "kingdoms", "towns", "planet", "known", "area", "map",
+    "source", "words", "since", "told", *Source,
 })
 
 
@@ -689,12 +701,13 @@ def fixed_phrases() -> frozenset[tuple[str, ...]]:
     import ast
     import inspect
 
+    from map_maker.history.adapters import account_pages
     from map_maker.history.adapters import pages as page_files
     from map_maker.history.domain import record, text
     from map_maker.history.pipeline import pages
 
     found: set[tuple[str, ...]] = {(field,) for field in _FIELDS}
-    for module in (text, pages, page_files):
+    for module in (text, pages, page_files, account_pages):
         tree = ast.parse(inspect.getsource(module))
         docstrings: set[int] = set()
         for node in ast.walk(tree):

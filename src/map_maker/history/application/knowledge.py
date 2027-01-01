@@ -17,9 +17,16 @@ from hashlib import sha256
 from pathlib import Path
 from secrets import token_bytes
 from types import MappingProxyType
+from typing import Any
 
 import numpy as np
 
+from map_maker.history.adapters.account_pages import (
+    account_row,
+    given_words,
+    lay_accounts,
+    searched,
+)
 from map_maker.history.adapters.build_files import (
     SCENARIO,
     HistoryBuild,
@@ -45,10 +52,13 @@ from map_maker.history.adapters.player_export import (
     phrases,
     start_export,
     true_strings,
+    write_accounts,
     write_files,
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
+from map_maker.history.application.journal import entries_of, keep_shown
+from map_maker.history.application.learned import players_journal
 from map_maker.history.application.reading import (
     Played,
     campaign_key,
@@ -59,6 +69,7 @@ from map_maker.history.application.reading import (
 from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import StandardDate, date_of, first_day, parse_date
 from map_maker.history.domain.ids import EVENT_KIND, Identity
+from map_maker.history.domain.journal import Learned, PlayersJournal
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
@@ -94,6 +105,7 @@ from map_maker.history.pipeline.player import (
     player_rows,
     positions,
     select,
+    told_map,
 )
 from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.seeds import stage_seed
@@ -223,12 +235,12 @@ def _left(played: Played) -> dict[Identity, StandardDate]:
     return left
 
 
-def _open_party(folder: Path, planet: KnowledgePlanet | None
-                ) -> tuple[Played, Opened, Observer, str | None]:
-    """The campaign in ``folder`` opened for what its party knows, and a word on homes that
-    are left. Nothing new reaches a home nobody lives in: when all are left, the party knows
-    the world as it stood on the last day one of them was not."""
-    played, note = play(folder), None
+def _open_party(folder: Path, played: Played, planet: KnowledgePlanet | None
+                ) -> tuple[Opened, Observer, str | None]:
+    """The campaign ``played`` from ``folder`` opened for what its party knows, and a word on
+    homes that are left. Nothing new reaches a home nobody lives in: when all are left, the
+    party knows the world as it stood on the last day one of them was not."""
+    note = None
     left = _left(played)
     if left and not set(played.campaign.home) - left.keys():
         home = max(left, key=lambda town: left[town].sort_key())
@@ -241,7 +253,7 @@ def _open_party(folder: Path, planet: KnowledgePlanet | None
         if day < played.campaign.began:
             raise ValueError(note)
         played = play(folder, day)
-    return played, open_played(played, planet=planet), party_of(played), note
+    return open_played(played, planet=planet), party_of(played), note
 
 
 @dataclass(frozen=True)
@@ -285,7 +297,7 @@ def know(path: Path, homes: Sequence[str], date: str | None, row: str, *,
         if homes or date is not None:
             raise ValueError("A campaign has its own homes and date; leave --home and --date "
                              "out.")
-        _, opened, observer, note = _open_party(path, planet)
+        opened, observer, note = _open_party(path, play(path), planet)
     else:
         if not homes or date is None:
             raise ValueError("Say whose knowledge it is: --home and --date.")
@@ -307,7 +319,8 @@ class Exported:
     files it has and how many of them are pages, what its leak check looked for, the file
     in the build that keeps the secret of its keys when none was given, with whether that
     secret was drawn before for an export of the same name, the file in the build that
-    keeps the hashes of the export's inputs, and a word on a campaign without a home left."""
+    keeps the hashes of the export's inputs, how many accounts of how many things a campaign
+    has, and a word on one without a home left."""
 
     folder: Path
     rows: int
@@ -319,6 +332,7 @@ class Exported:
     secret_file: Path | None = None
     secret_reused: bool = False
     inputs_file: Path | None = None
+    accounts: tuple[int, int] = (0, 0)
     note: str | None = None
 
 
@@ -392,13 +406,14 @@ def _carried(scenario: Scenario, selection: Selection) -> list[str]:
 
 
 def _hidden_names(opened: Opened, selection: Selection, names: Names, shown_names: Names,
-                  year: int) -> dict[tuple[str, ...], Identity]:
+                  year: int, given: Sequence[str] = ()) -> dict[tuple[str, ...], Identity]:
     """The names of the rows players do not get (by the game master's ``names``), as
     words, with the row of each; but none the export may hold for another reason. Those
     are a run of words of a name an exported row bears (by the game master's naming at the
     date, or by the players' ``shown_names`` at the date or at the start of a renaming),
-    of a string of the scenario players get as written (``_carried``), or of the words
-    every export may hold (the templates, the kinds, and the roles, sub-kinds and tags of
+    of a string of the scenario players get as written (``_carried``), of a line ``given`` to
+    them by the campaign's journal (``account_pages.given_words``), or of the words every
+    export may hold (the templates, the kinds, and the roles, sub-kinds and tags of
     exported rows). Such a name is not looked for: the leak check is a net for a
     programming error, and a hidden row that shares a name with something players get
     cannot be told from it. The exemptions come from the inputs of the export, not from
@@ -439,6 +454,9 @@ def _hidden_names(opened: Opened, selection: Selection, names: Names, shown_name
             held.update(_runs(" ".join(name)))
     for text in _carried(scenario, selection):
         held.update(_runs(text))
+    longest = max(map(len, found), default=0)
+    for line in given:
+        held.update(phrases(line, longest))
     for identity in selection.opaque:
         entity = record.entities.get(identity)
         event = record.events.get(identity)
@@ -460,15 +478,17 @@ def _hidden_names(opened: Opened, selection: Selection, names: Names, shown_name
 def _secrets(opened: Opened, assessment: Assessment, selection: Selection,
              hidden_names: Mapping[tuple[str, ...], Identity],
              calendars: Mapping[Identity, Identity],
-             places: Positions, secret: bytes) -> Secrets:
+             places: Positions, secret: bytes, journal: PlayersJournal | None) -> Secrets:
     """What no file of the export may hold (true identities, the identities and names of
     rows not exported, the secret of its keys, exact places on hidden things) and the
     rules of the exported rows."""
     scenario, record = opened.scenario, opened.record
-    every = [*record.entities, *record.events, *_scenario_identities(scenario)]
+    begun = () if journal is None else journal.known  # also after the last home was left
+    every = [*record.entities, *record.events, *_scenario_identities(scenario), *begun]
     true_ids, true_keys, true_numbers = true_strings(every)
     exported = set(selection.opaque) | set(calendars)
-    hidden = [i for i in dict.fromkeys(every) if i not in exported]
+    told = frozenset(str(a.id) for a in (() if journal is None else journal.accounts))
+    hidden = frozenset(str(opaque(i, secret)) for i in every if i not in exported) - told
     for_players = {row.id for row in scenario.text if row.players}
     rules: dict[str, RowRule] = {}
     for identity, level in selection.levels.items():
@@ -485,11 +505,10 @@ def _secrets(opened: Opened, assessment: Assessment, selection: Selection,
         if event is not None and event.who and event.kind in ENDINGS:
             found = selection.opaque.get(event.who[0].id)
             subjects[str(selection.opaque[identity])] = None if found is None else str(found)
-    return Secrets(true_ids, true_keys, true_numbers,
-                   frozenset(str(opaque(i, secret)) for i in hidden),
+    return Secrets(true_ids, true_keys, true_numbers, hidden,
                    MappingProxyType({name: str(i) for name, i in hidden_names.items()}), rules,
                    assessment.observer.date, secret, places.hidden_cells,
-                   MappingProxyType(subjects), scenario.calendar.days_per_year)
+                   MappingProxyType(subjects), scenario.calendar.days_per_year, told)
 
 
 def export_player(path: Path, homes: list[str], date: str, output: Path, *,
@@ -534,12 +553,17 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
 def export_campaign(folder: Path, output: Path, *, planet: KnowledgePlanet | None = None
                     ) -> Exported:
     """Write the player version of the campaign in ``folder`` at its present into the new
-    folder ``output``, for its homes and party and under its secret. The hashes of what it was
-    made from go to ``player-secrets/`` in the campaign: in the export they would tell the
-    players that something ahead of them has been changed."""
+    folder ``output``, for its homes and party and under its secret, with what the party was
+    told and saw by its journal. The hashes of what it was made from go to ``player-secrets/``
+    in the campaign: in the export they would tell the players that something ahead of them has
+    been changed."""
     check_output(output)
-    played, opened, observer, note = _open_party(folder, planet)
-    found = _export(opened, observer, output, parse_secret(played.campaign.secret))
+    played = play(folder)
+    campaign, scenario = played.campaign, played.scenario
+    journal = players_journal(played, entries_of(folder, campaign, scenario)[0],
+                              keep_shown(folder, lambda: played, campaign, scenario))
+    opened, observer, note = _open_party(folder, played, planet)
+    found = _export(opened, observer, output, parse_secret(campaign.secret), journal)
     kept = folder / SECRETS
     kept.mkdir(exist_ok=True)
     inputs_file = kept / (output.name + INPUTS_SUFFIX)
@@ -553,8 +577,10 @@ def _inputs(opened: Opened) -> dict[str, object]:
             "knowledge_sha256": sha256(canonical_json(opened.settings.resolved())).hexdigest()}
 
 
-def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: bytes) -> Exported:
-    """The export itself: its files, the leak check and the manifest."""
+def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: bytes,
+            journal: PlayersJournal | None = None) -> Exported:
+    """The export itself: its files, the leak check and the manifest. What a campaign's journal
+    gives is laid beside what the homes know, which is worked out without it."""
     build, scenario, record = opened.build, opened.scenario, opened.record
     radius = opened.planet.radius_km
     year = observer.date.year
@@ -577,10 +603,16 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
     rows = player_rows(selection, Moment.of(assessment), record, scenario, shown, places)
     calendars, calendar_ids, calendars_of = _calendars(read_resolved(build), scenario,
                                                        selection, secret_bytes)
-    hidden_names = _hidden_names(opened, selection, every_name, names, year)
+    hidden_names = _hidden_names(opened, selection, every_name, names, year,
+                                 () if journal is None else given_words(journal))
     found_map = player_map(selection, assessment, record,
                            opened.snapshots(assessment.snapshot), opened.planet,
                            opened.settings)
+    seen: dict[str, np.ndarray[Any, Any]] = {}
+    if journal is not None:
+        found_map = told_map(found_map, journal, opened.planet, opened.settings)
+        seen["told"] = (np.arange(len(found_map.areas))
+                        >= len(found_map.areas) - found_map.told_areas).astype(np.int8)
     start_export(output)
     write_files(output, PlayerFiles(
         rows.entities, rows.events, rows.facts, shown.rows, calendars,
@@ -588,9 +620,11 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
          "kingdom": {"id": np.array([str(i) for i in found_map.kingdoms], dtype=np.str_)},
          "town": {"id": np.array([str(i) for i in found_map.towns], dtype=np.str_),
                   "node": found_map.town_node, "band": found_map.town_band}},
-        {"planet": {"known": found_map.planet},
+        {"planet": {"known": found_map.planet, **({} if journal is None else {
+            "told": found_map.told})},
          "area": {"lon": found_map.areas[:, 0], "lat": found_map.areas[:, 1],
-                  "km": found_map.areas[:, 2], "map": found_map.areas[:, 3].astype(np.int8)}},
+                  "km": found_map.areas[:, 2], "map": found_map.areas[:, 3].astype(np.int8),
+                  **seen}},
     ))
 
     centuries = book_rows(rows)
@@ -612,9 +646,14 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                     days_per_year=days, radius_km=radius, importance=held,
                     calendars=calendars_of, year=year, running=running)
         pages = write_pages(output / PAGE_FOLDER, book, date=observer.date).written
+    told: tuple[Learned, ...] = ()
+    if journal is not None:
+        told = lay_accounts(output / PAGE_FOLDER, journal)
+        write_accounts(output, map(account_row, told))
     write_rows_index(output, centuries, lookup, name_rows=name_rows, texts=texts,
                      days_per_year=days, year=year, seed=seed, radius_km=radius,
-                     meta={"export": PLAYER_SCHEMA}, where=str(output), running=running)
+                     meta={"export": PLAYER_SCHEMA}, where=str(output), running=running,
+                     told=searched(told))
 
     def shown_id(identity: Identity | None) -> str | None:
         found = None if identity is None else selection.opaque.get(identity)
@@ -633,8 +672,9 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                      "orders": [o for o in map(shown_id, observer.orders) if o is not None]},
     }
     secrets = _secrets(opened, assessment, selection, hidden_names, calendar_ids, places,
-                       secret_bytes)
+                       secret_bytes, journal)
     check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
-                    len(listed_files(output)) + 1, pages, secrets)
+                    len(listed_files(output)) + 1, pages, secrets,
+                    accounts=(len(told), len({account.id for account in told})))

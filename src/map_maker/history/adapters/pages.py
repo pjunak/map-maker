@@ -102,7 +102,7 @@ def list_path(identity: Identity, key: str) -> str:
     return f"{LISTS}/{identity.kind}/{identity.key}-{key}.md"
 
 
-def _escape(text: str) -> str:
+def literal(text: str) -> str:
     """A name or value shown as it is in Markdown."""
     return _MARKDOWN.sub(r"\\\1", text)
 
@@ -115,7 +115,7 @@ def _date(date: StandardDate) -> str:
     return "{" + ", ".join(fields) + "}"
 
 
-def _front(fields: Iterable[tuple[str, str | int | StandardDate | None]]) -> str:
+def front(fields: Iterable[tuple[str, str | int | StandardDate | None]]) -> str:
     """YAML front matter; text as JSON strings, which YAML reads alike."""
     lines = ["---"]
     for key, value in fields:
@@ -197,23 +197,23 @@ class _Writer:
             if isinstance(span, str):
                 out.append(span)
             elif isinstance(span, Name):
-                out.append(_escape(span.text))
+                out.append(literal(span.text))
             elif span.id == here:
-                out.append(f"**{_escape(span.name)}**")
+                out.append(f"**{literal(span.name)}**")
             else:
                 out.append(self.ref(span, up))
         return "".join(out)
 
     def ref(self, ref: Ref, up: str) -> str:
         if ref.id not in self.pages:
-            return _escape(ref.name)
+            return literal(ref.name)
         return self.link(ref.name, page_path(ref.id), up)
 
     def link(self, label: str, path: str, up: str) -> str:
         """A label, linked to its page when there is one."""
         if self.there is None or path in self.there or path in self.paths:
-            return f"[{_escape(label)}]({up}{path})"
-        return _escape(label)
+            return f"[{literal(label)}]({up}{path})"
+        return literal(label)
 
     def trail(self, *links: tuple[str, str], up: str = "../") -> str:
         """The line above a title: the pages above this one, and the day it tells."""
@@ -265,10 +265,10 @@ def _more(page: EntityPage) -> str:
 
 def _timeline(writer: _Writer, page: EntityPage) -> None:
     kind = EntityKind(page.kind)
-    text = _front((("kind", "list"), ("of", str(page.id)), ("list", TIMELINE)))
+    text = front((("kind", "list"), ("of", str(page.id)), ("list", TIMELINE)))
     text += writer.trail(("History", INDEX), (KIND_PLURALS[kind], f"{KINDS}/{page.kind}.md"),
                          (page.name, page_path(page.id)), up="../../")
-    text += f"\n# {_escape(page.name)}: timeline\n"
+    text += f"\n# {literal(page.name)}: timeline\n"
     century = None
     for found, line in page.every_event:
         if found != century:
@@ -280,10 +280,10 @@ def _timeline(writer: _Writer, page: EntityPage) -> None:
 
 def _list(writer: _Writer, page: EntityPage, found: ThingList) -> None:
     kind = EntityKind(page.kind)
-    text = _front((("kind", "list"), ("of", str(page.id)), ("list", found.key)))
+    text = front((("kind", "list"), ("of", str(page.id)), ("list", found.key)))
     text += writer.trail(("History", INDEX), (KIND_PLURALS[kind], f"{KINDS}/{page.kind}.md"),
                          (page.name, page_path(page.id)), up="../../")
-    text += f"\n# {_escape(page.name)}: {_escape(found.label.lower())}\n\n"
+    text += f"\n# {literal(page.name)}: {literal(found.label.lower())}\n\n"
     text += "".join(f"- {writer.ref(ref, '../../')}\n" for ref in found.things)
     writer.write(list_path(page.id, found.key), text)
 
@@ -299,8 +299,8 @@ def _effects(writer: _Writer, page: EventPage) -> None:
     def lines(effects: tuple[Rich, ...], up: str) -> list[str]:
         return [f"- {writer.inline(effect, page.id, up)}\n" for effect in effects]
 
-    text = _front(fields) + writer.trail(*trail, up="../../")
-    text += f"\n# {_escape(title)}\n\n" + "".join(lines(page.every_effect, "../../"))
+    text = front(fields) + writer.trail(*trail, up="../../")
+    text += f"\n# {literal(title)}\n\n" + "".join(lines(page.every_effect, "../../"))
     effects = page.every_effect
     _paged(writer, list_path(page.id, EFFECTS), fields, trail, title, text,
            [(None, [_Group("Effects", "part", lambda up: lines(effects, up))])])
@@ -309,11 +309,11 @@ def _effects(writer: _Writer, page: EventPage) -> None:
 def _entity(writer: _Writer, page: EntityPage) -> _Entry:
     path = page_path(page.id)
     kind = EntityKind(page.kind)
-    text = _front((("id", str(page.id)), ("kind", page.kind), ("name", page.name),
+    text = front((("id", str(page.id)), ("kind", page.kind), ("name", page.name),
                    ("born", page.born), ("ended", page.ended), ("century", page.century)))
     text += writer.trail(("History", INDEX), (KIND_PLURALS[kind], f"{KINDS}/{page.kind}.md"),
                          (_years(page.century), century_path(page.century)))
-    text += f"\n# {_escape(page.name)}\n\n{writer.rich(page.text, page.id, '../')}\n\n"
+    text += f"\n# {literal(page.name)}\n\n{writer.rich(page.text, page.id, '../')}\n\n"
     text += writer.box(page.box, page.id)
     if page.timeline:
         text += writer.section("Timeline", writer.lines(page.timeline, page.id))
@@ -330,12 +330,12 @@ def _entity(writer: _Writer, page: EntityPage) -> _Entry:
 def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None,
            linked: bool = True) -> _Entry:
     path = page_path(page.id)
-    text = _front((("id", str(page.id)), ("kind", page.kind), ("title", page.title),
+    text = front((("id", str(page.id)), ("kind", page.kind), ("title", page.title),
                    ("start", page.start), ("end", page.end), ("century", page.century)))
     text += writer.trail(("History", INDEX),
                          (words(page.kind).capitalize(), f"{EVENT_KINDS}/{page.kind}.md"),
                          (_years(page.century), century_path(page.century)))
-    text += f"\n# {_escape(page.title)}\n\n{writer.rich(page.text, page.id, '../')}\n\n"
+    text += f"\n# {literal(page.title)}\n\n{writer.rich(page.text, page.id, '../')}\n\n"
     said = None if fate is None else fate_line(fate, "../", linked=linked)
     if said is not None:
         text += f"{said}\n\n"
@@ -415,7 +415,7 @@ def relinked(text: str, there: Callable[[str], bool], up: str = "../") -> str:
 
 
 def _listed(entry: _Entry, up: str) -> str:
-    return f"[{_escape(entry.label)}]({up}{entry.path})"
+    return f"[{literal(entry.label)}]({up}{entry.path})"
 
 
 def _by_date(entries: Iterable[_Entry]) -> list[_Entry]:
@@ -463,15 +463,15 @@ def _paged(writer: _Writer, path: str, fields: tuple[tuple[str, str | int], ...]
     folder = path[:-len(".md")]
     name = folder.rsplit("/", 1)[-1]
     up, part_up = "../" * path.count("/"), "../" * (path.count("/") + 1)
-    head = _front(fields) + writer.trail(*trail, up=up) + f"\n# {_escape(title)}\n"
+    head = front(fields) + writer.trail(*trail, up=up) + f"\n# {literal(title)}\n"
     for heading, groups in sections:
         head += "\n" if heading is None else f"\n## {heading}\n\n"
         for group in groups:
             for label, slug, lines in _chunks(group, part_up):
-                head += f"- [{_escape(label)}]({name}/{slug}.md): {len(lines):,}\n"
-                text = _front((*fields, ("part", label)))
+                head += f"- [{literal(label)}]({name}/{slug}.md): {len(lines):,}\n"
+                text = front((*fields, ("part", label)))
                 text += writer.trail(*trail, (title, path), up=part_up)
-                text += f"\n# {_escape(title)}: {_escape(label)}\n\n" + "".join(lines)
+                text += f"\n# {literal(title)}: {literal(label)}\n\n" + "".join(lines)
                 writer.write(f"{folder}/{slug}.md", text)
     writer.write(path, head)
 
@@ -523,7 +523,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], date: 
         listed = sorted(by_kind[kind], key=lambda e: (e.label.casefold(), e.path))
         title = KIND_PLURALS[EntityKind(kind)]
         fields: tuple[tuple[str, str | int], ...] = (("kind", "index"), ("of", kind))
-        text = _front(fields) + writer.trail(("History", INDEX))
+        text = front(fields) + writer.trail(("History", INDEX))
         text += f"\n# {title}\n\n" + "".join(thing(e, "../") for e in listed)
         letters: dict[str, list[_Entry]] = defaultdict(list)
         for entry in listed:
@@ -532,7 +532,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], date: 
                         thing) for letter in sorted(letters, key=lambda c: (c == "#", c))]
         _paged(writer, f"{KINDS}/{kind}.md", fields, (("History", INDEX),), title, text,
                [(None, groups)])
-    text = _front((("kind", "index"), ("of", EVENT_KIND))) + writer.trail(("History", INDEX))
+    text = front((("kind", "index"), ("of", EVENT_KIND))) + writer.trail(("History", INDEX))
     text += "\n# Events by kind\n\n" + "".join(
         f"- [{words(kind).capitalize()}](../{EVENT_KINDS}/{kind}.md): "
         f"{len(by_event_kind[kind]):,}\n" for kind in event_kinds)
@@ -542,7 +542,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], date: 
         trail = (("History", INDEX), ("Events by kind", f"{KINDS}/{EVENT_KIND}.md"))
         title = words(kind).capitalize()
         listed = _by_date(by_event_kind[kind])
-        text = _front(fields) + writer.trail(*trail)
+        text = front(fields) + writer.trail(*trail)
         text += f"\n# {title}\n\n" + "".join(dated(e, "../") for e in listed)
         by_century: dict[int, list[_Entry]] = defaultdict(list)
         for entry in listed:
@@ -553,7 +553,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], date: 
     for century in centuries:
         fields = (("kind", "index"), ("century", century))
         title = _years(century)
-        text = _front(fields) + writer.trail(("History", INDEX))
+        text = front(fields) + writer.trail(("History", INDEX))
         text += f"\n# {title}\n"
         sections: list[tuple[str | None, list[_Group]]] = []
         if century in happened:
@@ -576,7 +576,7 @@ def _indexes(writer: _Writer, things: list[_Entry], events: list[_Entry], date: 
                 for k in sorted(per_kind, key=lambda k: order.index(EntityKind(k)))]))
         _paged(writer, century_path(century), fields, (("History", INDEX),), title, text,
                sections)
-    top = _front((("kind", "index"), ("year", date.year)))
+    top = front((("kind", "index"), ("year", date.year)))
     top += f"# History\n\nThe record {_stands(date)}.\n"
     top += "\n## Things\n\n" + "".join(
         f"- [{KIND_PLURALS[EntityKind(kind)]}]({KINDS}/{kind}.md): "

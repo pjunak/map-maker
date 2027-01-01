@@ -612,6 +612,10 @@ def _export(output: Path, make: Callable[[Path], Exported]) -> int:
         return 1
     print(f"Player export complete: {found.folder} ({found.rows:,} rows, {found.facts:,} facts, "
           f"{found.pages:,} pages); the leak check passed.")
+    if found.accounts[0]:
+        accounts, things = found.accounts
+        print(f"It holds {accounts:,} account{'s' * (accounts != 1)} of {things:,} "
+              f"thing{'s' * (things != 1)} the party was told of or saw.")
     if found.note is not None:
         print(found.note)
     if found.secret_file is not None and found.secret_reused:

@@ -46,6 +46,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from math import asin, cos, degrees, radians, sin, sqrt
 from pathlib import Path
+from types import MappingProxyType
 
 from map_maker.history.adapters.build_files import HistoryBuild, read_rows
 from map_maker.history.domain.dates import Precision, StandardDate
@@ -194,8 +195,10 @@ class _Loader:
 
     def __init__(self, db: sqlite3.Connection, names: Names, *, name_rows: Iterable[NameRow],
                  texts: Mapping[Identity, str], days_per_year: int, year: int, seed: int,
-                 radius_km: float, running: Collection[Identity]) -> None:
+                 radius_km: float, running: Collection[Identity],
+                 told: Mapping[Identity, tuple[str, str]]) -> None:
         self._db = db
+        self._told = dict(told)
         self._names = names
         self._running = frozenset(running)
         self._year = year
@@ -231,7 +234,8 @@ class _Loader:
 
     def _text(self, identity: Identity, name: str, body: Iterable[str]) -> None:
         self._texts_written += 1
-        parts = list(dict.fromkeys(part for part in body if part))
+        _, told = self._told.pop(identity, ("", ""))
+        parts = list(dict.fromkeys(part for part in (*body, *told.splitlines()) if part))
         self._add("text", (self._texts_written, str(identity), name, "\n".join(parts)))
 
     # Names and words
@@ -394,6 +398,9 @@ class _Loader:
         for held in self._open.values():
             for fact in held.values():
                 self._add("fact", self._fact_row(fact, None))
+        for identity in sorted(self._told, key=str):  # what has no row of its own
+            self._text(identity, self._told[identity][0], ())
+        self._flush("text")
         self._flush("fact")
         # Facts in the order of what they say, not of when the record closed them, so the
         # order of rows tells nothing of the record (a player's index holds coarse dates).
@@ -439,12 +446,13 @@ def write_rows_index(folder: Path, centuries: Iterable[tuple[int, Sequence[Entit
                                                               Sequence[Event], Sequence[Fact]]],
                      names: Names, *, name_rows: Iterable[NameRow], texts: Mapping[Identity, str],
                      days_per_year: int, year: int, seed: int, radius_km: float,
-                     meta: Mapping[str, str], where: str, running: Collection[Identity] = ()
-                     ) -> Path:
+                     meta: Mapping[str, str], where: str, running: Collection[Identity] = (),
+                     told: Mapping[Identity, tuple[str, str]] = MappingProxyType({})) -> Path:
     """Write ``index.sqlite`` into ``folder`` from rows given century by century, in the
     place of any there before; its path. Names come from ``names`` and ``name_rows`` at
     ``year``, titles from the pages stage ``seed``, those of the events ``running`` then
-    without their end; ``meta`` adds rows to the meta table."""
+    without their end; ``meta`` adds rows to the meta table. ``told`` are a name and words by
+    which a thing is found as well, also one without a row."""
     if not radius_km > 0:
         raise ValueError(f"A planet's radius must be positive, not {radius_km}.")
     target, pending = folder / INDEX, folder / PENDING
@@ -454,7 +462,7 @@ def write_rows_index(folder: Path, centuries: Iterable[tuple[int, Sequence[Entit
         db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + _TABLES)
         loader = _Loader(db, names, name_rows=name_rows, texts=texts,
                          days_per_year=days_per_year, year=year, seed=seed, radius_km=radius_km,
-                         running=running)
+                         running=running, told=told)
         for century, entities, events, facts in centuries:
             loader.century(century, entities, events, facts)
         loader.finish()

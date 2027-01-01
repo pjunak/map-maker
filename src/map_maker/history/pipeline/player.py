@@ -20,7 +20,7 @@ it.
 """
 
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import pi
 from types import MappingProxyType
 from typing import Any, cast
@@ -30,6 +30,7 @@ from numpy.typing import NDArray
 
 from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity, cell_of
+from map_maker.history.domain.journal import MapKind, PlayersJournal
 from map_maker.history.domain.knowledge import (
     PLACED,
     CutContext,
@@ -86,6 +87,8 @@ type Json = dict[str, object]
 
 MASK_LEVEL = 10  # planet cells of the known land: 6 x 1,024 x 1,024, about 9 km
 REGION_MAP = 1  # terrain's map level of a region
+SEEN_LEVELS = MappingProxyType({MapKind.REGION: REGION_MAP, MapKind.PROVINCE: 2,
+                                MapKind.LOCAL: 3})  # terrain's map levels of the maps shown
 TOWN_BANDS = (500.0, 2_000.0, 10_000.0, 50_000.0, 200_000.0)
 SAMPLE_KM = 3.0  # spacing of the points that mark the cells of a disc
 LEFT_OUT = frozenset({Predicate.NAMED})  # renamings reach players as names (``named``)
@@ -305,18 +308,19 @@ def positions(selection: Selection, record: Record) -> Positions:
     for identity, entity in record.entities.items():
         level = selection.levels.get(identity)
         if level is not None and level >= Level.KNOWN and entity.kind in PLACED:
-            place = _position(record, identity, selection.levels)
+            place = position_of(record, identity, selection.levels)
             if place is not None:
                 known.add(str(cell_of(*place)))
         elif level is None or level is Level.RUMOUR:
-            place = _position(record, identity)
+            place = position_of(record, identity)
             if place is not None:
                 hidden.add(str(cell_of(*place)))
     return Positions(frozenset(hidden - known), frozenset(known))
 
 
-def _position(record: Record, identity: Identity, through: Mapping[Identity, Level] | None = None,
-              path: tuple[Identity, ...] = ()) -> tuple[float, float] | None:
+def position_of(record: Record, identity: Identity,
+                through: Mapping[Identity, Level] | None = None,
+                path: tuple[Identity, ...] = ()) -> tuple[float, float] | None:
     """An entity's position, following ``at``; with ``through`` (the rows players get),
     only over entities among them, so nothing hidden places what players see."""
     entity = record.entities.get(identity)
@@ -325,7 +329,7 @@ def _position(record: Record, identity: Identity, through: Mapping[Identity, Lev
     if entity.where.lon is not None and entity.where.lat is not None:
         return entity.where.lon, entity.where.lat
     if entity.where.at is not None:
-        return _position(record, entity.where.at, through, (*path, identity))
+        return position_of(record, entity.where.at, through, (*path, identity))
     return None
 
 
@@ -373,7 +377,7 @@ def player_rows(selection: Selection, moment: Moment, record: Record,
         if entity is not None and entity.kind in PLACED and place is entity.where:
             return False  # its own place
         found = (place.lon, place.lat) if place.lon is not None and place.lat is not None \
-            else (None if place.at is None else _position(record, place.at, selection.levels))
+            else (None if place.at is None else position_of(record, place.at, selection.levels))
         if found is None:
             return False
         if place.at is not None and place.at != row and \
@@ -562,6 +566,10 @@ def _disc_offsets(km: float, radius_km: float) -> F64:
                       dtype=np.float64)
 
 
+_ON_THE_MAP = (EntityKind.TOWN, EntityKind.VILLAGE, EntityKind.STRONGHOLD, EntityKind.SITE)
+"""The things about which the land is known when they are."""
+
+
 def mark_discs(known: NDArray[np.uint8], centres: F64, km: float, radius_km: float) -> None:
     """Mark the planet cells within ``km`` of every centre."""
     if not len(centres):
@@ -628,7 +636,8 @@ def mark_nodes(known: NDArray[np.uint8], planet: KnowledgePlanet, nodes: I64) ->
 @dataclass(frozen=True, eq=False)
 class PlayerMap:
     """The known land (``planet`` cells, ``areas`` of lon, lat, km and map level) and the
-    political map at the date cut to it."""
+    political map at the date cut to it. ``told`` are the cells known by accounts, and the last
+    ``told_areas`` of the areas are the maps the party has seen."""
 
     planet: NDArray[np.uint8]
     areas: F64
@@ -637,6 +646,8 @@ class PlayerMap:
     towns: tuple[Identity, ...]
     town_node: I64
     town_band: NDArray[np.int8]
+    told: NDArray[np.uint8]
+    told_areas: int = 0
 
 
 def player_map(selection: Selection, assessment: Assessment, record: Record,
@@ -646,13 +657,12 @@ def player_map(selection: Selection, assessment: Assessment, record: Record,
     known = np.zeros((6, 2**MASK_LEVEL, 2**MASK_LEVEL), dtype=np.uint8)
 
     def points(identity: Identity) -> F64 | None:  # placed by what players get alone
-        found = _position(record, identity, selection.levels)
+        found = position_of(record, identity, selection.levels)
         return None if found is None else unit(*found)
 
     placed: list[F64] = []
     for identity, level in selection.levels.items():
-        if level < Level.KNOWN or identity.kind not in (
-                EntityKind.TOWN, EntityKind.VILLAGE, EntityKind.STRONGHOLD, EntityKind.SITE):
+        if level < Level.KNOWN or identity.kind not in _ON_THE_MAP:
             continue
         point = points(identity)
         if point is not None:
@@ -715,4 +725,35 @@ def player_map(selection: Selection, assessment: Assessment, record: Record,
                       np.full(len(homes), float(REGION_MAP))), axis=1)
     return PlayerMap(known, areas.astype(np.float64), node_kingdom, tuple(kingdoms),
                      tuple(towns), np.array(town_node, dtype=np.int64),
-                     np.array(town_band, dtype=np.int8))
+                     np.array(town_band, dtype=np.int8), np.zeros_like(known))
+
+
+def told_map(found: PlayerMap, journal: PlayersJournal, planet: KnowledgePlanet,
+             settings: KnowledgeSettings) -> PlayerMap:
+    """The map of a version with what its journal adds: the land about each place the party has
+    an account of at known or above, the maps it has seen, and the towns among those places that
+    the version does not know. Borders stay as they are."""
+    told, bands = np.zeros_like(found.planet), dict[Identity, int]()
+    placed: dict[Identity, F64] = {}
+    for account in journal.accounts:  # by day, so the latest band of a town counts
+        at = journal.places.get(account.id)
+        if at is None or account.level < Level.KNOWN or account.id.kind not in _ON_THE_MAP:
+            continue
+        placed[account.id] = np.array(at.unit())
+        if account.band is not None and account.id not in found.towns:
+            bands[account.id] = account.band
+    mark_discs(told, np.array(list(placed.values())).reshape(-1, 3), settings.known_km,
+               planet.radius_km)
+    towns = {**dict(zip(found.towns, zip(found.town_node.tolist(), found.town_band.tolist(),
+                                         strict=True), strict=True)),
+             **{town: (int(np.argmax(planet.xyz @ placed[town])), band)
+                for town, band in bands.items()}}
+    order = sorted(towns, key=str)
+    seen = list(dict.fromkeys(
+        (shown.at.lon, shown.at.lat, shown.km, float(SEEN_LEVELS[shown.kind]))
+        for passage in journal.passages for shown in passage.maps))
+    return replace(
+        found, areas=np.concatenate((found.areas, np.array(seen, dtype=np.float64).reshape(-1, 4))),
+        towns=tuple(order), town_node=np.array([towns[t][0] for t in order], dtype=np.int64),
+        town_band=np.array([towns[t][1] for t in order], dtype=np.int8), told=told,
+        told_areas=len(seen))

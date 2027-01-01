@@ -8,6 +8,8 @@ The file holds ``planet.known``, one byte per cell of the cubed sphere at one le
 3 local). The **known level** at a position is the highest of 0 where its planet cell is
 1 and the level of every area whose disc holds it; -1 where neither applies. The planet
 map draws where it is 0 or more; a regional window of level L where it is L or more.
+In the version of a campaign ``planet.told`` holds the cells known by what the party was
+told or saw, which count alike, and ``area.told`` is 1 for the maps it saw.
 Terrain reads the file without importing history.
 """
 
@@ -69,6 +71,8 @@ def decode_mask(data: bytes, where: str) -> KnownMask:
     try:
         tables = decode_archive(data, where)
         planet = np.asarray(tables["planet"]["known"], dtype=np.uint8)
+        if "told" in tables["planet"]:
+            planet = np.maximum(planet, np.asarray(tables["planet"]["told"], dtype=np.uint8))
         area = tables.get("area", {})
         columns: list[NDArray[Any]] = [np.asarray(area.get(name, np.zeros(0)), dtype=np.float64)
                                        for name in ("lon", "lat", "km", "map")]

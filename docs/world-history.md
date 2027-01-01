@@ -409,8 +409,8 @@ The players' maps show only the land they know: `--mask` takes a player export (
 `map/known.npz`) and paints the rest with the unknown overlay, blank paper on the
 parchment theme and flat grey on the others. The planet map shows the land within
 50 km of the towns and strongholds the party knows and the land of the kingdoms it knows;
-a regional map shows only the home's region (300 km around each home) until finer areas
-are revealed in a campaign (LW-G3). `history export` dated inside a century draws the
+a regional map shows only the home's region (300 km around each home) and, in a campaign, the
+land about each map the party saw and each place it stayed at. `history export` dated inside a century draws the
 political map of the century before (its last snapshot): towns founded since are missing
 from the map, though their rows are in the export. `campaign export` draws that of the
 campaign's very day.
@@ -545,8 +545,8 @@ it. What is felt already is told, such as the harvests of a drought. What is to 
 - **`map-maker history campaign export saturday.campaign --output party.player`** writes what
   the party knows on the campaign's day as a player version, always under the same keys. It
   shows nothing you have changed ahead: with an event of next month put off, the files are
-  the same. The hashes of what it was made from stay in the campaign's folder, in
-  `player-secrets/`.
+  the same. With it goes [what the party was told and saw](#what-the-players-get-of-it). The
+  hashes of what it was made from stay in the campaign's folder, in `player-secrets/`.
 
 `campaign.json`, `forecast.jsonl`, once you keep a local event `cards.jsonl`, and once the party
 was told or saw something `shown.jsonl` hold the campaign
@@ -655,6 +655,29 @@ was on the entry's day.
   itself names the secret, by its name or its identity, it is told.
 - The words of a card are kept as well, so an entry keeps them when the card is offered again.
 
+### What the players get of it
+
+`history campaign export` lays the accounts beside what the people of the party's homes know. They
+change none of it: no page, name, border or list is another because of your journal, only the
+parts below are added.
+
+- **On the page of a thing** a section "What you have learned", the latest first: the day, who said
+  it, your `words` and the account. A thing the homes have not heard of gets a page with that
+  section alone.
+- **`pages/journal.md`**, linked from the first page: your entries and the places the party has
+  been to, by day, and a list of all it was told of. The stay that goes on is told as of the
+  present.
+- **On the map** each town with an account at `known` or above, by the name on its page, and its
+  land for 50 km about; the land of each `map` you showed; and 10 km about each place the party
+  stayed at. Borders stay those the homes know of.
+- **In the search** a thing is found by what was told of it. `accounts.jsonl` holds the same for
+  other programs ([schema](../schemas/history/player-v1.schema.json)).
+
+Of an entry its `note` stays with you, and of a card all but its title and scene. The check before
+the version is finished (["Leak check"](#give-the-players-what-they-know)) reads the accounts as
+well. Your own `words` it lets through as you wrote them, but for an identity of the build, which
+the players must not see.
+
 ## Local events
 
 The history tells of kingdoms. A village has a well that fails, a feud, a guest who counts the
@@ -724,7 +747,7 @@ the town the party is in, unless `--at` names another.
 - **`--drop`** forgets what is kept of a card in a town, or with `--anywhere` of one that waits
   or is dismissed from the campaign.
 
-The players' version tells nothing of cards.
+The players' version tells of a card only where your [journal](#write-down-what-you-told) names it.
 
 ### Write a card
 

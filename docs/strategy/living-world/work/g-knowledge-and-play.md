@@ -1198,12 +1198,13 @@ list of it changes because something was told.** The accounts are laid beside it
   its latest account has, and this section only.
 - **`pages/journal.md`:** the entries and stays by day, and all things there are accounts of.
 - **`accounts.jsonl`:** the same for other programs: `{id, kind, name, day, source, level, by,
-  words, text}` with opaque identities; `source` is `entry`, `stay` or `version`.
-- **On the map** a town with an account at `known` or above is a point with the name its latest
-  account has, and with its size band by the snapshots before that day; a town that none of them
-  holds is taken as a middling one, as on the map of the campaign. The known land is the formula's, today's and that of the last
-  version, with 50 km about each such place and the maps shown, which go to `area` with their
-  level. What is known only from accounts stands in an array of its own, so that it goes when its
+  words, text}`, of a stay also `since` and of a town `band`, with opaque identities; `source` is `entry`, `stay` or `version`.
+- **On the map** a town with an account at `known` or above is a point, called as its page is: by
+  the formula where that gives the town, else by the latest account. Its size band is that of the
+  snapshots before that day; a town that none of them holds is taken as a middling one, as on the
+  map of the campaign. The known land is the formula's, today's and that of the last version, with
+  50 km about each such place, the maps shown and 10 km about each place the party stayed at,
+  which go to `area` with their level. What is known only from accounts stands in an array of its own, so that it goes when its
   entry does. Borders and their colours are the formula's alone.
 - **In the search** a thing with accounts is found by its name, with their texts.
 
@@ -1315,9 +1316,8 @@ after its end. The war's page says above it what Thaw knows today: "Asterland fe
   4. the last version as a floor, `--preview`, what is new;
   5. the game master's pages, `now.md`, `know`; the guides, the plan and a run on the rehearsal
      build.
-- **Tests:** `test_history_journal.py` and `test_history_accounts.py` (new), and cases in
-  `test_history_player_twin.py`, `test_history_campaign.py` and
-  `test_history_campaign_readers.py`.
+- **Tests:** `test_history_journal.py`, `test_history_accounts.py` and `test_history_learned.py`
+  (new), and cases in `test_history_campaign_readers.py`.
 - **Gate:**
   - **Nothing later shows.** An account is equal in every byte in twin worlds that differ only
     after its day: its town falls, is renamed, is deserted, loses the court; its war ends; a

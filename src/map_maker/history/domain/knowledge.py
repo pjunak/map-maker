@@ -638,7 +638,8 @@ class CutContext:
     running: Collection[Identity] = frozenset()
 
 
-def _date_json(date: StandardDate) -> dict[str, object]:
+def date_json(date: StandardDate) -> dict[str, object]:
+    """A date in a file of the players' version."""
     value: dict[str, object] = {"year": date.year, "precision": date.precision.value}
     if date.day is not None:
         value["day"] = date.day
@@ -696,7 +697,7 @@ def cut_entity(entity: Entity, shown: Level, context: CutContext) -> dict[str, o
     if me is None:
         raise ValueError(f"{entity.id} is not exported.")
     value: dict[str, object] = {"id": str(me), "kind": entity.kind.value, "level": shown.word,
-                                "born": _date_json(shown_date(entity.born, shown,
+                                "born": date_json(shown_date(entity.born, shown,
                                                               context.observer_year))}
     where = _place_json(entity.where, shown, context, entity.id)
     if where is not None:
@@ -761,7 +762,7 @@ def cut_event(event: Event, shown: Level, context: CutContext) -> dict[str, obje
     if me is None:
         raise ValueError(f"{event.id} is not exported.")
     value: dict[str, object] = {"id": str(me), "kind": event.kind.value, "level": shown.word,
-                                "start": _date_json(shown_date(event.start, shown,
+                                "start": date_json(shown_date(event.start, shown,
                                                                context.observer_year))}
     where = _place_json(event.where, shown, context, event.id)
     if where is not None:
@@ -812,7 +813,7 @@ def cut_fact(fact: Fact, shown: Level, context: CutContext) -> dict[str, object]
     if shown is Level.UNKNOWN or subject is None or (fact.o is not None and target is None):
         raise ValueError(f"A fact on {fact.s} {fact.p} is not exported.")
     value: dict[str, object] = {"op": fact.op.value, "s": str(subject), "p": fact.p.value,
-                                "at": _date_json(shown_date(fact.at, shown,
+                                "at": date_json(shown_date(fact.at, shown,
                                                             context.observer_year)),
                                 "level": shown.word}
     if target is not None:

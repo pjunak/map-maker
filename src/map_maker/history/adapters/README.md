@@ -21,7 +21,8 @@ landmasses of a planet build for knowledge and keeps the weights of a build in
 `knowledge.npz` beside it, a cache like the index. `player_export.py` writes the player
 version of a build for an observer into a new folder (rows cut to their level, names,
 calendars, the political map and the known land, pages and an index) with its manifest
-last, after the leak check has read every file back. `card_files.py` reads the cards of local
+last, after the leak check has read every file back; what the party of a campaign was told and saw
+is laid on those pages by `account_pages.py`. `card_files.py` reads the cards of local
 events, those of the tool in `cards/` and an owner's folder over them, and checks each;
 `card_pages.py` writes what they offer as Markdown. `campaign_files.py` reads and replaces the
 files of a campaign's folder, and `journal_files.py` reads the journal the game master writes in

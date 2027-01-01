@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/player-v1.schema.json",
   "title": "Map Maker history player export v1",
-  "description": "The player version of a history build for one observer (ADR-0166, LW-G1): its manifest, and the rows of its JSON Lines files cut to their level. Every identity is an opaque key, kind-<12 Crockford base32 characters of an HMAC-SHA256 of the true identity under a secret>; every identity names a row of the export. Rows are filed in the century folder of their shown date. present/state.npz holds place.kingdom (an index into kingdom.id per planet mesh node, -1 where the land is unknown or its kingdom is not exported), kingdom.id, and town.id, town.node and town.band (0 under 500 people, 1 under 2,000, 2 under 10,000, 3 under 50,000, 4 under 200,000, 5 more) for exported towns at known or above; map/known.npz holds planet.known (uint8, 6 x 1,024 x 1,024 cells of the cubed sphere at level 10: 1 known on the planet map) and area.lon, area.lat, area.km, area.map (terrain's map level, 1 region). index.sqlite is a cache that the manifest does not name.",
+  "description": "The player version of a history build for one observer (ADR-0166, LW-G1): its manifest, and the rows of its JSON Lines files cut to their level. Every identity is an opaque key, kind-<12 Crockford base32 characters of an HMAC-SHA256 of the true identity under a secret>; every identity names a row of the export. Rows are filed in the century folder of their shown date. present/state.npz holds place.kingdom (an index into kingdom.id per planet mesh node, -1 where the land is unknown or its kingdom is not exported), kingdom.id, and town.id, town.node and town.band (0 under 500 people, 1 under 2,000, 2 under 10,000, 3 under 50,000, 4 under 200,000, 5 more) for exported towns at known or above; map/known.npz holds planet.known (uint8, 6 x 1,024 x 1,024 cells of the cubed sphere at level 10: 1 known on the planet map) and area.lon, area.lat, area.km, area.map (terrain's map level, 1 region, 2 province, 3 local). In the version of a campaign planet.told has the cells known by what the party was told and saw alone, and area.told is 1 for the maps it saw; the towns of present/state.npz are also those it was told of at known or above. index.sqlite is a cache that the manifest does not name.",
   "oneOf": [
     {
       "$ref": "#/$defs/manifest"
@@ -21,6 +21,9 @@
     },
     {
       "$ref": "#/$defs/calendars"
+    },
+    {
+      "$ref": "#/$defs/account"
     }
   ],
   "$defs": {
@@ -841,6 +844,72 @@
         },
         "until": {
           "type": "integer"
+        }
+      }
+    },
+    "account": {
+      "description": "A line of accounts.jsonl, which the version of a campaign has (LW-G3): what the party learned of one thing on one day, in the order of days. It stands beside the rows, which are made without it; its thing may have none.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "day",
+        "source",
+        "level",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/opaque"
+        },
+        "kind": {
+          "description": "The kind of the thing, an event's own.",
+          "type": "string",
+          "pattern": "^[a-z][a-z_]*$"
+        },
+        "name": {
+          "description": "What the party called it that day.",
+          "type": "string"
+        },
+        "day": {
+          "description": "The day it was told, or the last of a stay, which is the present while the party is there.",
+          "$ref": "#/$defs/date"
+        },
+        "source": {
+          "enum": [
+            "entry",
+            "stay"
+          ]
+        },
+        "since": {
+          "description": "The first day of a stay.",
+          "$ref": "#/$defs/date"
+        },
+        "level": {
+          "enum": [
+            "rumour",
+            "known",
+            "detailed"
+          ]
+        },
+        "by": {
+          "description": "Who told it, as the game master wrote.",
+          "type": "string"
+        },
+        "words": {
+          "description": "What was said, as the game master wrote.",
+          "type": "string"
+        },
+        "text": {
+          "description": "What the tool tells of the thing as of that day, in Markdown; its links lead to pages/ from a folder in it.",
+          "type": "string"
+        },
+        "band": {
+          "description": "The size band of a town.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

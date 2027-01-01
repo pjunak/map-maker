@@ -132,6 +132,74 @@ class Account:
         return self.key.level if isinstance(self.key, EntryKey) else Level.KNOWN
 
 
+# What the players have of it
+
+
+class Source(StrEnum):
+    """Where an account in the players' version comes from."""
+
+    ENTRY = "entry"
+    STAY = "stay"
+
+
+@dataclass(frozen=True)
+class Learned:
+    """An account as the players' version has it. ``id`` is the opaque identity of the thing and
+    ``kind`` its kind, an event's own; ``words`` were said by ``by`` when it was told; ``since``
+    is the first day of a stay and ``day`` its last, or the present while it goes on."""
+
+    id: Identity
+    kind: str
+    name: str
+    day: StandardDate
+    source: Source
+    level: Level
+    text: str
+    by: str | None = None
+    words: str | None = None
+    since: StandardDate | None = None
+    band: int | None = None
+
+
+@dataclass(frozen=True)
+class SeenMap:
+    """A map the party has seen, of the land within ``km`` of a position; ``name`` is what lies
+    there, where an entry says so."""
+
+    kind: MapKind
+    km: float
+    at: Point
+    name: str | None = None
+
+
+@dataclass(frozen=True)
+class Passage:
+    """An entry or a stay in the players' journal: what was said, the things it was about by
+    their opaque identities and names, and the maps seen. A stay has its first day ``since`` and
+    is ``over`` once the party has left."""
+
+    day: StandardDate
+    by: str | None = None
+    words: str | None = None
+    about: tuple[tuple[Identity, str], ...] = ()
+    maps: tuple[SeenMap, ...] = ()
+    since: StandardDate | None = None
+    over: bool = True
+
+
+@dataclass(frozen=True)
+class PlayersJournal:
+    """What the players have of the journal of a campaign at its ``present``, by day: the accounts
+    with their entries and stays. ``places`` holds where the things of the accounts stand, by
+    opaque identity, and ``known`` the true identities of everything that has begun by then."""
+
+    present: StandardDate
+    accounts: tuple[Learned, ...]
+    passages: tuple[Passage, ...]
+    places: Mapping[Identity, Point]
+    known: frozenset[Identity]
+
+
 @dataclass(frozen=True)
 class NotFound:
     """A name of an entry that means nothing on its day, or could mean several things."""

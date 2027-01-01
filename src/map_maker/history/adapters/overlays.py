@@ -49,12 +49,13 @@ from map_maker.history.adapters.build_files import (
     read_resolved,
 )
 from map_maker.history.adapters.player_export import (
-    CENTURIES as PLAYER_CENTURIES,
-)
-from map_maker.history.adapters.player_export import (
+    ACCOUNTS,
     KNOWN,
     PRESENT,
     read_manifest,
+)
+from map_maker.history.adapters.player_export import (
+    CENTURIES as PLAYER_CENTURIES,
 )
 from map_maker.history.adapters.player_export import (
     NAMES as PLAYER_NAMES,
@@ -413,6 +414,9 @@ class PlayerOverlays:
         for row in _lines(self._read(PLAYER_NAMES)):
             if row.get("by") == self.people and "from" not in row and "until" not in row:
                 names.setdefault(str(row["id"]), str(row["name"]))
+        if ACCOUNTS in self._files:  # by day: a thing known by them alone has its latest name
+            names = {str(row["id"]): str(row["name"])
+                     for row in _lines(self._read(ACCOUNTS))} | names
         return names
 
     def _capitals(self) -> dict[str, str]:

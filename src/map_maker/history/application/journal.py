@@ -47,6 +47,8 @@ from map_maker.history.domain.text import short_date, words
 from map_maker.history.pipeline.accounts import Accounts, DayOf, band_of, resident_words
 from map_maker.history.pipeline.journal import RESIDENT, Day, Finder, Meaning, NotUnderstood
 from map_maker.history.pipeline.kept_cards import Kept, find
+from map_maker.history.pipeline.knowledge import Record
+from map_maker.history.pipeline.player import position_of
 from map_maker.terrain.domain.seeds import stage_seed
 
 HERE_KM = 0.5  # nearer than this a thing is where the party is
@@ -90,19 +92,19 @@ class Days:
     def _day(self, date: StandardDate) -> Day:
         played = self._on(date)
         world = played.reading.world
-        entities = {e.id: e for rows in played.rows for e in rows.entities}
+        record = Record({e.id: e for rows in played.rows for e in rows.entities}, {}, (), ())
+
+        events = {e.id: e.where for rows in played.rows for e in rows.events}
 
         def place(identity: Identity) -> Point | None:
-            for _ in range(len(entities)):
-                if (entity := entities.get(identity)) is None:
-                    return None
-                where = entity.where
+            if (where := events.get(identity)) is not None:
                 if where.lon is not None and where.lat is not None:
                     return Point(where.lon, where.lat)
-                if where.at is None or where.at == identity:
+                if where.at is None:
                     return None
                 identity = where.at
-            return None
+            found = position_of(record, identity)
+            return None if found is None else Point(*found)
 
         @cache
         def residents() -> Mapping[Identity, tuple[str, Person]]:
@@ -138,21 +140,23 @@ class Days:
 
 
 def shown_lines(folder: Path, played: Callable[[], Played], campaign: Campaign,
-                scenario: Scenario, kept: Sequence[Kept]) -> tuple[Shown, ...]:
+                scenario: Scenario, kept: Sequence[Kept] | None = None) -> tuple[Shown, ...]:
     """What is kept of the journal and the stays of a campaign at its present: the lines the
     folder holds, and those that are missing, made now. A line that no entry and no stay has any
     more is gone, and so is one of a day after the folder's own present, which was put back by
-    hand. ``played`` opens the campaign's past, only when a line is missing that needs it."""
+    hand. ``played`` opens the campaign's past, only when a line is missing that needs it, and
+    ``kept`` are its cards, read from the folder for a line that needs them unless given."""
     entries, _ = entries_of(folder, campaign, scenario)
     reached = min(campaign.present, open_campaign(folder)[0].present)
     held = {line.key: line for line in read_shown(folder) if _day_of(line.key) <= reached}
     wanted = _wanted(campaign, entries)
     found: list[Shown] = []
     for key in wanted:
-        if isinstance(key, CardKey) and key not in held and (
-                card := card_line(key.day, key.card, campaign, kept)):
-            assert card.words is not None
-            found.append(CardWords(key, card.words.title, card.words.scene))
+        if isinstance(key, CardKey) and key not in held:
+            kept = read_kept(folder) if kept is None else kept
+            if card := card_line(key.day, key.card, campaign, kept):
+                assert card.words is not None
+                found.append(CardWords(key, card.words.title, card.words.scene))
     missing = [key for key in wanted if key not in held and not isinstance(key, CardKey)]
     if missing:
         days = Days(played())
@@ -263,15 +267,22 @@ class JournalRead:
     stays: tuple[tuple[Stay, str], ...]
 
 
+def keep_shown(folder: Path, played: Callable[[], Played], campaign: Campaign, scenario: Scenario
+               ) -> tuple[Shown, ...]:
+    """What is kept of the journal and the stays, with what was missing made and written into
+    the campaign in ``folder``."""
+    shown = shown_lines(folder, played, campaign, scenario)
+    if set(shown) != set(read_shown(folder)):
+        write_shown(folder, shown)
+    return shown
+
+
 def read_entries(folder: Path) -> JournalRead:
     """The journal of the campaign in ``folder`` at its present. What was missing of its
     accounts is made and kept."""
     campaign, build, scenario = open_campaign(folder)
-    kept, before = read_kept(folder), read_shown(folder)
     played = cache(lambda: play_campaign(campaign, read_forecast(folder), build, scenario))
-    shown = shown_lines(folder, played, campaign, scenario, kept)
-    if set(shown) != set(before):
-        write_shown(folder, shown)
+    shown = keep_shown(folder, played, campaign, scenario)
     entries, waiting = entries_of(folder, campaign, scenario)
     lines = {line.key: line for line in shown}
 
@@ -356,6 +367,9 @@ def journal_lines(read: JournalRead) -> list[str]:
                   if isinstance(thing, NotFound)]
         if item.problem:
             wrong.append(f"- {head}, the card {entry.card}: {item.problem}")
+        if entry.map is not None and entry.map.at is None:
+            wrong += [f"- {head}, the map about {thing.name}: it has no place, so no map is given"
+                      for thing in told if thing.km is None]
     if not read.entries:
         lines.append(f"No entry of {JOURNAL} has been reached yet.")
     lines += ["", "**Where the party was**", "",
