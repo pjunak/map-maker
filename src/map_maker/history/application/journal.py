@@ -34,8 +34,10 @@ from map_maker.history.domain.journal import (
     EntryKey,
     Key,
     NotFound,
+    Reminder,
     Shown,
     StayKey,
+    Telling,
 )
 from map_maker.history.domain.knowledge import Level, knowledge_settings, opaque, parse_secret
 from map_maker.history.domain.names import NAMES_STAGE
@@ -53,6 +55,7 @@ from map_maker.terrain.domain.seeds import stage_seed
 
 HERE_KM = 0.5  # nearer than this a thing is where the party is
 MOST_SHOWN = 80  # letters of an entry's words that a line shows
+LAST_TOLD = 5  # as many entries ``now.md`` recalls
 
 
 def entries_of(folder: Path, campaign: Campaign, scenario: Scenario
@@ -310,6 +313,42 @@ def read_entries(folder: Path) -> JournalRead:
 
     return JournalRead(campaign.present, tuple(map(read, entries)), waiting,
                        tuple((stay, place(stay)) for stay in campaign.stays))
+
+
+def tellings(entries: Iterable[Entry], shown: Iterable[Shown]
+             ) -> Mapping[Identity, tuple[Telling, ...]]:
+    """What the party was told and saw of each thing, by day, with what the entries say beside
+    it."""
+    lines = {line.key: line for line in shown if isinstance(line, Account)}
+    found: dict[Identity, list[Telling]] = {}
+    for entry in entries:
+        keys = (EntryKey(entry.day, about, entry.level) for about in entry.about)
+        for line in {line.id: line for key in keys if (line := lines.get(key))}.values():
+            found.setdefault(line.id, []).append(Telling(line, entry.by, entry.words, entry.note))
+    for key, line in lines.items():
+        if isinstance(key, StayKey):
+            found.setdefault(line.id, []).append(Telling(line))
+    return {identity: tuple(sorted(told, key=lambda t: t.account.day))
+            for identity, told in found.items()}
+
+
+def telling_words(telling: Telling) -> str:
+    """What the party was told of a thing in a line: when, by whom and at which level."""
+    account, key = telling.account, telling.account.key
+    if isinstance(key, StayKey):
+        return (f"they were there from {short_date(key.since)} to {short_date(key.until)}: "
+                f"{account.level.word}")
+    by = "told" if telling.by is None else f"told by {telling.by}"
+    return f"{by} on {short_date(account.day)}: {account.level.word}"
+
+
+def reminders(entries: Sequence[Entry], shown: Iterable[Shown]) -> tuple[Reminder, ...]:
+    """The last entries the present has reached, the latest first."""
+    lines = {line.key: line for line in shown if isinstance(line, Account)}
+    return tuple(Reminder(entry_words(entry), tuple(dict.fromkeys(
+        (line.id, line.name) for about in entry.about
+        if (line := lines.get(EntryKey(entry.day, about, entry.level))))), entry.note)
+        for entry in reversed(entries[-LAST_TOLD:]))
 
 
 def stay_words(stay: Stay, name: str) -> str:

@@ -581,8 +581,8 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   builds in half an hour and keeps the prototype's figures (LW-B9c); events can be set
   by hand (LW-E1), a town can be warded (LW-E2) and players get a filtered export
   (LW-G1); a campaign keeps the day of play and a forecast (LW-G0) and offers local
-  events (LW-G6). Next: a rehearsal at the table and the record of what was shown
-  (LW-G3); persons, disasters and the shaping tools follow in the board's
+  events (LW-G6) and the record of what the players were told (LW-G3, first step). Next: a
+  rehearsal at the table and the map data of the areas shown (LW-G5); persons, disasters and the shaping tools follow in the board's
   [order of work](docs/strategy/living-world/work/README.md#order-of-work). Packages
   and their status are on the
   [board](docs/strategy/living-world/work/README.md#board):

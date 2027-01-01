@@ -15,7 +15,7 @@ whole, through a pending name, and a write that fails leaves the folder as it wa
 import json
 import os
 import re
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
 from typing import cast
@@ -26,7 +26,7 @@ from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
 from map_maker.history.domain.campaign import Campaign, Party, Stay
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
-from map_maker.history.domain.journal import Shown
+from map_maker.history.domain.journal import Reminder, Shown
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import NameToken, parse_text
 from map_maker.history.pipeline.card_words import Words
@@ -290,9 +290,10 @@ def campaign_state(campaign: Campaign, lines: Lines) -> str:
 # Writing
 
 
-def now_text(page: NowPage, events: LocalEvents, name: Callable[[Identity], str], folder: Path,
-             state: str) -> str:
-    """The page of the world now as Markdown, with the local events about the party. The
+def now_text(page: NowPage, events: LocalEvents, told: Sequence[Reminder],
+             name: Callable[[Identity], str], folder: Path, state: str) -> str:
+    """The page of the world now as Markdown, with the last entries of the journal and the local
+    events about the party. The
     things it names are tokens: ``name`` gives the name of each, which links to its page where
     the campaign in ``folder`` has one that was written for its ``state``. The texts of cards
     hold names as plain words."""
@@ -313,7 +314,14 @@ def now_text(page: NowPage, events: LocalEvents, name: Callable[[Identity], str]
         return "\n".join(line for item in items for line in (
             f"- {linked(item.text)}", *(f"  - {linked(text)}" for text in item.under)))
 
+    def recalled(entry: Reminder) -> str:
+        about = ", ".join(link(identity, called) for identity, called in entry.about)
+        return "\n".join((f"- {_plain(entry.line)}", *([f"  - about {about}"] if about else []), *(
+            [] if entry.note is None else [f"  - note: {_plain(' '.join(entry.note.split()))}"])))
+
     parts = [f"# {linked(page.title)}", "## Here", linked(page.here),
+             *(["## Last told to the players, with your notes (secret)",
+                "\n".join(map(recalled, told))] if told else []),
              "## Local events (secret)",
              "\n".join(event_lines(events, whole=False, link=link)), "## Under way",
              entries(page.under_way), "## To come (secret)"]
@@ -370,7 +378,7 @@ def _replace(folder: Path, files: Mapping[str, bytes]) -> None:
 
 def write_campaign(folder: Path, campaign: Campaign, lines: Lines, kept: Iterable[Kept],
                    shown: Iterable[Shown], page: NowPage, events: LocalEvents,
-                   name: Callable[[Identity], str]) -> Path:
+                   told: Sequence[Reminder], name: Callable[[Identity], str]) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
     tokens ``name`` gives the names of. The
     dates it keeps come first: those a step of the present adds are the ones the events have
@@ -380,8 +388,8 @@ def write_campaign(folder: Path, campaign: Campaign, lines: Lines, kept: Iterabl
                           (CARDS, encode_kept(kept)), (SHOWN, encode_shown(shown)))
                          if data or (folder / name).exists()},
                       CAMPAIGN: encode_campaign(campaign),
-                      NOW: now_text(page, events, name, folder, campaign_state(campaign, lines)
-                                    ).encode("utf-8")})
+                      NOW: now_text(page, events, told, name, folder,
+                                    campaign_state(campaign, lines)).encode("utf-8")})
     return folder / NOW
 
 
@@ -390,7 +398,7 @@ def write_shown(folder: Path, shown: Iterable[Shown]) -> None:
     _replace(folder, {SHOWN: encode_shown(shown)})
 
 
-def write_now(folder: Path, page: NowPage, events: LocalEvents,
+def write_now(folder: Path, page: NowPage, events: LocalEvents, told: Sequence[Reminder],
               name: Callable[[Identity], str], state: str) -> None:
     """Write ``now.md`` alone again, once the pages it links to are written."""
-    _replace(folder, {NOW: now_text(page, events, name, folder, state).encode("utf-8")})
+    _replace(folder, {NOW: now_text(page, events, told, name, folder, state).encode("utf-8")})

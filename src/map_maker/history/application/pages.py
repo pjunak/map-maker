@@ -23,19 +23,27 @@ page reads as it does in a whole run, with links to the pages there are.
 The pages of a campaign go to ``pages/`` in its folder and stop at its present, which each
 names: what is ahead, how an event under way ends and the fates of the scenario's entries are
 not in them. A part of them written on another day or for another forecast replaces them all.
-``now.md``, whose names link to the pages there are, is then written again.
+``now.md``, whose names link to the pages there are, is then written again. The page of a thing
+the players were told of says so at its end, as the journal stood when the page was written.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from map_maker.history.adapters.account_pages import told_section
 from map_maker.history.adapters.build_files import read_build, read_rows
 from map_maker.history.adapters.campaign_files import write_now
 from map_maker.history.adapters.pages import PAGES, write_pages
 from map_maker.history.application.cards import local_events
 from map_maker.history.application.fates import fates_of
 from map_maker.history.application.find import KINDS, parse_near
+from map_maker.history.application.journal import (
+    entries_of,
+    keep_shown,
+    reminders,
+    tellings,
+)
 from map_maker.history.application.knowledge import open_played, opened_from
 from map_maker.history.application.reading import (
     campaign_key,
@@ -150,9 +158,17 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
     # What becomes of the scenario's entries tells what is ahead of a campaign.
     fates = fates_of(build) if played is None else ()
     own_pages = folder.resolve() == own.resolve()
-    now = None if played is None or not own_pages else (
-        now_page(played.reading.agenda.with_tokens()), local_events(path, played.reading, scenario),
-        played.reading.world.name)
+    now, more = None, dict[Identity, str]()
+    if played is not None:
+        campaign, whole = played.campaign, played
+        entries, _ = entries_of(path, campaign, scenario)
+        shown = keep_shown(path, lambda: whole, campaign, scenario)
+        more = {identity: told_section(told)
+                for identity, told in tellings(entries, shown).items()}
+        if own_pages:
+            now = (now_page(played.reading.agenda.with_tokens()),
+                   local_events(path, played.reading, scenario), reminders(entries, shown),
+                   played.reading.world.name)
     state = build.build_sha256 if played is None else campaign_key(path)
     del centuries, opened, found, played
     among: frozenset[Identity] | None = None
@@ -162,7 +178,7 @@ def write_build_pages(path: Path, *, planet: KnowledgePlanet | None = None,
         around = _near(book, near)
         among = around if among is None else among & around
     written = write_pages(folder, book, among, owned=own_pages,
-                          progress=progress, fates=fates, date=date, state=state)
+                          progress=progress, fates=fates, date=date, state=state, more=more)
     if now is not None:
         write_now(path, *now, state)
     return Written(folder, written.written, written.unchanged, written.removed,

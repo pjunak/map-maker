@@ -501,20 +501,20 @@ history, LW-B9c). A continued build copies its parent's centuries.
   cards.jsonl       local events pinned, dismissed or played: {card, state, at} and, of an
                     offer in a town, {town, ends, about, who, words}, {end, note} once it
                     was played (LW-G6)
-  journal.toml      what the party was told and did, by day, written by hand (LW-G3, planned)
-  shown.jsonl       the accounts of entries and stays: {account, id, name, text} (LW-G3, planned)
-  last.player/      the last version given to the players (LW-G3, planned)
+  journal.toml      what the party was told and did, by day, written by hand (LW-G3)
+  shown.jsonl       the accounts of entries and stays: {account, id, name, text} (LW-G3)
+  last.player/      the last version given to the players (LW-G3)
   tiles/            map data of the areas shown on world-fixed cells (LW-G5)
 ```
 
-`campaign.json` will also hold since when the party is where it is and the places it has left
-(LW-G3). Entries that act on the
-world come with the rebuild of a world in play (LW-G3, step 2).
+`campaign.json` also holds since when the party is where it is and the places it has left. Entries
+that act on the world come with the rebuild of a world in play (LW-G3, step 2).
 
 The player version is exported from a build and a campaign into its own directory: the
 passing rows cut to their level and filed by their shown date in century folders, their
 names, the local calendars, the political map at the date, the known land and the
-player pages. Its identities are opaque keys; it holds no snapshots.
+player pages. That of a campaign also has `accounts.jsonl`, what the party was told and saw and
+what earlier versions told (LW-G3). Its identities are opaque keys; it holds no snapshots.
 
 ## Search
 

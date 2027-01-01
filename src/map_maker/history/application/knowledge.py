@@ -59,7 +59,12 @@ from map_maker.history.adapters.player_export import (
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
-from map_maker.history.application.journal import entries_of, keep_shown, shown_lines
+from map_maker.history.application.journal import (
+    entries_of,
+    keep_shown,
+    shown_lines,
+    tellings,
+)
 from map_maker.history.application.learned import News, news_of, players_journal, with_last
 from map_maker.history.application.reading import (
     Played,
@@ -71,7 +76,7 @@ from map_maker.history.application.reading import (
 from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import StandardDate, date_of, first_day, parse_date
 from map_maker.history.domain.ids import EVENT_KIND, Identity
-from map_maker.history.domain.journal import Learned, PlayersJournal, Source
+from map_maker.history.domain.journal import Learned, PlayersJournal, Source, Telling
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
@@ -261,7 +266,8 @@ def _open_party(folder: Path, played: Played, planet: KnowledgePlanet | None
 
 @dataclass(frozen=True)
 class Known:
-    """A row's level for an observer and the terms of its score."""
+    """A row's level for an observer and the terms of its score, and what the party of a campaign
+    was told of it besides."""
 
     id: Identity
     level: Level
@@ -277,6 +283,7 @@ class Known:
     forced: bool
     home: Identity | None
     note: str | None = None
+    told: tuple[Telling, ...] = ()
 
 
 def known_row(assessment: Assessment, identity: Identity) -> Known:
@@ -296,19 +303,25 @@ def know(path: Path, homes: Sequence[str], date: str | None, row: str, *,
     """The level of one row of the build at ``path`` for the people of ``homes`` at
     ``date``, with each term of its score. A campaign has its own homes, party and date;
     ``note`` says when it has no home left."""
+    told: Mapping[Identity, tuple[Telling, ...]] = {}
     if is_campaign(path):
         if homes or date is not None:
             raise ValueError("A campaign has its own homes and date; leave --home and --date "
                              "out.")
-        opened, observer, note = _open_party(path, play(path), planet)
+        played = play(path)
+        campaign, scenario = played.campaign, played.scenario
+        told = tellings(entries_of(path, campaign, scenario)[0],
+                        keep_shown(path, lambda: played, campaign, scenario))
+        opened, observer, note = _open_party(path, played, planet)
     else:
         if not homes or date is None:
             raise ValueError("Say whose knowledge it is: --home and --date.")
         opened = open_knowledge(path, planet=planet)
         observer, note = observer_of(opened, list(homes), date), None
     try:
-        return replace(known_row(opened.knowledge.assess(observer), Identity.parse(row)),
-                       note=note)
+        identity = Identity.parse(row)
+        return replace(known_row(opened.knowledge.assess(observer), identity), note=note,
+                       told=told.get(identity, ()))
     except KeyError as error:
         raise ValueError(" ".join(filter(None, (error.args[0], note)))) from None
 

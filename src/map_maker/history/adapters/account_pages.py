@@ -22,7 +22,14 @@ from map_maker.history.adapters.pages import (
 )
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
-from map_maker.history.domain.journal import Learned, Passage, PlayersJournal, Source
+from map_maker.history.domain.journal import (
+    Learned,
+    Passage,
+    PlayersJournal,
+    Source,
+    StayKey,
+    Telling,
+)
 from map_maker.history.domain.knowledge import Level, date_json, date_of_json
 from map_maker.history.domain.record import EntityKind
 from map_maker.history.domain.text import (
@@ -40,6 +47,7 @@ JOURNAL_PAGE = "journal.md"
 BEFORE_PAGE = "before.md"
 LEARNED = "What you have learned"
 BEFORE = "What you knew before"
+TOLD = "Told to the players"
 _LIST_LINK = re.compile(r"\[((?:\\.|[^\]\\])*)\]\(\.\./(?:[^()\s/]+/){2,}[^()\s/]+\)")
 
 
@@ -190,6 +198,25 @@ def _passage(passage: Passage) -> str:
                        else literal(seen.name) for seen in passage.maps)
         first = passage.maps[0]
         text += f"\nYou saw a {first.kind.value} map: {first.km:g} km about {of}.\n"
+    return text
+
+
+def told_section(told: Iterable[Telling]) -> str:
+    """What the players were told and saw of a thing, on the game master's page of it, the
+    latest first. The accounts lead to pages of the players' version, so their links are plain
+    words here."""
+    text = f"\n## {TOLD}\n"
+    for one in reversed(tuple(told)):
+        account, key = one.account, one.account.key
+        stay = isinstance(key, StayKey)
+        heading = _heading(account.day, key.since if stay else None,
+                           "they were there" if stay else one.by)
+        text += f"\n### {heading} · {account.level.word}\n"
+        if one.words is not None:
+            text += f"\n{_quoted(one.words)}"
+        text += f"\n{relinked(account.text, lambda _: False)}"
+        if one.note is not None:
+            text += f"\nYour note: {literal(' '.join(one.note.split()))}\n"
     return text
 
 

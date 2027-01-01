@@ -39,9 +39,10 @@ import json
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
+from types import MappingProxyType
 
 from map_maker.history.adapters.fates_pages import (
     FATES,
@@ -159,12 +160,14 @@ class PagesWritten:
 
 class _Writer:
     def __init__(self, folder: Path, pages: frozenset[Identity], *, fresh: bool,
-                 there: Collection[str] | None = None, day: StandardDate | None = None) -> None:
+                 there: Collection[str] | None = None, day: StandardDate | None = None,
+                 more: Mapping[Identity, str] = MappingProxyType({})) -> None:
         self.folder = folder
         self.pages = pages
         self.fresh = fresh  # an empty folder: nothing to compare with
         self.there = there  # the pages a run for a part finds and writes; None: every page
         self.day = day  # the day the pages tell, when they stop at one
+        self.more = more  # what stands at the end of a thing's page
         self.written = 0
         self.unchanged = 0
         self.paths: set[str] = set()
@@ -319,7 +322,7 @@ def _entity(writer: _Writer, page: EntityPage) -> _Entry:
         text += writer.section("Timeline", writer.lines(page.timeline, page.id))
     if page.more:
         text += _more(page)
-    writer.write(path, text)
+    writer.write(path, text + writer.more.get(page.id, ""))
     for found in page.lists:
         _list(writer, page, found)
     if page.every_event:
@@ -356,7 +359,7 @@ def _event(writer: _Writer, page: EventPage, fate: EntryFate | None = None,
         text += writer.section("Led to", writer.lines(page.led_to, page.id))
     if page.parts:
         text += writer.section("Parts", writer.lines(page.parts, page.id))
-    writer.write(path, text)
+    writer.write(path, text + writer.more.get(page.id, ""))
     if page.every_effect:
         _effects(writer, page)
     return _Entry(path, page.title, page.kind, page.start, page.end, page.century)
@@ -614,7 +617,8 @@ def are_pages_of(folder: Path, state: str) -> bool:
 def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = None, *,
                 owned: bool = False, progress: ProgressCallback | None = None,
                 fates: Sequence[EntryFate] = (), date: StandardDate | None = None,
-                state: str | None = None) -> PagesWritten:
+                state: str | None = None, more: Mapping[Identity, str] = MappingProxyType({})
+                ) -> PagesWritten:
     """Write the pages of ``book`` into ``folder``: every page with the indexes, or only
     the pages of the rows ``among`` a set with their list pages. ``folder`` is new, empty,
     marked as one of pages (``MARKER``) or, when ``owned``, the build's own ``pages/``;
@@ -624,6 +628,7 @@ def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = No
     pages. The fates of the scenario's entries (``fates``) give each authored event's page
     a line, and a whole run the page ``fates.md``. ``date`` is what the record tells, the end
     of the book's year unless given; each page of a record that stops at a day names it.
+    ``more`` stands at the end of the pages of some things.
 
     ``state`` says what the pages are made from: the marker keeps it once a run is over. A run
     for a part into pages of another state removes those first, so the pages in a folder agree
@@ -650,7 +655,7 @@ def write_pages(folder: Path, book: Book, among: frozenset[Identity] | None = No
         path.relative_to(folder).as_posix() for path in folder.rglob("*.md")}
     date = date or StandardDate(book.year, None, Precision.YEAR)
     writer = _Writer(folder, book.pages, fresh=fresh, there=there,
-                     day=None if date.day is None else date)
+                     day=None if date.day is None else date, more=more)
     total = len(book.pages if among is None else among)
     done = 0
 

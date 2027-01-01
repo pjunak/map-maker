@@ -25,6 +25,7 @@ from map_maker.history.application.journal import (
     entries_of,
     entry_words,
     lacks,
+    reminders,
     shown_lines,
     stay_words,
 )
@@ -345,9 +346,10 @@ def _write(folder: Path, lines: Lines, events: Locals, kept: Sequence[Kept] | No
     kept = local.settled(before if kept is None else kept)
     shown = shown_lines(folder, lambda: played_by(reading, events.scenario), world.campaign,
                         events.scenario, kept) if is_campaign(folder) else ()
+    told = reminders(entries_of(folder, world.campaign, events.scenario)[0], shown)
     path = write_campaign(folder, world.campaign, lines, kept, shown,
                           now_page(agenda.with_tokens()),
-                          local.events(NEAR_KM, whole=False, kept=kept), world.name)
+                          local.events(NEAR_KM, whole=False, kept=kept), told, world.name)
     return Written(now_page(agenda), path, reading.last.year - world.present.year,
                    tuple(kept_line(line, world.name, world.present)
                          for line in kept if line not in before))

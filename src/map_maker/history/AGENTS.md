@@ -42,6 +42,9 @@ a work package names.
   and a build never rewrites an earlier century.
 - **Identities.** A thing's identity depends on what it is and where and when it began,
   never on the order of a run, a name, a mesh node number or a position in a file.
+- **What players were given stays.** A campaign's `shown.jsonl` and `last.player/` hold the
+  names and texts its players have had. The first change of the rule in `pipeline/names.py`
+  after a real campaign has begun brings with it that those names win over the formula's.
 - **Versions.** Each rule has its own `ALGORITHM` constant in its module: bump the one
   whose rows change. The files have `BUILD_VERSION`, `INDEX_VERSION` and `CACHE_VERSION`
   in the adapters.

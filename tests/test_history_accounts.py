@@ -348,3 +348,66 @@ def test_a_fault_in_the_file_is_one_line(built: Built, tmp_path: Path,
                            "day needs a day")):
         (folder / "shown.jsonl").write_text(text + "\n", encoding="utf-8")
         assert problem in refused(capsys, "campaign", "journal", folder)
+
+
+# What the game master reads of it
+
+
+def test_the_game_masters_pages_say_what_was_told(built: Built, tmp_path: Path) -> None:
+    folder, ids = built.begin(tmp_path / "c", "132/81"), built.ids
+    write(folder, f'day = "132/90"\nabout = ["Mill", "{ids["war"]}"]\nby = "a sailor"\n'
+          'words = "It stands well."\nnote = """He\nlies."""\nlevel = "rumour"')
+    run("campaign", "place", folder, ids["n2"])
+    run("campaign", "advance", folder, "132/85")
+    run("campaign", "place", folder, ids["h"])
+    run("campaign", "advance", folder, "132/99")
+    run("pages", folder)
+    page, _, told = built.page(folder, "n2").partition("\n## Told to the players\n")
+    first, second = told.split("\n### ")[1:]
+    assert first == ("132, day 90 · a sailor · rumour\n\n> It stands well.\n\nA town.\n\n"
+                     "Your note: He lies.\n")
+    assert second.startswith("132, day 81 to 132, day 85 · they were there · known\n\n")
+    kept = next(line for line in _lines(folder) if "place" in line["account"])
+    assert _plain(second.split("\n\n", 1)[1]) == _plain(kept["text"]) and "](" not in second
+    # The war has no account: on the day of the entry it was still to come.
+    assert "Told to the players" not in built.page(folder, "war") + built.page(folder, "n1")
+    # A page says what the journal held when it was written, and the rest of it stays the same.
+    write(folder)
+    run("pages", folder, "--only", ids["n2"])
+    again, _, told = built.page(folder, "n2").partition("\n## Told to the players\n")
+    assert again == page and told.split("\n### ")[1:] == [second]
+
+
+def test_now_md_recalls_the_last_entries(built: Built, tmp_path: Path) -> None:
+    folder = built.begin(tmp_path / "c", "132/81")
+    write(folder, *(f'day = "132/{day}"\nabout = "Mill"' for day in range(81, 87)),
+          'day = "132/87"\nwords = "We *slept* badly."\nnote = "They\\nare watched."',
+          'day = "132/95"\nwords = "Later."')
+
+    def recalled() -> list[str]:
+        text = (folder / "now.md").read_text(encoding="utf-8")
+        head = "## Last told to the players, with your notes (secret)\n\n"
+        return text.partition(head)[2].partition("\n\n## ")[0].splitlines()
+
+    assert recalled() == []
+    run("campaign", "advance", folder, "132/90")
+    lines = recalled()
+    assert lines[:2] == [
+        '- entry 7, 132, day 87: "We \\*slept\\* badly."', "  - note: They are watched."]
+    assert lines[2:4] == ["- entry 6, 132, day 86: Mill", "  - about Mill"]
+    assert len(lines) == 2 + 4 * 2
+    run("pages", folder)
+    kind, key = built.ids["n2"].split("-", 1)
+    assert recalled()[3] == f"  - about [Mill](pages/{kind}/{key}.md)"
+
+
+def test_know_lists_what_was_told(built: Built, tmp_path: Path,
+                                  capsys: pytest.CaptureFixture[str]) -> None:
+    folder, ids = built.begin(tmp_path / "c", "132/81"), built.ids
+    before = said(capsys, "know", folder, ids["n2"])
+    write(folder, 'day = "132/81"\nabout = "Mill"\nby = "a sailor"',
+          'day = "132/81"\nabout = "Mill"\nlevel = "detailed"',
+          'day = "132/81"\nabout = "Hollow"')
+    assert said(capsys, "know", folder, ids["n2"]) == [
+        *before, "  told by a sailor on 132, day 81: known",
+        "  told on 132, day 81: detailed"]

@@ -331,9 +331,11 @@ Events set by hand and towns warded against listed harms, each harm judged on it
 player version with a leak check. A campaign (`history campaign`) keeps the day of play and a
 forecast the game master can shift or cancel; its pages, search, map and player version stop at
 that day. 66 local events (`history cards`, `campaign cards`) are offered to the towns they fit,
-told with the residents of the town.
+told with the residents of the town. What the party is told stands in a journal the game master
+writes; the player version keeps it as it was told, with its day, and takes nothing back that an
+earlier version gave.
 
-**Limits:** Nothing the party does changes the world yet, and what was shown is not frozen.
+**Limits:** Nothing the party does changes the world yet.
 Villages, holders of offices and sites are not built. Open points are in
 [TODO](../../TODO.md), the packages on the [board](../strategy/living-world/work/README.md#board).
 

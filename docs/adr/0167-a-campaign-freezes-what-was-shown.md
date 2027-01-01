@@ -68,7 +68,7 @@ build by the current code.
   contradiction is listed for the game master, not settled by a rule.
 
 2026-12-31, from the [design of what was shown](../strategy/living-world/work/g-knowledge-and-play.md#step-1-what-was-shown)
-(LW-G3, step 1; planned):
+(LW-G3, step 1):
 
 - What was shown is kept as **accounts**: texts with their day, worked out from the world of that
   day, that no later code, setting, event or build changes. They stand beside what the formula

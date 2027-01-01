@@ -641,6 +641,7 @@ def _export(output: Path, make: Callable[[Path], Exported]) -> int:
 
 
 def _run_history_know(arguments: argparse.Namespace) -> int:
+    from map_maker.history.application.journal import telling_words
     from map_maker.history.application.knowledge import know
     from map_maker.history.domain.knowledge import Level
 
@@ -663,6 +664,8 @@ def _run_history_know(arguments: argparse.Namespace) -> int:
     print(f"  secrecy {found.secrecy:.2f}{cap}")
     if found.forced:
         print("  common knowledge of the home: its town, its facts, its kingdom, house and capital")
+    for telling in found.told:
+        print(f"  {telling_words(telling)}")
     return 0
 
 

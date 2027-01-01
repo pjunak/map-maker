@@ -655,6 +655,11 @@ was on the entry's day.
   itself names the secret, by its name or its identity, it is told.
 - The words of a card are kept as well, so an entry keeps them when the card is offered again.
 
+You find it again in three places. `now.md` recalls the last five entries with your notes. The page
+of a thing in `pages/` ends with "Told to the players": each account with who told it, your words
+and your note, as the journal stood when the page was written. And `history know` lists below its
+figures when the party was told of the thing.
+
 ### What the players get of it
 
 `history campaign export` lays the accounts beside what the people of the party's homes know. They

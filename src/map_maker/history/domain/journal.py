@@ -132,6 +132,29 @@ class Account:
         return self.key.level if isinstance(self.key, EntryKey) else Level.KNOWN
 
 
+# What the game master reads of it again
+
+
+@dataclass(frozen=True)
+class Telling:
+    """An account with what its entry says beside it: who said what, and the game master's note."""
+
+    account: Account
+    by: str | None = None
+    words: str | None = None
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class Reminder:
+    """An entry in short, for ``now.md``: a line of its day and words, the things it was about
+    by their names then, and its note."""
+
+    line: str
+    about: tuple[tuple[Identity, str], ...]
+    note: str | None
+
+
 # What the players have of it
 
 

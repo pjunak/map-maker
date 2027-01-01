@@ -1024,7 +1024,8 @@ recommendation of the others.
 
 ## LW-G3: Campaign, reveal and freeze
 
-- **Status:** the first step ready, the second design first.
+- **Status:** the first step done (2027-01-01; the gate's numbers are in the messages of its
+  commits), the second design first.
 - **Two steps:**
   1. **[What was shown](#step-1-what-was-shown):** the game master's journal of what the party
      was told, where it has been, and what the players' version gave, each kept as an account
@@ -1366,7 +1367,7 @@ after its end. The war's page says above it what Thaw knows today: "Asterland fe
 
 #### For the owner
 
-The section assumes the recommendation of each.
+Decided on 2026-12-31: each as recommended.
 
 1. **A file or commands?** You write what you told into `journal.toml`, as you do with your
    cards. The other way is a command per entry, with identities or quoted sentences on the
