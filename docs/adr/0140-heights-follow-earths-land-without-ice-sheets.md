@@ -6,7 +6,7 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md) and the erodibility
   calibration of [ADR-0138](0138-erosion-weights-runoff-weakly.md); relief algorithm
   `sphere-mesh-stream-power-v36`.
-- Evidence: [hypsometry](../research/2026-11-12-hypsometry.md).
+- Evidence: [hypsometry](../research/relief/2026-11-12-hypsometry.md).
 - Refined by [ADR-0141](0141-steep-channels-erode-faster-than-slope.md): rates refitted
   with steep channels eroding faster than in proportion to slope.
 - Refined by [ADR-0145](0145-steep-channels-by-steepness-not-slope.md): each edge

@@ -5,7 +5,7 @@
 - Refines [ADR-0154](0154-old-and-minor-belts-follow-sutures-of-older-plates.md) and
   replaces its decision 5 (the uplift of old and minor belts is no longer kept);
   relief algorithm `sphere-mesh-stream-power-v52`.
-- Evidence: [old ranges, low and broad](../research/2026-11-18-old-ranges-low-and-broad.md).
+- Evidence: [old ranges, low and broad](../research/relief/2026-11-18-old-ranges-low-and-broad.md).
 
 ## Context
 

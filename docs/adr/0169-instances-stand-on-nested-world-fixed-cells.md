@@ -2,9 +2,9 @@
 
 - Status: accepted (implemented: `pipeline/planet_instances.py`, package LW-I2)
 - Date: 2026-11-18
-- Evidence: [land cover and tree instances](../research/2026-11-10-land-cover-and-tree-instances.md),
-  [open decisions](../research/2026-11-10-living-world-open-decisions.md) (tree edges),
-  [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal C).
+- Evidence: [land cover and tree instances](../research/living-world/2026-11-10-land-cover-and-tree-instances.md),
+  [open decisions](../research/living-world/2026-11-10-living-world-open-decisions.md) (tree edges),
+  [synthesis](../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal C).
 - Plan: [track I](../strategy/living-world/work/i-map-content.md), package LW-I2.
 
 ## Context

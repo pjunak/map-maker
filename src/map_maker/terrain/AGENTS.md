@@ -68,8 +68,8 @@ the geometry in `adapters/viewport.py`.
   which defects are fixed now and which get one line in
   [accepted for now](../../../docs/strategy/accepted-for-now.md).
 - **Earlier work.** Before an investigation, search the
-  [decision catalog](../../../docs/research/decision-catalog.md), the
-  [method register](../../../docs/research/terrain-method-decisions.md) and the
+  [decision catalog](../../../docs/decisions/README.md), the
+  [method register](../../../docs/decisions/README.md) and the
   [research index](../../../docs/research/README.md); the root file says how.
 - **Documents.** Update them as the plan's
   [checklist](../../../docs/strategy/README.md#keep-this-plan-current) says: some with

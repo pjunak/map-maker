@@ -22,7 +22,7 @@ route on one jittered node per cell of an equiangular cubed sphere.
 ## Decision
 
 Tiles are built on the sphere's own nodes
-([report](../research/2026-10-26-world-fixed-tile-nodes.md)).
+([report](../research/regional-maps/2026-10-26-world-fixed-tile-nodes.md)).
 
 1. **World-fixed nodes.** A tile takes the nodes of a `WorldGrid` within its
    support and halo, less 0.6 spacings, and keeps its ring of fixed nodes at the

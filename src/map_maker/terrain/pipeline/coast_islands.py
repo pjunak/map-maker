@@ -4,7 +4,7 @@
 
 Earth supplies numbers only, never an outline. They were measured on its islands of 150 to
 50,000 km² within 300 km of its 25 km line, on a mesh of 12 km
-(docs/research/2026-12-31-coast-step-second-version.md).
+(docs/research/sea-and-coast/2026-12-31-coast-step-second-version.md).
 """
 
 import heapq

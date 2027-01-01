@@ -9,7 +9,7 @@ pass that completes its section; none needs an Earth fit unless it says so.
 ## LW-J1: Orders
 
 - **Direction:** written as facts and sites after the century step; nothing here
-  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  feeds back into it ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-B9.
 - **Settle:** kinds (guild, knightly order, merchant league, college, cult); when
   one is founded (after a war of faith, among river towns, at a high seat); its
@@ -27,7 +27,7 @@ pass that completes its section; none needs an Earth fit unless it says so.
 ## LW-J3: Monsters and danger
 
 - **Direction:** written as facts and sites after the century step; nothing here
-  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  feeds back into it ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-B9.
 - **Settle:** creature kinds with habitats like a people's; ranges and lairs as
   sites; a danger level of wild land from distance to towns and strongholds; a great
@@ -47,7 +47,7 @@ pass that completes its section; none needs an Earth fit unless it says so.
 ## LW-J5: Items
 
 - **Direction:** written as facts and sites after the century step; nothing here
-  feeds back into it ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  feeds back into it ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-D1.
 - **Settle:** which houses, faiths and great persons have an item; how it passes on
   (inherited, taken at a sack, lost at a site); what its page says.
@@ -106,7 +106,7 @@ pass that completes its section; none needs an Earth fit unless it says so.
 ## LW-J12: Exports for play
 
 - **Direction:** an extension of the player export (LW-G1), not a tool of its own
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-G1.
 - **Settle:** files for the owner's campaign sites and the table screen: pages, map
   tiles with the player's mask, GeoJSON with a hex overlay. Files only; no service.

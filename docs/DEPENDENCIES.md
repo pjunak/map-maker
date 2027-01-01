@@ -6,7 +6,7 @@ minimum accepted versions when the dependency was adopted.
 
 This register lists adopted runtime packages and development-only validation
 tooling. Evaluated
-candidates are indexed in the [decision catalog](research/decision-catalog.md),
+candidates are indexed in the [decision catalog](decisions/README.md),
 with [dated evidence](research/README.md). The [implementation plan](strategy/README.md)
 orders their evaluation; adoption still requires an immediate
 need, supported-platform validation, and a completed license review.

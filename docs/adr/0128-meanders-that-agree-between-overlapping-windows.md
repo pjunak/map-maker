@@ -8,7 +8,7 @@
   ([ADR-0088](0088-nested-regional-detail-levels.md)); follows
   [ADR-0127](0127-oxbow-lakes-beside-meandering-rivers.md), whose oxbows come
   from the bends.
-- Evidence: [meanders that agree between overlapping windows](../research/2026-11-10-meanders-that-agree-between-overlapping-windows.md).
+- Evidence: [meanders that agree between overlapping windows](../research/regional-maps/2026-11-10-meanders-that-agree-between-overlapping-windows.md).
 
 ## Context
 

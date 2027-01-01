@@ -8,7 +8,7 @@
   (each level keeps its parent's height at the parent spacing). Replaces the tile
   boundary exchange that [ADR-0113](0113-regional-tiles-on-world-fixed-nodes.md)
   recorded as the next step.
-- Evidence: [tile calibration miss](../research/2026-11-10-tile-calibration-miss.md).
+- Evidence: [tile calibration miss](../research/regional-maps/2026-11-10-tile-calibration-miss.md).
 - Revised 2026-11-17: held basin plains do not move
   ([revision](#revision-2026-11-17-held-basin-plains-stay-put)).
 - Revised 2026-12-03: held plains drain where the planet's do

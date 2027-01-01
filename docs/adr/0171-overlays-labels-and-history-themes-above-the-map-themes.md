@@ -2,9 +2,9 @@
 
 - Status: accepted (implemented 2026-11-20, LW-I3; the player version is LW-G1)
 - Date: 2026-11-18
-- Evidence: [troubles and falls](../research/2026-11-11-troubles-and-falls.md#6-layers)
+- Evidence: [troubles and falls](../research/living-world/2026-11-11-troubles-and-falls.md#6-layers)
   (every result as a layer),
-  [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal F).
+  [synthesis](../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal F).
 - Plan: [track I](../strategy/living-world/work/i-map-content.md), package LW-I3.
 
 ## Context

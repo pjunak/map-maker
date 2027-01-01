@@ -57,6 +57,6 @@ between two nodes of the planet: Earth's relief at a finer spacing says it.
 - **Lossy compression.** With heights within 2 m it takes 141 MB, still too much for Git, and
   puts 4 m steps into plains. JPEG 2000 at a tenth of the size loses the ridges of ranges
   (40 m rms on Tibet).
-- **Terrain Diffusion for the zoom** ([report](../research/2026-12-29-terrain-diffusion-trial.md)):
+- **Terrain Diffusion for the zoom** ([report](../research/relief/2026-12-29-terrain-diffusion-trial.md)):
   strong at 90 m, but it needs a graphics card, 1.1 GB of weights and PyTorch, and invents what
   Earth already gives at these spacings. It stays a candidate for level 3.

@@ -7,7 +7,7 @@ Races and peoples with traits
 ## LW-H0: Several races in one history
 
 - **Status:** done: a round on the prototype with a dated report.
-- **Report:** [several races in one history](../../../research/2026-11-19-several-races-in-one-history.md);
+- **Report:** [several races in one history](../../../research/living-world/2026-11-19-several-races-in-one-history.md);
   its findings specify LW-H2.
 - **After:** nothing; it runs on the prototype beside the port.
 - **Settle:**
@@ -47,7 +47,7 @@ Races and peoples with traits
 
 - **Status:** ready.
 - **After:** LW-H0, LW-H1, LW-D1 (the house a trait acts through).
-- **Read:** [several races in one history](../../../research/2026-11-19-several-races-in-one-history.md)
+- **Read:** [several races in one history](../../../research/living-world/2026-11-19-several-races-in-one-history.md)
   (the report of LW-H0, with its peoples documents in section 11);
   [ADR-0163](../../../adr/0163-races-are-multipliers-on-the-fitted-rules.md);
   [scenario, races](../scenario.md#races-and-peoples); [data model](../data-model.md)

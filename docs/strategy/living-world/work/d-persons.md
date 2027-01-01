@@ -13,7 +13,7 @@ this level are declared defaults in the scenario, not fitted to Earth.
   [ADR-0163](../../../adr/0163-races-are-multipliers-on-the-fitted-rules.md),
   [ADR-0164](../../../adr/0164-persons-are-functions-of-place-and-time.md);
   [data model](../data-model.md) (identities, dates, the record, persons);
-  [ruling houses](../../../research/2026-11-11-ruling-houses.md); LW-D2 below; the
+  [ruling houses](../../../research/living-world/2026-11-11-ruling-houses.md); LW-D2 below; the
   modules named in the table of settings a house scales.
 
 ### Temperament of a house
@@ -194,7 +194,7 @@ and wars of succession; `reign` events (LW-F1); kin of a house other than its ru
   [data model](../data-model.md) (identities, dates, the record, persons, snapshots);
   [scenario](../scenario.md) (races and peoples; offices, trades and notables);
   `domain/chance.py`; terrain's `domain/seeds.py`;
-  [tree instances](../../../research/2026-11-10-land-cover-and-tree-instances.md)
+  [tree instances](../../../research/living-world/2026-11-10-land-cover-and-tree-instances.md)
   (the same rule: a shorter list is a part of a longer one).
 
 ### Seed and numbers

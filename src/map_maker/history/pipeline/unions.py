@@ -1,8 +1,8 @@
 """Unions: kingdoms merged into one that lasts while its house stands (LW-B7).
 
 Ported from the research prototype (``unions.py``), after the reports on
-[kingdoms that merge](../../../../docs/research/2026-11-13-kingdoms-that-merge.md) and
-[annexation with a reach](../../../../docs/research/2026-11-14-annexation-with-a-reach.md):
+[kingdoms that merge](docs/research/living-world/2026-11-13-kingdoms-that-merge.md) and
+[annexation with a reach](docs/research/living-world/2026-11-14-annexation-with-a-reach.md):
 
 - **Merge.** Kingdoms are settled from each century's people as before; then every
   union makes one kingdom of every settled kingdom whose heart lies in its land, the

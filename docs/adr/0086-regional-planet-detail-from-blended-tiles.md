@@ -68,7 +68,7 @@ tile lattice's node jitter rises from 0.2 to 0.35 spacings, as on the planet
 mesh, because steepest descent at 0.2 still followed the lattice's three axes.
 The regional tile algorithm becomes `planet-blended-tiles-v8`, and the relief
 algorithm `sphere-mesh-stream-power-v27`, since wonder aging uses the same
-lattice ([faceted regional relief](../research/2026-10-12-straight-display-lines.md#faceted-regional-relief--2026-10-14)).
+lattice ([faceted regional relief](../research/regional-maps/2026-10-12-straight-display-lines.md#faceted-regional-relief--2026-10-14)).
 
 ## Revision (2026-10-18)
 
@@ -155,7 +155,7 @@ would set differently in each tile; channels as deep as a narrow channel lowers 
 coarse cell on average (0.2 m at level 1), lost among centimetre differences once
 resampled; and channels along the planet's links at every level, with which
 the province window lost the river again within 6 km of its entry
-([T21](../research/terrain-method-decisions.md#t21---hold-regional-basin-plains-at-the-sampled-parent-surface-or-refill-them)).
+([T21](../decisions/regional-maps.md#t21---hold-regional-basin-plains-at-the-sampled-parent-surface-or-refill-them)).
 
 | Box on the graded planet (plain mean 717.5 m) | level 1 | level 2 | level 3 |
 |---|---:|---:|---:|
@@ -396,4 +396,4 @@ test parent). `tests/test_planet_regional.py` checks two test-parent lakes.
 - The local composed terrain generator remains separate; M5 decides how it
   relates to planet and regional detail.
 
-Evidence: [regional enrichment and tiles](../research/2026-10-06-regional-enrichment-tiles.md).
+Evidence: [regional enrichment and tiles](../research/regional-maps/2026-10-06-regional-enrichment-tiles.md).

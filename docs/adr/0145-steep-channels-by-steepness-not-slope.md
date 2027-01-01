@@ -7,7 +7,7 @@
   area of [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md) and the river
   lengths of [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md); relief
   algorithm `sphere-mesh-stream-power-v43`.
-- Evidence: [steep ground](../research/2026-11-15-steep-ground.md).
+- Evidence: [steep ground](../research/relief/2026-11-15-steep-ground.md).
 
 ## Context
 

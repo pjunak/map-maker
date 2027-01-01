@@ -2,7 +2,7 @@
 people a place supports at the baseline technology.
 
 Ports ``e1_cover.fields`` (at mesh nodes) and ``civ.capacity`` of the research prototype
-([rules](../../../../docs/strategy/living-world/rules.md); report: civilization on the
+([rules](docs/strategy/living-world/rules.md); report: civilization on the
 planet mesh, 2026-11-10).
 
 * **Fields.** Effective water and summer warmth with the world-fixed mosaic and tree

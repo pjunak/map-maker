@@ -9,13 +9,13 @@
 
 The stream-power history gives every range the same comb of straight spurs, whatever
 uplift, rock or starting relief it is given, Earth's own relief included
-([report](../research/2026-12-29-relief-look-comes-from-the-long-erosion.md)). It does give
+([report](../research/relief/2026-12-29-relief-look-comes-from-the-long-erosion.md)). It does give
 the planet good broad heights: drawn ranges, highlands, plains and the scorecard's shares of
 high and flat land. So the broad heights are worth keeping and the shapes within them are not.
 
 Relief put together from real terrain is an old method in terrain synthesis. A trial on one
 window and then on the whole drawn planet
-([report](../research/2026-12-29-stitched-relief-on-the-whole-planet.md)) removed the spurs
+([report](../research/relief/2026-12-29-stitched-relief-on-the-whole-planet.md)) removed the spurs
 and lost no land gate.
 
 ## Decision

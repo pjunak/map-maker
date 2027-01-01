@@ -6,8 +6,8 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md) (plains graded at 1e-4
   since `sphere-mesh-stream-power-v31`); relief algorithm
   `sphere-mesh-stream-power-v39`.
-- Evidence: [basin-front nesting](../research/2026-11-13-basin-front-nesting.md),
-  [piedmont fans](../research/2026-11-13-piedmont-fans.md).
+- Evidence: [basin-front nesting](../research/regional-maps/2026-11-13-basin-front-nesting.md),
+  [piedmont fans](../research/relief/2026-11-13-piedmont-fans.md).
 
 ## Context
 

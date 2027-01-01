@@ -5,7 +5,7 @@
 - Refines the provisional climate (milestone M3) of
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md); climate algorithm
   `planet-climate-v9`, relief algorithm `sphere-mesh-stream-power-v35`.
-- Evidence: [orographic hotspots](../research/2026-11-12-orographic-hotspots.md).
+- Evidence: [orographic hotspots](../research/climate-and-water/2026-11-12-orographic-hotspots.md).
 
 ## Context
 

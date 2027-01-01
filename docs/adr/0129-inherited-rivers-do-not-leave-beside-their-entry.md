@@ -6,7 +6,7 @@
   [ADR-0112](0112-regional-waters-on-sphere-cells.md) (rim walls, entry walls);
   found while measuring
   [ADR-0128](0128-meanders-that-agree-between-overlapping-windows.md).
-- Evidence: [inherited rivers that drained back out](../research/2026-11-11-inherited-rivers-that-drained-back-out.md).
+- Evidence: [inherited rivers that drained back out](../research/regional-maps/2026-11-11-inherited-rivers-that-drained-back-out.md).
 - Refined by [ADR-0138](0138-erosion-weights-runoff-weakly.md): the stretch of rim
   closed doubles with each pass, as a river whose valley ran along the rim still
   leaked out after four.
@@ -67,7 +67,7 @@ river filled the reach and left across the rim, up its own valley.
 
 ## Revision (2026-12-04): a drawn river leaves a window at its own mouth
 
-Evidence: [what the full suite found on the new relief](../research/2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief).
+Evidence: [what the full suite found on the new relief](../research/relief/2026-12-04-the-coastal-crest-in-the-product.md#7-what-the-full-suite-found-on-the-new-relief).
 
 The planet's routing can leave one node of a drawn course out
 ([ADR-0183](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)). In the

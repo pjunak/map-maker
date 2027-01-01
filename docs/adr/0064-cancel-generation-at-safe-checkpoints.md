@@ -2,8 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-23
-- Extends: [ADR-0049](0049-navigate-and-save-authored-inputs.md) and
-  [ADR-0063](0063-reuse-verified-parent-region-sessions.md)
+- Extends: [ADR-0049](README.md#superseded) and
+  [ADR-0063](README.md#superseded)
 
 ## Context
 
@@ -49,7 +49,7 @@ and chunk boundaries, exact uncancelled output, failed publication, session
 retry/cache reuse, render-time cancellation, queued-result races, old-job event
 rejection and return of workbench controls. The full Windows/Tk suite and strict
 lint/type checks validate the shared paths. See the
-[usage and lifecycle guide](../terrain-generation-control.md).
+usage and lifecycle guide.
 
 Terrain algorithms, seeds and schemas remain unchanged. Package source identity
 still advances as normal, so saved parents must be rebuilt after this update.

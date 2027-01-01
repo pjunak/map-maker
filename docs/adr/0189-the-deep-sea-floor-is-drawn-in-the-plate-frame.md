@@ -9,10 +9,10 @@
   [ADR-0182](0182-the-sea-floor-takes-authored-profiles.md), and the margins of
   [ADR-0153](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md) (P2). Relief algorithm
   `sphere-mesh-stream-power-v58` (P1), `-v59` (P2).
-- Evidence: [the sea floor in the plate frame](../research/2026-12-03-sea-floor-in-the-plate-frame.md)
+- Evidence: [the sea floor in the plate frame](../research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md)
   (a prototype recombined on kept ground of a 3.2M-node build, with Earth measured on its
   12 km mesh), after the
-  [ceiling test](../research/2026-12-03-sea-floor-fabric-ceiling.md).
+  [ceiling test](../research/sea-and-coast/2026-12-03-sea-floor-fabric-ceiling.md).
 
 ## Context
 
@@ -323,7 +323,7 @@ the floor 500–700 m too deep 0–150 km past it.
 
 Three analyses of shelf seas, node by node and basin by basin, on Earth's 3.6M mesh and on
 kept 3.2M ground of relief v56 with the v59 floor
-([report](../research/2026-12-04-shelf-seas-basin-by-basin.md)), changed how package 3
+([report](../research/sea-and-coast/2026-12-04-shelf-seas-basin-by-basin.md)), changed how package 3
 begins. Decisions taken on these results:
 
 - **A rule per node is not adopted** (an enclosure rule, crust definitions from the plate
@@ -367,7 +367,7 @@ parts" above come after the basins. Package 4 is unchanged.
 
 The seeded default above is in the product as relief `sphere-mesh-stream-power-v62`, in
 `pipeline/planet_sea_basins.py`, called at the end of `authored_ocean_floor`. The
-[report](../research/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)
+[report](../research/sea-and-coast/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)
 has the rule in full and the measures. In short:
 
 - **The rule.** A sea node is enclosed where at least 0.7 of 16 rays meet land within
@@ -407,7 +407,7 @@ has the rule in full and the measures. In short:
 The sea floor's ocean plateaus are ridge-born plateaus of massifs, in the product as
 relief `sphere-mesh-stream-power-v63` (`ocean_plateaus` in
 `pipeline/planet_sea_features.py`), in place of the outlines dropped on old floor. The
-[report](../research/2026-12-04-ridge-born-plateaus.md) has the rule, the fit and the
+[report](../research/sea-and-coast/2026-12-04-ridge-born-plateaus.md) has the rule, the fit and the
 evidence. In short:
 
 - **The rule.** Six provinces per 123.2 M km² of eligible sea (floor 35 to 140 Myr old,
@@ -452,7 +452,7 @@ evidence. In short:
 The ridge frame's defect named in the third revision is fixed, in the product as relief
 `sphere-mesh-stream-power-v64` (`plate_sea_floor_age_myr` in
 `pipeline/planet_sea_floor.py`). The
-[report](../research/2026-12-04-one-ridge-pair-for-both-flanks.md) has the evidence. In
+[report](../research/sea-and-coast/2026-12-04-one-ridge-pair-for-both-flanks.md) has the evidence. In
 short:
 
 - **The rule.** The ridge's nodes are the opening-boundary nodes on one plate of each
@@ -488,7 +488,7 @@ short:
 Package 3's second province is built, in the product as relief
 `sphere-mesh-stream-power-v65` (`pipeline/planet_sea_tracks.py`, called from
 `pipeline/planet_sea_floor.py`). The
-[report](../research/2026-12-04-hotspot-tracks-on-the-sea-floor.md) has the evidence. In
+[report](../research/sea-and-coast/2026-12-04-hotspot-tracks-on-the-sea-floor.md) has the evidence. In
 short:
 
 - **The rule.** Where a plate carried floor over a fixed plume it left a track: an
@@ -536,7 +536,7 @@ short:
 Package 3's third province is built, in the product as relief
 `sphere-mesh-stream-power-v66` (`pipeline/planet_sea_fragments.py`, called from
 `pipeline/planet_sea_floor.py`). The
-[report](../research/2026-12-04-continental-fragments-on-the-sea-floor.md) has the
+[report](../research/sea-and-coast/2026-12-04-continental-fragments-on-the-sea-floor.md) has the
 evidence. In short:
 
 - **The rule.** A fragment is a sliver of continental crust rifted off a passive coast and
@@ -596,7 +596,7 @@ evidence. In short:
 Package 3's last province is built, in the product as relief
 `sphere-mesh-stream-power-v67` (`pipeline/planet_sea_arcs.py`, called from
 `pipeline/planet_sea_floor.py`). The
-[report](../research/2026-12-05-island-arcs-on-the-sea-floor.md) has the evidence. In short:
+[report](../research/sea-and-coast/2026-12-05-island-arcs-on-the-sea-floor.md) has the evidence. In short:
 
 - **The rule.** Behind an ocean-ocean trench, on the overriding plate, stands the frontal
   arc; past the back-arc basin behind it stands the remnant arc, the older arc the basin
@@ -659,7 +659,7 @@ Package 4 is done, in the product as relief `sphere-mesh-stream-power-v68`
 (`pipeline/planet_sea_floor.py` and `pipeline/planet_sea_features.py`: constants only). It
 has two halves, a refit of the depth for age and of the long wave, and planet builds of
 both seeds on the result. The
-[report](../research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md) has the
+[report](../research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md) has the
 evidence. In short:
 
 - **The refit replaces the fitted values of ADR-0186 and of the long wave's first fit; the

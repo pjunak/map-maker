@@ -172,14 +172,14 @@ To search, not to read whole (each costs 5,000 to 45,000 tokens):
 
 - [Planet guide](docs/world-planet.md): `world planet`, `region` and `view`, outputs and
   limits.
-- [TODO](TODO.md), the backlog; [status](docs/research/status.md), what works now;
+- [TODO](TODO.md), the backlog; [status](docs/status.md), what works now;
   [accepted for now](docs/strategy/accepted-for-now.md), the known misses left open.
-- [Decision catalog](docs/research/decision-catalog.md) and
-  [method register](docs/research/terrain-method-decisions.md): what was researched,
+- [Decision catalog](docs/decisions/README.md) and
+  [method register](docs/decisions/README.md): what was researched,
   adopted or rejected. Search both before an investigation. In the catalog each decision
   is a section: a search for `^### D` lists them, and you read the one you need.
 - [Research index](docs/research/README.md), the dated reports; [ADRs](docs/adr/README.md);
-  [file inventory](docs/FILE_INDEX.md), every document.
+  file inventory, every document.
 
 The product path is ADR-0085 (planet relief on a sphere mesh), ADR-0086 (regional tiles)
 and ADR-0087 (map themes and projections). Code:

@@ -3,9 +3,9 @@
 - Status: accepted (implemented: `map-maker history build`; packages LW-A2, LW-A3 and
   LW-B9c)
 - Date: 2026-11-18
-- Evidence: [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md),
-  [realms first](../research/2026-11-10-realms-first.md),
-  [open decisions](../research/2026-11-10-living-world-open-decisions.md).
+- Evidence: [synthesis](../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md),
+  [realms first](../research/living-world/2026-11-10-realms-first.md),
+  [open decisions](../research/living-world/2026-11-10-living-world-open-decisions.md).
 - Plan: [living world](../strategy/living-world/README.md), tracks A and B.
 
 ## Context

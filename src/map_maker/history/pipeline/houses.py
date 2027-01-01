@@ -1,7 +1,7 @@
 """Ruling houses: houses that fall and begin, and the seat a new house takes (LW-B4).
 
 Ported from the ``house`` rule of the research prototype's ``t2_towns.py``, after the
-report on [ruling houses](../../../../docs/research/2026-11-11-ruling-houses.md):
+report on [ruling houses](docs/research/living-world/2026-11-11-ruling-houses.md):
 
 - Every kingdom has a ruling house. A house lasts ``HOUSE_YEARS`` at the median, a
   lognormal with ``HOUSE_SPREAD``, drawn from its kingdom's heart and the year it

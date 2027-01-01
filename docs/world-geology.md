@@ -861,5 +861,5 @@ invalid input cannot disappear through a Save confirmation.
 See [ADR-0076](adr/0076-author-world-geology-inputs.md),
 [ADR-0181](adr/0181-geology-recipe-version-3.md),
 [ADR-0182](adr/0182-the-sea-floor-takes-authored-profiles.md),
-[validation evidence](research/2026-09-25-authored-world-geology.md) and the
+[validation evidence](research/authoring/2026-09-25-authored-world-geology.md) and the
 [planet guide](world-planet.md).

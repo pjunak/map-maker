@@ -66,7 +66,7 @@ Measured as the atlas luminance difference between levels, in 2 km means over a
   steepest ground (10.8).
 - Province and local maps shade mountain flanks as regions do: darker where they
   face away from the light, brighter where they face it. Flat ground is unchanged.
-- Still open ([report](../research/2026-11-09-nested-map-tone.md#what-remains)): the
+- Still open ([report](../research/regional-maps/2026-11-09-nested-map-tone.md#what-remains)): the
   relief theme colours each level by its display relief's height, which differs
   between levels; the same belt's local map is greener-darker in colour; and where
   levels steepen less than the factor assumes, local maps shade their fine relief

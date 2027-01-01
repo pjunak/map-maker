@@ -20,8 +20,8 @@ segment it belongs to. On that frame the floor gets Earth's texture at the plane
 
 Geometry (segments, offsets) stays on the forcing seed; the texture uses the sea-floor
 stage seed. Depths are positive down (m). The constants and their Earth sources are in
-the report ``docs/research/2026-12-03-sea-floor-in-the-plate-frame.md``; widths tied to
-the mesh are given in mesh spacings.
+the report ``docs/research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md``;
+widths tied to the mesh are given in mesh spacings.
 """
 
 from dataclasses import dataclass

@@ -1,9 +1,9 @@
 """Plunder: which towns armies, raids and unrest plunder in a century, and why (LW-B5).
 
 Ported from the research prototype (the plunder draw and ``UNREST`` of ``t2_towns.py``),
-after the reports on [costly wars](../../../../docs/research/2026-11-11-costly-wars.md),
-[annexation with a reach](../../../../docs/research/2026-11-14-annexation-with-a-reach.md)
-and [clients that rise](../../../../docs/research/2026-11-18-clients-that-rise.md):
+after the reports on [costly wars](docs/research/living-world/2026-11-11-costly-wars.md),
+[annexation with a reach](docs/research/living-world/2026-11-14-annexation-with-a-reach.md)
+and [clients that rise](docs/research/living-world/2026-11-18-clients-that-rise.md):
 
 - A town is plundered with the chance its armies gave it (``marches.py``), a sitting
   capital ``WAR_CAPITAL`` times as likely, and for certain when its stronghold fell to

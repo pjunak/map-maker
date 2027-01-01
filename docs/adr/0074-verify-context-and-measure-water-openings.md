@@ -59,7 +59,7 @@ stage, authored province defaults, climate, bathymetry or world terrain output.
 
 ## Evidence and limits
 
-See the [implementation report](../research/2026-09-25-context-reopening-and-gateways.md)
+See the [implementation report](../research/authoring/2026-09-25-context-reopening-and-gateways.md)
 for analytic controls, corrupt-bundle admission, Tk workflow checks and measurements.
 Geometric work remains row-local and cancellable between GEOS operations. Numeric
 storage is bounded by the existing 360-row/259,200-cell limit; geometry scratch

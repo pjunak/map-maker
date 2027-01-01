@@ -2,9 +2,9 @@
 
 Ported from the research prototype (``polity.capitals``, ``polity.seats_of``,
 ``polity.depth`` and the ``seat`` and ``stay`` rules of ``t2_towns.py``), after the
-reports on [former capitals](../../../../docs/research/2026-11-11-former-capitals.md),
-[steadier courts](../../../../docs/research/2026-11-11-steadier-courts.md) and
-[a conqueror moves in](../../../../docs/research/2026-11-13-a-conqueror-moves-in.md):
+reports on [former capitals](docs/research/living-world/2026-11-11-former-capitals.md),
+[steadier courts](docs/research/living-world/2026-11-11-steadier-courts.md) and
+[a conqueror moves in](docs/research/living-world/2026-11-13-a-conqueror-moves-in.md):
 
 - **Carried over.** A kingdom keeps its predecessor's capital; one that begins takes
   the capital of the kingdom most of its people lived in, if it lies in its land; one

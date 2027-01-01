@@ -66,6 +66,6 @@ follow-ups; the first project format deliberately accepts validated sources only
 The public four-continent fixture and regression tests cover touching owners,
 owned islands, holes/fill rules, transforms, offset frames, seam and pole behavior,
 malformed inputs, schema/hash/atomic-save rules and both workspaces' lifecycle.
-The [WC0 implementation report](../research/2026-09-25-world-source-workspace.md)
+The [WC0 implementation report](../research/authoring/2026-09-25-world-source-workspace.md)
 records executed checks and measurements. The [user guide](../terrain-worlds.md)
 owns the actual workflow and current limits.

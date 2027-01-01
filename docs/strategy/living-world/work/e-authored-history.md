@@ -31,8 +31,8 @@ Points the owner sets, and disasters
   - towns and facts set by hand are refused: placing an authored town is LW-E4.
 - **After:** LW-B3, LW-B7.
 - **Read:** [scenario: events, selectors, pins table](../scenario.md#events);
-  [frontiers of faith and authored situations](../../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md);
-  [kingdoms that merge](../../../research/2026-11-13-kingdoms-that-merge.md).
+  [frontiers of faith and authored situations](../../../research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md);
+  [kingdoms that merge](../../../research/living-world/2026-11-13-kingdoms-that-merge.md).
   Prototype: `faith.forced`, the `pins` of `polity.relations`, the pin blocks of
   `unions.py` and `t2_towns.py`.
 - **Build:**
@@ -103,9 +103,9 @@ Points the owner sets, and disasters
   its day (LW-R8). First fixture: a late eruption destroys a named town, spares a
   warded neighbour and resumes from the snapshot. A disaster's page answers what the
   party can find, use or be told there because it happened
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#disasters)).
-- **Read:** [disasters for the living world](../../../research/2026-11-19-disasters-for-the-living-world.md);
-  [troubles and falls](../../../research/2026-11-11-troubles-and-falls.md);
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#disasters)).
+- **Read:** [disasters for the living world](../../../research/living-world/2026-11-19-disasters-for-the-living-world.md);
+  [troubles and falls](../../../research/living-world/2026-11-11-troubles-and-falls.md);
   [data model: dates and levers](../data-model.md#levers). Prototype:
   `artifacts/research-notes/living-world-disasters/disasters.py` (`schedule`,
   `footprint`) beside the living-world prototype's `troubles.py`.

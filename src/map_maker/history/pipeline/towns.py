@@ -2,8 +2,8 @@
 
 Ported from the research prototype (``settle.towns_at``, ``s2_sizes.make_base``,
 ``polity.fortresses`` and the ``feel`` and ``luck`` rules of ``t2_towns.py``), after the
-reports on the [settlement gazetteer](../../../../docs/research/2026-11-10-settlement-gazetteer.md)
-and [towns that recover](../../../../docs/research/2026-11-11-towns-that-recover.md).
+reports on the [settlement gazetteer](docs/research/living-world/2026-11-10-settlement-gazetteer.md)
+and [towns that recover](docs/research/living-world/2026-11-11-towns-that-recover.md).
 
 Two stages of a century:
 

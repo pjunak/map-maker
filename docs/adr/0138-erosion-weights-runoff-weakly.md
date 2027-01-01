@@ -5,7 +5,7 @@
 - Refines how the planet couples climate to erosion (milestone M4) and the default
   erodibility of [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md);
   relief algorithm `sphere-mesh-stream-power-v34`.
-- Evidence: [climate passes that settle](../research/2026-11-12-climate-passes-that-settle.md).
+- Evidence: [climate passes that settle](../research/climate-and-water/2026-11-12-climate-passes-that-settle.md).
 - Refined by [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md): the
   Earth shares the erodibility was set against counted Antarctica's ice at its surface;
   heights now follow Earth's land without its ice sheets, by slower shield and swell

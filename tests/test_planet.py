@@ -974,7 +974,8 @@ def test_continental_slopes_differ_along_the_coast_and_rise_to_the_plates_floor(
     # The upper slope starts gently and steepens, and still reaches the deep floor within
     # 100 km (ADR-0189, P2): on the passive coast, in each 25 km band past the edge, the
     # median lies within Earth's passive-margin quartiles there (ETOPO 2022 on 12 km
-    # cells, 100 km coast segments; docs/research/2026-12-03-sea-floor-in-the-plate-frame.md):
+    # cells, 100 km coast segments;
+    # docs/research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md):
     # 0-25 km 338-1,264 m, 25-50 km 1,188-2,933, 50-75 km 1,875-3,792, 75-100 km 2,333-4,109.
     earth_passive = ((338, 1264), (1188, 2933), (1875, 3792), (2333, 4109))
     for i, (low, high) in enumerate(earth_passive):

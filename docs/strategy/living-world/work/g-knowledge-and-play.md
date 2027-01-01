@@ -551,9 +551,9 @@ With I = 0.797, the rising at a tavern is 9.57 − 5.33 − 8.50 + 1 = −3.26.
   **After:** LW-G1, LW-C4. Takes in the present ([LW-F2](f-time.md#lw-f2-the-present)).
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md);
   [data model](../data-model.md) (dates, campaign); decision 6 of
-  [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md);
+  [2026-12-20](../../../research/reviews/2026-12-20-owner-decisions-after-the-seventh-reading.md);
   "C2" in section 6 of the
-  [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md).
+  [eleventh reading](../../../research/reviews/2026-12-21-development-review-eleventh-reading.md).
   In `history/`: `domain/knowledge.py` (`after`, `holds_at`, `event_end`, `shown_date`),
   `pipeline/dating.py` (`BEGINS`, `names`), `pipeline/pages.py` (`CenturyRows`, `Book`),
   `application/pages.py`, `find.py`, `knowledge.py` and `overlays.py`,
@@ -1033,7 +1033,7 @@ recommendation of the others.
      wait for them.
   2. **[A rebuild of a world in play](#step-2-a-rebuild-of-a-world-in-play),** after LW-F3,
      LW-D3 and the rules R1 to R7 of the
-     [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md).
+     [eleventh reading](../../../research/reviews/2026-12-21-development-review-eleventh-reading.md).
      Whether it is a check against the record with waivers
      [awaits the owner](../README.md#what-is-not-decided). Until then no build is continued
      from a campaign's present.
@@ -1971,7 +1971,7 @@ The section assumes the recommendations.
   telling whose words are frozen when heard and that hides its date or its place;
   whether prophecy is generated at all
   [awaits the owner](../README.md#what-is-not-decided)
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-G2.
 - **Settle:** an account set by hand that differs from the truth: "everyone believes a
   dragon destroyed the city; in truth it was a pestilence". How the owner writes it on

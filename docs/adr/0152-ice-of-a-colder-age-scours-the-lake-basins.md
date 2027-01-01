@@ -5,7 +5,7 @@
 - Refines the ice of
   [ADR-0093](0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md) and the
   planet's lakes; relief algorithm `sphere-mesh-stream-power-v49`.
-- Evidence: [lakes where ice stood](../research/2026-11-18-lakes-where-ice-stood.md).
+- Evidence: [lakes where ice stood](../research/climate-and-water/2026-11-18-lakes-where-ice-stood.md).
 
 ## Context
 

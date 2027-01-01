@@ -30,4 +30,4 @@ files of a campaign's folder, and `journal_files.py` reads the journal the game 
 it and what the tool keeps of that, `shown.jsonl`, whose texts `account_pages.py` writes. Readers verify what they load; writers never
 overwrite a file of the record.
 The serialized field names belong to the schemas under
-[`schemas/history/`](../../../../schemas/history/).
+[`schemas/history/`](../../../../schemas/history).

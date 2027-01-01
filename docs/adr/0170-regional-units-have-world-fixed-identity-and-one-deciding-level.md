@@ -3,10 +3,10 @@
 - Status: accepted (natural features are implemented, LW-I6; villages, sites and town
   maps are planned)
 - Date: 2026-11-18
-- Evidence: [regional units and local detail](../research/2026-11-10-regional-units-and-local-detail.md),
-  [strongholds on local ground](../research/2026-11-12-strongholds-on-local-ground.md),
-  [the shore of local maps](../research/2026-11-12-the-shore-of-local-maps.md),
-  [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal E).
+- Evidence: [regional units and local detail](../research/living-world/2026-11-10-regional-units-and-local-detail.md),
+  [strongholds on local ground](../research/living-world/2026-11-12-strongholds-on-local-ground.md),
+  [the shore of local maps](../research/living-world/2026-11-12-the-shore-of-local-maps.md),
+  [synthesis](../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal E).
 - Plan: [track I](../strategy/living-world/work/i-map-content.md), packages LW-I5 to LW-I8.
 
 ## Context

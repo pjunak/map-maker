@@ -6,7 +6,7 @@
   [ADR-0112](0112-regional-waters-on-sphere-cells.md) fixes to the place, and
   follows [ADR-0126](0126-lakes-below-the-planet-mesh.md), which left oxbows
   undrawn.
-- Evidence: [oxbow lakes beside meandering rivers](../research/2026-11-10-oxbow-lakes-beside-meandering-rivers.md).
+- Evidence: [oxbow lakes beside meandering rivers](../research/regional-maps/2026-11-10-oxbow-lakes-beside-meandering-rivers.md).
 
 ## Context
 

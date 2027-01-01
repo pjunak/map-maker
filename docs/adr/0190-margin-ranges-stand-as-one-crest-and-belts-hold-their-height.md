@@ -7,9 +7,9 @@
   ranges on leading coasts. Refines [ADR-0185](0185-drawn-ranges-replace-the-generated-uplift-under-them.md)
   (the rock under a drawn range, see its revision of this date). Relief algorithm
   `sphere-mesh-stream-power-v61`.
-- Evidence: [coastal ranges against Earth](../research/2026-12-04-coastal-ranges-against-earth.md)
+- Evidence: [coastal ranges against Earth](../research/relief/2026-12-04-coastal-ranges-against-earth.md)
   (the crest's shape measured on Earth and scored as a prototype) and
-  [the coastal crest in the product](../research/2026-12-04-the-coastal-crest-in-the-product.md)
+  [the coastal crest in the product](../research/relief/2026-12-04-the-coastal-crest-in-the-product.md)
   (how long leading coasts run, the port into the product and why it first gained less).
 
 ## Context
@@ -88,17 +88,17 @@ because the crest softened its own rock.
 
 - **A crest at a set distance inland** (171, 284 or 396 km): passes the continuity gate
   at 284 and 396 km by moving margin volume inland, but Earth's first crest behind a trench
-  coast stands at 138 km (median). Not adopted ([report](../research/2026-12-04-coastal-ranges-against-earth.md#4-the-margin-range-as-one-crest-at-a-set-distance-l7)).
+  coast stands at 138 km (median). Not adopted ([report](../research/relief/2026-12-04-coastal-ranges-against-earth.md#4-the-margin-range-as-one-crest-at-a-set-distance-l7)).
 - **The crest in the rock texture's `active` term**, the first port: gained half of what the
-  prototype scored ([report](../research/2026-12-04-the-coastal-crest-in-the-product.md#5-why-the-first-port-gained-less-than-the-prototype)).
+  prototype scored ([report](../research/relief/2026-12-04-the-coastal-crest-in-the-product.md#5-why-the-first-port-gained-less-than-the-prototype)).
 - **Bridging the leading gate over gaps under 300 km, or smoothing its push over
   1,000 km:** no gain in continuity at 400 km (−0.2 to +0.1); bridging spreads the volume
   over a fifth more land and costs top-15 % continuity
-  ([T42](../research/terrain-method-decisions.md#t42---bridge-or-smooth-the-leading-gate-further)).
+  ([T42](../decisions/relief.md#t42---bridge-or-smooth-the-leading-gate-further)).
 - **Sharing the crest's volume by stretch length:** rough land falls, but the crests stand
-  no higher ([T43](../research/terrain-method-decisions.md#t43---share-the-crests-volume-by-the-length-of-its-stretch)).
+  no higher ([T43](../decisions/relief.md#t43---share-the-crests-volume-by-the-length-of-its-stretch)).
 - **A share of the late lift tied to the ranges:** a trade at every share
-  ([T44](../research/terrain-method-decisions.md#t44---a-share-of-the-late-lift-tied-to-the-ranges)).
+  ([T44](../decisions/relief.md#t44---a-share-of-the-late-lift-tied-to-the-ranges)).
 - **Keeping the noise in the belts' height and ends:** it breaks belts where Earth's run
   on, and the erosion makes massifs and passes itself.
 
@@ -122,7 +122,7 @@ because the crest softened its own rock.
   lake of 0.60 M km² behind the range that now runs unbroken along its southern continent's
   east coast (relief v60's largest lake there: 0.10 M km²). The lake rule makes it; lakes
   are read again on the next 3.2M builds
-  ([report](../research/2026-12-04-the-coastal-crest-in-the-product.md#at-800000-nodes)).
+  ([report](../research/relief/2026-12-04-the-coastal-crest-in-the-product.md#at-800000-nodes)).
 - **Five digests are re-pinned:** two in `tests/test_planet.py` and three in
   `tests/test_planet_rivers.py`. The first two are the sea-floor example's: the land
   changed, so its rivers carry other sediment to the delta shelves. The landform example's:

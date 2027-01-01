@@ -129,7 +129,7 @@ Statuses:
 
 ## Order of work
 
-Since 2026-12-03, after an [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
+Since 2026-12-03, after an [outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md) of the plan. It puts play ahead of more
 rules. Nothing the owner asked for is dropped by it.
 
 1. **Track R** is done, LW-R8 (harm checked on its day) last; disasters and dooms build

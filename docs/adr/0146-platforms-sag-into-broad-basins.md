@@ -6,7 +6,7 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md) and the uplift of
   [ADR-0144](0144-swells-and-plateaus-rise-late-shields-slowly.md); relief algorithm
   `sphere-mesh-stream-power-v44`.
-- Evidence: [gentle ground](../research/2026-11-16-gentle-ground.md).
+- Evidence: [gentle ground](../research/relief/2026-11-16-gentle-ground.md).
 - Refined by [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md): plains are
   graded at 3e-4 and rise inland.
 - Refined by [ADR-0148](0148-plains-carry-shallow-valleys.md): plains are graded by
@@ -53,7 +53,7 @@ land on little sediment.
   covered 52 % of its land, 40 % of it flat, with its median height 209 m.
 - **Slower or late-rising shields** could not flatten land outside basins without
   lowering it below Earth's or roughening it
-  ([steep ground](../research/2026-11-15-steep-ground.md)).
+  ([steep ground](../research/relief/2026-11-15-steep-ground.md)).
 
 ## Consequences
 

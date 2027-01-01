@@ -1,10 +1,10 @@
 # Terrain tool backlog
 
 The categorized backlog of open work. The [implementation plan](docs/strategy/README.md)
-owns the order; [status](docs/research/status.md) says what already works, and Git
+owns the order; [status](docs/status.md) says what already works, and Git
 history and the [dated reports](docs/research/README.md) keep completed work.
 Failed trials and revisit gates are in the
-[method register](docs/research/terrain-method-decisions.md).
+[method register](docs/decisions/README.md).
 
 Labels: **P0** is a prerequisite within its feature; **P1** is high value once its
 P0 exists; **P2** is a later extension; **Research** means compare approaches on
@@ -15,17 +15,17 @@ small synthetic terrain before choosing one.
 See the [plan](docs/strategy/README.md) for states and evidence.
 
 - [ ] **The gates' missing mechanisms** (plan, [Now](docs/strategy/README.md#now-the-gates-missing-mechanisms);
-  letters as in the [outside view](docs/research/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)):
+  letters as in the [outside view](docs/research/reviews/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)):
   - [x] S0: ceiling test of the sea floor's look. Earth's floor reads as Earth at the
     planet's mesh, so the look is within reach
-    ([report](docs/research/2026-12-03-sea-floor-fabric-ceiling.md)).
+    ([report](docs/research/sea-and-coast/2026-12-03-sea-floor-fabric-ceiling.md)).
   - [ ] S1: roughness in the plate's frame, stepped fracture zones, axial valley or
     high, ponded sediment. From S0: at this mesh Earth's grain runs mostly along the
     spreading direction (not along isochrons); the floor's cloud mottling is its two
     isotropic noise terms above 300 km, and the depth spread they carry has to move
     into structure or longer waves; the code's fracture zones run at a median 44° to
     its own flow lines. Prototyped with S2 on the S0 harness
-    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md)); the port
+    ([report](docs/research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md)); the port
     is the sea-floor item below.
   - [ ] S2: plateaus as events born at a ridge, split into conjugate pieces, with a
     swell, elongated ridges, a tail and a moat. After S1.
@@ -47,11 +47,11 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     ([ADR-0124 revision](docs/adr/0124-close-each-tiles-calibration-miss.md#revision-2026-12-03-held-plains-drain-where-the-planets-do)).
   - [x] L0: continuity on the uplift field and on erosion snapshots; high ground and
     range gaps on fill paths; which gates move against each other over past scorecards
-    ([report](docs/research/2026-12-03-where-high-ground-is-lost.md)).
+    ([report](docs/research/relief/2026-12-03-where-high-ground-is-lost.md)).
   - [x] L6 to L9: why the smaller large landmass stands lower, the basin fill's cost
     (0.6 and 0.8 points of R11 at 400 km), the authored province's smoothing, the margin
     crest at a set distance and in Earth's shape, and the late lift
-    ([report](docs/research/2026-12-04-coastal-ranges-against-earth.md)).
+    ([report](docs/research/relief/2026-12-04-coastal-ranges-against-earth.md)).
   - [x] An authored province changes the planet forcing only across its own transition
     (relief v60), where it had smoothed the uplift of all land.
   - [x] The margin crest in Earth's shape, belts at one height along strike and the
@@ -59,9 +59,9 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     leading stretches was measured and the gate is not lengthened; the generated ranges'
     rock gives way under a drawn range
     ([ADR-0190](docs/adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md),
-    [report](docs/research/2026-12-04-the-coastal-crest-in-the-product.md)).
+    [report](docs/research/relief/2026-12-04-the-coastal-crest-in-the-product.md)).
   - [x] The high-ground gates and the lakes are read on 3.2M builds of both seeds (relief
-    v62, [report](docs/research/2026-12-04-relief-v62-at-3.2m-nodes.md)): every short
+    v62, [report](docs/research/relief/2026-12-04-relief-v62-at-3.2m-nodes.md)): every short
     figure is closer and none is worse; seed 1337's terminal lake of 0.60 M km² at 800k is
     an open lake of 0.158 M km² at 3.2M, with an outlet to the south.
   - [x] Collision highlands behind long collisions (relief v69,
@@ -95,32 +95,32 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     sideways on low slopes, and room to subside in forelands and along passive
     margins (L2; after the gates).
   - [ ] Analytic steady-state finish or level-set parallel routing (faster fine builds).
-  - [ ] Check the [polynomial albedo smoother](docs/research/2026-12-13-flood-ice-and-moisture.md#ice-albedo)
+  - [ ] Check the [polynomial albedo smoother](docs/research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#ice-albedo)
     on the actual inputs before lake formation and island placement. Compare both
     ice arrays, outlets, masks and repeat hashes before changing the algorithm.
   - [ ] Ice-sheet flow on a coarser mesh or with implicit steps: 119 s of a 508 s
     3.2M build, growing faster than the node count
-    ([build speed](docs/research/2026-10-19-planet-build-speed.md)).
+    ([build speed](docs/research/engineering/2026-10-19-planet-build-speed.md)).
   - [ ] **Research:** Earth's rough ground runs on further than Aethelara's (a step of
     400 km along strike stays on it 51 % of the time against 37–40 %), and its high
     ground is broad: rough land below 500 m is 16 % of Aethelara's land against 11 %,
     and land 1–2 km high with little relief 4 % of seed 1337's against 8 %
-    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+    ([old ranges, low and broad](docs/research/relief/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
   - [ ] **Research:** coastal land 25–100 km inland: 12 % nearly flat on 12 km cells
     against Earth's 22 %; no uplift or rock change tried moved it more than three
     points, as steady-state shields cannot be both as high and as smooth as Earth's
-    ([coastal belt](docs/research/2026-11-17-coastal-belt.md#what-remains)).
+    ([coastal belt](docs/research/relief/2026-11-17-coastal-belt.md#what-remains)).
   - [ ] **Research:** rift flanks rise at one rate for all rifts, which puts the main
     seed's rifts at the high end of Earth's (shoulder 974 m, second only to Ethiopia's),
     and the lower flank stands 0.20–0.30 of the higher one against Earth's 0.39; try a
     rate that follows the opening speed
-    ([rift flanks](docs/research/2026-11-18-rift-flanks.md#what-remains)).
+    ([rift flanks](docs/research/relief/2026-11-18-rift-flanks.md#what-remains)).
   - [ ] **Research:** the main seed has few minor belts, as the regional gate of
     ADR-0147 leaves most of its land without them
-    ([old ranges, low and broad](docs/research/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
+    ([old ranges, low and broad](docs/research/relief/2026-11-18-old-ranges-low-and-broad.md#what-remains)).
   - [ ] **Fix:** the closing rate at a plate boundary is taken across mesh edges at any
     angle, so shear leaks into it; blending over 100 km hides the noise
-    ([ranges as open arcs](docs/research/2026-11-18-ranges-as-open-arcs.md#what-remains)).
+    ([ranges as open arcs](docs/research/relief/2026-11-18-ranges-as-open-arcs.md#what-remains)).
   - [ ] **Research:** how far river sediment moves the sea floor. On a 12k-node build,
     14 % more sediment (relief v69 against v68) moved 7,025 of 8,384 sea nodes by a
     median of 412 m, at a median of 1,269 km from the coast; one river mouth less moves
@@ -143,18 +143,18 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     review finding 4 in `G2c-review.md`). Counted: rare, 2 of 258 stretches on 28 seeds
     qualify through the floored rate alone; low budgets are modest rates and short ages.
     The cure is the budget ramp of the highland-and-belt step below, not the unfloored
-    rate ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
+    rate ([report](docs/research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
   - [ ] **Fix:** where two highland footprints overlap the target height jumps across
     one edge (up to 1.3 km near a triple junction; a weight-averaged target is the
     remedy), and `settled_forcing` leaves out the step clamp of `evolve`, so for steps
     above 1,250 kyr the saved uplift exceeds what the surface received (pass the step
     length through) (ADR-0191, open points).
   - [x] **Relief v70.** Apply the approved 300 km² floor in the plain head grade
-    ([measurements](docs/research/2026-12-15-plains.md)).
+    ([measurements](docs/research/relief/2026-12-15-plains.md)).
   - [x] Rebuilt both 3.6M Earth grounds and both 3.2M Aethelara planets. All
     previously passing gates held under the planet’s ice convention. Kept the
-    current queue and [measured outlet changes by source area](docs/research/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability).
-  - [ ] **The thin high strips, in this order** ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)).
+    current queue and [measured outlet changes by source area](docs/research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#plains-and-outlet-stability).
+  - [ ] **The thin high strips, in this order** ([report](docs/research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md#what-is-open-in-order)).
     Margin crests make 49 to 80 % of what is left on v69, and no margin change passes
     alone (lowering the crest loses R11 and high land on ground 1337+3):
     - [ ] C5: one consultation on the margin and grain system with T8 to T10 in hand.
@@ -171,19 +171,19 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   - [ ] **Research, before more work on the strips:** relief from another source than the
     long erosion, which erases the grain (direction coherence of valleys 0.22 against
     Earth's 0.33) of every tested start, Earth's own relief included
-    ([report](docs/research/2026-12-29-relief-look-comes-from-the-long-erosion.md)). A rock fabric failed too
-    ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
+    ([report](docs/research/relief/2026-12-29-relief-look-comes-from-the-long-erosion.md)). A rock fabric failed too
+    ([report](docs/research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md#7-a-rock-fabric-t9)).
     - [x] A first window stitched from Earth's patches over the planet's broad heights:
       the spurs are gone by eye and hollows are as common as on Earth.
     - [x] The same on the whole sphere, in the generator as `--relief stitched`
       ([ADR-0193](docs/adr/0193-relief-may-be-stitched-from-earths-patches.md),
-      [report](docs/research/2026-12-29-stitched-relief-on-the-whole-planet.md)): the spurs are
+      [report](docs/research/relief/2026-12-29-stitched-relief-on-the-whole-planet.md)): the spurs are
       gone, and no land gate is lost on two seeds generated at 3.2M nodes. Hollows are drained by
       valleys, not by erosion.
     - [x] The zoom of a stitched planet: levels 1 and 2 read the same places on Earth at 5 km and
       1 km, with the planet's rivers and lakes laid into that ground
       ([ADR-0194](docs/adr/0194-regional-levels-of-a-stitched-planet-read-earth-finer.md),
-      [report](docs/research/2026-12-29-regional-levels-read-from-earth.md)).
+      [report](docs/research/regional-maps/2026-12-29-regional-levels-read-from-earth.md)).
     - [ ] Make `stitched` the only relief and drop the setting: waits for a way to hand over the
       205 MB of Earth's relief.
     - [ ] FS5 on stitched relief: 1,722 m on the first seed at v73 (1,716 m before the new
@@ -203,7 +203,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       set of maps but relief alone as every map.
     - [x] A learned generator, Terrain Diffusion, on the same window: weak for the world
       map, strong for the zoom to 90 m under the stitched relief
-      ([report](docs/research/2026-12-29-terrain-diffusion-trial.md)).
+      ([report](docs/research/relief/2026-12-29-terrain-diffusion-trial.md)).
     - [ ] The regional levels from Terrain Diffusion, held to the stitched relief, with a
       step that connects the rivers; beside today's regional maps in one place. Optional,
       because it needs a graphics card and an environment of its own.
@@ -211,31 +211,31 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     convergent plateaus have 32.5 % of their area under 1 km of 50 km relief, v69's
     mature cores 0 to 3.1 %; candidates are basins inside mature cores that drain
     inward and fill, and less incision in the core. Likely cure for R5 and R7 near
-    their ceilings ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
+    their ceilings ([report](docs/research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md#4-what-the-remaining-strips-are-t7)).
 - [ ] **M3 climate:** monthly outputs, below-sea-level basins and an energy-balance check.
   - [ ] Separate advection error from wind convergence with a rotating tracer and
     the pressure winds. Correcting diffusion alone left the largest rain misses
-    ([water ledger](docs/research/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
+    ([water ledger](docs/research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
   - [ ] **Research:** in winter, Siberia gets a sixth of Earth's rain and Mongolia and
     north-east China four to six times theirs. The climate's high sits over 55–70°
     instead of about 48°, polar easterlies blow over Siberia, and the storm belt peaks
     at 47°N. Europe is too wet in winter under a trough too far south
-    ([winter snow](docs/research/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
+    ([winter snow](docs/research/climate-and-water/2026-11-22-winter-snow-under-continental-highs.md#what-remains)).
   - [ ] **Research:** mid-latitude rain shadows are weaker than Earth's (Patagonia's lee
-    860 mm against 200) ([rain follows rising air](docs/research/2026-11-21-rain-follows-rising-air.md#what-remains)).
+    860 mm against 200) ([rain follows rising air](docs/research/climate-and-water/2026-11-21-rain-follows-rising-air.md#what-remains)).
   - [ ] **Research:** subtropical west coasts get five to seven times Earth's rain
     (Chile at 30°S, Namibia), and the Paraná and southern Brazil a tenth to a fifth.
     Poleward air now rises (ADR-0178), which wets east coasts to 0.7–0.9 of Earth's;
     winds fitted to Earth's lost India's monsoon, and a second pass in which rain heats
     the air needed an unphysical low
-    ([east coasts](docs/research/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
+    ([east coasts](docs/research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#what-remains)).
   - [ ] Ice shelves in cold embayments and seasonal sea ice; mountain glaciers
-    below the mesh spacing ([ice report](docs/research/2026-10-13-ice-sheets.md)).
+    below the mesh spacing ([ice report](docs/research/climate-and-water/2026-10-13-ice-sheets.md)).
 - [ ] **M4 workflow:** switch between two builds in one view in the World tab.
 - [ ] **Authored geography** (plan step 1; recipe version 3), in order:
   - [x] Tiles: a held course stays above its exit, with its banks above it, where
     the ground beside it drains to a lower outlet (tiles v40, ADR-0183 revision of
-    2026-12-01; [measurements](docs/research/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere)).
+    2026-12-01; [measurements](docs/research/authoring/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere)).
   - [ ] Tiles hold a closed lake on a volcano's flank at its level less the
     edifice, far below the ground (−269 to −409 m beside Cedar), with or without
     drawn rivers; tile rivers near it drain into it.
@@ -248,10 +248,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     starts up to 65.9 m under the planet's line, and the expected failure
     `test_a_tile_course_enters_a_low_reach_within_60_m_of_the_planet` reopens it
     ([accepted for now](docs/strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design),
-    [T45](docs/research/terrain-method-decisions.md#t45---a-floor-at-the-planets-course-line-in-a-tiles-erosion)).
+    [T45](docs/decisions/regional-maps.md#t45---a-floor-at-the-planets-course-line-in-a-tiles-erosion)).
   - [x] A second river into a lake is held only above the lake, so it cannot pull
     the lake down (ADR-0184, revision of 2026-11-29;
-    [measurements](docs/research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
+    [measurements](docs/research/authoring/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake)).
   - [x] Maps, tiles and windows draw only the part of a river into a lake that the
     build held (ADR-0184, revision of 2026-12-01).
   - [ ] An honoured second river's water wears the lake's outlet down (Northfeed
@@ -269,7 +269,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       and plate belts alike; a rise towards a tile's rim was not confirmed (no
       trend by distance from the tile centre), 1–3 % is the smooth sampling of
       the planet, the rest is not traced (paused 2026-12-01; next runs in the
-      [trace](docs/research/2026-11-26-drawn-ranges.md#a-trace-by-distance-from-the-tile-centre));
+      [trace](docs/research/authoring/2026-11-26-drawn-ranges.md#a-trace-by-distance-from-the-tile-centre));
     - level-3 windows over a crest shift as a whole against the planet (96–236 m
       up over the drawn range, 156 m down over a belt at 3.2M), which decides
       their crest; it is level 2's detail (15 km squares of level 2 scatter by
@@ -285,7 +285,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     The owner found the plateau outlines not close to Earth's (2026-12-02); relief v63
     replaced them with ridge-born plateaus (the port below).
   - [ ] Port the plate-frame prototype
-    ([report](docs/research/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms),
+    ([report](docs/research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md#order-of-terms),
     [ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)) in four
     parts:
     - [x] P1, relief v58: the ridge frame; fabric, fracture zones, axial relief, plains
@@ -308,7 +308,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       segments count as active, 36 before them)
       ([ADR-0189](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)).
     - [ ] The median depths just past the shelf edge on the relief v68 3.2M builds
-      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)): main passes FS4 and FS5 (508.5 m and 1,700 m, FS5 8.5 m inside
+      ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)): main passes FS4 and FS5 (508.5 m and 1,700 m, FS5 8.5 m inside
       its deep edge of 1,708); seed 1337 is 13 m and 21 m too deep (534.3 m against
       521 m, 1,730 m against 1,708 m). Before the volcanism stage the main seed's floor
       reads 458 and 1,422 m: the builds' deeper medians come with the volcanic islands,
@@ -319,7 +319,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     - [ ] On Earth's own coastline the generator's shelf share is inside Earth's band
       (6.52 / 7.21 / 8.32 % over eight floors), so a drawn world's low share is its
       shorter coast's
-      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
+      ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
       Open: the shelf stands elsewhere than Earth's (about half shared on a map): an even
       coastal strip and drawn enclosed basins instead of Earth's few very wide shelves,
       and shelf in enclosed basins that are deep on Earth. On the same floors FS1 is
@@ -337,24 +337,24 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       exists); four edges lie over 412 m/km, the other three seamount flanks, and the
       floor without plate-frame relief has none. A deep of that size is judged plausible
       beside Earth's nodal deeps at slow ridges, not measured
-      ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). Not fixed.
+      ([report](docs/research/sea-and-coast/2026-12-04-one-ridge-pair-for-both-flanks.md)). Not fixed.
       That step is 889.3 m/km on the recombined floor of relief v68 and
       889 m/km on the main seed's 3.2M build (at −27.8°, −6.4°, 5,690 m deep, 377 km off
       the coast; 617 m/km on the v62 build, which did not have the nodal deep); seed
       1337's largest step is 827 m/km
-      ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
+      ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
     - [ ] P3 or P4: a seamount clamped at the minimum sea depth leaves single nodes at
       20 m beside deep floor, and takes their surroundings out of the scorecard's far
       sea.
     - [ ] P3, in this order
-      ([report](docs/research/2026-12-04-shelf-seas-basin-by-basin.md),
+      ([report](docs/research/sea-and-coast/2026-12-04-shelf-seas-basin-by-basin.md),
       [ADR-0189 revision](docs/adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md#revision-2026-12-04-package-3-starts-with-enclosed-basins-drawn-one-by-one)):
       - [x] The seeded default for enclosed basins nobody authored: a draw basin by
         basin at Earth's frequency by latitude (0.28 below 40°, 0.69 from 40° up),
         a drawn basin shallow throughout on Earth's shallow-basin profile, falling to
         the floor outside over its open side (90 % of the way at 436 km); an authored
         sea area sets any basin. In the product as relief v62
-        ([report](docs/research/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)).
+        ([report](docs/research/sea-and-coast/2026-12-04-shelf-seas-basin-by-basin.md#9-the-default-in-the-product-relief-v62)).
         On the kept ground over 20 seeds it adds 3.02 / 4.47 / 5.77 Mkm² and takes S1
         to 5.01 / 5.43 / 5.80 % (band 6.18–9.75); the largest step at a changed node is
         512.8 m/km (see the open item below).
@@ -362,7 +362,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         provinces per 123.2 M km² of sea 35 to 140 Myr old and over 500 km from land
         (Earth's density), laid out in the frame of the ridge pair, each half fading
         out towards the other side of its pair; in the product as relief v63
-        ([report](docs/research/2026-12-04-ridge-born-plateaus.md)). On the kept ground over 20
+        ([report](docs/research/sea-and-coast/2026-12-04-ridge-born-plateaus.md)). On the kept ground over 20
         seeds the radius is 437 km, the top 2,734 m, the flank 87 km and the top relief
         1,270 m (Earth 428 km, 2,900 m, 91 km, 1,600 m), solidity 0.73 against 0.54,
         FS1 3.62 % at the median; the largest step at a changed node is 131 to
@@ -371,10 +371,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         plates of an opening boundary (the test `across_m >= 0` also took the other
         plate's boundary nodes, at −0.0), so the two flanks of one ridge got reversed
         pair numbers, each with a positive side
-        ([found in the plateau report](docs/research/2026-12-04-ridge-born-plateaus.md#the-frame-defect)).
+        ([found in the plateau report](docs/research/sea-and-coast/2026-12-04-ridge-born-plateaus.md#the-frame-defect)).
         Fixed in relief v64: the ridge is the boundary nodes of the lower-numbered plate,
         so both flanks share one pair, one pole and one set of segments
-        ([report](docs/research/2026-12-04-one-ridge-pair-for-both-flanks.md)). Ridge
+        ([report](docs/research/sea-and-coast/2026-12-04-one-ridge-pair-for-both-flanks.md)). Ridge
         edges with one pair across them rise from 0.6 to 99.6 %, ridge length with two
         flanks wider than 500 km from 1.9 to 47.4 %, conjugates kept from 0 to 10 over
         20 seeds (7 of them); no gate changes side. One of 32 opening boundaries has no
@@ -390,23 +390,23 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         sea level and 2,297 submerged tops shallower than 200 m, put into the recombined
         floor, take it to the build's figure exactly. Before and after figures of a
         sea-floor change are read on the recombined floor
-        ([report](docs/research/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
+        ([report](docs/research/sea-and-coast/2026-12-04-ridge-born-plateaus.md#the-far-seas-difference-explained)).
       - [x] Hotspot tracks with head plateaus: laid on the finished floor as its last
         step (a track lifts floor to no shallower than 300 m), fitted to Earth's ridge
         and chain; in the product as relief v65
-        ([report](docs/research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On the
+        ([report](docs/research/sea-and-coast/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). On the
         recombined floor FS1 rises from 3.723 to 4.630 % (band 7.48–11.20) and FS2 falls
         from 30.544 to 27.717 %, inside its band.
       - [x] Continental fragments: slivers of continental crust off passive coasts at
         Earth's count and area, standing off any land, laid after the shallow basins
         and before the tracks; in the product as relief v66
-        ([report](docs/research/2026-12-04-continental-fragments-on-the-sea-floor.md)).
+        ([report](docs/research/sea-and-coast/2026-12-04-continental-fragments-on-the-sea-floor.md)).
         On the recombined floor FS1 rises from 4.630 to 6.330 % (band 7.48–11.20).
       - [x] Island arcs, the last province of package 3, which is complete: a frontal
         arc behind each ocean-ocean trench and a remnant arc past its back-arc basin,
         laid after the shallow basins and before the fragments; in the product as
         relief v67
-        ([report](docs/research/2026-12-05-island-arcs-on-the-sea-floor.md)). On the
+        ([report](docs/research/sea-and-coast/2026-12-05-island-arcs-on-the-sea-floor.md)). On the
         recombined floor FS1 rises from 6.330 to 6.963 % (band 7.48–11.20); nothing
         shallower than 200 m is made.
       - [ ] Open: back-arc basins take their segments from a field of their own, so a
@@ -415,7 +415,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         (0.85 M km²) is box-shaped with straight sides, its remnant arc runs through the
         middle of the basin and the frontal arc beside it is two short scraps, so the
         order arc, basin, remnant arc does not read; the basins show no clear depth
-        contrast ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
+        contrast ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
       - [ ] Open: island arcs read as ridges, not as island chains. On the relief v68
         3.2M build the longest arc (2,297 km) has a continuous deep trench (7,348 m) and
         a clean line parallel to it, but only 6 nodes above sea level; the volcanism
@@ -431,7 +431,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
       - [ ] Open: an on-ridge plume's bank at the cap (about 600 by 300 km, the fabric
         smoothed under it) looks too smooth by eye. On the relief v68 3.2M build it is a
         broad smooth swell (relief 2,740 m, track 156 km), shallowest 306 m, with no
-        island and no volcano ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
+        island and no volcano ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
       - [ ] Open: the volcanism stage does not know the sea floor's hotspot tracks. On
         the relief v68 3.2M build an off-ridge track (2,472 km, 71 edifices, a head
         plateau at its old end) reads as a chain of elongated seamounts with a
@@ -439,10 +439,10 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         volcanism stage puts no volcano on the line (by eye).
       - [ ] Open: some plateaus and banks are smooth ovals or near-perfect ellipses, and
         in places two sets of fabric lines cross in a cross-hatch, with a wormy texture
-        at the mesh's scale ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
+        at the mesh's scale ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md), by eye).
       - Not adopted: a rule per node for shelf seas, a flat chance of 0.5 and the shelf
         length by coast class
-        ([T40, T41](docs/research/terrain-method-decisions.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).
+        ([T40, T41](docs/decisions/sea-and-coast.md#t40---a-rule-per-node-for-shelf-seas-enclosure-or-a-crust-definition-from-the-plate-model)).
       - [ ] Open: how the enclosed shortfall below 60° (1.70 Mkm² after the median draw)
         splits between the drawn world's shorter coast and the draw; whether blending
         widened and unchanged shelf segments removes the 543 m/km step of the shelf-length
@@ -452,7 +452,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
         data on disk); Earth's crust type (CRUST1.0) in place of "no sea-floor age".
     - [x] P4, relief v68: builds of both seeds at 800k and 3.2M nodes scored by the
       scorecard, and a refit of the depth for age and of the long wave on the corrected
-      ridge frame's ages ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)). The mean signed miss of the median by age band
+      ridge frame's ages ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)). The mean signed miss of the median by age band
       falls from +74.4 to +2.1 m and the worst misses p10 / p50 / p90 from 1,136 / 160 /
       321 m to 947 / 93 / 377 m. On the 3.2M builds FS2 is inside its band on both seeds
       and no sea gate left its band against v62; the drawn land, rivers and lakes are
@@ -498,7 +498,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     [plan](docs/strategy/README.md#follow-ups-and-large-checks)): Earth's land on
     Earth's 3.6M-node mesh as the input, the result beside Earth's real figure and the
     band. Done once for the sea floor, without deltas and volcanism, by a trial script
-    ([report](docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
+    ([report](docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md#the-generator-on-earths-coastline-a-direct-test-of-s1)).
     The land's relief (uplift and erosion) on Earth's land is run by the geography
     track's trial scripts (relief v69, ADR-0191). Not built: a command for either in
     `benchmarks/planet`.
@@ -513,7 +513,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     land a mature highland of ground 1337+3 at 62.7° N is 98.8 % under it at 3.6M
     (ADR-0191, open points). Counted in Earth's convention, the steep slopes under that
     ice put R5 over its ceiling on ground 20261006+1 (0.0299 against 0.0274)
-    ([report](docs/research/2026-12-11-plain-floor-margins-and-rock-fabric.md#2-two-scoring-conventions)).
+    ([report](docs/research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md#2-two-scoring-conventions)).
   - [ ] After every gate passes, return to each accepted item for a solution or a
     patch (plan step 7).
   - [ ] Both seeds accepted against it, and an adoption ADR.
@@ -543,7 +543,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
     (1 of 22 at 200 km²), but finished windows of the same ground agree within
     0.3–1.1 m RMS; the planet's erosion terms and a changed start fit in the tiles were
     not adopted. Reopen if a level reads raw tiles
-    ([regional agreement](docs/research/2026-12-03-regional-agreement-on-steep-ground.md),
+    ([regional agreement](docs/research/regional-maps/2026-12-03-regional-agreement-on-steep-ground.md),
     [accepted for now](docs/strategy/accepted-for-now.md#agreement-of-regional-maps)).
   - [x] A parent lake whose tiles hold its bed below its level was dropped by a window
     whose routing rim crossed that bed: within the parent's outline the level now holds
@@ -573,7 +573,7 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   (package LW-I3 of the living-world plan).
 - [ ] **Living world** ([plan](docs/strategy/living-world/README.md), ADR-0157 to
   ADR-0175): land cover, peoples and history, persons, notes and play. The research
-  is complete ([synthesis](docs/research/2026-11-10-vegetation-and-civilization-synthesis.md));
+  is complete ([synthesis](docs/research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md));
   a history is built with `map-maker history build` (LW-A0 to LW-A3, LW-B0 to LW-B10),
   read as pages with names, search and local calendars (LW-C1 to LW-C5) and drawn on
   the map as overlays with a political theme (LW-I3); land cover, symbols and trees
@@ -621,20 +621,20 @@ See the [plan](docs/strategy/README.md) for states and evidence.
 
 - [x] **Coast step.** Preview river inlets and islands at strengths 0 to 2 from a
   completed build, then export a separate source map in the app or with `world coast`
-  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/2026-12-14-coast-adoption.md)).
+  ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/sea-and-coast/2026-12-14-coast-adoption.md)).
 - [x] **Coast step, islands:** made one by one in chains from Earth's statistics, clear of
   volcanic islands ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2026-12-31-islands-made-one-by-one)).
 - [x] **Coast step, headlands and coves** from Earth's statistics; deltas measured and
-  dropped ([report](docs/research/2026-12-31-headlands-and-deltas.md)).
+  dropped ([report](docs/research/sea-and-coast/2026-12-31-headlands-and-deltas.md)).
 - [ ] **Coast step, second version:** existing detail measured by region, strength by
   continent, inlets wider than a node, and chains that follow the
   strikes of ranges. Designed, not tried; run
-  [the batch of trials](docs/research/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
+  [the batch of trials](docs/research/sea-and-coast/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
   together, which ends with Aethelara built on its stepped coast.
 - [x] **Coast step, rivers of the second build:** held in their inlets as drawn rivers
-  ([report](docs/research/2027-01-01-rivers-held-in-inlets.md)).
+  ([report](docs/research/sea-and-coast/2027-01-01-rivers-held-in-inlets.md)).
 - [ ] Types of coast below 12 km on zoomed maps (fjords, skerries, built coasts, rock),
-  from the same [design](docs/research/2026-12-31-coast-step-second-version.md#6-types-of-coast-below-12-km).
+  from the same [design](docs/research/sea-and-coast/2026-12-31-coast-step-second-version.md#6-types-of-coast-below-12-km).
 - [ ] **Source-quality follow-up:** add zoom-to-conflict navigation and broader
   native/high-precision export comparison when needed. Current reports highlight
   affected shapes but do not automatically zoom or diagnose every export setting.

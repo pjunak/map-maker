@@ -55,7 +55,7 @@ Controls cover sphere area, pole-centred avoidance, source scale/offset and grid
 resolution, periodic topology, polar barriers, tiny islands/holes, a subcell
 strait, split-water cells, deterministic arrays, cancellation, snapshot/runtime
 identity, incomplete publication and actual Tk use. No source coastline is moved.
-See the [validation report](../research/2026-09-25-geographic-world-context.md).
+See the [validation report](../research/authoring/2026-09-25-geographic-world-context.md).
 
 This is the geographic subset of WC1. It does not infer ocean bathymetry, climate,
 plate history, province age, river runoff or terrain. Context outputs are not yet

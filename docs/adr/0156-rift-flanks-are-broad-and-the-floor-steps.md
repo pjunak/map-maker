@@ -5,7 +5,7 @@
 - Refines the rifts of
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md); relief algorithm
   `sphere-mesh-stream-power-v56`.
-- Evidence: [rifts in broad flanks](../research/2026-11-18-rift-flanks.md).
+- Evidence: [rifts in broad flanks](../research/relief/2026-11-18-rift-flanks.md).
 
 ## Context
 

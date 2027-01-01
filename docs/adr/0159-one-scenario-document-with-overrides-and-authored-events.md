@@ -3,9 +3,9 @@
 - Status: accepted (implemented: the scenario document LW-A2, authored events LW-E1 and
   wards LW-E2; places set by hand, LW-E4, and disasters, LW-E3, are planned)
 - Date: 2026-11-18
-- Evidence: [faith and division](../research/2026-11-13-faith-and-division.md),
-  [frontiers of faith and authored situations](../research/2026-11-13-frontiers-of-faith-and-authored-situations.md),
-  [settlement gazetteer](../research/2026-11-10-settlement-gazetteer.md).
+- Evidence: [faith and division](../research/living-world/2026-11-13-faith-and-division.md),
+  [frontiers of faith and authored situations](../research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md),
+  [settlement gazetteer](../research/living-world/2026-11-10-settlement-gazetteer.md).
 - Plan: [scenario](../strategy/living-world/scenario.md), tracks A and E.
 
 ## Context

@@ -7,7 +7,7 @@ available memory cannot be read, the check is skipped.
 
 The planet estimate is fitted to the peak committed memory of real builds (Windows,
 Python 3.14, `world planet` of examples/world/four-shores with its geology, default
-settings, every map; docs/research/2026-12-02-planet-build-memory.md; peak GiB):
+settings, every map; docs/research/engineering/2026-12-02-planet-build-memory.md; peak GiB):
 
 - 50,000 nodes: 5.54 GiB with 4,096 px maps, 1.87 GiB with 2,048 px maps;
 - 200,000 nodes: 5.69 and 2.01 GiB;
@@ -20,7 +20,8 @@ part that is linear in the node count; the fit lies within 0.01 GiB of each of t
 
 A build that writes only the relief (``--maps relief``) holds less while drawing: 3.7 GiB
 at 200,000 nodes, 4.40 at 800,000 and 6.75 at 3,200,000, all with 4,096 px maps
-(docs/world-planet.md; docs/research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md).
+(docs/world-planet.md;
+docs/research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md).
 Measured again on 2026-12-30 (four-shores and its geology): 200,000 nodes 3.80 GiB with
 4,096 px maps and 1.51 with 2,048 px; 800,000 nodes with every map at 2,048 px 2.57.
 Its fit covers these from above. Any other choice of maps is estimated as every map.
@@ -35,7 +36,7 @@ programs' growth during the build. At 3.2 million nodes with 4,096 px maps the e
 about 10 GiB with every map and 8 GiB with the relief only.
 
 Regional builds (level 1, `world region`, 1,024 px, peak committed GiB of the whole
-process tree; docs/research/2026-12-03-regional-window-memory.md):
+process tree; docs/research/regional-maps/2026-12-03-regional-window-memory.md):
 
 - 200,000 nodes, one process: 2.29 GiB with 4 tiles, 2.38 with 5, 2.10 with 11;
 - 3,200,000 nodes, one process: 3.95 GiB with 5 tiles;

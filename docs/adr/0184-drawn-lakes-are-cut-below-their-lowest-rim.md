@@ -8,7 +8,7 @@
   [ADR-0183](0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md).
   A recipe without lakes builds exactly what it built before, so the relief algorithm
   stays `sphere-mesh-stream-power-v56`.
-- Evidence: [drawn lakes](../research/2026-11-25-drawn-lakes.md).
+- Evidence: [drawn lakes](../research/authoring/2026-11-25-drawn-lakes.md).
 
 ## Context
 
@@ -103,7 +103,7 @@ outline without uplift during erosion followed by a cut (100 % open in a wet cli
 
 ## Revision (2026-11-25): a lake on a long river
 
-Evidence: [drawn lakes, a lake on a long river](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
+Evidence: [drawn lakes, a lake on a long river](../research/authoring/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
 
 The consequence above (a lake on a long lowland river floods back up its valley) had
 another cause than the 1 m land floor. During erosion the lake's nodes were left out of
@@ -174,7 +174,7 @@ Consequences:
 
 ## Revision (2026-11-25): a lake a river ends in drains by a course the planet picks
 
-Evidence: [drawn lakes, a lake on a long river](../research/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
+Evidence: [drawn lakes, a lake on a long river](../research/authoring/2026-11-25-drawn-lakes.md#a-lake-on-a-long-river).
 
 The open defect above had this cause, measured on four-shores at 50,000 nodes (Ironflow
 cut to end in Glassmere, climate on): during erosion the river's held trench and the lake
@@ -262,7 +262,7 @@ Consequences:
 
 ## Revision (2026-11-25): a course leaves a lake from the last shore node it runs along
 
-Evidence: [drawn lakes, regional maps](../research/2026-11-25-drawn-lakes.md#regional-maps).
+Evidence: [drawn lakes, regional maps](../research/authoring/2026-11-25-drawn-lakes.md#regional-maps).
 
 Snapped to a mesh, a river's path out of a lake may run on along the shore, over nodes
 beside the lake, before it turns away. Held as one descending line, the last of those
@@ -300,7 +300,7 @@ loop; the lake would spill there anyway, since the course descends.
 
 ## Revision (2026-11-26): a picked outlet leaves the lake clear of the river it carries on
 
-Evidence: [drawn lakes, a river ending in a small lake](../research/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
+Evidence: [drawn lakes, a river ending in a small lake](../research/authoring/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
 
 On four-shores at 50,000 nodes with Ironflow ending in Glassmere (8 lake nodes), the
 route the planet picked left the lake by the lake node the river entered by: the route
@@ -347,7 +347,7 @@ planet is bit-identical, since the rule touches only the picked outlet.
 
 ## Revision (2026-11-29): a river into a lake is held only above the lake
 
-Evidence: [drawn lakes, a second river into a lake](../research/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake).
+Evidence: [drawn lakes, a second river into a lake](../research/authoring/2026-11-25-drawn-lakes.md#a-second-river-into-a-lake).
 
 The second revision left a consequence: a second river drawn into a lake from low ground
 pulls the lake down. Traced on four-shores (Ironflow ending in Glassmere, Eastfeed drawn
@@ -459,7 +459,7 @@ Consequences:
 
 ## Revision (2026-12-01): maps draw only what a build held of a river into a lake
 
-Evidence: [drawn lakes, what a build held of a river into a lake](../research/2026-11-25-drawn-lakes.md#what-a-build-held-of-a-river-into-a-lake).
+Evidence: [drawn lakes, what a build held of a river into a lake](../research/authoring/2026-11-25-drawn-lakes.md#what-a-build-held-of-a-river-into-a-lake).
 
 The previous revision left open that maps still marked a river the build did not hold
 as a drawn river (14 % of Eastfeed's line on the level-1 window at 200,000 nodes).

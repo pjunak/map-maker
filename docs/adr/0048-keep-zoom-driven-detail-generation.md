@@ -13,9 +13,9 @@ capability. The previous cleanup incorrectly removed this capability along with
 manual post-generation modification. Earlier research already describes the
 regional generation model and its validation gates:
 
-- [Multiresolution determinism](../research/2026-09-03-terrain-algorithm-options.md#multiresolution-determinism)
+- Multiresolution determinism
   separates exact pointwise samples from process convergence and boundary rules.
-- [Prototype C](../research/2026-09-04-terrain-prototype-contracts.md)
+- Prototype C
   specifies a fixed parent, a regional window at 65/129/257 endpoint samples,
   a buffered boundary, inherited inflow, and overlap/downsample checks.
 - The same prototype report's R34 finding shows why merely increasing the

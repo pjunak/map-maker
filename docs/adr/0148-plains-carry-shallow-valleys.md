@@ -6,7 +6,7 @@
   [ADR-0146](0146-platforms-sag-into-broad-basins.md) and
   [ADR-0147](0147-plains-rise-inland-and-ranges-cluster.md); relief algorithm
   `sphere-mesh-stream-power-v46`.
-- Evidence: [lowland plains](../research/2026-11-17-lowland-plains.md).
+- Evidence: [lowland plains](../research/relief/2026-11-17-lowland-plains.md).
 - Refined by [ADR-0150](0150-rivers-build-delta-plains.md): delta plains rise from the
   sea at the floor gradient, without fans.
 
@@ -62,6 +62,6 @@ Relief v70 uses the larger of the drainage area and 300 km² in the slope
 power law. At a head draining one node, its own area could vary by two orders
 of magnitude and the slope copied the mesh into the plain. The regional slope
 variation, lower slope limit, delta rule, drainage areas and flood order stay
-as before. The [floor trial](../research/2026-12-11-plain-floor-margins-and-rock-fabric.md)
-selected 300 km² on both Earth grounds. See the [implementation checks](../research/2026-12-15-plains.md)
+as before. The [floor trial](../research/relief/2026-12-11-plain-floor-margins-and-rock-fabric.md)
+selected 300 km² on both Earth grounds. See the [implementation checks](../research/relief/2026-12-15-plains.md)
 for the scope of validation. Rebuild the planet to use the new grade.

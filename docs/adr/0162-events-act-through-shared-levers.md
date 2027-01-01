@@ -3,9 +3,9 @@
 - Status: accepted (implemented for the levers of LW-E1 and LW-E2; the other levers are
   planned with their packages)
 - Date: 2026-11-18
-- Evidence: [troubles and falls](../research/2026-11-11-troubles-and-falls.md),
-  [costly wars](../research/2026-11-11-costly-wars.md),
-  [kingdoms that yield](../research/2026-11-18-kingdoms-that-yield.md).
+- Evidence: [troubles and falls](../research/living-world/2026-11-11-troubles-and-falls.md),
+  [costly wars](../research/living-world/2026-11-11-costly-wars.md),
+  [kingdoms that yield](../research/living-world/2026-11-18-kingdoms-that-yield.md).
 - Plan: [data model, levers](../strategy/living-world/data-model.md#levers), track E.
 
 ## Context
@@ -53,7 +53,7 @@ a place.
 
 ## Refinements
 
-2026-11-19, from the [disasters research](../research/2026-11-19-disasters-for-the-living-world.md):
+2026-11-19, from the [disasters research](../research/living-world/2026-11-19-disasters-for-the-living-world.md):
 
 - The planet build stores no plates. The history works them out again from the planet's
   forcing seed to place earthquakes and sea waves.

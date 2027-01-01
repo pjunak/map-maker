@@ -52,7 +52,7 @@ ridges stand at the threshold slope above them; a rebuilt network moved them.
 
 Measured on the summit tile above and the level-3 tile nearest 132.564° W
 4.253° S, each rebuilt alone with five updates, and on the 20 km windows there
-(T26 in the [method register](../research/terrain-method-decisions.md)).
+(T26 in the [method register](../decisions/regional-maps.md)).
 
 - **A slope-limited calibration model** (the steady state lowered by
   `limit_slopes`): unbiased, but no better at predicting changes (correlation
@@ -78,7 +78,7 @@ Measured on the summit tile above and the level-3 tile nearest 132.564° W
 ## Consequences
 
 Measured at three sites and at the basin front of ADR-0113 (details in the
-[report](../research/2026-11-08-threshold-tile-calibration.md)):
+[report](../research/regional-maps/2026-11-08-threshold-tile-calibration.md)):
 
 | Aethelara, `v22` → `v23` | Steepest range | Same belt | Volcano |
 |---|---:|---:|---:|

@@ -7,12 +7,12 @@ with a forecast and what the players were told, and local events are offered abo
 party. Next are a rehearsal at the table on the build that exists and the map data of the
 areas shown (LW-G5). Persons, disasters and the shaping tools follow in the board's
 [order of work](work/README.md#order-of-work), set after an
-[outside view](../../research/2026-12-03-outside-view-on-the-living-world.md) of the
+[outside view](../../research/living-world/2026-12-03-outside-view-on-the-living-world.md) of the
 plan. The [history guide](../../world-history.md) says how to use what exists.
 The decisions were accepted by the owner on 2026-11-18 and are recorded as ADR-0157
 to ADR-0171; those on the game master's tools, accepted on 2026-11-21, as ADR-0172 to
 ADR-0175. The research behind them is complete:
-[synthesis](../../research/2026-11-10-vegetation-and-civilization-synthesis.md) and
+[synthesis](../../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md) and
 the dated reports it lists.
 
 Start here. Then read only the documents a work package names.
@@ -119,7 +119,7 @@ History code lives in `src/map_maker/history/`, whose
   (LW-B9b), the facts of who holds what (LW-B10) and `map-maker history build`
   (LW-B9c). A whole history of 3,000 years of the reference world keeps the figures
   of the research prototype
-  ([report](../../research/2026-11-20-the-whole-history.md)).
+  ([report](../../research/living-world/2026-11-20-the-whole-history.md)).
 - **Reading a build:** names by identity (LW-C1), pages as linked Markdown (LW-C2;
   those of a whole history in about six minutes, LW-C5),
   search (LW-C3), local calendars beside the standard date (LW-C4), the residents of a
@@ -141,7 +141,7 @@ History code lives in `src/map_maker/history/`, whose
 - **The coalition against an aggressor** has no fitted rules yet.
 - **Formats** are free to change until the first campaign is frozen.
 - **A tie of two overrides of equal scope:** the later entry wins (ADR-0172). An
-  [outside view](../../research/2026-12-03-outside-view-on-the-living-world.md#6-for-the-owner)
+  [outside view](../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#6-for-the-owner)
   proposes a reported conflict, so that a build does not change when a file is
   reordered. The owner decides.
 - **A rebuild of a world in play:** whether it is checked against the record of what

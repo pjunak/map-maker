@@ -22,7 +22,7 @@ world continent into a local project, and an isolated landscape-evolution refere
 in `benchmarks/evolution/`.
 
 On 2026-10-06 the plan became world-first (decision D00a in the
-[decision catalog](../research/decision-catalog.md)): whole-planet relief by uplift
+[decision catalog](../decisions/README.md)): whole-planet relief by uplift
 and erosion on a sphere mesh (ADR-0085), regional tiles (ADR-0086) and map themes
 and projections (ADR-0087). Since then every relief, climate, river, wonder and
 history change has gone into the planet path, and the generated history
@@ -94,6 +94,6 @@ these were for.
   no longer open; early development carries no old-format loaders (ADR-0027).
 - The runtime fingerprint changes, so cached regional tiles are rebuilt once.
 - Dated reports and superseded ADRs keep their links to the removed guides and code
-  as a record; the [decision catalog](../research/decision-catalog.md) and the
-  [method register](../research/terrain-method-decisions.md) keep the local
+  as a record; the [decision catalog](../decisions/README.md) and the
+  [method register](../decisions/README.md) keep the local
   generator's rows as a record.

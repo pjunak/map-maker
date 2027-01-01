@@ -55,7 +55,7 @@ latitude.
 ## Decision
 
 Waters are worked out on the sphere and only drawn flat
-([report](../research/2026-10-26-sphere-routing-grid.md)).
+([report](../research/regional-maps/2026-10-26-sphere-routing-grid.md)).
 
 1. **Cells of an equiangular cubed sphere** (`pipeline/planet_grid.py`,
    `WorldGrid`). Each face's two angles step evenly in N cells along each edge, so
@@ -165,7 +165,7 @@ blurred. The grooves become branching gullies; at the usual scales maps look as
 before. Carving moves from every render to composition: a window and its first
 map take about as long as before (cached windows compose 1.3–3.2 s slower), and
 each later theme renders 0.5–3.5 s faster
-([report](../research/2026-10-27-display-valleys-on-cells.md)). The world map's
+([report](../research/regional-maps/2026-10-27-display-valleys-on-cells.md)). The world map's
 longitude–latitude raster keeps pixel carving: at its 9 km pixels no grooves show.
 Tiles and exports are unchanged.
 

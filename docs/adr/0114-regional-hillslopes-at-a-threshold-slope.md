@@ -17,7 +17,7 @@ near a threshold of about 30–35° however fast rock rises (Burbank et al. 1996
 Montgomery and Brandon 2002).
 
 Measured against Copernicus DEM
-([report](../research/2026-10-29-fine-level-drainage-against-reference-terrain.md)),
+([report](../research/regional-maps/2026-10-29-fine-level-drainage-against-reference-terrain.md)),
 province and local drainage networks on Aethelara are shaped like Earth's, but
 the local map of its steepest range (129.97° W 1.86° S, 6.2 km of relief within
 20 km) stood at a median slope of 48.7° and a 90th percentile of 63.4°. The

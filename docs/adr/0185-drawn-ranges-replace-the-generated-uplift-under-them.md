@@ -9,7 +9,7 @@
   and lakes of [ADR-0184](0184-drawn-lakes-are-cut-below-their-lowest-rim.md). A recipe
   without ranges builds exactly what it built before, so the relief algorithm stays
   `sphere-mesh-stream-power-v56`.
-- Evidence: [drawn ranges](../research/2026-11-26-drawn-ranges.md).
+- Evidence: [drawn ranges](../research/authoring/2026-11-26-drawn-ranges.md).
 
 ## Context
 
@@ -129,7 +129,7 @@ per stretch of the crest, with extra calibration runs on the final mesh.
 
 ## Revision (2026-11-26): the crest wanders between its drawn points
 
-Evidence: [drawn ranges, follow-up](../research/2026-11-26-drawn-ranges.md#follow-up-a-wandering-crest-regional-crests-and-narrow-ranges).
+Evidence: [drawn ranges, follow-up](../research/authoring/2026-11-26-drawn-ranges.md#follow-up-a-wandering-crest-regional-crests-and-narrow-ranges).
 
 A range drawn with points far apart was a ruler-straight ridge with straight flanking
 ranges, unlike the plate belts beside it.
@@ -173,7 +173,7 @@ a plate belt still stands 9–11 % above (the belt 1–2 %). Open: that ridge's 
 
 ## Revision (2026-12-01): the warning says what holds a range down; regional crests measured
 
-Evidence: [drawn ranges, second follow-up](../research/2026-11-26-drawn-ranges.md#second-follow-up-the-range-tool-narrow-ridges-and-regional-crests).
+Evidence: [drawn ranges, second follow-up](../research/authoring/2026-11-26-drawn-ranges.md#second-follow-up-the-range-tool-narrow-ridges-and-regional-crests).
 
 Decision 7 changes: where a range is not honoured and stretches were flagged not
 reachable, the warning (`not_honoured_because`, which the command line and the
@@ -228,4 +228,4 @@ a belt lay against 0.6e-6 where there had been a gap. With the rule the test is 
 bound. Capping the rock at the median of the quiet ring beside the zone gave 4.4 %, and at
 the replacement's cap times that median 8.2 %, which did not help; the rule that landed is
 the weight of the replacement, not a cap. The evidence is in
-[the coastal crest in the product](../research/2026-12-04-the-coastal-crest-in-the-product.md#6-a-drawn-range-across-a-plate-belt).
+[the coastal crest in the product](../research/relief/2026-12-04-the-coastal-crest-in-the-product.md#6-a-drawn-range-across-a-plate-belt).

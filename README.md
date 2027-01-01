@@ -74,7 +74,7 @@ checkout's package unless `PYTHONPATH` names the worktree's `src`.
 
 - [Documentation index](docs/README.md): guides, architecture, decisions and
   research.
-- [Current status](docs/research/status.md) and the
+- [Current status](docs/status.md) and the
   [implementation plan](docs/strategy/README.md).
 - [Terrain tool guide](src/map_maker/terrain/README.md): the desktop app and the
   terrain code.

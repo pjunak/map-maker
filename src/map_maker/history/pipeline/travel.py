@@ -1,7 +1,7 @@
 """Travel on the planet mesh (LW-B1): hours on foot, by sea and of freight, and least-cost search.
 
 Ports ``civ.travel_hours``, ``d3_seafaring.with_sea`` and ``settle.freight_hours`` of the
-research prototype ([rules](../../../../docs/strategy/living-world/rules.md)). Hours are
+research prototype ([rules](docs/strategy/living-world/rules.md)). Hours are
 per directed mesh link, in the order of the mesh's neighbour lists.
 
 * **Walking.** Tobler's hiking speed on level-1 slopes, slowed by forest, marsh, desert

@@ -4,7 +4,7 @@
 - Date: 2026-11-11
 - Refines the atlas's slope colours of
   [ADR-0105](0105-regional-levels-see-level-1-slopes.md) (decision catalog D28).
-- Evidence: [Earth's slopes and rock at every level](../research/2026-11-11-earth-slopes-and-rock-at-every-level.md).
+- Evidence: [Earth's slopes and rock at every level](../research/regional-maps/2026-11-11-earth-slopes-and-rock-at-every-level.md).
 
 ## Context
 

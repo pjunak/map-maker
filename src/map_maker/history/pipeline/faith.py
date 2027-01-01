@@ -4,8 +4,8 @@
 the hours rule loses across a frontier of faith, and wars of faith (LW-B6).
 
 Ported from the research prototype's ``faith.py`` after the reports
-``docs/research/2026-11-13-faith-and-division.md`` and
-``docs/research/2026-11-13-frontiers-of-faith-and-authored-situations.md``.
+``docs/research/living-world/2026-11-13-faith-and-division.md`` and
+``docs/research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md``.
 Two things are kept apart: what the people of a place believe (``belief``) and the faith
 of the court that rules them (``creed``). Faith number 0 is the old ways, which change
 nothing; faith ``k`` is the ``k``-th faith of the scenario.

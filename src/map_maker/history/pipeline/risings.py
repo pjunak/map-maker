@@ -2,8 +2,8 @@
 
 Ported from the research prototype (``unions.Unions.merge`` and the revolt block of
 ``t2_towns.py``), after the reports on
-[provinces that break away](../../../../docs/research/2026-11-18-provinces-that-break-away.md)
-and [clients that rise](../../../../docs/research/2026-11-18-clients-that-rise.md):
+[provinces that break away](docs/research/living-world/2026-11-18-provinces-that-break-away.md)
+and [clients that rise](docs/research/living-world/2026-11-18-clients-that-rise.md):
 
 - **A province** is a kingdom settled inside a union's land that is not the unifier's.
   It rises with a chance of ``RISE`` that grows from nothing at the first km of

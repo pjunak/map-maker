@@ -7,7 +7,7 @@
   [ADR-0086 revision](0086-regional-planet-detail-from-blended-tiles.md) (only
   relief drawn on top of the tiles holds ponds), at every nested level
   ([ADR-0088](0088-nested-regional-detail-levels.md)).
-- Evidence: [lakes below the planet mesh](../research/2026-11-10-lakes-below-the-planet-mesh.md).
+- Evidence: [lakes below the planet mesh](../research/regional-maps/2026-11-10-lakes-below-the-planet-mesh.md).
 
 ## Context
 

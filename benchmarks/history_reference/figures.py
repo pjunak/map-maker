@@ -298,7 +298,7 @@ class Figure:
 # reference histories r1, r2 and r3 of the prototype at the source of 2026-11-20 (the
 # product's homelands, seeds of their own), then the spread of each value. The spreads were
 # worked out once from a bootstrap of the window's centuries
-# (docs/research/2026-11-20-the-whole-history.md, section 11).
+# (docs/research/living-world/2026-11-20-the-whole-history.md, section 11).
 FIGURES = (
     Figure("Towns plundered, %", plundered, (1,), (4.8,),
            ((4.757,), (4.962,), (5.126,)), (0.223,)),

@@ -63,4 +63,4 @@ analytic spherical area, inland holes, priority/tie behavior, independent ages,
 invalid geometry and strict file identity. Real Tk tests cover editing/history,
 failed edits, pointer-based seam drawing, cancellation, context/source isolation,
 external file changes and save-on-close. See the
-[implementation report](../research/2026-09-25-authored-world-geology.md).
+[implementation report](../research/authoring/2026-09-25-authored-world-geology.md).

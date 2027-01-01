@@ -141,7 +141,7 @@ Still to be settled, on that module:
 ## LW-K3: Keep this
 
 - **Direction:** a kept thing is an authored event (LW-E1), not a mechanism of its own
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-E1, LW-K2, LW-R5.
 
 "I like this war and this house; keep them whatever else I change." A generated event
@@ -161,7 +161,7 @@ pass must settle:
 ## LW-K4: Draw again
 
 - **Direction:** one stored number per stable address of a draw, a field of an entry;
-  at most eight tries ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  at most eight tries ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-F3.
 
 "Give this succession another result." Every draw is a hash of an identity, a year and
@@ -180,7 +180,7 @@ a named salt (ADR-0161). The pass must settle:
 - **Status:** design first. **After:** LW-E2, LW-E3, LW-R5, LW-R8.
 - **Direction:** "a ruin by 1800" is a dated transition, "in ruins from 1800 to 1850"
   a state; the design keeps them apart. Whether a doom is enforced softly with a
-  backstop at the year's end, or wherever land changes hands, is open ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  backstop at the year's end, or wherever land changes hands, is open ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 
 The opposite of a ward: "this city is a ruin by 2400", "this house dies out", "this
 kingdom never crosses the river". The pass must settle:
@@ -217,7 +217,7 @@ pass must settle:
 ## LW-K7: Tones
 
 - **Direction:** a tone is data, a named preset of overrides with no rules of its own
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first. **After:** LW-B11.
 
 A tone is a named set of overrides for the whole world: "points of light", "warring

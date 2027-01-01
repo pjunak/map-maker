@@ -4,10 +4,10 @@
 - Date: 2026-11-18
 - Refines the flood basalts of the procedural forcing
   ([ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md),
-  [volcanism](../research/2026-10-08-volcanism.md#flood-basalts)) and the platform bounds
+  [volcanism](../research/relief/2026-10-08-volcanism.md#flood-basalts)) and the platform bounds
   of [ADR-0146](0146-platforms-sag-into-broad-basins.md); relief algorithm
   `sphere-mesh-stream-power-v48`.
-- Evidence: [flood-basalt provinces](../research/2026-11-18-flood-basalt-provinces.md).
+- Evidence: [flood-basalt provinces](../research/relief/2026-11-18-flood-basalt-provinces.md).
 
 ## Context
 

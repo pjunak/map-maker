@@ -1,6 +1,6 @@
 # Documentation
 
-A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
+A reading guide. The file inventory lists every document.
 
 ## Use the tools
 
@@ -23,10 +23,10 @@ A reading guide. The [file inventory](FILE_INDEX.md) lists every document.
   bound until every gate passes, with figures, trials and what would reopen them.
 - [Living-world plan](strategy/living-world/README.md): generated history, persons,
   notes and play; planned, with work packages.
-- [Current status](research/status.md): what works now, with limits.
-- [Decision catalog](research/decision-catalog.md): methods used, deferred or
+- [Current status](status.md): what works now, with limits.
+- [Decision catalog](decisions/README.md): methods used, deferred or
   rejected, and when to revisit them. Failed trials are in the
-  [method register](research/terrain-method-decisions.md).
+  [method register](decisions/README.md).
 - [Architecture](architecture/README.md): the planet and history paths, their layers
   and data flow.
 - [ADRs](adr/README.md): accepted decisions (append-only).

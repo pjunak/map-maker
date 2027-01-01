@@ -4,9 +4,9 @@
 
 Ports ``settle.arrival`` and ``e5_growth.homelands`` (the settlement front) and
 ``troubles.people_series`` (people stepped by decades) of the research prototype
-([rules](../../../../docs/strategy/living-world/rules.md),
-[troubles and falls](../../../../docs/research/2026-11-11-troubles-and-falls.md),
-[towns that recover](../../../../docs/research/2026-11-11-towns-that-recover.md)).
+([rules](docs/strategy/living-world/rules.md),
+[troubles and falls](docs/research/living-world/2026-11-11-troubles-and-falls.md),
+[towns that recover](docs/research/living-world/2026-11-11-towns-that-recover.md)).
 
 * **Front.** Settlers spread from the best place of each large landmass, and from the
   best places far from those, at a walking pace along the travel hours; land that

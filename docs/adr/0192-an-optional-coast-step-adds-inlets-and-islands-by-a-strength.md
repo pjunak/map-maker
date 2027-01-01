@@ -4,7 +4,7 @@
 - Date: 2026-12-11
 - Builds on: ADR-0085 (planet relief on a sphere mesh), ADR-0090 (regional coast detail
   below the drawing's precision) and ADR-0095 (the refined coast exported as a source
-  map). Takes up the item decision [D29](../research/decision-catalog.md) deferred: coast
+  map). Takes up the item decision [D29](../decisions/sea-and-coast.md) deferred: coast
   detail by coast type and bays at drowned valleys.
 
 ## Context
@@ -17,7 +17,7 @@ the drawn coast exactly, and zoomed maps add only detail below the drawing's pre
 (ADR-0090), so nothing in the product adds inlets and islands of 12 to 150 km.
 
 A trial on Earth's own smoothed coast
-([report](../research/2026-12-11-coast-step-on-earth.md)) compared the sources such a
+([report](../research/sea-and-coast/2026-12-11-coast-step-on-earth.md)) compared the sources such a
 step could use. What it measured:
 
 - Flooding generated relief only drowns, and needs five to eight times Earth's bay area
@@ -34,7 +34,7 @@ step could use. What it measured:
   intricate (median 1.6–1.7 times the line; warm 1.1–1.3), with a spread inside each
   class as wide as the difference.
 
-[Adoption evidence](../research/2026-12-14-coast-adoption.md) includes the paired second-build
+[Adoption evidence](../research/sea-and-coast/2026-12-14-coast-adoption.md) includes the paired second-build
 scorecard and the production seed checks.
 
 ## Decision
@@ -57,7 +57,7 @@ scorecard and the production seed checks.
    (the owner's wish, 2026-12-13): the excess over 1 is added on every coast, detailed or
    not, inlets stop growing longer at 1.25 and widen into funnel bays, and at 2 the coast
    is about 1.5 times as long as Earth's with three times its islands
-   ([report](../research/2026-12-11-coast-step-on-earth.md#strength-above-1)). The seed
+   ([report](../research/sea-and-coast/2026-12-11-coast-step-on-earth.md#strength-above-1)). The seed
    and the mesh stay fixed, so a higher strength extends what a lower one made and does
    not redraw it.
 4. **Two sources, each with its own switch.**
@@ -97,12 +97,12 @@ scorecard and the production seed checks.
 ## Adoption gates
 
 Measured with Earth's land first, then on Aethelara. On Earth's land the first four are
-met ([report](../research/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
+met ([report](../research/sea-and-coast/2026-12-11-coast-step-on-earth.md#the-gates-of-adr-0192)):
 the length rises steadily from no change at 0; Earth smoothed over 12.5 km comes to
 1.69; 82 % of inlets keep a river of half the first build's size. On
 Aethelara the coast gains 16 % at strength 1 and the inlets read as estuaries. A first
 island source filled narrow gulfs and ringed small islands there; the one in item 4 does
-not ([report](../research/2026-12-11-coast-step-on-earth.md#the-step-on-aethelara)), and
+not ([report](../research/sea-and-coast/2026-12-11-coast-step-on-earth.md#the-step-on-aethelara)), and
 the figures here are with it and with item 6's measures: three seeds 1.60 to 1.67 and
 608 to 670 bodies, of which 133 to 151 above 2,000 km² (Earth 155), Earth's real coast
 +3 % with no island added. The owner judged Aethelara's result good by eye at full
@@ -135,7 +135,7 @@ strength (2026-12-13). The paired scorecard retained every passing required gate
   first ends at the same coast length at strength 1 but replaces drawn detail (46 of 160
   large islands, a fifth of the coast's length) with generated detail; a lower strength
   on the coast as drawn keeps the drawing
-  ([report](../research/2026-12-11-coast-step-on-earth.md#lower-strength-or-a-smoother-drawn-coast)).
+  ([report](../research/sea-and-coast/2026-12-11-coast-step-on-earth.md#lower-strength-or-a-smoother-drawn-coast)).
 - Detail is placed by a seeded draw, not by geography; only the statistics are Earth's.
 - A fifth of the inlets have no river of their size in the second build: they read as
   bays, not estuaries.
@@ -162,7 +162,7 @@ strength (2026-12-13). The paired scorecard retained every passing required gate
 
 The owner chose this over the noise of item 4 and ruled out copies of Earth's islands, since
 they could be recognised. The algorithm is `river-inlets-and-chained-islands-v2`
-([measures](../research/2026-12-31-coast-step-second-version.md#1-islands-made-from-earths-statistics)).
+([measures](../research/sea-and-coast/2026-12-31-coast-step-second-version.md#1-islands-made-from-earths-statistics)).
 Where this section differs from the text above, it holds.
 
 - **Item 4, islands.** One population of 150 to 12,000 km², made one by one from Earth's
@@ -195,14 +195,14 @@ gains 17 % at strength 1 (16 % before) and 280 land bodies. Strengths 0.5, 1 and
 the islands of the one below.
 
 **Open.** Land outside the line fell further below Earth's: headlands and deltas are missing
-([deltas](../research/2026-12-31-coast-step-second-version.md#2-deltas-at-the-mouths-of-great-rivers)).
+([deltas](../research/sea-and-coast/2026-12-31-coast-step-second-version.md#2-deltas-at-the-mouths-of-great-rivers)).
 The second build and its river check (four inlets in five) were not run again with the
 longer reach. Chains do not follow the strikes of ranges.
 
 ## Refinement, 2026-12-31: headlands and coves
 
 The algorithm is `inlets-headlands-coves-and-islands-v3`
-([measures](../research/2026-12-31-headlands-and-deltas.md)). Where this section differs from
+([measures](../research/sea-and-coast/2026-12-31-headlands-and-deltas.md)). Where this section differs from
 the text above, it holds.
 
 - **Item 4, a third source with its own switch:** headlands, and coves that mirror them. On
@@ -230,13 +230,13 @@ Earth's real coast gains 4 % in length. On Aethelara the coast gains 19 % at str
 **Open.** The river gate is missed: in a second build 73 % of inlets, not four in five,
 receive a river of half the first build's size (87 % of those of four nodes or more). Rivers
 without an inlet shift too, but mostly by less than 50 km
-([measures](../research/2026-12-31-headlands-and-deltas.md#the-second-builds-rivers)).
+([measures](../research/sea-and-coast/2026-12-31-headlands-and-deltas.md#the-second-builds-rivers)).
 Chains still do not follow the strikes of ranges.
 
 ## Refinement, 2027-01-01: rivers held in inlets
 
 Where this section differs from the text above, it holds
-([measures](../research/2027-01-01-rivers-held-in-inlets.md)).
+([measures](../research/sea-and-coast/2027-01-01-rivers-held-in-inlets.md)).
 
 - **The step saves three files:** the SVG, the new world (`.world.json`) with its frame and
   continents, and a geology recipe (`.geology.json`) for it. They open and build as they are.

@@ -25,7 +25,7 @@ Distances between nodes are chords of the unit sphere times the radius (great-ci
 lengths where they matter for placing the trench). Every noise field uses the forcing
 seed. Medians follow Earth's margins measured on 12 km cells (ETOPO 2022, 100 km coast
 segments); the noise, the island scaling and the envelope are judgement. Sources are in
-``docs/research/2026-12-03-sea-floor-in-the-plate-frame.md``.
+``docs/research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md``.
 """
 
 from collections.abc import Iterator

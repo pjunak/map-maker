@@ -151,4 +151,4 @@ Regional tiles become `planet-blended-tiles-v47`.
 
 **Reproduce.** `test_low_ground_by_a_salt_lake_holds_no_water_of_a_higher_lake` fails under the
 former rule. The traces and windows are described in the
-[report](../research/2026-12-29-regional-levels-read-from-earth.md#on-the-owners-world).
+[report](../research/regional-maps/2026-12-29-regional-levels-read-from-earth.md#on-the-owners-world).

@@ -63,9 +63,9 @@ Common to B1 to B8:
 - **After:** LW-A3, LW-B0.
 - **Stages:** `people`.
 - **Read:** [rules: people](../rules.md#rule-groups);
-  [civilization on the planet mesh](../../../research/2026-11-10-civilization-on-the-planet-mesh.md);
-  [troubles and falls](../../../research/2026-11-11-troubles-and-falls.md);
-  [towns that recover](../../../research/2026-11-11-towns-that-recover.md).
+  [civilization on the planet mesh](../../../research/living-world/2026-11-10-civilization-on-the-planet-mesh.md);
+  [troubles and falls](../../../research/living-world/2026-11-11-troubles-and-falls.md);
+  [towns that recover](../../../research/living-world/2026-11-11-towns-that-recover.md).
   Prototype: `civ.py` (capacity, travel hours), `settle.py` (`people_at`, the
   settlement front), `troubles.py`, `t0_people.py`.
 - **Build:** `pipeline/capacity.py`, `pipeline/travel.py`, `pipeline/people.py` (the
@@ -79,9 +79,9 @@ Common to B1 to B8:
 ## LW-B2: Kingdoms
 
 - **After:** LW-A3, LW-B0.
-- **Read:** [realms first](../../../research/2026-11-10-realms-first.md);
-  [wars and unions](../../../research/2026-11-11-wars-and-unions.md);
-  [small states and pacts](../../../research/2026-11-13-small-states-and-pacts.md).
+- **Read:** [realms first](../../../research/living-world/2026-11-10-realms-first.md);
+  [wars and unions](../../../research/living-world/2026-11-11-wars-and-unions.md);
+  [small states and pacts](../../../research/living-world/2026-11-13-small-states-and-pacts.md).
   Prototype: `realm.py`, `p1_realms.py`, `fall.py`, `chronicle.py` (`link`).
 - **Build:** `pipeline/potential.py` (the potential by sparse solve),
   `pipeline/kingdoms.py` (seats a reach apart, closer in land disposed to division,
@@ -95,9 +95,9 @@ Common to B1 to B8:
 ## LW-B3: Relations
 
 - **After:** LW-A3, LW-B0.
-- **Read:** [realms first](../../../research/2026-11-10-realms-first.md);
-  [house falls](../../../research/2026-11-11-house-falls.md);
-  [raids in a divided world](../../../research/2026-11-13-raids-in-a-divided-world.md).
+- **Read:** [realms first](../../../research/living-world/2026-11-10-realms-first.md);
+  [house falls](../../../research/living-world/2026-11-11-house-falls.md);
+  [raids in a divided world](../../../research/living-world/2026-11-13-raids-in-a-divided-world.md).
   Prototype: `polity.py` (`relations`, `borders`, `need`).
 - **Build:** `pipeline/relations.py`: borders between kingdoms, overlords and
   clients, rivals and allies, leagues of small neighbours, the loyal overlord, forced
@@ -109,11 +109,11 @@ Common to B1 to B8:
 ## LW-B4: Towns, courts and houses
 
 - **After:** LW-A3, LW-B0.
-- **Read:** [settlement gazetteer](../../../research/2026-11-10-settlement-gazetteer.md);
-  [towns that recover](../../../research/2026-11-11-towns-that-recover.md);
-  [former capitals](../../../research/2026-11-11-former-capitals.md);
-  [steadier courts](../../../research/2026-11-11-steadier-courts.md);
-  [ruling houses](../../../research/2026-11-11-ruling-houses.md).
+- **Read:** [settlement gazetteer](../../../research/living-world/2026-11-10-settlement-gazetteer.md);
+  [towns that recover](../../../research/living-world/2026-11-11-towns-that-recover.md);
+  [former capitals](../../../research/living-world/2026-11-11-former-capitals.md);
+  [steadier courts](../../../research/living-world/2026-11-11-steadier-courts.md);
+  [ruling houses](../../../research/living-world/2026-11-11-ruling-houses.md).
   Prototype: `settle.py` (markets, freight, `interact`), `polity.py` (`orders`,
   `capitals`), the `feel`, `luck`, `seat`, `stay` and `house` rules of `t2_towns.py`.
 - **Build:** `pipeline/markets.py`, `pipeline/towns.py` (sizes with lags, fortune,
@@ -127,8 +127,8 @@ Common to B1 to B8:
 ## LW-B5: Wars, raids and strongholds
 
 - **After:** LW-B3, LW-B4, LW-F0.
-- **Read:** the reports from [costly wars](../../../research/2026-11-11-costly-wars.md)
-  to [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md) listed
+- **Read:** the reports from [costly wars](../../../research/living-world/2026-11-11-costly-wars.md)
+  to [kingdoms that yield](../../../research/living-world/2026-11-18-kingdoms-that-yield.md) listed
   under wars in [rules](../rules.md#rule-groups). Prototype: `defence.py`,
   `march_raids`, `site_at` and the war blocks of `t2_towns.py`.
 - **Build:** `pipeline/marches.py` (the army of a conquest, a kingdom that yields, the
@@ -143,8 +143,8 @@ Common to B1 to B8:
 ## LW-B6: Faith
 
 - **After:** LW-B3, LW-F0.
-- **Read:** [faith and division](../../../research/2026-11-13-faith-and-division.md);
-  [frontiers of faith](../../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md).
+- **Read:** [faith and division](../../../research/living-world/2026-11-13-faith-and-division.md);
+  [frontiers of faith](../../../research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md).
   Prototype: `faith.py`.
 - **Build:** `pipeline/faith.py`: founding, schisms, the creed of a court, spread of
   belief, high seats, the extra hours of rule between faiths, wars of faith. The
@@ -155,10 +155,10 @@ Common to B1 to B8:
 ## LW-B7: Unions and risings
 
 - **After:** LW-B3, LW-F0.
-- **Read:** [kingdoms that merge](../../../research/2026-11-13-kingdoms-that-merge.md);
-  [annexation with a reach](../../../research/2026-11-14-annexation-with-a-reach.md);
-  [provinces that break away](../../../research/2026-11-18-provinces-that-break-away.md);
-  [clients that rise](../../../research/2026-11-18-clients-that-rise.md).
+- **Read:** [kingdoms that merge](../../../research/living-world/2026-11-13-kingdoms-that-merge.md);
+  [annexation with a reach](../../../research/living-world/2026-11-14-annexation-with-a-reach.md);
+  [provinces that break away](../../../research/living-world/2026-11-18-provinces-that-break-away.md);
+  [clients that rise](../../../research/living-world/2026-11-18-clients-that-rise.md).
   Prototype: `unions.py`, the revolt block of `t2_towns.py`.
 - **Build:** `pipeline/unions.py` (merge, break at the fall of the house, absorb a
   long-held client within reach), `pipeline/risings.py` (a far province, a client).
@@ -169,7 +169,7 @@ Common to B1 to B8:
 ## LW-B8: Division by river towns
 
 - **After:** LW-B2, LW-B4.
-- **Read:** [self-rule untied from faith](../../../research/2026-11-18-self-rule-by-river-towns.md).
+- **Read:** [self-rule untied from faith](../../../research/living-world/2026-11-18-self-rule-by-river-towns.md).
   Prototype: the `PRONE_BY == "water"` block of `t2_towns.py`.
 - **Build:** `pipeline/division.py`: land is disposed to division where river towns
   stand thick, and stays so.
@@ -825,7 +825,7 @@ and the century after, in a module of its own.
 
 ## LW-B9c: The command, the reader and the whole history
 
-- **Status:** done (2026-11-20, [report](../../../research/2026-11-20-the-whole-history.md),
+- **Status:** done (2026-11-20, [report](../../../research/living-world/2026-11-20-the-whole-history.md),
   commits 7748fc7, 50e14ee, 78242c9 and 9d0cda0). The first whole history of the
   reference world builds in 27 minutes at 5.6 GB and repeats and continues to the same
   files. As run:
@@ -923,7 +923,7 @@ and the century after, in a module of its own.
 ## LW-B11: World fullness
 
 - **Direction:** fullness acts where people begin, as a setting of the start of
-  population, not as a rule of its own ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
+  population, not as a rule of its own ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#shaping-tools-and-extras)).
 - **Status:** design first.
 - **After:** LW-B9c.
 - **Read:** LW-B1 above and `history/pipeline/people.py`, `capacity.py`; `Span` in
@@ -947,7 +947,7 @@ It ends by completing this section and setting the status to `ready`.
 
 - **After:** LW-B9c.
 - **Read:** `history/pipeline/potential.py`, and `history/pipeline/step.py` where the
-  potentials are solved; the [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#speed).
+  potentials are solved; the [outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#speed).
 - **Why:** the solve is reported as about 85 % of a build of 27 minutes. It assembles
   its matrix and preconditioner on every call and starts from zero, though the matrix
   depends only on the graph and the range.

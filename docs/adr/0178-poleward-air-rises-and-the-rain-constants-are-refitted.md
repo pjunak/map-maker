@@ -6,7 +6,7 @@
   air rise) and [ADR-0177](0177-winter-highs-weaken-storms-without-stopping-them.md)
   (drying under high pressure). Climate algorithm `planet-climate-v14`, relief algorithm
   `sphere-mesh-stream-power-v55`.
-- Evidence: [east coasts and the monsoon](../research/2026-11-23-east-coasts-and-the-monsoon.md#the-single-pass-refit).
+- Evidence: [east coasts and the monsoon](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#the-single-pass-refit).
 
 ## Context
 

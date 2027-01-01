@@ -110,7 +110,7 @@ can be built on a small hand-written record before track B is done.
     `named` fact gives its subject the name from its year on, in pages and in search
     (LW-R3).
 - **After:** LW-C2, LW-B9c.
-- **Read:** [the whole history](../../../research/2026-11-20-the-whole-history.md)
+- **Read:** [the whole history](../../../research/living-world/2026-11-20-the-whole-history.md)
   (search and pages); `history/pipeline/pages.py` (`Book`), `adapters/pages.py`,
   `adapters/index.py` (how the index reads a build one century at a time).
 
@@ -142,7 +142,7 @@ town founded on its land and reaches 2 MB.
 - **Direction:** one step for ages, small festivals and moons (LW-J10). Whether a
   festival is stored with a keeper and lapses fifty years after the keeper is gone,
   or is drawn when a page is drawn, awaits the owner
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** LW-C2, LW-C4.
 - **Settle:**
   - ages: named spans of the standard calendar ("the Third Age begins at the

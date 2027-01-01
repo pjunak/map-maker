@@ -54,7 +54,7 @@ draft saves, world-context generation or a new dependency.
 The public regressions cover declaration retention/non-resolution, malicious or
 unresolved entities, UTF-8 offsets, namespaced metadata, wrapper hierarchy, crossing
 lobes, retraced winding, holes and UI issue selection. See the
-[implementation report](../research/2026-09-25-world-import-corrections.md).
+[implementation report](../research/authoring/2026-09-25-world-import-corrections.md).
 
 ## References
 

@@ -5,7 +5,7 @@
 Against its own line smoothed over 25 km, Earth's shore stands out and falls back alike:
 as often, by the same areas, in the same wide low shapes. So one maker does both. It lets
 one side of the shore grow into the other; coves are headlands of the sea
-(docs/research/2026-12-31-headlands-and-deltas.md).
+(docs/research/sea-and-coast/2026-12-31-headlands-and-deltas.md).
 """
 
 from dataclasses import dataclass

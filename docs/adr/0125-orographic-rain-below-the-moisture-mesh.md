@@ -3,7 +3,7 @@
 - Status: accepted (experimental product path)
 - Date: 2026-11-10
 - Refines the planet climate's downscaling (decision catalog D19, the 2026-10-07
-  [Earth-scale landforms](../research/2026-10-07-earth-scale-landforms.md)
+  [Earth-scale landforms](../research/relief/2026-10-07-earth-scale-landforms.md)
   report) and adopts the Smith-Barstad linear theory listed as D20. Every regional
   level ([ADR-0086](0086-regional-planet-detail-from-blended-tiles.md),
   [ADR-0088](0088-nested-regional-detail-levels.md)) takes the planet's precipitation, so
@@ -13,7 +13,7 @@
   longer rain out the whole column.
 - Refined by [ADR-0176](0176-rain-follows-rising-air-under-pressure-winds.md): each
   season's winds come from sea-level pressure instead of prescribed belts.
-- Evidence: [orographic rain below the moisture mesh](../research/2026-11-10-orographic-rain-below-the-moisture-mesh.md).
+- Evidence: [orographic rain below the moisture mesh](../research/climate-and-water/2026-11-10-orographic-rain-below-the-moisture-mesh.md).
 
 ## Context
 

@@ -5,7 +5,7 @@
 - Refines Earth's relief about a mesh and the slope factor of
   [ADR-0122](0122-display-detail-adds-earths-relief-below-each-mesh.md) (decision
   catalog D28).
-- Evidence: [relief about a mesh by erosion rate](../research/2026-11-11-relief-by-erosion-rate.md).
+- Evidence: [relief about a mesh by erosion rate](../research/regional-maps/2026-11-11-relief-by-erosion-rate.md).
 
 ## Context
 

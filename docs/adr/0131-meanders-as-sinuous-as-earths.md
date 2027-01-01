@@ -5,7 +5,7 @@
 - Refines the bends' swings of the regional meanders (decision catalog D28,
   [ADR-0112](0112-regional-waters-on-sphere-cells.md) decision 7,
   [ADR-0128](0128-meanders-that-agree-between-overlapping-windows.md)).
-- Evidence: [meander sinuosity](../research/2026-11-11-meander-sinuosity.md).
+- Evidence: [meander sinuosity](../research/regional-maps/2026-11-11-meander-sinuosity.md).
 
 ## Context
 

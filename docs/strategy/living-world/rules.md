@@ -56,22 +56,22 @@ Each stage ends at a boundary where the prototype can dump its arrays
 
 | Group | Rule, in a line | Report |
 |---|---|---|
-| People | Logistic growth from homelands; land carries what its climate allows | [planet mesh](../../research/2026-11-10-civilization-on-the-planet-mesh.md), [open decisions](../../research/2026-11-10-living-world-open-decisions.md) |
-| Troubles | A seeded schedule of pestilences, droughts and cold spells; people regrow at 2 % a year | [troubles and falls](../../research/2026-11-11-troubles-and-falls.md), [towns that recover](../../research/2026-11-11-towns-that-recover.md) |
-| Kingdoms | Settled anew each century from that century's people; seats a reach apart on the best sites | [realms first](../../research/2026-11-10-realms-first.md) |
-| Identity | A kingdom is followed by its land, not its seat | [wars and unions](../../research/2026-11-11-wars-and-unions.md) |
-| Division | Capitals stand closer where river towns stand thick; such land stays divided | [small states and pacts](../../research/2026-11-13-small-states-and-pacts.md), [self-rule](../../research/2026-11-18-self-rule-by-river-towns.md) |
-| Relations | Overlords with clients, rivals, allies; leagues of small neighbours that keep peace within | [realms first](../../research/2026-11-10-realms-first.md), [raids in a divided world](../../research/2026-11-13-raids-in-a-divided-world.md) |
-| Towns | Markets in a trade hierarchy; a fortune of their own; deserted sites resettled first | [gazetteer](../../research/2026-11-10-settlement-gazetteer.md), [towns that recover](../../research/2026-11-11-towns-that-recover.md) |
-| Courts | A court adds people slowly and leaves faster; a capital stays while in its kingdom | [former capitals](../../research/2026-11-11-former-capitals.md), [steadier courts](../../research/2026-11-11-steadier-courts.md) |
-| Houses | A house lasts 170 years at the median; the next may move the court; an overlord keeps clients while his house stands | [ruling houses](../../research/2026-11-11-ruling-houses.md), [house falls](../../research/2026-11-11-house-falls.md) |
-| Wars | An army marches capital to capital and plunders; a conqueror moves in; a kingdom yields to twice its people | [costly wars](../../research/2026-11-11-costly-wars.md), [a conqueror moves in](../../research/2026-11-13-a-conqueror-moves-in.md), [kingdoms that yield](../../research/2026-11-18-kingdoms-that-yield.md) |
-| Raids | A raid follows a way, needs strength, takes one prize, seldom the capital | [raids and strongholds](../../research/2026-11-11-raids-and-strongholds.md), [capitals and plunder](../../research/2026-11-13-capitals-and-plunder.md) |
-| Strongholds | Behind a barrier that is a pass, else the first town; kept until unused three centuries | [sited strongholds](../../research/2026-11-12-sited-strongholds.md), [divides that are passes](../../research/2026-11-12-divides-that-are-passes.md) |
-| Faith | Faiths found, split, convert courts and land; rule across a frontier costs hours; wars of faith | [faith and division](../../research/2026-11-13-faith-and-division.md), [frontiers of faith](../../research/2026-11-13-frontiers-of-faith-and-authored-situations.md) |
-| Unions | A unification merges kingdoms and breaks at the fall of its house; long-held clients within reach are absorbed | [kingdoms that merge](../../research/2026-11-13-kingdoms-that-merge.md), [annexation with a reach](../../research/2026-11-14-annexation-with-a-reach.md) |
-| Risings | A far province may break away; a client may rise and strength decides | [provinces](../../research/2026-11-18-provinces-that-break-away.md), [clients](../../research/2026-11-18-clients-that-rise.md) |
-| Sites on the ground | To the water and the height above it; at the shore with a port; in the valley below a pass | [local ground](../../research/2026-11-12-strongholds-on-local-ground.md), [shore](../../research/2026-11-12-strongholds-at-the-shore.md), [pass](../../research/2026-11-12-strongholds-below-the-pass.md) |
+| People | Logistic growth from homelands; land carries what its climate allows | [planet mesh](../../research/living-world/2026-11-10-civilization-on-the-planet-mesh.md), [open decisions](../../research/living-world/2026-11-10-living-world-open-decisions.md) |
+| Troubles | A seeded schedule of pestilences, droughts and cold spells; people regrow at 2 % a year | [troubles and falls](../../research/living-world/2026-11-11-troubles-and-falls.md), [towns that recover](../../research/living-world/2026-11-11-towns-that-recover.md) |
+| Kingdoms | Settled anew each century from that century's people; seats a reach apart on the best sites | [realms first](../../research/living-world/2026-11-10-realms-first.md) |
+| Identity | A kingdom is followed by its land, not its seat | [wars and unions](../../research/living-world/2026-11-11-wars-and-unions.md) |
+| Division | Capitals stand closer where river towns stand thick; such land stays divided | [small states and pacts](../../research/living-world/2026-11-13-small-states-and-pacts.md), [self-rule](../../research/living-world/2026-11-18-self-rule-by-river-towns.md) |
+| Relations | Overlords with clients, rivals, allies; leagues of small neighbours that keep peace within | [realms first](../../research/living-world/2026-11-10-realms-first.md), [raids in a divided world](../../research/living-world/2026-11-13-raids-in-a-divided-world.md) |
+| Towns | Markets in a trade hierarchy; a fortune of their own; deserted sites resettled first | [gazetteer](../../research/living-world/2026-11-10-settlement-gazetteer.md), [towns that recover](../../research/living-world/2026-11-11-towns-that-recover.md) |
+| Courts | A court adds people slowly and leaves faster; a capital stays while in its kingdom | [former capitals](../../research/living-world/2026-11-11-former-capitals.md), [steadier courts](../../research/living-world/2026-11-11-steadier-courts.md) |
+| Houses | A house lasts 170 years at the median; the next may move the court; an overlord keeps clients while his house stands | [ruling houses](../../research/living-world/2026-11-11-ruling-houses.md), [house falls](../../research/living-world/2026-11-11-house-falls.md) |
+| Wars | An army marches capital to capital and plunders; a conqueror moves in; a kingdom yields to twice its people | [costly wars](../../research/living-world/2026-11-11-costly-wars.md), [a conqueror moves in](../../research/living-world/2026-11-13-a-conqueror-moves-in.md), [kingdoms that yield](../../research/living-world/2026-11-18-kingdoms-that-yield.md) |
+| Raids | A raid follows a way, needs strength, takes one prize, seldom the capital | [raids and strongholds](../../research/living-world/2026-11-11-raids-and-strongholds.md), [capitals and plunder](../../research/living-world/2026-11-13-capitals-and-plunder.md) |
+| Strongholds | Behind a barrier that is a pass, else the first town; kept until unused three centuries | [sited strongholds](../../research/living-world/2026-11-12-sited-strongholds.md), [divides that are passes](../../research/living-world/2026-11-12-divides-that-are-passes.md) |
+| Faith | Faiths found, split, convert courts and land; rule across a frontier costs hours; wars of faith | [faith and division](../../research/living-world/2026-11-13-faith-and-division.md), [frontiers of faith](../../research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md) |
+| Unions | A unification merges kingdoms and breaks at the fall of its house; long-held clients within reach are absorbed | [kingdoms that merge](../../research/living-world/2026-11-13-kingdoms-that-merge.md), [annexation with a reach](../../research/living-world/2026-11-14-annexation-with-a-reach.md) |
+| Risings | A far province may break away; a client may rise and strength decides | [provinces](../../research/living-world/2026-11-18-provinces-that-break-away.md), [clients](../../research/living-world/2026-11-18-clients-that-rise.md) |
+| Sites on the ground | To the water and the height above it; at the shore with a port; in the valley below a pass | [local ground](../../research/living-world/2026-11-12-strongholds-on-local-ground.md), [shore](../../research/living-world/2026-11-12-strongholds-at-the-shore.md), [pass](../../research/living-world/2026-11-12-strongholds-below-the-pass.md) |
 
 ## Settings
 
@@ -178,7 +178,7 @@ histories r1, r2 and r3 are the prototype at the source of 2026-11-20 with the
 recommended settings, the homelands computed afresh (the product's eight) and seeds of
 their own for the troubles, towns, unions and faith (made with `run_refs.sh` in
 `artifacts/research-notes/living-world-refs/`; the
-[whole-history report](../../research/2026-11-20-the-whole-history.md#11-three-new-reference-histories)
+[whole-history report](../../research/living-world/2026-11-20-the-whole-history.md#11-three-new-reference-histories)
 says how). The error of a value is `s · √(1 + 1/3)`, where `s` is the larger of the three
 histories' standard deviation and their root-mean-square bootstrap error over the last
 1,000 years (for the means of the last three centuries, the standard deviation alone).

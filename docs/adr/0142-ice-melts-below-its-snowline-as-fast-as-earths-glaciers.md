@@ -6,7 +6,7 @@
   [ADR-0093](0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md); climate
   algorithm `planet-climate-v10`, relief algorithm `sphere-mesh-stream-power-v38`
   (lakes follow the ice).
-- Evidence: [mountain ice](../research/2026-11-13-mountain-ice.md).
+- Evidence: [mountain ice](../research/climate-and-water/2026-11-13-mountain-ice.md).
 
 ## Context
 

@@ -67,13 +67,13 @@ regions = "boxes in benchmarks/planet/scorecard/regions.py; New Guinea falls in 
 [caches.relief]
 path = "hypsometry/earth-3600000.npz"
 dataset = "ETOPO 2022 60 arc-second surface heights (NOAA NCEI, doi:10.25921/fd45-gt74), ETOPO_2022_v1_60s_N90W180_surface.tif, 466 MB, https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif"
-made_by = "artifacts/research-notes/hypsometry/earth_hyps.py ETOPO.tif 3600000 OUT (python -I): 3 x 3 pixel blocks to the nearest node of build_mesh(3600000, 6371 km, seed 1); a node is land when most of its pixels stand above 0 m and takes the mean of its land; coast distance from the pipeline's coast_distance; ice = Antarctica and Greenland. Report: docs/research/2026-11-12-hypsometry.md"
+made_by = "artifacts/research-notes/hypsometry/earth_hyps.py ETOPO.tif 3600000 OUT (python -I): 3 x 3 pixel blocks to the nearest node of build_mesh(3600000, 6371 km, seed 1); a node is land when most of its pixels stand above 0 m and takes the mean of its land; coast distance from the pipeline's coast_distance; ice = Antarctica and Greenland. Report: docs/research/relief/2026-11-12-hypsometry.md"
 sha256 = "d7473710d813d5c00eb6044aa1f392ee4d1565dfbb1a768665feec61f921178a"
 
 [caches.sea]
 path = "continental-slope/earth-sea-3600000.npz"
 dataset = "ETOPO 2022 60 arc-second surface heights, as caches.relief"
-made_by = "artifacts/research-notes/continental-slope/earth_sea.py ETOPO.tif RELIEF_CACHE OUT (python -I): heights at or below 0 m averaged over 3 x 3 pixel blocks to the nearest node of the relief cache's mesh, its land mask kept; depth_m positive down. Report: docs/research/2026-11-18-continental-slope-and-rise.md"
+made_by = "artifacts/research-notes/continental-slope/earth_sea.py ETOPO.tif RELIEF_CACHE OUT (python -I): heights at or below 0 m averaged over 3 x 3 pixel blocks to the nearest node of the relief cache's mesh, its land mask kept; depth_m positive down. Report: docs/research/sea-and-coast/2026-11-18-continental-slope-and-rise.md"
 sha256 = "467a6681daa8800e92cacaf5de487e17d93620ac42a79cc44b5ba4e4271863ac"
 
 # ---------------------------------------------------------------- relief (package 1)

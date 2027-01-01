@@ -54,5 +54,5 @@ separation, multiple intervals, subcell straits, corner contacts, seam overlap,
 closed poles, radius/page-scale changes, areas, immutable deterministic arrays,
 precision-limited slivers and cancellation/complexity admission. Rehashed invalid
 links and malformed numeric counts/headers reject. Real Tk checks cover inspection
-and scrollable details. The [implementation report](../research/2026-09-25-water-piece-connectivity.md)
+and scrollable details. The [implementation report](../research/authoring/2026-09-25-water-piece-connectivity.md)
 records private-world support, performance and final gates.

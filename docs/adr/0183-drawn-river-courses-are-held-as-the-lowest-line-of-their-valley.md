@@ -7,7 +7,7 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md). A recipe without rivers
   builds exactly what it built before, so the relief algorithm stays
   `sphere-mesh-stream-power-v56`.
-- Evidence: [drawn river courses](../research/2026-11-25-drawn-river-courses.md).
+- Evidence: [drawn river courses](../research/authoring/2026-11-25-drawn-river-courses.md).
 
 ## Context
 
@@ -109,7 +109,7 @@ inland to a coast in the direction opposite to the natural river; one crossed a
 
 Decision 9 is replaced: regional maps of a build with drawn rivers are made, and their
 tiles, levels and windows hold each enforced course as the planet does. Evidence:
-[drawn river courses, regional maps](../research/2026-11-25-drawn-river-courses.md#regional-maps).
+[drawn river courses, regional maps](../research/authoring/2026-11-25-drawn-river-courses.md#regional-maps).
 
 1. **What tiles get.** `RegionalParent.courses` already carries each course's ordered
    node path on the planet mesh, from source to the sea or trunk node it ends in, in
@@ -158,7 +158,7 @@ the same tiles as before. Evidence and the decision on the planet:
 
 ## Revision (2026-11-25): a river reaches its lake on regional maps
 
-Evidence: [drawn lakes, regional maps](../research/2026-11-25-drawn-lakes.md#regional-maps).
+Evidence: [drawn lakes, regional maps](../research/authoring/2026-11-25-drawn-lakes.md#regional-maps).
 On four-shores at 200,000 nodes (Standard, climate on) a level-1 region over Glassmere
 drew Ironflow's river ending about 150 km before the lake, then a thin arm of lake water
 up its valley, and the lake's water leaving 72 km along its shore from the river. The
@@ -200,7 +200,7 @@ build and the regional settings, the regional algorithm moves to
 
 ## Revision (2026-11-26): the ground about a lake a river meets stands no lower than the lake
 
-Evidence: [drawn lakes, a river ending in a small lake](../research/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
+Evidence: [drawn lakes, a river ending in a small lake](../research/authoring/2026-11-25-drawn-lakes.md#a-river-ending-in-a-small-lake-on-a-coarse-planet).
 
 A tile holds a parent lake as fixed water at its level, and the ground beside it erodes
 freely. On four-shores at 50,000 nodes with Ironflow ending in Glassmere, the level-1
@@ -230,7 +230,7 @@ whose drawn rivers meet a parent lake change, so the regional algorithm moves to
 
 ## Revision (2026-11-26): a tile's course falls no faster than the planet's
 
-Evidence: [drawn river courses, lower reaches at the land floor](../research/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor).
+Evidence: [drawn river courses, lower reaches at the land floor](../research/authoring/2026-11-25-drawn-river-courses.md#lower-reaches-at-the-land-floor).
 
 The rule held each node at least 0.5 m below the node before it, on every mesh. On the
 planet that is a fall of at least 0.5 m per planet spacing (0.04 m/km at 3.2 million
@@ -254,7 +254,7 @@ of builds with drawn rivers change, so the regional algorithm moves to
 
 ## Revision (2026-12-01): a tile's stretch stays above its exit and its banks above it
 
-Evidence: [drawn river courses, a course beside ground that drains elsewhere](../research/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere).
+Evidence: [drawn river courses, a course beside ground that drains elsewhere](../research/authoring/2026-11-25-drawn-river-courses.md#a-course-beside-ground-that-drains-elsewhere).
 
 The rule holds a course below its lowest neighbour off the courses. On the planet that
 neighbour drains into the course; in a tile it can drain to another outlet, below the

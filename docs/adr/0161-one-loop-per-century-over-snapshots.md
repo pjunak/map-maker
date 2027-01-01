@@ -3,8 +3,8 @@
 - Status: accepted (implemented: LW-A3 and LW-B9; the command that continues from a
   century, LW-F3, is planned)
 - Date: 2026-11-18
-- Evidence: [towns that recover](../research/2026-11-11-towns-that-recover.md),
-  [faith and division](../research/2026-11-13-faith-and-division.md).
+- Evidence: [towns that recover](../research/living-world/2026-11-11-towns-that-recover.md),
+  [faith and division](../research/living-world/2026-11-13-faith-and-division.md).
 - Plan: [data model, snapshots](../strategy/living-world/data-model.md#snapshots),
   packages LW-A3 and LW-F3.
 

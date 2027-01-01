@@ -183,7 +183,7 @@ scenario lists it.
 
 A faith keeps the numbers of the prototype's faith document: founding year and place,
 `zeal`, `mission_h`, `convert`, `parent` for a schism, `holy` land
-([faith and division](../../research/2026-11-13-faith-and-division.md)). It gains
+([faith and division](../../research/living-world/2026-11-13-faith-and-division.md)). It gains
 `clergy` (none, or titles by rank) and `deities`. The prototype's `self_rule` flag is
 gone: land disposed to division comes from river towns.
 

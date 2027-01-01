@@ -10,13 +10,13 @@
   the air at 0.003 per hPa.
 - Amended by [ADR-0178](0178-poleward-air-rises-and-the-rain-constants-are-refitted.md): air
   flowing poleward in the subtropics rises, and the rain constants are refitted.
-- Evidence: [rain follows rising air](../research/2026-11-21-rain-follows-rising-air.md).
+- Evidence: [rain follows rising air](../research/climate-and-water/2026-11-21-rain-follows-rising-air.md).
 
 ## Context
 
 On Earth's own relief the climate gave the Sahara and Arabia 10–15 times Earth's rain
 and India and the wet tropics half of theirs ([rain inland and at high
-latitudes](../research/2026-11-19-rain-inland-and-at-high-latitudes.md)). Its winds blew
+latitudes](../research/climate-and-water/2026-11-19-rain-inland-and-at-high-latitudes.md)). Its winds blew
 in prescribed belts that moved with the season, plus up to 10° more over subtropical
 land, and its rain followed a latitude table of ascent that moved with them. In northern
 summer that put the tropical rain belt, with its trade easterlies, over the Sahara and

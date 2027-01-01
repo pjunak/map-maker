@@ -7,7 +7,7 @@
   [ADR-0140](0140-heights-follow-earths-land-without-ice-sheets.md) and
   [ADR-0141](0141-steep-channels-erode-faster-than-slope.md); relief algorithm
   `sphere-mesh-stream-power-v40`.
-- Evidence: [uniform relief](../research/2026-11-14-uniform-relief.md).
+- Evidence: [uniform relief](../research/relief/2026-11-14-uniform-relief.md).
 
 ## Context
 
@@ -69,7 +69,7 @@ again; only swells rise late. On seed 1337 the highest cell stands 7,216 m and l
 4 km is 0.37 % (0.80 % under v41, 0.50 % under v39); on the default seed flat land, 24.5 %,
 and heights barely change (land above 2 km 1.4 % instead of 1.7 %). The relief algorithm
 becomes `sphere-mesh-stream-power-v42`
-([plateaus on hard rock](../research/2026-11-15-plateaus-on-hard-rock.md)).
+([plateaus on hard rock](../research/relief/2026-11-15-plateaus-on-hard-rock.md)).
 
 ## Revision (2026-12-10)
 

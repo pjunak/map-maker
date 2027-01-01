@@ -18,7 +18,7 @@ between nodes about one level spacing apart (5 km at level 1). A valley there is
 a crease along mesh edges, and where those edges are nearly collinear, or follow
 a straight 12–30 km planet river segment the tiles inherit, the valley floor is a
 straight line for 15 km or more. Since meanders follow the routed path where
-bends are too small to draw ([decision D28](../research/decision-catalog.md),
+bends are too small to draw ([decision D28](../decisions/maps-and-app.md),
 2026-10-18), a level-1 window (488 m pixels) drew big rivers as long straight
 runs with right-angle junctions.
 
@@ -29,7 +29,7 @@ of the run cells of rivers over 200 km² lie on valley creases and 23 % on plana
 facets, 77 % along the grid axes. Routing was not the cause. Flat resolution
 (Barnes et al. 2014) made rivers straighter (0.15 to 0.19 here, 0.07 to 0.20 at
 level 3), and fill cells with an exactly level neighbour were too few for a
-tie-break to matter ([report](../research/2026-10-12-straight-display-lines.md#straight-regional-rivers--2026-10-18)).
+tie-break to matter ([report](../research/regional-maps/2026-10-12-straight-display-lines.md#straight-regional-rivers--2026-10-18)).
 
 ## Decision
 
@@ -90,7 +90,7 @@ them (`RegionalParent.on_planet`), and windows find lake cores where their own w
 shows each cell. Climate, coast, volcanoes and wonders stay in place. On Aethelara,
 lake shores moved 487 m on average from the region to the province map instead of
 724 m, and 100 m instead of 187 m from the province to the local map
-([report](../research/2026-10-27-fronts-and-shores-between-levels.md)). The
+([report](../research/regional-maps/2026-10-27-fronts-and-shores-between-levels.md)). The
 regional algorithm becomes `planet-blended-tiles-v21`.
 
 ## Consequences
@@ -99,7 +99,7 @@ regional algorithm becomes `planet-blended-tiles-v21`.
   runs of ten or more identical steps fell from 0.156 to 0.058, and in
   near-straight 20-step stretches of any angle from 0.038 to 0.004. Confluences of
   two straight arms at 75–105° fell from 22 to 5 among rivers over 200 km²
-  ([report](../research/2026-10-12-straight-display-lines.md#straight-regional-rivers--2026-10-18)).
+  ([report](../research/regional-maps/2026-10-12-straight-display-lines.md#straight-regional-rivers--2026-10-18)).
   Junction angles keep their distribution (median 65° before, 68° after).
 - At level 3 (20 km) straight runs fell from 0.076 to 0.046 for rivers over
   200 km², and the regenerated tiles let the 160,000 km² river cross the window.

@@ -4,7 +4,7 @@
 - Date: 2026-11-10
 - Amends decision 2 of [ADR-0106](0106-wind-regional-valleys-below-the-tile-mesh.md)
   (every warp octave at 0.15 of its wavelength).
-- Evidence: [relief warp octaves](../research/2026-11-10-relief-warp-octaves.md).
+- Evidence: [relief warp octaves](../research/regional-maps/2026-11-10-relief-warp-octaves.md).
 
 ## Context
 

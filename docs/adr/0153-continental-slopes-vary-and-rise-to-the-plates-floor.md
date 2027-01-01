@@ -6,7 +6,7 @@
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md); relief algorithm
   `sphere-mesh-stream-power-v50`.
 - Evidence:
-  [continental slope and rise](../research/2026-11-18-continental-slope-and-rise.md).
+  [continental slope and rise](../research/sea-and-coast/2026-11-18-continental-slope-and-rise.md).
 
 ## Context
 

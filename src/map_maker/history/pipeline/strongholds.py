@@ -4,8 +4,8 @@
 
 Ported from the research prototype (``defence.barriers``, ``site_at``, ``run_of`` and the
 strongholds of ``march_raids`` in ``t2_towns.py``), after the reports on
-[sited strongholds](../../../../docs/research/2026-11-12-sited-strongholds.md) and
-[divides that are passes](../../../../docs/research/2026-11-12-divides-that-are-passes.md):
+[sited strongholds](docs/research/living-world/2026-11-12-sited-strongholds.md) and
+[divides that are passes](docs/research/living-world/2026-11-12-divides-that-are-passes.md):
 
 - **Barriers.** A link of the graph of rule adds hours to plain marching where it
   crosses a river, a divide or a landing. A link that adds ``PART_H`` or more is part of

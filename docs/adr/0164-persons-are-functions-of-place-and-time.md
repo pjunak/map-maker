@@ -3,8 +3,8 @@
 - Status: accepted (residents, families and trades are implemented, LW-D2; reigns,
   offices and great persons are planned)
 - Date: 2026-11-18
-- Evidence: [ruling houses](../research/2026-11-11-ruling-houses.md),
-  [land cover and tree instances](../research/2026-11-10-land-cover-and-tree-instances.md)
+- Evidence: [ruling houses](../research/living-world/2026-11-11-ruling-houses.md),
+  [land cover and tree instances](../research/living-world/2026-11-10-land-cover-and-tree-instances.md)
   (the same method for trees).
 - Plan: [data model, persons](../strategy/living-world/data-model.md#persons), track D.
 

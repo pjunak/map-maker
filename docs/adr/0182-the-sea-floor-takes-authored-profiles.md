@@ -8,7 +8,7 @@
   [ADR-0153](0153-continental-slopes-vary-and-rise-to-the-plates-floor.md). A recipe
   whose sea profiles are all automatic builds exactly what it built before, so the
   relief algorithm stays `sphere-mesh-stream-power-v56`.
-- Supersedes [ADR-0077](0077-generate-authored-ocean-depths.md): the stand-alone
+- Supersedes [ADR-0077](README.md#superseded): the stand-alone
   ocean-floor tool is removed (see the revision of 2026-11-25).
 
 ## Context

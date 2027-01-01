@@ -2,9 +2,9 @@
 
 - Status: accepted (planned; not implemented). The prototype round for decisions 4 to 7
   is done (package LW-H0,
-  [several races in one history](../research/2026-11-19-several-races-in-one-history.md)).
+  [several races in one history](../research/living-world/2026-11-19-several-races-in-one-history.md)).
 - Date: 2026-11-18
-- Evidence: [civilization on the planet mesh](../research/2026-11-10-civilization-on-the-planet-mesh.md)
+- Evidence: [civilization on the planet mesh](../research/living-world/2026-11-10-civilization-on-the-planet-mesh.md)
   (several peoples by density, once); every later report ran one people.
 - Plan: [scenario, races](../strategy/living-world/scenario.md#races-and-peoples), track H.
 

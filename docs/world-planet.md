@@ -36,8 +36,8 @@ in true distance ([ADR-0094](adr/0094-planet-polar-land-in-true-distance.md),
 Your drawing and the world's Source view are unchanged.
 
 This is experimental: its acceptance against Earth is still open. See [ADR-0085](adr/0085-generate-planet-relief-on-a-sphere-mesh.md) and the
-evidence for [relief](research/2026-10-06-whole-planet-erosion-relief.md) and
-[climate](research/2026-10-06-planet-climate-v0.md).
+evidence for [relief](research/relief/2026-10-06-whole-planet-erosion-relief.md) and
+[climate](research/climate-and-water/2026-10-06-planet-climate-v0.md).
 
 A completed planet build can carry a generated history of peoples, towns and
 kingdoms, built from the command line with `map-maker history`; see the
@@ -404,7 +404,7 @@ leaves no `manifest.json`, so it never looks complete.
 
 Typical times with geology, the default single climate pass and 4,096 px maps, on half
 of an 8-core, 16-thread desktop
-([measurements](research/2026-12-02-planet-build-memory.md)):
+([measurements](research/engineering/2026-12-02-planet-build-memory.md)):
 
 | Run | Time | Peak memory |
 |---|---:|---:|
@@ -415,9 +415,9 @@ of an 8-core, 16-thread desktop
 
 About a minute of each is drawing and saving the maps, whatever the mesh size. The 3.2M
 row with `--maps relief` is measured on relief v62
-([report](research/2026-12-04-relief-v62-at-3.2m-nodes.md)); the relief v68 builds took 8.1
+([report](research/relief/2026-12-04-relief-v62-at-3.2m-nodes.md)); the relief v68 builds took 8.1
 and 7.9 min at 6.74 GiB for the two seeds measured
-([report](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
+([report](research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md)).
 
 **Memory check.** Before it starts, a planet or regional build estimates its peak memory
 and refuses when the machine has less available, saying what it needs, what is free and
@@ -445,7 +445,7 @@ Narrow maps do not take a large build below the memory its mesh needs (about 6 G
 4,096 px maps, to about 10 GiB with every map and 8 GiB with the relief only. A recipe
 with drawn ranges, rivers and lakes was not measured.
 A level-1 regional window peaks at 2.1-2.4 GiB on a 200k planet and at 4.0 GiB on a
-3.2M one ([measurements](research/2026-12-03-regional-window-memory.md)): about 2.2 GiB
+3.2M one ([measurements](research/regional-maps/2026-12-03-regional-window-memory.md)): about 2.2 GiB
 plus 0.5 GiB per million planet nodes plus 0.03 GiB per tile, for blending the window.
 Tile processes share one copy of the parent planet; each holds 0.7 GiB plus 0.2 GiB per
 million nodes of its own (1.4 GiB at 3.2M), and the estimate is whichever is more,
@@ -589,7 +589,7 @@ tiles lack it; valleys carry most of it
 ([ADR-0122](adr/0122-display-detail-adds-earths-relief-below-each-mesh.md),
 [ADR-0132](adr/0132-display-detail-grows-with-erosion-rate.md)). This
 detail, including small valleys carved into it, is for display only. It is not in `elevation.tif` and does not change
-rivers, lakes or climate. See the [rendering report](research/2026-10-07-natural-map-rendering.md).
+rivers, lakes or climate. See the [rendering report](research/maps-and-app/2026-10-07-natural-map-rendering.md).
 Atlas and relief images also anti-alias coasts: each coast pixel mixes land and sea
 by the share of it on land, so coasts do not step along the pixel grid. Lake shores
 are softened the same way. The land mask in `elevation.tif` and the other outputs
@@ -880,7 +880,7 @@ and a finer mesh resolves more small ones. Names come later.
 - **Stitched relief.** Valleys widen with the land their rivers drain, not with their water.
   Local maps (level 3) add their last detail by erosion. Rift valleys and the basins
   along ranges are lost
-  ([report](research/2026-12-29-stitched-relief-on-the-whole-planet.md)).
+  ([report](research/relief/2026-12-29-stitched-relief-on-the-whole-planet.md)).
 - **Ice.** There are no ice shelves or sea ice: sheets end at the coast. On a
   broad plain a dry sheet's margin follows the regional climate and stays smooth
   at world scale. Mountain ice is drawn as snow and glaciers.
@@ -921,7 +921,7 @@ and a finer mesh resolves more small ones. Names come later.
   median by age on the corrected plate frame's ages (relief v68; the mean signed miss of
   the median over the age bands is +2 m, and no band's median is more than 93 m off,
   the worst at 120 to 140 Myr
-  ([report](research/2026-12-05-sea-depth-refit-and-relief-v68-builds.md))). Past the continental rise
+  ([report](research/sea-and-coast/2026-12-05-sea-depth-refit-and-relief-v68-builds.md))). Past the continental rise
   the floor is drawn in the frame of the plates
   ([ADR-0189](adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md)): a grain of
   troughs along the plates' flow lines, stronger where the ridge spread slowly;
@@ -943,7 +943,7 @@ and a finer mesh resolves more small ones. Names come later.
   70 % of provinces try a conjugate half across the axis, found by walking the flow line,
   and keep it where the walk reaches the axis in the same pair (ten kept over 20 seeds on
   the measured world, in seven of them)
-  ([report](research/2026-12-04-one-ridge-pair-for-both-flanks.md)); seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
+  ([report](research/sea-and-coast/2026-12-04-one-ridge-pair-for-both-flanks.md)); seas behind openings narrower than about 400 km are lifted towards 2.4 km, and
   separate basins of varying width 250–700 km behind ocean trenches towards 3.5 km. Plateaus and basins are placed by the planet: they are not where an
   Earth map would put them, and seas behind narrow openings follow your coastline, so
   a coast edit can move them
@@ -955,7 +955,7 @@ and a finer mesh resolves more small ones. Names come later.
   half width of 30 km. Arcs are ridges under water that lift floor to no shallower than
   300 m; the volcanism stage stands the islands on them. They follow the shallow basins
   and precede the continental fragments
-  ([report](research/2026-12-05-island-arcs-on-the-sea-floor.md)). Continental
+  ([report](research/sea-and-coast/2026-12-05-island-arcs-on-the-sea-floor.md)). Continental
   fragments are slivers of continental crust rifted off a passive coast and carried
   seaward: 14 on the measured world, Earth's count by area of sea, together 2.4 % of the
   sea at least 400 km from land as drawn. Each stands off any land by half its short axis
@@ -964,7 +964,7 @@ and a finer mesh resolves more small ones. Names come later.
   of 150 m. It replaces the floor and its fabric down to its top and lifts nothing above
   300 m depth, so fragments make no shelf sea; they follow the arcs and precede the
   tracks. Two meshes share about three quarters of them
-  ([report](research/2026-12-04-continental-fragments-on-the-sea-floor.md)). Hotspot tracks are
+  ([report](research/sea-and-coast/2026-12-04-continental-fragments-on-the-sea-floor.md)). Hotspot tracks are
   the floor's last step: where a plate carried floor over a fixed plume it left an
   aseismic ridge on floor that was young then, a lower and narrower ridge with a chain of
   edifices on floor that was old, a swell near the plume, a moat beside the load and, at
@@ -977,7 +977,7 @@ and a finer mesh resolves more small ones. Names come later.
   coarse meshes a chain on old floor is narrower than the node spacing and is partly
   missed (at 40k nodes, 106 km apart, 2 of 334 samples lay in a moat, none at 160k): a
   limit of the mesh
-  ([report](research/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). Enclosed seas
+  ([report](research/sea-and-coast/2026-12-04-hotspot-tracks-on-the-sea-floor.md)). Enclosed seas
   (where at least 0.7 of 16 rays meet land within 1,000 km, 50,000 km² and more) are
   drawn shallow or left deep one by one, at Earth's frequency by latitude (chance 0.28
   below 40°, 0.69 from 40° up): a shallow one takes Earth's shallow-basin depth by coast

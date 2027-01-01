@@ -12,11 +12,11 @@ Finer time, the present, and changing history from a point
   [ADR-0161](../../../adr/0161-one-loop-per-century-over-snapshots.md);
   [data model](../data-model.md) (identities, dates, the record); LW-A3's
   `domain/placement.py`; [rules](../rules.md) (wars, raids, strongholds); the reports
-  [costly wars](../../../research/2026-11-11-costly-wars.md),
-  [raids and strongholds](../../../research/2026-11-11-raids-and-strongholds.md),
-  [sited strongholds](../../../research/2026-11-12-sited-strongholds.md),
-  [divides that are passes](../../../research/2026-11-12-divides-that-are-passes.md),
-  [kingdoms that yield](../../../research/2026-11-18-kingdoms-that-yield.md).
+  [costly wars](../../../research/living-world/2026-11-11-costly-wars.md),
+  [raids and strongholds](../../../research/living-world/2026-11-11-raids-and-strongholds.md),
+  [sited strongholds](../../../research/living-world/2026-11-12-sited-strongholds.md),
+  [divides that are passes](../../../research/living-world/2026-11-12-divides-that-are-passes.md),
+  [kingdoms that yield](../../../research/living-world/2026-11-18-kingdoms-that-yield.md).
   Prototype: `artifacts/research-notes/living-world-refinement/` (untracked;
   `spans_proto.py`, its `README.md`).
 

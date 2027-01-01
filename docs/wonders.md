@@ -139,4 +139,4 @@ wonder is eroded on its own patch around it, a few seconds each, and is drawn
 from its eroded surface ([ADR-0091](adr/0091-age-wonders-on-their-own-patches.md)).
 
 The science behind each shape, and what was tried before, is in the
-[volcanism and wonders report](research/2026-10-08-volcanism.md).
+[volcanism and wonders report](research/relief/2026-10-08-volcanism.md).

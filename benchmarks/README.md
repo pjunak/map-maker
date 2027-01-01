@@ -18,7 +18,7 @@ interpolation against Earth windows.
 ## Planet scorecard
 
 The acceptance scorecard ([ADR-0180](../docs/adr/0180-accept-the-planet-against-an-earth-scorecard.md),
-[report](../docs/research/2026-11-25-planet-scorecard.md)) scores planet builds against
+[report](../docs/research/relief/2026-11-25-planet-scorecard.md)) scores planet builds against
 Earth, gate by gate:
 
 ```powershell
@@ -68,4 +68,4 @@ Records physical area bounds, graph components, fragmented source support, array
 identity/bytes, source/runtime identity and native process peaks. Timings exclude
 source preparation, shore/exposure fields, rendering and serialization. Peaks
 include imports and allocator retention. No full-context memory or latency bound
-is inferred. See the [measured implementation](../docs/research/2026-09-25-water-piece-connectivity.md).
+is inferred. See the [measured implementation](../docs/research/authoring/2026-09-25-water-piece-connectivity.md).

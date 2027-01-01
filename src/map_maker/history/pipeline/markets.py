@@ -3,7 +3,7 @@
 """Markets, freight and the trade hierarchy of towns (LW-B4).
 
 Ported from the research prototype (``settle.py``, ``s2_sizes.py``, ``polity.orders``),
-after the [settlement gazetteer](../../../../docs/research/2026-11-10-settlement-gazetteer.md):
+after the [settlement gazetteer](docs/research/living-world/2026-11-10-settlement-gazetteer.md):
 
 - **Market sites.** Best sites first, a town where ``NEED`` people live within
   ``REACH_H`` hours on foot on ground no other market claims. Old towns and deserted

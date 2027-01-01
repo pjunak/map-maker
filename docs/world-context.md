@@ -168,7 +168,7 @@ at its generated grid resolution when zoomed.
 This is two-dimensional incidence. No water volume, sill depth, exchange rate,
 flow direction, heat storage or climate is inferred. See
 [ADR-0078](adr/0078-retain-water-piece-connectivity.md) and
-[implementation evidence](research/2026-09-25-water-piece-connectivity.md).
+[implementation evidence](research/authoring/2026-09-25-water-piece-connectivity.md).
 
 ## Shore distance and directional exposure
 
@@ -291,4 +291,4 @@ a climate solver result. [Geology inputs](world-geology.md) can be drawn
 over this read-only context in a separate editor/recipe.
 Full context bundles retain water-piece incidence; nothing solves transport over
 that graph yet. See [ADR-0073](adr/0073-generate-spherical-geographic-context.md)
-and the [water-piece evidence](research/2026-09-25-water-piece-connectivity.md).
+and the [water-piece evidence](research/authoring/2026-09-25-water-piece-connectivity.md).

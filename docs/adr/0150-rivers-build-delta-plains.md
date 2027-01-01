@@ -6,7 +6,7 @@
   [ADR-0146](0146-platforms-sag-into-broad-basins.md) and
   [ADR-0148](0148-plains-carry-shallow-valleys.md); relief algorithm
   `sphere-mesh-stream-power-v47`.
-- Evidence: [coastal plains](../research/2026-11-17-coastal-plains.md).
+- Evidence: [coastal plains](../research/relief/2026-11-17-coastal-plains.md).
 
 ## Context
 
@@ -40,7 +40,7 @@ times Aethelara's.
   of the land, with deltas two to three times Earth's per river at the small end.
 - **Deltas of 20 km raised by fans** where higher ground stands beside them: 2.46 %.
 - **Less coastal uplift or softer shields**
-  ([lowlands outside basins](../research/2026-11-17-lowlands-outside-basins.md)): they
+  ([lowlands outside basins](../research/relief/2026-11-17-lowlands-outside-basins.md)): they
   lowered the land without flattening the coast.
 
 ## Consequences

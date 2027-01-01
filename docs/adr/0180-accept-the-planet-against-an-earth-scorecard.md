@@ -4,7 +4,7 @@
 - Date: 2026-11-25
 - Defines what milestone M5 accepts: both seeds of the planet
   ([ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md)) against Earth.
-- Evidence: [planet scorecard](../research/2026-11-25-planet-scorecard.md);
+- Evidence: [planet scorecard](../research/relief/2026-11-25-planet-scorecard.md);
   owner's classes in [accepted for now](../strategy/accepted-for-now.md).
 
 ## Context
@@ -92,7 +92,7 @@ sorted the misses on 2026-11-25.
   range continuity and the far sea's shares at 200–3,000 m and 5–6 km and its median
   depth just past the shelf edge fail; the main seed also fails median height (its largest
   landmass) and the median depths at 25–75 km. Steep ground, rough low land and the
-  coastal belt miss within their bounds. The [report](../research/2026-11-25-planet-scorecard.md) has
+  coastal belt miss within their bounds. The [report](../research/relief/2026-11-25-planet-scorecard.md) has
   the tables.
 - A relief or climate change is now judged by the command; its figures replace the
   per-report scripts for the gates it covers.

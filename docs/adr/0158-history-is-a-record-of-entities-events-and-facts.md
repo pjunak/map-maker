@@ -2,9 +2,9 @@
 
 - Status: accepted (implemented: `history/domain/record.py`, package LW-A1)
 - Date: 2026-11-18
-- Evidence: [wars and unions](../research/2026-11-11-wars-and-unions.md),
-  [troubles and falls](../research/2026-11-11-troubles-and-falls.md),
-  [towns that recover](../research/2026-11-11-towns-that-recover.md).
+- Evidence: [wars and unions](../research/living-world/2026-11-11-wars-and-unions.md),
+  [troubles and falls](../research/living-world/2026-11-11-troubles-and-falls.md),
+  [towns that recover](../research/living-world/2026-11-11-towns-that-recover.md).
 - Plan: [data model](../strategy/living-world/data-model.md), track A.
 
 ## Context
@@ -55,7 +55,7 @@ world", that is robust, expandable, searchable and linkable.
 ## Refinements
 
 2026-12-20, from the
-[seventh reading of the development review](../research/2026-12-20-development-review-seventh-reading.md#41-history-failures-and-the-raid-key):
+[seventh reading of the development review](../research/reviews/2026-12-20-development-review-seventh-reading.md#41-history-failures-and-the-raid-key):
 
 - **A raid's identity is the way it was sent:** the century, the raider and the two
   ends of the link it crossed between the two kingdoms, at cell level 30. Before, it

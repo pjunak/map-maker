@@ -8,7 +8,7 @@ I1 and I2 are terrain work and need nothing from history.
 
 - **After:** nothing.
 - **Read:** [ADR-0168](../../../adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md);
-  [land cover and tree instances](../../../research/2026-11-10-land-cover-and-tree-instances.md);
+  [land cover and tree instances](../../../research/living-world/2026-11-10-land-cover-and-tree-instances.md);
   `adapters/planet_natural.py` (`vegetation`), `adapters/map_views.py`, ADR-0120.
   Prototype: `e1_cover.py`, `e2_borders.py`.
 - **Build:** `terrain/pipeline/planet_cover.py`: tree cover, grass, bare and wetland
@@ -55,7 +55,7 @@ I1 and I2 are terrain work and need nothing from history.
 ## LW-I4: Land use
 
 - **After:** LW-I1, LW-B4.
-- **Read:** [regional units](../../../research/2026-11-10-regional-units-and-local-detail.md).
+- **Read:** [regional units](../../../research/living-world/2026-11-10-regional-units-and-local-detail.md).
 - **Build:** clearance for fields and pasture from the people each place holds, fed
   into cover once; tints on the atlas.
 - **Gate:** nested tone; cleared land per person within the report's range.
@@ -72,9 +72,9 @@ I1 and I2 are terrain work and need nothing from history.
   sites keep their identities; an estuary on a seam between cube faces is the same
   in shifted windows. Stored or made on demand waits for the count of villages. It
   stays within ADR-0170 and is recorded there as a dated section when built
-  ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#villages-and-map-units)).
+  ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#villages-and-map-units)).
 - **Read:** [ADR-0170](../../../adr/0170-regional-units-have-world-fixed-identity-and-one-deciding-level.md);
-  [regional units](../../../research/2026-11-10-regional-units-and-local-detail.md).
+  [regional units](../../../research/living-world/2026-11-10-regional-units-and-local-detail.md).
   Prototype: `e9_windows.py`, `e9_regional.py`.
 - **Build:** villages on a quadtree of world-fixed cells at the province level,
   holding the people the history gives their land; road links between neighbours;
@@ -390,7 +390,7 @@ and points, extent offsets and ranges; per node and family the deepest feature.
 
 - **After:** LW-B5.
 - **Read:** the three reports on strongholds on local ground, at the shore and below
-  the pass; [the shore of local maps](../../../research/2026-11-12-the-shore-of-local-maps.md).
+  the pass; [the shore of local maps](../../../research/living-world/2026-11-12-the-shore-of-local-maps.md).
   Prototype: `t17_local.py`, `t20_shore_sites.py`, `t24_pass_sites.py`.
 - **Build:** entities of kind `site` from the record: ruins of deserted towns and
   abandoned strongholds, battlefields (after LW-F1), tombs of houses in their
@@ -511,7 +511,7 @@ named by the people that first settles them, and are labelled on the map.
 ## LW-I12: Conditions of a place by season
 
 - **Direction:** one pure function of the monthly climate and the latitude, polar day
-  and night included ([outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
+  and night included ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#play-packages-that-need-a-design)).
 - **Status:** design first. **After:** nothing.
 - **Read:** [ADR-0173](../../../adr/0173-a-campaign-keeps-the-date-and-a-forecast.md),
   decision 7; the planet guide and the climate arrays of a planet build.

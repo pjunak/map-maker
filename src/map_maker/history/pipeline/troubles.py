@@ -3,7 +3,7 @@
 """Troubles (LW-B1): pestilences, droughts and cold spells as a schedule drawn by hash.
 
 Ports ``troubles.schedule`` of the research prototype
-([troubles and falls](../../../../docs/research/2026-11-11-troubles-and-falls.md)). The
+([troubles and falls](docs/research/living-world/2026-11-11-troubles-and-falls.md)). The
 prototype draws each century's schedule from a seeded generator; here every number is a
 hash of the century, the event's place in the century and a named salt, so the schedule
 of any century is drawn alone. It depends on the world and the seed only, never on the

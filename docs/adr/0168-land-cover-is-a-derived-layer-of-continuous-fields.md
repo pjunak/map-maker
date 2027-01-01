@@ -2,8 +2,8 @@
 
 - Status: accepted (implemented: `pipeline/planet_cover.py`, package LW-I1)
 - Date: 2026-11-18
-- Evidence: [land cover and tree instances](../research/2026-11-10-land-cover-and-tree-instances.md),
-  [synthesis](../research/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal B).
+- Evidence: [land cover and tree instances](../research/living-world/2026-11-10-land-cover-and-tree-instances.md),
+  [synthesis](../research/living-world/2026-11-10-vegetation-and-civilization-synthesis.md) (proposal B).
 - Plan: [track I](../strategy/living-world/work/i-map-content.md), package LW-I1.
 
 ## Context

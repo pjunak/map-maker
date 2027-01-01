@@ -85,7 +85,7 @@ source scale/offset/rotation and radius controls retain spherical meaning. A
 meridian-crossing exposure oracle checks midpoint convergence. Constant surfaces,
 equal-latitude island/interior, reversed bearings, seam translation, pole crossing,
 work admission, cancellation, saved arrays and UI view-only changes have controls.
-See [implementation evidence](../research/2026-09-25-geographic-exposure.md).
+See [implementation evidence](../research/authoring/2026-09-25-geographic-exposure.md).
 
 Next add authored province/default hypotheses with explicit overlap/priority,
 units, common present and separate ages/duration. Bathymetric hypotheses and

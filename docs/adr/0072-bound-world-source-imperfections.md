@@ -53,7 +53,7 @@ Public controls check tolerance under scaling/translation, clipping at both pole
 source retention, union/area conservation, same-owner duplicates, foreign conflict
 rejection, aggregate overlap budgets, holes/seams, ordering, save/reopen and real
 Tk report selection/invalidation. Private source verification stays outside the
-repository. See the [implementation report](../research/2026-09-25-bounded-world-preparation.md).
+repository. See the [implementation report](../research/authoring/2026-09-25-bounded-world-preparation.md).
 
 Large ownership conflicts still need author input. Automatic zoom to a conflict,
 partial mapping saves, import cancellation and native Affinity import are separate

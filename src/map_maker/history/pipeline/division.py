@@ -3,7 +3,7 @@
 """Land disposed to division by the towns on its rivers (LW-B8).
 
 After the report on
-[self-rule untied from faith](../../../../docs/research/2026-11-18-self-rule-by-river-towns.md):
+[self-rule untied from faith](docs/research/living-world/2026-11-18-self-rule-by-river-towns.md):
 a river town is a town of ``WATER_TOWN`` people or more, last century, on a river of more
 than ``WATER_Q`` m³/s. The market area of a town is disposed to division when the river
 towns within ``WATER_KM`` of it held ``WATER_PEOPLE`` people or more. With ``WATER_KEEP``

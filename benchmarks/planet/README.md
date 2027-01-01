@@ -30,9 +30,9 @@ development fixtures and measurements used to build and check it.
 
 Generated worlds and recipes are development fixtures, not authored canon. Keep
 their outputs under ignored `artifacts/`. Reference data such as the Earth DEM
-([source](../../docs/research/2026-10-19-curved-interpolation.md#truths)) is
+([source](../../docs/research/relief/2026-10-19-curved-interpolation.md#truths)) is
 downloaded into ignored `artifacts/` for a run and deleted afterwards. The
 original research harness, with its own kernels, is in Git history. Its
 measurements are in the
-[relief](../../docs/research/2026-10-06-whole-planet-erosion-relief.md) and
-[climate](../../docs/research/2026-10-06-planet-climate-v0.md) reports.
+[relief](../../docs/research/relief/2026-10-06-whole-planet-erosion-relief.md) and
+[climate](../../docs/research/climate-and-water/2026-10-06-planet-climate-v0.md) reports.

@@ -3,10 +3,10 @@
 """Wars: conquests, kingdoms that yield, sacked capitals and the marches of armies (LW-B5).
 
 Ported from the research prototype (the war block of ``t2_towns.py``), after the reports
-on [costly wars](../../../../docs/research/2026-11-11-costly-wars.md),
-[capitals and plunder](../../../../docs/research/2026-11-13-capitals-and-plunder.md),
-[a conqueror moves in](../../../../docs/research/2026-11-13-a-conqueror-moves-in.md) and
-[kingdoms that yield](../../../../docs/research/2026-11-18-kingdoms-that-yield.md):
+on [costly wars](docs/research/living-world/2026-11-11-costly-wars.md),
+[capitals and plunder](docs/research/living-world/2026-11-13-capitals-and-plunder.md),
+[a conqueror moves in](docs/research/living-world/2026-11-13-a-conqueror-moves-in.md) and
+[kingdoms that yield](docs/research/living-world/2026-11-18-kingdoms-that-yield.md):
 
 - **Wars.** A kingdom taken by a rival or a neighbour, a share of a partition taken by
   one (by any taker without ``PART_FORCE``), and land taken by one are wars of conquest.

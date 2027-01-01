@@ -3,10 +3,10 @@
 """Raids: ways of march, the odds of a raid, its stronghold and its one prize (LW-B5).
 
 Ported from the research prototype (``march_raids`` in ``t2_towns.py``), after the
-reports on [raids and strongholds](../../../../docs/research/2026-11-11-raids-and-strongholds.md),
-[sited strongholds](../../../../docs/research/2026-11-12-sited-strongholds.md),
-[capitals and plunder](../../../../docs/research/2026-11-13-capitals-and-plunder.md) and
-[raids in a divided world](../../../../docs/research/2026-11-13-raids-in-a-divided-world.md):
+reports on [raids and strongholds](docs/research/living-world/2026-11-11-raids-and-strongholds.md),
+[sited strongholds](docs/research/living-world/2026-11-12-sited-strongholds.md),
+[capitals and plunder](docs/research/living-world/2026-11-13-capitals-and-plunder.md) and
+[raids in a divided world](docs/research/living-world/2026-11-13-raids-in-a-divided-world.md):
 
 - **Ways.** One search of rule hours from every capital splits the land into regions;
   a way of march between two neighbouring kingdoms crosses at the cheapest link between

@@ -102,5 +102,5 @@ no seam and no ocean. Climate needs a whole-world relief.
 - **Fastscapelib.** Not adopted: GPL, and no Python 3.14 Windows wheel.
 
 Evidence:
-[relief](../research/2026-10-06-whole-planet-erosion-relief.md),
-[climate](../research/2026-10-06-planet-climate-v0.md).
+[relief](../research/relief/2026-10-06-whole-planet-erosion-relief.md),
+[climate](../research/climate-and-water/2026-10-06-planet-climate-v0.md).

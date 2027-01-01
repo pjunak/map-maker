@@ -5,7 +5,7 @@ Debts in what is built, and what the decisions on the game master's tools
 [ADR-0175](../../../adr/0175-tools-that-shape-a-history-write-the-scenario.md)) ask of
 it. **Rework comes first:** while a package of this track is not done, no package of
 another track is started. LW-R8 to LW-R11 come from an
-[outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md) of 2026-12-03.
+[outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md) of 2026-12-03.
 
 A package here names the packages it reworks. Their rows on the board say `done;
 rework Rn` and their sections begin with a Rework line; both are removed when the
@@ -692,11 +692,11 @@ years; the fate says where they did not.
   largest hold 15 % more and 11 % fewer people. On the third seed no kingdom changes.
 - **Read:** [LW-R6](#lw-r6-entries-that-start-inside-a-century), "What it changes" and
   "Where exactness ends"; the owner's decisions of
-  [2026-12-19](../../../research/2026-12-19-owner-decisions-after-the-development-review.md)
+  [2026-12-19](../../../research/reviews/2026-12-19-owner-decisions-after-the-development-review.md)
   (3) and
-  [2026-12-20](../../../research/2026-12-20-owner-decisions-after-the-seventh-reading.md)
+  [2026-12-20](../../../research/reviews/2026-12-20-owner-decisions-after-the-seventh-reading.md)
   (4 and 6); section 5 of the
-  [eleventh reading](../../../research/2026-12-21-development-review-eleventh-reading.md)
+  [eleventh reading](../../../research/reviews/2026-12-21-development-review-eleventh-reading.md)
   ("A3"). In `history/pipeline/`: `step.py` (`_middle`, `_end`, `_spared_rows`,
   `_ward_fates`), `wards.py`, `plunder.py`, `raids.py` (`_march`, `_rows`),
   `marches.py` (`_sacks`), `towns.py` (`grow_towns`), `courts.py` (`move_in`,
@@ -1009,7 +1009,7 @@ reaches T on day 40 and R2 on day 99. The ward W of the one day 99 holds `99 ≤
   - `history-knowledge-v4`.
 - **After:** LW-G1, LW-R7. Reworks LW-G1.
 - **Read:** `history/pipeline/player.py`, `tests/test_history_player_export.py`; the
-  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version).
+  [outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#knowledge-and-the-player-version).
 - **Why:** the export's tests look for named strings. A leak by a count, an order, a
   centroid or a statistic of the search index holds no such string.
 - **Build:** tests on the synthetic world with pairs of builds that differ only in
@@ -1063,7 +1063,7 @@ reaches T on day 40 and R2 on day 99. The ward W of the one day 99 holds `99 ≤
   `history/application/build.py` (`HISTORY_SOURCES`);
   `terrain/adapters/build_identity.py` (`source_sha256`);
   [rules, figures to keep](../rules.md#figures-to-keep); the
-  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#judging-plausibility);
+  [outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#judging-plausibility);
   root `AGENTS.md`, "Heavy runs" and "Sessions and context".
 - **Found:**
   - `figures.py` fails a history (status 1) when a value lies beyond three errors of the
@@ -1445,7 +1445,7 @@ LW-D1, LW-H2, LW-K6 and LW-K7.
   `Claims`); `tests/test_history_step.py`, `tests/test_history_authored.py`
   (`AUTHORED`), `tests/test_history_wards.py` (`ALL`);
   `benchmarks/history_reference/century.py`; the
-  [outside view](../../../research/2026-12-03-outside-view-on-the-living-world.md#architecture).
+  [outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#architecture).
 - **Why:** a stage that reads what a later stage of the same century writes, or reads
   the entry list a second time, gives a build that depends on an order nobody stated.
   A stage of the step is not handed its inputs: it reads members of `Work` and of the

@@ -15,9 +15,9 @@
   authored sea area (decision 7) now sets that texture's rms. Its P2 (relief v59)
   replaces the longer upper slope of decision 2 with slope lengths by margin type and
   land-part size. The rest stands.
-- Evidence: [sea floor by age](../research/2026-11-26-sea-floor-by-age.md),
-  [continental slope and rise](../research/2026-11-18-continental-slope-and-rise.md),
-  [planet scorecard](../research/2026-11-25-planet-scorecard.md).
+- Evidence: [sea floor by age](../research/sea-and-coast/2026-11-26-sea-floor-by-age.md),
+  [continental slope and rise](../research/sea-and-coast/2026-11-18-continental-slope-and-rise.md),
+  [planet scorecard](../research/relief/2026-11-25-planet-scorecard.md).
 
 ## Context
 
@@ -162,7 +162,7 @@ ocean on seed 1337, against 2.0 km on Earth.
   7 have a shorter perimeter than Earth's shortest (2.0 times a circle's). The owner
   found the outlines not close to Earth's on 2026-12-02. The look of the sea floor is
   taken up by the plate-frame prototype
-  ([report](../research/2026-12-03-sea-floor-in-the-plate-frame.md)), whose port
+  ([report](../research/sea-and-coast/2026-12-03-sea-floor-in-the-plate-frame.md)), whose port
   replaces this version's plateau and margin terms.
 - Authored sea areas keep their targets: on the four-shores example at 400,000 nodes
   the ocean plateau, marginal basin and deep basin measure 2,000, 2,500 and 5,000 m
