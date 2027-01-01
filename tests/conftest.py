@@ -19,8 +19,8 @@ os.environ["PYTHONPATH"] = os.pathsep.join(
     path for path in (SRC, os.environ.get("PYTHONPATH")) if path
 )
 
-# The files that each take over 15 s on the development machine, together about three
-# quarters of the suite's time. `-m "not slow"` leaves them out. Measure again with
+# The files that each take over 15 s on the development machine, together almost nine
+# tenths of the suite's time. `-m "not slow"` leaves them out. Measure again with
 # `python -m pytest --durations=0` when this list no longer fits.
 SLOW_FILES = frozenset({
     "test_history_campaign",

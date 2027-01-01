@@ -139,7 +139,7 @@ What the slowdown of November 2026 taught
 
 **What holds now** ([tests guide](../../tests/README.md))
 
-- Fast tier (`-m "not slow"`): about 5 minutes. Full suite: about 41 minutes, `--timeout 75`.
+- Fast tier (`-m "not slow"`): about 5 minutes. Full suite: 41 to 47 minutes, `--timeout 75`.
   One area: `-k planet`, `regional`, `history`, `world` or `ui`.
 - CI runs `ruff`, `pyright` and the fast tier on Windows. The full suite runs only here.
 - `SLOW_FILES` in `tests/conftest.py` lists files of over 15 s. They hold almost nine tenths of

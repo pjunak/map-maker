@@ -494,7 +494,7 @@ def older_belts(
     since welded: the composite structure of an active belt, worn low and broad
     and without active basins. Minor ranges and fold belts (20-60 km) stand on
     the sutures of small terranes welded into the continents, a few hundred
-    kilometres at a stretch. Both vary along strike as the great belts do.
+    kilometres at a stretch. Both vary along strike, which active belts do not.
 
     A younger structure cuts an older one: both end at a rift (``unrifted`` is 0
     on one), and a minor belt gives way where a greater belt stands.

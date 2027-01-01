@@ -12,7 +12,7 @@ what it checks.
 | Fast | `python -m pytest -m "not slow"` | about 5 minutes |
 | One file | `python -m pytest tests/test_NAME.py` | |
 | One area by file name | `python -m pytest -k NAME`, with `planet`, `regional`, `history`, `world` or `ui`; narrow it with `-m "not slow"` or `-m slow` | |
-| Full | `python -m pytest` | about 41 minutes; give the guard `--timeout 75` |
+| Full | `python -m pytest` | 41 to 47 minutes; give the guard `--timeout 75` |
 
 Start all of them through [the guard](../AGENTS.md#heavy-runs). CI runs the fast tier on Windows.
 

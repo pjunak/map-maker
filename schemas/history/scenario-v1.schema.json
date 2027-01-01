@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://map-maker.local/schemas/history/scenario-v1.schema.json",
   "title": "Map Maker history scenario v1",
-  "description": "The one authored input of a history build (ADR-0159). Every key but 'schema' and 'planet' may be left out and has a default; a build writes the resolved scenario with every key present. Keys whose package is not built yet are checked and carried: trades, notables, fields, knowledge.",
+  "description": "The one authored input of a history build (ADR-0159). Every key but 'schema' and 'planet' may be left out and has a default; a build writes the resolved scenario with every key present. Two keys are checked and carried but used by no rule yet: offices (LW-D3) and fields (LW-J4).",
   "type": "object",
   "additionalProperties": false,
   "required": [

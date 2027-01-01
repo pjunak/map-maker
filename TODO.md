@@ -784,7 +784,7 @@ Why things are as they are: [decision page](docs/decisions/living-world.md).
 
 Why things are as they are: [decision page](docs/decisions/engineering.md).
 
-- **The full suite takes 41 minutes.** It was 13 minutes on 2026-12-01. Almost nine tenths of the
+- **The full suite takes 41 to 47 minutes.** It was 13 minutes on 2026-12-01. Almost nine tenths of the
   time are in the slow files. Share built planets between tests and use smaller ones. Done when it
   is back under 20 minutes with the same coverage. Files: `tests/conftest.py`, the files in
   `SLOW_FILES`. Needs: one timed run (`--durations=0`). Size: medium.

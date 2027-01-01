@@ -3,7 +3,7 @@ kingdom's capital and ruling house, and whether each town and stronghold stands.
 
 These facts follow from the state of a century, which no rule writes as rows, so the
 step writes them from the snapshot of the century before and the snapshot of the century
-after (``docs/strategy/living-world/work/b-history-engine.md``, LW-B10). They are
+after (``docs/strategy/living-world/data-model.md``, "Kinds"). They are
 written as changes and kept few: a fact is written only when something changed, and a
 century writes at most one change of each thing (one per town and kingdom for
 ``capital_of``), the state at its end. The dating stage may give rows of one century one

@@ -1,5 +1,5 @@
 """Dating the century (LW-B9b): every row gets one date, in causal order
-(``docs/strategy/living-world/work/b-history-engine.md``, data model, dates).
+(``docs/strategy/living-world/data-model.md``, "Dates").
 
 The rules write their rows undated, at the century's year with precision ``century``.
 The stage runs twice in a century (LW-R8): once over the rows the century has when its

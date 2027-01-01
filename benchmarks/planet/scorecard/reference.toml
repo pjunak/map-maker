@@ -177,7 +177,7 @@ unit = "slope"
 package = 1
 measure = "slope_quantile"
 params = { q = 0.9, relief_min_m = 1000, relief_max_m = 2000 }
-note = "docs/strategy/accepted-for-now.md section 3.1"
+note = "docs/decisions/relief.md#steep-ground"
 earth = 0.0447876
 without = { "Eurasia" = 0.0441938, "Africa" = 0.0454531, "North America" = 0.0443724, "South America" = 0.0447647 }
 band = [0.039715, 0.0499319]
@@ -209,7 +209,7 @@ unit = "%"
 package = 1
 measure = "share_where"
 params = { relief_min_m = 500, height_max_m = 500 }
-note = "docs/strategy/accepted-for-now.md section 3.2"
+note = "docs/decisions/relief.md#rough-land-below-500-m"
 earth = 10.9587
 without = { "Eurasia" = 8.27819, "Africa" = 12.5725, "North America" = 10.883, "South America" = 11.0787 }
 band = [7.18232, 13.6684]
@@ -241,7 +241,7 @@ unit = "%"
 package = 1
 measure = "coastal_flat"
 params = { coast_min_km = 25, coast_max_km = 100 }
-note = "docs/strategy/accepted-for-now.md section 3.3"
+note = "docs/decisions/relief.md#the-coastal-belt-25-to-100-km-inland"
 earth = 22.0485
 without = { "Eurasia" = 21.8657, "Africa" = 22.1976, "North America" = 22.5203, "South America" = 21.7606 }
 band = [19.5557, 24.7251]
@@ -468,7 +468,7 @@ name = "Water through basins over 1 M km2"
 group = "water"
 class = "accepted for now"
 package = 3
-note = "docs/strategy/accepted-for-now.md section 3.4"
+note = "docs/decisions/relief.md#water-through-very-large-river-basins"
 
 [[gate]]
 id = "W3"
@@ -504,7 +504,7 @@ name = "Deserts"
 group = "climate"
 class = "accepted for now"
 package = 4
-note = "docs/strategy/accepted-for-now.md section 3.5.1"
+note = "docs/decisions/climate-and-water.md#accepted-for-now"
 
 [[gate]]
 id = "C3"
@@ -512,7 +512,7 @@ name = "Winter rain"
 group = "climate"
 class = "accepted for now"
 package = 4
-note = "docs/strategy/accepted-for-now.md section 3.5.2"
+note = "docs/decisions/climate-and-water.md#accepted-for-now"
 
 [[gate]]
 id = "C4"
@@ -520,7 +520,7 @@ name = "Subtropical coasts and basins"
 group = "climate"
 class = "accepted for now"
 package = 4
-note = "docs/strategy/accepted-for-now.md section 3.5.3"
+note = "docs/decisions/climate-and-water.md#accepted-for-now"
 
 [[gate]]
 id = "C5"
@@ -528,7 +528,7 @@ name = "Rain shadows"
 group = "climate"
 class = "accepted for now"
 package = 4
-note = "docs/strategy/accepted-for-now.md section 3.5.4"
+note = "docs/decisions/climate-and-water.md#accepted-for-now"
 
 [[gate]]
 id = "C6"
@@ -536,7 +536,7 @@ name = "Half-year temperature"
 group = "climate"
 class = "blocked"
 package = 4
-note = "the NCEP source is not recorded; accepted-for-now section 4"
+note = "the NCEP source is not recorded; docs/decisions/relief.md#blocked-checks"
 
 [[gate]]
 id = "W6"

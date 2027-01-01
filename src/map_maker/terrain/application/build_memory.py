@@ -30,9 +30,10 @@ Before it draws, a build has to make the planet. That peak does not follow the m
 the mesh stage, 5.9 to 6.0 GiB at 3,200,000 nodes, and decides the estimate of a large
 build with narrow maps.
 
-Climate passes, duration and geology did not vary and are not modelled, and a recipe
-with drawn ranges, rivers and lakes was not measured. ``MARGIN`` covers that and other
-programs' growth during the build. At 3.2 million nodes with 4,096 px maps the estimate is
+Climate passes, duration and geology did not vary and are not modelled. One drawn range
+on Aethelara took 8.7 GiB at 3.2 million nodes; drawn rivers and lakes and stitched relief
+with every map were not measured. ``MARGIN`` covers that and other programs' growth during
+the build. At 3.2 million nodes with 4,096 px maps the estimate is
 about 10 GiB with every map and 8 GiB with the relief only.
 
 Regional builds (level 1, `world region`, 1,024 px, peak committed GiB of the whole

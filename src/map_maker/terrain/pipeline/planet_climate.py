@@ -34,8 +34,6 @@ Every quantity follows a stated rule:
   a declared target (mm/yr).
 * **Runoff.** Budyko-Fu partition of precipitation and Hargreaves potential
   evapotranspiration.
-* **Biomes.** Whittaker-style classes from temperature, warmest season and
-  aridity (P / PET). Labels are provisional.
 """
 
 from dataclasses import dataclass

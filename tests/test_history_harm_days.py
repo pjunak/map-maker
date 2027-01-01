@@ -495,7 +495,7 @@ def test_each_harm_of_a_town_takes_half_of_what_the_one_before_took() -> None:
     (5, "town-zrd29n4treh7", "sack", 1190)])
 def test_a_ward_leaves_the_sacks_dated_before_it(
         ground: Ground, seed: int, town: str, harm: str, start: int) -> None:
-    """Pairs of the eleventh reading: the ward turns a later cause's harm away, and every row
+    """Pairs of the development review: the ward turns a later cause's harm away, and every row
     dated before it is the same as without it, the lasting loss included."""
     last = (start + 99) // 100 * 100
     plain = {k: v for k, v in BASE.items() if k != "faiths"} | {

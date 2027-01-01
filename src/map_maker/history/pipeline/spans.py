@@ -4,7 +4,7 @@ A pure function gives a war its plan: the acts on its way, their days, its campa
 season, and so its span, the day it starts and the day it ends. The rule that writes a
 war plans it with what that rule knows, dates the war with the span and dates the war's
 results and sacks from the plan; no generated row is dated again
-(``docs/strategy/living-world/work/f-time.md``, ADR-0160).
+(``docs/strategy/living-world/rules.md``, "The plan of a war"; ADR-0160).
 
 * **Days.** A day number is ``year * D + day - 1``, ``D`` the scenario's days a year.
   Every length is whole days, at least 1, and every end is exclusive.

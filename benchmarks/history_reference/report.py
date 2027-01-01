@@ -20,7 +20,7 @@ refused (two seeds, two planets, two spans or one folder twice), when a build ra
 source than its copy, or when a pair of one source and one scenario has a file that
 differs: a repeat that failed (in ``sources``, where both sides read one seeded file, a
 pair of one source whose resolved scenarios differ fails too). The docstring of each
-part, and the package in ``docs/strategy/living-world/work/r-rework.md`` ("LW-R10"), say
+part, and ``benchmarks/history_reference/README.md`` ("The figures report"), say
 what each column holds.
 
 ``sources`` starts its builds through ``tools/heavy.py`` itself, so it is not started
