@@ -41,8 +41,8 @@ _ROWS = re.compile(r"centuries/[0-9]+/(entities|events)\.jsonl")
 class LastVersion:
     """What the last version told, by opaque identities: ``day``, up to which its homes knew the
     world, the ``levels`` at which they knew things, with the ``kinds`` and ``names`` of those;
-    what it had ``kept`` of the versions
-    before it; ``told``, the things it had accounts of; the node and the size band of the
+    what it had ``kept`` of the versions before it and its accounts of ``stays``; ``told``, the
+    things it had accounts of; the node and the size band of the
     ``towns`` on its map; the cells (``known``) and ``areas`` its homes knew."""
 
     folder: Path
@@ -52,6 +52,7 @@ class LastVersion:
     kinds: Mapping[Identity, str]
     names: Mapping[Identity, str]
     kept: tuple[Learned, ...]
+    stays: tuple[Learned, ...]
     told: frozenset[Identity]
     towns: Mapping[Identity, tuple[int, int]]
     known: NDArray[np.uint8]
@@ -117,6 +118,7 @@ def read_last(campaign: Path) -> LastVersion | None:
     return LastVersion(
         folder, files, date_of_json(manifest["observer"]["date"]), levels, kinds, names,
         tuple(account for account in accounts if account.source is Source.VERSION),
+        tuple(account for account in accounts if account.source is Source.STAY),
         frozenset(account.id for account in accounts),
         {Identity.parse(str(of)): (int(node), int(band)) for of, node, band in zip(
             town["id"].tolist(), town["node"].tolist(), town["band"].tolist(), strict=True)},
@@ -125,15 +127,31 @@ def read_last(campaign: Path) -> LastVersion | None:
 
 
 def keep_last(campaign: Path, version: Path) -> None:
-    """Keep the finished ``version`` as the last one of the campaign. Its copy is whole before it
-    takes the place of the one before, so a run that is ended in between leaves one of them."""
-    folder, pending = campaign / LAST, _pending(campaign)
-    if pending.exists():
-        shutil.rmtree(pending)
-    for path in (*listed_files(version), version / MANIFEST):
-        target = pending / path.relative_to(version)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
-    if folder.exists():
-        shutil.rmtree(folder)
-    pending.rename(folder)
+    """Keep the finished ``version`` as the last one of the campaign. Its copy is whole before the
+    one before is moved aside and it takes its place, each in one step: a run that is ended in
+    between leaves one of them whole, and so does a file of it that another program holds open."""
+    folder, pending, aside = campaign / LAST, _pending(campaign), campaign / f"{LAST}.before"
+    try:
+        if not folder.exists() and (pending / MANIFEST).is_file():
+            pending.rename(folder)  # a run was ended before it did
+        for rest in (pending, aside):
+            if rest.exists():
+                shutil.rmtree(rest)
+        for path in (*listed_files(version), version / MANIFEST):
+            target = pending / path.relative_to(version)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+        if folder.exists():
+            folder.rename(aside)
+        try:
+            pending.rename(folder)
+        except OSError:
+            if aside.exists():
+                aside.rename(folder)
+            raise
+    except OSError as error:
+        shutil.rmtree(pending, ignore_errors=True)
+        raise ValueError(
+            f"{version} is finished, but the campaign does not count it as given: {folder} could "
+            f"not be replaced ({error}). Close what has it open and export again.") from None
+    shutil.rmtree(aside, ignore_errors=True)

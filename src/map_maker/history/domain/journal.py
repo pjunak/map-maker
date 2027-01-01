@@ -17,7 +17,10 @@ from types import MappingProxyType
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.knowledge import Level
+from map_maker.history.domain.record import EntityKind
 from map_maker.history.domain.selectors import Point
+
+RESIDENT = "resident"  # the word for a person of a town's list
 
 
 class MapKind(StrEnum):
@@ -114,7 +117,8 @@ class Account:
     """What the party learned of a thing on a day. ``id`` is the thing and ``name`` what the
     party called it then; ``text`` is Markdown for the players, whose links lead to pages of
     their version by opaque identities, ``../<kind>/<key>.md``. ``km`` is how far from the party
-    the thing was, ``band`` the size band of a town."""
+    the thing was, ``band`` the size band of a town. ``here`` is where the party was when an
+    entry's name was looked up."""
 
     key: EntryKey | StayKey
     id: Identity
@@ -122,6 +126,7 @@ class Account:
     text: str
     km: float | None = None
     band: int | None = None
+    here: Identity | Point | None = None
 
     @property
     def day(self) -> StandardDate:
@@ -130,6 +135,13 @@ class Account:
     @property
     def level(self) -> Level:
         return self.key.level if isinstance(self.key, EntryKey) else Level.KNOWN
+
+    @property
+    def kind(self) -> str:
+        """The kind of the thing. The persons of the scenario have rows; one that the tool lists
+        in a town is a resident."""
+        return RESIDENT if self.id.kind == EntityKind.PERSON and self.id.generated \
+            else self.id.kind
 
 
 # What the game master reads of it again
@@ -226,10 +238,12 @@ class PlayersJournal:
 
 @dataclass(frozen=True)
 class NotFound:
-    """A name of an entry that means nothing on its day, or could mean several things."""
+    """A name of an entry that means nothing on its day, or could mean several things, as it was
+    looked up from ``here``."""
 
     key: EntryKey
     problem: str
+    here: Identity | Point | None = None
 
 
 @dataclass(frozen=True)

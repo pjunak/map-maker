@@ -9,6 +9,8 @@ names and opaque identities are looked for in every account.
 
 import json
 import re
+import shutil
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -20,11 +22,16 @@ from jsonschema import Draft202012Validator
 from test_history_campaign_readers import Built, run
 from test_history_journal import refused, said, write
 
+from map_maker.history.adapters import campaign_files
+from map_maker.history.application.campaign import advance
+from map_maker.history.application.journal import Days
+from map_maker.history.application.reading import play
 from map_maker.history.domain import text as wording
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import Identity, authored
 from map_maker.history.domain.knowledge import opaque, parse_secret
 from map_maker.history.domain.names import NameRow
+from map_maker.history.domain.persons import Person
 from map_maker.history.domain.record import (
     Effect,
     EntityKind,
@@ -97,6 +104,20 @@ def _another_later(world: World) -> World:
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Built:
     return Built(_world(), tmp_path_factory.mktemp("accounts"))
+
+
+@pytest.fixture(scope="module")
+def stricken(tmp_path_factory: pytest.TempPathFactory) -> Built:
+    """The world with a plague that takes half of Hollow in the second year of play, and with a
+    second town of Mill far away."""
+    world = _world()
+    world.event("plague", EventKind.PESTILENCE, on(133, 200), "h", (("h", "town"),),
+                effects=(Effect(Lever.PEOPLE, world.ids["h"], {"share": 0.5}),))
+    assert world.scenario is not None
+    far = world.ids["f3"]
+    world.scenario = replace(world.scenario, names=(
+        *(row for row in world.scenario.names if row.id != far), NameRow(far, "Mill")))
+    return Built(world, tmp_path_factory.mktemp("stricken"))
 
 
 @pytest.fixture(scope="module")
@@ -279,10 +300,60 @@ def test_a_day_put_back_drops_what_came_after_it(built: Built, tmp_path: Path) -
     state = json.loads(path.read_text(encoding="utf-8"))
     state["present"]["day"] = 95
     path.write_text(json.dumps(state), encoding="utf-8")
+    at_once = tmp_path / "at once"
+    shutil.copytree(folder, at_once)
     run("campaign", "journal", folder)
     assert _lines(folder) == whole[:2]
-    run("campaign", "advance", folder, "132/99")
-    assert _lines(folder) == whole[:3]
+    for of in (folder, at_once):
+        run("campaign", "advance", of, "132/99")
+        assert _lines(of) == whole[:3]
+
+
+def test_an_advance_that_was_ended_can_be_made_again(built: Built, tmp_path: Path,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """The accounts are written before the present moves."""
+    folder = built.begin(tmp_path / "c", "132/81")
+    write(folder, 'day = "132/99"\nabout = "Mill"')
+    whole, real = tmp_path / "whole", campaign_files.os.replace
+    shutil.copytree(folder, whole)
+    run("campaign", "advance", whole, "132/100")
+
+    def stop(source: Path, target: Path) -> None:
+        if target.name == "campaign.json":
+            raise KeyboardInterrupt
+        real(source, target)
+
+    monkeypatch.setattr(campaign_files.os, "replace", stop)
+    with pytest.raises(KeyboardInterrupt):
+        advance(folder, "132/100")
+    assert (folder / "shown.jsonl").exists()
+    monkeypatch.setattr(campaign_files.os, "replace", real)
+    run("campaign", "advance", folder, "132/100")
+    assert _lines(folder) == _lines(whole)
+
+
+def test_an_evening_is_written_down_before_its_last_move(stricken: Built, tmp_path: Path) -> None:
+    """``advance`` reaches the day on which the party arrives before ``place`` says where."""
+    ids, there = stricken.ids, tmp_path / "there"
+    name, _ = next(iter(_residents(stricken.begin(there, "132/95", place="n2")).values()))
+    entry = f'day = "132/95"\nabout = ["Mill", "{name}"]'
+    for n, place in enumerate((("--lon", 58, "--lat", 41), (ids["n2"],))):
+        before, after = (stricken.begin(tmp_path / f"{n}{x}", "132/81") for x in "ab")
+        write(after, entry)
+        for folder in (before, after):
+            run("campaign", "advance", folder, "132/95")
+            run("campaign", "place", folder, *place)
+        write(before, entry)
+        run("campaign", "journal", before)
+        assert (before / "shown.jsonl").read_bytes() == (after / "shown.jsonl").read_bytes()
+        told = {line["account"].get("about"): line for line in _lines(after)}
+        mill, person = told["Mill"], told[name]
+        assert mill["id"] == ids["n2" if n else "f3"] and ("problem" in person) != bool(n)
+        # A move on a later day turns nothing to another thing.
+        run("campaign", "advance", after, "132/97")
+        run("campaign", "place", after, ids["h"])
+        assert [line for line in _lines(after) if "about" in line["account"]] == [
+            line for line in told.values() if "about" in line["account"]]
 
 
 def test_a_stay_tells_the_town_and_what_went_on_there(built: Built, tmp_path: Path) -> None:
@@ -302,31 +373,97 @@ def test_a_stay_tells_the_town_and_what_went_on_there(built: Built, tmp_path: Pa
         ("- 132, day 91", "An earthquake"), ("- 132, day 101", "Sack of Mill")]
 
 
+@pytest.mark.parametrize("read", [True, False])
 def test_the_words_of_a_card_are_kept(built: Built, tmp_path: Path,
-                                      capsys: pytest.CaptureFixture[str]) -> None:
+                                      capsys: pytest.CaptureFixture[str], read: bool) -> None:
     folder = built.begin(tmp_path / "c", "132/81")
     offers = said(capsys, "campaign", "cards", folder)
     card = next(found[0] for line in offers if (found := re.search(r"card(-[a-z0-9]+)+", line)))
     run("campaign", "cards", folder, "--pin", card, "--force")
     kept, = (json.loads(line) for line in (folder / "cards.jsonl").read_text(
         encoding="utf-8").splitlines())
-    write(folder, f'day = "132/81"\ncard = "{card}"')
-    run("campaign", "journal", folder)
+    write(folder, f'day = "132/81"\ncard = "{card}"\nabout = "Mill"')
+    if read:
+        run("campaign", "journal", folder)
     run("campaign", "cards", folder, "--drop", card)
     run("campaign", "advance", folder, "+5")
-    line, = _lines(folder)
+    line, = (line for line in _lines(folder) if "card" in line["account"])
     assert line == {"account": {"day": "132/81", "card": card}, "title": kept["words"]["title"],
                     "text": kept["words"]["scene"]}
+    run("pages", folder)
+    told = built.page(folder, "n2").partition("\n## Told to the players\n")[2]
+    assert f"> {kept['words']['title']}\n" in told
     # What only the game master knows of it is not kept for the players.
     assert not [key for key in ("asks", "truth", "delay") if str(kept["words"][key]) in str(line)]
+
+
+def _residents(folder: Path) -> Mapping[Identity, tuple[str, Person]]:
+    played = play(folder)
+    return Days(played).day(played.present).residents()
+
+
+def test_what_changes_ahead_changes_no_resident(stricken: Built, tmp_path: Path) -> None:
+    folder, other = (stricken.begin(tmp_path / name, "132/81") for name in "ab")
+    before, plague = _residents(folder), stricken.ids["plague"]
+    run("campaign", "forecast", folder, "--shift", plague, "140/1")
+    assert _residents(folder) == before
+    run("campaign", "forecast", folder, "--cancel", plague)
+    assert _residents(folder) == before
+    for of in (folder, other):
+        run("campaign", "advance", of, "134/1")
+    spared, struck = (before.keys() & _residents(of).keys() for of in (folder, other))
+    assert len(struck) < 0.7 * len(spared)
+    assert all(_residents(folder)[person][0] == before[person][0] for person in spared)
+
+
+def test_a_resident_told_of_can_be_told_of_again(
+        stricken: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """From another town, and when the plague has taken him."""
+    folder = stricken.begin(tmp_path / "c", "132/81")
+    people = _residents(folder)
+    run("campaign", "advance", (other := stricken.begin(tmp_path / "d", "132/81")), "134/1")
+    living = _residents(other)
+    lives, dead = (next(person for person in people if (person in living) is lived
+                        and sum(people[person][0] == name for name, _ in people.values()) == 1)
+                   for lived in (True, False))
+    write(folder, *(f'day = "{day}"\nabout = "{about}"\nlevel = "known"\nby = "a smith"'
+                    for day in ("132/81", "134/1")
+                    for about in (lives, people[lives][0], dead, people[dead][0])))
+    run("campaign", "advance", folder, "132/90")
+    run("campaign", "place", folder, stricken.ids["n1"])
+    run("campaign", "advance", folder, "134/1")
+    first, later = ({line["account"]["about"]: line for line in _lines(folder)
+                     if line["account"].get("day") == day} for day in ("132/81", "134/1"))
+    for person in (lives, dead):
+        name = people[person][0]
+        for lines in (first, later):
+            for about in (str(person), name):
+                assert (lines[about]["id"], lines[about]["name"]) == (str(person), name)
+                assert " in [Hollow](" in lines[about]["text"] or (
+                    lines is later and person == dead
+                    and lines[about]["text"] == "A resident.\n")
+    # The homes' knowledge counts the rows of the build, and a resident is none.
+    told = refused(capsys, "know", folder, str(lives))
+    assert "is not a row" in told and "They were told by a smith on 132, day 81: known." in told
+
+
+def test_a_person_of_the_scenario_is_no_resident(tmp_path: Path,
+                                                 capsys: pytest.CaptureFixture[str]) -> None:
+    world = _world()
+    witch = world.thing("witch", EntityKind.PERSON, 90, "n2", identity=authored("person", "annis"))
+    assert world.scenario is not None
+    world.scenario = replace(world.scenario, names=(*world.scenario.names,
+                                                    NameRow(witch, "Black Annis")))
+    folder = Built(world, tmp_path).begin(tmp_path / "c", "132/81")
+    write(folder, 'day = "132/81"\nabout = "Black Annis"\nlevel = "rumour"')
+    assert any(line.startswith("  - Black Annis: person Black Annis, ")
+               for line in said(capsys, "campaign", "journal", folder))
+    assert _lines(folder)[0]["text"] == "A person.\n"
 
 
 def test_a_resident_is_kept(built: Built, tmp_path: Path,
                             capsys: pytest.CaptureFixture[str]) -> None:
     """The file is what keeps a resident: the name found on that day, and what there is to tell."""
-    from map_maker.history.application.journal import Days
-    from map_maker.history.application.reading import play
-
     folder = built.begin(tmp_path / "c", "132/81")
     played = play(folder)
     person, (name, who) = next(iter(Days(played).day(played.present).residents().items()))

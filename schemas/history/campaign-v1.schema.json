@@ -169,7 +169,7 @@
       ]
     },
     "shown": {
-      "description": "A line of shown.jsonl (LW-G3), which the tool alone writes: what the party learned of a thing on a day, by an entry of journal.toml or by a stay in a town; why a name of an entry means nothing on its day; or the words of a card as they were when an entry named it. account says what in the journal it answers to. A line stands word for word until its entry or stay is gone.",
+      "description": "A line of shown.jsonl (LW-G3), which the tool alone writes: what the party learned of a thing on a day, by an entry of journal.toml or by a stay in a town; why a name of an entry means nothing on its day; or the words of a card as they were when an entry named it. account says what in the journal it answers to. A line stands word for word until its entry or stay is gone, or the party turns out to have been elsewhere on its day.",
       "oneOf": [
         {
           "type": "object",
@@ -200,7 +200,8 @@
               "description": "Of a town, its size band in the players' version.",
               "type": "integer",
               "minimum": 0
-            }
+            },
+            "here": {"$ref": "#/$defs/here"}
           }
         },
         {
@@ -209,7 +210,8 @@
           "required": ["account", "problem"],
           "properties": {
             "account": {"$ref": "#/$defs/told"},
-            "problem": {"type": "string", "minLength": 1}
+            "problem": {"type": "string", "minLength": 1},
+            "here": {"$ref": "#/$defs/here"}
           }
         },
         {
@@ -242,6 +244,21 @@
         "about": {"type": "string", "minLength": 1},
         "level": {"enum": ["rumour", "known", "detailed"]}
       }
+    },
+    "here": {
+      "description": "Of an entry: the town or position the party was at that day, from where its name was looked up. When campaign.json says another one, the name is looked up again.",
+      "oneOf": [
+        {"$ref": "#/$defs/town"},
+        {
+          "type": "array",
+          "prefixItems": [
+            {"type": "number", "minimum": -180, "maximum": 180},
+            {"type": "number", "minimum": -90, "maximum": 90}
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      ]
     },
     "stay": {
       "description": "A stay of the party that is over: the town, its first day and its last.",

@@ -62,7 +62,9 @@ from map_maker.history.adapters.scenario_files import planet_path, scenario_from
 from map_maker.history.application.journal import (
     entries_of,
     keep_shown,
+    save_shown,
     shown_lines,
+    telling_words,
     tellings,
 )
 from map_maker.history.application.learned import News, news_of, players_journal, with_last
@@ -318,12 +320,13 @@ def know(path: Path, homes: Sequence[str], date: str | None, row: str, *,
             raise ValueError("Say whose knowledge it is: --home and --date.")
         opened = open_knowledge(path, planet=planet)
         observer, note = observer_of(opened, list(homes), date), None
+    identity = Identity.parse(row)
     try:
-        identity = Identity.parse(row)
         return replace(known_row(opened.knowledge.assess(observer), identity), note=note,
                        told=told.get(identity, ()))
     except KeyError as error:
-        raise ValueError(" ".join(filter(None, (error.args[0], note)))) from None
+        of = [f"They were {telling_words(telling)}." for telling in told.get(identity, ())]
+        raise ValueError(" ".join(filter(None, (error.args[0], note, *of)))) from None
 
 
 # The player export
@@ -581,14 +584,14 @@ def export_campaign(folder: Path, output: Path, *, preview: bool = False,
     played = play(folder)
     campaign, scenario = played.campaign, played.scenario
     entries, _ = entries_of(folder, campaign, scenario)
-    shown = shown_lines(folder, lambda: played, campaign, scenario) \
-        if preview else keep_shown(folder, lambda: played, campaign, scenario)
+    shown = shown_lines(folder, lambda: played, campaign, scenario)
     last = read_last(folder)
     opened, observer, note = _open_party(folder, played, planet)
     found = _export(opened, observer, output, parse_secret(campaign.secret),
                     players_journal(played, entries, shown), last)
     if preview:
         return replace(found, note=note)
+    save_shown(folder, shown)
     keep_last(folder, output)
     kept = folder / SECRETS
     kept.mkdir(exist_ok=True)

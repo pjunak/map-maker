@@ -468,7 +468,7 @@ class _Check:
     def names(self, path: Path, rel: str) -> None:
         """A name row's years lie at or before the date: a renaming's later end is the
         future."""
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for n, line in enumerate(path.read_bytes().splitlines(), start=1):
             row = cast(dict[str, object], json.loads(line))
             for key in ("from", "until"):
                 year = row.get(key)
@@ -547,7 +547,7 @@ class _Check:
     def rows(self, path: Path, rel: str) -> None:
         check = {"entities.jsonl": self.entity, "events.jsonl": self.event,
                  "facts.jsonl": self.fact}[path.name]
-        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for n, line in enumerate(path.read_bytes().splitlines(), start=1):
             row = json.loads(line)
             where = f"{rel} line {n}"
             if not isinstance(row, dict):
@@ -560,7 +560,7 @@ class _Check:
     def json_file(self, path: Path, rel: str) -> None:
         try:
             if path.suffix == ".jsonl":
-                for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                for n, line in enumerate(path.read_bytes().splitlines(), 1):
                     self.json_value(json.loads(line), f"{rel} line {n}")
             else:
                 self.json_value(json.loads(path.read_text(encoding="utf-8")), rel)

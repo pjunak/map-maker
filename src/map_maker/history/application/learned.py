@@ -11,15 +11,13 @@ from dataclasses import dataclass, replace
 from math import asin, atan2, degrees
 
 from map_maker.history.adapters.last_version import LastVersion
-from map_maker.history.application.journal import Days, account
+from map_maker.history.application.journal import Days, account, said_words
 from map_maker.history.application.reading import Played
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.journal import (
     MAP_KM,
     Account,
-    CardKey,
-    CardWords,
     Entry,
     EntryKey,
     Learned,
@@ -58,7 +56,7 @@ def players_journal(played: Played, entries: Sequence[Entry], shown: Sequence[Sh
                 ) -> tuple[Identity, str]:
         identity = opaque(told.id, days.secret)
         accounts.append(Learned(
-            identity, str(kinds[told.id]) if told.id.kind == EVENT_KIND else told.id.kind,
+            identity, str(kinds[told.id]) if told.id.kind == EVENT_KIND else told.kind,
             told.name, told.day, source, told.level, told.text, by, words,
             told.key.since if isinstance(told.key, StayKey) else None, told.band))
         if (at := place(told.id)) is not None:
@@ -66,9 +64,7 @@ def players_journal(played: Played, entries: Sequence[Entry], shown: Sequence[Sh
         return identity, told.name
 
     for entry in entries:
-        card = None if entry.card is None else lines.get(CardKey(entry.day, entry.card))
-        words = entry.words or (
-            f"{card.title}\n\n{card.text}" if isinstance(card, CardWords) else None)
+        words = said_words(entry, lines)
         told = {line.id: line for about in entry.about
                 if isinstance(line := lines[EntryKey(entry.day, about, entry.level)], Account)}
         about = tuple(learned(line, Source.ENTRY, entry.by, words) for line in told.values())
@@ -106,8 +102,9 @@ def with_last(journal: PlayersJournal, last: LastVersion, levels: Mapping[Identi
               planet: KnowledgePlanet) -> PlayersJournal:
     """The journal with what the version before gave and the homes do not tell any more, whose
     ``levels`` today are by opaque identity: the page of each thing they knew better, and of what
-    it had kept itself all but what they know as well again. What it told of a day the present
-    was put back from does not count."""
+    it had kept itself all but what they know as well again. Its account of a stay goes on as it
+    is when the campaign now says that the party never was there, or left earlier. What it told of
+    a day the present was put back from does not count."""
     def less(identity: Identity, level: Level) -> bool:
         return levels.get(identity, Level.UNKNOWN) < level
 
@@ -116,6 +113,10 @@ def with_last(journal: PlayersJournal, last: LastVersion, levels: Mapping[Identi
     if last.day <= journal.present:
         kept += [last.page(identity) for identity, level in last.levels.items()
                  if less(identity, level)]
+    stays = {(account.id, account.since): account.day for account in journal.accounts
+             if account.source is Source.STAY}
+    kept += [account for account in last.stays if account.day <= journal.present and (
+        (now := stays.get((account.id, account.since))) is None or now < account.day)]
     kept.sort(key=lambda account: (account.day, str(account.id), account.level))
     places = {account.id: _point(planet, last.towns[account.id][0]) for account in kept
               if account.id in last.towns}

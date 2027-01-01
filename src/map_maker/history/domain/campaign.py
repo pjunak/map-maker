@@ -130,9 +130,7 @@ class Campaign:
         one on the day ``left``, or at the present unless given. What was said of its place on the
         same day is put right: a place it was at for no day does not count."""
         *been, now = self.stays
-        if now.until is not None:  # it was on its way at a present that was put back
-            been.append(now)
-        elif now.since == self.present:
+        if now.since == self.present:
             if been and been[-1].place == place and left is None:
                 now = replace(been.pop(), until=None)
                 return self._with(been, now)

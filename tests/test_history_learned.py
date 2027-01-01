@@ -53,7 +53,7 @@ def _export(built: Built, folder: Path, output: Path) -> Path:
 def _rows(output: Path) -> list[dict[str, Any]]:
     """The lines of ``accounts.jsonl``, each one the schema takes."""
     rows = [json.loads(line)
-            for line in (output / "accounts.jsonl").read_text(encoding="utf-8").splitlines()]
+            for line in (output / "accounts.jsonl").read_bytes().splitlines()]
     check = Draft202012Validator({**SCHEMA, "$ref": "#/$defs/account"})
     assert all(check.is_valid(row) for row in rows)  # pyright: ignore[reportUnknownMemberType]
     return rows
@@ -298,10 +298,24 @@ def test_a_secret_that_was_told_is_there(built: Built, tmp_path: Path,
 def test_an_identity_of_the_build_in_an_entry_is_refused(
         built: Built, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     folder = built.begin(tmp_path / "c", "132/81", place="i1")
-    write(folder, f'day = "132/81"\nwords = "Look for {built.ids["n2"]}."')
+    write(folder, f'day = "132/81"\nwords = "Look for {built.ids["n2"]}."\nabout = "Mill"')
+    before = _bytes(folder)
     run("campaign", "export", folder, "--output", tmp_path / "a.player", fails=True)
-    assert "pages/journal.md: holds the true identity" in capsys.readouterr().err
-    assert not (tmp_path / "a.player/manifest.json").exists()
+    assert "accounts.jsonl line 1.words: holds the true identity" in capsys.readouterr().err
+    assert not (tmp_path / "a.player/manifest.json").exists() and _bytes(folder) == before
+
+
+def test_words_pasted_from_elsewhere(built: Built, tmp_path: Path) -> None:
+    """With line ends that JSON does not know, and a speaker of two lines."""
+    folder = built.begin(tmp_path / "c", "132/81", place="i1")
+    write(folder, 'day = "132/81"\nabout = "Mill\\u2028"\nwords = "One.\\u2028Two.\\u0085Three."\n'
+                  'by = "a smith\\n---"')
+    for name in ("a", "b"):
+        output = _export(built, folder, tmp_path / f"{name}.player")
+        told = next(row for row in _rows(output) if row["source"] == "entry")
+        assert told["words"] == "One.\u2028Two.\x85Three." and told["by"] == "a smith ---"
+        assert "### 132, day 81 · a smith ---\n\n> One.\n> Two.\n> Three.\n" in _page(
+            output, "Mill")
 
 
 # Over time

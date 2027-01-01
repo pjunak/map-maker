@@ -12,21 +12,23 @@ from dataclasses import dataclass
 from functools import cache, cached_property
 from pathlib import Path
 
-from map_maker.history.adapters.account_pages import account_text
+from map_maker.history.adapters.account_pages import account_text, kind_text
 from map_maker.history.adapters.campaign_files import (
     CARDS,
+    read_campaign,
     read_forecast,
     read_kept,
     write_shown,
 )
 from map_maker.history.adapters.journal_files import JOURNAL, read_journal, read_shown
 from map_maker.history.application.cards import RESIDENTS, ResidentNames, townsfolk
-from map_maker.history.application.people import first_century
+from map_maker.history.application.people import Townsfolk, first_century
 from map_maker.history.application.reading import Played, open_campaign, play_campaign
 from map_maker.history.domain.campaign import Campaign, Stay
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.journal import (
+    RESIDENT,
     Account,
     CardKey,
     CardWords,
@@ -47,7 +49,7 @@ from map_maker.history.domain.scenario import Scenario
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import short_date, words
 from map_maker.history.pipeline.accounts import Accounts, DayOf, band_of, resident_words
-from map_maker.history.pipeline.journal import RESIDENT, Day, Finder, Meaning, NotUnderstood
+from map_maker.history.pipeline.journal import Day, Finder, Meaning, NotUnderstood
 from map_maker.history.pipeline.kept_cards import Kept, find
 from map_maker.history.pipeline.knowledge import Record
 from map_maker.history.pipeline.player import position_of
@@ -77,10 +79,11 @@ def reader_of(campaign: Campaign, scenario: Scenario) -> Identity:
 
 class Days:
     """The world of a campaign on its days, for what entries mean and what they tell.
-    ``played`` is the campaign at its present."""
+    ``played`` is the campaign at its present and ``told`` what is kept of its journal."""
 
-    def __init__(self, played: Played) -> None:
+    def __init__(self, played: Played, told: Iterable[Shown] = ()) -> None:
         self.played = played
+        self._told = list(told)
         self.reader = reader_of(played.campaign, played.scenario)
         self.secret = parse_secret(played.campaign.secret)
         self._settings = knowledge_settings(played.scenario.knowledge)
@@ -91,6 +94,14 @@ class Days:
     def finder(self) -> Finder:
         return Finder(self.played.names, lambda: {
             opaque(identity, self.secret): identity for identity in self.played.begun})
+
+    def tell(self, lines: Iterable[Shown]) -> None:
+        """Add what has been made of earlier days to what the party was told."""
+        self._told += lines
+
+    def here(self, date: StandardDate) -> Identity | Point:
+        """Where the party was on a day."""
+        return self.played.campaign.on(date).place
 
     def _day(self, date: StandardDate) -> Day:
         played = self._on(date)
@@ -110,17 +121,30 @@ class Days:
             return None if found is None else Point(*found)
 
         @cache
-        def residents() -> Mapping[Identity, tuple[str, Person]]:
-            town, scenario = world.campaign.place, played.scenario
+        def folk() -> Townsfolk:
+            return townsfolk(played.reading, played.scenario,
+                             first_century(played.scenario, date.year))
+
+        @cache
+        def listed(town: Identity | Point | None) -> Mapping[Identity, tuple[str, Person]]:
             if not isinstance(town, Identity) or not town.generated:
                 return {}
-            folk = townsfolk(played.reading, scenario, first_century(scenario, date.year))
-            called = ResidentNames(scenario, stage_seed(played.build.seed, NAMES_STAGE)).of
+            called = ResidentNames(played.scenario,
+                                   stage_seed(played.build.seed, NAMES_STAGE)).of
             return {person.id: (" ".join(called(person)), person)
-                    for person in folk.listing(town, date.year, RESIDENTS).persons}
+                    for person in folk().listing(town, date.year, RESIDENTS).persons}
+
+        def met() -> Mapping[Identity, tuple[str, Person | None]]:
+            first: dict[Identity, tuple[str, Person | None]] = {}  # told of where they live
+            for line in sorted((line for line in self._told if isinstance(line, Account)
+                                and line.kind == RESIDENT and line.day <= date),
+                               key=lambda line: line.day):
+                if line.id not in first:
+                    first[line.id] = listed(line.here).get(line.id, (line.name, None))
+            return first
 
         return Day(played.known, played.names, date.year, self.reader, place, world.here,
-                   world.km, residents)
+                   world.km, lambda: listed(world.campaign.place), met)
 
     def accounts(self, date: StandardDate, wanted: Iterable[Identity]) -> Accounts:
         """What can be told of things on a day."""
@@ -145,13 +169,12 @@ class Days:
 def shown_lines(folder: Path, played: Callable[[], Played], campaign: Campaign,
                 scenario: Scenario, kept: Sequence[Kept] | None = None) -> tuple[Shown, ...]:
     """What is kept of the journal and the stays of a campaign at its present: the lines the
-    folder holds, and those that are missing, made now. A line that no entry and no stay has any
-    more is gone, and so is one of a day after the folder's own present, which was put back by
-    hand. ``played`` opens the campaign's past, only when a line is missing that needs it, and
-    ``kept`` are its cards, read from the folder for a line that needs them unless given."""
+    folder holds (``_held``), and those that are missing, made now. A line that no entry and no
+    stay has any more is gone. ``played`` opens the campaign's past, only when a line is missing
+    that needs it, and ``kept`` are its cards, read from the folder for a line that needs them
+    unless given."""
     entries, _ = entries_of(folder, campaign, scenario)
-    reached = min(campaign.present, open_campaign(folder)[0].present)
-    held = {line.key: line for line in read_shown(folder) if _day_of(line.key) <= reached}
+    held = _held(folder, campaign)
     wanted = _wanted(campaign, entries)
     found: list[Shown] = []
     for key in wanted:
@@ -162,19 +185,33 @@ def shown_lines(folder: Path, played: Callable[[], Played], campaign: Campaign,
                 found.append(CardWords(key, card.words.title, card.words.scene))
     missing = [key for key in wanted if key not in held and not isinstance(key, CardKey)]
     if missing:
-        days = Days(played())
+        days = Days(played(), held.values())
         for date in sorted({_day_of(key) for key in missing}):
-            found += _made(days, date, [key for key in missing if _day_of(key) == date])
+            made = _made(days, date, [key for key in missing if _day_of(key) == date])
+            days.tell(made)
+            found += made
     return (*(held[key] for key in wanted if key in held), *found)
+
+
+def _held(folder: Path, campaign: Campaign) -> dict[Key, Shown]:
+    """The lines in a campaign's folder that hold for ``campaign``, the folder's own or as it is to
+    be written. None of a day after the folder's own present does: that was put back by hand, or
+    the run that wrote the line was ended before the present moved. Nor does that of a name that
+    was looked up from another place than where the party was on its day, as the campaign says by
+    now: the evening is written down before ``place`` says where it ended."""
+    reached = min(campaign.present, read_campaign(folder).present)
+    return {line.key: line for line in read_shown(folder) if _day_of(line.key) <= reached
+            and (not isinstance(line.key, EntryKey) or isinstance(line, CardWords)
+                 or line.here == campaign.on(line.key.day).place)}
 
 
 def lacks(folder: Path, campaign: Campaign, scenario: Scenario) -> bool:
     """Whether an account is missing in the folder of a campaign as it is to be written, for
     which its whole past must be read."""
-    held = {line.key for line in read_shown(folder)}
+    held = _held(folder, campaign)
     entries, _ = entries_of(folder, campaign, scenario)
-    return not held.issuperset(key for key in _wanted(campaign, entries)
-                               if not isinstance(key, CardKey))
+    return any(key not in held for key in _wanted(campaign, entries)
+               if not isinstance(key, CardKey))
 
 
 def _wanted(campaign: Campaign, entries: Iterable[Entry]) -> tuple[Key, ...]:
@@ -220,7 +257,7 @@ def _made(days: Days, date: StandardDate, keys: Sequence[EntryKey | StayKey]) ->
         try:
             meant.append((key, days.finder.mean(key.about, day)))
         except NotUnderstood as error:
-            found.append(NotFound(key, str(error)))
+            found.append(NotFound(key, str(error), days.here(date)))
     accounts = days.accounts(date, [meaning.id for _, meaning in meant])
     for key, meaning in meant:
         found.append(account(days, accounts, key, meaning, date))
@@ -232,18 +269,19 @@ def account(days: Days, accounts: Accounts, key: EntryKey | StayKey, meaning: Me
     """What the party learned of a thing it was told of, or by being in a town, on a day."""
     thing, km = meaning.id, None if meaning.km is None else round(meaning.km, 1)
     level = key.level if isinstance(key, EntryKey) else Level.KNOWN
-    if thing.kind == EntityKind.PERSON and thing in (folk := days.day(date).residents()):
-        name, person = folk[thing]
-        text = "A resident.\n" if level is Level.RUMOUR else resident_words(
+    here = days.here(date) if isinstance(key, EntryKey) else None
+    if thing.kind == EntityKind.PERSON and (known := days.day(date).resident(thing)) is not None:
+        name, person = known
+        text = kind_text(RESIDENT) if person is None or level is Level.RUMOUR else resident_words(
             name, date.year, person.born, person.trade, name.rsplit(" ", 1)[-1],
             f"[{days.name(person.town, date)}](../town/{opaque(person.town, days.secret).key}.md)"
             ) + "\n"
-        return Account(key, thing, name, text, km)
+        return Account(key, thing, name, text, km, here=here)
     sketch = accounts.of(thing, level) if isinstance(key, EntryKey) \
         else accounts.stay(thing, key.since)
     band = band_of(days.size(date, thing)) \
         if thing.kind == EntityKind.TOWN and level >= Level.KNOWN else None
-    return Account(key, thing, sketch.name, account_text(sketch), km, band)
+    return Account(key, thing, sketch.name, account_text(sketch), km, band, here)
 
 
 # The journal as the game master reads it
@@ -275,9 +313,14 @@ def keep_shown(folder: Path, played: Callable[[], Played], campaign: Campaign, s
     """What is kept of the journal and the stays, with what was missing made and written into
     the campaign in ``folder``."""
     shown = shown_lines(folder, played, campaign, scenario)
+    save_shown(folder, shown)
+    return shown
+
+
+def save_shown(folder: Path, shown: Sequence[Shown]) -> None:
+    """Write what is kept into the campaign in ``folder``, unless it holds that."""
     if set(shown) != set(read_shown(folder)):
         write_shown(folder, shown)
-    return shown
 
 
 def read_entries(folder: Path) -> JournalRead:
@@ -315,16 +358,25 @@ def read_entries(folder: Path) -> JournalRead:
                        tuple((stay, place(stay)) for stay in campaign.stays))
 
 
+def said_words(entry: Entry, lines: Mapping[Key, Shown]) -> str | None:
+    """What the party heard by an entry, word for word: its own words, or those of its card."""
+    card = None if entry.card is None else lines.get(CardKey(entry.day, entry.card))
+    return entry.words or (
+        f"{card.title}\n\n{card.text}" if isinstance(card, CardWords) else None)
+
+
 def tellings(entries: Iterable[Entry], shown: Iterable[Shown]
              ) -> Mapping[Identity, tuple[Telling, ...]]:
     """What the party was told and saw of each thing, by day, with what the entries say beside
     it."""
-    lines = {line.key: line for line in shown if isinstance(line, Account)}
+    every = {line.key: line for line in shown}
+    lines = {key: line for key, line in every.items() if isinstance(line, Account)}
     found: dict[Identity, list[Telling]] = {}
     for entry in entries:
+        said = said_words(entry, every)
         keys = (EntryKey(entry.day, about, entry.level) for about in entry.about)
         for line in {line.id: line for key in keys if (line := lines.get(key))}.values():
-            found.setdefault(line.id, []).append(Telling(line, entry.by, entry.words, entry.note))
+            found.setdefault(line.id, []).append(Telling(line, entry.by, said, entry.note))
     for key, line in lines.items():
         if isinstance(key, StayKey):
             found.setdefault(line.id, []).append(Telling(line))
@@ -377,7 +429,7 @@ def entry_words(entry: Entry) -> str:
 def _told_words(told: Account) -> str:
     """What one of the things of an entry was taken for."""
     assert isinstance(told.key, EntryKey)
-    kind = words(RESIDENT if told.id.kind == EntityKind.PERSON else told.id.kind)
+    kind = words(told.kind)
     called = f"{kind} {told.name}" if told.name and told.id.kind != EVENT_KIND \
         else told.name or kind
     far = "" if told.km is None else ", here" if told.km < HERE_KM else f", {told.km:,.0f} km away"

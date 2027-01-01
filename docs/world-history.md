@@ -630,16 +630,17 @@ words; it changes nothing in the world. An entry for a day still to come waits u
 
 `map-maker history campaign journal` lists the entries by day with what each name was taken
 for, and where the party was. A name is looked up among those things bore on the entry's day,
-then among the residents of the town the party was in. Of two towns of one name the nearer to
-the party is meant, and the list says how far away it is. If a town and a kingdom share a name,
+then among the residents of the town the party was in and those it was told of before. Of two
+towns of one name the nearer to the party is meant, and the list says how far away it is. If a town and a kingdom share a name,
 write `"kingdom Wond"`. An event has no name: give the identity that `advance` and `find` print.
 What it cannot place stands at the end, under "Not understood", with the reason; only that name
 does nothing.
 
 **What the party learned** is kept in the campaign, in `shown.jsonl`, as text with its day: an
 account of each thing an entry is about, and one of each town the party has stayed in, with what
-went on there meanwhile. The next `journal`, `place` or `advance` makes it, from the world as it
-was on the entry's day.
+went on there meanwhile. The next command that reads the campaign's journal makes it, from the
+world as it was on the entry's day: `campaign journal`, `place`, `advance` or `export`, `history
+pages` or `history know`.
 
 | Level | What the account tells |
 |---|---|
@@ -649,7 +650,8 @@ was on the entry's day.
 
 - An account holds nothing that came later, and nothing changes it: not the fall of the town, not
   a newer version of the tool. What the party hears later is another account beside it. When you
-  take a name out of an entry or change it, its account goes.
+  take a name out of an entry or change it, its account goes. When you correct where the party was
+  on the entry's day, the name is looked up again from there.
 - It holds no secret. A cult seated in the town is left out, a trouble it is behind tells of "an
   order", and of an earthquake that a god sent only the kind and the day are told. When the entry
   itself names the secret, by its name or its identity, it is told.
@@ -658,7 +660,7 @@ was on the entry's day.
 You find it again in three places. `now.md` recalls the last five entries with your notes. The page
 of a thing in `pages/` ends with "Told to the players": each account with who told it, your words
 and your note, as the journal stood when the page was written. And `history know` lists below its
-figures when the party was told of the thing.
+figures when the party was told of the thing; of a resident, who has no figures, it says that alone.
 
 ### What the players get of it
 
@@ -682,7 +684,8 @@ parts below are added.
 `last.player/`. When the people at home come to know less of a thing, because the years pass, the
 town they live in changes or the party moves its home, the next version adds what its page said, as
 "as you knew it then", with the day; `pages/before.md` lists these things. Land that was known
-stays on the map. So every `campaign export` counts as given to the players:
+stays on the map. What a version told of a stay is kept too when you correct the stay later. So
+every `campaign export` counts as given to the players:
 
 - With `--preview` it does not. The version is the same, but nothing in the campaign changes.
 - It says what is new since the last version, by kind, and names the greatest of it.
@@ -690,11 +693,14 @@ stays on the map. So every `campaign export` counts as given to the players:
   `last.player/`. Without that folder the next version starts from what the homes know.
 - When you put the present back by hand, a last version of a later day does not count; what it had
   kept from days before the present still does.
+- While another program has a file of `last.player/` open, the export says that the version is
+  finished but does not count as given. Close the program and export again.
 
 Of an entry its `note` stays with you, and of a card all but its title and scene. The check before
 the version is finished (["Leak check"](#give-the-players-what-they-know)) reads the accounts as
-well. Your own `words` it lets through as you wrote them, but for an identity of the build, which
-the players must not see.
+well. Your own `words` it lets through as you wrote them, also where they name a secret. It refuses
+only what is no word at all: an identity of the build, or a token of the texts such as
+`{town-7k2m9qx4hd3f}`. An export that is refused changes nothing in the campaign.
 
 ## Local events
 

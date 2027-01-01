@@ -241,9 +241,15 @@ def test_a_fault_is_refused_by_every_command(
     folder = built.begin(tmp_path / "c", "132/81")
     (folder / "journal.toml").write_text(text, encoding="utf-8")
     before = {path.name: path.read_bytes() for path in folder.iterdir()}
-    for words in (("journal", folder), ("advance", folder, "+1"),
-                  ("place", folder, built.ids["n1"])):
-        assert message in refused(capsys, "campaign", *words)
+    for words in (("campaign", "journal", folder), ("campaign", "advance", folder, "+1"),
+                  ("campaign", "place", folder, built.ids["n1"]),
+                  ("campaign", "forecast", folder, "--cancel", built.ids["war"]),
+                  ("campaign", "export", folder, "--output", tmp_path / "x.player"),
+                  ("know", folder, built.ids["h"])):
+        assert message in refused(capsys, *words)
+    run("pages", folder, fails=True)  # it says how far it has read before
+    assert message in capsys.readouterr().err.splitlines()[-1]
+    assert not (tmp_path / "x.player").exists()
     assert {path.name: path.read_bytes() for path in folder.iterdir()} == before
 
 
@@ -310,6 +316,12 @@ def test_a_present_put_back_forgets_the_stays_after_it(built: Built, tmp_path: P
     path.write_text(json.dumps(state), encoding="utf-8")
     assert said(capsys, "campaign", "journal", folder)[-2:] == [
         "- Hollow, from 132, day 81 to 132, day 91", "- Nettle, since 132, day 91"]
+    # Everything that is written of the campaign says so.
+    lines = said(capsys, "campaign", "advance", folder, "+1")
+    assert lines[0].endswith("The party is at Nettle.")
+    assert (folder / "now.md").read_text(encoding="utf-8").startswith("# Nettle: 132, day 96")
+    assert _state(folder)["place"] == {"town": ids["n1"]}
+    path.write_text(json.dumps(_state(folder) | {"present": _day(132, 95)}), encoding="utf-8")
     run("campaign", "place", folder, ids["c1"])
     state = _state(folder)
     assert [stay["until"]["day"] for stay in state["been"]] == [91, 95]

@@ -338,7 +338,7 @@ class CampaignOverlays(HistoryOverlays):
 
 def _lines(data: bytes) -> list[dict[str, Any]]:
     return [cast(dict[str, Any], json.loads(line))
-            for line in data.decode("utf-8").splitlines() if line.strip()]
+            for line in data.splitlines() if line.strip()]
 
 
 class PlayerOverlays:

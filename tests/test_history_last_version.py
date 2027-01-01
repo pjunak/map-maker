@@ -2,11 +2,12 @@
 version before told and the homes tell no more, the next has the old page with its day. On the
 written history of ``test_history_accounts.py``."""
 
+import contextlib
 import json
 import re
 import shutil
-from collections.abc import Iterable
-from itertools import pairwise
+from collections.abc import Callable, Iterable
+from itertools import pairwise, product
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ from test_history_learned import (
     _rows,  # pyright: ignore[reportPrivateUsage]
 )
 
-from map_maker.history.adapters.last_version import read_last
+from map_maker.history.adapters.last_version import keep_last, read_last
 from map_maker.history.adapters.overlays import PlayerOverlays
 from map_maker.history.application.knowledge import Exported, export_campaign
 from map_maker.history.domain.ids import Identity
@@ -220,16 +221,105 @@ def test_the_command_says_what_is_new(built: Built, tmp_path: Path,
     assert export("4.player")[1].startswith("Of ")
 
 
+def test_what_was_told_of_a_stay_that_is_put_right(built: Built, tmp_path: Path) -> None:
+    """The party was not where the version said, or left it earlier."""
+    ids = built.ids
+    for name, (move, back) in {"elsewhere": ((), ("n1",)),
+                               "earlier": (("132/110",), ("h", "--left", "132/95"))}.items():
+        folder = built.begin(tmp_path / name, "132/81", place="i1")
+        run("campaign", "advance", folder, "132/90")
+        run("campaign", "place", folder, ids["n2"])
+        if name == "earlier":
+            run("campaign", "advance", folder, "132/101")
+        first, second, third = (tmp_path / f"{name}{n}.player" for n in range(3))
+        _export(built, folder, first)
+        for day in move:
+            run("campaign", "advance", folder, day)
+        run("campaign", "place", folder, ids[back[0]], *back[1:])
+        _export(built, folder, second)
+        run("campaign", "advance", folder, "+1")
+        _export(built, folder, third)
+        told, = (row for row in _rows(first) if row["name"] == "Mill")
+        for output in (second, third):
+            assert told in _rows(output)
+            page = (output / "pages" / f"{told['id'].replace('-', '/', 1)}.md").read_text(
+                encoding="utf-8")
+            assert told["text"] in page
+            layer = PlayerOverlays(output, _shown(built.world)).overlays(132).layers["towns"]
+            assert isinstance(layer, Points) and "Mill" in layer.names
+
+
+def test_a_run_that_is_ended_leaves_a_whole_version(
+        built: Built, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Twice in a row, at each step of keeping it."""
+    folder = built.begin(tmp_path / "c", "132/81")
+    _export(built, folder, tmp_path / "0.player")
+    _change(folder, home=[built.ids["i1"]])
+    steps = {"copyfile": shutil.copyfile, "rmtree": shutil.rmtree, "rename": Path.rename}
+
+    def ended(n: int) -> None:
+        """Keep a version and end the run at its ``n``th step."""
+        left = n
+
+        def step(name: str) -> Callable[..., Any]:
+            def done(*given: Any, **more: Any) -> Any:
+                nonlocal left
+                left -= name != "copyfile" or given[0].name == "manifest.json"
+                if left < 0:
+                    raise KeyboardInterrupt
+                return steps[name](*given, **more)
+            return done
+
+        with monkeypatch.context() as patch:
+            patch.setattr(shutil, "copyfile", step("copyfile"))
+            patch.setattr(shutil, "rmtree", step("rmtree"))
+            patch.setattr(Path, "rename", step("rename"))
+            with contextlib.suppress(KeyboardInterrupt):
+                keep_last(folder, tmp_path / "1.player")
+
+    assert _export(built, folder, tmp_path / "1.player").kept > 5
+    for first, second in product(range(4), range(5)):
+        shutil.rmtree(folder / "last.player")
+        shutil.copytree(tmp_path / "0.player", folder / "last.player")
+        ended(first)
+        ended(second)
+        last = read_last(folder)
+        assert last is not None
+        for name in last.files:
+            assert (last.folder / name).is_file()
+        keep_last(folder, tmp_path / "1.player")
+        assert sorted(path.name for path in folder.glob("last.player*")) == ["last.player"]
+
+
+def test_a_version_that_cannot_be_kept(built: Built, tmp_path: Path,
+                                       monkeypatch: pytest.MonkeyPatch,
+                                       capsys: pytest.CaptureFixture[str]) -> None:
+    """As Windows refuses while another program has a file of the last one open."""
+    folder = built.begin(tmp_path / "c", "132/81")
+    _export(built, folder, tmp_path / "0.player")
+    before, real = _bytes(folder / "last.player"), Path.rename
+    _change(folder, home=[built.ids["i1"]])
+    for name in ("last.player", "last.player.pending"):
+        def rename(path: Path, target: Path, name: str = name) -> Path:
+            if path.name == name:
+                raise PermissionError("it is in use")
+            return real(path, target)
+
+        monkeypatch.setattr(Path, "rename", rename)
+        run("campaign", "export", folder, "--output", tmp_path / f"{name}.out", fails=True)
+        told = capsys.readouterr().err
+        assert "the campaign does not count it as given" in told and "it is in use" in told
+        monkeypatch.setattr(Path, "rename", real)
+        assert _bytes(folder / "last.player") == before
+        assert [path.name for path in folder.glob("last.player*")] == ["last.player"]
+    assert _export(built, folder, tmp_path / "1.player").kept > 5
+
+
 def test_a_broken_last_version(built: Built, tmp_path: Path,
                                capsys: pytest.CaptureFixture[str]) -> None:
     folder = built.begin(tmp_path / "c", "132/81")
     _export(built, folder, tmp_path / "0.player")
     last = folder / "last.player"
-    # A run that was ended between the two steps of keeping it leaves the new one whole.
-    last.rename(folder / "last.player.pending")
-    _change(folder, home=[built.ids["i1"]])
-    assert _export(built, folder, tmp_path / "1.player").kept > 5
-    assert last.is_dir() and not (folder / "last.player.pending").exists()
     with (last / "accounts.jsonl").open("a", encoding="utf-8") as stream:
         stream.write("\n")
     run("campaign", "export", folder, "--output", tmp_path / "2.player", fails=True)

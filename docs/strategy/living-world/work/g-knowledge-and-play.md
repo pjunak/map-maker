@@ -1139,8 +1139,12 @@ as for cards. If it is no name, its first word may be a kind: "kingdom Wond".
   the entry gives the kind or the identity.
 - An event has a title and no name, so it is given by its identity. `advance`, `find` and the
   head of its page say it.
-- What a name was found to mean is kept with the account, so a later move of the party does not
-  turn it to another thing. Another day or another word in the entry looks again.
+- What a name was found to mean is kept with the account and with where the party was, so a later
+  move of the party does not turn it to another thing. Another day or another word in the entry
+  looks again, and so does a correction of where the party was that day: on the day of arrival
+  `advance` comes before `place`.
+- A resident an entry told of is found again by name or identity from any town and after his
+  death, as the residents of the first 400 are only those of the town the party is in.
 
 #### Where the party was
 
@@ -1219,8 +1223,9 @@ the campaign, without the search index: about 15 MB for the rehearsal build. The
 from it which rows it held at which level. For each that the formula now gives lower or not at
 all, the text of its old page, without the section on accounts, becomes an account of the source
 `version`, with the date of that version. An account of the source `version` that the last version
-held stays until the formula gives the thing at that level again. What a version says of a thing
-that it knows as well as before follows the present, as today.
+held stays until the formula gives the thing at that level again. An account of a stay that it held
+stays as well when the stay is corrected and the campaign has none of that stay any more. What a
+version says of a thing that it knows as well as before follows the present, as today.
 
 - **After the present was put back by hand** a last version of a later day no longer counts, but
   its accounts of days up to the present do. Its land does not, as it is not kept by day; the 50 km
@@ -1228,8 +1233,12 @@ that it knows as well as before follows the present, as today.
 - **An export that was not given out** is undone by putting the folder of the version before it in
   the place of `last.player/`. Every file is read only when it is the one the manifest names, so a
   mixture of two versions is refused.
-- **It is replaced whole:** the copy is finished beside it before the one before goes, so a run that
-  is ended in between leaves one of the two.
+- **It is replaced whole:** the copy is finished beside it, the one before is set aside, the copy
+  takes its place, and only then the one before goes. A run that is ended at any step leaves a whole
+  one, which the next command finds. When the place cannot be changed, as while another program has
+  a file of it open, the one before stays and the export says that it was not counted as given.
+- **It is kept last,** with `shown.jsonl`, after the version has passed the leak check. A refused
+  export and a preview change nothing in the campaign.
 
 **When nobody is left in any home** the formula's part stands still at the last day somebody was
 (LW-G0). Accounts of later days are added all the same.
@@ -1246,7 +1255,7 @@ the code that writes the version.
 together:
 
 ```json
-{"account": {"day": "2901/113", "about": "Fearbridge", "level": "rumour"}, "id": "town-…", "name": "Fearbridge", "text": "…"}
+{"account": {"day": "2901/113", "about": "Fearbridge", "level": "rumour"}, "here": "town-…", "id": "town-…", "name": "Fearbridge", "text": "…"}
 {"account": {"place": "town-…", "since": "2901/81", "until": "2901/113"}, "id": "town-…", "name": "Derirwick", "text": "…", "band": 0}
 {"account": {"day": "2901/118", "card": "the-moved-stone"}, "title": "The moved stone", "text": "…"}
 ```
@@ -1255,13 +1264,15 @@ together:
   It is made by the first command after the entry and then only read. The stay that goes on has
   none yet: an export tells it as of the present, and it is kept once the party has left. A key
   that no entry or stay has any more is dropped with its account.
+- **`here`** is where the party was when the name was looked up: a town's identity or
+  `[longitude, latitude]`. An account whose `here` is no longer so is made again.
 - **The words of a card** are kept in the same way, so a card dropped and offered again later
   does not change them.
 - **An account of a day after the present,** when that was put back by hand, is dropped and made
   again when the day comes.
 
-`place`, `advance`, `journal` and `export` read the journal and make the accounts that are
-missing, so they are made close to the evening and not only at the next export. An account of an
+`place`, `advance`, `journal`, `export`, `history pages` and `history know` read the journal and
+make the accounts that are missing, so they are made close to the evening and not only at the next export. An account of an
 earlier day is made from the world of that day all the same. The caches of a campaign do not
 count the journal: a new entry does not make the search index anew, which takes a minute on the
 rehearsal build.

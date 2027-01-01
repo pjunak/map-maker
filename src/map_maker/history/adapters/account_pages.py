@@ -40,7 +40,6 @@ from map_maker.history.domain.text import (
     words,
 )
 from map_maker.history.pipeline.accounts import Sketch
-from map_maker.history.pipeline.journal import RESIDENT
 from map_maker.history.pipeline.pages import EntityPage
 
 JOURNAL_PAGE = "journal.md"
@@ -122,8 +121,7 @@ def _head(latest: Learned) -> str:
     text = front((("id", str(latest.id)), ("kind", latest.kind),
                   ("title" if event else "name", latest.name)))
     text += f"[History](../{INDEX}) / [{LEARNED}](../{JOURNAL_PAGE})\n\n# {literal(latest.name)}\n"
-    kind = RESIDENT if latest.id.kind == EntityKind.PERSON else latest.kind
-    return text if event else f"{text}\n{kind_text(kind)}"
+    return text if event else f"{text}\n{kind_text(latest.kind)}"
 
 
 def _section(account: Learned) -> str:

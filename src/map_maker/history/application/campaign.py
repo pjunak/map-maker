@@ -344,8 +344,9 @@ def _write(folder: Path, lines: Lines, events: Locals, kept: Sequence[Kept] | No
     world, agenda = reading.world, reading.agenda
     local = events.about(near=NEAR_KM)
     kept = local.settled(before if kept is None else kept)
+    # An entry has the words of a card also when this command drops it.
     shown = shown_lines(folder, lambda: played_by(reading, events.scenario), world.campaign,
-                        events.scenario, kept) if is_campaign(folder) else ()
+                        events.scenario, (*kept, *before)) if is_campaign(folder) else ()
     told = reminders(entries_of(folder, world.campaign, events.scenario)[0], shown)
     path = write_campaign(folder, world.campaign, lines, kept, shown,
                           now_page(agenda.with_tokens()),

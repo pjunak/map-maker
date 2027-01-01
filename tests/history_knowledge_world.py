@@ -110,10 +110,11 @@ class World:
         return Place(lon, lat, cell_of(lon, lat))
 
     def thing(self, name: str, kind: EntityKind, year: int, at: str, *,
-              attrs: dict[str, Value] | None = None) -> Identity:
+              attrs: dict[str, Value] | None = None,
+              identity: Identity | None = None) -> Identity:
         place = self.place(at)
         assert place.cell is not None
-        identity = generated(kind, year, place.cell, len(self.ids))
+        identity = identity or generated(kind, year, place.cell, len(self.ids))
         self.ids[name] = identity
         self.rows[(year + 99) // 100 * 100][0].append(Entity(
             identity, kind, _date(year), place, Origin.GENERATED, 0.3, 0.0, attrs or {}, ()))

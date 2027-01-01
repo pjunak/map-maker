@@ -14,7 +14,6 @@ whole, through a pending name, and a write that fails leaves the folder as it wa
 
 import json
 import os
-import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
@@ -22,11 +21,12 @@ from typing import cast
 
 from map_maker.history.adapters.card_pages import event_lines
 from map_maker.history.adapters.journal_files import SHOWN, encode_shown
-from map_maker.history.adapters.pages import PAGES, are_pages_of, page_path
+from map_maker.history.adapters.pages import PAGES, are_pages_of, literal, page_path
 from map_maker.history.domain.campaign import Campaign, Party, Stay
 from map_maker.history.domain.dates import Precision, StandardDate
 from map_maker.history.domain.ids import Identity
 from map_maker.history.domain.journal import Reminder, Shown
+from map_maker.history.domain.knowledge import date_json
 from map_maker.history.domain.selectors import Point
 from map_maker.history.domain.text import NameToken, parse_text
 from map_maker.history.pipeline.card_words import Words
@@ -45,7 +45,6 @@ NOW = "now.md"
 _KEYS = {"schema", "build", "build_sha256", "began", "present", "place", "home", "party",
          "secret"}
 _TEXTS = ("title", "scene", "asks", "truth", "delay")
-_MARKDOWN = re.compile(r"([\\`*_\[\]<>|#])")
 
 
 class CampaignFileError(ValueError):
@@ -53,10 +52,6 @@ class CampaignFileError(ValueError):
 
 
 # campaign.json
-
-
-def _date_json(date: StandardDate) -> dict[str, object]:
-    return {"year": date.year, "day": date.day, "precision": date.precision.value}
 
 
 def _place_json(place: Identity | Point) -> dict[str, object]:
@@ -68,7 +63,7 @@ def encode_campaign(campaign: Campaign) -> bytes:
     party = campaign.party
     return canonical_json({
         "schema": SCHEMA, "build": campaign.build, "build_sha256": campaign.build_sha256,
-        "began": _date_json(campaign.began), "present": _date_json(campaign.present),
+        "began": date_json(campaign.began), "present": date_json(campaign.present),
         "place": _place_json(campaign.place),
         "home": [str(home) for home in campaign.home],
         "party": {**{name: None if of is None else str(of) for name, of in (
@@ -76,10 +71,10 @@ def encode_campaign(campaign: Campaign) -> bytes:
             "orders": [str(order) for order in party.orders]},
         "secret": campaign.secret,
         **({} if campaign.cards is None else {"cards": campaign.cards}),
-        **({} if campaign.since is None else {"since": _date_json(campaign.since)}),
+        **({} if campaign.since is None else {"since": date_json(campaign.since)}),
         **({} if not campaign.been else {"been": [
-            {"place": _place_json(stay.place), "since": _date_json(stay.since),
-             "until": _date_json(cast(StandardDate, stay.until))} for stay in campaign.been]}),
+            {"place": _place_json(stay.place), "since": date_json(stay.since),
+             "until": date_json(cast(StandardDate, stay.until))} for stay in campaign.been]}),
     })
 
 
@@ -170,7 +165,7 @@ def encode_forecast(lines: Lines) -> bytes:
     """What a campaign holds of events, one line per event in the order of the identities."""
     return "".join(
         json.dumps({"event": str(event), **({"cancelled": True} if start is None else
-                                            {"start": _date_json(start)})},
+                                            {"start": date_json(start)})},
                    sort_keys=True, separators=(",", ":")) + "\n"
         for event, start in sorted(lines.items(), key=lambda item: str(item[0]))
     ).encode("ascii")
@@ -180,14 +175,14 @@ def read_forecast(folder: Path) -> dict[Identity, StandardDate | None]:
     """What the campaign in ``folder`` holds of events (``forecast.Lines``)."""
     path = folder / FORECAST
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_bytes().splitlines()
     except OSError:
         raise CampaignFileError(f"{folder} is not a whole campaign: it has no {FORECAST}."
                                 ) from None
     kept: dict[Identity, StandardDate | None] = {}
     for number, line in enumerate(lines, start=1):
         try:
-            cancelled = '"cancelled"' in line
+            cancelled = b'"cancelled"' in line
             item = _object(json.loads(line), "a line",
                            {"event", "cancelled" if cancelled else "start"})
             event = Identity.parse(_text(item["event"], "event"))
@@ -213,11 +208,11 @@ def encode_kept(kept: Iterable[Kept]) -> bytes:
 
 def _kept_json(line: Kept) -> dict[str, object]:
     out: dict[str, object] = {"card": line.card, "state": line.state.value,
-                              "at": _date_json(line.at)}
+                              "at": date_json(line.at)}
     if line.town is not None:
         assert line.ends is not None and line.words is not None  # an offer has all of it
         words = line.words
-        out |= {"town": str(line.town), "ends": _date_json(line.ends), "about": list(line.about),
+        out |= {"town": str(line.town), "ends": date_json(line.ends), "about": list(line.about),
                 "who": {part: str(person) for part, person in words.who.items()},
                 "words": {**{name: getattr(words, name) for name in _TEXTS},
                           "ends": [{"when": when, "then": then} for when, then in words.ends]}}
@@ -229,7 +224,7 @@ def read_kept(folder: Path) -> tuple[Kept, ...]:
     """What the campaign in ``folder`` keeps of local events; nothing without a file."""
     path = folder / CARDS
     kept: list[Kept] = []
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else ()
+    lines = path.read_bytes().splitlines() if path.exists() else ()
     for number, text in enumerate(lines, start=1):
         try:
             line = _kept(json.loads(text))
@@ -301,12 +296,12 @@ def now_text(page: NowPage, events: LocalEvents, told: Sequence[Reminder],
 
     def link(identity: Identity, called: str) -> str:
         path = f"{PAGES}/{page_path(identity)}"
-        return f"[{_plain(called)}]({path})" if there and (folder / path).is_file() \
-            else _plain(called)
+        return f"[{literal(called)}]({path})" if there and (folder / path).is_file() \
+            else literal(called)
 
     def linked(text: str) -> str:
         return "".join(link(part.id, name(part.id)) if isinstance(part, NameToken)
-                       else _plain(str(part)) for part in parse_text(text))
+                       else literal(str(part)) for part in parse_text(text))
 
     def entries(items: tuple[Item, ...]) -> str:
         if not items:
@@ -316,8 +311,8 @@ def now_text(page: NowPage, events: LocalEvents, told: Sequence[Reminder],
 
     def recalled(entry: Reminder) -> str:
         about = ", ".join(link(identity, called) for identity, called in entry.about)
-        return "\n".join((f"- {_plain(entry.line)}", *([f"  - about {about}"] if about else []), *(
-            [] if entry.note is None else [f"  - note: {_plain(' '.join(entry.note.split()))}"])))
+        return "\n".join((f"- {literal(entry.line)}", *([f"  - about {about}"] if about else []), *(
+            [] if entry.note is None else [f"  - note: {literal(' '.join(entry.note.split()))}"])))
 
     parts = [f"# {linked(page.title)}", "## Here", linked(page.here),
              *(["## Last told to the players, with your notes (secret)",
@@ -336,10 +331,6 @@ def now_text(page: NowPage, events: LocalEvents, told: Sequence[Reminder],
         parts += ["## Does not fit (secret)",
                   "\n".join(f"- {linked(text)}" for text in page.misfits)]
     return "\n\n".join(parts) + "\n"
-
-
-def _plain(text: str) -> str:
-    return _MARKDOWN.sub(r"\\\1", text)
 
 
 def _pending(path: Path) -> Path:
@@ -380,9 +371,9 @@ def write_campaign(folder: Path, campaign: Campaign, lines: Lines, kept: Iterabl
                    shown: Iterable[Shown], page: NowPage, events: LocalEvents,
                    told: Sequence[Reminder], name: Callable[[Identity], str]) -> Path:
     """Write the campaign into its folder, made when it is new; the path of ``now.md``, whose
-    tokens ``name`` gives the names of. The
-    dates it keeps come first: those a step of the present adds are the ones the events have
-    anyway, so a run that is ended in between leaves a campaign that can go on."""
+    tokens ``name`` gives the names of. The dates and accounts it keeps come first: those a step
+    of the present adds are of days after the present that still stands, and count for nothing
+    until it has moved. So a run that is ended in between leaves a campaign that can go on."""
     _replace(folder, {FORECAST: encode_forecast(lines),
                       **{name: data for name, data in (
                           (CARDS, encode_kept(kept)), (SHOWN, encode_shown(shown)))

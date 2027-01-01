@@ -64,8 +64,10 @@ from map_maker.terrain.domain.seeds import stage_seed
 
 
 def open_campaign(folder: Path) -> tuple[Campaign, HistoryBuild, Scenario]:
-    """The campaign in ``folder`` and the build it is played on."""
+    """The campaign in ``folder`` and the build it is played on. When its present was put back by
+    hand, the party is where it was then."""
     campaign = read_campaign(folder)
+    campaign = campaign.on(campaign.present)
     build = read_build(folder / campaign.build)
     if build.build_sha256 != campaign.build_sha256:
         raise ValueError(f"{folder} was begun on another build than the one now at "

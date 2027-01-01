@@ -95,15 +95,16 @@ def _entry(number: int, item: Mapping[str, object], began: StandardDate, days_pe
                          "before is told on that day")
     about = item.get("about", [])
     listed = cast(list[object], about) if isinstance(about, list) else [about]
-    if not all(isinstance(text, str) and text.strip() for text in listed):
+    if not all(isinstance(text, str) and text.strip() for text in listed) or (
+            "about" in item and not listed):
         raise ValueError("'about' is a name or an identity, or a list of them")
-    words, card = _text(item, "words"), _text(item, "card")
+    words, card, by = (_text(item, key) for key in ("words", "card", "by"))
     if not listed and "level" in item:
         raise ValueError("'level' says how much is told of what 'about' names")
     return Entry(
-        number, day, tuple(cast(str, text).strip() for text in listed),
+        number, day, tuple(" ".join(cast(str, text).split()) for text in listed),
         _level(item, Level.KNOWN if words is None and card is None else Level.RUMOUR), words,
-        _text(item, "by"), card, _map(item), _text(item, "note"))
+        None if by is None else " ".join(by.split()), card, _map(item), _text(item, "note"))
 
 
 def _text(item: Mapping[str, object], key: str) -> str | None:
@@ -132,13 +133,14 @@ def _map(item: Mapping[str, object]) -> ShownMap | None:
     if item["map"] not in tuple(MapKind):
         raise ValueError(f"'map' is one of {', '.join(MapKind)}")
     kind = MapKind(cast(str, item["map"]))
-    at = None
-    if "at" in item:
-        given = item["at"]
-        if not isinstance(given, list) or len(cast(list[object], given)) != 2:
-            raise ValueError("'at' is a longitude and a latitude, such as [58.38, 24.98]")
-        at = Point(*(_number(value, "at") for value in cast(list[object], given)))
-    return ShownMap(kind, _number(item["km"], "km") if "km" in item else MAP_KM[kind][0], at)
+    return ShownMap(kind, _number(item["km"], "km") if "km" in item else MAP_KM[kind][0],
+                    _point(item["at"], "at") if "at" in item else None)
+
+
+def _point(value: object, key: str) -> Point:
+    if not isinstance(value, list) or len(cast(list[object], value)) != 2:
+        raise ValueError(f"{key!r} is a longitude and a latitude, such as [58.38, 24.98]")
+    return Point(*(_number(part, key) for part in cast(list[object], value)))
 
 
 def _number(value: object, key: str) -> float:
@@ -165,6 +167,12 @@ def _key_json(key: Key) -> dict[str, object]:
             return {"day": _day_json(key.day), "card": key.card}
 
 
+def _here_json(here: Identity | Point | None) -> dict[str, object]:
+    if here is None:
+        return {}
+    return {"here": [here.lon, here.lat] if isinstance(here, Point) else str(here)}
+
+
 def _json(value: Mapping[str, object]) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -184,8 +192,9 @@ def encode_shown(lines: Iterable[Shown]) -> bytes:
                 value |= {"id": str(line.id), "name": line.name, "text": line.text}
                 value |= {name: number for name, number in (("km", line.km), ("band", line.band))
                           if number is not None}
+                value |= _here_json(line.here)
             case NotFound():
-                value["problem"] = line.problem
+                value |= {"problem": line.problem, **_here_json(line.here)}
             case CardWords():
                 value |= {"title": line.title, "text": line.text}
         out.append(_json(value) + "\n")
@@ -198,7 +207,7 @@ def read_shown(folder: Path) -> tuple[Shown, ...]:
     if not path.exists():
         return ()
     found: list[Shown] = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(path.read_bytes().splitlines(), start=1):
         try:
             found.append(_shown(json.loads(line)))
         except (ValueError, KeyError) as error:
@@ -207,7 +216,8 @@ def read_shown(folder: Path) -> tuple[Shown, ...]:
 
 
 def _shown(value: object) -> Shown:
-    item, of = _known(value, ("account", "id", "name", "text", "km", "band", "problem", "title")), \
+    item, of = _known(value, ("account", "id", "name", "text", "km", "band", "problem", "title",
+                              "here")), \
         ("day", "about", "level", "place", "since", "until", "card")
     key = _known(item["account"], of)
 
@@ -227,14 +237,18 @@ def _shown(value: object) -> Shown:
     about = StayKey(Identity.parse(text(key, "place")), day("since"), day("until")) \
         if "place" in key \
         else EntryKey(day("day"), text(key, "about"), Level.of_word(text(key, "level")))
+    here = None
+    if "here" in item:
+        at = item["here"]
+        here = Identity.parse(at) if isinstance(at, str) else _point(at, "here")
     if "problem" in item and isinstance(about, EntryKey):
-        return NotFound(about, text(item, "problem"))
+        return NotFound(about, text(item, "problem"), here)
     band = item.get("band")
     if not (band is None or type(band) is int):
         raise ValueError("band is a whole number")
     return Account(about, Identity.parse(text(item, "id")), text(item, "name"),
                    text(item, "text"), _number(item["km"], "km") if "km" in item else None,
-                   band)
+                   band, here)
 
 
 def _known(value: object, keys: tuple[str, ...]) -> Mapping[str, object]:
