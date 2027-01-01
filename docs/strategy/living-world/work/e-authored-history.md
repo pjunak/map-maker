@@ -5,110 +5,28 @@ Points the owner sets, and disasters
 [ADR-0162](../../../adr/0162-events-act-through-shared-levers.md)).
 [Board](README.md#board)
 
-## LW-E1: Authored events
-
-- **Status:** done (2026-11-20, commits 9ad1303, d4a2b06, 6b0cb10, 309d579, 6210b21 and
-  8e2a78d; the gate's numbers are in 8e2a78d's message).
-- **As built:**
-  - built-in kinds `union` (outcome `merge`, `outlasts`), `client_rose` and
-    `province_rose` (outcome `winner`; named, or every one in the area of `where`) and
-    `court_converted`; `custom` events act through `relation` (hostile is a war kept
-    out of one bloc; `free` takes an overlord away), `strength`, `belief`, `people` and
-    `harvest`; every other kind and lever is refused by name, with the package that
-    will build it;
-  - overrides with a scope reach the settings a rule reads per place or per kingdom
-    (`SCOPED_SETTINGS`, with the new setting `DIVISION`); any other setting in a
-    narrower scope is refused;
-  - selectors resolve anew in every century an event acts in; a kingdom scope found by
-    a selector is resolved once and carried (`authored_scope`);
-  - an authored event keeps its date, acts from its start to its end where its rule
-    has dates and on whole centuries elsewhere (LW-R6), and is written once; what
-    became of it, with its fit, is its fate in every century it acts in (LW-R5).
-    Centuries before its start are unchanged byte for byte;
-  - two events that claim one thing with values that do not agree stop the build:
-    before it starts where the scenario names the thing, else in the century that
-    shows it (LW-R5);
-  - towns and facts set by hand are refused: placing an authored town is LW-E4.
-- **After:** LW-B3, LW-B7.
-- **Read:** [scenario: events, selectors, pins table](../scenario.md#events);
-  [frontiers of faith and authored situations](../../../research/living-world/2026-11-13-frontiers-of-faith-and-authored-situations.md);
-  [kingdoms that merge](../../../research/living-world/2026-11-13-kingdoms-that-merge.md).
-  Prototype: `faith.forced`, the `pins` of `polity.relations`, the pin blocks of
-  `unions.py` and `t2_towns.py`.
-- **Build:**
-  - `pipeline/levers.py`: applying each lever of the [table](../data-model.md#levers)
-    to a snapshot at the right step (people in the decade, kingdoms at the century).
-  - `pipeline/authored.py`: resolving selectors against a snapshot; forcing the
-    participants and outcome of a built-in kind; custom events; overrides reaching
-    every rule through `resolve`; the fit note.
-  - Each row of the [pins table](../scenario.md#from-the-prototypes-pins).
-- **Gate:** the measured cases of the research, as tests on a small world and as a
-  run on the reference world: a union for exactly its years, a pinned war, a faith
-  that rises as set, a client held or freed, a land kept united or divided; far from
-  an edit the history is unchanged within the figures of those reports; an entry that
-  cannot be honoured stops the build.
-- **Leave out:** steering earlier history.
-
-## LW-E2: Wards
-
-- **Status:** done (2026-11-21, commits 67a8bb8 and 74cd69d; the gate's numbers are in
-  the first message).
-- **As built:**
-  - both levers act on a town named by the identity a build gave it; a place, a
-    selector or a town set by hand is refused by name (the last waits for LW-E4). A
-    ward acts in whole centuries, every century its years touch, and its town must
-    stand in each: a warded town that is not there stops the build. A ward does not
-    hold the town's site;
-  - a harm is turned away inside the rule that makes it: `raid` (a prize, and the
-    stronghold at the town, which holds; the raid takes the next prize by its score),
-    `sack` (armies' plunder on the march and in land taken), `conquest` (the capital's
-    sack at its kingdom's fall and the conqueror's storm; he moves in all the same and
-    the kingdom still falls), `unrest`, and `pestilence`, `drought`, `cold_spell` (the
-    town's market area at the century's start is taken out of the trouble). `flood`,
-    `eruption`, `earthquake` and `sea_wave` may be listed and wait for LW-E3; the
-    town's own calamity is no listed harm;
-  - a war picks no prize: turned away, it leaves the town unsacked, and its march and
-    every other town's draws are unchanged;
-  - one `spared` event per town and cause, with a `protect` effect per harm, caused by
-    the cause and the ward and dated after the cause's end and the ward's start; a
-    lean spell loses the days the ward holds (LW-R8);
-  - a size band scales the town's size (trade, court and garrison alike) into its
-    band after it grows;
-  - the ward's fit: 1 / (1 + harms turned away + sizes its band moved), worked out in
-    every century it acts in (LW-R5);
-  - `wards@1` (stage `history.wards`) is recorded only in centuries a ward acts in, so
-    a scenario without wards builds the same files and no other identifier changed.
-    Dating: a drought or cold spell bounds the rows it causes by its start;
-  - on the reference world (ward on Breastead from 301, band 8,000 to 20,000, built
-    to 1000): seven harms turned away (four pestilences, two cold spells, one raid
-    that took a town 84 km away in its place), the size inside the band in every
-    century, 15 event rows changed and no entity or fact.
-- **After:** LW-B5, LW-E1.
-- **Read:** [scenario, wards](../scenario.md#wards).
-- **Build:** the `protect` lever checked wherever a harm falls on a place (plunder,
-  conquest of the town's kingdom leaves the town unsacked, troubles and disasters in
-  its market area), the `size_band` lever, and the `spared` event linked to the harm.
-- **Gate:** the worked example of the scenario document: the city is never plundered,
-  never loses people to a listed harm, stays in its band, and has one `spared` event
-  per harm turned away; a raid turned away takes another prize.
-- **Leave out:** protection of a whole kingdom (an override can forbid its fall).
-
 ## LW-E3: Disasters
 
+- **Checked 2027-01-01:** the tables hold; the mechanism does not. Harms now have a day and are
+  judged against wards on it, `people` effects name the towns they reach, and a town's lasting
+  losses add up with less and less weight, so the design decides how a blow enters
+  `plunder.damage` and `harm.judge`. Troubles are drawn per century by hash in
+  `pipeline/troubles.py`; the four kinds join that schedule.
 - **Status:** design first: a short pass that brings the text below in step with the
-  direction. **After:** LW-B1, LW-R8.
-- **Direction:** durations in a few classes, not in days per kind; one owner per
-  consequence (deaths from hunger come from the food supply only); a sea wave only
-  from its earthquake; diagnostics in place of gates on death totals; harm checked on
-  its day (LW-R8). First fixture: a late eruption destroys a named town, spares a
-  warded neighbour and resumes from the snapshot. A disaster's page answers what the
-  party can find, use or be told there because it happened
+  direction. **After:** nothing open.
+- **Direction:** durations in a few classes, not in days per kind; one owner per consequence
+  (deaths from hunger come from the food supply only); a sea wave only from its earthquake;
+  diagnostics in place of gates on death totals; harm checked on its day
+  (`pipeline/harm.py`). First fixture: a late eruption destroys a named town, spares a
+  warded neighbour and resumes from the snapshot. A disaster's page answers what the party
+  can find, use or be told there because it happened
   ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md#disasters)).
-- **Read:** [disasters for the living world](../../../research/living-world/2026-11-19-disasters-for-the-living-world.md);
+- **Read:**
+  [disasters for the living world](../../../research/living-world/2026-11-19-disasters-for-the-living-world.md);
   [troubles and falls](../../../research/living-world/2026-11-11-troubles-and-falls.md);
   [data model: dates and levers](../data-model.md#levers). Prototype:
-  `artifacts/research-notes/living-world-disasters/disasters.py` (`schedule`,
-  `footprint`) beside the living-world prototype's `troubles.py`.
+  `artifacts/research-notes/living-world-disasters/disasters.py` (`schedule`, `footprint`)
+  beside the living-world prototype's `troubles.py`.
 - **Build:**
   - `pipeline/hazards.py`: where each kind can happen, worked out once per history
     from the planet build.
@@ -231,14 +149,16 @@ Points the owner sets, and disasters
 
 ## LW-E4: Authored places
 
+- **Checked 2027-01-01:** right. Authored sites and zones wait for it too, and so do `facts` set by
+  hand, which a build refuses.
 - **Status:** design first.
-- **After:** LW-E1.
-- **Read:** LW-E1 above ("As built"); [scenario](../scenario.md) (entities);
+- **After:** nothing open.
+- **Read:** [scenario](../scenario.md#entities-set-by-hand);
   `history/pipeline/towns.py`, `markets.py` (how sites are placed and served),
-  `state_facts.py`; LW-E2 above.
+  `state_facts.py`, `wards.py`.
 
 The owner wants places set by hand as well as events: a town that must stand at a place
-from a year, a stronghold, a site. LW-E1 refuses towns and facts set by hand: no rule
+from a year, a stronghold, a site. A build refuses towns and facts set by hand: no rule
 places an authored town, and the town table keys towns by generated identities. The pass
 must settle:
 
@@ -246,7 +166,7 @@ must settle:
   its year) and what an entry that cannot be honoured means (in the sea, on ice, before
   its land is settled);
 - how its identity, a slug, is kept where the snapshot stores key numbers;
-- how it grows and ends: like any town, unless a ward or a size band (LW-E2) holds it;
+- how it grows and ends: like any town, unless a ward or a size band holds it;
 - which facts and events it gets (`founded`, `belongs_to`, `state`) and how they are
   dated;
 - authored strongholds and sites by the same rule, or left to LW-I7;

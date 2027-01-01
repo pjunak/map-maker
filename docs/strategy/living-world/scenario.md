@@ -2,11 +2,17 @@
 
 The scenario is the one authored input of a history build
 ([ADR-0159](../../adr/0159-one-scenario-document-with-overrides-and-authored-events.md)).
-Row shapes are in the [data model](data-model.md). The format is read and checked in
-full (LW-A2); what a build applies today, and what it still refuses by name, is in the
-[history guide](../../world-history.md#build-the-history). Authored events and scoped
-overrides are applied since LW-E1, wards since LW-E2; races, disasters, persons and the
-other parts marked with their package below are planned.
+Row shapes are in the [data model](data-model.md); the
+[history guide](../../world-history.md#shape-the-history) shows how to use it. This page is
+the exact contract. A build reads and checks the whole document. What no rule applies yet it
+refuses by name, and two keys it reads and ignores; those parts are marked **planned** with their
+[package](work/README.md#board).
+
+| State | Parts |
+|---|---|
+| Applied | `seed`, `calendar`, `settings`, `overrides`, `faiths`, `trades`, `notables`, `events` of the kinds [below](#events) with wards, `entities` of the kinds region and deity, `names`, `text`, `sounds`, `knowledge` |
+| Read, changes nothing yet | `offices` (LW-D3), `fields` (LW-J4), deities but as the cause of an event (LW-J2) |
+| Refused | `span.population` and `span.age` (LW-B11), `facts`, other `entities` (LW-E4), traits other than 1 and habitats (LW-H1), more than one people and homelands (LW-H2), disasters (LW-E3), battles, sieges, campaigns and reigns (LW-F1) |
 
 ## What it is
 
@@ -14,7 +20,7 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 
 - Every key may be left out; a default is generated from the seed and the planet.
 - A build writes `scenario.resolved.json` with every default filled in: the generated
-  races, faiths, disasters and settings. To change a generated thing, copy the
+  races, faiths, tables and settings. To change a generated thing, copy the
   resolved file over the scenario and edit it.
 - A resolved scenario built again gives the same history. That is a test.
 - An entry that cannot be honoured stops the build with a message naming it.
@@ -31,12 +37,12 @@ One JSON file, `<name>.scenario.json`, beside the world it belongs to.
 | `races` | races and, inside each, its peoples: traits, habitat, homelands, sound sets |
 | `faiths`, `deities` | faiths with their numbers; deities with domains |
 | `offices`, `trades`, `notables` | tables for persons |
-| `events` | authored events, wards, disasters, great persons |
+| `events` | authored events and wards; planned: disasters, great persons |
 | `entities`, `facts` | places, persons, items and regions set by hand; facts about them or about generated things |
 | `names`, `text` | names and notes that replace generated ones |
 | `sounds` | sound sets of the peoples' names |
 | `fields` | custom fields painted or generated |
-| `knowledge` | numbers, tables and sources of the knowledge formula; importance and secrecy of rows (shape in LW-G1) |
+| `knowledge` | numbers, tables and sources of the knowledge formula; importance and secrecy of rows ([rules](rules.md#knowledge)) |
 
 ## Calendar
 
@@ -135,8 +141,10 @@ identity of a kingdom is one a build gave it.
 ```
 
 A trait multiplies settings of the rules; 1.0 is the fitted behaviour
-([ADR-0163](../../adr/0163-races-are-multipliers-on-the-fitted-rules.md)). Package
-LW-H1 fixes the exact settings per trait from this table.
+([ADR-0163](../../adr/0163-races-are-multipliers-on-the-fitted-rules.md)). **Planned:** a
+build refuses a trait other than 1, a habitat, homelands and a second people;
+[LW-H1](work/h-races.md) has the exact setting and exponent of each trait, and LW-H2 puts
+several peoples in one history.
 
 | Trait | Scales |
 |---|---|
@@ -173,11 +181,10 @@ sets their default stance (hostile to allied).
 
 Traits are positive; where a mean or a power reads one it is clipped to 0.01 to 100.
 The first people of a scenario is the reference people: its habitat shapes what the
-land carries and the hours of travel, and every other people is expressed against it
-(LW-H2). A scenario that names no race has the default one, `race-default` with one
-people, `people-default`: every trait 1, no habitat, no homelands, the sound set
-`sounds-river`. So every scenario has a people to name its history, and the resolved
-scenario lists it.
+land carries and the hours of travel, and every other people is expressed against it. A
+scenario that names no race has the default one, `race-default` with one people,
+`people-default`: every trait 1, no habitat, no homelands, the sound set `sounds-river`. So
+every scenario has a people to name its history, and the resolved scenario lists it.
 
 ## Faiths and deities
 
@@ -194,6 +201,9 @@ makes a schism of the faith held at its place when it is founded. The place a fa
 was founded at is in its entity in the record: copy it into the scenario to keep it.
 
 ## Offices, trades and notables
+
+`trades` and `notables` shape the [residents](rules.md#residents). `offices` is **planned**
+(LW-D3): read and checked, and no rule uses it.
 
 ```json
 {"id": "office-master-of-coin", "title": {"default": "Master of Coin"},
@@ -247,20 +257,20 @@ the harms it turned away + the sizes its band moved, where the band set the cent
 snapshot); an event that acts only through
 `people`, `harvest` or `strength`: 1, nothing in the history stood against it.
 
-Precedence (as built, LW-R5): an entry wins over the rules. Of two overrides that hold
+Precedence: an entry wins over the rules. Of two overrides that hold
 at one place, the narrower scope wins, then the later entry, and the one that lost says
 so. An event wins over an override where it acts, the narrowest scope there is, and the
 override says so. Two events whose years meet contradict when they set one thing apart in
 one century (of two whose years do not meet, the later one's setting is applied and,
-where the settings differ, the earlier says it gave way): a kingdom's overlord or rising, how two kingdoms stand, the realm of a settled kingdom, a
-court's creed, a place's faith in the century of a belief's start, a town's size band
-(two bands that meet agree). The build is refused before it starts where the scenario
-names the thing (by identity, a province by the position it holds, areas of belief that
-meet), else it stops in the century that shows it, naming both. A rising whose outcome is
-drawn sets none: where another entry sets the overlord or the realm of its kingdom, that
-decides the outcome.
+where the settings differ, the earlier says it gave way): a kingdom's overlord or rising,
+how two kingdoms stand, the realm of a settled kingdom, a court's creed, a place's faith in
+the century of a belief's start, a town's size band (two bands that meet agree). The build
+is refused before it starts where the scenario names the thing (by identity, a province by
+the position it holds, areas of belief that meet), else it stops in the century that shows
+it, naming both. A rising whose outcome is drawn sets none: where another entry sets the
+overlord or the realm of its kingdom, that decides the outcome.
 
-When an entry acts (as built, LW-R6 and LW-R8). An entry holds the days `first ≤ day <
+When an entry acts. An entry holds the days `first ≤ day <
 after`, whole day numbers: one with `lasts` from the day it starts, an instant its day, or
 its whole year where no day is given; an effect's own `years` make whole days from the
 entry's first. A century's snapshot is the state on its last day. An entry is exact where
@@ -293,7 +303,7 @@ These kinds are built:
 | `province_rose` | `province` named by `{"holds": position}` (a province has no identity), or every province with its heart in the area of `where` | `winner`: `province` or `crown`; none: the rule's chance |
 | `court_converted` | `court` (a kingdom) and `faith` (of the scenario) | the court takes the faith, and keeps it through the event's years; the rule writes no conversion of its own |
 
-The other kinds are refused by name: disasters (LW-E3), `spared` (LW-E2), campaigns,
+The other kinds are refused by name: disasters (LW-E3), `spared` (set a ward), campaigns,
 battles, sieges and reigns (LW-F1), `faith_founded` and `schism` (set the faith's founding
 in `faiths`); the rest (`conquest`, `raid`, ...) take a custom event with levers. An
 event of kind `custom` does only what its `effects` list, through the levers a rule reads
@@ -310,8 +320,6 @@ A ward is an event with the `protect` lever
 listed: `raid`, `sack`, `conquest`, `unrest`, `pestilence`, `drought`, `cold_spell`,
 `flood`, `eruption`, `earthquake`, `sea_wave`. A `size_band` keeps the town in a
 range. Each harm turned away writes a `spared` event.
-
-As built (LW-E2, LW-R8):
 
 - Both levers act on a town named by the identity a build gave it; a town set by hand
   waits for LW-E4. A ward acts on the days it holds, as the table of [events](#events)
@@ -340,11 +348,17 @@ As built (LW-E2, LW-R8):
 
 ## Disasters
 
+**Planned** (LW-E3). Today the troubles are drawn century by century and a build refuses the
+disaster kinds.
+
 The generated schedule appears in the resolved scenario as events of the disaster
 kinds, each with `start`, `lasts`, `where` with an extent, and `severity`. Edit,
 delete or add entries; `settings.troubles.SCHEDULE` false leaves only authored ones.
 
 ## Great persons
+
+**Planned** (LW-D4); the schema has no such kind yet. Until then a custom event with
+`strength` gives a kingdom its conqueror.
 
 An event of kind `great_person` with a birth place, a lifetime, a `role`
 (`conqueror`, `prophet`, `saint`, `reformer`, `tyrant`) and levers, for example
@@ -356,8 +370,8 @@ A row in `entities` with an authored identity. A town set by hand is settled in 
 year at its place and keeps its identity; a person set by hand is stored and wins over
 the formula; a region is a named area for scopes and pages. A build takes regions and
 deities today; a town, stronghold, site, village or person set by hand is refused by
-name until a package places it (none does yet: a town's identity is stored in the snapshot
-as a generated key). A generated entity is named by the identity a build gave it.
+name until LW-E4, LW-I7, LW-I5 or LW-D3 places it (a town's identity is stored in the
+snapshot as a generated key). A generated entity is named by the identity a build gave it.
 Facts set by hand (`facts`) are refused too: no rule reads them yet.
 
 ## Names and text
@@ -368,10 +382,14 @@ Facts set by hand (`facts`) are refused too: no rule reads them yet.
 ```
 
 A text row is for the game master unless it says `"players": true`. A rename changes
-every page and label; no build is needed
+every page and label, because text holds identities. Names are read from the build, so a
+new name needs a new build today ([TODO](../../../TODO.md), "Names and notes in a running
+campaign")
 ([ADR-0165](../../adr/0165-names-are-looked-up-by-identity.md)).
 
 ## Custom fields
+
+**Planned** (LW-J4): read and checked, and no rule reads one.
 
 A field is a named number over the world: generated from the seed, or painted as
 circles with a value. Habitats, disaster rates, site scores and overrides may read
@@ -463,7 +481,7 @@ identity) a build takes it as it stands:
 
 ## From the prototype's pins
 
-| Prototype pin | Becomes | Built (LW-E1) |
+| Prototype pin | Becomes | In a build |
 |---|---|---|
 | `region` (divided or united) | override of the disposition to division in a circle | `DIVISION` `divided` or `united` |
 | `annex` | override of the absorbing settings in a circle | `ANNEX`, `ANNEX_P`, `ANNEX_KM`, `ANNEX_FREE` by the client's heart |

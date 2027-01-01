@@ -149,7 +149,7 @@ The one place for heavy runs sets the pace, so more workers add waiting, not spe
   from the note. A longer context costs more on every later call and is compacted soon
   after.
 - **Workers change the files of their package.** The documents every package touches
-  belong to the orchestrator: `TODO.md`, the plan, the status page, the decision catalog,
+  belong to the orchestrator: `TODO.md`, the plan, the status page, the decision pages,
   the indexes and the `AGENTS.md` files. A worker's report gives its commit hashes, the
   gate's results in numbers, the lines those documents need, and whatever in the brief
   was unclear or wrong.
@@ -158,28 +158,32 @@ The one place for heavy runs sets the pace, so more workers add waiting, not spe
 
 ## Where things are
 
+Everything that is kept is sorted by the same areas: authoring, relief, sea and coast,
+climate and water, regional maps, maps and app, living world, engineering.
+
 Short enough to read whole:
 
-- [Plan](docs/strategy/README.md): the order of work, the rule for follow-ups and large
-  checks, and the checklist of documents to update.
+- [Status](docs/status.md): what works now. [Plan](docs/strategy/README.md): what is open,
+  the order of work, the rule for follow-ups and large checks, and the documents to update.
 - [Living-world plan](docs/strategy/living-world/README.md) and its
   [board](docs/strategy/living-world/work/README.md#board): generated history, persons,
   notes and play.
+- [Decisions](docs/decisions/README.md): one page per area with what was chosen, what
+  failed and why, and what is accepted for now. Read the page of your area before an
+  investigation.
 - [Documentation index](docs/README.md), [architecture](docs/architecture/README.md),
   [schema index](schemas/README.md) and [tests guide](tests/README.md).
 
-To search, not to read whole (each costs 5,000 to 45,000 tokens):
+To search, not to read whole:
 
-- [Planet guide](docs/world-planet.md): `world planet`, `region` and `view`, outputs and
-  limits.
-- [TODO](TODO.md), the backlog; [status](docs/status.md), what works now;
-  [accepted for now](docs/strategy/accepted-for-now.md), the known misses left open.
-- [Decision catalog](docs/decisions/README.md) and
-  [method register](docs/decisions/README.md): what was researched,
-  adopted or rejected. Search both before an investigation. In the catalog each decision
-  is a section: a search for `^### D` lists them, and you read the one you need.
-- [Research index](docs/research/README.md), the dated reports; [ADRs](docs/adr/README.md);
-  file inventory, every document.
+- [TODO](TODO.md), the backlog by area; [planet guide](docs/world-planet.md) and
+  [history guide](docs/world-history.md): commands, outputs and limits.
+- [Research](docs/research/README.md), the dated reports by area;
+  [ADRs](docs/adr/README.md), by area, with the numbers that were superseded.
+- What left the tree stays in Git. The reports and ADRs of the local generator retired
+  in November 2026 are at `fb2f2b5`: `git show fb2f2b5:docs/adr/<name>`.
+- `artifacts/` is outside Git: worlds, builds and the scripts of past experiments. Its
+  `README.md` says what is there.
 
 The product path is ADR-0085 (planet relief on a sphere mesh), ADR-0086 (regional tiles)
 and ADR-0087 (map themes and projections). Code:
@@ -222,8 +226,9 @@ and ADR-0087 (map themes and projections). Code:
   use. Record version, license and distribution impact before adding a restrictive,
   copyleft or source-available one.
 - **Decisions.** Record architectural decisions as ADRs under `docs/adr/`. An accepted
-  ADR is not rewritten: a changed decision is a new ADR that marks the old one
-  superseded, and a refinement within a decision is a dated section added to it.
+  ADR is not rewritten: a changed decision is a new ADR, a refinement within a decision
+  is a dated section added to it. An ADR that is wholly superseded leaves the tree; its
+  number stays in the [index](docs/adr/README.md).
 
 ## Delivery and Git
 

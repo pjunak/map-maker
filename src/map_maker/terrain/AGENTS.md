@@ -65,12 +65,11 @@ the geometry in `adapters/viewport.py`.
 
 - **Planning.** Pick work from the [plan](../../../docs/strategy/README.md). Its
   [follow-up rule](../../../docs/strategy/README.md#follow-ups-and-large-checks) says
-  which defects are fixed now and which get one line in
-  [accepted for now](../../../docs/strategy/accepted-for-now.md).
-- **Earlier work.** Before an investigation, search the
-  [decision catalog](../../../docs/decisions/README.md), the
-  [method register](../../../docs/decisions/README.md) and the
-  [research index](../../../docs/research/README.md); the root file says how.
+  which defects are fixed now and which get one line under "Accepted for now" on the
+  [decision page](../../../docs/decisions/README.md) of their area.
+- **Earlier work.** Before an investigation, read the
+  [decision page](../../../docs/decisions/README.md) of the area (what was chosen, what
+  failed and why) and its [research index](../../../docs/research/README.md).
 - **Documents.** Update them as the plan's
   [checklist](../../../docs/strategy/README.md#keep-this-plan-current) says: some with
   each change, the rest once per batch.

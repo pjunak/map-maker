@@ -4,33 +4,11 @@ Races and peoples with traits
 ([ADR-0163](../../../adr/0163-races-are-multipliers-on-the-fitted-rules.md)).
 [Board](README.md#board) · [scenario, races](../scenario.md#races-and-peoples)
 
-## LW-H0: Several races in one history
-
-- **Status:** done: a round on the prototype with a dated report.
-- **Report:** [several races in one history](../../../research/living-world/2026-11-19-several-races-in-one-history.md);
-  its findings specify LW-H2.
-- **After:** nothing; it runs on the prototype beside the port.
-- **Settle:**
-  - **Shares:** people per place split by people; growth of each on land that fits
-    it; movement along trade; what a conquest does to the conquered (stay, leave, be
-    displaced), by the conqueror's openness.
-  - **Rule:** a kingdom's ruling people; which settings read the ruler's traits and
-    which the subjects'; how much more often subjects of another people rise.
-  - **Three cases the owner named:** a people of small settlements in hard places
-    (separatism and a site score for remote ground); a people of giant kingdoms
-    (unity); an aggressor whose neighbours ally against it (a coalition rule: who
-    joins, how long it lasts, what it does to raids and conquests).
-  - **Extinction:** when a people counts as gone, what remains (ruins, names).
-  - **Habitat:** strict and loose habitats; a people that keeps to one kind of land.
-- **Measure:** each trait moved alone to 0.5 and 2: direction, size, and that
-  nothing else moves by more than the spread between two worlds; a world of three
-  peoples with all traits at 1.0 against the reference; repeat under a 3 % change.
-- **Gate:** the report gives, for every rule above, the formula, its settings with
-  defaults, and the measured effect; this page's LW-H2 section is completed from it.
-
 ## LW-H1: Traits of one race
 
-- **After:** LW-B9.
+- **Checked 2027-01-01:** right. Every trait is read from the scenario and only 1.0 has a meaning;
+  the resolver is `Overrides.resolve` in `domain/overrides.py`.
+- **After:** nothing open.
 - **Read:** the [traits table](../scenario.md#races-and-peoples);
   [rules, settings](../rules.md#settings).
 - **Build:** `history/domain/races.py` (race, people, traits, habitat);
@@ -45,10 +23,13 @@ Races and peoples with traits
 
 ## LW-H2: Several races
 
+- **Checked 2027-01-01:** right. Events of a coalition are not in the record schema yet; new members
+  of the step go into `WRITERS` of `tests/test_history_step_order.py`.
 - **Status:** ready.
-- **After:** LW-H0, LW-H1, LW-D1 (the house a trait acts through).
-- **Read:** [several races in one history](../../../research/living-world/2026-11-19-several-races-in-one-history.md)
-  (the report of LW-H0, with its peoples documents in section 11);
+- **After:** LW-H1, LW-D1 (the house a trait acts through).
+- **Read:**
+  [several races in one history](../../../research/living-world/2026-11-19-several-races-in-one-history.md)
+  (with its peoples documents in section 11);
   [ADR-0163](../../../adr/0163-races-are-multipliers-on-the-fitted-rules.md);
   [scenario, races](../scenario.md#races-and-peoples); [data model](../data-model.md)
   (snapshots, kinds, levers); LW-D1 (temperament). Prototype:
@@ -62,7 +43,7 @@ carries that people j holds; over j it sums to 1 on land a people reached and to
 elsewhere.
 
 - **The reference people is the scenario's first people.** Its habitat goes through
-  LW-H1's path: capacity and ground costs in LW-B1 give `P_i`, the place's people, and
+  LW-H1's path: capacity and ground costs give `P_i`, the place's people, and
   the hours of travel and rule. Every other people j is expressed against it by
   `c[j, i] = k_j(i) × economy_j / (k_1(i) × economy_1)`, with `k_j` the capacity of
   LW-H1 under people j's habitat (0 where `k_1` is 0); `c[1, i] = 1`. For a strict
@@ -73,7 +54,7 @@ elsewhere.
   `a[j, i] = s c / Σ_j s c`. While every c is 1 and no land is empty, `P'` is `P` and
   is not computed. Every consumer of the century's people uses `P'`, and the fewest of
   the century `low` is scaled by the same factor.
-- **First split** (the first century). The arrival year `a_j(i)` is LW-B1's arrival
+- **First split** (the first century). The arrival year `a_j(i)` is the people rule's arrival
   computed from people j's homelands alone (its `seeds` among the reference homelands
   and its `homelands` places), on the reference people's travel hours. Then
   `s[j, i] ∝ exp(−min(a_j(i) − min_k a_k(i), 50 MIX_Y) / MIX_Y) × c[j, i]^GROW_FIT`,
@@ -83,7 +64,7 @@ elsewhere.
   people whose identity sorts first.
 - **Each later century,** before the century's people are used, in this order:
   1. *New people.* `q_i = clip(min(low_i, P_i(t − 100)) / P_i(t), 0, 1)` is the
-     share that lived through the century (`low` the fewest of the century, LW-B1;
+     share that lived through the century (`low` the fewest of the century;
      `q_i = 1` where `P_i(t)` is 0); `s ← q s + (1 − q) norm(s × fertility_j ×
      c^GROW_FIT)`. Skipped while every fertility and every c is 1.
   2. *Movement along trade,* on last century's markets and town links: the mix of
@@ -99,11 +80,11 @@ elsewhere.
      homelands where its c is above 0; land with no share left takes the first split
      of the peoples that may live there and still live (if none, the land is empty and
      `P'_i = 0`); every place is normalised.
-- **At the century's end,** after the wars (LW-B5), in this order:
+- **At the century's end,** after the wars, in this order:
   1. *Extinction* (below), each people in the order of its identity, then the tidy
      step.
   2. *Displacement.* The **takings by force** of a century are the events of its
-     lineage (LW-B2, the settlement against the century before, judged by the
+     lineage (the settlement against the century before, judged by the
      relations of the century before): the taker of a `conquest` by a rival or a
      neighbour, of the share of a `partitioned` that such a taker holds, and of land
      from a rival or a neighbour. On land so taken the conqueror's ruling people R
@@ -114,8 +95,8 @@ elsewhere.
      `shares` of the conquest event.
   3. The tidy step.
 - **A town's people by people** are the mix of its market by actual people,
-  `Σ P'_i a_i / Σ P'_i`; LW-D2's persons draw their people from it.
-- **Potentials.** When `P'` differs from `P`, LW-B2's two potentials are the
+  `Σ P'_i a_i / Σ P'_i`; the residents draw their people from it.
+- **Potentials.** When `P'` differs from `P`, the two potentials are the
   reference's plus the potential of `(P' − P) / area`, each solved from the stored
   potential of the difference of the century before (none: from zero) with a relative
   tolerance of `POTENTIAL_TOL` on the difference (`pipeline/potential.py`). Both
@@ -123,7 +104,7 @@ elsewhere.
 - **One path.** Every century starts from the snapshot as stored (shares as float32,
   the potentials of the difference as float32), whether the build runs on or continues
   from a century (LW-F3), so a continued build equals an unbroken one.
-- **Cost.** While c is 1 everywhere and no land is empty, a century costs what LW-B9's
+- **Cost.** While c is 1 everywhere and no land is empty, a century costs what a one-people
   does. Otherwise each century solves the two potentials of the difference: in the
   prototype a history took 641 to 860 s of loop time against 327 s for the reference
   and 188 s for interleaved peoples at 1.0.
@@ -152,7 +133,7 @@ elsewhere.
   over sea, lakes and landings carry no rule where every people of the land they leave
   from has it.
 
-| Setting | Trait | Exponent | Whose | Module | Tested in LW-H0 |
+| Setting | Trait | Exponent | Whose | Module | Tested on the prototype |
 |---|---|---:|---|---|---|
 | odds of a raid (`RAID_RIVAL`, `RAID_NEUTRAL`) | aggression | +1 | the raider's | `pipeline/raids.py` | yes |
 | people a crown must press with to make a client (`CLIENT`; also in the cascade) | aggression | −1 | the pressing crown's | `pipeline/relations.py` | yes |
@@ -202,7 +183,7 @@ every people is used as it is, not multiplied by 1.0, so the reference's hashes 
 - A kingdom whose record holds `COALITION_TAKES` or more and whose ruling people's
   aggression (the people's trait, without temperament) exceeds `COALITION_FROM` is an
   **aggressor** in the century.
-- The relations of the century are made (LW-B3). Then, for every aggressor, the
+- The relations of the century are made. Then, for every aggressor, the
   **members** are every kingdom of every bloc that borders the aggressor's bloc in
   those relations, and the **joined people** of that coalition is the people of all
   its members. Coalitions are pooled: a kingdom in several coalitions resists with the
@@ -215,7 +196,7 @@ every people is used as it is, not multiplied by 1.0, so the reference's hashes 
      aggressor's crown is never counted among the members);
   3. an authored relation (ADR-0159) winning over the coalition for the pair it names.
 
-  These relations are the century's; the pass after risings of clients (LW-B7) keeps
+  These relations are the century's; the pass after risings of clients keeps
   them, adding only its own hostilities.
 - It lasts while the record holds, so it ends at most
   `COALITION_SPAN − COALITION_TAKES + 1` centuries after the last conquest. Events
@@ -239,7 +220,7 @@ on two crowns by their ruling peoples: hostile multiplies their tension by
 - A pin `extinct` (people, year) ends a people in that century; a pin `survives`
   (people) keeps it as in the tidy step, and it never dies out.
 - What remains is the record: towns keep their names (`by` its people), towns in land
-  left empty become deserted sites (LW-B4), kingdoms and houses keep their rows.
+  left empty become deserted sites, kingdoms and houses keep their rows.
 
 ### Settings
 
@@ -270,7 +251,7 @@ In the group `peoples` of `domain/settings.py`, set in the scenario's `settings`
 
 - Place arrays: `share` (peoples × places, float32), `region` (int8, written once),
   the two potentials of the difference (float32, present while `P'` differs from `P`),
-  and `market` (int32, the town whose market holds the place, −1 none) unless LW-A3's
+  and `market` (int32, the town whose market holds the place, −1 none) unless the
   snapshot already carries it.
 - Kingdom arrays: `ruling_people` (int8), `record` (uint8, one bit a century of the
   span), `aggressor` and `coalition_member` (bool).
@@ -333,7 +314,7 @@ In the group `peoples` of `domain/settings.py`, set in the scenario's `settings`
   | traits, zeal | wars of faith a century, west at 0.5 | −57 % |
   | interleaved, every trait at 1.0 | people on mixed land in 3000 (whole world) | 4.1 % |
   | | towns with a second people of a tenth or more in 3000 (whole world) | 4.2 % |
-  | | figures to keep with a shift beyond two in the LW-R10 report against one people on the same seeds | each explained (read, not a gate) |
+  | | figures to keep with a shift beyond two in the figures report against one people on the same seeds | each explained (read, not a gate) |
   | red at aggression 2, coalition on | coalitions a century, last 1,000 years | 3.9 |
   | | red's kingdoms that are clients, against the history without the coalition | 44.5 against 50.2 % |
   | one people, `COALITION_FROM` 0 | coalitions a century, last 1,000 years | 18.7 |
@@ -345,6 +326,6 @@ In the group `peoples` of `domain/settings.py`, set in the scenario's `settings`
 
 Mixed descent; ground costs of peoples other than the first (the first people's hours
 serve every people; another people's habitat changes only what the land carries);
-languages (LW-J9); the parts of the scenario's traits table that LW-H0 did not test
+languages (LW-J9); the parts of the scenario's traits table that the prototype did not test
 (economy's town share, trade reach and recovery; seafaring's ports; openness toward
 other peoples, which the stance matrix takes).
