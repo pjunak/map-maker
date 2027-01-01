@@ -10,12 +10,21 @@ from shapely.geometry import Point, Polygon, box
 from map_maker.cli import main
 from map_maker.terrain.adapters.coast_step import CoastSource, coast_svg, read_coast_source
 from map_maker.terrain.adapters.planet_build import FORMER_ICE
+from map_maker.terrain.adapters.world_geology import read_geology, write_geology
+from map_maker.terrain.adapters.world_project import read_world_project
 from map_maker.terrain.adapters.world_svg import drawn_coast_detail_km, parse_world_svg
 from map_maker.terrain.application.coast import preview_coast, save_coast
 from map_maker.terrain.application.planet import build_planet
 from map_maker.terrain.application.world import propose_group_assignments, save_world
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.world import WorldFrame, WorldProject
+from map_maker.terrain.domain.world_geology import (
+    ContinentGeology,
+    GeologyProfile,
+    WorldGeologyRecipe,
+    blank_geology,
+)
+from map_maker.terrain.domain.world_structures import DrawnRiver
 from map_maker.terrain.pipeline.coast_islands import (
     LARGEST_KM2,
     VOLCANO_KM,
@@ -24,6 +33,7 @@ from map_maker.terrain.pipeline.coast_islands import (
     make_islands,
 )
 from map_maker.terrain.pipeline.coast_islands import SMALLEST_KM2 as SMALLEST_ISLAND_KM2
+from map_maker.terrain.pipeline.coast_rivers import inlet_mouths, inlet_rivers, main_stems
 from map_maker.terrain.pipeline.coast_spurs import (
     COVES,
     HEADLANDS,
@@ -35,8 +45,10 @@ from map_maker.terrain.pipeline.coast_spurs import (
 )
 from map_maker.terrain.pipeline.coast_step import CoastInput, CoastSettings, improve_coast
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
+from map_maker.terrain.pipeline.planet_courses import place_courses, resolve_courses
 from map_maker.terrain.pipeline.planet_forcing import coast_distance, land_on_mesh, node_source_xy
 from map_maker.terrain.pipeline.planet_mesh import F64, B, build_mesh
+from map_maker.terrain.pipeline.planet_poles import planet_world
 from map_maker.terrain.pipeline.planet_sea_features import mesh_components
 from map_maker.terrain.pipeline.world import prepare_world_map
 
@@ -249,12 +261,77 @@ def test_inlet_sliver_below_svg_precision_does_not_break_import(
     assert {c.name for c in imported.continents} == {"West", "East"}
 
 
+def with_rivers(coast: CoastInput) -> CoastInput:
+    """Every land node drains to its neighbour nearest the sea."""
+    mesh, km = coast.mesh, np.where(coast.land, coast.coast_km, 0.0)
+    receiver = np.full(mesh.size, -1, np.int64)
+    area = mesh.area_m2.copy()
+    for node in np.flatnonzero(coast.land)[np.argsort(-km[coast.land], kind="stable")]:
+        around = mesh.nbr[mesh.ptr[node] : mesh.ptr[node + 1]]
+        down = around[np.argmin(km[around])]
+        if km[down] < km[node]:
+            receiver[node] = down
+            area[down] += area[node]
+    return replace(coast, receiver=receiver, drainage_m2=area)
+
+
+def test_rivers_of_inlets_become_drawn_rivers_the_next_build_holds(coast: CoastInput) -> None:
+    data = with_rivers(coast)
+    mesh = data.mesh
+    land = data.land.copy()
+    for mouth in np.flatnonzero(
+        data.land & ~data.land[np.maximum(data.receiver, 0)] & (data.drainage_m2 > 2e10)
+    ):
+        land[mouth] = False
+    mouths = inlet_mouths(data, land)
+    assert len(mouths) > 3 and np.all(np.diff(data.drainage_m2[mouths]) <= 0)
+    stems = main_stems(data, land, [], 100)
+    assert 1 < len(stems) <= len(mouths)
+    for stem in stems:
+        # Each follows the finished planet's river down to its inlet, on the new land.
+        assert np.array_equal(data.receiver[stem[:-1]], stem[1:])
+        assert land[stem[:-1]].all() and data.land[stem[-1]] and not land[stem[-1]]
+    assert len(main_stems(data, land, [], 1)) == 1
+
+    imported = project(coast_svg(CoastSource(project(SVG), data, ()), land, CoastSettings())[0])
+    world = planet_world(prepare_world_map(imported), 0)
+    rivers = inlet_rivers(data, world, land, (), 100)
+    assert len(rivers) == len(stems)
+    drawn = resolve_courses(world, replace(blank_geology(imported), rivers=rivers))
+    placed = place_courses(drawn, mesh, land, coast_distance(mesh, land))
+    assert all(placed.courses.enforced)
+    for path, stem in zip(placed.courses.paths, stems, strict=True):
+        # The drawn shore lies between two nodes, so the sea node may be the one beside.
+        assert path[-1] in (stem[-1], *mesh.nbr[mesh.ptr[stem[-1]] : mesh.ptr[stem[-1] + 1]])
+
+    # A river the author drew keeps its place and name; no inlet river runs beside it.
+    own = replace(rivers[0], name="inlet RIVER 2")
+    others = inlet_rivers(data, world, land, (own,), 100)
+    assert len(others) == len(rivers) - 1
+    assert not {r.name.casefold() for r in others} & {own.name.casefold()}
+    assert not {r.id for r in others} & {own.id}
+    resolve_courses(world, replace(blank_geology(imported), rivers=(own, *others)))
+
+
 def test_verified_build_preview_and_exclusive_save(tmp_path: Path) -> None:
     path, build = tmp_path / "source.world.json", tmp_path / "build"
-    save_world(project(SVG), path)
+    drawn = project(SVG)
+    save_world(drawn, path)
+    west = next(c.id for c in drawn.continents if c.name == "West")
+    old = GeologyProfile(setting="stable-interior")
+    recipe = WorldGeologyRecipe(
+        drawn,
+        tuple(
+            ContinentGeology(c.id, old if c.id == west else GeologyProfile())
+            for c in drawn.continents
+        ),
+        rivers=(DrawnRiver("river-own", "Own", ((150.0, 90.0), (60.0, 90.0))),),
+    )
+    write_geology(recipe, tmp_path / "source.geology.json", None)
     build_planet(
         path,
         build,
+        tmp_path / "source.geology.json",
         settings=PlanetSettings(
             nodes=4000, duration_myr=2.0, climate_passes=1, calibration_iterations=0
         ),
@@ -272,9 +349,23 @@ def test_verified_build_preview_and_exclusive_save(tmp_path: Path) -> None:
     assert preview.svg != SVG
     assert preview.picture.getbbox()
     output = tmp_path / "proposed.svg"
-    save_coast(preview, output)
+    saved = save_coast(preview, output)
+    assert [p.name for p in saved] == [
+        "proposed.svg", "proposed.world.json", "proposed.geology.json"
+    ]
     with pytest.raises(FileExistsError):
         save_coast(preview, output)
+    # The world and its geology are ready to build: the author's geology and river are kept.
+    adopted = read_world_project(saved[1])
+    assert adopted.source.svg == preview.svg and adopted.name == drawn.name
+    geology, _ = read_geology(saved[2])
+    assert geology.world == adopted and recipe.rivers[0] in geology.rivers
+    assert len(geology.rivers) > 1
+    names = {c.id: c.name for c in adopted.continents}
+    assert {names[d.continent_id]: d.profile.setting for d in geology.defaults} == {
+        "West": "stable-interior", "East": "unspecified"
+    }
+    resolve_courses(planet_world(prepare_world_map(adopted), 0), geology)
     with pytest.raises(ValueError, match="outside"):
         save_coast(preview, build / "inside.svg")
     assert output.read_bytes() == preview.svg.encode()
@@ -294,6 +385,7 @@ def test_verified_build_preview_and_exclusive_save(tmp_path: Path) -> None:
         == 0
     )
     assert (tmp_path / "copy.svg").read_text(encoding="utf-8") == SVG
+    assert not list(tmp_path.glob("copy.*.json"))  # an unchanged coast needs no new world
     with (build / FORMER_ICE).open("ab") as stream:
         stream.write(b"changed")
     with pytest.raises(ValueError, match="changed"):

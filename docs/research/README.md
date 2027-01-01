@@ -19,6 +19,8 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Rivers held in inlets - 2027-01-01](2027-01-01-rivers-held-in-inlets.md): the coast step hands
+  the rivers of its inlets to the next build as drawn rivers, and four inlets in five keep them.
 - [Headlands and deltas for the coast step - 2026-12-31](2026-12-31-headlands-and-deltas.md):
   Earth's shore stands out and falls back alike, so one maker adds headlands and coves; its river
   mouths need no rule for deltas at 12 km.

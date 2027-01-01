@@ -312,6 +312,7 @@ Primary-source reviews, experiments and implementation evidence at their recorde
 
 | File | Purpose or document title |
 |---|---|
+| [docs/research/2027-01-01-rivers-held-in-inlets.md](research/2027-01-01-rivers-held-in-inlets.md) | The rivers of the coast step's inlets held in the next build as drawn rivers: what is held, and the river gate on Earth's coast. |
 | [docs/research/2026-12-31-headlands-and-deltas.md](research/2026-12-31-headlands-and-deltas.md) | Earth's headlands, bays and river mouths against its 25 km line, the maker of headlands and coves in the coast step, and why deltas get no rule. |
 | [docs/research/2026-12-31-coast-step-second-version.md](research/2026-12-31-coast-step-second-version.md) | Design of the coast step's second version: islands made from Earth's statistics, deltas, regional measures, and its batch of trials. |
 | [docs/research/2026-12-29-regional-levels-read-from-earth.md](research/2026-12-29-regional-levels-read-from-earth.md) | Regional levels of a stitched planet read from Earth beside enriched ones: agreement of the finer ground with the patches, how well rivers keep the planet's courses, time and data. |

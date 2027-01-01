@@ -11,7 +11,12 @@ import numpy as np
 
 from map_maker.terrain.adapters.map_views import THEMES
 from map_maker.terrain.application.planet import PlanetRun
-from map_maker.terrain.application.structure_report import KINDS, ReportLine, structure_report
+from map_maker.terrain.application.structure_report import (
+    KINDS,
+    ReportLine,
+    report_messages,
+    structure_report,
+)
 from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.seeds import MAX_MASTER_SEED
 from map_maker.terrain.domain.wonders import AGE_PRESETS, WONDER_KINDS, WONDERS, WonderSettings
@@ -163,10 +168,8 @@ class PlanetPanel(ttk.Frame):
             return
         self.structure_title.pack(anchor="w", pady=(2 * GAP, GAP // 2))
         self.structure_box.pack(fill="x")
-        for line in lines:
-            self.structure_lines.append(
-                hint(self.structure_box, line.message, style="Body.TLabel")
-            )
+        for message in report_messages(lines):
+            self.structure_lines.append(hint(self.structure_box, message, style="Body.TLabel"))
         for line in lines:
             if line.warning is not None:
                 self.structure_lines.append(

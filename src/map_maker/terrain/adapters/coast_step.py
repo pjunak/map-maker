@@ -28,6 +28,7 @@ from map_maker.terrain.adapters.world_refined_svg import (
 )
 from map_maker.terrain.adapters.world_wonders import read_wonders
 from map_maker.terrain.domain.world import MAX_COAST_DETAIL_KM, WorldFrame, WorldProject
+from map_maker.terrain.domain.world_geology import WorldGeologyRecipe
 from map_maker.terrain.pipeline.coast_step import COAST_ALGORITHM, CoastInput, CoastSettings
 from map_maker.terrain.pipeline.planet_forcing import source_xy
 from map_maker.terrain.pipeline.planet_mesh import B, SphereMesh, mesh_from_triangles
@@ -39,6 +40,7 @@ class CoastSource:
     project: WorldProject
     data: CoastInput
     authored: tuple[tuple[str, BaseGeometry], ...]
+    geology: WorldGeologyRecipe | None = None
 
 
 def read_coast_source(build: Path) -> CoastSource:
@@ -52,6 +54,7 @@ def read_coast_source(build: Path) -> CoastSource:
         verified_build(folder, optional)
     project = read_world_project(folder / "input.world.json")
     authored: list[tuple[str, BaseGeometry]] = []
+    geology = None
     if "input.geology.json" in optional:
         geology, _ = read_geology(folder / "input.geology.json")
         for path in (*geology.ranges, *geology.rivers):
@@ -78,7 +81,7 @@ def read_coast_source(build: Path) -> CoastSource:
             manifest["settings"]["seed"],
             z["volcanic_island"].astype(bool),
         )
-    return CoastSource(project, data, tuple(authored))
+    return CoastSource(project, data, tuple(authored), geology)
 
 
 def _patch(frame: WorldFrame, mesh: SphereMesh, changed: B, target: B, grid: float) -> BaseGeometry:

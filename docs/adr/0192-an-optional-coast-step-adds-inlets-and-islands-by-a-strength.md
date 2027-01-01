@@ -232,3 +232,21 @@ receive a river of half the first build's size (87 % of those of four nodes or m
 without an inlet shift too, but mostly by less than 50 km
 ([measures](../research/2026-12-31-headlands-and-deltas.md#the-second-builds-rivers)).
 Chains still do not follow the strikes of ranges.
+
+## Refinement, 2027-01-01: rivers held in inlets
+
+Where this section differs from the text above, it holds
+([measures](../research/2027-01-01-rivers-held-in-inlets.md)).
+
+- **The step saves three files:** the SVG, the new world (`.world.json`) with its frame and
+  continents, and a geology recipe (`.geology.json`) for it. They open and build as they are.
+- **The recipe holds the rivers of the inlets** as drawn rivers (ADR-0183), each the finished
+  planet's main stem. The rest of an empty recipe changes nothing, so the planet still places its own ranges,
+  margins and sea floor. They are ordinary drawn rivers: the author can move or delete them.
+- **The build's own geology is carried over,** its continents matched by name. Its drawn rivers keep their place,
+  and no inlet river is added beside them. One that the new coast breaks is reported.
+- **The river gate is passed:** 81 % of inlets on Earth's coast, one seed, and 87 % of those of rivers above
+  20,000 km². Without the recipe it is 73 %.
+
+**Alternatives.** Holding only the 128 largest gives 75 %. Holding them apart from the recipe, in a file of
+their own or marked as natural, would need a new input or a new recipe version, and the author could not edit them.

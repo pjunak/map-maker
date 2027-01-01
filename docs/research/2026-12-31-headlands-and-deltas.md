@@ -125,6 +125,7 @@ half the size near them in the second:
 Other rivers mostly shift by a few nodes; a quarter of those with inlets go farther or split.
 Part of that is the measure: a drowned trunk lets its tributaries reach the sea one by one. One
 seed; what the headlands add to this was not separated.
+[Holding the inlets' rivers](2027-01-01-rivers-held-in-inlets.md) passes the gate.
 
 ## Rerun
 

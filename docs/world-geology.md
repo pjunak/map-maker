@@ -309,7 +309,7 @@ shelf width acts only along coasts inside an area):
 A version 3 recipe may draw rivers, and the planet builds them
 ([ADR-0183](adr/0183-drawn-river-courses-are-held-as-the-lowest-line-of-their-valley.md)).
 Draw them in the Geology step ([below](#drawing-rivers-in-the-app)); the recipe
-file keeps them in its `rivers` list (at most 128):
+file keeps them in its `rivers` list (at most 512):
 
 ```json
 "rivers": [
@@ -361,7 +361,8 @@ Earth-sized planet that is about 36 km; at 800,000 about 71 km; at 200,000 about
 143 km. A river the final mesh cannot hold is not refused: the build drains it as the
 land does and says so, with the size that would hold it.
 
-**Report.** The command line prints one line per river after the build, and the
+**Report.** The command line prints one line per river after the build (only a count
+above 24 rivers), and the
 manifest lists each under `metrics.structures.rivers`: whether this build held it
 (`enforced`, with the reason and `needs_nodes` if not), whether each coarser mesh did
 (`coarser_meshes`), the share of the drawn line within one mesh spacing of the river

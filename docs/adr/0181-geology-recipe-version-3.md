@@ -84,3 +84,8 @@ the two inputs.
 - The editor opens, edits and saves a recipe holding seas, ranges, rivers and lakes
   without losing them, but offers no controls for them until their packages land.
 - Regional maps of builds with rivers wait for the rivers package's regional remedy.
+
+## Refinement, 2027-01-01
+
+A recipe holds up to 512 rivers instead of 128, for the rivers the coast step adds
+([ADR-0192](0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2027-01-01-rivers-held-in-inlets)).

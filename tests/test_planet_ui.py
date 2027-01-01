@@ -301,6 +301,13 @@ def test_the_generate_step_reports_drawn_rivers_and_lakes_alike(app: window.AppW
          "Warning.TLabel"),
     ]
     assert panel.structure_title.winfo_manager() == "pack"
+    # Hundreds of rivers held in inlets are counted; only those not honoured are named.
+    dry = {**river, "name": "Dry", "honoured": False, "not_honoured_because": "it is dry"}
+    panel.show_structures(structure_report({"structures": {"rivers": [river] * 30 + [dry]}}))
+    assert [str(label.cget("text")) for label in panel.structure_lines] == [
+        "30 of 31 drawn rivers are honoured; the build's manifest.json describes each.",
+        "WARNING: drawn river Dry is not honoured: it is dry.",
+    ]
     panel.show_structures(())
     assert panel.structure_lines == [] and panel.structure_title.winfo_manager() == ""
 

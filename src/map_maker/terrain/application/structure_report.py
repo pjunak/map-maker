@@ -4,7 +4,7 @@ A build records one entry per drawn river, lake and range in ``metrics.structure
 command line prints these lines and the app's Generate step shows them.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import cast
 
@@ -12,6 +12,7 @@ from typing import cast
 KINDS: tuple[tuple[str, str], ...] = (
     ("rivers", "river"), ("lakes", "lake"), ("ranges", "range"),
 )
+MOST_LISTED = 24  # of one kind: the coast step alone can draw hundreds of rivers
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,3 +52,20 @@ def structure_report(metrics: Mapping[str, object]) -> tuple[ReportLine, ...]:
                 None if entry["honoured"] else structure_warning(noun, entry),
             ))
     return tuple(lines)
+
+
+def report_messages(lines: Sequence[ReportLine]) -> tuple[str, ...]:
+    """What to print of a report besides its warnings: each structure's line, or for a kind
+    with more than ``MOST_LISTED`` how many were honoured."""
+    out: list[str] = []
+    for kind, _ in KINDS:
+        own = [line for line in lines if line.kind == kind]
+        if len(own) <= MOST_LISTED:
+            out.extend(line.message for line in own)
+        else:
+            honoured = sum(line.warning is None for line in own)
+            out.append(
+                f"{honoured} of {len(own)} drawn {kind} are honoured; the build's "
+                "manifest.json describes each."
+            )
+    return tuple(out)

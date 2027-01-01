@@ -135,9 +135,14 @@ class CoastDialog(tk.Toplevel):
         )
         if selected:
             try:
-                save_coast(self.preview, Path(selected))
+                saved = save_coast(self.preview, Path(selected))
             except (OSError, ValueError) as error:
                 messagebox.showerror("Could not save coast", str(error), parent=self)
                 return
-            self.workspace.status.set("Import the saved SVG as a new world to adopt the coast.")
+            self.workspace.status.set(
+                "Nothing changed: the SVG is the drawing of this build."
+                if len(saved) == 1
+                else f"To adopt the coast, open {saved[1].name}"
+                + (f", then {saved[2].name} in its Geology step." if len(saved) > 2 else ".")
+            )
             self.destroy()

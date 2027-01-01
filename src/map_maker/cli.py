@@ -78,7 +78,9 @@ def create_parser() -> argparse.ArgumentParser:
         "coast", help="Preview inlets, headlands and islands for a planet build, or save a new SVG."
     )
     coast.add_argument("build", type=Path, help="Completed planet directory or manifest.json.")
-    coast.add_argument("--output", type=Path, help="New SVG source map. Omit for a preview.")
+    coast.add_argument("--output", type=Path,
+                       help="New SVG source map, with the world and geology to build beside it. "
+                            "Omit for a preview.")
     coast.add_argument("--strength", type=float, default=1.0,
                        help="0 keeps the drawing, 1 targets Earth, 2 adds wider funnel bays.")
     coast.add_argument("--no-inlets", action="store_true", help="Keep river mouths unchanged.")
@@ -836,7 +838,7 @@ def _run_history_diff(arguments: argparse.Namespace) -> int:
 def _run_world_planet(arguments: argparse.Namespace) -> int:
     from map_maker.terrain.application.build_memory import NotEnoughMemory
     from map_maker.terrain.application.planet import build_planet, user_ground_cache
-    from map_maker.terrain.application.structure_report import structure_report
+    from map_maker.terrain.application.structure_report import report_messages, structure_report
     from map_maker.terrain.domain.planet import PlanetSettings
     from map_maker.terrain.domain.wonders import WonderSettings
 
@@ -884,8 +886,8 @@ def _run_world_planet(arguments: argparse.Namespace) -> int:
     print("Experimental relief and provisional climate; see relief.png"
           + (" / atlas.png." if "atlas.png" in manifest["outputs"] else "."))
     lines = structure_report(manifest["metrics"])
-    for line in lines:
-        print(line.message)
+    for message in report_messages(lines):
+        print(message)
     for line in lines:
         if line.warning is not None:
             print(line.warning)
@@ -1100,8 +1102,11 @@ def _run_world_coast(arguments: argparse.Namespace) -> int:
         preview = preview_coast(arguments.build, settings, progress)
         print(preview.summary, flush=True)
         if arguments.output is not None:
-            save_coast(preview, arguments.output)
-            print(f"Import {arguments.output} as a new world and build again to adopt this coast.")
+            _, *inputs = save_coast(preview, arguments.output)
+            if inputs:
+                print("To adopt this coast, build again with the build's settings:")
+                print("map-maker world planet " + " --geology ".join(map(str, inputs))
+                      + " --output NEW-BUILD")
     except (OSError, ValueError, KeyError, NotEnoughMemory) as error:
         print(f"Coast step failed: {error}", file=sys.stderr)
         return 1

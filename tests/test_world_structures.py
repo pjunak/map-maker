@@ -145,9 +145,11 @@ def test_lake_fields_are_checked(change: dict[str, object], message: str) -> Non
 def test_list_limits_and_unique_ids_and_names() -> None:
     recipe = example_recipe()
     many = tuple(replace(SILVERRUN, id=f"river-{i}", name=f"River {i}",
-                         vertices=((20.0 + i, 30.0), (20.0 + i, 31.0))) for i in range(129))
-    assert len(replace(recipe, rivers=many[:128]).rivers) == 128
-    with pytest.raises(ValueError, match="at most 128 rivers"):
+                         vertices=((20.0 + i % 300, 30.0 + 3 * (i // 300)),
+                                   (20.0 + i % 300, 31.0 + 3 * (i // 300))))
+                 for i in range(513))
+    assert len(replace(recipe, rivers=many[:512]).rivers) == 512
+    with pytest.raises(ValueError, match="at most 512 rivers"):
         replace(recipe, rivers=many)
     lakes = tuple(replace(MIRRORMERE, id=f"lake-{i}", name=f"Lake {i}") for i in range(65))
     with pytest.raises(ValueError, match="at most 64 lakes"):

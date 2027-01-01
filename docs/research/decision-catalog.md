@@ -1707,6 +1707,10 @@ the vector was not chosen: it needs per-segment seeds, can self-intersect and do
 across windows. Coast roughness that follows coast type (rocky uplifted against sedimentary) and
 bays placed at drowned valleys are **deferred**.
 
+**2027-01-01, the inlets' rivers are held in the next build as drawn rivers:** 81 % of inlets then
+keep a river of half the size on Earth's coast, 73 % without; holding only the 128 largest
+gives 75 % ([report](2027-01-01-rivers-held-in-inlets.md)).
+
 **2026-12-31, headlands and coves adopted as `inlets-headlands-coves-and-islands-v3`; deltas
 rejected at this scale:** against its 25 km line Earth's shore stands out and falls back alike
 (2.42 and 2.43 km² per km), so one maker does both. River mouths have less land outside

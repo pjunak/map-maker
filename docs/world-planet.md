@@ -503,11 +503,12 @@ opens, and regional maps ask you to generate the planet again.
 In the World tab choose **Improve coast**, select a completed planet directory,
 set the strength and choose **Preview**. Cyan marks new sea and orange marks new
 land. Changing any setting clears the preview. **Save new SVG** writes the reviewed
-map outside the build. You can also preview or save at the command line.
+map outside the build, and beside it the world and the geology to build it with. You can also preview or save at the command line.
 
 ```powershell
 map-maker world coast my-planet --strength 1
 map-maker world coast my-planet --strength 1 --output detailed.svg
+map-maker world planet detailed.world.json --geology detailed.geology.json --output detailed-planet
 ```
 
 - **0** copies the source SVG unchanged. **1** targets the detail of Earth's coast
@@ -528,12 +529,19 @@ map-maker world coast my-planet --strength 1 --output detailed.svg
   The count covers connected land bodies of at least 150 km². Check the named intersections with authored lake
   outlines, river and range lines and wonder locations before adoption.
 
-Import the new SVG, suggest assignments from groups and check continent ownership.
-Use the original planet's frame edges, radius, central meridian, seed and node count
-to reproduce the preview. Save as a **new world** and generate a fresh planet.
-The SVG carries the coast detail for regional zoom. It does not carry a geology
-recipe, wonders or history. Review those separately. Rivers may change course in
-the new build. The original drawing and build stay available.
+To adopt the coast, open the saved `.world.json`, open the `.geology.json` in its Geology
+step, and generate with the original planet's seed, node count and relief. The original
+drawing and build stay available.
+
+- **The world** keeps the frame, the continents and the coast detail for regional zoom.
+- **The geology** carries over the recipe of the original build, if it had one, and holds
+  the rivers of the new inlets as [drawn rivers](world-geology.md#rivers) named *Inlet
+  river 1* and so on, the largest first. Without them a quarter of the inlets lose their
+  river in the new build. Move or delete any you like. Rivers too short for the mesh are left out,
+  and the preview counts those held. Where the new coast breaks a river you drew, the preview
+  says which; correct it in the Geology step. With more than 24 drawn rivers the build prints
+  how many it honoured and only names the others.
+- **Not carried:** wonders and history.
 
 ### The refined coast as a source map
 

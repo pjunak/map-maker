@@ -181,7 +181,7 @@
     "rivers": {
       "description": "River courses drawn from source to mouth; a river may end on another, never in a loop.",
       "type": "array",
-      "maxItems": 128,
+      "maxItems": 512,
       "items": {
         "type": "object",
         "additionalProperties": false,
