@@ -8,17 +8,21 @@ import numpy as np
 from scipy.spatial import KDTree
 
 from map_maker.terrain.domain.seeds import stage_seed
-from map_maker.terrain.pipeline.coast_islands import make_islands
+from map_maker.terrain.pipeline.coast_islands import VOLCANO_KM, make_islands
+from map_maker.terrain.pipeline.coast_spurs import COVES, HEADLANDS, make_spurs
 from map_maker.terrain.pipeline.control import CancellationToken, check_cancelled
 from map_maker.terrain.pipeline.planet_mesh import F64, I64, B, SphereMesh, fibonacci_nodes
 from map_maker.terrain.pipeline.planet_noise import random_rotation, value_noise3
 from map_maker.terrain.pipeline.planet_sea_features import mesh_components
 
-COAST_ALGORITHM = "river-inlets-and-chained-islands-v2"
+COAST_ALGORITHM = "inlets-headlands-coves-and-islands-v3"
 COAST_STAGE = "planet.coast-step"
 MIN_RIVER_M2 = 1500e6
-REACH_KM = 12.0  # of an inlet in a middling district at strength 1
+REACH_KM = 2.0  # of an inlet in a middling district at strength 1
+REACH_SPREAD = 2.5  # from district to district: most have hardly any, a few have long ones
 MAX_REACH_KM = 150 * 1.25
+FUNNEL_KM = 15.0  # half width of an inlet's mouth at strength 2
+BULGE_KM = 40.0  # smoothing that tells a shore that stands out from one that falls back
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +31,7 @@ class CoastSettings:
     inlets: bool = True
     islands: bool = True
     ice: bool = True
+    headlands: bool = True  # and the coves that mirror them
 
     def __post_init__(self) -> None:
         if not 0 <= self.strength <= 2:
@@ -133,7 +138,7 @@ def _inlets(data: CoastInput, reach: F64, strength: float) -> B:
         candidates = np.flatnonzero(river & (along <= MAX_REACH_KM + 80))
         d, idx = KDTree(mesh.xyz[candidates]).query(mesh.xyz[land])
         nearest = candidates[idx]
-        half = 40 * (strength - 1) * (1 - along[nearest] / np.maximum(reach[nearest], 1e-9))
+        half = FUNNEL_KM * (strength - 1) * (1 - along[nearest] / np.maximum(reach[nearest], 1e-9))
         inlet[land] |= inlet[nearest] & (d * mesh.radius_m / 1e3 <= half)
     return inlet
 
@@ -151,7 +156,8 @@ def improve_coast(
     labels, areas = _areas(mesh, land)
     bodies = int(np.count_nonzero(areas >= 150))
     total = float(before.sum())
-    if not total or not settings.strength or not (settings.inlets or settings.islands):
+    wanted = settings.inlets or settings.islands or settings.headlands
+    if not total or not settings.strength or not wanted:
         return CoastChange(land.copy(), total, total, 0.0, 0.0, bodies, bodies)
     reference = _lengths(mesh, _reference(mesh, land, token), cell)
     valid = reference > 100
@@ -167,21 +173,30 @@ def improve_coast(
         ice /= np.maximum(n, 1)
         district += 0.5 * (ice - ice[n > 0].mean())[cell]
     result = land.copy()
+    line_km = float(reference.sum())
+    whole = float(before[valid].sum() / reference[valid].sum()) if valid.any() else 1.0
+    missing = float(np.clip((1.64 - whole) / 0.6, 0.0, 1.0)) * local
+    s = min(settings.strength, 1.0) * missing + max(settings.strength - 1.0, 0.0)
     if settings.inlets:
-        whole = float(before[valid].sum() / reference[valid].sum()) if valid.any() else 1.0
-        missing = float(np.clip((1.64 - whole) / 0.6, 0.0, 1.0)) * local
-        s = min(settings.strength, 1.0) * missing + max(settings.strength - 1.0, 0.0)
-        s = np.minimum(s, 1.25)
-        result &= ~_inlets(
-            data, s * np.minimum(REACH_KM * np.exp(1.5 * district), 150), settings.strength
-        )
+        reach = np.minimum(REACH_KM * np.exp(REACH_SPREAD * district), 150)
+        result &= ~_inlets(data, np.minimum(s, 1.25) * reach, settings.strength)
+    if settings.headlands:
+        share = _smooth(mesh, land, BULGE_KM, token)
+        closed = np.zeros(mesh.size, dtype=bool)
+        if data.volcanic is not None and data.volcanic.any():
+            d = KDTree(mesh.xyz[data.volcanic]).query(mesh.xyz)[0]
+            closed = d * mesh.radius_m / 1e3 < VOLCANO_KM
+        capes, feet = make_spurs(mesh, land, share, closed, line_km, s, HEADLANDS, seed, token)
+        # A cove must not cut a headland off, at this strength or another.
+        coves, _ = make_spurs(mesh, ~land, 1 - share, feet, line_km, s, COVES, seed, token)
+        result = (result & ~coves) | capes
     if settings.islands:
         result |= make_islands(
             mesh,
             land,
             labels,
             areas,
-            float(reference.sum()),
+            line_km,
             local,
             data.volcanic,
             settings.strength,

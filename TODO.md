@@ -624,10 +624,12 @@ See the [plan](docs/strategy/README.md) for states and evidence.
   ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md), [checks](docs/research/2026-12-14-coast-adoption.md)).
 - [x] **Coast step, islands:** made one by one in chains from Earth's statistics, clear of
   volcanic islands ([ADR-0192](docs/adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2026-12-31-islands-made-one-by-one)).
-- [ ] **Coast step, second version:** deltas at the mouths of great rivers, headlands,
-  existing detail measured by region, strength by continent, and chains that follow the
-  strikes of ranges. Check that inlets keep their rivers in a second build with the longer
-  reach. Designed, not tried; run
+- [x] **Coast step, headlands and coves** from Earth's statistics; deltas measured and
+  dropped ([report](docs/research/2026-12-31-headlands-and-deltas.md)).
+- [ ] **Coast step, second version:** existing detail measured by region, strength by
+  continent, inlets wider than a node, and chains that follow the
+  strikes of ranges. First run the second build's river check with the shorter
+  inlets (`artifacts/research-notes/headlands/second.py`). Designed, not tried; run
   [the batch of trials](docs/research/2026-12-31-coast-step-second-version.md#the-batch-of-trials)
   together, which ends with Aethelara built on its stepped coast.
 - [ ] Types of coast below 12 km on zoomed maps (fjords, skerries, built coasts, rock),

@@ -75,14 +75,16 @@ def create_parser() -> argparse.ArgumentParser:
                         help="Finest coast wavelength to draw (km).")
     refine.set_defaults(_handler=_run_world_refine_coast)
     coast = world_commands.add_parser(
-        "coast", help="Preview river inlets and islands from a planet build, or save a new SVG."
+        "coast", help="Preview inlets, headlands and islands for a planet build, or save a new SVG."
     )
     coast.add_argument("build", type=Path, help="Completed planet directory or manifest.json.")
     coast.add_argument("--output", type=Path, help="New SVG source map. Omit for a preview.")
     coast.add_argument("--strength", type=float, default=1.0,
                        help="0 keeps the drawing, 1 targets Earth, 2 adds wider funnel bays.")
     coast.add_argument("--no-inlets", action="store_true", help="Keep river mouths unchanged.")
-    coast.add_argument("--no-islands", action="store_true", help="Add no land.")
+    coast.add_argument("--no-headlands", action="store_true",
+                       help="Add no headlands, and no coves between them.")
+    coast.add_argument("--no-islands", action="store_true", help="Add no islands.")
     coast.add_argument("--no-ice", action="store_true", help="Ignore former ice cover.")
     coast.set_defaults(_handler=_run_world_coast)
     planet = world_commands.add_parser(
@@ -1093,7 +1095,7 @@ def _run_world_coast(arguments: argparse.Namespace) -> int:
     try:
         settings = CoastSettings(
             arguments.strength, not arguments.no_inlets, not arguments.no_islands,
-            not arguments.no_ice,
+            not arguments.no_ice, not arguments.no_headlands,
         )
         preview = preview_coast(arguments.build, settings, progress)
         print(preview.summary, flush=True)

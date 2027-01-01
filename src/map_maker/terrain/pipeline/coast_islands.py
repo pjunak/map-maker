@@ -36,7 +36,7 @@ TRIES, CHOICES = 24, 16
 GOLDEN = 0.6180339887498949
 
 
-def _noise(mesh: SphereMesh, p: F64, seed: int, waves: Sequence[float], hurst: float) -> F64:
+def wave_noise(mesh: SphereMesh, p: F64, seed: int, waves: Sequence[float], hurst: float) -> F64:
     field = np.zeros(len(p))
     for i, wave in enumerate(waves):
         turned = (p @ random_rotation(seed + i)) * (0.002 * mesh.radius_m / wave)
@@ -79,15 +79,20 @@ def _likely_gap(gap: F64, least: float) -> F64:
     return np.where(gap > least, density, 0.0)
 
 
-def _grow(mesh: SphereMesh, score: F64, start: int, area_km2: float) -> list[int]:
-    """The best connected ground about ``start`` until it has the area; empty when it cannot."""
+def grow(
+    mesh: SphereMesh, score: F64, start: int, area_km2: float, least: int = 2
+) -> list[int]:
+    """The best connected ground about ``start`` until it has the area and ``least`` nodes.
+
+    Empty when it cannot.
+    """
     seen, heap, island, held = {start}, [(-score[start], start)], [], 0.0
     while heap:
         node = heapq.heappop(heap)[1]
         island.append(node)
         own = float(mesh.area_m2[node]) / 1e6
         held += own
-        if len(island) > 1 and held + own / 2 >= area_km2:
+        if len(island) >= least and held + own / 2 >= area_km2:
             return island
         for near in mesh.nbr[mesh.ptr[node] : mesh.ptr[node + 1]].tolist():
             if near not in seen and score[near] > -np.inf:
@@ -139,13 +144,13 @@ def make_islands(
         free[sea[near]] = False
 
     check_cancelled(token)
-    district = _noise(mesh, places, seed + 900, DISTRICT_WAVES_KM, 0.3)
+    district = wave_noise(mesh, places, seed + 900, DISTRICT_WAVES_KM, 0.3)
     district = (district - district.mean()) / max(float(district.std()), 1e-12)
     everywhere = np.exp(DISTRICT_SPREAD * district)
     lacking = plain[sea]
     summed = [np.r_[0.0, np.cumsum(w)] for w in (everywhere * lacking, everywhere)]
     strike = np.stack(
-        [_noise(mesh, places, seed + 300 + 40 * k, (STRIKE_KM,), 1.0) for k in range(3)], axis=1
+        [wave_noise(mesh, places, seed + 300 + 40 * k, (STRIKE_KM,), 1.0) for k in range(3)], axis=1
     )
 
     drawn = np.histogram(areas_km2, CLASSES_KM2)[0]
@@ -217,11 +222,11 @@ def make_islands(
             y = places[about] @ np.cross(middle, axis) * radius_km
             y = y - rng.normal(0, BEND) * (x * x / half_length - half_length / 3)
             waves = (max(1.6 * half_length, 60.0), max(0.8 * half_length, 40.0), 30.0)
-            rough = _noise(mesh, places[about], seed + 5000 + i * 13, waves, 0.6)
+            rough = wave_noise(mesh, places[about], seed + 5000 + i * 13, waves, 0.6)
             nodes = sea[about]
             value = ROUGHNESS * rough - np.hypot(x / half_length, y / half_width)
             score[nodes] = np.where(free[nodes], value, -np.inf)
-            island = _grow(mesh, score, int(sea[place]), area)
+            island = grow(mesh, score, int(sea[place]), area)
             score[nodes] = -np.inf
             if not island:
                 continue

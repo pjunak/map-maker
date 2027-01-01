@@ -18,16 +18,25 @@ from map_maker.terrain.domain.planet import PlanetSettings
 from map_maker.terrain.domain.world import WorldFrame, WorldProject
 from map_maker.terrain.pipeline.coast_islands import (
     LARGEST_KM2,
-    SMALLEST_KM2,
     VOLCANO_KM,
     island_sizes,
     long_islands,
     make_islands,
 )
+from map_maker.terrain.pipeline.coast_islands import SMALLEST_KM2 as SMALLEST_ISLAND_KM2
+from map_maker.terrain.pipeline.coast_spurs import (
+    COVES,
+    HEADLANDS,
+    OPEN_KM,
+    SMALLEST_KM2,
+    SpurKind,
+    make_spurs,
+    spur_sizes,
+)
 from map_maker.terrain.pipeline.coast_step import CoastInput, CoastSettings, improve_coast
 from map_maker.terrain.pipeline.control import CancellationToken, GenerationCancelled
 from map_maker.terrain.pipeline.planet_forcing import coast_distance, land_on_mesh, node_source_xy
-from map_maker.terrain.pipeline.planet_mesh import B, build_mesh
+from map_maker.terrain.pipeline.planet_mesh import F64, B, build_mesh
 from map_maker.terrain.pipeline.planet_sea_features import mesh_components
 from map_maker.terrain.pipeline.world import prepare_world_map
 
@@ -73,7 +82,7 @@ def test_coast_strength_and_switches(coast: CoastInput) -> None:
     for strength in (-0.1, 2.1, float("nan")):
         with pytest.raises(ValueError, match="strength"):
             CoastSettings(strength)
-    for settings in (CoastSettings(0), CoastSettings(2, False, False)):
+    for settings in (CoastSettings(0), CoastSettings(2, False, False, headlands=False)):
         same = improve_coast(coast, settings)
         assert np.array_equal(same.land, initial)
         assert same.after_km == same.before_km
@@ -82,17 +91,20 @@ def test_coast_strength_and_switches(coast: CoastInput) -> None:
     assert 0 < one.drowned_km2 < two.drowned_km2
     assert 0 < one.raised_km2 < two.raised_km2
     assert not np.any((initial != one.land) & (two.land == initial))
-    bays = improve_coast(coast, CoastSettings(2, islands=False))
-    islands = improve_coast(coast, CoastSettings(2, inlets=False))
+    bays = improve_coast(coast, CoastSettings(2, islands=False, headlands=False))
+    islands = improve_coast(coast, CoastSettings(2, inlets=False, headlands=False))
+    spurs = improve_coast(coast, CoastSettings(2, inlets=False, islands=False))
     assert bays.raised_km2 == islands.drowned_km2 == 0.0
-    assert np.array_equal(bays.land | (islands.land & ~initial), two.land)
+    assert spurs.raised_km2 > 0 and spurs.drowned_km2 > 0
+    raised = (islands.land | spurs.land) & ~initial
+    assert np.array_equal((bays.land & spurs.land) | raised, two.land)
     assert np.array_equal(coast.land, initial)
     assert np.array_equal(one.land, improve_coast(coast, CoastSettings()).land)
     assert not np.array_equal(
         one.land, improve_coast(replace(coast, master_seed=19), CoastSettings()).land
     )
     closed = replace(coast, receiver=np.full_like(coast.receiver, -1), former_ice=None)
-    assert improve_coast(closed, CoastSettings(2, islands=False)).drowned_km2 == 0.0
+    assert improve_coast(closed, CoastSettings(2, True, False, headlands=False)).drowned_km2 == 0.0
 
 
 def test_islands_stand_alone_in_one_order_and_only_grow_in_number() -> None:
@@ -133,11 +145,51 @@ def test_islands_stand_alone_in_one_order_and_only_grow_in_number() -> None:
 
 def test_island_sizes_follow_the_law_from_the_first() -> None:
     sizes = island_sizes(4000, 0.3)
-    assert sizes.min() >= SMALLEST_KM2
+    assert sizes.min() >= SMALLEST_ISLAND_KM2
     assert sizes.max() <= LARGEST_KM2
     whole = float(np.mean(sizes >= 2000))
     assert np.log(1 / whole) / np.log(2000 / 150) == pytest.approx(0.64, abs=0.01)
     assert np.mean(sizes[:60] >= 2000) == pytest.approx(whole, abs=0.03)
+
+
+def test_headlands_hang_on_the_shore_and_coves_leave_them_there() -> None:
+    mesh = build_mesh(60000, 1000e3, 73)  # nodes of 209 km2, 16 km apart
+    x, y = mesh.xyz[:, 0], mesh.xyz[:, 1]
+    strait = np.abs(np.arcsin(x)) * 1000 < OPEN_KM  # two nodes of water
+    land = (mesh.xyz[:, 2] > 0) & ~strait
+    share = np.where(land, 0.7, 0.3)
+    closed = y > 0.5
+
+    def made(kind: SpurKind, side: B, share: F64, closed: B, wanted: float) -> tuple[B, B]:
+        want = np.full(mesh.size, wanted)
+        return make_spurs(mesh, side, share, closed, 9000.0, want, kind, 5)
+
+    one, feet = made(HEADLANDS, land, share, closed, 1.0)
+    two, same_feet = made(HEADLANDS, land, share, closed, 2.0)
+    assert np.array_equal(one, made(HEADLANDS, land, share, closed, 1.0)[0])
+    assert np.array_equal(feet, same_feet) and not np.any(feet & ~land)
+    assert one.any() and not np.any(one & ~two) and two.sum() > 1.5 * one.sum()
+    assert not np.any(two & (land | closed))
+    joined = mesh_components(mesh, land | two)  # the strait stays open
+    assert len(np.unique(joined[land])) == len(np.unique(mesh_components(mesh, land)[land])) == 2
+    assert not made(HEADLANDS, land, share, closed, 0.0)[0].any()
+
+    coves, _ = made(COVES, ~land, 1 - share, feet, 2.0)
+    assert coves.any() and not np.any(coves & (~land | feet))
+    # Every headland touches land that is still there.
+    after = land & ~coves
+    parts = mesh_components(mesh, two)
+    touches = np.logical_or.reduceat(after[mesh.nbr], mesh.ptr[:-1])
+    assert set(np.unique(parts[two])) == set(np.unique(parts[two & touches]))
+
+
+def test_spur_sizes_follow_the_law_from_the_first() -> None:
+    sizes = spur_sizes(4000, 0.3, 4000.0)
+    assert sizes.min() >= SMALLEST_KM2 and sizes.max() <= 4000.0
+    assert spur_sizes(4000, 0.3, 1000.0).max() <= 1000.0
+    # Earth has 2.29 headlands above 300 km2 for each 0.305 above 1,000.
+    assert np.mean(sizes > 1000) / np.mean(sizes > 300) == pytest.approx(0.305 / 2.297, abs=0.02)
+    assert np.mean(sizes[:60] > 300) == pytest.approx(float(np.mean(sizes > 300)), abs=0.03)
 
 
 def test_long_drawn_islands_can_start_a_chain() -> None:

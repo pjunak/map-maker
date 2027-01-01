@@ -198,3 +198,34 @@ the islands of the one below.
 ([deltas](../research/2026-12-31-coast-step-second-version.md#2-deltas-at-the-mouths-of-great-rivers)).
 The second build and its river check (four inlets in five) were not run again with the
 longer reach. Chains do not follow the strikes of ranges.
+
+## Refinement, 2026-12-31: headlands and coves
+
+The algorithm is `inlets-headlands-coves-and-islands-v3`
+([measures](../research/2026-12-31-headlands-and-deltas.md)). Where this section differs from
+the text above, it holds.
+
+- **Item 4, a third source with its own switch:** headlands, and coves that mirror them. On
+  Earth the two are alike in number, area and shape, so one maker does both. A spur hangs on one
+  stretch of shore: it closes no strait and cuts no neck. The islands' switch now only acts on
+  islands.
+- **Deltas get no rule.** At this scale Earth's river mouths have less land outside the line
+  than other shores, and the step already leaves about as many great mouths without a bay.
+- **Items 3 and 5, inlets.** The reach is 2 km in a middling district instead of 12, and spreads
+  more from district to district (exponent 2.5 instead of 1.5): most coasts have hardly any,
+  a few have long estuaries. At strength 2 a mouth is 30 km wide instead of 80, because
+  the funnels merged and drowned whole districts.
+- **Items 3 and 6** hold for headlands and coves as for inlets: they use the same measure of the
+  detail already there, and a higher strength keeps what a lower one made.
+
+| At strength 1 on Earth's 25 km line, three seeds | Earth | Now |
+|---|---|---|
+| Coast length over the line | 1.64 | 1.63 to 1.65 |
+| Land bodies above 150 km² | 467 near, 620 in all | 425 to 439 |
+| Bays inside the line, km² per km | 2.89 | 2.53 to 2.65 |
+| Land outside the line, km² per km | 4.13 | 3.56 to 3.61 |
+
+Earth's real coast gains 4 % in length. On Aethelara the coast gains 19 % at strength 1.
+
+**Open.** The second build and its river check (four inlets in five) have not been run with
+these reaches. Chains still do not follow the strikes of ranges.

@@ -19,9 +19,12 @@ in the current status or a new dated report.
 
 ## Current reassessment
 
+- [Headlands and deltas for the coast step - 2026-12-31](2026-12-31-headlands-and-deltas.md):
+  Earth's shore stands out and falls back alike, so one maker adds headlands and coves; its river
+  mouths need no rule for deltas at 12 km.
 - [A second version of the coast step - 2026-12-31](2026-12-31-coast-step-second-version.md):
   islands made in chains from Earth's statistics, now in the product; designs before their
-  trials for deltas, detail measured by region, strength by continent,
+  trials for detail measured by region, strength by continent,
   and the batch of trials that decides each.
 - [Regional levels read from Earth - 2026-12-29](2026-12-29-regional-levels-read-from-earth.md):
   the zoom of a stitched planet reads the same places on Earth finer: real ranges at 5 km and

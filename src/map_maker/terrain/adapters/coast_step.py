@@ -158,6 +158,7 @@ def coast_svg(source: CoastSource, land: B, settings: CoastSettings) -> tuple[st
     metadata = (
         f'data-coast-algorithm="{COAST_ALGORITHM}" data-strength="{settings.strength}" '
         f'data-inlets="{int(settings.inlets)}" data-islands="{int(settings.islands)}" '
+        f'data-headlands="{int(settings.headlands)}" '
         f'data-ice="{int(settings.ice and data.former_ice is not None)}"'
     )
     conflicts = tuple(name for name, geometry in source.authored if removed.intersects(geometry))

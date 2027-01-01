@@ -34,6 +34,7 @@ class CoastDialog(tk.Toplevel):
         self.strength = tk.DoubleVar(self, 1.0)
         self.inlets = tk.BooleanVar(self, True)
         self.islands = tk.BooleanVar(self, True)
+        self.headlands = tk.BooleanVar(self, True)
         self.ice = tk.BooleanVar(self, True)
         body = ttk.Frame(self, padding=16)
         body.pack(fill="both")
@@ -58,6 +59,7 @@ class CoastDialog(tk.Toplevel):
         ).pack(side="left", padx=GAP)
         for label, variable in (
             ("Inlets", self.inlets),
+            ("Headlands and coves", self.headlands),
             ("Islands", self.islands),
             ("Former ice", self.ice),
         ):
@@ -78,7 +80,7 @@ class CoastDialog(tk.Toplevel):
         )
         self.save_button.pack(side="right")
         ttk.Button(actions, text="Close", command=self.destroy).pack(side="right", padx=GAP)
-        for var in (self.strength, self.inlets, self.islands, self.ice):
+        for var in (self.strength, self.inlets, self.headlands, self.islands, self.ice):
             var.trace_add("write", self.invalidate)
         self.grab_set()
 
@@ -90,7 +92,11 @@ class CoastDialog(tk.Toplevel):
 
     def calculate(self) -> None:
         settings = CoastSettings(
-            self.strength.get(), self.inlets.get(), self.islands.get(), self.ice.get()
+            self.strength.get(),
+            self.inlets.get(),
+            self.islands.get(),
+            self.ice.get(),
+            self.headlands.get(),
         )
         self.invalidate()
         self.grab_release()

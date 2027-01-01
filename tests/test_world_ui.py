@@ -180,7 +180,7 @@ def test_coast_controls_invalidate_the_reviewed_map(app: window.AppWindow) -> No
 
     dialog = CoastDialog(app.world_workspace, EXAMPLES)
     assert dialog.save_button.instate(["disabled"])
-    for var in (dialog.inlets, dialog.islands, dialog.ice):
+    for var in (dialog.inlets, dialog.headlands, dialog.islands, dialog.ice):
         dialog.save_button.configure(state="normal")
         var.set(False)
         assert dialog.save_button.instate(["disabled"])

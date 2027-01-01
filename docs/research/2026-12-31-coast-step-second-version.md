@@ -7,7 +7,8 @@ asked for the theory first and the trials together, once there is a batch;
 [the batch](#the-batch-of-trials) is at the end. **The islands of section 1 have since
 replaced the noise in the product**
 ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2026-12-31-islands-made-one-by-one));
-the rest is not built. Each rule is marked
+**Section 2 was measured and dropped, and headlands took its place**
+([headlands and deltas](2026-12-31-headlands-and-deltas.md)). The rest is not built. Each rule is marked
 *measured*, *published*, *derived* (arithmetic on the first two), *tried* or *proposed*.
 
 ## What follows from it
@@ -153,6 +154,9 @@ still short between 500 and 10,000 km².
 
 ## 2. Deltas at the mouths of great rivers
 
+> Not adopted. [Earth's mouths](2026-12-31-headlands-and-deltas.md#measured-on-earth) have less land
+> outside the line than its other shores, and the step leaves as many of them without a bay.
+
 **On Earth** (*published*):
 
 - Of 5,399 rivers over 50 m wide, 40 % have a delta, one per 300 km of shore, and those
@@ -274,7 +278,7 @@ on disk (about 3 GiB, a few minutes together), then Aethelara.
 |---|---|
 | A. Regional measure, four widths | An endless width gives the shipped coast exactly. Earth's real coast gains under 10 % in length and under 5 % in islands. With half of Earth smoothed, that half comes within 10 % of what it gets when all is smooth |
 | B. Volcanic islands seen. **Done** for the water around them; they are not counted as islands | No new island within 30 km of a volcanic one; none exported |
-| C. Deltas | 40 ± 5 % of mouths, 85 ± 5 % of load; coast ratio back in 1.5 to 1.8 with the new reach; land outside the line nearer 4.13 |
+| C. Deltas. **Dropped** after measuring Earth's mouths; [headlands and coves](2026-12-31-headlands-and-deltas.md) are in the product | 40 ± 5 % of mouths, 85 ± 5 % of load; coast ratio back in 1.5 to 1.8 with the new reach; land outside the line nearer 4.13 |
 | D. Islands made in chains. **Done and in the product**; some seeds miss the share in line by up to 0.02 | On seeds not used for tuning, within 300 km of Earth's line: number within a tenth of Earth's; size exponent 0.5 to 0.7; median length over width 1.9 to 2.4; median gap 50 to 75 km; share in line 0.43 to 0.58 within 300 km; crowding at 60 to 120 km 2.7 to 4.5. A higher strength only adds. Then the owner's eye against the present noise |
 | E. Strength by continent | Zero leaves that continent's shore unchanged; one strength for all equals the plain setting |
 | F. Aethelara on its stepped coast, `--relief stitched`, 3.2M nodes | Loses no gate that the unstepped build passes. Not yet done for any relief: only Earth's pair was scored |

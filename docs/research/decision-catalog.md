@@ -1707,11 +1707,16 @@ the vector was not chosen: it needs per-segment seeds, can self-intersect and do
 across windows. Coast roughness that follows coast type (rocky uplifted against sedimentary) and
 bays placed at drowned valleys are **deferred**.
 
+**2026-12-31, headlands and coves adopted as `inlets-headlands-coves-and-islands-v3`; deltas
+rejected at this scale:** against its 25 km line Earth's shore stands out and falls back alike
+(2.42 and 2.43 km² per km), so one maker does both. River mouths have less land outside
+the line than other shores, at every size of river
+([report](2026-12-31-headlands-and-deltas.md)).
+
 **2026-12-31, islands adopted as `river-inlets-and-chained-islands-v2`; the rest of its second
 version designed, not tried:** islands made one by one from Earth's statistics instead of
 noise, two in five in chains, because Earth's are long, parallel and in line. Candidates:
-deltas where sediment load is great, existing detail measured by region, strength by
-continent. A rule of drowned valleys filled by
+existing detail measured by region, strength by continent. A rule of drowned valleys filled by
 sediment was rejected on paper: it gave eight of ten deltas none. Copying
 Earth's islands as outlines was rejected by the owner, because they could be recognised
 ([design](2026-12-31-coast-step-second-version.md)).

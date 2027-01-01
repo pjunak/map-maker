@@ -513,12 +513,15 @@ map-maker world coast my-planet --strength 1 --output detailed.svg
 - **0** copies the source SVG unchanged. **1** targets the detail of Earth's coast
   at about 12 km spacing. A 3.2M-node planet resolves more river mouths than a
   coarse build. Above 1, all districts can gain detail. River mouths widen into
-  funnel bays up to **2**, and the number of islands doubles.
+  funnel bays up to **2**, and the numbers of islands, headlands and coves double.
 - New islands are 150 to 12,000 km², long, and often in chains. Drawn islands count
   towards Earth's number in their size class, and long ones can start a chain. New ones
   touch no drawn land and stay 30 km from the planet's own volcanic islands. A higher
   strength keeps the islands of a lower one.
-- `--no-inlets` skips drowning river valleys. `--no-islands` skips the islands.
+- Headlands and coves are wide and low, as on Earth: mostly one to seven nodes of the mesh.
+  They close no strait and cut no neck of land.
+- `--no-inlets` skips drowning river valleys, `--no-headlands` skips headlands and coves,
+  and `--no-islands` skips the islands.
   `--no-ice` removes the preference of inlets for formerly glaciated coasts.
   If a build has no former ice mask, the preview reports that weighting is off.
 - Length and areas are mesh estimates after import, including polar processing.
