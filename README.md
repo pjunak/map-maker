@@ -21,7 +21,7 @@ obsolete features are not supported.
 - **Map views** (`map-maker world view`, `globe`, `spin`). Thirteen themes as a flat world, a globe
   you turn and zoom or a polar view, also saved as 3D globe models and animated globes.
 - **Regional detail** (`map-maker world region`). Maps with 5 km, 1 km and 200 m detail from cached
-  tiles that agree wherever they overlap.
+  tiles; overlapping maps show the same ground.
 - **Coast tools.** [Improve coast](docs/world-planet.md#improve-a-planets-coast)
   (`map-maker world coast`) proposes inlets, headlands and islands for a smooth drawn coast;
   `map-maker world refine-coast` exports the coast that zoomed maps draw. Both write a new SVG.

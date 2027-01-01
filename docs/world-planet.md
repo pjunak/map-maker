@@ -122,7 +122,7 @@ area and **Esc** cancels. From a region, **Zoom to province** goes deeper, and f
 - **Export region…** writes the folder described [below](#regional-maps-from-the-command-line).
 
 The same request always gives the same map, and overlapping maps of a level show the same
-ground. Tiles are cached, so a place seen before is quick; a first province or local map takes a
+ground; a few small rivers can differ ([why](decisions/regional-maps.md#agreement-of-regional-maps)). Tiles are cached, so a place seen before is quick; a first province or local map takes a
 few minutes, because the coarser tiles it needs are made first.
 
 **What the finer maps add** ([regional decisions](decisions/regional-maps.md)):

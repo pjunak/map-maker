@@ -29,7 +29,7 @@ of those runs at a time.
 
 | Package | Status | After | What the owner gets | Size | Touches |
 |---|---|---|---|---|---|
-| [D3](d-persons.md#lw-d3-offices-and-notables) Offices and notables | ready |  | Who holds office in a town on a day, with terms, families and notables, on its page | large | new `pipeline/offices.py`; `application/people.py`, `pages`, `card_words`, `campaign` |
+| [D3](d-persons.md#lw-d3-offices-and-notables) Offices and notables | design first |  | Who holds office in a town on a day, with terms, families and notables, on its page | large | new `pipeline/offices.py`; `application/people.py`, `pages`, `card_words`, `campaign` |
 | [I7](i-map-content.md#lw-i7-sites) Sites | ready | battlefields: F1 | Ruins, tombs and shrines as things with a page; strongholds and ports at their place on local maps | large | new history stage; `step`, `pages`; terrain windows (read) |
 | [G2](g-knowledge-and-play.md#lw-g2-rumours-and-sources) Rumours and sources | ready |  | What can be heard in a tavern or read in a library, and rumours that are a little wrong | large | new `sources`, `tellings`, `learn`; `domain/knowledge`, `player`, `player_export` |
 | [J7](j-world-extras.md#lw-j7-itineraries) Itineraries | ready |  | Days of travel between two places and what lies on the way | medium | new command; `travel`, `graphs`, `campaign` (read) |
@@ -79,9 +79,11 @@ of those runs at a time.
 Play comes before more rules
 ([outside view](../../../research/living-world/2026-12-03-outside-view-on-the-living-world.md)).
 
-1. **A rehearsal at the table,** at any time and with no package: the owner plays 45 minutes
-   on one town of the build that exists, picked without choosing, and writes down every
-   question the build could not answer. That list reorders all that follows.
+1. **A rehearsal at the table,** at any time and with no package. It is prepared and needs the
+   owner: 45 minutes of play on Derirwick, a town picked without choosing, writing down every
+   question the build could not answer. That list reorders all that follows. The campaign is
+   `artifacts/aethelara/derirwick.campaign`, its history and pages are in
+   `artifacts/research-notes/review-seventh-2026-12-20/rehearsal/`.
 2. **The next slice of play:** G5.
 3. **Speed,** beside it: B12. One century of an edit previewed in under a
    minute makes draw again, goals and edits in play practical.
@@ -99,8 +101,8 @@ F1 as specified needs the rulers of D1, and G3 needs F3 and D3: take those first
 because each changes every history
 ([what identifies a thing](../../../research/reviews/2026-12-21-outcome-of-the-development-review.md#what-identifies-a-thing),
 [how far a kingdom rules](../../../research/reviews/2026-12-21-outcome-of-the-development-review.md#how-far-a-kingdom-rules)). They have
-no package yet and stand in the [TODO](../../../../TODO.md): a town keyed by its mesh node
-alone, which G3 needs too, and a kingdom that rules no place beyond its limit.
+no package yet and stand in the [TODO](../../../../TODO.md): a town keyed by the
+level-30 cell of its node, without a year, which G3 needs too, and a kingdom that rules no place beyond its limit.
 
 ## Done means
 

@@ -18,7 +18,7 @@ order below stands.
 |---|---|---|
 | Planet relief ([ADR-0085](../adr/0085-generate-planet-relief-on-a-sphere-mesh.md)) | In use: uplift and erosion on a sphere mesh, plates, volcanoes, basins, ocean floor. Relief stitched from Earth's patches is built for the planet and for regional levels 1 and 2, with the planet's own rivers and volcanoes ([ADR-0193](../adr/0193-relief-may-be-stitched-from-earths-patches.md) to [ADR-0196](../adr/0196-ordinary-volcanoes-have-earths-sizes-and-stand-in-rough-country.md)) | Making stitched relief the only one |
 | Climate and water | In use: seasonal temperature, winds, rain, runoff, lakes, rivers, ice | Water and climate gates; rain misses accepted for now |
-| Coast | In use: an optional step that adds islands, spurs, headlands, coves and river inlets to a drawn coast ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)) | Inlets in a second build |
+| Coast | In use: an optional step that adds islands, spurs, headlands, coves and river inlets to a drawn coast ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md)) | Detail by region; scoring the owner's world on its stepped coast |
 | Regional maps | In use: 5 km, 1 km and 200 m levels from blended tiles ([ADR-0086](../adr/0086-regional-planet-detail-from-blended-tiles.md)) | Acceptance by the scorecard; steep ground at 200 m |
 | Authoring | In use: geology recipe, version 3, with drawn ranges, rivers, lakes and sea areas ([ADR-0181](../adr/0181-geology-recipe-version-3.md)) | Cases listed in TODO |
 | Map views and app | In use: themes, globe, polar views, exports ([ADR-0087](../adr/0087-map-themes-and-projections.md)) | Switching between two builds in one view |
@@ -29,9 +29,9 @@ order below stands.
 
 1. **Stitched relief becomes the only relief.** `eroded` is still the default, and the app
    makes nothing else. Left: a way to hand over `earth_ground.tif` (205 MB, outside Git),
-   a reading on Earth's own land, drawn ranges on stitched ground, the sea depth just past
-   the shelf edge (FS5), then rifts and foreland basins. The owner's eye is the test:
-   generated patches must pass among Earth's in the blind quiz.
+   a reading on Earth's own land, drawn ranges on stitched ground, then rifts and foreland
+   basins. The owner's eye is the test: generated patches must pass among Earth's in the
+   blind quiz.
 2. **Authored geography.** The open cases of drawn ranges, rivers and lakes on regional
    maps and on full-size planets.
 3. **Tidy the planet path.** Window relief and waters move from
@@ -52,8 +52,9 @@ order below stands.
 9. **Wonders:** more kinds and settings where wanted ([guide](../wonders.md)).
 
 The **living world** runs beside this, in the order of its
-[own plan](living-world/README.md). Its next step is a rehearsal at the table: 45 minutes
-of play on one town, writing down what the build could not answer.
+[own plan](living-world/README.md). Its next step is a rehearsal at the table, which is
+prepared and needs the owner: 45 minutes of play on one town, writing down what the build
+could not answer.
 
 ## Gates
 
@@ -73,11 +74,13 @@ Decisions that other work depends on. Each stands with its details in [TODO](../
 
 | Decision | What waits for it |
 |---|---|
-| Is stitched relief the only relief from now on, and how is its 205 MB Earth file handed over? | Step 1, the app, every trial that only concerns eroded relief |
+| How is the 205 MB Earth file of stitched relief handed over? That it becomes the only relief is decided (ADR-0193) | Step 1, the app. Work that only concerns eroded relief is not worth starting |
 | Which planet carries play? Relief v70 is pinned provisionally since 2026-12-19; stitched relief came after | The reference history, the first real campaign |
 | Does a single landmass of the drawn map bind a gate? Are the shelf share (S1) and the far shallow sea (FS1) gates or only readings? | The scorecard's rule ([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)), adoption |
 | The bound for temperature (4 °C proposed) and for mountain ice; does land under the generator's ice count? | The climate gates |
 | Does geographic context stay? Nothing reads it | Its command, schema and tool |
+| Is the sea floor opened again before step 8? It is closed since 2026-12-05 | Its items in the backlog |
+| Do the fixes of regional windows paused on 2026-12-19 go on (lake floors, rivers at the edge)? | Regional agreement |
 | What happens when a world in play is built again? | The second step of LW-G3 |
 | A licence | Any distribution |
 
@@ -98,6 +101,8 @@ Decisions that other work depends on. Each stands with its details in [TODO](../
 | Monthly climate outputs, an energy-balance check, basins below sea level, ice shelves and sea ice | A map or the living world needs them |
 | Sediment that spreads sideways with room to subside | Step 8, or sooner if a gate fails on it |
 | GIS and mesh exports, authored passes and breaklines | Wanted for use |
+| Lake storage, glacial and karst landforms, sediment as material | A finished map shows the need; each with its own ledger |
+| Ecology beyond land cover, stronger planetary climate models | After the climate gates |
 | GPU work, speculative tuning | Not planned |
 
 ## Follow-ups and large checks

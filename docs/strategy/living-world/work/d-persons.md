@@ -195,8 +195,9 @@ and wars of succession; `reign` events (LW-F1); kin of a house other than its ru
 - **Checked 2027-01-01:** to complete first. Cards of local events already fill six offices by a
   rule of their own (`OFFICES` in `domain/cards.py`, `pipeline/card_words.py`), and a town
   must not have two reeves: one of the two takes over the other. A resident the players were
-  shown (`shown.jsonl`) must keep its place and get a page for the game master; whether it is
-  copied into the campaign as a `stored` row is settled with LW-G3, step 2. The `offices` key
+  shown (`shown.jsonl`) must keep its place and get a page for the game master. The design
+  settles here whether it is copied into the campaign as a `stored` row, because LW-G3 waits
+  for this package. The `offices` key
   is read and checked, and no rule uses it.
 - **After:** nothing open.
 - **Read:** [scenario, offices](../scenario.md#offices-trades-and-notables).

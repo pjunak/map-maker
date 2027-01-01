@@ -39,7 +39,7 @@ from planets of 3.2 million nodes (about 12 km apart) of the owner's world unles
   [report](research/relief/2026-12-29-stitched-relief-on-the-whole-planet.md).
 - **Sea floor.** Depth by crust age, margins by the kind of coast, and ridges, fracture zones,
   plateaus, tracks, arcs and fragments in the frame of the plates. Depths past the shelf lie
-  inside or just past Earth's ranges. The shelf share (5.8 and 4.7 % on two seeds, Earth 7.1) and
+  inside or just past Earth's ranges. The shelf share (5.9 and 4.7 % on two seeds, Earth 7.1) and
   the share at 200 to 3,000 m (6.4 and 6.0 %, Earth 8.5) are too small.
   [Decisions](decisions/sea-and-coast.md).
 - **Coast step.** Adds inlets, headlands, coves and islands at a chosen strength and saves a new
@@ -65,7 +65,7 @@ from planets of 3.2 million nodes (about 12 km apart) of the owner's world unles
   spinning globes. On standard builds close views show the mesh's facets; zoom to a region for more.
   [Guide](world-planet.md#views-of-a-saved-build), [decisions](decisions/maps-and-app.md).
 - **Regional maps.** Three nested levels (5 km, 1 km, 200 m) from cached tiles. Finished
-  province maps of the same steep ground agree within 0.3 to 1.1 m RMS, though the raw tiles under
+  province maps of the same steep ground agree within 0.5 to 1.5 m RMS, though the raw tiles under
   them differ by 19 to 100 m. Region maps of the fastest-rising ranges draw 0.6 of the relief
   Earth's have. Regions and provinces of a stitched planet read Earth's ground and need a
   205 MB file that Git does not carry.
@@ -80,7 +80,7 @@ from planets of 3.2 million nodes (about 12 km apart) of the owner's world unles
 ## History and play
 
 - **Generated history.** Peoples, towns, kingdoms, wars, faiths and persons over 3,000 years on a
-  planet build, in 27 minutes and 5.6 GB, with pages (8 minutes), search, map overlays and a
+  planet build, in 27 minutes and 5.6 GB, with pages (6 minutes), search, map overlays and a
   comparison of two builds. Events can be set by hand and towns warded. Villages, holders of
   offices and sites are not built, and a scenario has one people with default traits.
   [History guide](world-history.md), [decisions](decisions/living-world.md),

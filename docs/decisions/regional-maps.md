@@ -391,8 +391,8 @@ The share of a held plain that rises more than 1 m was not computed again after 
   hides it. Tried: T24, T36. Reopens if a level or a map reads raw tiles, or finished windows
   cross their bound.
 - **Two windows draw some small rivers differently,** as the table above shows; trunks agree within
-  0.06 %. The routed disc alone causes it. A wider disc helps, but not steadily. Standing
-  proposal, not built: work the water out on world-fixed sheets with a fixed halo, with exits and
+  0.06 %. The routed disc alone causes it. A wider disc helps, but not steadily. The target the
+  owner chose on 2026-12-20, not built: work the water out on world-fixed sheets with a fixed halo, with exits and
   inflow from the level above. Its price is broken streams at the seams. Drop it if more than
   about 5 % of drawn cells change there
   ([review](../research/reviews/2026-12-21-outcome-of-the-development-review.md#do-regional-windows-agree)).
