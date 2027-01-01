@@ -5,10 +5,15 @@ The game master's part of an entry ends here: no note, and of a card nothing but
 scene, goes on to the code that writes the version.
 """
 
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from math import asin, atan2, degrees
 
+from map_maker.history.adapters.last_version import LastVersion
 from map_maker.history.application.journal import Days, account
 from map_maker.history.application.reading import Played
+from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.journal import (
     MAP_KM,
@@ -26,10 +31,13 @@ from map_maker.history.domain.journal import (
     Source,
     StayKey,
 )
-from map_maker.history.domain.knowledge import opaque
+from map_maker.history.domain.knowledge import Level, opaque
 from map_maker.history.domain.selectors import Point
+from map_maker.history.domain.text import KIND_PLURALS, words
 from map_maker.history.pipeline.journal import Meaning
+from map_maker.history.pipeline.knowledge import KnowledgePlanet
 
+GREATEST = 10  # as many new things are named when a version is written
 SEEN_KM = MAP_KM[MapKind.LOCAL][0]  # the land a party sees where it stays
 
 
@@ -92,3 +100,55 @@ def players_journal(played: Played, entries: Sequence[Entry], shown: Sequence[Sh
         campaign.present, tuple(sorted(accounts, key=lambda a: a.day)),
         tuple(sorted(passages, key=lambda p: p.day)), places,
         played.begun | {line.id for line in shown if isinstance(line, Account)})
+
+
+def with_last(journal: PlayersJournal, last: LastVersion, levels: Mapping[Identity, Level],
+              planet: KnowledgePlanet) -> PlayersJournal:
+    """The journal with what the version before gave and the homes do not tell any more, whose
+    ``levels`` today are by opaque identity: the page of each thing they knew better, and of what
+    it had kept itself all but what they know as well again. What it told of a day the present
+    was put back from does not count."""
+    def less(identity: Identity, level: Level) -> bool:
+        return levels.get(identity, Level.UNKNOWN) < level
+
+    kept = [account for account in last.kept
+            if account.day <= journal.present and less(account.id, account.level)]
+    if last.day <= journal.present:
+        kept += [last.page(identity) for identity, level in last.levels.items()
+                 if less(identity, level)]
+    kept.sort(key=lambda account: (account.day, str(account.id), account.level))
+    places = {account.id: _point(planet, last.towns[account.id][0]) for account in kept
+              if account.id in last.towns}
+    return replace(journal, places={**places, **journal.places}, accounts=tuple(
+        sorted((*kept, *journal.accounts), key=lambda account: account.day)))
+
+
+def _point(planet: KnowledgePlanet, node: int) -> Point:
+    x, y, z = planet.xyz[node].tolist()
+    return Point(degrees(atan2(y, x)), degrees(asin(min(1.0, max(-1.0, z)))))
+
+
+@dataclass(frozen=True)
+class News:
+    """What a version tells that the one before, of the day ``since``, did not: how many things
+    of each kind, in words, and the names of those that count most of what the homes heard."""
+
+    since: StandardDate
+    kinds: tuple[str, ...]
+    greatest: tuple[str, ...]
+
+
+def news_of(last: LastVersion, weights: Mapping[Identity, float], told: Iterable[Identity],
+            name: Callable[[Identity], str]) -> News:
+    """What the ``last`` version did not tell of what the homes know, each thing with its weight,
+    and of what the party was ``told``."""
+    fresh = [identity for identity in dict.fromkeys((*weights, *told))
+             if identity not in last.levels and identity not in last.told]
+    kinds = Counter(identity.kind for identity in fresh)
+    plurals = {**{str(kind): plural.lower() for kind, plural in KIND_PLURALS.items()},
+               EVENT_KIND: "events"}
+    greatest = sorted((identity for identity in fresh if identity in weights),
+                      key=lambda identity: (-weights[identity], str(identity)))
+    return News(last.day, tuple(f"{kinds[kind]:,} {words(kind) if kinds[kind] == 1 else plural}"
+                                for kind, plural in plurals.items() if kinds[kind]),
+                tuple(map(name, greatest[:GREATEST])))

@@ -28,7 +28,7 @@ from typing import Any, cast
 import numpy as np
 from numpy.typing import NDArray
 
-from map_maker.history.domain.dates import Duration, DurationUnit, Precision, StandardDate
+from map_maker.history.domain.dates import Duration, DurationUnit, StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Cell, Identity, cell_of
 from map_maker.history.domain.journal import MapKind, PlayersJournal
 from map_maker.history.domain.knowledge import (
@@ -41,6 +41,7 @@ from map_maker.history.domain.knowledge import (
     cut_event,
     cut_fact,
     cut_scenario_row,
+    date_of_json,
     holds_at,
     opaque,
     rumoured_participant,
@@ -443,12 +444,6 @@ def _told(event: Event, level: Level, context: CutContext) -> tuple[Participant,
 # The rows as the pages and the index read them
 
 
-def _date(value: object) -> StandardDate:
-    assert isinstance(value, dict)
-    found: dict[str, Any] = value  # pyright: ignore[reportUnknownVariableType]
-    return StandardDate(int(found["year"]), found.get("day"), Precision(found["precision"]))
-
-
 def _place(value: object) -> Place | None:
     if not isinstance(value, dict):
         return None
@@ -483,7 +478,8 @@ def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], li
             tags = row.get("tags", [])
             assert isinstance(tags, list)
             entities.append(Entity(Identity.parse(str(row["id"])), EntityKind(row["kind"]),
-                                   _date(row["born"]), where, Origin.DERIVED, 0.0, 0.0, attrs,
+                                   date_of_json(row["born"]), where, Origin.DERIVED, 0.0, 0.0,
+                                   attrs,
                                    tuple(str(t) for t in tags)))  # pyright: ignore[reportUnknownVariableType]
         events: list[Event] = []
         for row in rows.events.get(year, ()):
@@ -510,7 +506,7 @@ def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], li
             assert isinstance(causes, list)
             part_of = row.get("part_of")
             events.append(Event(Identity.parse(str(row["id"])), EventKind(row["kind"]),
-                                _date(row["start"]), lasts, where, who,
+                                date_of_json(row["start"]), lasts, where, who,
                                 tuple(Identity.parse(str(c)) for c in causes),  # pyright: ignore[reportUnknownVariableType]
                                 None if part_of is None else Identity.parse(str(part_of)),
                                 tuple(effects), Origin.DERIVED, 0.0, 0.0))
@@ -522,7 +518,8 @@ def book_rows(rows: PlayerRows) -> list[tuple[int, list[Entity], list[Event], li
             facts.append(Fact(FactOp(row["op"]), Identity.parse(str(row["s"])),
                               Predicate(row["p"]), None if o is None else Identity.parse(str(o)),
                               None if o is not None else v,  # pyright: ignore[reportArgumentType]
-                              _date(row["at"]), None if by is None else Identity.parse(str(by)),
+                              date_of_json(row["at"]),
+                              None if by is None else Identity.parse(str(by)),
                               Origin.DERIVED, 0.0, 0.0))
         entities.sort(key=lambda e: (e.born.sort_key(), str(e.id)))
         events.sort(key=lambda e: (e.start.sort_key(), str(e.id)))
@@ -726,6 +723,13 @@ def player_map(selection: Selection, assessment: Assessment, record: Record,
     return PlayerMap(known, areas.astype(np.float64), node_kingdom, tuple(kingdoms),
                      tuple(towns), np.array(town_node, dtype=np.int64),
                      np.array(town_band, dtype=np.int8), np.zeros_like(known))
+
+
+def with_land(found: PlayerMap, known: NDArray[np.uint8], areas: F64) -> PlayerMap:
+    """The map of a version with the land that the homes knew at an earlier one."""
+    more = [area for area in areas.tolist() if area not in found.areas.tolist()]
+    return replace(found, planet=np.maximum(found.planet, known),
+                   areas=np.concatenate((found.areas, np.array(more).reshape(-1, 4))))
 
 
 def told_map(found: PlayerMap, journal: PlayersJournal, planet: KnowledgePlanet,

@@ -140,6 +140,7 @@ class Source(StrEnum):
 
     ENTRY = "entry"
     STAY = "stay"
+    VERSION = "version"  # an earlier version gave it, and the homes do not tell it any more
 
 
 @dataclass(frozen=True)

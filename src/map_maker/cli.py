@@ -420,6 +420,9 @@ def _campaign_commands(campaign: argparse.ArgumentParser) -> None:
     export.add_argument("campaign", type=Path, help="Campaign folder.")
     export.add_argument("--output", type=Path, required=True,
                         help="New folder of the player version, such as party.player.")
+    export.add_argument("--preview", action="store_true",
+                        help="Only look: do not count it as given to the players, and write "
+                             "nothing into the campaign.")
     export.set_defaults(_handler=_run_campaign_export)
 
 
@@ -594,12 +597,14 @@ def _run_campaign_journal(arguments: argparse.Namespace) -> int:
 def _run_campaign_export(arguments: argparse.Namespace) -> int:
     from map_maker.history.application.knowledge import export_campaign
 
-    return _export(arguments.output, lambda output: export_campaign(arguments.campaign, output))
+    return _export(arguments.output, lambda output: export_campaign(
+        arguments.campaign, output, preview=arguments.preview))
 
 
 def _export(output: Path, make: Callable[[Path], Exported]) -> int:
     """Write a player export and say what it holds."""
     from map_maker.history.adapters.player_export import MANIFEST
+    from map_maker.history.domain.text import short_date
 
     there = output.exists()  # a folder this run did not make is not its to talk of
     try:
@@ -616,6 +621,14 @@ def _export(output: Path, make: Callable[[Path], Exported]) -> int:
         accounts, things = found.accounts
         print(f"It holds {accounts:,} account{'s' * (accounts != 1)} of {things:,} "
               f"thing{'s' * (things != 1)} the party was told of or saw.")
+    if found.kept:
+        print(f"Of {found.kept:,} thing{'s' * (found.kept != 1)} it keeps what the players knew "
+              "before and the people at home tell no more.")
+    if found.news is not None:
+        since = short_date(found.news.since)
+        print(f"New to the players since {since}: {', '.join(found.news.kinds) or 'nothing'}.")
+        if found.news.greatest:
+            print(f"The greatest of it: {', '.join(found.news.greatest)}.")
     if found.note is not None:
         print(found.note)
     if found.secret_file is not None and found.secret_reused:

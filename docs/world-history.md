@@ -552,7 +552,7 @@ it. What is felt already is told, such as the harvests of a drought. What is to 
 was told or saw something `shown.jsonl` hold the campaign
 ([schema](../schemas/history/campaign-v1.schema.json)). The first also holds the secret of the
 players' keys, so keep the folder to yourself. Your [journal](#write-down-what-you-told) is a file
-of its own.
+of its own, and `last.player/` is the [last version](#what-the-players-get-of-it) for the players.
 
 ### Change what is to come
 
@@ -672,6 +672,19 @@ parts below are added.
   stayed at. Borders stay those the homes know of.
 - **In the search** a thing is found by what was told of it. `accounts.jsonl` holds the same for
   other programs ([schema](../schemas/history/player-v1.schema.json)).
+
+**What the players had once, they keep.** The campaign holds the last version you made, in
+`last.player/`. When the people at home come to know less of a thing, because the years pass, the
+town they live in changes or the party moves its home, the next version adds what its page said, as
+"as you knew it then", with the day; `pages/before.md` lists these things. Land that was known
+stays on the map. So every `campaign export` counts as given to the players:
+
+- With `--preview` it does not. The version is the same, but nothing in the campaign changes.
+- It says what is new since the last version, by kind, and names the greatest of it.
+- To take back a version you did not give out, put the folder of the one before in the place of
+  `last.player/`. Without that folder the next version starts from what the homes know.
+- When you put the present back by hand, a last version of a later day does not count; what it had
+  kept from days before the present still does.
 
 Of an entry its `note` stays with you, and of a card all but its title and scene. The check before
 the version is finished (["Leak check"](#give-the-players-what-they-know)) reads the accounts as

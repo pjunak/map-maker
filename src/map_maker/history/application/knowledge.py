@@ -25,6 +25,7 @@ from map_maker.history.adapters.account_pages import (
     account_row,
     given_words,
     lay_accounts,
+    page_name,
     searched,
 )
 from map_maker.history.adapters.build_files import (
@@ -38,8 +39,9 @@ from map_maker.history.adapters.build_files import (
 from map_maker.history.adapters.campaign_files import CAMPAIGN
 from map_maker.history.adapters.index import write_rows_index
 from map_maker.history.adapters.knowledge_files import read_cache, read_planet, write_cache
+from map_maker.history.adapters.last_version import LastVersion, keep_last, read_last
 from map_maker.history.adapters.pages import PAGES as PAGE_FOLDER
-from map_maker.history.adapters.pages import write_pages
+from map_maker.history.adapters.pages import page_path, write_pages
 from map_maker.history.adapters.player_export import SCHEMA as PLAYER_SCHEMA
 from map_maker.history.adapters.player_export import (
     PlayerFiles,
@@ -57,8 +59,8 @@ from map_maker.history.adapters.player_export import (
     write_manifest,
 )
 from map_maker.history.adapters.scenario_files import planet_path, scenario_from_bytes
-from map_maker.history.application.journal import entries_of, keep_shown
-from map_maker.history.application.learned import players_journal
+from map_maker.history.application.journal import entries_of, keep_shown, shown_lines
+from map_maker.history.application.learned import News, news_of, players_journal, with_last
 from map_maker.history.application.reading import (
     Played,
     campaign_key,
@@ -69,7 +71,7 @@ from map_maker.history.application.reading import (
 from map_maker.history.domain.calendars import LocalCalendar
 from map_maker.history.domain.dates import StandardDate, date_of, first_day, parse_date
 from map_maker.history.domain.ids import EVENT_KIND, Identity
-from map_maker.history.domain.journal import Learned, PlayersJournal
+from map_maker.history.domain.journal import Learned, PlayersJournal, Source
 from map_maker.history.domain.knowledge import (
     KnowledgeSettings,
     Level,
@@ -106,6 +108,7 @@ from map_maker.history.pipeline.player import (
     positions,
     select,
     told_map,
+    with_land,
 )
 from map_maker.terrain.adapters.build_identity import canonical_json
 from map_maker.terrain.domain.seeds import stage_seed
@@ -319,8 +322,9 @@ class Exported:
     files it has and how many of them are pages, what its leak check looked for, the file
     in the build that keeps the secret of its keys when none was given, with whether that
     secret was drawn before for an export of the same name, the file in the build that
-    keeps the hashes of the export's inputs, how many accounts of how many things a campaign
-    has, and a word on one without a home left."""
+    keeps the hashes of the export's inputs, how many accounts of how many things the journal of
+    a campaign gives, how many things are ``kept`` of the version before, what is new since, and
+    a word on a campaign without a home left."""
 
     folder: Path
     rows: int
@@ -333,6 +337,8 @@ class Exported:
     secret_reused: bool = False
     inputs_file: Path | None = None
     accounts: tuple[int, int] = (0, 0)
+    kept: int = 0
+    news: News | None = None
     note: str | None = None
 
 
@@ -550,20 +556,27 @@ def export_player(path: Path, homes: list[str], date: str, output: Path, *,
     return replace(found, secret_file=secret_file, secret_reused=reused, inputs_file=inputs_file)
 
 
-def export_campaign(folder: Path, output: Path, *, planet: KnowledgePlanet | None = None
-                    ) -> Exported:
+def export_campaign(folder: Path, output: Path, *, preview: bool = False,
+                    planet: KnowledgePlanet | None = None) -> Exported:
     """Write the player version of the campaign in ``folder`` at its present into the new
     folder ``output``, for its homes and party and under its secret, with what the party was
-    told and saw by its journal. The hashes of what it was made from go to ``player-secrets/``
-    in the campaign: in the export they would tell the players that something ahead of them has
-    been changed."""
+    told and saw by its journal and what the version before gave them. The hashes of what it was
+    made from go to ``player-secrets/`` in the campaign: in the export they would tell the players
+    that something ahead of them has been changed. The version is kept as the last one the
+    players were given; a ``preview`` is not, and writes nothing into the campaign."""
     check_output(output)
     played = play(folder)
     campaign, scenario = played.campaign, played.scenario
-    journal = players_journal(played, entries_of(folder, campaign, scenario)[0],
-                              keep_shown(folder, lambda: played, campaign, scenario))
+    entries, _ = entries_of(folder, campaign, scenario)
+    shown = shown_lines(folder, lambda: played, campaign, scenario) \
+        if preview else keep_shown(folder, lambda: played, campaign, scenario)
+    last = read_last(folder)
     opened, observer, note = _open_party(folder, played, planet)
-    found = _export(opened, observer, output, parse_secret(campaign.secret), journal)
+    found = _export(opened, observer, output, parse_secret(campaign.secret),
+                    players_journal(played, entries, shown), last)
+    if preview:
+        return replace(found, note=note)
+    keep_last(folder, output)
     kept = folder / SECRETS
     kept.mkdir(exist_ok=True)
     inputs_file = kept / (output.name + INPUTS_SUFFIX)
@@ -578,14 +591,18 @@ def _inputs(opened: Opened) -> dict[str, object]:
 
 
 def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: bytes,
-            journal: PlayersJournal | None = None) -> Exported:
+            journal: PlayersJournal | None = None, last: LastVersion | None = None) -> Exported:
     """The export itself: its files, the leak check and the manifest. What a campaign's journal
-    gives is laid beside what the homes know, which is worked out without it."""
+    and the ``last`` version give is laid beside what the homes know, which is worked out without
+    them."""
     build, scenario, record = opened.build, opened.scenario, opened.record
     radius = opened.planet.radius_km
     year = observer.date.year
     assessment = opened.knowledge.assess(observer)
     selection = select(assessment, secret_bytes)
+    levels = {selection.opaque[i]: level for i, level in selection.levels.items()}
+    if journal is not None and last is not None:
+        journal = with_last(journal, last, levels, opened.planet)
     # Names as players get them: every formula and owner's name, and the renamings inside
     # history that players get; the game master's, with every renaming, for the leak check.
     names_seed = stage_seed(build.seed, NAMES_STAGE)
@@ -610,6 +627,8 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                            opened.settings)
     seen: dict[str, np.ndarray[Any, Any]] = {}
     if journal is not None:
+        if last is not None and last.day <= journal.present:
+            found_map = with_land(found_map, last.known, last.areas)
         found_map = told_map(found_map, journal, opened.planet, opened.settings)
         seen["told"] = (np.arange(len(found_map.areas))
                         >= len(found_map.areas) - found_map.told_areas).astype(np.int8)
@@ -675,6 +694,14 @@ def _export(opened: Opened, observer: Observer, output: Path, secret_bytes: byte
                        secret_bytes, journal)
     check_leaks(output, secrets, manifest=manifest)
     write_manifest(output, manifest)
+    ours = [account.id for account in told if account.source is not Source.VERSION]
+    news = None
+    if last is not None:
+        weights = {selection.opaque[i]: float(assessment.importance[assessment.of(i)])
+                   for i in selection.levels}
+        news = news_of(last, weights, ours, lambda i: page_name(
+            (output / PAGE_FOLDER / page_path(i)).read_text(encoding="utf-8"))[1])
     return Exported(output, len(selection.levels), len(selection.facts), len(shown.rows),
                     len(listed_files(output)) + 1, pages, secrets,
-                    accounts=(len(told), len({account.id for account in told})))
+                    accounts=(len(ours), len(set(ours))),
+                    kept=len({a.id for a in told if a.source is Source.VERSION}), news=news)

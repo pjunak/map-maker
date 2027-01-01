@@ -83,7 +83,7 @@ def of_the_homes(folder: Path) -> dict[str, bytes]:
         name = path.relative_to(folder).as_posix()
         if name.startswith("centuries/") or name in ("names.jsonl", "calendars.json"):
             found[name] = path.read_bytes() if path.is_file() else b""
-        elif path.suffix == ".md" and path.name not in ("index.md", "journal.md"):
+        elif path.suffix == ".md" and path.name not in ("index.md", "journal.md", "before.md"):
             page = path.read_bytes().partition(b"\n## What you have learned\n")[0]
             if b"/ [What you have learned](../journal.md)" not in page:
                 found[name] = page
@@ -613,7 +613,8 @@ def test_page_map_and_player_version_name_one_holder(
             shown = _holders(_map(mapped, folder), nodes)
             players = _for_players(mapped, folder)
             if count < 10:
-                export_campaign(folder, tmp_path / f"{day}.player", planet=world.planet)
+                export_campaign(folder, tmp_path / f"{day}.player", preview=True,
+                                planet=world.planet)
                 assert players == _holders(
                     PlayerOverlays(tmp_path / f"{day}.player", _shown(world)), nodes)
         for town, holder in shown.items():

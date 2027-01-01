@@ -874,13 +874,14 @@
           "type": "string"
         },
         "day": {
-          "description": "The day it was told, or the last of a stay, which is the present while the party is there.",
+          "description": "The day it was told, or the last of a stay, which is the present while the party is there; of a version the day of that version.",
           "$ref": "#/$defs/date"
         },
         "source": {
           "enum": [
             "entry",
-            "stay"
+            "stay",
+            "version"
           ]
         },
         "since": {

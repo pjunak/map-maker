@@ -646,6 +646,13 @@ def date_json(date: StandardDate) -> dict[str, object]:
     return value
 
 
+def date_of_json(value: object) -> StandardDate:
+    """The date such a file gives."""
+    assert isinstance(value, dict)
+    found: dict[str, Any] = value  # pyright: ignore[reportUnknownVariableType]
+    return StandardDate(int(found["year"]), found.get("day"), Precision(found["precision"]))
+
+
 def _place_json(place: Place, shown: Level, context: CutContext, row: Identity
                 ) -> dict[str, object] | None:
     """A place as ``shown``: a rumour's coarse cell, also for a known or detailed row

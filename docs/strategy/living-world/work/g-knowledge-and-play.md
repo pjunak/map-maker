@@ -1196,7 +1196,9 @@ list of it changes because something was told.** The accounts are laid beside it
 - **On the page of a thing** a section "What you have learned", the latest first: day, speaker,
   words, and the account. A thing the formula does not give has a page with its kind, the name
   its latest account has, and this section only.
-- **`pages/journal.md`:** the entries and stays by day, and all things there are accounts of.
+- **`pages/journal.md`:** the entries and stays by day, and all things they gave accounts of. What
+  only an earlier version told, which can be thousands of things after a change of the home, is
+  listed in `pages/before.md`.
 - **`accounts.jsonl`:** the same for other programs: `{id, kind, name, day, source, level, by,
   words, text}`, of a stay also `since` and of a town `band`, with opaque identities; `source` is `entry`, `stay` or `version`.
 - **On the map** a town with an account at `known` or above is a point, called as its page is: by
@@ -1217,9 +1219,13 @@ held stays until the formula gives the thing at that level again. What a version
 that it knows as well as before follows the present, as today.
 
 - **After the present was put back by hand** a last version of a later day no longer counts, but
-  its accounts of days up to the present do.
-- **An export that was not given out** is undone by copying the folder of the version before it
-  over `last.player/`.
+  its accounts of days up to the present do. Its land does not, as it is not kept by day; the 50 km
+  about a town with an account are there all the same.
+- **An export that was not given out** is undone by putting the folder of the version before it in
+  the place of `last.player/`. Every file is read only when it is the one the manifest names, so a
+  mixture of two versions is refused.
+- **It is replaced whole:** the copy is finished beside it before the one before goes, so a run that
+  is ended in between leaves one of the two.
 
 **When nobody is left in any home** the formula's part stands still at the last day somebody was
 (LW-G0). Accounts of later days are added all the same.
@@ -1316,8 +1322,8 @@ after its end. The war's page says above it what Thaw knows today: "Asterland fe
   4. the last version as a floor, `--preview`, what is new;
   5. the game master's pages, `now.md`, `know`; the guides, the plan and a run on the rehearsal
      build.
-- **Tests:** `test_history_journal.py`, `test_history_accounts.py` and `test_history_learned.py`
-  (new), and cases in `test_history_campaign_readers.py`.
+- **Tests:** `test_history_journal.py`, `test_history_accounts.py`, `test_history_learned.py` and
+  `test_history_last_version.py` (new), and cases in `test_history_campaign_readers.py`.
 - **Gate:**
   - **Nothing later shows.** An account is equal in every byte in twin worlds that differ only
     after its day: its town falls, is renamed, is deserted, loses the court; its war ends; a

@@ -5,9 +5,12 @@ The accounts are laid beside the pages of the version once those are written, so
 those depends on them.
 """
 
-from collections.abc import Iterable, Sequence
+import json
+import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from map_maker.history.adapters.pages import (
     INDEX,
@@ -20,7 +23,7 @@ from map_maker.history.adapters.pages import (
 from map_maker.history.domain.dates import StandardDate
 from map_maker.history.domain.ids import EVENT_KIND, Identity
 from map_maker.history.domain.journal import Learned, Passage, PlayersJournal, Source
-from map_maker.history.domain.knowledge import Level, date_json
+from map_maker.history.domain.knowledge import Level, date_json, date_of_json
 from map_maker.history.domain.record import EntityKind
 from map_maker.history.domain.text import (
     KIND_PLURALS,
@@ -34,7 +37,10 @@ from map_maker.history.pipeline.journal import RESIDENT
 from map_maker.history.pipeline.pages import EntityPage
 
 JOURNAL_PAGE = "journal.md"
+BEFORE_PAGE = "before.md"
 LEARNED = "What you have learned"
+BEFORE = "What you knew before"
+_LIST_LINK = re.compile(r"\[((?:\\.|[^\]\\])*)\]\(\.\./(?:[^()\s/]+/){2,}[^()\s/]+\)")
 
 
 def account_text(sketch: Sketch) -> str:
@@ -45,12 +51,13 @@ def account_text(sketch: Sketch) -> str:
         return told_text(sketch.page, sketch.pages, sketch.level, sketch.there)
     if sketch.own and sketch.level is not Level.RUMOUR:
         return f"{sketch.own}\n"
-    return f"{_kind(sketch.kind)}\n"
+    return kind_text(sketch.kind)
 
 
-def _kind(kind: str) -> str:
-    kind = with_article(kind)
-    return f"{kind[0].upper()}{kind[1:]}."
+def kind_text(kind: str) -> str:
+    """A thing told by its kind alone: "A town."."""
+    kind = with_article(words(kind))
+    return f"{kind[0].upper()}{kind[1:]}.\n"
 
 
 # The pages of a version
@@ -59,8 +66,9 @@ def _kind(kind: str) -> str:
 def lay_accounts(folder: Path, journal: PlayersJournal) -> tuple[Learned, ...]:
     """Lay the accounts of a journal beside the pages of a players' version in ``folder``: a
     section at the end of the page of each thing, a page of that section alone where there is
-    none, and ``journal.md``, which ``index.md`` then names. The accounts with their texts as
-    they stand there, a link to no page being plain words."""
+    none, and ``journal.md``, which ``index.md`` then names. What only an earlier version told is
+    listed in ``before.md``. The accounts with their texts as they stand there, a link to no page
+    being plain words."""
     ours = {page_path(account.id) for account in journal.accounts}
 
     def there(path: str) -> bool:
@@ -76,7 +84,11 @@ def lay_accounts(folder: Path, journal: PlayersJournal) -> tuple[Learned, ...]:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("ab") as stream:
             stream.write(text.encode("utf-8"))
-    _write(folder / JOURNAL_PAGE, _journal(journal, held))
+    told = by_thing(a for a in accounts if a.source is not Source.VERSION)
+    before = by_thing(a for a in accounts if a.source is Source.VERSION)
+    _write(folder / JOURNAL_PAGE, _journal(journal, told, len(before)))
+    if before:
+        _write(folder / BEFORE_PAGE, _before(before))
     index = folder / INDEX
     head, things, rest = (index.read_text(encoding="utf-8") if index.is_file() else ""
                           ).partition("\n## Things\n")
@@ -102,13 +114,14 @@ def _head(latest: Learned) -> str:
     text = front((("id", str(latest.id)), ("kind", latest.kind),
                   ("title" if event else "name", latest.name)))
     text += f"[History](../{INDEX}) / [{LEARNED}](../{JOURNAL_PAGE})\n\n# {literal(latest.name)}\n"
-    kind = RESIDENT if latest.id.kind == EntityKind.PERSON else words(latest.kind)
-    return text if event else f"{text}\n{_kind(kind)}\n"
+    kind = RESIDENT if latest.id.kind == EntityKind.PERSON else latest.kind
+    return text if event else f"{text}\n{kind_text(kind)}"
 
 
 def _section(account: Learned) -> str:
     """An account on the page of its thing."""
-    by = "you were there" if account.source is Source.STAY else account.by
+    by = {Source.STAY: "you were there", Source.VERSION: "as you knew it then"}.get(
+        account.source, account.by)
     text = f"\n### {_heading(account.day, account.since, by)}\n"
     if account.words is not None:
         text += f"\n{_quoted(account.words)}"
@@ -127,12 +140,27 @@ def _quoted(said: str) -> str:
     return "".join(f"> {line}".rstrip() + "\n" for line in said.splitlines())
 
 
-def _journal(journal: PlayersJournal, held: dict[Identity, list[Learned]]) -> str:
+def _journal(journal: PlayersJournal, held: Mapping[Identity, Sequence[Learned]], before: int
+             ) -> str:
     text = front((("kind", "journal"),))
     text += f"[History]({INDEX}) · up to {short_date(journal.present)}\n\n# {LEARNED}\n"
     text += "".join(map(_passage, reversed(journal.passages)))
     if held:
-        text += "\n## All you were told of\n"
+        text += f"\n## All you were told of\n{_things(held)}"
+    if before:
+        text += (f"\n## {BEFORE}\n\nOf [{before:,} thing{'s' * (before != 1)}]({BEFORE_PAGE}) you "
+                 "knew more than people tell today.\n")
+    return text
+
+
+def _before(held: Mapping[Identity, Sequence[Learned]]) -> str:
+    return (f"{front((('kind', 'before'),))}[History]({INDEX}) / [{LEARNED}]({JOURNAL_PAGE})\n\n"
+            f"# {BEFORE}\n\nThe page of each says what you knew, with its day.\n{_things(held)}")
+
+
+def _things(held: Mapping[Identity, Sequence[Learned]]) -> str:
+    """The things of accounts by kind and name."""
+    text = ""
     named = sorted((mine[-1].name.casefold(), page_path(identity), mine[-1].name, identity.kind)
                    for identity, mine in held.items())
     for kind, title in (*((kind.value, KIND_PLURALS[kind]) for kind in EntityKind),
@@ -179,6 +207,30 @@ def account_row(account: Learned) -> dict[str, object]:
     if account.since is not None:
         row["since"] = date_json(account.since)
     return row
+
+
+def account_of(row: Mapping[str, Any]) -> Learned:
+    """The account a line of ``accounts.jsonl`` holds."""
+    return Learned(
+        Identity.parse(row["id"]), row["kind"], row["name"], date_of_json(row["day"]),
+        Source(row["source"]), Level.of_word(row["level"]), row["text"], row.get("by"),
+        row.get("words"), None if "since" not in row else date_of_json(row["since"]),
+        row.get("band"))
+
+
+def page_account(identity: Identity, page: str, day: StandardDate, level: Level, band: int | None
+                 ) -> Learned:
+    """What the page of a version said of a thing on its day, without what was laid beside it;
+    a link to a list the version had is plain words."""
+    text = page.partition("\n# ")[2].partition("\n\n")[2].partition(f"\n## {LEARNED}\n")[0]
+    text = re.sub("^## (.+)$", r"**\1**", _LIST_LINK.sub(r"\1", text), flags=re.MULTILINE)
+    return Learned(identity, *page_name(page), day, Source.VERSION, level, text, band=band)
+
+
+def page_name(page: str) -> tuple[str, str]:
+    """The kind of the thing a page of a version is about, and its name or title."""
+    fields = dict(line.split(": ", 1) for line in page.split("---\n", 2)[1].splitlines())
+    return json.loads(fields["kind"]), json.loads(fields.get("title") or fields["name"])
 
 
 def searched(accounts: Sequence[Learned]) -> dict[Identity, tuple[str, str]]:
