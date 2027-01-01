@@ -36,6 +36,7 @@ from map_maker.history.domain.campaign import Campaign, Party
 from map_maker.history.domain.cards import Card
 from map_maker.history.domain.dates import parse_date
 from map_maker.history.domain.ids import Identity
+from map_maker.history.domain.knowledge import century_of
 from map_maker.history.domain.names import NAMES_STAGE
 from map_maker.history.domain.persons import Person
 from map_maker.history.domain.record import EntityKind
@@ -87,15 +88,19 @@ class Locals:
 
 def townsfolk(reading: Reading, scenario: Scenario, first: int) -> Townsfolk:
     """The residents of the towns, from the centuries from ``first`` on. The events are those
-    of the campaign: a town that the game master saved from being given up keeps its people."""
+    of the campaign: a town that the game master saved from being given up keeps its people.
+    What is moved or cancelled changes nobody who lives before its year."""
     build, last = reading.build, snapshot_years(reading)[-1]
     began = reading.world.campaign.began.year
     own = {rows.year: rows.events for rows in reading.edited.rows if rows.year >= began}
+    starts = {event.id: event.start.year for events in own.values() for event in events}
     return Townsfolk(
         build, scenario, (row for rows in reading.rows for row in rows.entities),
         [(read_snapshot(build, record.year),
           own[record.year] if record.year in own else read_rows(build, record.year)[1])
-         for record in build.centuries if first <= record.year <= last])
+         for record in build.centuries if first <= record.year <= last],
+        (event for event in reading.edited.events.values()
+         if century_of(event.start.year) >= began and starts.get(event.id) != event.start.year))
 
 
 def cards_of(scenario: Scenario, own: Path | None) -> tuple[Card, ...]:

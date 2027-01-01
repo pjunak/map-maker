@@ -59,3 +59,9 @@ of millions of people over three thousand years; none can be stored.
   bring the dead back when a town regrows.
 - A fact may name a person who has no stored row; the person is worked out from the
   identity.
+
+2027-01-01, from the record of what the players were told (LW-G3):
+
+- The births follow the town's size, and that follows the build's events between two
+  snapshots. What a campaign moves or cancels counts only from its day on and fades until
+  the next snapshot, so a change of the days ahead changes nobody who lives today.

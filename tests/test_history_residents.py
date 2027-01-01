@@ -5,7 +5,7 @@ Synthetic towns: a village of 300 standing 1,000 years; a town growing from 300 
 two pestilences; the same with three peoples, one of lifespan 2.5, whose shares drift.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import sqrt
 
 import numpy as np
@@ -144,6 +144,21 @@ def test_a_town_standing_at_both_snapshots_meets_them_and_drops_in_its_events() 
     assert size_path(subject, np.array([-50, 0])).tolist() == [0.0, 0.0]
     with pytest.raises(ValueError, match="after the build's last year"):
         size_path(subject, np.array([201]))
+
+
+def test_what_a_campaign_changes_leaves_the_years_before_as_they_were() -> None:
+    plague, raid = blow("plague", "pestilence", 150, 0.5), blow("raid", "sack", 120, 0.2)
+    later = replace(plague, year=170)
+    built = town("both", [1000.0, 2000.0], blows=(raid, plague))
+    years = np.arange(100, 201)
+    n = size_path(built, years)
+    assert np.array_equal(size_path(replace(built, built=built.blows), years), n)
+    for blows, changed in (((raid,), 150), ((raid, later), 150), ((raid, plague, later), 170)):
+        now = size_path(replace(built, blows=blows, built=built.blows), years)
+        assert np.array_equal(now[:changed - 100], n[:changed - 100])
+        assert now[-1] == pytest.approx(2000) and not np.allclose(now, n)
+    spared = size_path(replace(built, blows=(raid,), built=built.blows), years)
+    assert spared[50] == pytest.approx(2 * n[50]) and (np.diff(spared[49:52]) < 60).all()
 
 
 def test_founding_abandoning_and_resettling_set_where_a_town_stands() -> None:

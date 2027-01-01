@@ -116,6 +116,10 @@ def _holds(target: Identity | Place, town: Identity, at: Point,
     return False
 
 
+def _takes_people(event: Event) -> bool:
+    return any(effect.lever in (Lever.TOWN_DAMAGE, Lever.PEOPLE) for effect in event.effects)
+
+
 def _blow(event: Event, town: Identity, at: Point, regions: Mapping[Identity, Area],
           places: Mapping[Identity, Place], radius_km: Callable[[], float]) -> Blow | None:
     kept = 1.0
@@ -157,10 +161,12 @@ class Townsfolk:
 
     ``entities`` hold the towns, whichever century they began in. ``centuries`` are the
     snapshots and the events of the build's centuries: all of them, or the last ones from
-    ``first_century`` of the earliest year asked for."""
+    ``first_century`` of the earliest year asked for. Where the events are a campaign's,
+    ``changed`` are those it moved to another year or cancelled, as the build has them."""
 
     def __init__(self, build: HistoryBuild, scenario: Scenario, entities: Iterable[Entity],
-                 centuries: Sequence[tuple[Snapshot, Iterable[Event]]]) -> None:
+                 centuries: Sequence[tuple[Snapshot, Iterable[Event]]],
+                 changed: Iterable[Event] = ()) -> None:
         self._scenario = scenario
         self._peoples = peoples(scenario)
         if len(self._peoples) > 1:
@@ -171,9 +177,8 @@ class Townsfolk:
         self._radius_km = _radius(build, scenario)
         self._snapshots = [snapshot for snapshot, _ in centuries]
         self._events = [event for _, events in centuries for event in events
-                        if event.kind in _STANDING or any(
-                            effect.lever in (Lever.TOWN_DAMAGE, Lever.PEOPLE)
-                            for effect in event.effects)]
+                        if event.kind in _STANDING or _takes_people(event)]
+        self._changed = {event.id: event for event in changed if _takes_people(event)}
         self._seed = stage_seed(build.seed, STAGE)
         self._tables = tables(scenario)
 
@@ -205,12 +210,16 @@ class Townsfolk:
             blow = _blow(event, town, at, self._scenario.regions, self._places, self._radius_km)
             if blow is not None:
                 blows.append(blow)
+        built = None if not self._changed else (
+            *(blow for blow in blows if blow.id not in self._changed),
+            *(blow for event in self._changed.values() if (blow := _blow(
+                event, town, at, self._scenario.regions, self._places, self._radius_km))))
         founded = sorted(marks[EventKind.FOUNDED])
         return TownHistory(
             town, years, size, self._peoples, np.where(size > 0, 1.0, 0.0)[:, None], capital,
             stronghold, "port" in self._entities[town].tags, founded[0] if founded else None,
             tuple(sorted(marks[EventKind.RESETTLED])), tuple(sorted(marks[EventKind.ABANDONED])),
-            tuple(blows),
+            tuple(blows), built,
         )
 
     def listing(self, town: Identity, year: int, count: int | None = None) -> TownList:

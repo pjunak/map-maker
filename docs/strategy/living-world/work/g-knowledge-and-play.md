@@ -1183,7 +1183,10 @@ local map of 10 km. One at a position shows the map alone.
   thing or event itself is the game master's word, and tells it. A secret fact can only be told
   in words.
 - **Of a resident** it gives name, age, trade, family and town. Residents are worked out by
-  formula and are in no other file, so the account is what keeps them. That a resident once
+  formula and are in no other file, so the account is what keeps them. What a campaign moves or
+  cancels changes nobody who lives before the day it changes: the town's size follows the build's
+  events up to there, and the difference fades until the next snapshot. Two builds that differ
+  later can list other residents, as the sizes at their snapshots differ. That a resident once
   shown keeps its place in the town's list when the formula changes, and has a page of its own
   for the game master, is LW-D3's.
 - **The text is kept as Markdown** with links to the opaque pages of the version. Where it is

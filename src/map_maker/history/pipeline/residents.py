@@ -15,7 +15,7 @@ Persons below a followed one never depend on those above it, so ``fate`` follows
 the ranks up to the person's own.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import ceil, prod
 from types import MappingProxyType
@@ -100,7 +100,8 @@ class TownHistory:
     """What the residents of one town are worked out from: the build's snapshot years
     with the town's size (0 where it does not stand), the shares of peoples at its
     place and its kinds (capital, stronghold) in each, whether it is a port, the years
-    it was founded, resettled and abandoned, and the events that took its people."""
+    it was founded, resettled and abandoned, and the events that took its people.
+    ``built`` are those as the build has them, when a campaign moved or cancelled some."""
 
     id: Identity
     years: I64
@@ -114,6 +115,7 @@ class TownHistory:
     resettled: tuple[int, ...] = ()
     abandoned: tuple[int, ...] = ()
     blows: tuple[Blow, ...] = ()
+    built: tuple[Blow, ...] | None = None
 
     def __post_init__(self) -> None:
         years = _frozen(self.years, np.int64, "Snapshot years")
@@ -140,8 +142,10 @@ class TownHistory:
         object.__setattr__(self, "shares", shares)
         object.__setattr__(self, "capital", capital)
         object.__setattr__(self, "stronghold", stronghold)
-        object.__setattr__(self, "blows", tuple(sorted(self.blows,
-                                                       key=lambda b: (b.year, str(b.id)))))
+        for name in ("blows", "built"):
+            if (blows := getattr(self, name)) is not None:
+                object.__setattr__(self, name, tuple(sorted(
+                    blows, key=lambda b: (b.year, str(b.id)))))
 
     @property
     def key(self) -> int:
@@ -172,14 +176,38 @@ def _between(n0: float, n1: float, a: int, s1: int, blows: list[tuple[int, float
     return n0 * (n1 / n0 / prod(1 - q for _, q in blows)) ** f * now
 
 
+def _changed(path: F64, was: Sequence[tuple[int, float]], now: Sequence[tuple[int, float]],
+             s1: int, years: I64) -> F64:
+    """The sizes of a century ending at ``s1`` by other blows than those of the build. What a
+    campaign changed counts from its year on and fades until the next snapshot, whose size
+    stands: the years before it, and who lived in them, stay as they were."""
+    was, now = list(was), list(now)
+    for blow in tuple(was):
+        if blow in now:
+            was.remove(blow)
+            now.remove(blow)
+    path = path.copy()
+    for blows, sign in ((was, -1), (now, 1)):
+        for year, q in blows:
+            after = years >= year
+            path[after] *= (1 - q) ** (sign * (s1 - years[after]) / max(s1 - year, 1))
+    return path
+
+
 def _century(town: TownHistory, j: int, years: I64) -> F64:
     s1 = int(town.years[j])
     s0 = s1 - CENTURY
     n0 = float(town.size[j - 1]) if j > 0 else 0.0
     n1 = float(town.size[j])
-    blows = [(b.year, min(b.q, MOST_Q)) for b in town.blows if s0 < b.year <= s1]
+
+    def within(every: Iterable[Blow], after: int = s0) -> list[tuple[int, float]]:
+        return [(b.year, min(b.q, MOST_Q)) for b in every if after < b.year <= s1]
+
+    blows = within(town.blows)
+    built = town.blows if town.built is None else town.built
     if n0 > 0 and n1 > 0:
-        path = _between(n0, n1, s0, s1, blows, years)
+        path = _changed(_between(n0, n1, s0, s1, within(built), years), within(built), blows,
+                        s1, years)
         for gone in sorted(y for y in town.abandoned if s0 < y <= s1):
             back = [y for y in town.resettled if gone < y <= s1]
             if back:
@@ -188,7 +216,8 @@ def _century(town: TownHistory, j: int, years: I64) -> F64:
     if n1 > 0:
         marks = [y for y in (town.founded, *town.resettled) if y is not None and s0 < y <= s1]
         start = max(marks) if marks else s0 + 1
-        path = _between(n1, n1, start, s1, [(y, q) for y, q in blows if y > start], years)
+        path = _changed(_between(n1, n1, start, s1, within(built, start), years),
+                        within(built, start), within(town.blows, start), s1, years)
         path[years < start] = 0.0
         return path
     if n0 > 0:
