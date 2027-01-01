@@ -246,7 +246,7 @@ Where this section differs from the text above, it holds
 - **The build's own geology is carried over,** its continents matched by name. Its drawn rivers keep their place,
   and no inlet river is added beside them. One that the new coast breaks is reported.
 - **The river gate is passed:** 81 % of inlets on Earth's coast, one seed, and 87 % of those of rivers above
-  20,000 km². Without the recipe it is 73 %.
+  20,000 km². Without the recipe it is 73 %. On Aethelara's coast with the recipe it is 82 %.
 
 **Alternatives.** Holding only the 128 largest gives 75 %. Holding them apart from the recipe, in a file of
 their own or marked as natural, would need a new input or a new recipe version, and the author could not edit them.

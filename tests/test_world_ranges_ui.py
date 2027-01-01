@@ -543,20 +543,34 @@ def test_names_of_neighbouring_structures_do_not_overlap_on_the_map(
     assert all(abs(box[0] - first[0] - 6) > 2 for box in names.values())
 
 
+def test_numbered_names_are_listed_in_the_order_of_their_numbers() -> None:
+    names = ["River 29", "River 3", "river 100", "Ash", "7 Springs"]
+    assert sorted(names, key=world_structures_ui.reading_order) == [
+        "7 Springs", "Ash", "River 3", "River 29", "river 100",
+    ]
+
+
 def test_a_name_that_must_show_removes_the_names_it_would_cover(app: window.AppWindow) -> None:
-    # The selected or warned structure's name shows even with no clear place; the names
-    # it would cover go until the map is zoomed in, and they cannot cover it afterwards.
+    # A warned structure's name takes the place of plain names, which go until the map is
+    # zoomed in and cannot cover it afterwards, but not of another warned one's: 180
+    # rivers too small for the build size hid the map. The selected one's always shows.
     editor = shown(app)
     canvas = editor.canvas
     canvas.delete(world_structures_ui.LABEL_TAG)
     here = [[on_canvas(editor, RIDGE[1])]]
+    rank = world_structures_ui.NameRank
     plain = world_structures_ui.place_label(canvas, here, "Plain", "white")
-    warned = world_structures_ui.place_label(canvas, here, "Warned", "white", force=True)
+    warned = world_structures_ui.place_label(canvas, here, "Warned", "white", rank=rank.WARNED)
     assert plain is not None and warned is not None
     assert canvas.find_withtag(world_structures_ui.LABEL_TAG) == (warned,)
     assert world_structures_ui.place_label(canvas, here, "Later", "white") is None
-    selected = world_structures_ui.place_label(canvas, here, "Selected", "white", force=True)
-    assert set(canvas.find_withtag(world_structures_ui.LABEL_TAG)) == {warned, selected}
+    assert world_structures_ui.place_label(
+        canvas, here, "Warned too", "white", rank=rank.WARNED) is None
+    assert canvas.find_withtag(world_structures_ui.LABEL_TAG) == (warned,)
+    selected = world_structures_ui.place_label(
+        canvas, here, "Selected", "white", rank=rank.SELECTED)
+    assert selected is not None
+    assert canvas.find_withtag(world_structures_ui.LABEL_TAG) == (selected,)
 
 
 def test_the_generate_step_shows_a_range_held_down_by_a_river(app: window.AppWindow) -> None:

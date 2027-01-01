@@ -2,7 +2,7 @@
 
 The coast step now saves the rivers of its inlets with the new coast, as drawn rivers, and the
 next build holds them. On Earth's coast this brings the inlets that keep their river from 73 to
-81 %, past the gate of four in five
+81 %, past the gate of four in five, and on Aethelara's 82 % keep it
 ([ADR-0192](../adr/0192-an-optional-coast-step-adds-inlets-and-islands-by-a-strength.md#refinement-2027-01-01-rivers-held-in-inlets)).
 
 ## The problem
@@ -43,7 +43,21 @@ One seed. The gate is passed by less than a point.
 
 ## On Aethelara
 
-At strength 1 the step holds 180 of 273 inlet rivers. The second build has not been run yet.
+The step at strength 1, built again at 3.2M nodes (stitched relief, seed 20261006) with the 180 inlet
+rivers it holds, and without the volcanic islands of the first build. No build without held rivers
+was made, so what holding adds is known from Earth only.
+
+| Inlets | Count | 180 held |
+|---|---|---|
+| all | 273 | **82 %** |
+| 1 node | 87 | 80 % |
+| 2 or 3 nodes | 95 | 85 % |
+| 4 nodes or more | 91 | 80 % |
+| river of 25,000 km² or more | 49 | 88 % |
+| river of 100,000 km² or more | 21 | 90 % |
+
+All 180 are enforced and 173 honoured. Half of them lie less than 46 m below their banks, nine in ten
+less than 313 m; the deepest cut is 1,099 m.
 
 ## Limits
 

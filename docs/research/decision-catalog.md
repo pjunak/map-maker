@@ -1708,7 +1708,7 @@ across windows. Coast roughness that follows coast type (rocky uplifted against 
 bays placed at drowned valleys are **deferred**.
 
 **2027-01-01, the inlets' rivers are held in the next build as drawn rivers:** 81 % of inlets then
-keep a river of half the size on Earth's coast, 73 % without; holding only the 128 largest
+keep a river of half the size on Earth's coast, 73 % without, and 82 % on Aethelara's; holding only the 128 largest
 gives 75 % ([report](2027-01-01-rivers-held-in-inlets.md)).
 
 **2026-12-31, headlands and coves adopted as `inlets-headlands-coves-and-islands-v3`; deltas

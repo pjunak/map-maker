@@ -110,6 +110,7 @@ from map_maker.terrain.world_structures_ui import (
     draw_structure,
     kind_of,
     pick_structure,
+    reading_order,
     snap_point,
     unwrap_next,
 )
@@ -408,7 +409,7 @@ class GeologyEditor(ttk.Frame):
         self, parent: tk.Misc, text: str, command: Callable[[], None], *, style: str = "Quiet"
     ) -> ttk.Button:
         # Small buttons fit their text, so a row of them fits the sidebar.
-        width: int | Literal[""] = len(text) + 2 if style == "Small" else ""
+        width: int | Literal[""] = len(text) + 1 + text.count("…") if style == "Small" else ""
         button = ttk.Button(parent, text=text, command=command, style=f"{style}.TButton",
                             width=width)
         self._controls.append((button, "normal"))
@@ -425,9 +426,9 @@ class GeologyEditor(ttk.Frame):
             ("Save", self.save),
             ("Save As…", lambda: self.save(save_as=True)),
         ):
-            self._button(files, text, command, style="Small").pack(side="left", padx=(0, 4))
+            self._button(files, text, command, style="Small").pack(side="left", padx=(0, 2))
         for text, command in (("Redo", self.redo), ("Undo", self.undo)):
-            self._button(files, text, command, style="Small").pack(side="right", padx=(4, 0))
+            self._button(files, text, command, style="Small").pack(side="right", padx=(2, 0))
         self._build_regions()
         self._build_region_form()
         self._build_preview()
@@ -684,7 +685,7 @@ class GeologyEditor(ttk.Frame):
                              text=f"{p.name} · priority {p.priority}{sea}")
         for kind in KINDS:
             self.tree.insert("", "end", iid=kind.group_id, text=kind.group, open=True)
-            for item in sorted(kind.items(self.recipe), key=lambda i: i.name.casefold()):
+            for item in sorted(kind.items(self.recipe), key=lambda i: reading_order(i.name)):
                 self.tree.insert(kind.group_id, "end", iid=item.id,
                                  text=self._structure_label(kind, item))
         if self.tree.exists(self._selected):

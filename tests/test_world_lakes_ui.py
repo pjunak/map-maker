@@ -291,11 +291,13 @@ def test_a_lake_the_size_skips_is_marked_and_so_is_the_river_ending_in_it(
     editor.tree.selection_set(tiny.id)
     editor.update()
     assert form(editor).facts.get().endswith("Rivers ending in it: Feeder.")
-    # On the map both are dashed in the warning colour and name the size they need.
+    # On the map both are dashed in the warning colour and name the size they need, zoomed
+    # in so far that both names have room.
     editor.tree.selection_set("ocean")
     editor.update()
-    editor.canvas.draw_overlay()
     canvas = editor.canvas
+    canvas.zoom_by(8, on_canvas(editor, (106.0, 79.5)))
+    canvas.draw_now()
     labels = [option(canvas, i, "text") for i in canvas.find_all()
               if str(canvas.type(i)) == "text"]
     assert "Tinymere · needs 360,000 nodes" in labels

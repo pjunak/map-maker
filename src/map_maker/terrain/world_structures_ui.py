@@ -12,9 +12,11 @@ rather than new editor code.
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import Field, dataclass, replace
+from enum import IntEnum
 from itertools import pairwise
 from math import dist
 from tkinter import ttk
@@ -39,7 +41,19 @@ LINE_STEP_KM = 25.0  # great-circle legs are drawn through points this far apart
 # the names of rivers and ranges drawn from one source or one ridge lay on each other.
 LABEL_STOPS = (0.5, 0.35, 0.65, 0.2, 0.8, 0.05, 0.95)
 LABEL_TAG = "structure-label"
-FORCED_LABEL_TAG = "structure-label-forced"
+
+
+class NameRank(IntEnum):
+    """Which of two structures' names gives way where both cannot be read on the map."""
+
+    PLAIN = 0
+    WARNED = 1  # the build size would not honour it: its name says the size it needs
+    SELECTED = 2
+
+    @property
+    def tag(self) -> str:
+        return f"{LABEL_TAG}-{self.value}"
+
 
 type Copies = Sequence[Sequence[tuple[float, float]]]  # one shape's drawn copies, canvas px
 
@@ -237,6 +251,14 @@ class StructureKind:
         return f"{self.noun} {number}"
 
 
+def reading_order(name: str) -> list[tuple[int, str]]:
+    """Sort key for names in a list: their numbers count, so 3 comes before 29."""
+    return [
+        (int(part), "") if part.isdecimal() else (-1, part)
+        for part in re.split(r"(\d+)", name.casefold())
+    ]
+
+
 def kind_of(kinds: Sequence[StructureKind], key: str) -> StructureKind | None:
     """The kind whose IDs ``key`` belongs to."""
     return next((kind for kind in kinds if kind.owns(key)), None)
@@ -318,7 +340,8 @@ def draw_structure(
     its copies) are drawn thin and dotted around it. ``dots`` are its drawn points,
     shown as dots where ``copies`` is a shaped line through them; ``notes`` name some of
     them by index. Its ``label`` is placed once, clear of the names drawn before it
-    (``place_label``); a selected or warned structure's always shows.
+    (``place_label``); a warned structure's goes before a plain one's, and the selected
+    one's always shows.
     """
     left, top, right, bottom = canvas.map_rect()
     fill = MAP_HIGHLIGHT if selected else MAP_WARNING if warned else colour
@@ -355,7 +378,10 @@ def draw_structure(
         if not closed:
             canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=fill, outline=MAP_BACKGROUND)
     if label:
-        place_label(canvas, copies, label, fill, closed=closed, force=selected or warned)
+        rank = (
+            NameRank.SELECTED if selected else NameRank.WARNED if warned else NameRank.PLAIN
+        )
+        place_label(canvas, copies, label, fill, closed=closed, rank=rank)
 
 
 def _point_along(
@@ -380,44 +406,46 @@ def place_label(
     fill: str,
     *,
     closed: bool = False,
-    force: bool = False,
+    rank: NameRank = NameRank.PLAIN,
 ) -> int | None:
     """A structure's name, once, where it overlaps no name already placed.
 
     It goes at the middle of the line where that is on the map and clear of the names of
     the structures drawn before it; otherwise at the next place along the line in
-    ``LABEL_STOPS``. A name with no clear place is left out until the map is zoomed in,
-    except the selected structure's and one the build size would not honour (``force``:
-    its name says the size it needs), which take the place it overlaps fewest names at
-    and remove the names there that are not forced. Returns the name's canvas item, or
-    None.
+    ``LABEL_STOPS``. With no clear place it goes where it covers only names of a lower
+    ``rank``, which are removed, and is otherwise left out until the map is zoomed in.
+    The selected structure's name always shows, where it covers fewest names it cannot
+    remove. Returns the name's canvas item, or None.
     """
     left, top, right, bottom = canvas.map_rect()
     places = [
         _point_along(points, share, closed) if len(points) > 1 else points[0]
         for share in LABEL_STOPS for points in copies if points
     ]
-    places = [(x, y) for x, y in places if left <= x <= right and top <= y <= bottom]
-    tags = (LABEL_TAG, FORCED_LABEL_TAG) if force else (LABEL_TAG,)
-    clashes: list[int] = []
+    best: tuple[tuple[int, int], tuple[float, float], list[int]] | None = None
+    tags = (LABEL_TAG, rank.tag)
     for x, y in places:
+        if not (left <= x <= right and top <= y <= bottom):
+            continue
         item = canvas.create_text(x + 6, y - 6, text=text, fill=fill, anchor="sw", tags=tags)
         box = canvas.bbox(item)
-        clash = 0 if not box else sum(
-            other != item and LABEL_TAG in canvas.gettags(other)
-            for other in canvas.find_overlapping(*box)
-        )
-        if not clash:
+        covered = [
+            (other, canvas.gettags(other)) for other in canvas.find_overlapping(*box)
+            if other != item
+        ] if box else []
+        names = [(other, held) for other, held in covered if LABEL_TAG in held]
+        if not names:
             return item
-        clashes.append(clash)
         canvas.delete(item)
-    if force and places:
-        x, y = places[clashes.index(min(clashes))]
-        item = canvas.create_text(x + 6, y - 6, text=text, fill=fill, anchor="sw", tags=tags)
-        box = canvas.bbox(item)
-        for other in canvas.find_overlapping(*box) if box else ():
-            held = canvas.gettags(other)
-            if other != item and LABEL_TAG in held and FORCED_LABEL_TAG not in held:
-                canvas.delete(other)
-        return item
-    return None
+        lower = [
+            other for other, held in names if any(r.tag in held for r in NameRank if r < rank)
+        ]
+        clash = (len(names) - len(lower), len(names))
+        if best is None or clash < best[0]:
+            best = (clash, (x, y), lower)
+    if best is None or (best[0][0] and rank is not NameRank.SELECTED):
+        return None
+    _clash, (x, y), lower = best
+    for other in lower:
+        canvas.delete(other)
+    return canvas.create_text(x + 6, y - 6, text=text, fill=fill, anchor="sw", tags=tags)

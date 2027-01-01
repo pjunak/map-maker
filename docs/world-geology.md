@@ -434,7 +434,7 @@ What to do:
   river must be and how far from earlier rivers to be enforced, in kilometres. A
   river that size would not enforce is marked in the list (*not enforced at this
   size*), in its form (why, and the size that would), and on the map, dashed in
-  orange with the size it needs. A river ending in a lake that size skips is not
+  orange with the size it needs (where drawn lines crowd, zoom in to read all names). A river ending in a lake that size skips is not
   enforced either, and its form says so (*it ends in Mirrormere, which is not built at
   this size*) with the size that builds the lake. These are estimates from the drawn
   lines and outlines; nothing is refused for size. The form also warns that a river drawn against the natural
