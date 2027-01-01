@@ -1,7 +1,7 @@
 # Owner decisions after the development review — 19 December 2026
 
 The owner answered the six questions of the
-[third reading](2026-12-18-development-review-third-reading.md#13-for-the-owner). This
+[third reading](2026-12-21-outcome-of-the-development-review.md#19-december-2026). This
 note records the answers and the problems that stay open for Codex, Opus and Fable.
 
 **Six decisions are made; three standing questions and nine problems are open.** The
@@ -32,17 +32,17 @@ Two readings of mine, to be corrected if wrong:
 
 ## What the decisions settle
 
-- **Town identity** ([N1](2026-12-18-development-review-third-reading.md#n1-a-towns-key-is-its-mesh-node)).
+- **Town identity** ([N1](2026-12-21-outcome-of-the-development-review.md#what-identifies-a-thing)).
   Codex's counter by rank is out. The split of a place from its settlements is not
   needed now, because a refounded town stays one town.
 - **LW-R8.** Dates no longer depend on whether a ward held. That removes the freed army
   from the design space. It does not remove the three breaks of a fixed schedule
-  ([third reading, 4.2](2026-12-18-development-review-third-reading.md#42-lw-r8-the-fixed-schedule-breaks-in-three-places)).
+  ([third reading, 4.2](2026-12-21-outcome-of-the-development-review.md#when-harm-happens-and-what-a-later-change-may-touch)).
 - **The order of work.** The provisional pin follows the town key, the ground digest and
   the solver, and one seed built on v32 and on v70 with the same code
-  ([third reading, section 9](2026-12-18-development-review-third-reading.md#9-revised-order)).
+  ([third reading, section 9](2026-12-21-outcome-of-the-development-review.md#the-proposals-and-their-state)).
 - **Diagnostics.** The three regional tests of
-  [N4](2026-12-18-development-review-third-reading.md#n4-regional-agreement-as-three-exact-tests)
+  [N4](2026-12-21-outcome-of-the-development-review.md#do-regional-windows-agree)
   may use the guarded slot now.
 
 ## Standing questions
@@ -60,7 +60,7 @@ No one has decided these. Each has a leaning of mine and wants a proposal.
    outlet is cut.
 3. **What may a rebuild change once players saw a fact or a map?** My leaning: nothing.
    Rivers do not survive a change of the erosion
-   ([third reading, N9](2026-12-18-development-review-third-reading.md#n9-the-eroded-ground-is-the-world)),
+   ([third reading, N9](2026-12-21-outcome-of-the-development-review.md#can-a-world-keep-its-rivers-when-it-is-built-again)),
    so a rebuilt planet is a new world and a campaign stays on its pinned one.
 
 ## Open problems
@@ -83,7 +83,7 @@ under `artifacts/research-notes/review-third-2026-12-18/`.
    one-off rewrite of authored entries; and what a town's page and notes show for a
    desertion and a rebuilding. Try to break the node key first.
 3. **LW-R8 with the time spent** (decision 3). Does the one-pass design
-   ([N5](2026-12-18-development-review-third-reading.md#n5-lw-r8-in-one-causal-pass))
+   ([N5](2026-12-21-outcome-of-the-development-review.md#when-harm-happens-and-what-a-later-change-may-touch))
    hold? Three fixtures are still owed end to end: two wars on one town with one ward;
    the storm that makes its own war wait; and a court move dated before the ward that
    changes with it, which needs a rival trade centre. N5 also changes two rules (a sack
@@ -112,6 +112,6 @@ under `artifacts/research-notes/review-third-2026-12-18/`.
    changed between v69 and v70 sit at a junction where one branch is near the
    threshold.
 9. **Reproducibility across machines.** Unverified. Decisions that record their margin
-   ([N8](2026-12-18-development-review-third-reading.md#n8-decisions-that-report-their-margin))
+   ([N8](2026-12-21-outcome-of-the-development-review.md#the-potential-solve))
    would put a number on the risk without a second machine. Is a keyed tie-break inside
    a small margin a change of rules or of bookkeeping?

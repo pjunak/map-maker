@@ -4,7 +4,7 @@
 would still lift the planet's high ground? The analyses continue the
 [high-ground report](2026-12-03-where-high-ground-is-lost.md#follow-up-what-a-drawn-coast-can-meet-and-margin-ranges-on-a-smooth-arc)
 and are the steps L6 to L9 of the high-ground line in the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms):
+[missing mechanisms](../../decisions/relief.md):
 
 - **L6:** why the smaller of the two large landmasses stands lower, how much the basin fill
   costs range continuity, and whether one authored province smooths the uplift of all land.

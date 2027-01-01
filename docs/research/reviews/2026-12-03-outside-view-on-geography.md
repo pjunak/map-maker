@@ -9,7 +9,7 @@ third model, asked the same prompts and then given the repository to review, is 
 work.
 
 The plan follows this report since 2026-12-03: see
-[the gates' missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms).
+[the gates' missing mechanisms](../../strategy/README.md#gates).
 
 ## 1. Answer in brief
 
@@ -489,7 +489,7 @@ then move on. The diagnostics run first, and zoom gains a decision for the owner
 split survives into the map and one shared course does not hold valley depth and
 discharge, 3–5 more weeks on province drainage or accepting valleys that overlapping
 province maps draw differently. The plan follows in
-[the gates' missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms).
+[the gates' missing mechanisms](../../strategy/README.md#gates).
 Cheap tests from the blind answers worth adding to section 6:
 
 - the ridge-normal profile of cooling curve, sampled age and final terrain, before the

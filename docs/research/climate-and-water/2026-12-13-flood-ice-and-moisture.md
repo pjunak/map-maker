@@ -336,7 +336,7 @@ lacks the following data and research helpers.
   Compare `kernel-*.json`, `ice-*.json`, `diff-*.json` and their `s1337-` and `repeat-` versions.
 - `climate.py` uses the existing local `scorecard/climate_v2.py` harness, its
   observation caches and the 225k Earth relief. Outputs are `climate-*.json`.
-  [Rain limits](../../strategy/accepted-for-now.md#35-rain) give the regional definitions
+  [Rain limits](../../decisions/climate-and-water.md#accepted-for-now) give the regional definitions
   and earlier comparisons.
 
 | Script | Elapsed minutes | Peak committed GiB |

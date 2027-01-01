@@ -1,7 +1,8 @@
 # ADR-0163: Races are multipliers on the fitted rules; each place holds shares of them
 
-- Status: accepted (planned; not implemented). The prototype round for decisions 4 to 7
-  is done (package LW-H0,
+- Status: accepted (planned, LW-H1 and LW-H2; not implemented: a build refuses traits
+  other than 1 and more than one people). The prototype round for decisions 4 to 7 is
+  done (LW-H0,
   [several races in one history](../research/living-world/2026-11-19-several-races-in-one-history.md)).
 - Date: 2026-11-18
 - Evidence: [civilization on the planet mesh](../research/living-world/2026-11-10-civilization-on-the-planet-mesh.md)

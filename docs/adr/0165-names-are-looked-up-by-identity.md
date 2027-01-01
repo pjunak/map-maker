@@ -1,6 +1,6 @@
 # ADR-0165: Names are looked up by identity
 
-- Status: accepted (implemented: package LW-C1)
+- Status: accepted (implemented: LW-C1; names of natural features, LW-I11, are planned)
 - Date: 2026-11-18
 - Evidence: none measured; nothing in the prototype has a name.
 - Plan: [data model, names](../strategy/living-world/data-model.md#names), package LW-C1.

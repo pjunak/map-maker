@@ -8,7 +8,7 @@ gathered on one landmass. The
 analyses of existing builds (its step L0) to choose between closed basins as base levels
 with plateau support (L1), belt continuity along strike (L3) and a plate layout chosen
 for its spread (L4). This is the high-ground line of the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms).
+[missing mechanisms](../../decisions/relief.md).
 
 Nothing in the product changed. The scripts, logs, per-build figures and the 200k
 erosion histories are in the ignored folder

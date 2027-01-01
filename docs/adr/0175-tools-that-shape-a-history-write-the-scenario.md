@@ -1,6 +1,8 @@
 # ADR-0175: Tools that shape a history write the scenario
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (the tools that see are built in part: the comparison of two builds,
+  LW-K2, the fates of entries, LW-R5, and the finder's tests, LW-K1; the tools that
+  write entries, LW-K3 to LW-K8, are planned)
 - Date: 2026-11-21
 - Evidence: none measured.
 - Plan: [shaping tools](../strategy/living-world/work/k-shaping-tools.md).

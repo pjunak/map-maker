@@ -5,6 +5,8 @@
 - Refines [ADR-0154](0154-old-and-minor-belts-follow-sutures-of-older-plates.md) and
   replaces its decision 5 (the uplift of old and minor belts is no longer kept);
   relief algorithm `sphere-mesh-stream-power-v52`.
+- Refined by [ADR-0190](0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md): margin ranges stand as one crest,
+  and belts hold their height.
 - Evidence: [old ranges, low and broad](../research/relief/2026-11-18-old-ranges-low-and-broad.md).
 
 ## Context

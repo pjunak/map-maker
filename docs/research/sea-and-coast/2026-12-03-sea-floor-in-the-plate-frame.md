@@ -7,7 +7,7 @@ ocean-scale provinces, and can it still pass the sea gates? This follows the
 reads as Earth at 12 km. It covers ideas S1 (fabric in the plate frame) and S2 (plateaus
 born at a ridge) of the [outside view](../reviews/2026-12-03-outside-view-on-geography.md#6-ideas-ranked)
 and the sea-floor line of the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms).
+[missing mechanisms](../../decisions/sea-and-coast.md).
 
 Nothing in the product changed. The candidate is recombined on kept ground of the 3.2M-node
 v56 build. The notes, sheets, logs and scripts are in the ignored folder

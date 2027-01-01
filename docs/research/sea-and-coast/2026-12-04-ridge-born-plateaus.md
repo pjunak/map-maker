@@ -6,7 +6,7 @@ pair that made their crust, at Earth's density and Earth's shape, with no wall i
 floor? This is the second step of package 3 of the
 [sea-floor port](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) (the
 provinces that carry the far sea at 200 to 3,000 m, each scored on its own) in the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms). The first
+[missing mechanisms](../../decisions/sea-and-coast.md). The first
 step was the [enclosed basins' default](2026-12-04-shelf-seas-basin-by-basin.md).
 
 Built in the product as relief `sphere-mesh-stream-power-v63`: `ocean_plateaus` in

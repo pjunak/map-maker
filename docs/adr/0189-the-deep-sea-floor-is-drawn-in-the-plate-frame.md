@@ -1,7 +1,7 @@
 # ADR-0189: The deep sea floor is drawn in the plate frame
 
-- Status: accepted (experimental product path); its first parts (P1, P2) are built,
-  the ocean-scale provinces (P3) follow
+- Status: accepted (experimental product path); all parts (P1 to P4) are built, the last
+  in relief v68
 - Date: 2026-12-03
 - Refines the sea floor of
   [ADR-0186](0186-the-sea-floor-follows-earths-depth-by-age.md) (its depth spread and
@@ -356,7 +356,7 @@ begins. Decisions taken on these results:
 - **What stays short is the drawn world's coast, not a missing rule:** its northern polar
   coast (4,257 km against Earth's 32,995 km) and its shelf-sea class coast (54,682 km
   against 113,782 km). That part of the shelf gate's miss is accepted for now
-  ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world)).
+  ([accepted for now](../decisions/sea-and-coast.md#accepted-for-now)).
 
 **The order of package 3 becomes:** enclosed basins by the seeded default first; then the
 provinces that carry the far sea at 200 to 3,000 m (continental fragments, ridge-born
@@ -400,7 +400,7 @@ has the rule in full and the measures. In short:
 - **What remains of package 3:** the provinces that carry the far sea at 200 to 3,000 m
   (continental fragments, ridge-born plateaus, hotspot tracks, arcs), each scored on its
   own. The shelf gate's remaining miss is the drawn world's coast
-  ([accepted for now](../strategy/accepted-for-now.md#36-the-shelf-share-on-the-drawn-world)).
+  ([accepted for now](../decisions/sea-and-coast.md#accepted-for-now)).
 
 ## Revision 2026-12-04 (third): ridge-born plateaus are built
 

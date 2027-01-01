@@ -5,7 +5,7 @@ rifted off a passive coast and were carried seaward as the ocean opened, at Eart
 and area, without shoaling the sea past the shelf? They are the third province of package
 3 of the sea-floor port
 ([ADR-0189](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md); see the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms)), after the
+[missing mechanisms](../../decisions/sea-and-coast.md)), after the
 [ridge-born plateaus](2026-12-04-ridge-born-plateaus.md), the ridge frame's
 [fix](2026-12-04-one-ridge-pair-for-both-flanks.md) and the
 [hotspot tracks](2026-12-04-hotspot-tracks-on-the-sea-floor.md).

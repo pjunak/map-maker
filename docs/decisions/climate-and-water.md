@@ -1,338 +1,281 @@
 # Decisions: Climate, ice and water
 
+The climate of the planet, its rain, ice, runoff, lakes and the water its rivers carry. Reports:
+[research index](../research/climate-and-water/README.md). Open work: [TODO](../../TODO.md).
+How rivers erode is in [land relief](relief.md); rivers and lakes of zoomed maps are in
+[regional maps](regional-maps.md).
+
+## What holds now
+
+**Climate** (`planet-climate-v14`, `pipeline/planet_climate.py`, `planet_circulation.py`,
+`planet_orographic.py`). Two half-years, one pass, no energy balance:
+
+1. Temperature is prescribed: sea temperature by latitude, lapse rate, distance that the air
+   travelled over land, and extra warmth over broad high ground.
+2. Winds come from sea-level pressure: latitude belts plus heat lows and cold highs from the
+   planet's own temperatures.
+3. Moisture is carried by those winds on at most 200,000 nodes (about 48 km) and rains out where
+   air rises. High pressure weakens storms and dries the air.
+4. Rain is brought down to the fine mesh with windward and leeward slopes from linear theory.
+5. All rain is scaled to a stated land mean (800 mm a year by default).
+6. Evaporation follows Hargreaves, runoff follows Budyko and Fu, zones follow Köppen and Geiger.
+
+**Ice** (`planet_ice.py`) grows where snow outweighs melt and flows by the shallow-ice rule for
+100,000 years. A second run, 10 °C colder, gives the ice of a colder age, whose bed is scoured into
+lake basins. **Lakes** (`planet_lakes.py`) fill young basins: rifts, dry inland sags and
+scoured lowland. A lake overflows, or shrinks until evaporation balances its inflow.
+
+**Gates** ([ADR-0180](../adr/0180-accept-the-planet-against-an-earth-scorecard.md)). The scorecard
+command does not score water and climate yet. These figures come from kept scripts.
+
+| Climate v14 on Earth's own relief, against WorldClim 2.1 | Score | Rule |
+|---|---:|---|
+| C1 annual rain | 0.263 | at most 0.347: passes |
+| C3 winter rain | 0.466 | at most 0.347: accepted for now |
+| C2, C4, C5 deserts, subtropical coasts, rain shadows | | by region: accepted for now |
+| The fit's own target over all terms | 0.765 | none |
+
+| Water of the drawn world, 3.2M nodes, relief v56 | Earth | 20261006 | 1337 |
+|---|---:|---:|---:|
+| W1 lakes, share of land (stitched relief v73: 0.54 %) | 0.81 % | 0.82 % | 0.67 % |
+| W3 water through basins over 100,000 km² | 52.7 % | 53.6 % | 55.8 % |
+| W4 runoff that reaches the sea, mm a year | 278 | 254 | 243 |
+| W5 dry land, under 250 mm a year | 21.9 % | 20.2 % | 19.0 % |
+
+These four pass. W2 (very large basins) misses and is kept under
+[land relief](relief.md#water-through-very-large-river-basins). C6 (temperature) and W6 (mountain
+ice) are [blocked](relief.md#blocked-checks).
+
 ## D15 — Dupuit groundwater, GroundwaterDupuitPercolator, GOEMod, MODFLOW
 
-**Disposition and conclusion**
-
-**Component import checked / external candidates untested.** Groundwater can change capture and
-spring supply, but does not excuse unexplained surface sinks. Needs recharge, aquifer
-head/storage and exchange, not an arbitrary underground receiver link.
-
-**Evidence / reason to revisit**
-
-[Groundwater review](../research/climate-and-water/2026-09-25-groundwater-and-terrain-architecture.md), G1 contract. **M7:**
-analytic shallow-aquifer and water-ledger control, then a measured drainage-density gap.
+**Not built.** Groundwater could change how dense streams are, feed springs and move divides. It
+must not excuse an unexplained pit in the surface. It needs recharge, aquifer storage and exchange
+with rivers, not a link to an arbitrary outlet. Only the import of Landlab's component was checked;
+the other programs are untested. **Reopens with** a measured gap in drainage density that the
+surface processes cannot close
+([review](../research/climate-and-water/2026-09-25-groundwater-and-terrain-architecture.md)).
 
 ## D19 — seasonal energy balance, moisture advection and land-water/runoff budget
 
-**Disposition and conclusion**
+**Rain follows rising air** ([ADR-0176](../adr/0176-rain-follows-rising-air-under-pressure-winds.md)).
+Winds from pressure alone left Arabia wet, even Earth's own winds. So low pressure rains, high
+pressure dries, and a summer heat low rises only where westerly or poleward inflow feeds it. It
+brought the Sahara from 365 to 151 mm and gave India its monsoon. The annual score is close to that
+of rain from Earth's own rising air
+([report](../research/climate-and-water/2026-11-21-rain-follows-rising-air.md)).
 
-**2026-12-13:** mixing added the equivalent of 1.22–1.34% of simulated gross rain
-to the atmospheric inventory on Earth. Both corrections closed that term but
-worsened the overall shadow and coastal scores. Test advection separately
-([moisture ledger](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
+**Winter highs weaken storms** over 40 hPa and do not stop them
+([ADR-0177](../adr/0177-winter-highs-weaken-storms-without-stopping-them.md)). Earth's lowland at
+40–70° N gets about half its winter rain under highs
+([report](../research/climate-and-water/2026-11-22-winter-snow-under-continental-highs.md)).
 
-**2026-11-24:** adopted the single-pass refit of T32's control (ADR-0178, `planet-climate-v14`).
-In the subtropics air flowing poleward of its latitude's mean rises and equatorward air sinks,
-at 0.167 hPa per m/s, and seven rain constants are refitted with it. On Earth's relief the score
-falls from 0.856 to 0.765, the south-eastern US gets 0.72 of Earth's rain (0.32) and eastern
-Australia 0.85 (0.36), and the Ganges keeps its monsoon (1.17); rain shadows score slightly
-worse and west coasts stay five to seven times too wet. On Aethelara's climate mesh its
-subtropical east coasts get a sixth to a third more rain, and dry land and winter snow hold; on
-the 3.2M builds water through basins over 100,000 km² rises from 47–50 % to 52–56 % (Earth 53 %)
-([east coasts and the
-monsoon](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
+**Air flowing poleward rises** in the subtropics, and the rain constants are refitted with it
+([ADR-0178](../adr/0178-poleward-air-rises-and-the-rain-constants-are-refitted.md)). The overall
+score fell from 0.856 to 0.765. The south-eastern US gets 0.72 of Earth's rain, eastern Australia
+0.85 and the Ganges 1.17
+([report](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
 
-**2026-11-23 (second pass):** rejected trial (T32). A second climate pass with a low west of the
-first pass's rain and rain-aware temperatures scores 0.681 against 0.765 for a single-pass refit
-of the same constants. Its fitted low is about a hundred times what Earth's pressure supports,
-six times Earth's pressure spread, and wets Arabia; rain-aware temperatures alone gain 0.1–0.3
-°C. The single-pass refit with a poleward-wind term (0.765 against 0.856, Ganges 1.17,
-south-eastern US 0.72) is the open candidate ([east coasts and the
-monsoon](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#a-second-climate-pass)).
+**Moist air flows round high ground.** It climbs only about 700 m, and ocean currents follow their
+coast over 300 km ([ADR-0139](../adr/0139-moist-air-flows-round-high-ground.md)). Without this the
+wettest 30 km of Aethelara got 21 m of rain a year at 2–6 km height; now 9.2 m on lower slopes
+(Earth about 7 m, [hotspots](../research/climate-and-water/2026-11-12-orographic-hotspots.md)).
 
-**2026-11-23 (east coasts):** rejected trial (T31). Subtropical winds fitted to NCEP's, with the
-rain refitted, agree far better with Earth's (direction 0.28 to 0.69–0.73) but score worse on
-rain (0.34–0.36 against 0.29), and the Ganges loses its monsoon (0.08 of Earth's rain). Earth's
-own pressure scores worse too. The climate's temperatures are 5–7 °C too cold over dry land in
-summer and 2–7 °C too warm over wet land; Earth's monsoon low lies west of its rain ([east
-coasts and the monsoon](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md)).
+**Mixing** uses a physical diffusivity (0.4–1.8 × 10⁶ m²/s by latitude), so it does not change with
+the mesh.
 
-**2026-11-22:** high pressure weakens storm rain over 40 hPa instead of stopping it at 11 hPa,
-and dries the air at 0.003 per hPa. Earth's lowland at 40–70°N gets about half its winter rain
-under highs of 9–30 hPa, and almost none of it goes without. Land there under 30 mm in its cold
-half-year falls from 32.5 % to 7.1 % (Earth 6.1 %): western Siberia now gets 31 mm (Earth 182),
-the US Plains 120 (123). The annual score holds at 0.29. The climate's winter highs are twice
-Earth's strength and centred too far north, so Siberia stays too dry and Mongolia and north-east
-China too wet ([ADR-0177](../adr/0177-winter-highs-weaken-storms-without-stopping-them.md),
-[winter snow](../research/climate-and-water/2026-11-22-winter-snow-under-continental-highs.md)).
+**The moisture budget does not close.** Mixing adds 1.22–1.34 % of the gross rain and the carrying
+step loses 3.9–7.2 %. Correcting the mixing alone made rain worse (T55). Next: test the carrying
+step with a passive tracer in a rotating wind, to tell its error from real convergence
+([ledger](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
 
-**2026-11-21:** winds come from sea-level pressure for each half-year (latitude belts plus heat
-lows and cold highs from the planet's own temperatures, frictional balance), and rain follows
-rising air: low pressure rains, high pressure stops storms and dries the air, and a summer heat
-low rises only where westerly or poleward inflow feeds it. On Earth's relief the Sahara gets 151
-mm (Earth 25; before 365), Arabia 205 (101; 1,155), India 1,093 (1,042; 483) and the western
-Amazon 1,865 (2,503; 1,029), and the score falls from 0.63 to 0.29, about that of rain from
-Earth's own rising air (NCEP/NCAR, 0.31–0.33); Earth's winds alone had left Arabia at 1,163 mm.
-Rain shadows were scored in the last fit, as wet interiors had filled them; winters under
-continental highs are too dry
-([ADR-0176](../adr/0176-rain-follows-rising-air-under-pressure-winds.md), [rain follows rising
-air](../research/climate-and-water/2026-11-21-rain-follows-rising-air.md)).
+**Rejected.** Each of these mended one region and broke another: recycling, storm reach, mixing,
+seasonal capacity, Budyko recycling, rain by relative humidity, and monsoons driven by high ground.
+A fit of nine constants scored best by erasing the deserts
+([report](../research/climate-and-water/2026-11-19-rain-inland-and-at-high-latitudes.md)). See also
+T31 and T32.
 
-**2026-11-19 (great rivers):** researched without a change. Against HydroRIVERS, Aethelara's
-largest river carries 10–16k m³/s (Amazon 206k) and its 10 largest 9 % of the sea-bound water
-(Earth 38 %). Its basins gather drainage about as Earth's do apart from an Amazon, but its
-million-km² basins are dry (2–160 mm of runoff) and its wet land is coastal. With the climate's
-Earth error divided out of its rain, the largest would carry 26–33k m³/s and water through
-basins over 100,000 km² would match Earth's (52–54 % against 53 %) ([great
-rivers](../research/climate-and-water/2026-11-19-great-rivers.md)).
+**Great rivers.** Drainage gathers as Earth's does, apart from an Amazon. The great basins are dry
+because the drawn world puts most of them 15–40° from the equator. Figures and bound are under
+[land relief](relief.md#water-through-very-large-river-basins)
+([report](../research/climate-and-water/2026-11-19-great-rivers.md)).
 
-**2026-11-19 (rain inland):** researched without a change. Run on Earth's own relief against
-WorldClim 2.1, the climate gets mid-latitudes right, but tropical and high-latitude interiors
-get a third to two thirds of Earth's rain and the Sahara and Arabia 10–15 times it, as the
-summer rain belt follows subtropical land with the trade easterlies. Recycling, storm reach,
-mixing, seasonal capacity, Budyko recycling, rain by relative humidity and monsoons driven by
-high ground each mended one region and broke another; a nine-parameter fit scored best by
-erasing deserts ([rain inland and at high
-latitudes](../research/climate-and-water/2026-11-19-rain-inland-and-at-high-latitudes.md)).
-
-**2026-11-12:** moist low-level air rises over high ground only U/N (7 m/s over 0.01 s⁻¹, about
-700 m) and flows round the rest without raining, and boundary currents take the side of their
-basin averaged over 300 km: Aethelara's wettest 30 km got 21 m a year at 2–6 km where Earth's
-(WorldClim, CHELSA) get about 7 m near sea level, and now 9.2 m on windward slopes at 0.4–1.5 km
-([ADR-0139](../adr/0139-moist-air-flows-round-high-ground.md), [orographic
-hotspots](../research/climate-and-water/2026-11-12-orographic-hotspots.md)).
-
-**2026-11-10:** downscaled precipitation takes the windward and leeward contrast the moisture
-mesh cannot hold from linear theory (D20, ADR-0125,
-[evidence](../research/climate-and-water/2026-11-10-orographic-rain-below-the-moisture-mesh.md)).
-
-**2026-10-07:** moisture transport runs on at most 200k nodes and is downscaled
-([evidence](../research/relief/2026-10-07-earth-scale-landforms.md)). Also **2026-10-07:** moisture eddy mixing is
-a physical, mesh-independent diffusivity (1.5–7×10⁵ m²/s by latitude)
-([evidence](../research/maps-and-app/2026-10-07-world-scale-detail.md)).
-
-**2026-10-06 experimental (planet harness):** prescribed latitude temperature with
-lapse/continentality, two-season wind belts, semi-Lagrangian moisture with storm-track import
-and recycling, Hargreaves PET, Budyko runoff; runoff weights erosion
-([evidence](../research/climate-and-water/2026-10-06-planet-climate-v0.md)). Seasonal fields, continentality and monsoon shift
-follow ([evidence](../research/climate-and-water/2026-10-08-continentality-and-koppen.md)). No energy balance yet.
-
-**Evidence / reason to revisit**
-
-[World review](../research/authoring/2026-09-24-world-context-enrichment.md), equations/units. **M5:** energy-balance
-check and accepted heat/water tests with declared uncertainty.
+**Reopens with** an energy balance, or a circulation idea with a physical basis.
 
 ## D20 — Smith-Barstad orographic precipitation, Climlab, xclim
 
-**Disposition and conclusion**
+**Smith and Barstad's linear theory is used** below the moisture mesh, written in-house without a
+dependency ([ADR-0125](../adr/0125-orographic-rain-below-the-moisture-mesh.md)). It was fitted to
+CHELSA rain at twelve ranges of Earth: delays of 2,000 s and a moist stability of 0.003 s⁻¹. At
+eight ranges it removes 8–47 % of the fine-scale variance. It overshoots round isolated high
+volcanoes ([report](../research/climate-and-water/2026-11-10-orographic-rain-below-the-moisture-mesh.md)).
 
-**2026-11-10: Smith-Barstad used** (implemented in-house, no dependency) below the planet's
-moisture mesh: fitted to CHELSA at twelve Earth ranges (2,000 s delays, moist stability 0.003
-s⁻¹), it removes 8–47 % of fine-scale precipitation variance at eight ranges at their known
-winds and overshoots round isolated high volcanoes
-([evidence](../research/climate-and-water/2026-11-10-orographic-rain-below-the-moisture-mesh.md), ADR-0125). Earlier: **source
-references / untested adapters.** Orographic linear theory is a regional comparator; Climlab
-supplies energy-balance controls; xclim derives indicators, not a planet's climate. None is
-selected as an entire runtime engine.
-
-**Evidence / reason to revisit**
-
-[World-source comparison](../research/authoring/2026-09-24-world-context-enrichment.md), [climate
-tools](../research/engineering/2026-09-04-technology-and-world-systems.md#climate-software). Revisit for a bounded
-**M2/M5** validation need; verify current packaging when selected.
+**Climlab and xclim are untested.** Climlab could serve as a control for an energy balance. xclim
+derives indicators and makes no climate
+([comparison](../research/authoring/2026-09-24-world-context-enrichment.md),
+[climate tools](../research/engineering/2026-09-04-technology-and-world-systems.md#climate-software)).
 
 ## D22 — ExoPlaSim, Isca, ROCKE-3D, Generic-PCM reduced ocean and GEOCLIM7
 
-**Disposition and conclusion**
-
-**Deferred external references.** Larger climate/ocean/carbon models add build, cost and
-calibration work; they are not needed to prove the first connected workflow. No local execution
-is implied by the source audit.
-
-**Evidence / reason to revisit**
-
-[2026-09-24 comparison](../research/authoring/2026-09-24-world-context-enrichment.md), [earlier systems
-review](../research/engineering/2026-09-04-technology-and-world-systems.md). **M8:** choose one only for a measured
-circulation/history gap on frozen world fixtures.
+**Deferred; none was run.** Full climate, ocean and carbon models add build, cost and calibration
+work. Choose one only for a measured gap in circulation or climate history, on fixed test worlds
+([comparison](../research/authoring/2026-09-24-world-context-enrichment.md),
+[systems review](../research/engineering/2026-09-04-technology-and-world-systems.md)).
 
 ## D24 — Koppen/bioclimatic or Holdridge-style classification, wetlands and land use
 
-**Disposition and conclusion**
+**Köppen–Geiger classes are used**, from twelve months rebuilt from the two half-years
+(`planet_koppen.py`, [report](../research/climate-and-water/2026-10-08-continentality-and-koppen.md)).
+Rain with two peaks a year therefore cannot appear.
 
-**2026-10-08: Köppen–Geiger classes** from the planet climate's seasonal fields
-([evidence](../research/climate-and-water/2026-10-08-continentality-and-koppen.md)).
+**Land cover is a stage of its own**, `planet_cover`: continuous shares of trees, grass, bare
+ground and wetland, and 21 classes
+([ADR-0168](../adr/0168-land-cover-is-a-derived-layer-of-continuous-fields.md)). It replaced the
+Whittaker labels. A 12 km mesh finds about 1.8 % wetland, Earth has 6.9 %
+([report](../research/living-world/2026-11-10-land-cover-and-tree-instances.md)).
 
-**2026-10-06: provisional Whittaker-style labels** from temperature, warm season and P/PET in
-the planet harness ([evidence](../research/climate-and-water/2026-10-06-planet-climate-v0.md)); accepted classification still
-deferred.
-
-**2026-11-10:** continuous cover fields with 21 classes and a wetland overlay were derived from
-the saved fields in a prototype; a 12 km mesh finds about 1.8 % wetland against Earth's 6.9 %
-([evidence](../research/living-world/2026-11-10-land-cover-and-tree-instances.md)).
-
-**2026-11-19:** land cover is a pipeline stage (`planet_cover`, ADR-0168): continuous tree,
-grass, bare and wetland with 21 classes; on planet-3200k-v32 the class groups match the
-2026-11-10 report within 0.5 points. The provisional Whittaker labels are removed.
-
-**Evidence / reason to revisit**
-
-[Environmental
-categories](../research/engineering/2026-09-04-technology-and-world-systems.md#zones-biomes-and-environmental-categories),
-world sequence. **M8:** accepted climate/water/substrate fields and explicit classification
-thresholds.
+A Holdridge-style view and land use by people are not built here.
 
 ## D31 — ice sheets: mass balance with shallow-ice flow; temperature class, balance-flux fixed point
 
-**Disposition and conclusion**
+**Present ice** ([ADR-0093](../adr/0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md)).
+Melt follows Ohmura's curve at the surface of the ice, with lapse, drying and albedo feedbacks.
+Below the snowline the loss is three times that curve's, because Earth's glaciers lose 7.2 mm of
+water per metre of descent there
+([ADR-0142](../adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md)). Sheets of
+100,000 km² and more that bury their bed are drawn with their own surface. Other ice is drawn as
+snow and glaciers.
 
-**2026-12-13:** the half-weight albedo smoother takes most of the time in
-two 3.2M replays. A Chebyshev polynomial roughly halves total ice time.
-Verify both exported fields and downstream effects before adoption
-([ice replays](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#ice-albedo)).
+**Ice of a colder age** ([ADR-0152](../adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md)).
+Only lowland it covered is scoured into lake basins. Earth's land under ice 21,000 years ago
+holds 16 large lakes per million km², cool land without that ice 2–5. Inland sags fade in wet
+climates ([report](../research/climate-and-water/2026-11-18-lakes-where-ice-stood.md)).
 
-**2026-11-18:** the same rules with summers 10 °C colder, grown on the climate's 200,000-node
-mesh, give the ice of a colder age, and only lowlands it covered are scoured into lake basins.
-Earth's land under ice 21,000 years ago holds 16 lakes of at least 283 km² per million km² on
-3.8 % of it; cool land ice never covered holds 2–5 on 0.2–0.5 % (HydroLAKES, ICE-6G_C). Scouring
-by cool summers was **replaced**: it put a fifth of seed 1337's land at 60–80°S under lakes.
-Interior sags now fade in wet climates, where Earth's never-glaciated land holds few large lakes
-outside rifts ([ADR-0152](../adr/0152-ice-of-a-colder-age-scours-the-lake-basins.md),
-[report](../research/climate-and-water/2026-11-18-lakes-where-ice-stood.md)).
+**Rejected:**
 
-**2026-11-13:** below the equilibrium line the deficit is three times the Ohmura curve's, as
-Earth's glaciers lose 7.2 mm w.e. per metre of descent there (WGMS), so mountain ice no longer
-spreads far below the snowline
-([ADR-0142](../adr/0142-ice-melts-below-its-snowline-as-fast-as-earths-glaciers.md)). **Used
-(experimental):** ice grows where snowfall outweighs Ohmura-curve melt at the ice surface, with
-lapse, drying and albedo feedbacks and a regional summer wander, and flows by the shallow-ice
-approximation for 100 kyr; large sheets that bury their bed are drawn with their own surface
-inside a warped margin
-([ADR-0093](../adr/0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md)). The
-warmest-month ice class was **replaced**: it ignored snowfall, flow and height. A fixed point of
-routed balance flux and Nye's profile was a **rejected trial**
-([T19](#t19---find-ice-extent-as-a-fixed-point-of-balance-flux-and-a-plastic-profile)):
-it never settled. Spatially varying flow did not move margins. Drawing every ice body as a sheet
-was rejected: mountain icefields became flat blobs.
+- An ice class from the warmest month: it ignores snowfall, flow and height.
+- Scour by cool summers alone: it put a fifth of seed 1337's land at 60–80° S under lakes.
+- Flow that varies from place to place: it did not move the margins.
+- Every ice body drawn as a sheet: mountain ice became flat blobs.
+- A fixed point of balance flux (T19).
 
-**Evidence / reason to revisit**
+**Candidate, not adopted:** a Chebyshev smoother for the albedo field saves about half of the 98 s
+that ice takes in a 3.2M build. It was tested on replays only; the exported ice and the lakes that
+follow from it must be checked first
+([replays](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#ice-albedo)).
 
-[Ice report](../research/climate-and-water/2026-10-13-ice-sheets.md), [mountain ice](../research/climate-and-water/2026-11-13-mountain-ice.md). Revisit for
-ice shelves and sea ice, or when an energy-balance climate replaces the equilibrium-line fit.
+**Limits.** No ice shelves and no sea ice. The colder ice follows the zonal climate, so on Earth it
+would put much of it in eastern Siberia and High Asia. **Reopens with** ice shelves, sea ice or an
+energy balance ([ice sheets](../research/climate-and-water/2026-10-13-ice-sheets.md),
+[mountain ice](../research/climate-and-water/2026-11-13-mountain-ice.md)).
+
+## Trials that failed
 
 ## T19 - Find ice extent as a fixed point of balance flux and a plastic profile
 
-**Hypothesis.** Ice lies where accumulation routed down its surface outlasts melt,
-on Nye's perfectly plastic profile from the resulting margin; iterating the two
-reaches a self-consistent extent without time stepping.
+**Result.** No fixed point: about 345 margin nodes flipped at every iteration (800,000 nodes), and
+trimming unsupported nodes went on without end.
 
-**Control and inputs.** Aethelara 800k nodes, the planet's climate and relief, the
-same mass balance later adopted (Ohmura melt, lapse, drying, albedo share).
-
-**Outcome.** No fixed point. About 345 margin nodes flipped every iteration as
-routing changed with the surface. A monotone growth phase settled after 95
-iterations at 8,164 nodes; trimming unsupported nodes then removed 587, 364, 172,
-107, 77, 62, 46, 43, 41 and 35 nodes in turn without stopping.
-
-**Diagnosed cause.** Extent is binary while flux, surface and routing respond
-continuously: removing a margin node lowers its neighbours' plastic surface and
-their balance, which unsupports the next ring.
-
-**Disposition.** Replaced by shallow-ice time stepping, which converges by time
-([ADR-0093](../adr/0093-ice-sheets-from-mass-balance-and-shallow-ice-flow.md),
-[report](../research/climate-and-water/2026-10-13-ice-sheets.md)). Revisit only for a steady-state solver with a
-continuous margin (for example a level set) that is cheaper than time stepping.
+**Cause.** Extent is yes or no, while flux and surface are continuous. Removing one margin node
+lowers its neighbours and unsupports the next ring. Flow in time steps converges instead. **Reopens
+with** a steady-state solver with a continuous margin that is cheaper than time stepping
+([report](../research/climate-and-water/2026-10-13-ice-sheets.md)).
 
 ## T27 - Orographic rain without airflow dynamics, or kept to half the moisture spacing
 
-**Hypothesis.** Rain shadows below the planet's moisture mesh need only upslope
-ascent delayed by condensation and fallout, which advection on the mesh could
-carry without tangent-plane patches; and the moisture mesh resolves its own
-orographic rain down to half its spacing.
+**Result.** Without the airflow term the correlation with Earth's rain below 25 km fell at eight of
+twelve ranges (mean 0.57 to 0.52), and the fitted winds turned away from the real ones. Kept to
+half the moisture spacing, the full theory stayed within 0.91–1.07 on 98 % of the land and changed
+nothing.
 
-**Control and inputs.** CHELSA 1981-2010 annual precipitation and Copernicus
-GLO-90 relief at twelve Earth ranges; Aethelara `planet-3200k-v32` with its
-200,000-node moisture mesh.
-
-**Outcome.**
-- Without the airflow term of the linear theory (moist stability or moisture
-  scale height zero), the correlation with Earth's precipitation below 25 km fell
-  at eight of twelve ranges (mean 0.57 to 0.52), and the best-fitting winds
-  turned away from the known ones at the Western Ghats and the Alborz.
-- Divided by its mean over half the moisture spacing, the full theory's factor
-  stayed within 0.91-1.07 on 98 % of Aethelara's land, where Aethelara's rain did
-  not follow its relief below 100 km either (median correlation 0.25).
-
-**Diagnosed cause.** Rain shadows of mesoscale ranges are shifted upwind and
-damped with height by the moist airflow over them, which an upslope model omits;
-the moisture mesh's own orographic rain follows relief only over several of its
-spacings.
-
-**Disposition.** Not adopted. ADR-0125 solves the full theory on patches and
-keeps the moisture mesh's mean over one spacing
+**Cause.** The airflow over a range shifts and damps its rain shadow. The moisture mesh follows
+relief only over several of its spacings. So the full theory acts over one whole spacing
 ([report](../research/climate-and-water/2026-11-10-orographic-rain-below-the-moisture-mesh.md)).
 
 ## T31 - Subtropical circulation fitted to Earth's winds, with a rain refit
 
-**Hypothesis.** Subtropical east coasts and great basins are dry, and west coasts
-wet, because the climate's subtropical circulation is wrong. Three changes were
-fitted to NCEP/NCAR 1991–2020 means, and the rain constants were then refitted:
+**Result.** Wind belts, rising-air belts and a poleward term were fitted to NCEP. Agreement in wind
+direction rose from 0.28 to 0.69–0.73. But the annual rain score worsened (0.289 to 0.34–0.36) and
+the Ganges kept 0.08–0.10 of its rain. Earth's own pressure scored worse too (0.906 overall).
 
-- wind belts fitted to Earth's zonal-mean pressure;
-- rising-air belts fitted to Earth's omega, with summer and winter sides;
-- poleward-flowing air rising, as in Sverdrup balance.
-
-**Control and inputs.** `planet-climate-v13` on Earth's 225k mesh against WorldClim
-2.1 and NCEP. Its overall score is 0.856, with an annual score of 0.289, a coast term
-of 0.833 and the Ganges at 1.09 of Earth's rain.
-
-**Outcome.**
-- Wind-direction agreement over land rose from 0.28 to 0.69–0.73.
-- The coast term fell to 0.61–0.68, but the annual score rose to 0.34–0.36.
-- The Ganges got 0.08–0.10 of Earth's rain.
-- Earth's own sea-level pressure departures, used in place of the climate's, scored
-  0.906 under the refitted constants.
-
-**Diagnosed cause.**
-- The climate's summer heat low sits over Tibet because high ground is reduced to sea
-  level. Earth's temperatures put it over Arabia; Earth's lies over Pakistan, west of
-  its monsoon rain (a Gill response).
-- The climate's temperatures are 5–7 °C too cold over dry land in summer and 2–7 °C
-  too warm over wet land.
-- Frictional winds from Earth's own pressure match NCEP's 850 hPa winds worse than the
-  climate's own winds do.
-
-**Disposition.** Not adopted; the climate stays at v13. A second climate pass in which
-rain heats the air, with temperatures that know where it rains, was tried next as T32
+**Cause.** The summer heat low sits over Tibet, because high ground is reduced to sea level;
+Earth's lies over Pakistan. Dry land is 5–7 °C too cold in summer and wet land 2–7 °C too warm.
+Winds made from pressure do not reach NCEP's 850 hPa winds even with Earth's pressure. Only the
+poleward term was kept (ADR-0178)
 ([report](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md)).
 
 ## T32 - A second climate pass in which rain heats the air
 
-**Hypothesis.** The climate's heat lows sit in the wrong places and its summer
-temperatures ignore rain. A second pass could fix both from the first pass's rain:
+**Result.** It scored best, 0.681 against 0.765 for the single pass that was adopted, but for the
+wrong reason. The fitted rain low is about a hundred times what Earth's pressure supports, pressure
+spreads six times as wide as Earth's, and Arabia gets 5.2 times its rain. Temperatures that know
+the rain gain only 0.1–0.3 °C.
 
-- a low west of each rain departure, as in the Gill response to tropical heating;
-- dry land warmer and wet land cooler.
-
-The rain constants and T31's poleward-wind term were refitted with them.
-
-**Control and inputs.** `planet-climate-v13` on Earth's 225k mesh against WorldClim
-2.1 and NCEP: overall score 0.856, annual 0.289, coast term 0.833, Ganges 1.09. A
-second control refitted the same constants and the poleward-wind term with one pass.
-
-**Outcome.**
-- Overall score: 0.681 with two passes, against 0.765 for the single-pass refit.
-- Rain low: the fit drove it to 34 hPa per unit of relative rain departure, moved
-  3,780 km west.
-- Pressure: departures from the latitude mean became 6.2–6.3 times Earth's, and their
-  correlation with Earth's fell from 0.42–0.65 to 0.05–0.21.
-- Lows: the deepest summer low reached −71 hPa (Earth −14).
-- Rain: Arabia got 5.2 times Earth's rain, and the Ganges 0.69.
-- Temperatures: the land error fell by 0.1–0.3 °C.
-
-**Diagnosed cause.** Regressed on Earth's pressure with the climate's thermal part, a
-rain departure built the same way is worth −0.1 to 0.8 hPa in summer. It adds at most
-0.03 to the correlation. The fitted low is about a hundred times that, a free knob on
-the winds rather than a physical low.
-
-**Disposition.** Not adopted. The single-pass refit, at 0.765 with the Ganges at 1.17,
-was adopted instead as ADR-0178 (`planet-climate-v14`)
-([report](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#adoption-of-the-single-pass-refit)).
+**Cause.** The low was a free knob on the winds, not a physical low
+([report](../research/climate-and-water/2026-11-23-east-coasts-and-the-monsoon.md#a-second-climate-pass)).
 
 ## T55 - Correct moisture diffusion alone to improve rain
 
-**2026-12-13.** A global correction and symmetric edge exchange both remove
-the mixing inventory drift on Earth's 225k mesh. Neither repairs the Sahara or
-Patagonia. Both worsen the mean shadow and coast errors. Keep the v14 control
-and isolate advection next. See the
-[water ledger](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture).
+**Result.** A global correction and a symmetric exchange between nodes both close the mixing's
+error. Neither mends the Sahara or Patagonia, and both worsen rain shadows and coasts. Test the
+carrying step before any new correction
+([ledger](../research/climate-and-water/2026-12-13-flood-ice-and-moisture.md#atmospheric-moisture)).
+
+## Accepted for now
+
+All ratios are the model's rain over Earth's on Earth's own relief, so they serve every drawn
+world. The rule is a factor of two either way. The bound lets a ratio move a tenth further out. An
+entry reopens when its bound is passed, or when pressure, winds or the moisture mesh change.
+
+**Deserts too wet.**
+
+| Region | Earth, mm a year | Ratio | Bound |
+|---|---:|---:|---:|
+| Sahara | 25 | 4.79 | at most 5.27 |
+| Arabia | 101 | 2.05 | at most 2.26 |
+| Kazakh steppe | 156 | 3.02 | at most 3.32 |
+| Gobi | 112 | 2.06 | at most 2.27 |
+
+Why: no cooling by evaporation and no clouds, so dry land is too cold in summer, and the heat low
+sits over Tibet. Tried: ADR-0176, T31, T32. Untried: moving the heat low off Tibet.
+
+**Winter rain: 0.466 (rule 0.347, bound 0.501).**
+
+| Region | Earth, mm in the cold half-year | Ratio | Bound |
+|---|---:|---:|---:|
+| Western Siberia | 182 | 0.24 | at least 0.22 |
+| Eastern Siberia | 90 | 0.49 | at least 0.45 |
+| Eastern US | 531 | 0.33 | at least 0.30 |
+| Mongolia | 17 | 3.40 | at most 3.74 |
+| North-east China | 57 | 3.23 | at most 3.55 |
+
+Why: the winter high is twice as strong as Earth's and stands at 55–70° N instead of about 48° N.
+The storm belt peaks at 47° N. Tried: the storm limits, high strengths and two fits listed in
+ADR-0177; none moved the high. Untried: the latitude of the storm belt, the belts poleward of
+45°, the depth of the winter trough, a fit for winter alone.
+
+**Subtropical coasts and basins.** Fifteen of 21 regions pass.
+
+| Region | Ratio | Bound |
+|---|---:|---:|
+| Chile at 30° S | 6.97 | at most 7.67 |
+| Namibia | 5.36 | at most 5.90 |
+| California | 2.17 | at most 2.39 |
+| Middle Niger | 2.13 | at most 2.34 |
+| Paraná | 0.10 | at least 0.091 |
+| Southern Brazil | 0.19 | at least 0.173 |
+
+On Aethelara, east coasts at 25–35° get 1.1–1.7 times the rain of west coasts, on Earth about five
+times. The Paraná moved only under changes that lost the monsoon. Untried: cold currents that dry
+west coasts further.
+
+**Rain shadows**, as windward over lee, divided by Earth's: Cascades 0.40 (bound 0.36), Sierra
+Nevada 0.38 (0.35), Patagonia 0.12 (0.11; its lee gets 860 mm, Earth's 200). Rockies and Norway
+pass. Tried: ADR-0125, a shadow term in the fit, recycling, mixing and storm reach. Untried: rain
+that dries the air which goes on, together with the blocking of ADR-0139.
+
+**Wet tropics.** The Congo gets 0.60 and the western Amazon 0.72 of Earth's rain; inside the rule,
+but it costs great rivers.
+
+**Blocked checks.** Temperature (RMS 3.45 °C in summer, 3.72 °C in winter) and mountain ice (about
+three times Earth's volume, measured under climate v10) wait for recorded sources. What unblocks
+them is under [land relief](relief.md#blocked-checks).

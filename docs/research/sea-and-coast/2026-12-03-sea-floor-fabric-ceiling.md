@@ -4,7 +4,7 @@
 and 10,000 km, does Earth's own sea-floor fabric read as Earth? Does it still read as Earth
 when it is laid on the planet's ridges? How far is the generated floor? No build, no
 download. This is step S0 of the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms), named in the
+[missing mechanisms](../../decisions/sea-and-coast.md), named in the
 [outside view](../reviews/2026-12-03-outside-view-on-geography.md). The sheets, logs and scripts are in
 the ignored folder `artifacts/research-notes/sea-fabric-2026-12-03/`; the planet's floor
 is relief v57's, which was not yet in the repository.

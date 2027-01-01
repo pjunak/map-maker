@@ -1,7 +1,7 @@
 # ADR-0186: The sea floor follows Earth's depth by age
 
-- Status: accepted (experimental product path); built and measured at 800,000 and
-  400,000 nodes, not yet at 3.2M
+- Status: accepted (experimental product path); built and measured at 3.2M nodes, with
+  its constants refitted in relief v68 (ADR-0189, eighth revision)
 - Date: 2026-12-03
 - Refines the ocean floor of
   [ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md) and the slope lengths of

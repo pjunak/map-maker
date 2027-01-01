@@ -1,6 +1,8 @@
 # ADR-0167: A campaign freezes what was shown; the past is data
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented in part: the campaign folder, LW-G0, and what was shown,
+  LW-G3 step 1; planned: deeds that change the world after the present, LW-F3 and LW-G3,
+  and map data kept with a campaign, LW-G5)
 - Date: 2026-11-18
 - Evidence: none measured.
 - Plan: [data model, campaign](../strategy/living-world/data-model.md#campaign), track G.
@@ -67,7 +69,7 @@ build by the current code.
 - The campaign is the highest rank of the order of precedence. After the present a
   contradiction is listed for the game master, not settled by a rule.
 
-2026-12-31, from the [design of what was shown](../strategy/living-world/work/g-knowledge-and-play.md#step-1-what-was-shown)
+2026-12-31, from the [design of what was shown](../strategy/living-world/data-model.md#campaign)
 (LW-G3, step 1):
 
 - What was shown is kept as **accounts**: texts with their day, worked out from the world of that

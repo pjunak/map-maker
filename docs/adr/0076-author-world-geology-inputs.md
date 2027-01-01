@@ -1,6 +1,7 @@
 # ADR-0076: Author world geology inputs independently of generated context
 
-- Status: Accepted
+- Status: Accepted; the format is version 3 since [ADR-0181](0181-geology-recipe-version-3.md), and
+  the planet reads the landform part ([ADR-0085](0085-generate-planet-relief-on-a-sphere-mesh.md))
 - Date: 2026-09-25
 - Extends [ADR-0075](0075-measure-spherical-geographic-exposure.md) with authored
   hypotheses; does not supersede world-source v1 or geographic context v3.

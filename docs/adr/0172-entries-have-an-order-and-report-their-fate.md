@@ -1,11 +1,11 @@
 # ADR-0172: Entries have an order of precedence and each reports its fate
 
-- Status: accepted (the fates and the precedence of a scenario's entries are
-  implemented, LW-R5 and LW-R6; the ranks of the shaping tools and of a campaign are
-  planned)
+- Status: accepted (implemented: the fates and the precedence of a scenario's entries,
+  LW-R5 and LW-R6, and the edits of a campaign's forecast, LW-G0; the ranks of the
+  shaping tools are planned)
 - Date: 2026-11-21
 - Evidence: none measured.
-- Plan: [rework](../strategy/living-world/work/r-rework.md#lw-r5-fates-and-precedence),
+- Plan: [rework](../strategy/living-world/scenario.md#events),
   [shaping tools](../strategy/living-world/work/k-shaping-tools.md).
 
 ## Context

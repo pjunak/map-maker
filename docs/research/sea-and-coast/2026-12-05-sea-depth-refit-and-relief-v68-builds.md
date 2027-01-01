@@ -4,7 +4,7 @@
 for age and its long wave still lie where Earth's do, and how do planet builds of two
 seeds score against Earth on the sea gates? This is package 4 of the sea-floor port
 ([ADR-0189](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md); see the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms)): the refit
+[missing mechanisms](../../decisions/sea-and-coast.md)): the refit
 of the depth law on the corrected frame, then builds of both seeds at 800k and 3.2M nodes.
 It follows the [island arcs](2026-12-05-island-arcs-on-the-sea-floor.md), the
 [continental fragments](2026-12-04-continental-fragments-on-the-sea-floor.md), the

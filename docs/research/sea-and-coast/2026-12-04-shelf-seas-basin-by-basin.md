@@ -7,7 +7,7 @@ finds the sea that should be shallow, or does that have to be drawn basin by bas
 three analyses continue the
 [sea-floor port](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) and are
 the first part of package 3 in the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms):
+[missing mechanisms](../../decisions/sea-and-coast.md):
 
 - **P3a:** what predicts Earth's shelf seas, node by node, and what such a rule does to
   the planet.

@@ -1,7 +1,7 @@
 # The whole history: three thousand years of the reference world — 2026-11-20
 
 The gate of work package
-[LW-B9c](../../strategy/living-world/work/b-history-engine.md#lw-b9c-the-command-the-reader-and-the-whole-history):
+[LW-B9c](../../strategy/living-world/rules.md#one-century-in-order):
 the first history of the reference world from the year 100 to 3000, built with
 `map-maker history build` at commit `9eac114`, its checks, and what it looks like.
 Every rule had been compared with the research prototype century by century

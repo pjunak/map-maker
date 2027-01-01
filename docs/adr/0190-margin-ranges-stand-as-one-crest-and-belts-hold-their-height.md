@@ -137,7 +137,7 @@ because the crest softened its own rock.
   ([ADR-0129 revision](0129-inherited-rivers-do-not-leave-beside-their-entry.md#revision-2026-12-04-a-drawn-river-leaves-a-window-at-its-own-mouth)).
   A tile's course on a low reach starts up to 65.9 m below the planet's course line against
   a bound of 60 m: accepted for now, its test an expected failure
-  ([accepted for now](../strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design)).
+  ([accepted for now](../decisions/authoring.md#accepted-for-now)).
 - `procedural_forcing` takes 1.9 s at 200,000 nodes against 1.4 to 1.5 s: the coast is
   smoothed on a coarse sphere of 60,000 points, the closing rate and the push are Gaussian
   means along their lines, and the crest is drawn once.
@@ -145,5 +145,5 @@ because the crest softened its own rock.
   rms miss is within the 7 % bound (8.3 % without the rock rule).
 - **What stays open:** continuity at 400 km on the main seed (41.0 against 42.9) and the
   height of coastal crests (about 2 km against 3.8 km); neither has a mechanism
-  ([accepted for now](../strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests)).
+  ([accepted for now](../decisions/relief.md#range-continuity-and-the-height-of-coastal-crests)).
   The gates are read on the next 3.2M builds.

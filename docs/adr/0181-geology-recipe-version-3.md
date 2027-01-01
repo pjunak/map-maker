@@ -1,6 +1,7 @@
 # ADR-0181: Geology recipe version 3 carries seas, ranges, rivers and lakes
 
-- Status: accepted (format only; the planet builds none of the new parts yet)
+- Status: accepted (the planet builds every part: seas ADR-0182, rivers ADR-0183, lakes
+  ADR-0184, ranges ADR-0185)
 - Date: 2026-11-25
 - Extends the authored geology of
   [ADR-0076](0076-author-world-geology-inputs.md); schema

@@ -1,7 +1,8 @@
 # ADR-0162: Every event acts through shared levers; disasters and wards are events
 
-- Status: accepted (implemented for the levers of LW-E1 and LW-E2; the other levers are
-  planned with their packages)
+- Status: accepted (implemented for generated and authored events and for wards, LW-E1
+  and LW-E2, with each harm judged on its own day, LW-R8; disasters, LW-E3, and the
+  levers of other planned packages are not built)
 - Date: 2026-11-18
 - Evidence: [troubles and falls](../research/living-world/2026-11-11-troubles-and-falls.md),
   [costly wars](../research/living-world/2026-11-11-costly-wars.md),

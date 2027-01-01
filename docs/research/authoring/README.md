@@ -1,48 +1,47 @@
 # Research: Source maps and authored geography
 
-- [2026-11-26-drawn-ranges](2026-11-26-drawn-ranges.md): TODO: not in the old index.
-- [Drawn river courses — 2026-11-25](2026-11-25-drawn-river-courses.md) builds the
-  recipe's rivers on the planet: each course is held as the lowest descending line of
-  its valley through erosion and on the final ground, so the planet's own routing
-  follows it (1.00 on the synthetic courses at 20,000 and 40,000 nodes); courses drawn
-  across the grain become trunk rivers and cut gorges through rising belts
-  (ADR-0183).
-- [2026-11-25-drawn-lakes](2026-11-25-drawn-lakes.md): TODO: not in the old index.
-- [Refined world map — 2026-10-13](2026-10-13-refined-world-map.md) builds Aethelara from
-  its planet land traced back into vector form: the same geography with cleaner coasts,
-  whose level-1 coast detail regional levels add a second time.
-- [World-source workspace — 2026-09-25](2026-09-25-world-source-workspace.md)
-  implements and validates WC0 source import, spherical placement, semantic
-  mapping, portable saves and World/Terrain navigation. Records public-fixture
-  checks and bounded timing observations; world context/terrain remain planned.
-- [World SVG import corrections — 2026-09-25](2026-09-25-world-import-corrections.md)
-  fixes exported headers, semantic layer labels and self-crossing fill semantics;
-  makes exclusions and source geometry conflicts visible for review.
-- [Water-piece connectivity — 2026-09-25](2026-09-25-water-piece-connectivity.md)
-  implements separate pieces and shared intervals, source-verified graph products,
-  explicit precision-limit support and Context inspection. Records synthetic and
-  private-world controls and isolated graph performance; terrain quality comes next.
-- [Geographic world context — 2026-09-25](2026-09-25-geographic-world-context.md)
-  implements WC1 spherical coverage, vector-derived water topology, mixed/subcell
-  support, Context generation/preview/cancellation and reproducible exports.
-  Records numeric/UI controls and measured cost; climate/terrain remain later work.
-- [Geographic exposure — 2026-09-25](2026-09-25-geographic-exposure.md)
-  adds bounded spherical shoreline distance, eight directional water-exposure and
-  mixed-support fields, current-format reopening and editor inspection. The later
-  authored-geology and bathymetry batches are linked above; physical transport remains.
-- [Context reopening and water openings — 2026-09-25](2026-09-25-context-reopening-and-gateways.md)
-  implements verified context loading, finite shared-face widths, seam-roundoff
-  correction and editor inspection. The later exposure batch is linked above.
-- [Bounded world preparation — 2026-09-25](2026-09-25-bounded-world-preparation.md)
-  handles minor edge/border discrepancies and same-owner shared land in derived
-  coverage, retaining original source with selectable adjustment reports.
-- [Authored world geology — 2026-09-25](2026-09-25-authored-world-geology.md)
-  adds retained-world recipes, continent defaults, cross-label/seam provinces,
-  independent ages and priority coverage, with editor/save/history controls.
-  These inputs do not yet drive rough terrain, climate or erosion.
-- [World-context enrichment — 2026-09-24](2026-09-24-world-context-enrichment.md)
-  evaluates retained world import, geography/oceans, tectonic hypotheses, seasonal
-  climate and same-present regional aging; compares established tools and newer
-  2026 ocean work. The WC0-WC6 plan (removed by ADR-0179; in Git history) moved minimum
-  world context forward while retaining terrain-quality gates. Source research
-  only: no new engine installed, numerical climate run or application feature.
+Dated reports, newest first. They are evidence and are not updated; what holds now is in
+[the decisions](../../decisions/authoring.md).
+
+- [Drawn ranges](2026-11-26-drawn-ranges.md) (2026-11-26): a drawn range replaces the generated
+  uplift under it and is corrected to its drawn heights. On Aethelara at 3.2M nodes its crest
+  stood 0.9 % rms from them, for 42 % more build time. Regional maps draw crests 5–10 % higher.
+  The first reading, that tiles rise towards their rim, is withdrawn in the report itself.
+- [Drawn lakes](2026-11-25-drawn-lakes.md) (2026-11-25): a lake is cut below its lowest rim and
+  drains by a river or by a route the planet picks. On `four-shores` a lake on a long river holds
+  110,206 km² inside its outline and none outside, where it had flooded 382–921 % of it.
+- [Drawn river courses](2026-11-25-drawn-river-courses.md) (2026-11-25): held as the lowest line
+  of its valley, a river follows its whole drawn course (1.00 on three test courses); six other
+  ways left at least one course at 0.05. Later sections cover tiles, windows and low reaches.
+- [Refined world map](2026-10-13-refined-world-map.md) (2026-10-13): Aethelara traced from its
+  own zoomed coast builds the same world: 106.13 against 106.18 million km² of land. Zoomed maps
+  added coast detail twice; stating the drawing's own detail cured that. The export is now a
+  command ([ADR-0095](../../adr/0095-export-the-refined-coast-as-a-source-map.md)).
+- [World-source workspace](2026-09-25-world-source-workspace.md) (2026-09-25): import, placement
+  and saving of a whole-world SVG; 1,024 curved islands import in 3.7 s. The workspace it
+  describes has since become six steps
+  ([ADR-0096](../../adr/0096-guided-world-steps.md)).
+- [World SVG import corrections](2026-09-25-world-import-corrections.md) (2026-09-25): layer
+  names, export headers and self-crossing fills of real drawing programs, and conflicts shown for
+  review instead of repaired.
+- [Water-piece connectivity](2026-09-25-water-piece-connectivity.md) (2026-09-25): 53,622 water
+  pieces and 104,503 openings on a 360 × 180 grid keep narrow straits open. One sliver of
+  2.9e-12 km² still splits a water body.
+- [Geographic world context](2026-09-25-geographic-world-context.md) (2026-09-25): land shares
+  taken from the vectors keep the total area within 1.5e-8 km² and find the same 48 water bodies
+  on three grids.
+- [Geographic exposure](2026-09-25-geographic-exposure.md) (2026-09-25): shore distance is at
+  most 12.5 km too long at the default grid; exposure to open water is a score, not wave fetch.
+- [Context reopening and water openings](2026-09-25-context-reopening-and-gateways.md)
+  (2026-09-25): a saved context is checked against its source, and the widths of openings
+  between cells are measured.
+- [Bounded world preparation](2026-09-25-bounded-world-preparation.md) (2026-09-25): small border
+  errors are corrected in the derived map only; Aethelara's 185 shapes needed four corrections.
+- [Authored world geology](2026-09-25-authored-world-geology.md) (2026-09-25): the first geology
+  recipe. Its statement that nothing reads the recipe no longer holds: version 3 shapes the
+  planet's uplift, rock, sea floor, rivers, lakes and ranges
+  ([ADR-0181](../../adr/0181-geology-recipe-version-3.md)).
+- [World-context enrichment](2026-09-24-world-context-enrichment.md) (2026-09-24): a survey of
+  climate, tectonic and ocean models, before any was built. Its plan (WC0 to WC6) was dropped
+  with the local generator ([ADR-0179](../../adr/0179-retire-the-local-composed-generator.md));
+  the planet has its own [climate](../../decisions/climate-and-water.md) and plates instead.

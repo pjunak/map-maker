@@ -1,10 +1,11 @@
 # ADR-0174: Local events are cards offered where they fit
 
-- Status: accepted (designed; not built)
+- Status: accepted (implemented: LW-G6, with 66 cards in the library; the effects of a
+  played card on the world are planned with LW-G3)
 - Date: 2026-11-21
 - Evidence: a prototype on the rehearsal build, 66 cards on 99,807 towns; numbers in
-  [LW-G6](../strategy/living-world/work/g-knowledge-and-play.md#lw-g6-local-events).
-- Plan: [local events](../strategy/living-world/work/g-knowledge-and-play.md#lw-g6-local-events).
+  [LW-G6](../world-history.md#local-events).
+- Plan: [local events](../world-history.md#local-events).
 
 ## Context
 

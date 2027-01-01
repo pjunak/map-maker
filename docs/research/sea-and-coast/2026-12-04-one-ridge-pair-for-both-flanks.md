@@ -8,7 +8,7 @@ on the way in the [ridge-born plateaus](2026-12-04-ridge-born-plateaus.md#the-fr
 and recorded there and in
 [ADR-0189](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md) as the next open
 item of package 3 of the sea-floor port (see the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms)).
+[missing mechanisms](../../decisions/sea-and-coast.md)).
 
 Built in the product as relief `sphere-mesh-stream-power-v64`: one changed condition in
 `plate_sea_floor_age_myr` (`pipeline/planet_sea_floor.py`). Measured on one private drawn

@@ -1,7 +1,7 @@
 # ADR-0026: Version named terrain stage seeds
 
-**Status:** Superseded by [ADR-0027](0027-develop-current-behavior-without-legacy-support.md).
-The seed encoding remains current; opt-in and legacy support have been removed.
+**Status:** Accepted in part. The seed encoding is in force; its opt-in and legacy support are
+superseded by [ADR-0027](0027-develop-current-behavior-without-legacy-support.md).
 **Date:** 2026-09-05
 **Deciders:** Codex implementation within the authorized Python foundation work.
 

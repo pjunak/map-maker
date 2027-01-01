@@ -1,7 +1,7 @@
 # Several races in one history: shares, rulers, coalitions and extinction — 2026-11-19
 
 The research round of work package
-[LW-H0](../../strategy/living-world/work/h-races.md#lw-h0-several-races-in-one-history).
+[LW-H0](../../strategy/living-world/work/h-races.md#lw-h2-several-races).
 [ADR-0163](../../adr/0163-races-are-multipliers-on-the-fitted-rules.md) decided that a
 race has ten traits, each a multiplier on rules already fitted, and that every place
 holds a share of each people; its decisions 4 to 7 (shares, the ruling people,

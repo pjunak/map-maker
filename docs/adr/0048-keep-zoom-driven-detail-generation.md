@@ -1,6 +1,6 @@
 # ADR-0048: Keep zoom-driven detail generation in scope
 
-- Status: Accepted scope and design direction; generation workflow not implemented
+- Status: accepted; implemented on the planet path by ADR-0086 and ADR-0088
 - Date: 2026-09-16
 - Corrects: ADR-0047's exclusion of regional generation and parent/halo contracts
 - Preserves: ADR-0047's input-only editing and immutable completed results

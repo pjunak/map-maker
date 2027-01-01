@@ -4,7 +4,7 @@
 earlier [coastal-ranges report](2026-12-04-coastal-ranges-against-earth.md) go into the
 product as they were scored, and what is left of the high-ground misses once they are in?
 The analyses are the steps L10 and L11 of the high-ground line in the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms), the port of
+[missing mechanisms](../../decisions/relief.md), the port of
 the prototype into the planet's forcing, and the diagnosis of why the first port gained
 less than the prototype. They end in relief `sphere-mesh-stream-power-v61`
 ([ADR-0190](../../adr/0190-margin-ranges-stand-as-one-crest-and-belts-hold-their-height.md),
@@ -75,7 +75,7 @@ before relief v61.
   ([register T42 to T44](../../decisions/relief.md#t42---bridge-or-smooth-the-leading-gate-further)).
 - **Two misses stay without a mechanism and are accepted for now:** continuity at 400 km on
   main, and the height of coastal crests (about 2 km against Earth's 3.8 km median). Both
-  are in [accepted for now](../../strategy/accepted-for-now.md#37-range-continuity-on-the-main-seed-and-the-height-of-coastal-crests).
+  are in [accepted for now](../../decisions/relief.md#range-continuity-and-the-height-of-coastal-crests).
 - **A drawn river leaves a window at its own mouth** (regional `planet-blended-tiles-v45`),
   and the entry dip of a tile's course is accepted for now; the floor at the planet's course
   line is not adopted. Reason: section 7.
@@ -470,7 +470,7 @@ reworked first
 
 **Decision.** Accepted for now under the plan's follow-up rule: the defect is on a
 synthetic test world, breaks no invariant, and the owner's world has no drawn rivers
-([accepted for now](../../strategy/accepted-for-now.md#5-authored-geography-limits-accepted-by-design),
+([accepted for now](../../decisions/authoring.md#accepted-for-now),
 entry "A tile's drawn course dips at its upstream entry on a low reach"). The bound stays
 60 m, as its own test marked as an expected failure that fails the suite the day it passes
 (`test_a_tile_course_enters_a_low_reach_within_60_m_of_the_planet`, `xfail(strict=True)`).

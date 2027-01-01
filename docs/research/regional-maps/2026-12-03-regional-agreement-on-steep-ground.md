@@ -5,7 +5,7 @@ valleys, does it show in the finished maps, and should the tiles be reworked so 
 overlapping tiles share their context? This is D1 of the
 [outside view's review](../reviews/2026-12-03-outside-view-on-geography.md#9-a-third-model-blind-and-with-the-repository)
 and the regional line of the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms). The
+[missing mechanisms](../../decisions/regional-maps.md). The
 [tile calibration miss](2026-11-10-tile-calibration-miss.md) had found a steep province
 pair whose two tiles took different courses (planet v31, tiles v25); the review read it
 as tiles that erode without a shared context.
@@ -54,7 +54,7 @@ logs, figures and the working note `Z3-trace.md` are in the ignored folder
 - Parent lakes held within their outline: **adopted** (v44). The rules "cover", "rim"
   and "rimall": rejected.
 - River heads cut by the routing reach and the pond test's dependence on where inflows
-  enter: [accepted for now](../../strategy/accepted-for-now.md#agreement-of-regional-maps).
+  enter: [accepted for now](../../decisions/regional-maps.md#agreement-of-regional-maps).
 
 ## Method
 
@@ -301,7 +301,7 @@ pond (a hollow 41–164 m deep in the rift) that the other drew as plain: the sa
 depth and spill, but a catchment of 12,274 km² against 45,193 km² at the spill, because
 a 40,000 km² parent river enters where each reach crosses it.
 
-Both stay as they are, [accepted for now](../../strategy/accepted-for-now.md#agreement-of-regional-maps).
+Both stay as they are, [accepted for now](../../decisions/regional-maps.md#agreement-of-regional-maps).
 
 ## Not determined
 

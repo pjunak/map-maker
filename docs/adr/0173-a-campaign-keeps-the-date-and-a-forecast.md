@@ -1,10 +1,11 @@
 # ADR-0173: A campaign keeps the date and a forecast of what is to come
 
-- Status: accepted (planned; not implemented)
+- Status: accepted (implemented: LW-G0; planned: the conditions of a place by season,
+  LW-I12, and a build continued from the present, LW-F3)
 - Date: 2026-11-21
 - Evidence: none measured.
-- Plan: [campaign date and forecast](../strategy/living-world/work/g-knowledge-and-play.md#lw-g0-campaign-date-and-forecast),
-  [the present](../strategy/living-world/work/f-time.md#lw-f2-the-present).
+- Plan: [campaign date and forecast](../strategy/living-world/rules.md#the-day-of-a-campaign),
+  [the present](../strategy/living-world/rules.md#the-day-of-a-campaign).
 
 ## Context
 

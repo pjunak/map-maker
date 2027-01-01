@@ -1,7 +1,7 @@
 # Owner decisions after the seventh reading — 20 December 2026
 
 The owner answered the questions of the
-[seventh reading](2026-12-20-development-review-seventh-reading.md#11-decisions-left-to-the-owner)
+[seventh reading](2026-12-21-outcome-of-the-development-review.md#20-december-2026)
 and authorised its first two repairs. This note records the answers, what was built and
 measured since, and what stays open for Codex, Opus and Fable.
 

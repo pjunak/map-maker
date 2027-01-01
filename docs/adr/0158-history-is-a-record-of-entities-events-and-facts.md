@@ -55,7 +55,7 @@ world", that is robust, expandable, searchable and linkable.
 ## Refinements
 
 2026-12-20, from the
-[seventh reading of the development review](../research/reviews/2026-12-20-development-review-seventh-reading.md#41-history-failures-and-the-raid-key):
+[development review](../research/reviews/2026-12-21-outcome-of-the-development-review.md#what-identifies-a-thing):
 
 - **A raid's identity is the way it was sent:** the century, the raider and the two
   ends of the link it crossed between the two kingdoms, at cell level 30. Before, it

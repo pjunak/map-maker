@@ -5,7 +5,7 @@ them where it moved over a fixed plume (an aseismic ridge, a chain of edifices, 
 moat, a head plateau), at Earth's shape, without shoaling the sea past the shelf? They are
 the second province of package 3 of the sea-floor port
 ([ADR-0189](../../adr/0189-the-deep-sea-floor-is-drawn-in-the-plate-frame.md); see the plan's
-[missing mechanisms](../../strategy/README.md#now-the-gates-missing-mechanisms)), after the
+[missing mechanisms](../../decisions/sea-and-coast.md)), after the
 [ridge-born plateaus](2026-12-04-ridge-born-plateaus.md) and the ridge frame's
 [fix](2026-12-04-one-ridge-pair-for-both-flanks.md).
 
